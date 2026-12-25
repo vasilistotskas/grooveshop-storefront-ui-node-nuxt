@@ -1,6 +1,6 @@
-import { contrastSideColor, contrastSidePointer, contrastSideSource } from '../builder/contrastRules'
+import { contrastSideColor, contrastSidePointer, contrastSideSource, evaluateContrastRules } from '../builder/contrastRules'
 import { parsePointer } from '../builder/pointers'
-import type { ContrastRule } from '../types/builder'
+import type { ContrastRule, ContrastSide } from '../types/builder'
 import { contrastRatio, relativeLuminance } from '../utils/contrast'
 import { gamutMapToSrgb, hexFromSrgb, srgbFromHex, srgbToOklch } from '../utils/oklch'
 import { themeActionShadesFor } from './defaults'
@@ -55,37 +55,57 @@ function setAt<T>(settings: T, pointer: string, value: string): T {
 const FIX_MARGIN = 0.05
 
 /**
- * `settings` with the colour a failing contrast rule names moved just far
- * enough to pass: the colour the foreground reads (the background's when the
- * foreground reads none; a mixed side moves the colour it mixes, judged as
- * drawn), in OKLCH lightness only, so its hue and chroma stay the store's,
- * away from the other side (darker on a light background, lighter on a dark
- * one). It moves as little as it can: a binary search for the lightness
- * nearest the colour's own that reaches the rule's `min`. A colour the theme
- * leaves unset starts from the design's own, and is set. A rule that passes,
- * or that reads no pointer, comes back unchanged.
+ * `settings` with the colour the side `moved` of a rule reads moved just far
+ * enough from `other` for the rule to pass, or `undefined` where it cannot: the
+ * side reads no colour of the theme, or no lightness that way reaches `min`.
+ * In OKLCH lightness only, so its hue and chroma stay the store's, and as
+ * little as it can: a binary search for the lightness nearest the colour's own
+ * that passes. A mixed side moves the colour it mixes, judged as drawn; a
+ * colour the theme leaves unset starts from the design's own, and is set.
  */
-export function fixContrast(settings: ThemeSettings, rule: ContrastRule): ThemeSettings {
-  const fromForeground = contrastSidePointer(rule.foreground)
-  const pointer = fromForeground ?? contrastSidePointer(rule.background)
-  if (pointer === undefined) return settings
-  const [moved, other] = fromForeground ? [rule.foreground, rule.background] : [rule.background, rule.foreground]
+function withSideMoved(settings: ThemeSettings, moved: ContrastSide, other: ContrastSide, min: number, darker: boolean): ThemeSettings | undefined {
+  const source = contrastSideSource(moved)
+  const pointer = contrastSidePointer(moved)
+  if (source === undefined || pointer === undefined) return undefined
   const against = contrastSideColor(settings, other)
-  const drawnWith = (hex: string) => contrastSideColor(setAt(settings, pointer, hex), moved)
-  const own = contrastSideColor(settings, contrastSideSource(moved)!)
-  if (contrastRatio(drawnWith(own), against) >= rule.min) return settings
+  const ratioWith = (hex: string) => contrastRatio(contrastSideColor(setAt(settings, pointer, hex), moved), against)
 
-  const colour = srgbToOklch(srgbFromHex(own))
+  const colour = srgbToOklch(srgbFromHex(contrastSideColor(settings, source)))
   const at = (l: number) => hexFromSrgb(gamutMapToSrgb({ ...colour, l }))
-  const passes = (hex: string) => contrastRatio(drawnWith(hex), against) >= rule.min + FIX_MARGIN
-  const darker = relativeLuminance(against) > 0.18
+  const passes = (hex: string) => ratioWith(hex) >= min + FIX_MARGIN
   let near = colour.l
   let far = darker ? 0 : 1
-  if (!passes(at(far))) return setAt(settings, pointer, at(far))
+  if (!passes(at(far))) return ratioWith(at(far)) >= min ? setAt(settings, pointer, at(far)) : undefined
   for (let step = 0; step < 32; step++) {
     const middle = (near + far) / 2
     if (passes(at(middle))) far = middle
     else near = middle
   }
   return setAt(settings, pointer, at(far))
+}
+
+/**
+ * `settings` with a failing contrast rule fixed (`withSideMoved`), at no cost
+ * to the design's `rules` that stop a publish: a move that leaves one of them
+ * failing further than it did is never made. The moves, the first that holds:
+ * the foreground away from the background (darker on a light one, lighter on a
+ * dark one), the foreground the other way, then the background, both ways. So
+ * a white ground under secondary text that is too pale has no room, and going
+ * dark would lose the text of the page: the secondary text moves instead. A
+ * rule that passes, or that no move fixes, leaves the theme as it is.
+ */
+export function fixContrast(settings: ThemeSettings, rule: ContrastRule, rules: readonly ContrastRule[]): ThemeSettings {
+  if (evaluateContrastRules(settings, [rule])[0]!.pass) return settings
+  const stops = rules.filter(({ severity }) => severity === 'error')
+  const before = evaluateContrastRules(settings, stops)
+  const costsNothing = (next: ThemeSettings) => evaluateContrastRules(next, stops).every(({ pass, ratio }, index) => pass || ratio >= before[index]!.ratio)
+
+  for (const [moved, other] of [[rule.foreground, rule.background], [rule.background, rule.foreground]] as const) {
+    const away = relativeLuminance(contrastSideColor(settings, other)) > 0.18
+    for (const darker of [away, !away]) {
+      const next = withSideMoved(settings, moved, other, rule.min, darker)
+      if (next && costsNothing(next)) return next
+    }
+  }
+  return settings
 }

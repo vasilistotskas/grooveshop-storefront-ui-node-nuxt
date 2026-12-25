@@ -89,10 +89,11 @@ const containerItems = computed(() => Object.keys(CONTAINER_MAP).map(value => ({
 const fontItems = computed(() => Object.keys(FONT_ALLOWLIST).map(value => ({ label: FONT_FAMILY_NAMES[value] ?? t(`font.${value}`), value })))
 
 /** Every rule of the design on the theme as it is now. */
-const outcomes = computed(() => settings.value ? evaluateContrastRules(settings.value, themeContrastRulesFor(design.value)) : [])
+const rules = computed(() => themeContrastRulesFor(design.value))
+const outcomes = computed(() => settings.value ? evaluateContrastRules(settings.value, rules.value) : [])
 
 function fix(rule: ContrastRule): void {
-  if (settings.value) update(fixContrast(settings.value, rule), `fix/${rule.id}`)
+  if (settings.value) update(fixContrast(settings.value, rule, rules.value), `fix/${rule.id}`)
 }
 </script>
 

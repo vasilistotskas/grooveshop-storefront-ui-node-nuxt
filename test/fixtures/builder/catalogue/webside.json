@@ -1,5 +1,5 @@
 {
-  "hash": "e1c508b864c81ee3",
+  "hash": "4daba478a80b2176",
   "blocks": [
     {
       "type": "about_content",
@@ -7801,8 +7801,8 @@
             "en": "Secondary text on the muted ground, light"
           },
           "fix": {
-            "el": "Αλλάζει το απαλό φόντο όσο χρειάζεται για να διαβάζεται το δευτερεύον κείμενο πάνω του.",
-            "en": "Changes the muted ground just enough for the secondary text on it to read."
+            "el": "Αλλάζει το απαλό φόντο όσο χρειάζεται για να διαβάζεται το δευτερεύον κείμενο πάνω του. Αν το φόντο δεν έχει περιθώριο, αλλάζει το δευτερεύον κείμενο.",
+            "en": "Changes the muted ground just enough for the secondary text on it to read. If the ground has no room, it changes the secondary text."
           }
         },
         {
@@ -7837,8 +7837,8 @@
             "en": "Secondary text on the muted ground, dark"
           },
           "fix": {
-            "el": "Αλλάζει το απαλό φόντο όσο χρειάζεται για να διαβάζεται το δευτερεύον κείμενο πάνω του.",
-            "en": "Changes the muted ground just enough for the secondary text on it to read."
+            "el": "Αλλάζει το απαλό φόντο όσο χρειάζεται για να διαβάζεται το δευτερεύον κείμενο πάνω του. Αν το φόντο δεν έχει περιθώριο, αλλάζει το δευτερεύον κείμενο.",
+            "en": "Changes the muted ground just enough for the secondary text on it to read. If the ground has no room, it changes the secondary text."
           }
         },
         {
@@ -7873,8 +7873,8 @@
             "en": "Secondary text on the dark ground, light"
           },
           "fix": {
-            "el": "Αλλάζει το σκούρο φόντο όσο χρειάζεται για να διαβάζεται το δευτερεύον κείμενο πάνω του.",
-            "en": "Changes the dark ground just enough for the secondary text on it to read."
+            "el": "Αλλάζει το σκούρο φόντο όσο χρειάζεται για να διαβάζεται το δευτερεύον κείμενο πάνω του. Αν το φόντο δεν έχει περιθώριο, αλλάζει το δευτερεύον κείμενο.",
+            "en": "Changes the dark ground just enough for the secondary text on it to read. If the ground has no room, it changes the secondary text."
           }
         },
         {
@@ -7909,8 +7909,8 @@
             "en": "Secondary text on the dark ground, dark"
           },
           "fix": {
-            "el": "Αλλάζει το σκούρο φόντο όσο χρειάζεται για να διαβάζεται το δευτερεύον κείμενο πάνω του.",
-            "en": "Changes the dark ground just enough for the secondary text on it to read."
+            "el": "Αλλάζει το σκούρο φόντο όσο χρειάζεται για να διαβάζεται το δευτερεύον κείμενο πάνω του. Αν το φόντο δεν έχει περιθώριο, αλλάζει το δευτερεύον κείμενο.",
+            "en": "Changes the dark ground just enough for the secondary text on it to read. If the ground has no room, it changes the secondary text."
           }
         }
       ],

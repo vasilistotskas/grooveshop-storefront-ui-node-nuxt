@@ -72,8 +72,8 @@ type ThemeDesign = StorefrontDesign | null
  *   on it: 4.5:1 or the publish stops for the text, a warning for the
  *   secondary text. A rule names what the design paints where the store sets
  *   none (`themeBandSides`), and names the ground first, so it is the ground
- *   that a refusal leads to and that a Fix moves, never the text of the whole
- *   store. Text on ink is the dark scheme's on either page. The accent's rules
+ *   that a refusal leads to and that a Fix moves; the secondary text moves only
+ *   where the ground has no room (`fixContrast`). Text on ink is the dark scheme's on either page. The accent's rules
  *   on the muted ground read the store's ground too.
  * - **No rule** for the bold look's accent heading (`--ds-accent-heading`)
  *   on a store with its own design: the theme computes it per scheme at
@@ -182,7 +182,7 @@ const RULE_TEXTS = {
   },
   'ground-muted-text': {
     label: { el: 'Δευτερεύον κείμενο στο απαλό φόντο', en: 'Secondary text on the muted ground' },
-    fix: { el: 'Αλλάζει το απαλό φόντο όσο χρειάζεται για να διαβάζεται το δευτερεύον κείμενο πάνω του.', en: 'Changes the muted ground just enough for the secondary text on it to read.' },
+    fix: { el: 'Αλλάζει το απαλό φόντο όσο χρειάζεται για να διαβάζεται το δευτερεύον κείμενο πάνω του. Αν το φόντο δεν έχει περιθώριο, αλλάζει το δευτερεύον κείμενο.', en: 'Changes the muted ground just enough for the secondary text on it to read. If the ground has no room, it changes the secondary text.' },
   },
   'ink-text': {
     label: { el: 'Κείμενο στο σκούρο φόντο', en: 'Text on the dark ground' },
@@ -190,7 +190,7 @@ const RULE_TEXTS = {
   },
   'ink-muted-text': {
     label: { el: 'Δευτερεύον κείμενο στο σκούρο φόντο', en: 'Secondary text on the dark ground' },
-    fix: { el: 'Αλλάζει το σκούρο φόντο όσο χρειάζεται για να διαβάζεται το δευτερεύον κείμενο πάνω του.', en: 'Changes the dark ground just enough for the secondary text on it to read.' },
+    fix: { el: 'Αλλάζει το σκούρο φόντο όσο χρειάζεται για να διαβάζεται το δευτερεύον κείμενο πάνω του. Αν το φόντο δεν έχει περιθώριο, αλλάζει το δευτερεύον κείμενο.', en: 'Changes the dark ground just enough for the secondary text on it to read. If the ground has no room, it changes the secondary text.' },
   },
 } as const satisfies Record<string, Pick<ContrastRule, 'label' | 'fix'>>
 
