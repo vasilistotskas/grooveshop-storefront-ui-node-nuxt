@@ -31,4 +31,4 @@ permissions:
 jobs:
   whats-new:
     name: What's New
-    uses: vasilistotskas/grooveshop-django-api/.github/workflows/whats-new-check.yml@57070ad45b9b01b0e59e1c03cf486f003e0870ee # main after django #1044
+    uses: vasilistotskas/grooveshop-django-api/.github/workflows/whats-new-check.yml@c2c19aa457e999911791d9a0bdf199599b5771ec # django v3.364.0
