@@ -1,6 +1,6 @@
 import { splitLocale } from '~~/shared/i18n/localeFromPath'
 import { isRecordPath } from './entityPaths'
-import { PAGE_ANCHORS, isStaticLayoutPageType, layoutRecordKind, staticLayoutPath } from './staticLayoutRoutes'
+import { PAGE_ANCHORS, isStaticLayoutPageType, layoutAnswersSearch, layoutRecordKind, staticLayoutPath } from './staticLayoutRoutes'
 import type { LayoutRecordKind } from './staticLayoutRoutes'
 import { BUILDER_CANVAS_QUERY, BUILDER_EDITOR_GROUPS, BUILDER_EDITOR_ROUTE, BUILDER_SHARE_PAGE_QUERY, BUILDER_SHARE_ROUTE } from '../constants/builderEditor'
 import type { BuilderDocumentKind } from '../types/builder'
@@ -23,9 +23,9 @@ export function isBuilderSharePath(path: string): boolean {
   return splitLocale(path.split('?')[0] ?? '').route.startsWith(`${BUILDER_SHARE_ROUTE}/`)
 }
 
-/** The route of a share link for `token` showing the page `page` (a slug), without a locale prefix. */
-export function builderSharePath(token: string, page: string): string {
-  return `${BUILDER_SHARE_ROUTE}/${token}?${new URLSearchParams({ [BUILDER_SHARE_PAGE_QUERY]: page })}`
+/** The route of a share link for `token` showing the page `page` (a slug), without a locale prefix; `query` is what a search page is shown searching for. */
+export function builderSharePath(token: string, page: string, query?: string): string {
+  return `${BUILDER_SHARE_ROUTE}/${token}?${new URLSearchParams({ [BUILDER_SHARE_PAGE_QUERY]: page, ...(query && { query }) })}`
 }
 
 /**
@@ -77,6 +77,12 @@ export function builderDocumentPath(key: string): string | undefined {
 export function builderDocumentRecord(key: string): LayoutRecordKind | undefined {
   const { kind, name } = parseBuilderDocumentKey(key)
   return kind === 'template' && name !== undefined ? layoutRecordKind(name) : undefined
+}
+
+/** Whether a document is the template of the page that answers a search (`StaticLayoutRoute.answersSearch`). */
+export function builderDocumentAnswersSearch(key: string): boolean {
+  const { kind, name } = parseBuilderDocumentKey(key)
+  return kind === 'template' && name !== undefined && layoutAnswersSearch(name)
 }
 
 /**

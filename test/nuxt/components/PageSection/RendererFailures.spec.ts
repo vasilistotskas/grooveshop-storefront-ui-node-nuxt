@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { defineComponent, h, onErrorCaptured } from 'vue'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import Renderer from '~/components/PageSection/Renderer.vue'
+import type { AnchoredPageType } from '~~/shared/utils/staticLayoutRoutes'
 import { makeBuilderSection } from '~~/test/fixtures/builderPage'
 
 const { Band, surface } = vi.hoisted(() => ({
@@ -27,13 +28,14 @@ mockNuxtImport('useBuilderSurface', () => surface)
 const band = (heading: string, componentType = 'cta_banner') => makeBuilderSection({ id: 'band', componentType, props: { heading } })
 
 /** A section on a page, and what the page and the error reports learn of its errors. */
-async function draw(heading: string, componentType?: string) {
+async function draw(heading: string, componentType?: string, page?: AnchoredPageType) {
   const reached = vi.fn()
   const reported = vi.fn()
   const stop = useNuxtApp().hook('vue:error', error => reported((error as Error).message))
   const section = ref(band(heading, componentType))
   const wrapper = await mountSuspended(defineComponent({
     setup() {
+      if (page) providePageAnchor(() => [section.value], page)
       onErrorCaptured((error) => {
         reached(error.message)
         return false
@@ -64,9 +66,17 @@ describe('PageSection/Renderer, a section that fails', () => {
   })
 
   it('hands the page the failure of its working part, without which there is no page', async () => {
-    const { reached } = await draw('setup', 'withdrawal_form')
+    const { reached } = await draw('setup', 'withdrawal_form', 'withdrawal')
 
     expect(reached.mock.calls).toEqual([['a fault in setup']])
+  })
+
+  it.each([undefined, 'contact', 'products'] as const)('takes only itself away when it is the working part of another page (on %s)', async (page) => {
+    const { wrapper, reached, reported } = await draw('setup', 'withdrawal_form', page)
+
+    expect(wrapper.text()).toBe('the rest of the page')
+    expect(reported.mock.calls).toEqual([['a fault in setup']])
+    expect(reached).not.toHaveBeenCalled()
   })
 
   it('goes away when a change of it cannot be drawn', async () => {

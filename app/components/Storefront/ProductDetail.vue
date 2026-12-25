@@ -17,6 +17,8 @@ const props = defineProps<{
   standardPage: Component
   /** The design's breadcrumb of a record. */
   recordTrail: Component
+  /** The design's room around a saved page, where its frame has none of its own. */
+  frameAttrs?: { class: string }
 }>()
 
 const { t, locale } = useStoreI18n('components/Storefront/ProductDetail')
@@ -151,8 +153,10 @@ useFaqSchema(extractTranslated(product.value, 'description', locale.value))
 </script>
 
 <template>
-  <LazyStorefrontProductSavedPage
+  <LazyStorefrontSavedPage
     v-if="page"
+    page-type="product"
+    v-bind="frameAttrs"
     :sections="saved"
   >
     <template #trail>
@@ -161,7 +165,7 @@ useFaqSchema(extractTranslated(product.value, 'description', locale.value))
         :trail="breadcrumb"
       />
     </template>
-  </LazyStorefrontProductSavedPage>
+  </LazyStorefrontSavedPage>
   <component
     :is="standardPage"
     v-else

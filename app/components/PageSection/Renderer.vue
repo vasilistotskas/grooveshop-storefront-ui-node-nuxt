@@ -28,10 +28,11 @@ const canvasMark = { [BUILDER_CANVAS_NODE_ATTRIBUTE]: props.section.id }
 if (onCanvas) provideBuilderMark()
 
 /**
- * A page's anchor is what the page is for: without it there is no page, so
- * its failure is the page's own and is not hidden here.
+ * The page's own anchor is what the page is for: without it there is no page,
+ * so its failure is the page's and is not hidden here. Another page's anchor,
+ * which only a broken document holds, is a section like any other.
  */
-const anchor = computed(() => isPageAnchor(props.section.componentType))
+const anchor = useIsPageAnchor(() => props.section)
 
 // Any other section that fails takes only itself away (`PageSectionBoundary`).
 // The editor's preview keeps one that failed in its place, the anchor too, to

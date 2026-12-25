@@ -1,92 +1,66 @@
 <script lang="ts" setup>
 const { t } = useStoreI18n('components/variants/webside/Storefront/ProductsIndex')
-const { isMobileOrTablet } = useDevice()
 
-// Ref to control the sidebar drawer
-const sidebarRef = ref<{ toggleDrawer: () => void } | null>(null)
+// The whole store: no category narrows the filters or the tree.
+provideListingScope({ categoryId: undefined })
+provideListingPage({ title: computed(() => t('title')) })
 
-await useProductsIndexPage(t)
-
-// Handle filter toggle from Toolbar
-const handleToggleFilters = () => {
-  sidebarRef.value?.toggleDrawer()
-}
-
-// Optional per-tenant branded band above the page content — sections
-// from the published 'products' builder page. Fallback is EMPTY, so pages
-// without a layout render exactly as before.
-const { sections: brandSections } = await useBuilderPage('products')
+const [{ page, sections }] = await Promise.all([useBuilderPage('products'), useProductsIndexPage(t)])
 </script>
 
 <template>
-  <WebsidePageWrapper class="flex flex-col">
-    <!-- Skip Links for Keyboard Navigation -->
-    <div
-      class="
-        sr-only
-        focus-within:not-sr-only
-      "
-    >
-      <a
-        href="#main-content"
+  <StorefrontAnchoredPage
+    page-type="products"
+    :page="page"
+    :sections="sections"
+    contained
+    class="
+      mt-2 mb-6
+      md:mt-4 md:mb-12
+    "
+  >
+    <template #trail>
+      <!-- Skip Links for Keyboard Navigation -->
+      <div
         class="
-          fixed top-4 left-4 z-50 rounded-lg bg-primary px-4 py-2 font-semibold
-          text-(--ui-on-primary) transition-all
+          sr-only
+          focus-within:not-sr-only
         "
       >
-        {{ t('skip_to_content') }}
-      </a>
-      <a
-        href="#filters"
-        class="
-          fixed top-4 left-32 z-50 rounded-lg bg-primary px-4 py-2 font-semibold
-          text-(--ui-on-primary) transition-all
-        "
-      >
-        {{ t('skip_to_filters') }}
-      </a>
-    </div>
+        <a
+          href="#main-content"
+          class="
+            fixed top-4 left-4 z-50 rounded-lg bg-primary px-4 py-2
+            font-semibold text-(--ui-on-primary) transition-all
+          "
+        >
+          {{ t('skip_to_content') }}
+        </a>
+        <a
+          href="#filters"
+          class="
+            fixed top-4 left-32 z-50 rounded-lg bg-primary px-4 py-2
+            font-semibold text-(--ui-on-primary) transition-all
+          "
+        >
+          {{ t('skip_to_filters') }}
+        </a>
+      </div>
 
-    <!-- Every page owns exactly one h1. Visually hidden because the
-         design has no heading slot here — the navbar logo used to
-         supply the h1, which put the store name in the h1 of several
-         unrelated URLs. -->
-    <WebsidePageTitle
-      v-if="!sectionsProvideHeading(brandSections)"
-      :text="t('title')"
-      class="sr-only"
-    />
-    <WebsidePageBreadcrumb />
-    <div
-      v-if="brandSections.length"
-      class="
-        mb-8 grid gap-6
-        md:gap-10
-      "
-    >
-      <PageSectionRenderer
-        v-for="(section, position) in brandSections"
-        :key="section.id"
-        :section="section"
-        :position="position"
+      <!-- Every page owns exactly one h1. Visually hidden because the
+           design has no heading slot here — the navbar logo used to
+           supply the h1, which put the store name in the h1 of several
+           unrelated URLs. -->
+      <WebsidePageTitle
+        v-if="!sectionsProvideHeading(sections)"
+        :text="t('title')"
+        class="sr-only"
       />
-    </div>
+      <WebsidePageBreadcrumb />
+    </template>
 
-    <!-- The only internal link into /products/category/**. Without it
-         those pages sit in the sitemap with zero inbound links. -->
-    <WebsideProductCategoriesNav />
-
-    <div
-      class="flex gap-6"
-      :class="{
-        'flex-col': isMobileOrTablet,
-        'flex-row': !isMobileOrTablet,
-      }"
-    >
-      <WebsideProductsSidebar id="filters" ref="sidebarRef" />
-      <WebsideProductsList id="main-content" @toggle-filters="handleToggleFilters" />
-    </div>
-  </WebsidePageWrapper>
+    <WebsideStorefrontProductListing />
+  </StorefrontAnchoredPage>
 </template>
 
 <i18n lang="yaml">

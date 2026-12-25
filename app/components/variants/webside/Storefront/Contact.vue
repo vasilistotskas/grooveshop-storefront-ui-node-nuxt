@@ -1,15 +1,16 @@
 <script lang="ts" setup>
 const { t } = useStoreI18n('components/variants/webside/Storefront/Contact')
 
+// The contact page's anchor (`usePageAnchor`): the form and the ways to reach the store.
+// Asked before the head is written: drawn on another page it fails here, and leaves that page its title.
+const { sections, position, heading } = usePageAnchor()
+
 useSeoMeta({
   title: t('title'),
 })
 useHead({
   title: t('title'),
 })
-
-// The contact page's anchor (`usePageAnchor`): the form and the ways to reach the store.
-const { sections, position, heading } = usePageAnchor()
 
 // The side cards (phone, email, offices, opening hours) are the merchant's
 // own data. With none to show the form keeps the page to itself, centred;

@@ -14,6 +14,7 @@ const props = defineProps<{
 const { t, te } = useStoreI18n('components/Storefront/BrandPage')
 
 const { page, sections, seoTitle, seoDescription, error } = await useBuilderPage(props.pageType)
+provideHeadingSections(() => sections.value)
 
 /**
  * The page's own heading and document title.
