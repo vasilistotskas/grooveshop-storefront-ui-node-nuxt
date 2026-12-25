@@ -126,7 +126,7 @@ beforeEach(() => {
   session.loggedIn = false
   useUserStore().blogLikedPosts = []
   useState<CursorState>('cursor-state').value = generateInitialCursorState()
-  clearNuxtData(['blogPostspageNumber', 'blog-categories-el', 'likedBlogPostsundefined'])
+  clearNuxtData()
   // clearNuxtData resets a key's data but keeps the options of its first
   // reader, and the two trees read this key with different `enabled`.
   delete useNuxtApp()._asyncData['blog-categories-el']

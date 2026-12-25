@@ -6,8 +6,8 @@
  * among the products on screen.
  *
  * Shared by every drawing of the listing (`Products/List.vue` and the
- * tenants' own), so the request, its key and the page logic are decided
- * once. Call it from a `<script setup>`; it registers every lifecycle hook
+ * tenants' own), so the request and the page logic are decided once.
+ * Call it from a `<script setup>`; it registers every lifecycle hook
  * before its one `await`, like every async composable here.
  */
 export async function useProductListing(options: {
@@ -33,7 +33,7 @@ export async function useProductListing(options: {
   // column's counts (see useProductListingSearch). Started here and awaited
   // last: the hooks below must be registered before the first `await`, or
   // they lose their component.
-  const { request, limit, page } = useProductListingSearch(options.categoryId)
+  const { request, products, limit, page } = useProductListingSearch(options.categoryId)
 
   // Ref to the product grid container for scroll-to-top functionality
   const productGridRef = ref<HTMLElement | null>(null)
@@ -123,10 +123,23 @@ export async function useProductListing(options: {
     }
   })
 
-  const { data: products, status } = request
+  const { data: lastAnswer, status } = request
 
-  const totalResults = computed(() => products.value?.estimatedTotalHits || 0)
+  // While a page loads, the grid keeps the height of the products it takes the
+  // place of, whatever rows their cards had, so the page links under it stay
+  // where they are. Read before the products leave the screen; the first load
+  // has none, and there the skeletons are as tall as they are.
+  const gridHeight = ref<number>()
+  watch(status, (now) => {
+    if (now === 'pending') gridHeight.value = productGridRef.value?.querySelector<HTMLElement>(':scope > ol')?.offsetHeight
+  })
+  const loadingGridStyle = computed(() =>
+    gridHeight.value ? { height: `${gridHeight.value}px`, overflow: 'hidden' } : undefined)
+
+  const totalResults = computed(() => lastAnswer.value?.estimatedTotalHits || 0)
   const totalPages = computed(() => Math.ceil(totalResults.value / limit.value))
+  // The page links stay while a page loads: the one just pressed holds the focus.
+  const showPagination = computed(() => totalPages.value > 1 && (status.value === 'pending' || Boolean(products.value?.results?.length)))
 
   // Handle sort changes from Toolbar
   const handleSortChange = async (value: string) => {
@@ -236,6 +249,8 @@ export async function useProductListing(options: {
     page,
     totalResults,
     totalPages,
+    showPagination,
+    loadingGridStyle,
     pageLink,
     handlePageChange,
     handleSortChange,
