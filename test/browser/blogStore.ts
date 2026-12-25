@@ -10,15 +10,17 @@ import { sendSavedPage, wordOf } from './store'
 /**
  * Django's side of the blog for the `browser` project: thirty posts in two
  * categories by one author, a category without any, and the blog's pages as
- * stores saved them, by the first word of the store's host (`wordOf`).
+ * stores saved them, by the first word of the store's host (`wordOf`). The
+ * lists of posts and of categories are those stores' alone: the store of a
+ * design's own host keeps its few, which its sections and menus show.
  */
 const PICTURE = { mainImagePath: 'media/blog/uploads/picture.jpg', mainImageWidth: 1600, mainImageHeight: 900 }
 const name = (el: string, en: string) => ({ el: { name: el, description: '' }, en: { name: en, description: '' } })
 
 const CATEGORIES = [
-  makeBlogCategory({ id: 1, slug: 'odigoi', translations: name('Οδηγοί', 'Guides'), postCount: 20, ...PICTURE }),
-  makeBlogCategory({ id: 2, slug: 'nea', translations: name('Νέα', 'News'), postCount: 10, ...PICTURE }),
-  makeBlogCategory({ id: 3, slug: 'keni', translations: name('Κενή', 'Empty'), postCount: 0 }),
+  makeBlogCategory({ id: 1, translations: name('Οδηγοί', 'Guides'), postCount: 20, ...PICTURE }),
+  makeBlogCategory({ id: 2, translations: name('Νέα', 'News'), postCount: 10, ...PICTURE }),
+  makeBlogCategory({ id: 3, translations: name('Κενή', 'Empty'), postCount: 0 }),
 ]
 export const CATEGORY_FOOTER = 'Συχνές ερωτήσεις των οδηγών'
 const detailOf = (id: number) => makeBlogCategoryDetail({
@@ -82,7 +84,7 @@ function posts(query: URLSearchParams) {
 function answerOf(path: string, query: URLSearchParams): unknown {
   const [, kind, id, rest] = path.match(/^\/blog\/(post|category|author|tag)(?:\/(\d+))?(?:\/(.+))?$/) ?? []
   if (!kind) return undefined
-  if (!id) return { post: posts, category: () => pageOf(CATEGORIES, query), author: () => pageOf([author], query), tag: () => pageOf([1, 2].map(tag => makeBlogTag({ id: tag })), query) }[kind]?.(query)
+  if (!id) return { post: posts, category: () => pageOf(CATEGORIES, query), author: () => pageOf([{ ...author, user: author.user.id }], query), tag: () => pageOf([1, 2].map(tag => makeBlogTag({ id: tag })), query) }[kind]?.(query)
   const record = Number(id)
   if (kind === 'post' && record <= POSTS.length) return { undefined: () => postOf(record), related_posts: () => POSTS.slice(10, 13), comments: () => pageOf([], query), update_view_count: () => ({ viewsCount: 41 }) }[String(rest)]?.()
   if (kind === 'category' && record <= CATEGORIES.length) return rest ? pageOf(POSTS.filter(({ category }) => category === record), query) : detailOf(record)
@@ -93,7 +95,7 @@ function answerOf(path: string, query: URLSearchParams): unknown {
 /** The blog's pages, each at an address that has something to show, with its anchor. */
 export const BLOG_PAGES = {
   'blog': { address: '/blog', anchor: 'blog_listing' },
-  'blog-category': { address: '/blog/category/1/odigoi', anchor: 'blog_listing' },
+  'blog-category': { address: '/blog/category/1/category-1', anchor: 'blog_listing' },
   'blog-categories': { address: '/blog/categories', anchor: 'blog_category_list' },
   'blog-author': { address: '/blog/author/1', anchor: 'blog_author' },
   'blog-post': { address: `/blog/post/${POST_IDS.plain}/post-1`, anchor: 'article' },
@@ -120,7 +122,8 @@ export function blogStoreUpstream(req: IncomingMessage, res: ServerResponse, url
       return sendSavedPage(res, template, savedWith((version = 1) => ({ type: `${anchor}@${version}`, settings: {} }))[word as Saved] ?? 404)
     }
   }
-  const answer = answerOf(path, url.searchParams)
+  const ownList = ['/blog/post', '/blog/category', '/blog/tag'].includes(path) && String(req.headers['x-forwarded-host']).split('.').length < 3
+  const answer = ownList ? undefined : answerOf(path, url.searchParams)
   if (answer === undefined) return listingStoreUpstream(req, res, url)
   sendJson(res, answer)
 }

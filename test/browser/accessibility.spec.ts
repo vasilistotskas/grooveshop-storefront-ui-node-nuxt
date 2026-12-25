@@ -66,11 +66,11 @@ const RECORD_PAGES: Record<string, [address: string, saved?: string]> = {
   'the product list under a hero': [LISTINGS.products.address, 'below'],
   'a category': [LISTINGS['products-category'].address],
   'the search': [LISTINGS.search.address],
-  'the blog': [BLOG_PAGES.blog.address],
+  'the blog': [BLOG_PAGES.blog.address, 'never'],
   'the blog under a hero': [BLOG_PAGES.blog.address, 'below'],
-  'a blog category': [BLOG_PAGES['blog-category'].address],
-  'the blog\'s categories': [BLOG_PAGES['blog-categories'].address],
-  'a blog author': [BLOG_PAGES['blog-author'].address],
+  'a blog category': [BLOG_PAGES['blog-category'].address, 'never'],
+  'the blog\'s categories': [BLOG_PAGES['blog-categories'].address, 'never'],
+  'a blog author': [BLOG_PAGES['blog-author'].address, 'never'],
   'a blog post': [BLOG_PAGES['blog-post'].address, 'was-both'],
 }
 

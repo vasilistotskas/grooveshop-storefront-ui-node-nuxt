@@ -46,7 +46,8 @@ async function whole(page: Page, name: BlogPage) {
   const text = await main.innerText()
   return {
     headings: (await page.locator('h1').allInnerTexts()).map(words => words.replace(/\s*\(\d+\)$/, '').trim()),
-    posts: (await listed(page, 'post')).slice(0, 2),
+    // A post links to its related ones, as many as the design shows.
+    posts: name === 'blog-post' ? [] : (await listed(page, 'post')).slice(0, 2),
     categories: name === 'blog-categories' ? await listed(page, 'category') : [],
     article: [ARTICLE_START, ARTICLE_END].map(words => text.split(words).length - 1),
     footers: await main.getByRole('heading', { name: CATEGORY_FOOTER }).count(),
@@ -58,7 +59,6 @@ const OWN: Record<BlogPage, Pick<Awaited<ReturnType<typeof whole>>, 'posts' | 'c
   'blog-category': { posts: [1, 2], categories: [], article: [0, 0], footers: 1 },
   'blog-categories': { posts: [], categories: [1, 2, 3], article: [0, 0], footers: 0 },
   'blog-author': { posts: [1, 2], categories: [], article: [0, 0], footers: 0 },
-  // Its related posts come once the page is live.
   'blog-post': { posts: [], categories: [], article: [1, 1], footers: 0 },
 }
 /** The pages no cache may keep: a read or a section failed while the server drew them. */

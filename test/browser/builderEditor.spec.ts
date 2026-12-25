@@ -104,7 +104,7 @@ describe.concurrent.each(DESIGNS)('the pages that list products in the editor, i
 describe.concurrent.each(DESIGNS)('the blog\'s pages in the editor, in the design %s', (design) => {
   it.each([
     ['blog', design === 'ekfyseosfyteias' ? 'Δράσεις' : 'Blog', 'Λίστα του Blog', '/blog?builder-canvas'],
-    ['blog-category', /^Οδηγοί/, 'Λίστα του Blog', '/blog/category/1/odigoi?builder-canvas'],
+    ['blog-category', /^Οδηγοί/, 'Λίστα του Blog', '/blog/category/1/category-1?builder-canvas'],
     ['blog-categories', 'Κατηγορίες', 'Λίστα κατηγοριών Blog', '/blog/categories?builder-canvas'],
     ['blog-author', 'Άννα Βέρα', 'Συντάκτης και άρθρα του', '/blog/author/1?builder-canvas'],
     ['blog-post', 'Άρθρο 1', 'Άρθρο', '/blog/post/1/post-1?builder-canvas'],
