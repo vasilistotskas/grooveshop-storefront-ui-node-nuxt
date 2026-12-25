@@ -3,6 +3,8 @@ import { flushPromises } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { defineComponent, h, ref } from 'vue'
 import { UApp } from '#components'
+// The page at the route of these mounts, loaded before a test waits for one.
+import '~/components/Builder/Shell.vue'
 import BuilderCanvas from '~/components/Builder/Canvas.vue'
 import { failWith } from '~~/test/helpers/api'
 import { setTenant } from '~~/test/helpers/tenant'

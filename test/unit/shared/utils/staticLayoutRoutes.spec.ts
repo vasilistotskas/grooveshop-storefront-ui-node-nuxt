@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { STATIC_LAYOUT_ROUTES, anchorOpensPage, standardPageTypes, staticLayoutAddress, staticLayoutPageTypesFor } from '~~/shared/utils/staticLayoutRoutes'
+import { PAGE_ANCHORS, STATIC_LAYOUT_ROUTES, anchorLeadsPage, anchorOpensPage, layoutAccepts, standardPageTypes, staticLayoutAddress, staticLayoutPageTypesFor } from '~~/shared/utils/staticLayoutRoutes'
 
 describe('staticLayoutPageTypesFor', () => {
   it('lists every page type for no design', () => {
@@ -11,7 +11,7 @@ describe('staticLayoutPageTypesFor', () => {
   })
 
   it('leaves the page types of another design out', () => {
-    expect(staticLayoutPageTypesFor('ekfyseosfyteias')).toEqual(['home', 'products', 'products-category', 'product', 'search', 'blog', 'blog-category', 'blog-categories', 'blog-author', 'blog-post', 'blog-post-middle', 'contact', 'feedback', 'withdrawal', 'about', 'vision'])
+    expect(staticLayoutPageTypesFor('ekfyseosfyteias')).toEqual(['home', 'products', 'products-category', 'product', 'search', 'blog', 'blog-category', 'blog-categories', 'blog-author', 'blog-post', 'blog-post-middle', 'offers', 'gift-cards', 'loyalty-program', 'content-page', 'message', 'not-found', 'contact', 'feedback', 'withdrawal', 'about', 'vision'])
   })
 })
 
@@ -28,9 +28,14 @@ describe('standardPageTypes', () => {
 })
 
 describe('anchorOpensPage', () => {
-  it('holds for the product and the article, which come before what a store adds, and for no form, list or search, which come after what a store adds', () => {
+  it('holds for the product, the article, a text, a message and the 404, which come before what a store adds, and for no form, list or search, which come after what a store adds', () => {
     expect(anchorOpensPage('product_main')).toBe(true)
     expect(anchorOpensPage('article')).toBe(true)
+    expect(anchorOpensPage('content_text')).toBe(true)
+    expect(anchorOpensPage('message_result')).toBe(true)
+    expect(anchorOpensPage('not_found')).toBe(true)
+    expect(anchorOpensPage('gift_card_purchase')).toBe(false)
+    expect(anchorOpensPage('offers_listing')).toBe(false)
     expect(anchorOpensPage('contact_form')).toBe(false)
     expect(anchorOpensPage('blog_listing')).toBe(false)
     expect(anchorOpensPage('blog_author')).toBe(false)
@@ -50,5 +55,20 @@ describe('staticLayoutAddress', () => {
     expect(staticLayoutAddress('blog-author')).toBe('/blog')
     expect(staticLayoutAddress('blog-category')).toBe('/blog/categories')
     expect(staticLayoutAddress('blog-categories')).toBe('/blog/categories')
+    expect(staticLayoutAddress('gift-cards')).toBe('/gift-cards')
+  })
+
+  it('is none for a page no other lists', () => {
+    expect(staticLayoutAddress('content-page')).toBeUndefined()
+    expect(staticLayoutAddress('message')).toBeUndefined()
+    expect(staticLayoutAddress('not-found')).toBeUndefined()
+  })
+})
+
+describe('a page that leads with its anchor or takes only some sections', () => {
+  it('is the message alone', () => {
+    expect(Object.values(PAGE_ANCHORS).filter(anchorLeadsPage)).toEqual(['message_result'])
+    expect(Object.keys(STATIC_LAYOUT_ROUTES).filter(layoutAccepts)).toEqual(['message'])
+    expect(layoutAccepts('summer-sale')).toBeUndefined()
   })
 })

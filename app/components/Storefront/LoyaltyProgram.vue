@@ -23,7 +23,10 @@ const { loggedIn } = useUserSession()
 const loyalty = useLoyalty()
 
 const settings = useLoyaltySettings()
-const { data: tiers } = await loyalty.fetchTiers()
+const [{ data: tiers }, { page, sections }] = await Promise.all([
+  loyalty.fetchTiers(),
+  useBuilderPage('loyalty-program'),
+])
 
 const EXAMPLE_ORDER_EUR = 100
 
@@ -151,222 +154,237 @@ useHead({
 </script>
 
 <template>
-  <div class="flex flex-col">
-    <section
-      class="
-        py-6
-        lg:py-10
-      "
-    >
-      <UContainer>
-        <div
+  <StorefrontAnchoredPage
+    page-type="loyalty-program"
+    :page="page"
+    :sections="sections"
+  >
+    <template #default="{ heading }">
+      <div class="flex flex-col">
+        <section
           class="
-            grid items-center gap-8 rounded-4xl bg-volt px-5.5 py-7 text-on-volt
-            lg:grid-cols-[1.1fr_1fr] lg:gap-12 lg:p-14
+            py-6
+            lg:py-10
           "
         >
-          <div class="flex flex-col items-start gap-5">
-            <UBreadcrumb
-              :items="breadcrumb"
-              :ui="BREADCRUMB_UI"
-            />
-            <h1
+          <UContainer>
+            <div
               class="
-                font-display text-[2.5rem]/none font-bold tracking-[-0.02em]
-                text-balance
-                lg:text-[4rem]/none
+                grid items-center gap-8 rounded-4xl bg-volt px-5.5 py-7
+                text-on-volt
+                lg:grid-cols-[1.1fr_1fr] lg:gap-12 lg:p-14
               "
             >
-              {{ t('headline') }}
-            </h1>
-            <p class="max-w-prose text-base text-on-volt/80">
-              {{ lead }}
-            </p>
-            <!-- Ink in both colour schemes: the volt card does not change
-                 with the mode, so the theme's primary (which turns light
-                 in dark mode) would vanish into it. -->
-            <div class="flex flex-wrap gap-2.5">
-              <template v-if="member">
-                <UButton
-                  :to="localePath('products')"
-                  :label="t('cta.shop')"
-                  color="neutral"
-                  class="
-                    bg-on-volt text-white
-                    hover:bg-on-volt/90
-                    active:bg-on-volt/90
-                  "
+              <div class="flex flex-col items-start gap-5">
+                <UBreadcrumb
+                  :items="breadcrumb"
+                  :ui="BREADCRUMB_UI"
                 />
-                <UButton
-                  :to="localePath('account-loyalty')"
-                  :label="t('cta.points')"
-                  color="neutral"
-                  variant="outline"
+                <component
+                  :is="heading ?? 'p'"
                   class="
-                    bg-transparent text-on-volt ring-on-volt/25
-                    hover:bg-on-volt/5 hover:ring-on-volt/40
-                    active:bg-on-volt/5
+                    font-display text-[2.5rem]/none font-bold tracking-[-0.02em]
+                    text-balance
+                    lg:text-[4rem]/none
                   "
-                />
-              </template>
-              <template v-else>
-                <UButton
-                  :to="localePath(authLink('account-signup'))"
-                  :label="t('cta.join')"
-                  color="neutral"
-                  class="
-                    bg-on-volt text-white
-                    hover:bg-on-volt/90
-                    active:bg-on-volt/90
-                  "
-                />
-                <UButton
-                  :to="localePath(authLink('account-login'))"
-                  :label="t('cta.sign_in')"
-                  color="neutral"
-                  variant="outline"
-                  class="
-                    bg-transparent text-on-volt ring-on-volt/25
-                    hover:bg-on-volt/5 hover:ring-on-volt/40
-                    active:bg-on-volt/5
-                  "
-                />
-              </template>
-            </div>
-          </div>
+                >
+                  {{ t('headline') }}
+                </component>
+                <p class="max-w-prose text-base text-on-volt/80">
+                  {{ lead }}
+                </p>
+                <!-- Ink in both colour schemes: the volt card does not change
+                     with the mode, so the theme's primary (which turns light
+                     in dark mode) would vanish into it. -->
+                <div class="flex flex-wrap gap-2.5">
+                  <template v-if="member">
+                    <UButton
+                      :to="localePath('products')"
+                      :label="t('cta.shop')"
+                      color="neutral"
+                      class="
+                        bg-on-volt text-white
+                        hover:bg-on-volt/90
+                        active:bg-on-volt/90
+                      "
+                    />
+                    <UButton
+                      :to="localePath('account-loyalty')"
+                      :label="t('cta.points')"
+                      color="neutral"
+                      variant="outline"
+                      class="
+                        bg-transparent text-on-volt ring-on-volt/25
+                        hover:bg-on-volt/5 hover:ring-on-volt/40
+                        active:bg-on-volt/5
+                      "
+                    />
+                  </template>
+                  <template v-else>
+                    <UButton
+                      :to="localePath(authLink('account-signup'))"
+                      :label="t('cta.join')"
+                      color="neutral"
+                      class="
+                        bg-on-volt text-white
+                        hover:bg-on-volt/90
+                        active:bg-on-volt/90
+                      "
+                    />
+                    <UButton
+                      :to="localePath(authLink('account-login'))"
+                      :label="t('cta.sign_in')"
+                      color="neutral"
+                      variant="outline"
+                      class="
+                        bg-transparent text-on-volt ring-on-volt/25
+                        hover:bg-on-volt/5 hover:ring-on-volt/40
+                        active:bg-on-volt/5
+                      "
+                    />
+                  </template>
+                </div>
+              </div>
 
-          <div
-            v-if="example"
+              <div
+                v-if="example"
+                class="
+                  flex flex-col gap-3 rounded-[1.25rem] bg-default p-6
+                  text-default
+                "
+              >
+                <p
+                  class="
+                    text-xs font-semibold tracking-wider text-muted uppercase
+                  "
+                >
+                  {{ t('example.eyebrow') }}
+                </p>
+                <p class="text-sm text-toned">
+                  {{ t('example.order', { amount: example.order }) }}
+                </p>
+                <p
+                  class="
+                    font-mono text-[3rem]/none font-bold tracking-tight
+                    text-highlighted
+                  "
+                >
+                  {{ t('example.points', { points: example.points }) }}
+                </p>
+                <p
+                  v-if="example.worth"
+                  class="text-sm text-toned"
+                >
+                  {{ t('example.worth', { amount: example.worth }) }}
+                </p>
+                <p
+                  v-if="example.top"
+                  class="text-sm text-toned"
+                >
+                  {{ t('example.top', { tier: example.top.tier, multiplier: example.top.multiplier }) }}
+                </p>
+              </div>
+            </div>
+          </UContainer>
+        </section>
+
+        <PageSectionBand
+          surface="muted"
+          :heading="t('how.title')"
+        >
+          <ol
+            :aria-label="t('how.title')"
             class="
-              flex flex-col gap-3 rounded-[1.25rem] bg-default p-6 text-default
+              grid gap-8
+              sm:grid-cols-2
+              lg:auto-cols-fr lg:grid-flow-col
             "
           >
-            <p class="text-xs font-semibold tracking-wider text-muted uppercase">
-              {{ t('example.eyebrow') }}
-            </p>
-            <p class="text-sm text-toned">
-              {{ t('example.order', { amount: example.order }) }}
-            </p>
-            <p
+            <li
+              v-for="(step, index) in steps"
+              :key="step.key"
+              class="flex flex-col gap-3"
+            >
+              <div class="flex items-center gap-3">
+                <span class="font-mono text-sm font-semibold text-accent">
+                  {{ String(index + 1).padStart(2, '0') }}
+                </span>
+                <span
+                  class="h-px flex-1 bg-accented"
+                  aria-hidden="true"
+                />
+                <UIcon
+                  :name="step.icon"
+                  class="size-5 text-toned"
+                />
+              </div>
+              <h3 class="font-display text-xl font-bold text-highlighted">
+                {{ t(`steps.${step.key}.title`) }}
+              </h3>
+              <p class="text-sm text-toned">
+                {{ step.text }}
+              </p>
+            </li>
+          </ol>
+        </PageSectionBand>
+
+        <PageSectionBand
+          v-if="ladder.length && xpPerLevel !== null"
+          :heading="t('tiers.title')"
+          :subheading="t('tiers.lead')"
+        >
+          <ol
+            :aria-label="t('tiers.title')"
+            class="
+              grid gap-4
+              sm:grid-cols-2
+              lg:auto-cols-fr lg:grid-flow-col
+            "
+          >
+            <LoyaltyTierCard
+              v-for="(tier, index) in ladder"
+              :key="tier.id"
+              :tier="tier"
+              :xp-per-level="xpPerLevel"
+              :show-multiplier="!!settings?.tierMultiplierEnabled"
+              :featured="ladder.length > 1 && index === ladder.length - 1"
+            />
+          </ol>
+        </PageSectionBand>
+
+        <PageSectionBand surface="muted">
+          <div
+            class="
+              grid gap-8
+              lg:grid-cols-[1fr_2fr]
+            "
+          >
+            <h2
               class="
-                font-mono text-[3rem]/none font-bold tracking-tight
-                text-highlighted
+                font-display text-3xl/tight font-bold text-highlighted
+                lg:text-[2.5rem]/tight
               "
             >
-              {{ t('example.points', { points: example.points }) }}
-            </p>
-            <p
-              v-if="example.worth"
-              class="text-sm text-toned"
-            >
-              {{ t('example.worth', { amount: example.worth }) }}
-            </p>
-            <p
-              v-if="example.top"
-              class="text-sm text-toned"
-            >
-              {{ t('example.top', { tier: example.top.tier, multiplier: example.top.multiplier }) }}
-            </p>
-          </div>
-        </div>
-      </UContainer>
-    </section>
-
-    <PageSectionBand
-      surface="muted"
-      :heading="t('how.title')"
-    >
-      <ol
-        :aria-label="t('how.title')"
-        class="
-          grid gap-8
-          sm:grid-cols-2
-          lg:auto-cols-fr lg:grid-flow-col
-        "
-      >
-        <li
-          v-for="(step, index) in steps"
-          :key="step.key"
-          class="flex flex-col gap-3"
-        >
-          <div class="flex items-center gap-3">
-            <span class="font-mono text-sm font-semibold text-accent">
-              {{ String(index + 1).padStart(2, '0') }}
-            </span>
-            <span
-              class="h-px flex-1 bg-accented"
-              aria-hidden="true"
-            />
-            <UIcon
-              :name="step.icon"
-              class="size-5 text-toned"
+              {{ t('faq.title') }}
+            </h2>
+            <UAccordion
+              :items="faq"
+              type="single"
+              collapsible
+              :ui="{
+                item: `
+                  border-t border-b-0 border-default
+                  last:border-b
+                `,
+                trigger: 'py-5 text-[1.0625rem] font-bold text-highlighted',
+                body: 'pb-5 text-sm text-toned',
+              }"
             />
           </div>
-          <h3 class="font-display text-xl font-bold text-highlighted">
-            {{ t(`steps.${step.key}.title`) }}
-          </h3>
-          <p class="text-sm text-toned">
-            {{ step.text }}
-          </p>
-        </li>
-      </ol>
-    </PageSectionBand>
-
-    <PageSectionBand
-      v-if="ladder.length && xpPerLevel !== null"
-      :heading="t('tiers.title')"
-      :subheading="t('tiers.lead')"
-    >
-      <ol
-        :aria-label="t('tiers.title')"
-        class="
-          grid gap-4
-          sm:grid-cols-2
-          lg:auto-cols-fr lg:grid-flow-col
-        "
-      >
-        <LoyaltyTierCard
-          v-for="(tier, index) in ladder"
-          :key="tier.id"
-          :tier="tier"
-          :xp-per-level="xpPerLevel"
-          :show-multiplier="!!settings?.tierMultiplierEnabled"
-          :featured="ladder.length > 1 && index === ladder.length - 1"
-        />
-      </ol>
-    </PageSectionBand>
-
-    <PageSectionBand surface="muted">
-      <div
-        class="
-          grid gap-8
-          lg:grid-cols-[1fr_2fr]
-        "
-      >
-        <h2
-          class="
-            font-display text-3xl/tight font-bold text-highlighted
-            lg:text-[2.5rem]/tight
-          "
-        >
-          {{ t('faq.title') }}
-        </h2>
-        <UAccordion
-          :items="faq"
-          type="single"
-          collapsible
-          :ui="{
-            item: `
-              border-t border-b-0 border-default
-              last:border-b
-            `,
-            trigger: 'py-5 text-[1.0625rem] font-bold text-highlighted',
-            body: 'pb-5 text-sm text-toned',
-          }"
-        />
+        </PageSectionBand>
       </div>
-    </PageSectionBand>
-  </div>
+    </template>
+  </StorefrontAnchoredPage>
 </template>
 
 <i18n lang="yaml">

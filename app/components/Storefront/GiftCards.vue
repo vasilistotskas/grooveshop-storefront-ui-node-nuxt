@@ -244,402 +244,419 @@ async function goTo(target: WizardStep) {
   }
   wizard.value = target
 }
+
+const { page, sections } = await useBuilderPage('gift-cards')
 </script>
 
 <template>
-  <UContainer
-    class="
-      flex flex-col gap-8 pt-6 pb-14
-      lg:gap-10 lg:pb-22
-    "
+  <StorefrontAnchoredPage
+    page-type="gift-cards"
+    :page="page"
+    :sections="sections"
   >
-    <div class="flex flex-col gap-6">
-      <PageBreadcrumb :items="breadcrumb" />
+    <template #trail>
+      <UContainer class="pt-6">
+        <PageBreadcrumb :items="breadcrumb" />
+      </UContainer>
+    </template>
 
-      <header class="flex flex-col gap-2">
-        <h1
-          class="
-            font-display text-[1.875rem]/[1.1] font-bold tracking-[-0.02em]
-            text-highlighted
-            lg:text-[2.25rem]/[1.1]
-          "
-        >
-          {{ t('title') }}
-        </h1>
-        <p class="max-w-2xl text-toned">
-          {{ t('description') }}
-        </p>
-      </header>
-    </div>
-
-    <div
-      class="
-        grid items-start gap-8
-        lg:grid-cols-2
-      "
-    >
-      <div
-        v-if="step !== 'success'"
-        class="flex flex-col gap-6"
-      >
-        <GiftCardPreview
-          :amount="formState.amount"
-          :recipient-name="formState.recipientName"
-          :sender-name="formState.senderName"
-          :message="formState.message"
-        />
-
-        <ul
-          class="
-            grid gap-4
-            sm:grid-cols-2
-          "
-        >
-          <li
-            v-for="benefit in benefits"
-            :key="benefit.title"
-            class="flex flex-col gap-1"
-          >
-            <UIcon
-              :name="benefit.icon"
-              class="size-5 text-highlighted"
-            />
-            <p class="font-semibold text-highlighted">
-              {{ benefit.title }}
-            </p>
-            <p
-              v-if="benefit.description"
-              class="text-sm text-toned"
-            >
-              {{ benefit.description }}
-            </p>
-          </li>
-        </ul>
-      </div>
-
-      <section
+    <template #default="{ heading }">
+      <UContainer
         class="
-          flex flex-col gap-6 rounded-[1.25rem] bg-default p-5 ring ring-default
-          sm:p-6
+          flex flex-col gap-8 pt-6 pb-14
+          lg:gap-10 lg:pb-22
         "
-        :class="step === 'success' ? 'lg:col-span-2' : ''"
       >
-        <!-- Step 3 of 3: the purchase went through -->
-        <div
-          v-if="step === 'success'"
-          class="flex flex-col items-center gap-3 py-6 text-center"
-        >
-          <UIcon
-            name="i-lucide-circle-check"
-            class="size-12 text-highlighted"
-          />
-          <h2 class="font-display text-xl font-bold text-highlighted">
-            {{ t('success.title') }}
-          </h2>
-          <p class="text-toned">
-            {{ t('success.description', { email: recipientEmailDisplay }) }}
+        <header class="flex flex-col gap-2">
+          <component
+            :is="heading"
+            v-if="heading"
+            class="
+              font-display text-[1.875rem]/[1.1] font-bold tracking-[-0.02em]
+              text-highlighted
+              lg:text-[2.25rem]/[1.1]
+            "
+          >
+            {{ t('title') }}
+          </component>
+          <p class="max-w-2xl text-toned">
+            {{ t('description') }}
           </p>
+        </header>
+
+        <div
+          class="
+            grid items-start gap-8
+            lg:grid-cols-2
+          "
+        >
+          <div
+            v-if="step !== 'success'"
+            class="flex flex-col gap-6"
+          >
+            <GiftCardPreview
+              :amount="formState.amount"
+              :recipient-name="formState.recipientName"
+              :sender-name="formState.senderName"
+              :message="formState.message"
+            />
+
+            <ul
+              class="
+                grid gap-4
+                sm:grid-cols-2
+              "
+            >
+              <li
+                v-for="benefit in benefits"
+                :key="benefit.title"
+                class="flex flex-col gap-1"
+              >
+                <UIcon
+                  :name="benefit.icon"
+                  class="size-5 text-highlighted"
+                />
+                <p class="font-semibold text-highlighted">
+                  {{ benefit.title }}
+                </p>
+                <p
+                  v-if="benefit.description"
+                  class="text-sm text-toned"
+                >
+                  {{ benefit.description }}
+                </p>
+              </li>
+            </ul>
+          </div>
+
+          <section
+            class="
+              flex flex-col gap-6 rounded-[1.25rem] bg-default p-5 ring
+              ring-default
+              sm:p-6
+            "
+            :class="step === 'success' ? 'lg:col-span-2' : ''"
+          >
+            <!-- Step 3 of 3: the purchase went through -->
+            <div
+              v-if="step === 'success'"
+              class="flex flex-col items-center gap-3 py-6 text-center"
+            >
+              <UIcon
+                name="i-lucide-circle-check"
+                class="size-12 text-highlighted"
+              />
+              <h2 class="font-display text-xl font-bold text-highlighted">
+                {{ t('success.title') }}
+              </h2>
+              <p class="text-toned">
+                {{ t('success.description', { email: recipientEmailDisplay }) }}
+              </p>
+            </div>
+
+            <template v-else>
+              <!-- Once the payment is under way the strip is locked: the intent
+                   already holds the amount and the recipient, and going back
+                   would unmount the card field Stripe mounted. -->
+              <!-- The board's compact strip: each step's number beside its
+                   title, a short rule between steps, the current one in ink. -->
+              <UStepper
+                :model-value="wizard"
+                :items="steps"
+                color="neutral"
+                size="xs"
+                :linear="false"
+                :disabled="step === 'payment'"
+                :ui="{
+                  header: 'flex-wrap items-center gap-x-3 gap-y-2',
+                  item: `
+                    flex w-auto flex-row items-center gap-2 text-start
+                    after:h-px after:w-6 after:bg-accented after:content-['']
+                    last:after:hidden
+                  `,
+                  container: 'flex-none',
+                  separator: 'hidden',
+                  wrapper: 'mt-0',
+                  title: 'text-sm',
+                }"
+                @update:model-value="(value) => goTo(value as WizardStep)"
+              >
+                <!-- The title names the step's button, so it says the number the
+                     button shows (WCAG 2.5.3). -->
+                <template #title="{ item }">
+                  <span class="sr-only">{{ `${item.number}. ` }}</span>{{ item.title }}
+                </template>
+              </UStepper>
+
+              <UForm
+                ref="formRef"
+                :state="formState"
+                :schema="purchaseSchema"
+                class="flex flex-col gap-5"
+                @error="scrollToFirstFormError"
+              >
+                <!-- Step 1: amount -->
+                <template v-if="wizard === 'amount'">
+                  <!-- The group is named by its own legend: a field label would
+                       point at a div, not a control. -->
+                  <UFormField name="amount">
+                    <div class="flex flex-col gap-3">
+                      <URadioGroup
+                        v-model="amountChoice"
+                        :items="amountItems"
+                        variant="card"
+                        indicator="hidden"
+                        orientation="horizontal"
+                        :legend="t('fields.amount')"
+                        :ui="{
+                          legend: 'mb-2 text-sm font-medium text-default',
+                          fieldset: 'grid grid-cols-4 gap-2',
+                          item: 'justify-center font-mono font-semibold',
+                        }"
+                      />
+                      <UInputNumber
+                        v-if="amountChoice === OTHER"
+                        v-model="formState.amount"
+                        :min="minAmount ?? undefined"
+                        :max="maxAmount ?? undefined"
+                        :step="5"
+                        :aria-label="t('fields.amount_other')"
+                      />
+                      <p
+                        v-if="minAmount !== null && maxAmount !== null"
+                        class="text-xs text-toned"
+                      >
+                        {{ t('fields.amount_hint', { min: $i18n.n(minAmount, 'currency'), max: $i18n.n(maxAmount, 'currency') }) }}
+                      </p>
+                    </div>
+                  </UFormField>
+                </template>
+
+                <!-- Step 2: recipient -->
+                <template v-else-if="wizard === 'recipient'">
+                  <div
+                    class="
+                      grid gap-4
+                      sm:grid-cols-2
+                    "
+                  >
+                    <UFormField
+                      :label="t('fields.recipient_name')"
+                      name="recipientName"
+                    >
+                      <UInput v-model="formState.recipientName" class="w-full" />
+                    </UFormField>
+                    <UFormField
+                      :label="t('fields.recipient_email')"
+                      name="recipientEmail"
+                      required
+                    >
+                      <UInput
+                        v-model="formState.recipientEmail"
+                        type="email"
+                        class="w-full"
+                      />
+                    </UFormField>
+                    <UFormField
+                      :label="t('fields.sender_name')"
+                      name="senderName"
+                    >
+                      <UInput v-model="formState.senderName" class="w-full" />
+                    </UFormField>
+                    <UFormField
+                      :label="t('fields.buyer_email')"
+                      name="buyerEmail"
+                      :hint="t('fields.buyer_email_hint')"
+                      required
+                    >
+                      <UInput
+                        v-model="formState.buyerEmail"
+                        type="email"
+                        autocomplete="email"
+                        class="w-full"
+                      />
+                    </UFormField>
+                  </div>
+
+                  <UFormField
+                    :label="t('fields.message')"
+                    name="message"
+                  >
+                    <UTextarea
+                      v-model="formState.message"
+                      :rows="3"
+                      :placeholder="t('fields.message_placeholder')"
+                      class="w-full"
+                    />
+                  </UFormField>
+
+                  <UFormField name="deliverDate">
+                    <div class="flex flex-col gap-3">
+                      <URadioGroup
+                        v-model="sendMode"
+                        :items="sendItems"
+                        variant="card"
+                        indicator="hidden"
+                        orientation="horizontal"
+                        :legend="t('fields.send')"
+                        :ui="{
+                          legend: 'mb-2 text-sm font-medium text-default',
+                          fieldset: 'grid grid-cols-2 gap-2',
+                          item: 'justify-center',
+                        }"
+                      />
+                      <UInput
+                        v-if="sendMode === 'date'"
+                        v-model="formState.deliverDate"
+                        type="date"
+                        :min="minDeliverDate"
+                        :max="maxDeliverDate"
+                        :aria-label="t('fields.send_date')"
+                        class="w-full"
+                      />
+                    </div>
+                  </UFormField>
+                </template>
+
+                <!-- Step 3: payment -->
+                <template v-else>
+                  <dl class="flex flex-col gap-1 text-sm">
+                    <div class="flex justify-between gap-4">
+                      <dt class="text-toned">
+                        {{ t('summary.amount') }}
+                      </dt>
+                      <dd class="font-mono font-semibold text-highlighted">
+                        {{ $i18n.n(formState.amount ?? 0, 'currency') }}
+                      </dd>
+                    </div>
+                    <div class="flex justify-between gap-4">
+                      <dt class="text-toned">
+                        {{ t('summary.to') }}
+                      </dt>
+                      <dd
+                        class="min-w-0 text-end wrap-anywhere text-highlighted"
+                      >
+                        {{ formState.recipientEmail }}
+                      </dd>
+                    </div>
+                    <div class="flex justify-between gap-4">
+                      <dt class="text-toned">
+                        {{ t('summary.delivery') }}
+                      </dt>
+                      <dd class="text-highlighted">
+                        <ShopTime
+                          v-if="deliverAt"
+                          :datetime="deliverAt"
+                          :locale="locale"
+                          date-style="long"
+                        />
+                        <template v-else>
+                          {{ t('summary.right_away') }}
+                        </template>
+                      </dd>
+                    </div>
+                  </dl>
+
+                  <!-- Card payment (Stripe) -->
+                  <div
+                    v-if="step === 'payment'"
+                    class="flex flex-col gap-4"
+                  >
+                    <h2 class="font-semibold text-highlighted">
+                      {{ t('payment_title', { amount: $i18n.n(purchasedAmount, 'currency') }) }}
+                    </h2>
+                    <div
+                      ref="cardElementRef"
+                      class="rounded-lg p-4 ring ring-default"
+                    />
+                    <p
+                      v-if="cardError"
+                      class="text-sm text-error"
+                    >
+                      {{ cardError }}
+                    </p>
+                    <CheckoutTermsNotice purchase="gift_card" />
+                    <UButton
+                      size="lg"
+                      color="neutral"
+                      block
+                      :loading="paying"
+                      :disabled="!isCardComplete"
+                      @click="confirmPayment"
+                    >
+                      {{ t('pay_now', { amount: $i18n.n(purchasedAmount, 'currency') }) }}
+                    </UButton>
+                  </div>
+
+                  <template v-else>
+                    <UFormField
+                      v-if="providerOptions.length > 1"
+                      :label="t('fields.payment_method')"
+                      name="paymentProvider"
+                    >
+                      <URadioGroup
+                        v-model="selectedProvider"
+                        :items="providerOptions"
+                        variant="card"
+                        indicator="end"
+                      />
+                    </UFormField>
+
+                    <CheckoutTermsNotice
+                      purchase="gift_card"
+                      :changed="legalTextsChanged"
+                    />
+
+                    <p
+                      v-if="purchaseError"
+                      role="alert"
+                      class="text-sm text-error"
+                    >
+                      {{ purchaseError }}
+                    </p>
+                  </template>
+                </template>
+
+                <div
+                  v-if="step !== 'payment'"
+                  class="flex items-center justify-between gap-3"
+                >
+                  <UButton
+                    v-if="wizard !== 'amount'"
+                    color="neutral"
+                    variant="ghost"
+                    size="lg"
+                    :label="t('back')"
+                    @click="() => goTo(wizard === 'payment' ? 'recipient' : 'amount')"
+                  />
+                  <span v-else />
+                  <UButton
+                    v-if="wizard !== 'payment'"
+                    color="neutral"
+                    size="lg"
+                    class="min-w-0"
+                    :ui="{ label: 'text-center whitespace-normal' }"
+                    :label="wizard === 'amount' ? t('continue') : t('continue_to_payment', { amount: $i18n.n(formState.amount ?? 0, 'currency') })"
+                    @click="() => goTo(wizard === 'amount' ? 'recipient' : 'payment')"
+                  />
+                  <UButton
+                    v-else
+                    color="neutral"
+                    size="lg"
+                    :loading="submitting"
+                    :label="t('pay_now', { amount: $i18n.n(formState.amount ?? 0, 'currency') })"
+                    @click="startPurchase"
+                  />
+                </div>
+              </UForm>
+            </template>
+          </section>
         </div>
 
-        <template v-else>
-          <!-- Once the payment is under way the strip is locked: the intent
-               already holds the amount and the recipient, and going back
-               would unmount the card field Stripe mounted. -->
-          <!-- The board's compact strip: each step's number beside its
-               title, a short rule between steps, the current one in ink. -->
-          <UStepper
-            :model-value="wizard"
-            :items="steps"
-            color="neutral"
-            size="xs"
-            :linear="false"
-            :disabled="step === 'payment'"
-            :ui="{
-              header: 'flex-wrap items-center gap-x-3 gap-y-2',
-              item: `
-                flex w-auto flex-row items-center gap-2 text-start
-                after:h-px after:w-6 after:bg-accented after:content-['']
-                last:after:hidden
-              `,
-              container: 'flex-none',
-              separator: 'hidden',
-              wrapper: 'mt-0',
-              title: 'text-sm',
-            }"
-            @update:model-value="(value) => goTo(value as WizardStep)"
-          >
-            <!-- The title names the step's button, so it says the number the
-                 button shows (WCAG 2.5.3). -->
-            <template #title="{ item }">
-              <span class="sr-only">{{ `${item.number}. ` }}</span>{{ item.title }}
-            </template>
-          </UStepper>
-
-          <UForm
-            ref="formRef"
-            :state="formState"
-            :schema="purchaseSchema"
-            class="flex flex-col gap-5"
-            @error="scrollToFirstFormError"
-          >
-            <!-- Step 1: amount -->
-            <template v-if="wizard === 'amount'">
-              <!-- The group is named by its own legend: a field label would
-                   point at a div, not a control. -->
-              <UFormField name="amount">
-                <div class="flex flex-col gap-3">
-                  <URadioGroup
-                    v-model="amountChoice"
-                    :items="amountItems"
-                    variant="card"
-                    indicator="hidden"
-                    orientation="horizontal"
-                    :legend="t('fields.amount')"
-                    :ui="{
-                      legend: 'mb-2 text-sm font-medium text-default',
-                      fieldset: 'grid grid-cols-4 gap-2',
-                      item: 'justify-center font-mono font-semibold',
-                    }"
-                  />
-                  <UInputNumber
-                    v-if="amountChoice === OTHER"
-                    v-model="formState.amount"
-                    :min="minAmount ?? undefined"
-                    :max="maxAmount ?? undefined"
-                    :step="5"
-                    :aria-label="t('fields.amount_other')"
-                  />
-                  <p
-                    v-if="minAmount !== null && maxAmount !== null"
-                    class="text-xs text-toned"
-                  >
-                    {{ t('fields.amount_hint', { min: $i18n.n(minAmount, 'currency'), max: $i18n.n(maxAmount, 'currency') }) }}
-                  </p>
-                </div>
-              </UFormField>
-            </template>
-
-            <!-- Step 2: recipient -->
-            <template v-else-if="wizard === 'recipient'">
-              <div
-                class="
-                  grid gap-4
-                  sm:grid-cols-2
-                "
-              >
-                <UFormField
-                  :label="t('fields.recipient_name')"
-                  name="recipientName"
-                >
-                  <UInput v-model="formState.recipientName" class="w-full" />
-                </UFormField>
-                <UFormField
-                  :label="t('fields.recipient_email')"
-                  name="recipientEmail"
-                  required
-                >
-                  <UInput
-                    v-model="formState.recipientEmail"
-                    type="email"
-                    class="w-full"
-                  />
-                </UFormField>
-                <UFormField
-                  :label="t('fields.sender_name')"
-                  name="senderName"
-                >
-                  <UInput v-model="formState.senderName" class="w-full" />
-                </UFormField>
-                <UFormField
-                  :label="t('fields.buyer_email')"
-                  name="buyerEmail"
-                  :hint="t('fields.buyer_email_hint')"
-                  required
-                >
-                  <UInput
-                    v-model="formState.buyerEmail"
-                    type="email"
-                    autocomplete="email"
-                    class="w-full"
-                  />
-                </UFormField>
-              </div>
-
-              <UFormField
-                :label="t('fields.message')"
-                name="message"
-              >
-                <UTextarea
-                  v-model="formState.message"
-                  :rows="3"
-                  :placeholder="t('fields.message_placeholder')"
-                  class="w-full"
-                />
-              </UFormField>
-
-              <UFormField name="deliverDate">
-                <div class="flex flex-col gap-3">
-                  <URadioGroup
-                    v-model="sendMode"
-                    :items="sendItems"
-                    variant="card"
-                    indicator="hidden"
-                    orientation="horizontal"
-                    :legend="t('fields.send')"
-                    :ui="{
-                      legend: 'mb-2 text-sm font-medium text-default',
-                      fieldset: 'grid grid-cols-2 gap-2',
-                      item: 'justify-center',
-                    }"
-                  />
-                  <UInput
-                    v-if="sendMode === 'date'"
-                    v-model="formState.deliverDate"
-                    type="date"
-                    :min="minDeliverDate"
-                    :max="maxDeliverDate"
-                    :aria-label="t('fields.send_date')"
-                    class="w-full"
-                  />
-                </div>
-              </UFormField>
-            </template>
-
-            <!-- Step 3: payment -->
-            <template v-else>
-              <dl class="flex flex-col gap-1 text-sm">
-                <div class="flex justify-between gap-4">
-                  <dt class="text-toned">
-                    {{ t('summary.amount') }}
-                  </dt>
-                  <dd class="font-mono font-semibold text-highlighted">
-                    {{ $i18n.n(formState.amount ?? 0, 'currency') }}
-                  </dd>
-                </div>
-                <div class="flex justify-between gap-4">
-                  <dt class="text-toned">
-                    {{ t('summary.to') }}
-                  </dt>
-                  <dd class="min-w-0 text-end wrap-anywhere text-highlighted">
-                    {{ formState.recipientEmail }}
-                  </dd>
-                </div>
-                <div class="flex justify-between gap-4">
-                  <dt class="text-toned">
-                    {{ t('summary.delivery') }}
-                  </dt>
-                  <dd class="text-highlighted">
-                    <ShopTime
-                      v-if="deliverAt"
-                      :datetime="deliverAt"
-                      :locale="locale"
-                      date-style="long"
-                    />
-                    <template v-else>
-                      {{ t('summary.right_away') }}
-                    </template>
-                  </dd>
-                </div>
-              </dl>
-
-              <!-- Card payment (Stripe) -->
-              <div
-                v-if="step === 'payment'"
-                class="flex flex-col gap-4"
-              >
-                <h2 class="font-semibold text-highlighted">
-                  {{ t('payment_title', { amount: $i18n.n(purchasedAmount, 'currency') }) }}
-                </h2>
-                <div
-                  ref="cardElementRef"
-                  class="rounded-lg p-4 ring ring-default"
-                />
-                <p
-                  v-if="cardError"
-                  class="text-sm text-error"
-                >
-                  {{ cardError }}
-                </p>
-                <CheckoutTermsNotice purchase="gift_card" />
-                <UButton
-                  size="lg"
-                  color="neutral"
-                  block
-                  :loading="paying"
-                  :disabled="!isCardComplete"
-                  @click="confirmPayment"
-                >
-                  {{ t('pay_now', { amount: $i18n.n(purchasedAmount, 'currency') }) }}
-                </UButton>
-              </div>
-
-              <template v-else>
-                <UFormField
-                  v-if="providerOptions.length > 1"
-                  :label="t('fields.payment_method')"
-                  name="paymentProvider"
-                >
-                  <URadioGroup
-                    v-model="selectedProvider"
-                    :items="providerOptions"
-                    variant="card"
-                    indicator="end"
-                  />
-                </UFormField>
-
-                <CheckoutTermsNotice
-                  purchase="gift_card"
-                  :changed="legalTextsChanged"
-                />
-
-                <p
-                  v-if="purchaseError"
-                  role="alert"
-                  class="text-sm text-error"
-                >
-                  {{ purchaseError }}
-                </p>
-              </template>
-            </template>
-
-            <div
-              v-if="step !== 'payment'"
-              class="flex items-center justify-between gap-3"
-            >
-              <UButton
-                v-if="wizard !== 'amount'"
-                color="neutral"
-                variant="ghost"
-                size="lg"
-                :label="t('back')"
-                @click="() => goTo(wizard === 'payment' ? 'recipient' : 'amount')"
-              />
-              <span v-else />
-              <UButton
-                v-if="wizard !== 'payment'"
-                color="neutral"
-                size="lg"
-                class="min-w-0"
-                :ui="{ label: 'text-center whitespace-normal' }"
-                :label="wizard === 'amount' ? t('continue') : t('continue_to_payment', { amount: $i18n.n(formState.amount ?? 0, 'currency') })"
-                @click="() => goTo(wizard === 'amount' ? 'recipient' : 'payment')"
-              />
-              <UButton
-                v-else
-                color="neutral"
-                size="lg"
-                :loading="submitting"
-                :label="t('pay_now', { amount: $i18n.n(formState.amount ?? 0, 'currency') })"
-                @click="startPurchase"
-              />
-            </div>
-          </UForm>
-        </template>
-      </section>
-    </div>
-
-    <GiftCardBalanceCheck />
-  </UContainer>
+        <GiftCardBalanceCheck />
+      </UContainer>
+    </template>
+  </StorefrontAnchoredPage>
 </template>
 
 <i18n lang="yaml">

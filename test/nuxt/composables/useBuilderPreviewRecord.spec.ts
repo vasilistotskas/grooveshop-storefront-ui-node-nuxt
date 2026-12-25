@@ -43,13 +43,14 @@ describe('useBuilderPreviewRecord', () => {
     ['blogPost', '/api/blog/posts', { ordering: '-publishedAt' }, '/blog/post/12/phone'],
     ['blogCategory', '/api/blog/categories', { ordering: '-createdAt', hasPosts: true }, '/blog/category/12/phone'],
     ['blogAuthor', '/api/blog/authors', { ordering: '-createdAt', hasPosts: true }, '/blog/author/12'],
+    ['contentPage', '/api/content-pages', { ordering: '-createdAt' }, '/info/phone'],
   ] as const)('finds the newest %s', async (kind, list, query, path) => {
     api.routes({ [list]: { count: 1, results: [{ id: 12, slug: 'phone', translations: { el: { name: 'Τηλέφωνο' }, en: { name: 'Phone' } } }] } })
 
     const { record, status } = await use(kind)
 
     expect(api.callsTo(list)[0]!.options.query).toEqual({ paginationType: 'pageNumber', pageSize: 1, ...query })
-    expect(record.value).toEqual({ id: 12, path, name: 'Τηλέφωνο' })
+    expect(record.value).toEqual({ id: 12, slug: 'phone', path, name: 'Τηλέφωνο' })
     expect(status.value).toBe('success')
   })
 
@@ -65,7 +66,7 @@ describe('useBuilderPreviewRecord', () => {
 
     api.routes({ '/api/products': { count: 1, results: [{ id: 3, slug: 'lamp' }] } })
     await failed.refresh()
-    expect(failed.record.value).toEqual({ id: 3, path: '/products/3/lamp', name: '' })
+    expect(failed.record.value).toEqual({ id: 3, slug: 'lamp', path: '/products/3/lamp', name: '' })
   })
 
   it('asks nothing for a page of its own', async () => {

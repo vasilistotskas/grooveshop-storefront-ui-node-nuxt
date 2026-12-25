@@ -15,6 +15,10 @@ describe('entity paths', () => {
     expect(pagePath('spring-sale')).toBe('/spring-sale')
   })
 
+  it('leads nowhere for a page no list names: a text, a message, the 404', () => {
+    expect(['content-page', 'message', 'not-found'].map(pagePath)).toEqual([undefined, undefined, undefined])
+  })
+
   it('serves a legal content page at its own route and any other at /info/<slug>', () => {
     expect(contentPagePath('privacy')).toBe('/privacy-policy')
     expect(contentPagePath('terms')).toBe('/terms-of-use')

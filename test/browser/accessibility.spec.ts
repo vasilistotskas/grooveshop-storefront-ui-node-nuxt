@@ -7,6 +7,7 @@ import el from '../../app/builder/labels/el.json'
 import { accountStoreUpstream, signIn } from './accountStore'
 import { BLOG_PAGES } from './blogStore'
 import { KNOWN_FINDINGS, MENUS } from './knownFindings'
+import { INFO_PAGES } from './infoStore'
 import { LISTINGS } from './listingStore'
 import { productAddress } from './productStore'
 import { BADGE_LINK, CHROME_PATH, DESIGNS, DRESSED, SCHEMA, faults, pageSections, sectionPath, startPath, starts } from './store'
@@ -57,7 +58,7 @@ const WORDLESS: Record<string, string> = { divider: 'hr, [data-slot=border]', sp
  * and the list between a store's sections. The product page: as a store that never saved
  * it has it, for one on offer and one sold out, and saved without the reviews,
  * whose stars then carry a sentence of their own. By name: its address, and
- * the store it is saved at (`productStore.ts`, `listingStore.ts`, `blogStore.ts`).
+ * the store it is saved at (`productStore.ts`, `listingStore.ts`, `blogStore.ts`, `infoStore.ts`).
  */
 const RECORD_PAGES: Record<string, [address: string, saved?: string]> = {
   'the product page': [productAddress('offered')],
@@ -73,6 +74,12 @@ const RECORD_PAGES: Record<string, [address: string, saved?: string]> = {
   'the blog\'s categories': [BLOG_PAGES['blog-categories'].address, 'never'],
   'a blog author': [BLOG_PAGES['blog-author'].address, 'never'],
   'a blog post': [BLOG_PAGES['blog-post'].address, 'was-both'],
+  'the offers': [INFO_PAGES['the offers'].address, 'never'],
+  'the gift cards': [INFO_PAGES['the gift cards'].address, 'never'],
+  'the loyalty programme': [INFO_PAGES['the loyalty programme'].address, 'never'],
+  'the terms': [INFO_PAGES['the terms'].address, 'without'],
+  'a text of the store': [INFO_PAGES['a text of the store'].address, 'never'],
+  'the message that stops the mail': [INFO_PAGES['the message that stops the mail'].address, 'without'],
 }
 
 /** A new page as each of the editor's designs starts it, by name: its address. */
@@ -319,8 +326,8 @@ describe.concurrent.each(DESIGNS)('the filters of %s, open', (design) => {
   })
 })
 
-/** What a signed-in shopper has: the cart, the checkout and the account's pages; and the pages of the store beside them that no section draws. */
-const SHOPPER_PAGES = ['/cart', '/checkout', '/account', '/account/orders', '/account/addresses', '/account/addresses/new', '/account/favourites/products', '/account/favourites/posts', '/account/reviews', '/account/email', '/offers', '/gift-cards', '/info/our-story']
+/** What a signed-in shopper has: the cart, the checkout and the account's pages, which no section draws. */
+const SHOPPER_PAGES = ['/cart', '/checkout', '/account', '/account/orders', '/account/addresses', '/account/addresses/new', '/account/favourites/products', '/account/favourites/posts', '/account/reviews', '/account/email']
 
 /** The pages with a header of their own, which has no accessibility toolbar: nothing there to ask for high contrast with. */
 const WITHOUT_TOOLBAR = ['/checkout', '/account/login']

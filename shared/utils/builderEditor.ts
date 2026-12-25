@@ -1,6 +1,6 @@
 import { splitLocale } from '~~/shared/i18n/localeFromPath'
 import { isRecordPath } from './entityPaths'
-import { PAGE_ANCHORS, isStaticLayoutPageType, layoutAnswersSearch, layoutRecordKind, staticLayoutPath } from './staticLayoutRoutes'
+import { PAGE_ANCHORS, isStaticLayoutPageType, layoutAnswersSearch, layoutOutletPreview, layoutRecordKind, staticLayoutPath } from './staticLayoutRoutes'
 import type { LayoutRecordKind } from './staticLayoutRoutes'
 import { BUILDER_CANVAS_QUERY, BUILDER_EDITOR_GROUPS, BUILDER_EDITOR_ROUTE, BUILDER_SHARE_PAGE_QUERY, BUILDER_SHARE_ROUTE } from '../constants/builderEditor'
 import type { BuilderDocumentKind } from '../types/builder'
@@ -59,7 +59,8 @@ export function builderDocumentKey(kind: Exclude<BuilderDocumentKind, 'theme'>, 
  * loads: a template at the route of its page type (`staticLayoutPath`), a
  * page the store made at its own slug. `undefined` for a document no page
  * draws alone (the theme, a section group, a template the page of every record
- * draws, `builderDocumentRecord`, a template of no route).
+ * draws, `builderDocumentRecord`, one no link can name, `builderDocumentOutlet`,
+ * a template of no route).
  */
 export function builderDocumentPath(key: string): string | undefined {
   const { kind, name } = parseBuilderDocumentKey(key)
@@ -77,6 +78,16 @@ export function builderDocumentPath(key: string): string | undefined {
 export function builderDocumentRecord(key: string): LayoutRecordKind | undefined {
   const { kind, name } = parseBuilderDocumentKey(key)
   return kind === 'template' && name !== undefined ? layoutRecordKind(name) : undefined
+}
+
+/**
+ * The address the editor previews a template at whose pages no link can name
+ * (`OutletLayoutTemplate`: a message, an address nobody serves), or `undefined`
+ * for any other document.
+ */
+export function builderDocumentOutlet(key: string): string | undefined {
+  const { kind, name } = parseBuilderDocumentKey(key)
+  return kind === 'template' && name !== undefined ? layoutOutletPreview(name) : undefined
 }
 
 /** Whether a document is the template of the page that answers a search (`StaticLayoutRoute.answersSearch`). */
