@@ -23,6 +23,8 @@ describe.each(trees(Withdrawal, WebsideWithdrawal))('$tree Storefront/Withdrawal
     await flushPromises()
 
     expect(wrapper.get('h1').text()).toBe('Υπαναχώρηση από τη σύμβαση')
+    // An order or a gift card: a purchase either way.
+    expect(wrapper.text()).toContain('Δήλωσε ότι υπαναχωρείς από μια αγορά σου. Θα λάβεις επιβεβαίωση με email.')
     expect(wrapper.find('input[type="email"]').exists()).toBe(true)
     expect(wrapper.findAll('a').find(link => link.text() === 'Σύνδεση')?.attributes('href')).toBe('/account/orders')
   })

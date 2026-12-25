@@ -32,9 +32,9 @@ export function makeCartQuote(overrides: Partial<CartQuote> = {}): CartQuote {
     currency: 'EUR',
     expectedTotal: { amount: 6300, currency: 'EUR' },
     cartDigest: CART_DIGEST,
+    checkoutOffer: null,
     shippingOptions: [],
     payWays: [],
-    checkoutOffer: null,
     ...overrides,
   }
 }
@@ -87,7 +87,7 @@ export function unpricedQuote(overrides: Partial<CartQuote> = {}): CartQuote {
 
 /**
  * The quote a 409 `total_changed` or `cart_changed` carries under `error.quote`: the
- * rows alone, without the priced lists and the offer.
+ * rows alone, without the priced lists and the offered product.
  */
 export function makeCheckoutQuote(overrides: Partial<CheckoutQuote> = {}): CheckoutQuote {
   const { shippingOptions: _options, payWays: _payWays, checkoutOffer: _offer, ...quote } = makeCartQuote()

@@ -3,10 +3,26 @@ const STALE_LINES_CODES: readonly string[] = ['withdrawal_line_unavailable', 'wi
 
 export type WithdrawalStep = 'identify' | 'lines' | 'confirm' | 'done'
 
+/** The purchase a statement is about, as its buyer names it. */
+export interface WithdrawalSubject {
+  kind: PurchaseKind
+  /** The order's number, or the gift card purchase's: two different numbers. */
+  number: number
+  /** What it was bought with; left out by the signed-in buyer it belongs to. */
+  email?: string
+}
+
+/** What is still open on it: an order's lines, or what a gift card's buyer would get back. */
+export type WithdrawalOffer = OrderWithdrawalEligibility | GiftCardWithdrawalOffer
+
+/** The statement as Django recorded it. */
+export type WithdrawalStatement = OrderWithdrawal | GiftCardWithdrawal
+
 /** What the shopper filled in on the first step: the statement's content. */
 export interface WithdrawalDetails {
   fullName: string
   reason: string
+  /** Empty for a gift card, which is withdrawn from whole. */
   lines: Array<{ item: number, name: string, quantity: number }>
 }
 
@@ -18,15 +34,39 @@ export interface WithdrawalOwner {
   eligibility: OrderWithdrawalEligibility
 }
 
+/** Reads what `subject` can still be withdrawn from. */
+function readOffer({ kind, number, email }: WithdrawalSubject): Promise<WithdrawalOffer> {
+  if (kind === 'gift_card') {
+    return $api<GiftCardWithdrawalOffer>('/api/giftcard/withdrawal/lookup', { method: 'POST', body: { purchaseId: number, email } })
+  }
+  return email === undefined
+    ? $api<OrderWithdrawalEligibility>(`/api/orders/${number}/withdrawal-eligibility`)
+    : $api<OrderWithdrawalEligibility>('/api/orders/withdrawal/lookup', { method: 'POST', body: { orderId: number, email } })
+}
+
+/** Sends the statement `written` about `subject`, under its `key`. */
+function sendStatement({ kind, number, email }: WithdrawalSubject, { fullName, reason, lines }: WithdrawalDetails, key: string): Promise<WithdrawalStatement> {
+  return kind === 'gift_card'
+    ? $api<GiftCardWithdrawal>('/api/giftcard/withdrawal', {
+        method: 'POST',
+        body: { purchaseId: number, email, key, fullName, reason },
+      })
+    : $api<OrderWithdrawal>('/api/orders/withdrawal', {
+        method: 'POST',
+        body: { orderId: number, email, key, fullName, lines: lines.map(({ item, quantity }) => ({ item, quantity })), reason },
+      })
+}
+
 /**
  * The withdrawal function's flow (art. 11a of Directive 2011/83/EU), apart
- * from its drawing (`Withdrawal/*`): who the order is, what can be withdrawn
- * from, the statement being written and its confirmation.
+ * from its drawing (`Withdrawal/*`): what the statement is about (an order or
+ * a gift card purchase), what can be withdrawn from, the statement being
+ * written and its confirmation.
  *
- * A guest starts by naming the order (`identify`); a signed-in owner starts
- * on its lines. Opening the confirmation step (`review`) makes the
- * statement's `key` for what it says: every retry and double tap sends the
- * same one, so Django records and mails the statement once. A send whose
+ * The page's form starts by naming the purchase (`identify`); a signed-in
+ * owner's order page starts on its lines. Opening the confirmation step
+ * (`review`) makes the statement's `key` for what it says: every retry and
+ * double tap sends the same one, so Django records and mails the statement once. A send whose
  * answer was lost may have been recorded, and sending it again under a new
  * key would record it twice, so the keys live in app state (`useState`), one
  * per statement as written: going `back`, reviewing another statement first,
@@ -37,16 +77,18 @@ export interface WithdrawalOwner {
  */
 export function useWithdrawal(owner?: WithdrawalOwner) {
   const step = ref<WithdrawalStep>(owner ? 'lines' : 'identify')
-  const order = shallowRef<{ orderId: number, email?: string } | null>(owner ? { orderId: owner.orderId } : null)
+  const subject = shallowRef<WithdrawalSubject | null>(owner ? { kind: 'order', number: owner.orderId } : null)
   /**
-   * The address the acknowledgement of receipt goes to: what a guest typed
-   * for the order, or the signed-in owner's order's own email (Django mails
-   * the order's address in both cases, `order.withdrawals.service`).
+   * The address the acknowledgement of receipt goes to: what was typed for
+   * the purchase, or the signed-in owner's order's own email (Django mails
+   * the purchase's address in every case, `order.withdrawals.service` and
+   * `giftcard.withdrawals`). `null` for a gift card bought signed in, whose
+   * address Django does not tell before the statement.
    */
-  const acknowledgementEmail = computed(() => owner?.email ?? order.value?.email ?? null)
-  const eligibility = shallowRef<OrderWithdrawalEligibility | null>(owner?.eligibility ?? null)
+  const acknowledgementEmail = computed(() => owner?.email ?? subject.value?.email ?? null)
+  const offer = shallowRef<WithdrawalOffer | null>(owner?.eligibility ?? null)
   const details = shallowRef<WithdrawalDetails | null>(null)
-  const statement = shallowRef<OrderWithdrawal | null>(null)
+  const statement = shallowRef<WithdrawalStatement | null>(null)
   const key = ref<string | null>(null)
   /** Each statement tried and not yet answered, as written, to its key. */
   const keys = useState<Record<string, string>>('withdrawal-keys', () => ({}))
@@ -54,25 +96,19 @@ export function useWithdrawal(owner?: WithdrawalOwner) {
   const pending = ref(false)
   const error = shallowRef<DescribedApiError | null>(null)
 
-  function readLines({ orderId, email }: { orderId: number, email?: string }) {
-    return email === undefined
-      ? $api<OrderWithdrawalEligibility>(`/api/orders/${orderId}/withdrawal-eligibility`)
-      : $api<OrderWithdrawalEligibility>('/api/orders/withdrawal/lookup', { method: 'POST', body: { orderId, email } })
-  }
-
   function fail(action: string, cause: unknown): DescribedApiError {
     const described = describeApiError(cause)
     log.error({ action, code: described.code, error: cause })
     return described
   }
 
-  async function identify(orderId: number, email: string) {
+  async function identify(named: WithdrawalSubject) {
     if (pending.value) return
     pending.value = true
     error.value = null
     try {
-      eligibility.value = await readLines({ orderId, email })
-      order.value = { orderId, email }
+      offer.value = await readOffer(named)
+      subject.value = named
       details.value = null
       step.value = 'lines'
     }
@@ -86,7 +122,7 @@ export function useWithdrawal(owner?: WithdrawalOwner) {
 
   function review(next: WithdrawalDetails) {
     details.value = next
-    said = JSON.stringify({ orderId: order.value?.orderId, ...next })
+    said = JSON.stringify({ kind: subject.value?.kind, number: subject.value?.number, ...next })
     const made = keys.value[said] ?? crypto.randomUUID()
     keys.value[said] = made
     key.value = made
@@ -108,23 +144,13 @@ export function useWithdrawal(owner?: WithdrawalOwner) {
   }
 
   async function confirm() {
-    const target = order.value
+    const target = subject.value
     const written = details.value
     if (pending.value || step.value !== 'confirm' || !target || !written || !key.value) return
     pending.value = true
     error.value = null
     try {
-      statement.value = await $api<OrderWithdrawal>('/api/orders/withdrawal', {
-        method: 'POST',
-        body: {
-          orderId: target.orderId,
-          email: target.email,
-          key: key.value,
-          fullName: written.fullName,
-          lines: written.lines.map(({ item, quantity }) => ({ item, quantity })),
-          reason: written.reason,
-        },
-      })
+      statement.value = await sendStatement(target, written, key.value)
       forget()
       step.value = 'done'
     }
@@ -135,7 +161,7 @@ export function useWithdrawal(owner?: WithdrawalOwner) {
         return
       }
       try {
-        eligibility.value = await readLines(target)
+        offer.value = await readOffer(target)
         // Django wrote nothing: the next statement is a new one.
         forget()
         step.value = 'lines'
@@ -150,5 +176,5 @@ export function useWithdrawal(owner?: WithdrawalOwner) {
     }
   }
 
-  return { step, order, acknowledgementEmail, eligibility, details, statement, key, pending, error, identify, review, back, confirm }
+  return { step, subject, acknowledgementEmail, offer, details, statement, key, pending, error, identify, review, back, confirm }
 }

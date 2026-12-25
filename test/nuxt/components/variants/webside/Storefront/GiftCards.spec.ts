@@ -4,6 +4,7 @@ import { flushPromises } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
 import WebsideGiftCards from '~/components/variants/webside/Storefront/GiftCards.vue'
 import type { PublicValues } from '~~/shared/openapi/types.gen'
+import { makeContentPage } from '~~/test/fixtures/contentPage'
 import { makePayWay } from '~~/test/fixtures/payWay'
 import { makePublicValues } from '~~/test/fixtures/publicValues'
 import { failWith } from '~~/test/helpers/api'
@@ -26,10 +27,18 @@ mockNuxtImport('useScriptStripe', () => () => ({ onLoaded: () => {} }))
 
 const VIVA = makePayWay({ id: 1, providerCode: 'viva_wallet', settlement: 'online' })
 
+/** The legal texts a card is bought under, each with its version (`useCheckoutLegalTexts`). */
+const VERSIONS = [{ slug: 'terms', contentHash: 'a'.repeat(64) }, { slug: 'privacy', contentHash: 'b'.repeat(64) }]
+const legalPages = Object.fromEntries(VERSIONS.map(({ slug, contentHash }) =>
+  [`/api/content-pages/${slug}`, { page: makeContentPage({ slug, contentHashes: { el: contentHash } }) }]))
+const CHANGED = failWith(409, { detail: 'x', code: 'legal_document_changed', error: { type: 'invalid_order_data', documents: ['terms'] } })
+const NOTICE = 'Με την αγορά της δωροκάρτας αποδέχεστε τους Όρους χρήσης.'
+
 async function mountWith(payWays: ReturnType<typeof makePayWay>[], values?: Partial<PublicValues>) {
   api.routes({
     '/api/settings/public': () => ({ settings: {}, values: values && makePublicValues(values) }),
     '/api/pay-way': { count: payWays.length, results: payWays },
+    ...legalPages,
     '/api/giftcard/purchase': {
       purchaseUuid: 'a1b2c3d4-0000-4000-8000-000000000001',
       provider: 'viva_wallet',
@@ -135,12 +144,53 @@ describe('webside gift cards: the amount and the purchase', () => {
       message: undefined,
       deliverAt: undefined,
       paymentProvider: 'viva_wallet',
+      legalDocuments: VERSIONS,
     })
+  })
+
+  /** The rows above the pay button: the amount and who gets the card. */
+  const summary = (wrapper: VueWrapper) => wrapper.findAll('dl > div').map(row => row.text().replace(/\u00A0/g, ' '))
+  const lastButton = (wrapper: VueWrapper) => wrapper.findAll('button').at(-1)!
+
+  it('states the amount, the recipient, the terms and the withdrawal right above a button that says it means paying', async () => {
+    const wrapper = await mountWith([VIVA], {})
+    expect(summary(wrapper)).toEqual(['Ποσό50,00 €'])
+
+    await wrapper.findAll('input[type="email"]')[1]!.setValue('eleni@example.com')
+
+    expect(summary(wrapper)).toEqual(['Ποσό50,00 €', 'Παραλήπτηςeleni@example.com'])
+    expect(lastButton(wrapper).text().replace(/\u00A0/g, ' ')).toBe('Πληρωμή 50,00 €')
+    const notice = wrapper.findAll('p').find(paragraph => paragraph.text().startsWith(NOTICE))!
+    expect(notice.text()).toContain('Η δωροκάρτα δεσμεύεται μόλις υπαναχωρήσετε')
+    expect(notice.element.compareDocumentPosition(lastButton(wrapper).element)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  })
+
+  it('states them again above the button of a card paid on this page', async () => {
+    const wrapper = await mountWith([VIVA])
+    api.routes({ ...legalPages, '/api/giftcard/purchase': { purchaseUuid: 'a1b2c3d4-0000-4000-8000-000000000001', provider: 'stripe', clientSecret: 'secret_123', amount: 50, currency: 'EUR' } })
+
+    await purchase(wrapper)
+
+    expect(wrapper.find('form').exists()).toBe(false)
+    expect(summary(wrapper)).toEqual(['Ποσό50,00 €', 'Παραλήπτηςeleni@example.com'])
+    expect(text(wrapper)).toContain(NOTICE)
+    expect(lastButton(wrapper).text().replace(/\u00A0/g, ' ')).toBe('Πληρωμή 50,00 €')
+  })
+
+  it('links a legal text that changed and starts no payment', async () => {
+    const wrapper = await mountWith([VIVA])
+    api.routes({ ...legalPages, '/api/giftcard/purchase': CHANGED })
+
+    await purchase(wrapper)
+
+    expect(wrapper.get('[data-testid="checkout-legal-changed"] a').attributes('href')).toBe('/terms-of-use')
+    expect(wrapper.get('p[role="alert"]').text()).toBe('Οι όροι χρήσης ή η πολιτική απορρήτου άλλαξαν, οπότε δεν έγινε χρέωση. Διαβάστε τα από τους συνδέσμους πάνω από το κουμπί και πατήστε ξανά την πληρωμή.')
+    expect(wrapper.find('form').exists()).toBe(true)
   })
 
   it('tells the buyer why the purchase did not start', async () => {
     const wrapper = await mountWith([VIVA])
-    api.routes({ '/api/giftcard/purchase': failWith(400, { detail: 'Το ποσό δεν είναι έγκυρο' }) })
+    api.routes({ ...legalPages, '/api/giftcard/purchase': failWith(400, { detail: 'Το ποσό δεν είναι έγκυρο' }) })
 
     await purchase(wrapper)
 

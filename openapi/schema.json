@@ -28505,6 +28505,16 @@
                             }
                         },
                         "description": ""
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OrderCreateError"
+                                }
+                            }
+                        },
+                        "description": ""
                     }
                 }
             }
@@ -74041,7 +74051,16 @@
             },
             "GiftCardPurchaseRequestRequest": {
                 "type": "object",
+                "description": "A gift card to buy, and the legal texts its buyer was shown.",
                 "properties": {
+                    "legalDocuments": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ShownLegalDocumentRequest"
+                        },
+                        "writeOnly": true,
+                        "description": "Η έκδοση των όρων χρήσης και της πολιτικής απορρήτου που είδε ο αγοραστής, από μία φορά η καθεμία. Αν μια έκδοση δεν ισχύει πλέον, η αγορά απορρίπτεται με 409 legal_document_changed. Η αγορά καταγράφει τους όρους."
+                    },
                     "amount": {
                         "type": "number",
                         "format": "double",
@@ -86946,6 +86965,10 @@
                     "withdrawalPeriodDays": {
                         "type": "integer",
                         "description": "Οι ημέρες που έχει ο πελάτης για να υπαναχωρήσει από παραγγελία που υποβάλλεται τώρα: οι 14 ημέρες του νόμου ή το μεγαλύτερο διάστημα επιστροφών του καταστήματος. Είναι η προθεσμία που καταγράφει κάθε παραγγελία όταν υποβάλλεται."
+                    },
+                    "withdrawalTakesGiftCards": {
+                        "type": "boolean",
+                        "description": "Αν η φόρμα υπαναχώρησης ρωτά για παραγγελία ή για αγορά δωροκάρτας: οι δωροκάρτες είναι ενεργές ή το κατάστημα έχει πληρωμένη αγορά δωροκάρτας από τότε που ήταν."
                     }
                 },
                 "required": [
@@ -86957,7 +86980,8 @@
                     "settings",
                     "storeOffices",
                     "values",
-                    "withdrawalPeriodDays"
+                    "withdrawalPeriodDays",
+                    "withdrawalTakesGiftCards"
                 ]
             },
             "PublicValues": {

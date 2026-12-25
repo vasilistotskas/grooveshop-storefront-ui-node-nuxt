@@ -1,4 +1,4 @@
-import type { OrderWithdrawal, OrderWithdrawalEligibility } from '~~/shared/openapi/types.gen'
+import type { GiftCardWithdrawal, GiftCardWithdrawalOffer, OrderWithdrawal, OrderWithdrawalEligibility } from '~~/shared/openapi/types.gen'
 
 /**
  * What Django answers the withdrawal lookup and the eligibility read with,
@@ -32,6 +32,31 @@ export function makeWithdrawal(overrides: Partial<OrderWithdrawal> = {}): OrderW
     statusDisplay: 'Υποβλήθηκε',
     submittedAt: '2026-12-14T09:30:00+02:00',
     lines: [{ item: 11, name: 'Κεραμική κούπα', quantity: 1 }],
+    ...overrides,
+  }
+}
+
+/**
+ * What is open on a gift card purchase (`zGiftCardWithdrawalOffer`): 50 € of
+ * which orders used 20 €.
+ */
+export function makeGiftCardWithdrawalOffer(overrides: Partial<GiftCardWithdrawalOffer> = {}): GiftCardWithdrawalOffer {
+  return { deadline: '2027-01-07', amount: 50, refundAmount: 30, currency: 'EUR', ...overrides }
+}
+
+/** A recorded statement (`zGiftCardWithdrawal`) on the purchase `makeGiftCardWithdrawalOffer` describes. */
+export function makeGiftCardWithdrawal(overrides: Partial<GiftCardWithdrawal> = {}): GiftCardWithdrawal {
+  return {
+    id: 7,
+    purchaseId: 12,
+    fullName: 'Μαρία Παπαδοπούλου',
+    email: 'maria@example.com',
+    reason: '',
+    status: 'SUBMITTED',
+    statusDisplay: 'Υποβλήθηκε',
+    submittedAt: '2026-12-24T09:30:00+02:00',
+    refundAmount: 30,
+    currency: 'EUR',
     ...overrides,
   }
 }

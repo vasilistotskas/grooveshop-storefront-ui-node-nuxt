@@ -3172,6 +3172,9 @@ export const zPaymentModeEnum = z.enum(['prepaid', 'cod'])
  */
 export const zPaymentProviderEnum = z.enum(['stripe', 'viva_wallet'])
 
+/**
+ * A gift card to buy, and the legal texts its buyer was shown.
+ */
 export const zGiftCardPurchaseRequestRequest = z.object({
   amount: z.number().gte(0).lt(1000000000),
   buyerEmail: z.union([
@@ -8101,6 +8104,7 @@ export const zPublicSettings = z.object({
   values: zPublicValues,
   contactAttachmentsTypes: z.array(z.string()),
   withdrawalPeriodDays: z.int(),
+  withdrawalTakesGiftCards: z.boolean(),
 })
 
 export const zWhatsNewSummary = z.object({
@@ -8643,6 +8647,24 @@ export const zFeedbackWriteWritable = z.object({
   rating: z.int().gte(1).lte(5),
   category: zFeedbackWriteCategoryEnum.optional(),
   message: z.string(),
+})
+
+/**
+ * A gift card to buy, and the legal texts its buyer was shown.
+ */
+export const zGiftCardPurchaseRequestRequestWritable = z.object({
+  legalDocuments: z.array(zShownLegalDocumentRequest).optional(),
+  amount: z.number().gte(0).lt(1000000000),
+  buyerEmail: z.union([
+    z.email(),
+    z.string().max(0),
+  ]).optional(),
+  recipientEmail: z.email().min(1),
+  recipientName: z.string().max(255).optional().default(''),
+  senderName: z.string().max(255).optional().default(''),
+  message: z.string().max(2000).optional().default(''),
+  deliverAt: z.iso.datetime({ offset: true }).nullish(),
+  paymentProvider: zPaymentProviderEnum.optional(),
 })
 
 /**
@@ -14514,7 +14536,7 @@ export const zListAllMyGiftCardsQuery = z.object({
 
 export const zListAllMyGiftCardsResponse = z.array(zGiftCard)
 
-export const zPurchaseGiftCardBody = zGiftCardPurchaseRequestRequest
+export const zPurchaseGiftCardBody = zGiftCardPurchaseRequestRequestWritable
 
 export const zPurchaseGiftCardResponse = zGiftCardPurchaseResponse
 

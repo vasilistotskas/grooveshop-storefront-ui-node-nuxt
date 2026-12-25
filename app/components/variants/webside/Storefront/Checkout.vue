@@ -439,6 +439,7 @@ useSeoMeta({
               <LegalGuaranteeReminder v-if="showSidebarCta && currentStep === 2" />
               <WebsideCheckoutTermsNotice
                 v-if="showSidebarCta && currentStep === 2"
+                purchase="order"
                 :changed="legalTextsChanged"
               />
               <UButton

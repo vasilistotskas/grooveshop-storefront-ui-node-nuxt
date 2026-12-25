@@ -4544,6 +4544,9 @@ export type GiftCardErrorResponse = {
   code?: string
 }
 
+/**
+ * A gift card to buy, and the legal texts its buyer was shown.
+ */
 export type GiftCardPurchaseRequestRequest = {
   /**
      * Αξία κάρτας σε EUR — εντός των ορίων GIFT_CARD_MIN_AMOUNT / GIFT_CARD_MAX_AMOUNT
@@ -10148,6 +10151,10 @@ export type PublicSettings = {
      * Οι ημέρες που έχει ο πελάτης για να υπαναχωρήσει από παραγγελία που υποβάλλεται τώρα: οι 14 ημέρες του νόμου ή το μεγαλύτερο διάστημα επιστροφών του καταστήματος. Είναι η προθεσμία που καταγράφει κάθε παραγγελία όταν υποβάλλεται.
      */
   withdrawalPeriodDays: number
+  /**
+     * Αν η φόρμα υπαναχώρησης ρωτά για παραγγελία ή για αγορά δωροκάρτας: οι δωροκάρτες είναι ενεργές ή το κατάστημα έχει πληρωμένη αγορά δωροκάρτας από τότε που ήταν.
+     */
+  withdrawalTakesGiftCards: boolean
 }
 
 export type PublicValues = {
@@ -13827,6 +13834,39 @@ export type FeedbackWriteWritable = {
      * Μήνυμα
      */
   message: string
+}
+
+/**
+ * A gift card to buy, and the legal texts its buyer was shown.
+ */
+export type GiftCardPurchaseRequestRequestWritable = {
+  /**
+     * Η έκδοση των όρων χρήσης και της πολιτικής απορρήτου που είδε ο αγοραστής, από μία φορά η καθεμία. Αν μια έκδοση δεν ισχύει πλέον, η αγορά απορρίπτεται με 409 legal_document_changed. Η αγορά καταγράφει τους όρους.
+     */
+  legalDocuments?: Array<ShownLegalDocumentRequest>
+  /**
+     * Αξία κάρτας σε EUR — εντός των ορίων GIFT_CARD_MIN_AMOUNT / GIFT_CARD_MAX_AMOUNT
+     */
+  amount: number
+  /**
+     * Υποχρεωτικό για επισκέπτες· για συνδεδεμένους αγοραστές η προεπιλογή είναι το email του λογαριασμού τους
+     */
+  buyerEmail?: string | string
+  recipientEmail: string
+  recipientName?: string
+  senderName?: string
+  message?: string
+  /**
+     * Κενό σημαίνει παράδοση αμέσως μετά την πληρωμή
+     */
+  deliverAt?: string | null
+  /**
+     * stripe = ενσωματωμένο στοιχείο κάρτας (clientSecret στην απάντηση)· viva_wallet = ανακατεύθυνση στο φιλοξενούμενο Smart Checkout (checkoutUrl στην απάντηση). Γίνονται δεκτοί μόνο οι πάροχοι για τους οποίους το κατάστημα έχει διαπιστευτήρια.
+     *
+     * * `stripe` - stripe
+     * * `viva_wallet` - viva_wallet
+     */
+  paymentProvider?: PaymentProviderEnum
 }
 
 /**
@@ -23700,7 +23740,7 @@ export type ListAllMyGiftCardsResponses = {
 export type ListAllMyGiftCardsResponse = ListAllMyGiftCardsResponses[keyof ListAllMyGiftCardsResponses]
 
 export type PurchaseGiftCardData = {
-  body: GiftCardPurchaseRequestRequest
+  body: GiftCardPurchaseRequestRequestWritable
   path?: never
   query?: never
   url: '/api/v1/giftcard/purchase'
@@ -23711,6 +23751,7 @@ export type PurchaseGiftCardErrors = {
   401: ErrorResponse
   403: ErrorResponse
   404: ErrorResponse
+  409: OrderCreateError
   500: ErrorResponse
 }
 
