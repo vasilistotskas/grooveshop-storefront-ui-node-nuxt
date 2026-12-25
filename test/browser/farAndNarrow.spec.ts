@@ -235,6 +235,22 @@ async function visitorOf(design: Design): Promise<BrowserContext> {
   return visitor
 }
 
+/**
+ * Signs `visitor` in before they have a page: a cart a page is still reading writes the session as it was before the
+ * sign-in back over it when its answer comes last, and the visitor is signed out again.
+ */
+async function signIn(visitor: BrowserContext, design: Design) {
+  const answer = await storefront.request(design, '/api/_allauth/app/v1/auth/login', { 'Content-Type': 'application/json' }, {
+    method: 'POST',
+    body: JSON.stringify({ email: 'shopper@example.com', password: 'a-test-password' }),
+  })
+  expect(answer.statusCode, answer.body.slice(0, 600)).toBe(200)
+  await visitor.addCookies(answer.headers['set-cookie']!.map((cookie) => {
+    const [, name, value] = /^([^=]+)=([^;]*)/.exec(cookie)!
+    return { name: name!, value: value!, domain: hostOf(design), path: '/' }
+  }))
+}
+
 describe.concurrent.each(DESIGNS)('%s, on a small phone in New York', (design) => {
   it('draws every public page whole, in the shop\'s days', async () => {
     const visitor = await visitorOf(design)
@@ -244,14 +260,7 @@ describe.concurrent.each(DESIGNS)('%s, on a small phone in New York', (design) =
 
   it('draws every page of the account whole, in the shop\'s days', async () => {
     const visitor = await visitorOf(design)
-    const page = await visitor.newPage()
-    await page.goto(storefront.url(design, '/account/login'))
-    expect(await page.evaluate(() => fetch('/api/_allauth/app/v1/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'shopper@example.com', password: 'a-test-password' }),
-    }).then(answer => answer.status))).toBe(200)
-    await page.close()
+    await signIn(visitor, design)
     expect(await wrongOn(visitor, design, ACCOUNT)).toEqual({})
     await visitor.close()
   }, 120_000)
