@@ -1,3 +1,9 @@
+# [3.419.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.418.1...v3.419.0) (2026-12-25)
+
+### Features
+
+* **builder:** start a new page from a ready design ([#869](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/869)) ([52ef112](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/52ef1125b6ba1981c688d396f2957fc8ecc64d38))
+
 ## [3.418.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.418.0...v3.418.1) (2026-12-25)
 
 ### Bug Fixes
