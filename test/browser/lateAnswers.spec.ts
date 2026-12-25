@@ -61,6 +61,9 @@ const upstream: FakeDjangoHandler = async (req, res, url) => {
   }
   if (/^\/user\/account\/\d+$/.test(path)) return sendJson(res, makeUserDetails({ id: Number(path.split('/').at(-1)) }))
   if (path === '/cart') return sendJson(res, makeCart({ uuid: String(req.headers['x-cart-id'] ?? fixtureUuid(9, 1)), items: [] }))
+  if (path === '/websocket/ticket') return sendJson(res, { ticket: 'a-ticket', expiresIn: 60 })
+  if (path === '/notification/user/unseen_count') return sendJson(res, { count: 0 })
+  if (/^\/user\/account\/\d+\/notifications$/.test(path)) return sendJson(res, { count: 0, links: { next: null, previous: null }, totalPages: 1, pageSize: 100, pageTotalResults: 0, page: 1, results: [] })
   if (path === '/blog/post/7/update_view_count') return sendJson(res, { viewCount: 1 })
   return browserStoreUpstream(req, res, url)
 }
@@ -240,5 +243,6 @@ it('a sign-in lasts a month, with or without a cart', async () => {
 })
 
 it('drew every page from what a store has', () => {
-  expect([...faults]).toEqual([])
+  // But for what a page is told that still brings a session allauth has ended, which is what is tried here.
+  expect([...faults].filter(fault => !/\b(?:401 Unauthorized|410 Gone)\b/.test(fault))).toEqual([])
 })
