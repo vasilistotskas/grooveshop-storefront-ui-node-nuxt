@@ -14,7 +14,7 @@ import { realBlocks } from '~~/test/helpers/realBlocks'
  * beside the seeds (`test/unit/server/utils/builderSeeds.spec.ts`), and that
  * each has its name by `labels.spec.ts`.
  */
-describe.each([...builderPageDesigns])('the design %s of a new page', (_name, { document, i18n }) => {
+describe.each([...builderPageDesigns])('the design %s of a new page', (_name, { document, i18n, notes }) => {
   const blocks = new Map(realBlocks.map(block => [block.type, block]))
   const nodes = builderDocumentNodes(document)
   const definitionOf = (node: BuilderNode) => blocks.get(node.type.split('@')[0]!)!
@@ -47,6 +47,16 @@ describe.each([...builderPageDesigns])('the design %s of a new page', (_name, { 
       }
       expect(definitionOf(node).schema.safeParse(translated).success, `${id} in English`).toBe(true)
     }
+  })
+
+  it('says which of its texts are notes to the merchant, each one it has', () => {
+    const unknown = Object.entries(notes).flatMap(([id, pointers]) => {
+      const node = nodes.find(entry => entry.id === id)?.node
+      return pointers.filter(pointer => !node || !textsOf(node).includes(pointer)).map(pointer => `${id} ${pointer}`)
+    })
+
+    expect(Object.keys(notes).length).toBeGreaterThan(0)
+    expect(unknown).toEqual([])
   })
 
   it('names no record, picture or colour of any store', () => {

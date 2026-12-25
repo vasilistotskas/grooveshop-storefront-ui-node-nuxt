@@ -263,5 +263,44 @@
         "/body": "Write who answers and when."
       }
     }
+  },
+  "notes": {
+    "hero": [
+      "/heading",
+      "/subheading"
+    ],
+    "steps-feature-item-1": [
+      "/text"
+    ],
+    "steps-feature-item-2": [
+      "/text"
+    ],
+    "steps-feature-item-3": [
+      "/text"
+    ],
+    "details": [
+      "/body"
+    ],
+    "details-bullet-1": [
+      "/text"
+    ],
+    "details-bullet-2": [
+      "/text"
+    ],
+    "details-bullet-3": [
+      "/text"
+    ],
+    "questions-faq-item-1": [
+      "/answer"
+    ],
+    "questions-faq-item-2": [
+      "/answer"
+    ],
+    "questions-faq-item-3": [
+      "/answer"
+    ],
+    "contact": [
+      "/body"
+    ]
   }
 }

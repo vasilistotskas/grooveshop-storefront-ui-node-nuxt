@@ -48,7 +48,7 @@ const start = computed(() => {
 
 /** The design as the store draws it: in place of the home page, since the new one has no address yet. */
 const previewOpen = ref(false)
-const preview = computed(() => start.value && { key: BUILDER_EDITOR_HOME_DOCUMENT, copy: start.value })
+const preview = computed(() => start.value && { key: BUILDER_EDITOR_HOME_DOCUMENT, copy: start.value, name: pageDesignLabel(state.design) })
 const PREVIEW_UI = { body: 'min-h-0 overflow-hidden p-0 sm:p-0' }
 
 /** Cards, two in a row where there is room, each its schematic beside its words. */

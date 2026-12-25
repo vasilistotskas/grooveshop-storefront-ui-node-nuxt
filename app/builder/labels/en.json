@@ -925,7 +925,7 @@
     },
     "visit": {
       "label": "A visit to the store",
-      "description": "Opening hours, a map and what people need before they come."
+      "description": "What people should know before they come. Hours and map come from your store’s settings, if you have set them."
     }
   },
   "categories": {

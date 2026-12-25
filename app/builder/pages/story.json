@@ -178,5 +178,28 @@
         "/heading": "Come and meet us"
       }
     }
+  },
+  "notes": {
+    "hero": [
+      "/subheading"
+    ],
+    "start": [
+      "/body"
+    ],
+    "years-timeline-entry-1": [
+      "/date",
+      "/text"
+    ],
+    "years-timeline-entry-2": [
+      "/date",
+      "/text"
+    ],
+    "years-timeline-entry-3": [
+      "/text"
+    ],
+    "belief": [
+      "/quote",
+      "/attribution"
+    ]
   }
 }

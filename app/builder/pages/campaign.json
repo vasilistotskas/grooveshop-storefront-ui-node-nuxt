@@ -5,7 +5,7 @@
         "type": "hero_banner@5",
         "settings": {
           "layout": "card",
-          "eyebrow": "Για λίγες μέρες",
+          "eyebrow": "Προσφορά",
           "heading": "Το όνομα της προσφοράς",
           "subheading": "Μία πρόταση: τι προσφέρετε και μέχρι πότε ισχύει."
         },
@@ -166,7 +166,7 @@
         "type": "cta_banner@5",
         "settings": {
           "look": "magazine",
-          "heading": "Πρόλαβέ την",
+          "heading": "Δες την προσφορά",
           "description": "Μια τελευταία πρόταση πριν από το κουμπί."
         },
         "blocks": {
@@ -202,7 +202,7 @@
   "i18n": {
     "en": {
       "hero": {
-        "/eyebrow": "For a few days",
+        "/eyebrow": "Offer",
         "/heading": "The name of the offer",
         "/subheading": "One sentence: what you offer and until when it lasts."
       },
@@ -247,12 +247,43 @@
         "/answer": "Write whether it combines with coupons or other discounts."
       },
       "ask": {
-        "/heading": "Catch it in time",
+        "/heading": "See the offer",
         "/description": "One last sentence before the button."
       },
       "ask-primaryButton": {
         "/label": "See the products"
       }
     }
+  },
+  "notes": {
+    "hero": [
+      "/heading",
+      "/subheading"
+    ],
+    "products": [
+      "/subheading"
+    ],
+    "reasons-feature-item-1": [
+      "/title",
+      "/text"
+    ],
+    "reasons-feature-item-2": [
+      "/text"
+    ],
+    "reasons-feature-item-3": [
+      "/text"
+    ],
+    "questions-faq-item-1": [
+      "/answer"
+    ],
+    "questions-faq-item-2": [
+      "/answer"
+    ],
+    "questions-faq-item-3": [
+      "/answer"
+    ],
+    "ask": [
+      "/description"
+    ]
   }
 }

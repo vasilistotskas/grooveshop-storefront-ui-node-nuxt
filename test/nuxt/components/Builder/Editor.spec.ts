@@ -9,6 +9,7 @@ import { failWith } from '~~/test/helpers/api'
 import { useBuilderAutosaveStore } from '~/stores/builderAutosave'
 import { resetBuilderEditorStores } from '~~/test/helpers/builderEditor'
 import { useBuilderLibraryStore } from '~/stores/builderLibrary'
+import { builderPageDesigns } from '~/utils/builderPageDesigns'
 import { setNodeSetting } from '~/utils/builderWorkingCopy'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 import Sortable from 'sortablejs'
@@ -1090,6 +1091,35 @@ describe('editing the structure of a page', () => {
       await vi.waitFor(() => expect(document.body.textContent).not.toContain('Το προϊόν 12 δεν υπάρχει σε αυτό το κατάστημα.'))
       expect(api.callsTo(`${SCHEDULES_URL}/4/acknowledge`)[0]!.options).toMatchObject({ method: 'POST' })
       expect(document.body.textContent).not.toContain('Προγραμματισμένες δημοσιεύσεις')
+    })
+
+    it('warns of the notes a design left on the page, takes the person to one, and does not stop the publish', async () => {
+      setTenant({ availableLocales: ['el', 'en'] })
+      const publishTexts = componentTexts(publishSource, 'Publish.vue')
+      const { document: story, i18n } = builderPageDesigns.get('story')!
+      // One note as it was, one written over in Greek alone, and a heading that is finished copy.
+      const belief = { ...story.sections.belief!, settings: { ...story.sections.belief!.settings, quote: 'Φτιάχνουμε ό,τι θα κρατούσαμε.', attribution: 'Μαρία, ιδιοκτήτρια' } }
+      const changed = detail('template:home', 'template', { sections: { start: story.sections.start!, belief, contact: story.sections.contact! }, order: ['start', 'belief', 'contact'] })
+      api.routes({
+        ...BRAND_GUIDE_ROUTE,
+        '/api/builder/documents': LIST,
+        [documentUrl('template:home')]: { ...changed, i18n: { en: { belief: i18n.en!.belief } }, hasUnpublishedChanges: true },
+        [documentUrl('group:header')]: HEADER,
+        [documentUrl('group:footer')]: FOOTER,
+        [CHECK_URL]: CHECK_OK,
+        '/api/builder/presence': NOBODY_ELSE,
+        [SCHEDULES_URL]: NO_SCHEDULES,
+      })
+      const wrapper = await open()
+
+      await openPublish(wrapper)
+      await vi.waitFor(() => expect(document.body.textContent).toContain(publishTexts.t('notes.title', { count: 2 }, 2)))
+      const rows = [...document.querySelectorAll('[role="dialog"] li')].filter(item => item.textContent!.includes(publishTexts.t('show')))
+      expect(rows.map(item => item.querySelector('span')!.textContent)).toEqual(['Από πού ξεκινήσαμε', 'Απόσπασμα (English)'])
+      await vi.waitFor(() => expect(dialogButton('Δημοσίευση τώρα').disabled).toBe(false))
+
+      rows[1]!.querySelector('button')!.click()
+      await navigated(() => expect([useRoute().query.node, useRoute().query[BUILDER_EDITOR_QUERY.locale]]).toEqual(['template:home/belief', 'en']))
     })
 
     // The theme is a document like the page: every page draws with it, so
@@ -2238,6 +2268,10 @@ describe('the store\'s own pages', () => {
     const preview = [...document.querySelectorAll('[role="dialog"]')].at(-1)!
     expect(preview.textContent).toContain(labels.pageDesigns.visit.label)
     expect(preview.querySelector('iframe')!.getAttribute('src')).toBe(`/?${BUILDER_CANVAS_QUERY}`)
+    // The design itself in place of the home page, under its own name.
+    const { key, copy, name } = wrapper.findAllComponents({ name: 'BuilderCanvas' }).flatMap(canvas => canvas.props('preview') ?? [])[0]
+    expect([key, name]).toEqual(['template:home', labels.pageDesigns.visit.label])
+    expect(copy.draft.order.map((id: string) => copy.draft.sections[id].type.split('@')[0])).toEqual(['hero_banner', 'business_hours', 'location_map', 'features_grid', 'contact_panel'])
     expect(api.callsTo('/api/builder/documents/*').filter(call => call.options?.method === 'PUT')).toHaveLength(0)
   })
 

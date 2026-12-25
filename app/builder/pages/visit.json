@@ -98,7 +98,7 @@
       "contact": {
         "type": "contact_panel@3",
         "settings": {
-          "heading": "Τηλεφώνησέ μας πρώτα",
+          "heading": "Μίλησε μαζί μας",
           "body": "Αν χρειάζεται ραντεβού, γράψτε το εδώ."
         },
         "blocks": {
@@ -152,9 +152,26 @@
         "/text": "Whether orders from the site are handed over there."
       },
       "contact": {
-        "/heading": "Call us first",
+        "/heading": "Talk to us",
         "/body": "If an appointment is needed, say so here."
       }
     }
+  },
+  "notes": {
+    "hero": [
+      "/subheading"
+    ],
+    "tips-feature-item-1": [
+      "/text"
+    ],
+    "tips-feature-item-2": [
+      "/text"
+    ],
+    "tips-feature-item-3": [
+      "/text"
+    ],
+    "contact": [
+      "/body"
+    ]
   }
 }

@@ -50,10 +50,34 @@ describe.concurrent.each(DESIGNS)('a new page in the design %s', (design) => {
     await drawn.getByRole('heading', { level: 1, name: 'Επισκέψου μας' }).waitFor()
     await drawn.getByRole('heading', { name: 'Πριν έρθεις' }).waitFor()
 
+    expect(await page.getByRole('region', { name: 'Προεπισκόπηση' }).last().textContent()).not.toContain('Αρχική σελίδα')
+
     // Back to the dialog as it was left.
     await page.getByRole('button', { name: 'Πίσω στη νέα σελίδα' }).click()
     await starts.waitFor()
     expect(await visit.isChecked()).toBe(true)
+    await visitor.close()
+  })
+
+  it('says a preview that failed was not drawn, shows no other page in its place, and draws it on another try', async () => {
+    const visitor = await storefront.browser.newContext({ locale: 'el-GR', viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
+    const page = await visitor.newPage()
+    page.setDefaultTimeout(15_000)
+    await page.goto(storefront.url(design, '/_builder?ticket=once&doc=template:contact'))
+    await page.getByRole('button', { name: 'Νέα σελίδα' }).click()
+    await page.getByRole('radio', { name: /^Μια υπηρεσία/ }).click()
+    await page.route('**/api/builder/preview', route => route.fulfill({ status: 500, json: { statusCode: 500 } }))
+    await page.getByRole('button', { name: 'Δείτε το στο κατάστημά σας' }).click()
+
+    const preview = page.getByRole('dialog', { name: 'Μια υπηρεσία' })
+    await preview.getByRole('alert').getByText('Η προεπισκόπηση δεν σχεδιάστηκε').waitFor()
+    expect(await preview.locator('iframe').isVisible()).toBe(false)
+    expect(await preview.textContent()).not.toContain('Δείχνει την τελευταία εκδοχή')
+
+    await page.unroute('**/api/builder/preview')
+    await preview.getByRole('button', { name: 'Δοκιμή ξανά' }).click()
+    await preview.frameLocator('iframe').getByRole('heading', { level: 1, name: 'Το όνομα της υπηρεσίας' }).waitFor()
+    expect(await preview.locator('iframe').isVisible()).toBe(true)
     await visitor.close()
   })
 })
