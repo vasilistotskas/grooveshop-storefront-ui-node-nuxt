@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { parse } from 'vue/compiler-sfc'
 import { readBlockMessages } from '../../../modules/text-catalogue/extract'
 import { SUPPORTED_LOCALES } from '../../../i18n/locales'
 import type { SupportedLocale } from '../../../i18n/locales'
@@ -29,19 +30,26 @@ const attribute = (node: ElementNode, name: string): string | undefined => {
 /** `v-bind="attrs"` can bring a name along, which the template does not show. */
 const spreads = (node: ElementNode) => node.props.some(prop => prop.type === 7 && prop.name === 'bind' && prop.arg === undefined)
 
-/** Whether anything in the control can be read: words, a value, a slot or a component other than an icon. */
+/** Whether an attribute says something: there, and not an empty text. */
+const says = (node: ElementNode, name: string) => !['', '\'\'', '""', 'undefined', undefined].includes(attribute(node, name)?.trim())
+
+const PICTURES = new Set(['img', 'NuxtImg', 'NuxtPicture'])
+/** Whether anything in the control can be read: words, a value, a picture's description, a slot or a component other than an icon or a picture without one. */
 const holdsWords = (children: readonly TemplateChildNode[]): boolean => children.some((child) => {
   if (child.type === 2) return child.content.trim() !== ''
   if (child.type === 5) return true
-  if (!isElement(child)) return false
-  if (child.tag === 'UIcon') return false
-  return (child.tagType !== 0 && child.tag !== 'template') || attribute(child, 'alt') !== undefined || holdsWords(child.children)
+  if (!isElement(child) || child.tag === 'UIcon') return false
+  if (PICTURES.has(child.tag) || attribute(child, 'alt') !== undefined) return says(child, 'alt')
+  return (child.tagType !== 0 && child.tag !== 'template') || holdsWords(child.children)
 })
+const nameless = (node: ElementNode) =>
+  !spreads(node) && !holdsWords(node.children) && !['label', 'aria-label', 'aria-labelledby', 'title'].some(name => says(node, name))
 
-const controls = (file: string): ElementNode[] => {
+const controls = (template: ReturnType<typeof sfcTemplate>): ElementNode[] => {
   const found: ElementNode[] = []
-  walkElements(sfcTemplate(file), (node) => {
-    if (CONTROLS.has(node.tag)) found.push(node)
+  walkElements(template, (node) => {
+    // `LazyUButton` is a `UButton` whose script comes later.
+    if (CONTROLS.has(node.tag.replace(/^Lazy/, ''))) found.push(node)
   })
   return found
 }
@@ -69,15 +77,35 @@ function textsOf(expression: string, texts: (key: string) => string | undefined)
 const spoken = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}{}]+/gu, ' ').trim()
 
 describe('a button or a link', () => {
-  const all = vueFiles(APP).map(file => [file, controls(file)] as const)
+  const all = vueFiles(APP).map(file => [file, controls(sfcTemplate(file))] as const)
+
+  it.each([
+    [true, '<UButton icon="i-lucide-x" />'],
+    [true, '<LazyUButton icon="i-lucide-x" />'],
+    [true, '<UButton icon="i-lucide-x" aria-label="" />'],
+    [true, '<UButton icon="i-lucide-x" :aria-label="\'\'" />'],
+    [true, '<button><UIcon name="i-lucide-x" /></button>'],
+    [true, '<NuxtLink to="/"><img src="a.png" alt=""></NuxtLink>'],
+    [true, '<NuxtLink to="/"><NuxtImg src="a.png" alt="" /></NuxtLink>'],
+    [true, '<NuxtLink to="/"><span><ImgWithFallback src="a.png" alt="" /></span></NuxtLink>'],
+    [false, '<UButton icon="i-lucide-x" :aria-label="t(\'close\')" />'],
+    [false, '<LazyUButton :label="t(\'close\')" />'],
+    [false, '<NuxtLink to="/"><NuxtImg src="a.png" :alt="name" /></NuxtLink>'],
+    [false, '<NuxtLink to="/"><NuxtImg src="a.png" alt="" />{{ name }}</NuxtLink>'],
+    [false, '<ULink to="/"><slot /></ULink>'],
+  ])('is known to have no name (%s): %s', (without, control) => {
+    const template = parse(`<template>${control}</template>`).descriptor.template!.ast
+
+    expect(controls(template).map(nameless)).toEqual([without])
+  })
 
   it('has a name, also when it shows an icon alone', () => {
-    const nameless = all.flatMap(([file, nodes]) => nodes
-      .filter(node => !spreads(node) && !holdsWords(node.children) && !['label', 'aria-label', 'aria-labelledby', 'title'].some(name => attribute(node, name) !== undefined))
+    const offenders = all.flatMap(([file, nodes]) => nodes
+      .filter(nameless)
       .map(node => `${appLabel(file)}:${node.loc.start.line}`))
 
     expect(all.flatMap(([, nodes]) => nodes).length, 'the walker must still find controls').toBeGreaterThan(500)
-    expect(nameless, 'give it a label, or an `:aria-label="t(…)"` when it shows an icon alone').toEqual([])
+    expect(offenders, 'give it a label, or an `:aria-label="t(…)"` when it shows an icon alone').toEqual([])
   })
 
   it('keeps the words it shows in a name of its own', () => {

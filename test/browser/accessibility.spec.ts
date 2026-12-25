@@ -271,7 +271,7 @@ describe.concurrent.each(DESIGNS)('%s', (design) => {
 
 /** The filters of the list, folded in webside's column and out of sight on a phone, as a shopper opens them; one is on, so the way in counts it. */
 describe.concurrent.each(DESIGNS)('the filters of %s, open', (design) => {
-  const address = `${LISTINGS.products.address}?brands=1`
+  const address = `${LISTINGS.products.address}?brand=1`
   /** Every section open, where the design folds them. */
   const openAll = async (scope: Page | Locator) => {
     const button = scope.getByRole('button', { name: /^Άνοιγμα όλων/ })
@@ -300,7 +300,7 @@ describe.concurrent.each(DESIGNS)('the filters of %s, open', (design) => {
     await phone.addInitScript(savesData)
     const page = await open(phone, storefront.url(design, address))
     await page.evaluate(AXE)
-    await page.getByRole('button', { name: /^Φίλτρα/ }).filter({ visible: true }).first().click()
+    await page.getByRole('button', { name: 'Φίλτρα 1 ενεργό', exact: true }).filter({ visible: true }).click()
     const drawer = page.getByRole('dialog')
     await openAll(drawer)
     const checked: Checked[] = []

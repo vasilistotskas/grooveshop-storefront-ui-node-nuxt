@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, onTestFinished, vi } from 'vitest'
 import { ref } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
@@ -62,5 +62,25 @@ describe.each(trees(LoginFormModal, WebsideLoginFormModal))('$tree Account/Login
     await flushPromises()
 
     expect(wrapper.emitted('update:modelValue')).toEqual([[false]])
+  })
+})
+
+describe('webside Account/Login/FormModal', () => {
+  it.each([
+    ['el', 'Σύνδεση', 'Συνδέσου για να συνεχίσεις', 'Κλείσιμο'],
+    ['en', 'Sign in', 'Sign in to continue', 'Close'],
+  ] as const)('speaks the page\'s language, its close button too (%s)', async (locale, title, description, close) => {
+    const { $i18n } = useNuxtApp()
+    await $i18n.setLocale(locale)
+    onTestFinished(() => $i18n.setLocale('el'))
+    const wrapper = await mountSuspended(WebsideLoginFormModal, { route: false, props: { modelValue: true }, global: { stubs: { WebsideAccountLoginForm: true } } })
+    await flushPromises()
+
+    const dialog = document.querySelector('[role="dialog"]')!
+    const named = (attribute: string) => document.getElementById(dialog.getAttribute(attribute)!)?.textContent?.trim()
+    expect([named('aria-labelledby'), named('aria-describedby')]).toEqual([title, description])
+    dialog.querySelector<HTMLButtonElement>(`button[aria-label="${close}"]`)!.click()
+    expect(wrapper.emitted('update:modelValue')).toEqual([[false]])
+    wrapper.unmount()
   })
 })
