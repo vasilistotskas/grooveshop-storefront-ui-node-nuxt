@@ -1,5 +1,5 @@
 {
-  "hash": "3a8d457d627cf68e",
+  "hash": "6c276e2b03858b2b",
   "blocks": [
     {
       "type": "alert",
@@ -3395,9 +3395,11 @@
           "imagePosition": {
             "type": "string",
             "enum": [
-              "right",
-              "below"
+              "right"
             ]
+          },
+          "imageBelow": {
+            "type": "boolean"
           },
           "imageFit": {
             "type": "string",

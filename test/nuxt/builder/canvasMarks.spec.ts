@@ -50,10 +50,10 @@ const FILL: Record<string, Record<string, unknown>> = {
 const fedByQueries = (block: BlockDefinition) => block.type === 'loyalty_hero' || Object.values(block.data).some(declaration => declaration.field === 'query')
 
 /** The looks and layouts a section's settings turn on, each drawn by a component of its own. */
-const LOOKS: readonly (readonly [string, { look?: string, layout?: string, imagePosition?: string }])[] = [
+const LOOKS: readonly (readonly [string, { look?: string, layout?: string, imageBelow?: boolean }])[] = [
   ...['features_grid', 'media_text', 'story_timeline', 'image_gallery', 'cta_banner'].map(type => [type, { look: 'magazine' }] as const),
   ['features_grid', { layout: 'uneven' }],
-  ['media_text', { imagePosition: 'below' }],
+  ['media_text', { imageBelow: true }],
   ...['ring', 'card', 'type'].map(layout => ['hero_banner', { layout }] as const),
 ]
 

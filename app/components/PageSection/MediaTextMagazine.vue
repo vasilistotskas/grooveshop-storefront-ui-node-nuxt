@@ -29,7 +29,8 @@ const props = defineProps<{
     rows?: Array<{ label: string, value: string, nodeId?: string }>
   }>
   image?: ImageElementProps
-  imagePosition?: 'left' | 'right' | 'below'
+  imagePosition?: 'left' | 'right'
+  imageBelow?: boolean
   imageFit?: 'whole'
   primaryButton?: ButtonElementProps
   buttons?: ButtonElementProps[]
@@ -50,7 +51,6 @@ const primary = computed(() => buttonElement(props.primaryButton, { color: 'neut
 const MORE: ButtonElementLook = { color: 'neutral', variant: 'outline', size: 'xl' }
 const more = computed(() => (props.buttons ?? []).flatMap(part => buttonElement(part, MORE) ?? []))
 
-const below = computed(() => props.imagePosition === 'below')
 const whole = computed(() => props.imageFit === 'whole')
 
 const paragraphs = computed(() => emphasisParagraphs(props.body ?? '', props.emphasis))
@@ -71,21 +71,23 @@ const rows = computed(() => (props.bullets ?? []).map(({ title, text, icon, node
   <PageSectionBandMagazine :surface="surface">
     <div
       class="grid items-center gap-x-18 gap-y-12"
-      :class="shown && !below
+      :class="shown && !imageBelow
         ? 'grid-cols-[repeat(auto-fit,minmax(min(460px,100%),1fr))]'
         : 'grid-cols-1'"
     >
       <figure
         v-if="shown"
         class="flex flex-col gap-3"
-        :class="below ? 'order-last' : imagePosition === 'right' && 'lg:order-2'"
+        :class="imageBelow ? 'order-last' : imagePosition === 'right' && `
+          lg:order-2
+        `"
       >
         <ImgWithFallback
-          v-bind="{ ...picture?.mark, ...(pictureBox(shown, whole, below) ?? USUAL) }"
+          v-bind="{ ...picture?.mark, ...(pictureBox(shown, whole, imageBelow) ?? USUAL) }"
           :src="shown.path"
           :alt="alt"
           class="block rounded-[28px] bg-elevated"
-          :class="whole ? 'h-auto max-w-full' : ['w-full object-cover', below ? `
+          :class="whole ? 'h-auto max-w-full' : ['w-full object-cover', imageBelow ? `
             aspect-video
           ` : 'aspect-4/3']"
           densities="x1 x2"
