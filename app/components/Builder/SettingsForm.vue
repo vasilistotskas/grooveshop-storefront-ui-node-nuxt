@@ -28,6 +28,12 @@ const allFields = computed(() => definition.value ? builderSettingsFields(defini
 /** The settings the store's design and static slot draw: a control that changes nothing on its pages is not offered. */
 const fields = computed(() => definition.value ? builderSettingsFields(definition.value, tenantStore.schemaName, part.value) : [])
 
+/** The fields as the form lists them: a link an action field holds in its own control is not repeated. */
+const listed = computed(() => {
+  const held = new Set(fields.value.flatMap(field => field.kind === 'action' && field.link ? [field.link] : []))
+  return fields.value.filter(field => !held.has(field.path))
+})
+
 /** The node's translations into the language being edited, when it is not the draft's. */
 const translations = computed(() => {
   const document = store.opened[props.documentKey]
@@ -90,13 +96,25 @@ function issueKind(code: string): 'tooLong' | 'tooShort' | 'missing' | 'invalid'
   }
 }
 
+/** What a new value at `path` puts out: a button holds a link or an action, so one takes the other with it. */
+function replacedBy(path: string, value: unknown): string | undefined {
+  if (value === undefined) return undefined
+  for (const field of fields.value) {
+    if (field.kind !== 'action' || !field.link) continue
+    if (path === field.path) return field.link
+    if (path === field.link) return field.path
+  }
+  return undefined
+}
+
 /** A setting changed: in the draft, or as a translation into the language being edited. */
 function update(path: string, value: unknown): void {
   const document = store.opened[props.documentKey]
   if (!document) return
+  const replaced = replacedBy(path, value)
   const next = translations.value
     ? setNodeTranslation(document.copy, locale.value, props.nodeId, `/${path.split('.').join('/')}`, value)
-    : setNodeSetting(document.copy, props.nodeId, path, value)
+    : setNodeSetting(replaced ? setNodeSetting(document.copy, props.nodeId, replaced, undefined) : document.copy, props.nodeId, path, value)
   store.change(props.documentKey, next, { coalesce: `${locale.value}/${props.nodeId}/${path}` })
 }
 </script>
@@ -116,7 +134,7 @@ function update(path: string, value: unknown): void {
     </p>
     <template v-if="definition">
       <BuilderSettingField
-        v-for="field in fields"
+        v-for="field in listed"
         :key="field.path"
         :block-type="definition.type"
         :field="field"

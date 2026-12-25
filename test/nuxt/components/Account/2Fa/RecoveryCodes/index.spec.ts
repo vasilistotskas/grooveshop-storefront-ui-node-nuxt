@@ -18,12 +18,12 @@ const { getRecoveryCodes, navigateToMock, toastAdd, copy } = vi.hoisted(() => ({
   getRecoveryCodes: vi.fn(),
   navigateToMock: vi.fn(),
   toastAdd: vi.fn(),
-  copy: vi.fn((_text: string) => Promise.resolve()),
+  copy: vi.fn((_text: string) => Promise.resolve(true)),
 }))
 mockNuxtImport('useAllAuthAccount', () => () => ({ getRecoveryCodes }))
 mockNuxtImport('navigateTo', () => navigateToMock)
 mockNuxtImport('useToast', () => () => ({ add: toastAdd }))
-mockNuxtImport('useClipboard', () => () => ({ copy }))
+mockNuxtImport('useCopy', () => () => ({ copy }))
 
 /** The proxy's answer as `$api` throws it. */
 const refusal = (statusCode: number) => createError({ statusCode })
@@ -92,6 +92,18 @@ describe.each(trees(RecoveryCodes, WebsideRecoveryCodes))('$tree Account/2Fa/Rec
 
     expect(copy).toHaveBeenCalledWith('23456789')
     expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ description: '23456789' }))
+  })
+
+  it('confirms no copy the browser refused, of one code or of all', async () => {
+    copy.mockResolvedValueOnce(false).mockResolvedValueOnce(false)
+    toastAdd.mockClear()
+    const wrapper = await mountCodes()
+
+    await codeButtons(wrapper)[1]!.trigger('click')
+    await button(wrapper, copyOf.actions.copy_all).trigger('click')
+    await flushPromises()
+
+    expect(toastAdd).not.toHaveBeenCalled()
   })
 
   it('downloads the codes as a text file', async () => {

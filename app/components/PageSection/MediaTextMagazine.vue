@@ -48,7 +48,7 @@ const alt = computed(() => imagePartAlt(picture.value, shown.value, props.note |
 
 const primary = computed(() => buttonElement(props.primaryButton, { color: 'neutral', variant: 'solid', size: 'xl' }))
 const MORE: ButtonElementLook = { color: 'neutral', variant: 'outline', size: 'xl' }
-const more = computed(() => (props.buttons ?? []).filter(part => buttonElement(part, MORE)))
+const more = computed(() => (props.buttons ?? []).flatMap(part => buttonElement(part, MORE) ?? []))
 
 const below = computed(() => props.imagePosition === 'below')
 const whole = computed(() => props.imageFit === 'whole')
@@ -231,23 +231,15 @@ const rows = computed(() => (props.bullets ?? []).map(({ title, text, icon, node
           v-if="primary || more.length"
           class="flex flex-wrap items-center gap-3"
         >
-          <UButton
+          <PageSectionButton
             v-if="primary"
-            v-bind="primary.mark"
-            :to="primary.to"
-            :label="primary.label"
-            :color="primary.color"
-            :variant="primary.variant"
-            :size="primary.size"
-            :icon="primary.icon"
-            :trailing-icon="primary.ownLook ? 'i-lucide:arrow-right' : undefined"
+            :button="primary"
+            :trailing-icon="primary.arrow ? 'i-lucide:arrow-right' : undefined"
           />
-          <PageSectionElement
-            v-for="part in more"
-            :key="part.nodeId"
-            type="button"
-            :part="part"
-            :look="MORE"
+          <PageSectionButton
+            v-for="(button, idx) in more"
+            :key="idx"
+            :button="button"
           />
         </div>
       </div>

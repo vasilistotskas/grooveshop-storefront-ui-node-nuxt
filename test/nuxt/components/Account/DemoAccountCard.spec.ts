@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
-import { ref } from 'vue'
+import { nextTick, ref } from 'vue'
 import type { VueWrapper } from '@vue/test-utils'
 import DemoAccountCard from '~/components/Account/DemoAccountCard.vue'
 import { makePublicValues } from '~~/test/fixtures/publicValues'
@@ -18,8 +18,8 @@ const values = ref(makePublicValues())
 mockNuxtImport('useStoreSettings', () => () => ({ values }))
 
 const copied = ref(false)
-const { copy } = vi.hoisted(() => ({ copy: vi.fn((_text: string) => Promise.resolve()) }))
-mockNuxtImport('useClipboard', () => () => ({ copy, copied }))
+const { copy } = vi.hoisted(() => ({ copy: vi.fn((_text: string, _how?: { reveal?: boolean }) => Promise.resolve(true)) }))
+mockNuxtImport('useCopy', () => () => ({ copy, copied }))
 
 const ARMED = {
   demoAccountEmail: 'demo@grooveshop.space',
@@ -37,7 +37,7 @@ beforeEach(() => {
   copied.value = false
   copy.mockImplementation(() => {
     copied.value = true
-    return Promise.resolve()
+    return Promise.resolve(true)
   })
 })
 
@@ -122,9 +122,23 @@ describe('Account/DemoAccountCard', () => {
 
     await wholesaleCopy.trigger('click')
 
-    expect(copy).toHaveBeenCalledWith('GrooveWholesale-2026')
+    expect(copy).toHaveBeenCalledWith('GrooveWholesale-2026', { reveal: true })
     expect(wholesaleCopy.html()).toContain('i-lucide:check')
     expect(shopperCopy.html()).toContain('i-lucide:copy')
+  })
+
+  it('marks nothing as copied when the browser refused, and asks for the masked password to be shown', async () => {
+    copy.mockImplementation(() => Promise.resolve(false))
+    const wrapper = await mountStrip()
+    const button = wrapper.get('button[aria-label^="Αντιγραφή του κωδικού"]')
+
+    await button.trigger('click')
+    // Another row's copy, going on meanwhile, marks no row of a refused one.
+    copied.value = true
+    await nextTick()
+
+    expect(copy).toHaveBeenLastCalledWith('GrooveDemo-2026', { reveal: true })
+    expect(button.html()).not.toContain('i-lucide:check')
   })
 
   it('shows the sign-in buttons busy while the form signs in', async () => {

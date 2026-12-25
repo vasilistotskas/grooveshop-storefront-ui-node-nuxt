@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import FeaturesGrid from '~/components/PageSection/FeaturesGrid.vue'
 import { makeResolvedImage } from '~~/test/fixtures/media'
+import { makePromotion } from '~~/test/fixtures/promotion'
 import { setTenant } from '~~/test/helpers/tenant'
 
 const { surface } = vi.hoisted(() => ({ surface: { value: null as string | null } }))
@@ -40,6 +41,15 @@ describe.each([['usual', undefined], ['magazine', 'magazine']] as const)('a card
     expect(links.map(link => [link.text(), link.attributes('href')])).toEqual([['Σεμινάρια', '/services'], ['Κλείσε θέση', '/contact']])
     expect(wrapper.findAll('a a, a button, button a')).toHaveLength(0)
     expect(wrapper.text()).toContain('Νέο')
+  })
+
+  it('holds a button that acts on the page, beside its link too', async () => {
+    const copy: ElementItem = { type: 'button', part: { label: 'Πάρε τον κωδικό', action: { kind: 'copyCode', promotion: { status: 'ok', value: makePromotion({ code: 'SUMMER10' }) } } } }
+    const wrapper = await mountGrid({ to: '/services', elements: [copy] }, { look })
+
+    await vi.waitFor(() => expect(wrapper.findAll('button').map(button => button.text())).toEqual(['Πάρε τον κωδικόSUMMER10']))
+    expect(wrapper.findAll('a').map(link => link.text())).toEqual(['Σεμινάρια'])
+    expect(wrapper.find('a button').exists()).toBe(false)
   })
 
   it('sends a link to someone else\'s page as it was written', async () => {

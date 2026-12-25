@@ -61,7 +61,7 @@ const alt = computed(() => imagePartAlt(picture.value, shown.value, props.headin
 
 const primary = computed(() => buttonElement(props.primaryButton, { color: 'secondary', variant: 'solid', size: 'lg' }))
 const MORE: ButtonElementLook = { color: 'secondary', variant: 'outline', size: 'lg' }
-const more = computed(() => (props.buttons ?? []).filter(part => buttonElement(part, MORE)))
+const more = computed(() => (props.buttons ?? []).flatMap(part => buttonElement(part, MORE) ?? []))
 
 const bodyParts = computed(() => emphasisParts(props.body ?? '', props.emphasis))
 </script>
@@ -253,22 +253,14 @@ const bodyParts = computed(() => emphasisParts(props.body ?? '', props.emphasis)
           class="mt-1 flex flex-wrap items-center gap-3"
           :class="below && 'justify-center'"
         >
-          <UButton
+          <PageSectionButton
             v-if="primary"
-            v-bind="primary.mark"
-            :to="primary.to"
-            :label="primary.label"
-            :color="primary.color"
-            :variant="primary.variant"
-            :size="primary.size"
-            :icon="primary.icon"
+            :button="primary"
           />
-          <PageSectionElement
-            v-for="part in more"
-            :key="part.nodeId"
-            type="button"
-            :part="part"
-            :look="MORE"
+          <PageSectionButton
+            v-for="(button, idx) in more"
+            :key="idx"
+            :button="button"
           />
         </div>
       </div>

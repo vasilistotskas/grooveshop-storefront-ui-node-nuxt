@@ -27,12 +27,12 @@ const props = defineProps<{
 const { t } = useStoreI18n('components/variants/webside/Product/Offers')
 const localePath = useLocalePath()
 const toast = useToast()
-const { copy, isSupported: clipboardSupported } = useClipboard()
+const { copy, isSupported: clipboardSupported } = useCopy()
 
 const { rows, specific, storeWide } = await useProductPromotions(() => props.productId)
 
 async function copyCode(code: string) {
-  await copy(code)
+  if (!await copy(code, { reveal: true })) return
   toast.add({
     title: t('promotion.code_copied'),
     description: code,

@@ -81,11 +81,13 @@ function logFailedRead(what: Record<string, unknown>, error: unknown): void {
  */
 export async function resolveBuilderData(
   event: RequestEvent,
-  document: BuilderDocument,
+  stored: BuilderDocument,
   { keepHidden = false, staffHeaders, shareToken }: BuilderReadOptions = {},
 ): Promise<{ document: BuilderDocument, issues: DataIssue[], readFailed: boolean }> {
+  const featureOn = storeFeatureOf(event)
+  const document = withoutDisabledActions(stored, builderBlocks, featureOn)
   const sites = dataSites(document, builderBlocks)
   if (sites.length === 0) return { document, issues: [], readFailed: false }
-  const { readFailed, ...resolution } = await readData({ tenantHost: requestTenantHost(event), locale: requestLocale(event), builderEpoch: await builderEpochOf(event) ?? '', ...(staffHeaders && { staffHeaders }), ...(shareToken && { shareToken }) }, planData(sites), storeFeatureOf(event))
+  const { readFailed, ...resolution } = await readData({ tenantHost: requestTenantHost(event), locale: requestLocale(event), builderEpoch: await builderEpochOf(event) ?? '', ...(staffHeaders && { staffHeaders }), ...(shareToken && { shareToken }) }, planData(sites), featureOn)
   return { ...applyData(document, builderBlocks, resolution, { keepHidden }), readFailed }
 }

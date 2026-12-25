@@ -203,23 +203,19 @@ const promotion = usePromotionTracking(() => [props.heading, props.headingAccent
              inside the button (`min-w-0` lets the column shrink; the label
              is our own span, since Nuxt UI's truncates), so no word is cut
              and the row never outgrows the screen. -->
-        <UButton
+        <PageSectionButton
           v-for="button in buttons"
+          v-slot="{ label }"
           :key="button.slot"
-          v-bind="button.mark"
-          :to="button.to"
-          :variant="button.variant"
-          :color="button.color"
-          :size="button.size"
-          :icon="button.icon"
+          :button="button"
           class="
             min-h-12 min-w-0 flex-1 justify-center
             sm:min-h-0 sm:flex-none
           "
           :class="button.ownSize ? 'max-sm:px-2 max-sm:text-sm' : undefined"
         >
-          <span class="text-center text-balance wrap-break-word">{{ button.label }}</span>
-        </UButton>
+          <span class="text-center text-balance wrap-break-word">{{ label }}</span>
+        </PageSectionButton>
       </div>
 
       <PageSectionElementGroup

@@ -23,9 +23,18 @@ export interface HeroSlidesInput {
   aspect?: 'wide' | 'banner' | 'square'
 }
 
-/** Whether a slide has words or a button of its own beside its picture. */
-export const heroSlideHasCopy = (slide: HeroSlide): boolean =>
-  !!(slide.eyebrow || slide.heading?.trim() || slide.subheading || slide.primaryButton?.label || (slide.secondaryButton?.label && slide.secondaryButton.to))
+/** Whether a button does something on the page now; one with nothing to act on draws nothing. */
+const acts = (button: ButtonElementProps | undefined): boolean => !!(button?.action && readyButtonAction(button.action))
+
+/**
+ * Whether a slide has words or a button of its own beside its picture. The
+ * first button's link alone is no button: the picture carries it. An action
+ * cannot be carried by a picture, so its button is drawn.
+ */
+export const heroSlideHasCopy = ({ eyebrow, heading, subheading, primaryButton, secondaryButton }: HeroSlide): boolean =>
+  !!(eyebrow || heading?.trim() || subheading
+    || (primaryButton?.action ? acts(primaryButton) : primaryButton?.label)
+    || acts(secondaryButton) || (secondaryButton?.label && secondaryButton.to))
 
 /** Whether every slide is a picture alone, its words in the artwork: no copy, no button, no product. */
 export const heroSlidesArePictures = (slides: readonly HeroSlide[]): boolean =>

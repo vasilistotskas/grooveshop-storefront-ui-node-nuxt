@@ -161,12 +161,22 @@ describe.each(trees(LoyaltyReferral, WebsideLoyaltyReferral))('$tree Loyalty/Ref
     expect(await navigator.clipboard.readText()).toBe(value)
   })
 
+  it('never says a copy the browser refused was made', async () => {
+    const wrapper = await shown()
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new DOMException('Write permission denied.', 'NotAllowedError'))
+
+    await wrapper.get(`button[aria-label="${texts.t('copy_code')}"]`).trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('[role="status"]').text()).toBe('')
+  })
+
   it('keeps saying what was copied while the next copy is still being written', async () => {
     const wrapper = await shown()
     const status = wrapper.get('[role="status"]')
     await wrapper.get(`button[aria-label="${texts.t('copy_code')}"]`).trigger('click')
     await vi.waitFor(() => expect(status.text()).toBe(texts.t('copied_code')))
-    const write = vi.spyOn(navigator.clipboard, 'write').mockReturnValue(new Promise(() => {}))
+    const write = vi.spyOn(navigator.clipboard, 'writeText').mockReturnValue(new Promise(() => {}))
 
     await wrapper.get(`button[aria-label="${texts.t('copy_link')}"]`).trigger('click')
     await flushPromises()

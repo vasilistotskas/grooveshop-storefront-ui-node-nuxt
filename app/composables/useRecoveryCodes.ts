@@ -67,7 +67,7 @@ export interface RecoveryCodesOptions {
 export async function useRecoveryCodes(options: RecoveryCodesOptions) {
   const toast = useToast()
   const { locale } = useNuxtApp().$i18n
-  const { copy } = useClipboard()
+  const { copy } = useCopy()
 
   const set = await useRecoveryCodeSet()
   const { codes, createdAt } = set
@@ -76,13 +76,11 @@ export async function useRecoveryCodes(options: RecoveryCodesOptions) {
   const madeOn = computed(() => createdAt.value ? new Date(createdAt.value * 1000).toLocaleDateString(locale.value) : '')
 
   async function copyAll() {
-    await copy(codes.value.join('\n'))
-    toast.add(options.toasts.copiedAll())
+    if (await copy(codes.value.join('\n'))) toast.add(options.toasts.copiedAll())
   }
 
   async function copyCode(code: string) {
-    await copy(code)
-    toast.add(options.toasts.copiedOne(code))
+    if (await copy(code)) toast.add(options.toasts.copiedOne(code))
   }
 
   function download() {
