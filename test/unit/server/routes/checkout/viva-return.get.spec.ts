@@ -122,6 +122,32 @@ describe('GET /checkout/viva-return', () => {
     expect(log.error).toHaveBeenCalledWith(expect.objectContaining({ action: 'vivaReturn:resolveOrder', orderCode: ORDER_CODE }))
   })
 
+  describe('the language the shopper left the store in', () => {
+    const english = { cookie: 'payment_language=en' }
+
+    it.each([
+      ['an order', ORDER_ANSWER, `/en/checkout/success/${ORDER_UUID}?s=${ORDER_CODE}`],
+      ['a gift card', PURCHASE_ANSWER, `/en/gift-cards/success?purchase=${PURCHASE_UUID}`],
+      ['a payment Django does not know', () => jsonResponse({ detail: 'x' }, 404), '/en/cart?paymentError=lookup'],
+      ['no answer', () => jsonResponse({ detail: 'x' }, 503), `/en/checkout/checking?s=${ORDER_CODE}`],
+    ])('is kept for %s', async (_name, answer, location) => {
+      backend.reply(answer)
+
+      expect((await land(`?s=${ORDER_CODE}`, english)).headers.get('location')).toBe(location)
+    })
+
+    it('is kept without a payment to ask about', async () => {
+      expect((await land('', english)).headers.get('location')).toBe('/en/cart?paymentError=lookup')
+    })
+
+    it.each(['el', 'xx', '//evil.example'])('is the unprefixed page\'s for %s', async (value) => {
+      backend.reply(ORDER_ANSWER)
+
+      expect((await land(`?s=${ORDER_CODE}`, { cookie: `payment_language=${encodeURIComponent(value)}` })).headers.get('location'))
+        .toBe(`/checkout/success/${ORDER_UUID}?s=${ORDER_CODE}`)
+    })
+  })
+
   it('refuses an oversized parameter before any lookup', async () => {
     const response = await land(`?t=${'x'.repeat(65)}`)
 

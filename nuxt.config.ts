@@ -7,6 +7,7 @@ import { CLIENT_CHUNK_BUDGET_BYTES, ROUTE_BOOT_CHUNK_NAME, SHARED_CHUNK_MAX_MODU
 import { BUILDER_ICONS, builderIconBundleName } from './shared/builder/icons.ts'
 import { NEWS_SITEMAP_CACHE_SECONDS, NEWS_SITEMAP_PATH, RSS_FEED_PATHS } from './shared/constants/feeds.ts'
 import { MARKETING_OPT_OUT_COOKIE } from './shared/constants/marketingOptOut.ts'
+import { PAYMENT_LANGUAGE_COOKIE } from './shared/constants/paymentLanguage.ts'
 import { REFERRAL_COOKIE } from './shared/constants/referral.ts'
 import { CACHED_PAGE_VARIES, CUSTOM_PAGE_ROUTES, PRERENDERED_ROUTES, SWR_ROUTE_PATTERN_RULES, SWR_ROUTE_RULES, withLocalePrefixes } from './shared/constants/prerender.ts'
 import { FONT_FAMILY_NAMES, FONT_STYLES, FONT_WEIGHTS } from './shared/theme/constants.ts'
@@ -829,7 +830,10 @@ export default defineNuxtConfig({
           // `MARKETING_OPT_OUT_COOKIE`: the visitor's own legal refusal of
           // marketing email, kept while they sign up through a provider. It
           // tracks nothing.
-          targetCookieIds: ['i18n_redirected', 'ncc_c', 'ncc_e', 'ncc_s', REFERRAL_COOKIE, MARKETING_OPT_OUT_COOKIE],
+          // `PAYMENT_LANGUAGE_COOKIE`: the language a shopper left for Viva's
+          // payment page in, so the page they come back to is in it. It holds
+          // nothing else, for a day at most.
+          targetCookieIds: ['i18n_redirected', 'ncc_c', 'ncc_e', 'ncc_s', REFERRAL_COOKIE, MARKETING_OPT_OUT_COOKIE, PAYMENT_LANGUAGE_COOKIE],
         },
         {
           id: 'functionality_storage',

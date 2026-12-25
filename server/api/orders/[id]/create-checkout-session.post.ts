@@ -24,7 +24,9 @@ export default defineEventHandler(async (event) => {
       body,
       headers,
     })
-    return await parseDataAs(response, zCreateOrderCheckoutSessionResponse)
+    const session = await parseDataAs(response, zCreateOrderCheckoutSessionResponse)
+    rememberPaymentLanguage(event, session.provider)
+    return session
   }
   catch (error) {
     return handleError(event, error)
