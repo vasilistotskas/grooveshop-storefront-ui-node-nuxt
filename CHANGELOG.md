@@ -1,3 +1,9 @@
+# [3.413.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.412.6...v3.413.0) (2026-12-25)
+
+### Features
+
+* **checkout:** one product the order summary offers to add, at its offer price ([#843](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/843)) ([62aa70b](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/62aa70bff515cf8a7fcf43f1285479500dcbaf8e))
+
 ## [3.412.6](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.412.5...v3.412.6) (2026-12-25)
 
 ### Bug Fixes
