@@ -1,6 +1,8 @@
 <script lang="ts" setup>
 import { getLocalTimeZone, now, toCalendarDateTime, toZoned } from '@internationalized/date'
 import type { CalendarDateTime } from '@internationalized/date'
+import { DEFAULT_LOCALE } from '~~/i18n/locales'
+import type { SupportedLocale } from '~~/i18n/locales'
 
 /**
  * Publishing the page being edited: the page, the section groups drawn
@@ -13,7 +15,8 @@ import type { CalendarDateTime } from '@internationalized/date'
  * to what it is about: the node, or the theme panel's contrast rule. A
  * theme rule that only warns (Django refuses the error rules alone) is
  * listed by name, each with the same way to its rule, and does not stop
- * the publish. ADMIN and OWNER only: STAFF see no button.
+ * the publish; nor do the notes a ready design left on a page
+ * (`builderPageNotes`), listed the same way. ADMIN and OWNER only: STAFF see no button.
  *
  * They go live now, or at a time the staff member picks (Django's `POST
  * builder/schedules`): validated and frozen now, released then. The time is
@@ -23,12 +26,12 @@ import type { CalendarDateTime } from '@internationalized/date'
  * they saw them.
  */
 const { t, locale } = useStoreI18n('components/Builder/Publish')
-const { documentLabel, contrastRuleLabel, problemText } = useBuilderLabels()
+const { documentLabel, nodeLabel, contrastRuleLabel, problemText } = useBuilderLabels()
 const store = useBuilderEditorStore()
 const autosave = useBuilderAutosaveStore()
 const toast = useToast()
 const { notify } = useApiError()
-const { documentKey, openDocument, select, openPanel } = useBuilderEditorView()
+const { documentKey, openDocument, select, openPanel, setLocale } = useBuilderEditorView()
 const tenantStore = useTenantStore()
 
 /** How long a note may be, as Django's publish takes it (the generated request schema). */
@@ -81,6 +84,16 @@ const themeWarnings = computed(() => {
   return evaluateContrastRules(settings.data, themeContrastRulesFor(resolveDesign(tenantStore.schemaName)))
     .filter(outcome => !outcome.pass && outcome.rule.severity === 'warning')
 })
+
+/** The notes to the merchant still on what is picked, each with the language it is in where that is not the draft's. */
+const notes = computed(() => picked.value.flatMap((key) => {
+  const copy = store.opened[key]?.copy
+  return (copy ? builderPageNotes(copy) : []).map(note => ({
+    ...note,
+    key,
+    language: note.locale === DEFAULT_LOCALE ? undefined : toUiLocales([note.locale])[0]?.name,
+  }))
+}))
 
 const items = computed(() => keys.value.map(key => ({
   value: key,
@@ -280,6 +293,13 @@ async function showThemeRule(rule?: string): Promise<void> {
   open.value = false
 }
 
+/** Takes the staff member to a note, in the language it is in. */
+async function showNote({ key, nodeId, locale }: { key: string, nodeId: string, locale: SupportedLocale }): Promise<void> {
+  open.value = false
+  await setLocale(locale)
+  await select(builderNodeRef(key, nodeId))
+}
+
 /** Takes the staff member to what a problem is about: its document, and the node selected; a theme problem, to its rule. */
 async function show(problem: Pick<PublishProblem, 'document' | 'path' | 'params'>): Promise<void> {
   if (problem.document === BUILDER_THEME_DOCUMENT) return showThemeRule(problem.params?.rule)
@@ -395,6 +415,34 @@ async function show(problem: Pick<PublishProblem, 'document' | 'path' | 'params'
                     class="shrink-0"
                     :label="t('show')"
                     @click="() => show(problem)"
+                  />
+                </li>
+              </ul>
+            </template>
+          </UAlert>
+          <UAlert
+            v-if="notes.length"
+            color="warning"
+            variant="subtle"
+            icon="i-lucide-notebook-pen"
+            :title="t('notes.title', { count: notes.length }, notes.length)"
+          >
+            <template #description>
+              <p>{{ t('notes.description') }}</p>
+              <ul class="mt-1 flex max-h-48 flex-col gap-1 overflow-y-auto">
+                <li
+                  v-for="left in notes"
+                  :key="left.nodeId"
+                  class="flex items-start justify-between gap-2"
+                >
+                  <span class="font-medium">{{ nodeLabel(left.node) }}{{ left.language ? ` (${left.language})` : '' }}</span>
+                  <UButton
+                    color="warning"
+                    variant="link"
+                    size="xs"
+                    class="shrink-0"
+                    :label="t('show')"
+                    @click="() => showNote(left)"
                   />
                 </li>
               </ul>
@@ -531,6 +579,9 @@ el:
     description: "Δεν δημοσιεύτηκε τίποτα. Αποθηκεύστε πρώτα: {documents}."
   problems: "Ένα πρόβλημα πρέπει να διορθωθεί πρώτα | {count} προβλήματα πρέπει να διορθωθούν πρώτα"
   show: Εμφάνιση
+  notes:
+    title: "Μια οδηγία προς εσάς είναι ακόμη στη σελίδα | {count} οδηγίες προς εσάς είναι ακόμη στη σελίδα"
+    description: Τις έγραψε το έτοιμο σχέδιο, για να τις αλλάξετε. Δεν εμποδίζουν τη δημοσίευση, αλλά θα τις διαβάσουν οι πελάτες.
   themeWarnings:
     title: "Ένα ζεύγος χρωμάτων του θέματος έχει λιγότερη αντίθεση από την προτεινόμενη | {count} ζεύγη χρωμάτων του θέματος έχουν λιγότερη αντίθεση από την προτεινόμενη"
     description: Δεν εμποδίζει τη δημοσίευση· κάποιοι πελάτες ίσως διαβάζουν δύσκολα.
@@ -576,6 +627,9 @@ en:
     description: "Nothing was published. Save these first: {documents}."
   problems: "One problem must be fixed first | {count} problems must be fixed first"
   show: Show
+  notes:
+    title: "One note to you is still on the page | {count} notes to you are still on the page"
+    description: The ready design wrote them for you to change. They do not stop the publish, but shoppers will read them.
   themeWarnings:
     title: "One colour pair of the theme has less contrast than recommended | {count} colour pairs of the theme have less contrast than recommended"
     description: It does not stop the publish; some shoppers may find them hard to read.

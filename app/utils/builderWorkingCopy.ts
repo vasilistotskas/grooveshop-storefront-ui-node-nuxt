@@ -140,10 +140,37 @@ export function canDuplicateNode(copy: BuilderWorkingCopy, nodeId: string, block
 }
 
 /**
+ * A fresh id (`newId`) for a node and every node below it, by its own; a
+ * static part's is derived from its parent's (`staticChildId`).
+ */
+function freshIds(node: BuilderNode, id: string, newId: () => string, blocks: ReadonlyMap<string, BlockDefinition>): Map<string, string> {
+  const ids = new Map<string, string>()
+  const name = (node: BuilderNode, id: string, fresh: string): void => {
+    ids.set(id, fresh)
+    const definition = blocks.get(builderBlockType(node))
+    for (const childId of node.blockOrder ?? []) {
+      const slot = definition && staticSlotOf(definition, id, childId)
+      name(node.blocks![childId]!, childId, slot === undefined ? newId() : staticChildId(fresh, slot))
+    }
+  }
+  name(node, id, newId())
+  return ids
+}
+
+/** A copy of a node with every node below it under its id of `ids`. */
+function renamedNode(node: BuilderNode, ids: ReadonlyMap<string, string>): BuilderNode {
+  const clone = structuredClone(node)
+  if (clone.blockOrder) {
+    clone.blocks = Object.fromEntries(clone.blockOrder.map(childId => [ids.get(childId)!, renamedNode(node.blocks![childId]!, ids)]))
+    clone.blockOrder = clone.blockOrder.map(childId => ids.get(childId)!)
+  }
+  return clone
+}
+
+/**
  * The copy with a node copied right after it, the nodes below it and their
- * translations with it, under fresh ids (`newId`); a static part's id is
- * derived from its copied parent's (`staticChildId`). Answers the copy and
- * the new node's id.
+ * translations with it, under fresh ids (`newId`). Answers the copy and the
+ * new node's id.
  */
 export function duplicateNode(
   copy: BuilderWorkingCopy,
@@ -154,34 +181,35 @@ export function duplicateNode(
   const next = structuredClone(copy)
   const place = placeOf(next.draft, nodeId)
   if (!place) return { copy, nodeId }
-  const ids = new Map<string, string>()
-  const name = (node: BuilderNode, id: string, fresh: string): void => {
-    ids.set(id, fresh)
-    const definition = blocks.get(builderBlockType(node))
-    for (const childId of node.blockOrder ?? []) {
-      const slot = definition && staticSlotOf(definition, id, childId)
-      name(node.blocks![childId]!, childId, slot === undefined ? newId() : staticChildId(fresh, slot))
-    }
-  }
-  name(place.node, nodeId, newId())
-  const renamed = (node: BuilderNode): BuilderNode => {
-    const clone = structuredClone(node)
-    if (clone.blockOrder) {
-      clone.blocks = Object.fromEntries(clone.blockOrder.map(childId => [ids.get(childId)!, renamed(node.blocks![childId]!)]))
-      clone.blockOrder = clone.blockOrder.map(childId => ids.get(childId)!)
-    }
-    return clone
-  }
+  const ids = freshIds(place.node, nodeId, newId, blocks)
   const id = ids.get(nodeId)!
   place.order.splice(place.order.indexOf(nodeId) + 1, 0, id)
-  if (place.parent) place.parent.blocks![id] = renamed(place.node)
-  else next.draft.sections[id] = renamed(place.node)
+  if (place.parent) place.parent.blocks![id] = renamedNode(place.node, ids)
+  else next.draft.sections[id] = renamedNode(place.node, ids)
   for (const nodes of Object.values(next.i18n)) {
     for (const [from, to] of ids) {
       if (nodes[from]) nodes[to] = structuredClone(nodes[from])
     }
   }
   return { copy: next, nodeId: id }
+}
+
+/**
+ * The copy with every node, and its translations with it, under a fresh id
+ * (`newId`): what a new document made of another's sections holds, since a node
+ * of the editor is found by its id alone.
+ */
+export function withFreshIds(copy: BuilderWorkingCopy, newId: () => string, blocks: ReadonlyMap<string, BlockDefinition>): BuilderWorkingCopy {
+  const ids = new Map(copy.draft.order.flatMap(id => [...freshIds(copy.draft.sections[id]!, id, newId, blocks)]))
+  return {
+    draft: {
+      ...structuredClone(copy.draft),
+      sections: Object.fromEntries(copy.draft.order.map(id => [ids.get(id)!, renamedNode(copy.draft.sections[id]!, ids)])),
+      order: copy.draft.order.map(id => ids.get(id)!),
+    },
+    i18n: Object.fromEntries(Object.entries(copy.i18n).map(([locale, nodes]) =>
+      [locale, Object.fromEntries(Object.entries(nodes).flatMap(([id, texts]) => ids.has(id) ? [[ids.get(id)!, structuredClone(texts)]] : []))])),
+  }
 }
 
 /** Whether two working copies hold the same document and translations. */

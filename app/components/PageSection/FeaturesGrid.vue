@@ -143,7 +143,7 @@ const promptTo = computed(() => props.promptButton?.to ? linkTo(props.promptButt
           :icon="marker ? undefined : item.icon"
           :description="item.text"
           :ui="{
-            root: framed ? 'rounded-sm ring-0' : 'rounded-xl',
+            root: ['isolate', framed ? 'rounded-sm ring-0' : 'rounded-xl'],
             container: 'p-6',
             header: 'self-stretch',
             title: 'font-display text-base font-semibold text-highlighted',
@@ -167,6 +167,8 @@ const promptTo = computed(() => props.promptButton?.to ? linkTo(props.promptButt
               :image="item.image"
               :decorative="item.imageDecorative"
               :whole="uneven"
+              :columns="{ sm: uneven && columns === 1 ? 1 : 2, lg: columns, xl: columns }"
+              :row="row"
               class="rounded-lg"
             />
           </template>
