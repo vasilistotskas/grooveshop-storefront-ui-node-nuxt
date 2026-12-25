@@ -66,6 +66,7 @@ html .light {
   --ds-band-card: #ffffff;
   --ds-band-accent: #d09870;
   --ds-on-band-accent: #1c1a17;
+  --ds-band-accent-hover: color-mix(in srgb, var(--ds-band-accent) 85%, var(--ui-text-highlighted));
 }
 
 html.dark,
@@ -73,6 +74,7 @@ html .dark {
   --ds-band-ground: #1d201a;
   --ds-band-primary: #2f3826;
   --ds-band-card: #2c3027;
+  --ds-band-accent-hover: color-mix(in srgb, var(--ds-band-accent) 85%, var(--ui-text-highlighted));
 }
 
 html {

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { UAlert, UBadge, UButton } from '#components'
+import { UAlert, UBadge, UBanner, UButton, UCalendar, UCheckbox, UChip, URadioGroup, UStepper, USwitch, UTabs, UTimeline } from '#components'
 
 /**
  * The Nuxt UI theme overrides in `app/app.config.ts`, as rendered —
@@ -8,8 +8,10 @@ import { UAlert, UBadge, UButton } from '#components'
  *
  * Nuxt UI pairs a solid colour with `text-inverted`: white in light
  * mode, near-BLACK in dark. That is right for its own palette, whose
- * tokens flip between modes, and wrong for three of ours:
+ * tokens flip between modes, and wrong for four of ours:
  *
+ * - `primary` is the store's action colour, which may be light or dark in
+ *   either mode: white on a yellow one measured 1.53:1;
  * - `secondary` is a tenant's brand colour and stays a mid blue in both
  *   modes, so dark mode came out dark-on-blue (3.72:1 on the "New"
  *   badge, 4.18:1 on the offers page's "Gift" one);
@@ -31,6 +33,7 @@ const rootClasses = (wrapper: { element: Element }) => wrapper.element.getAttrib
 
 describe('a solid button', () => {
   it.each([
+    ['primary', 'text-(--ui-on-primary)'],
     ['secondary', 'text-(--ui-on-secondary)'],
     ['success', 'text-(--ui-on-success)'],
   ] as const)('puts the %s foreground token on the fill', async (color, token) => {
@@ -42,17 +45,24 @@ describe('a solid button', () => {
   })
 })
 
-describe('a solid primary button', () => {
+describe.each(['primary', 'secondary'] as const)('a solid %s button', (color) => {
   it('is hovered and pressed in its own token, not Nuxt UI\'s fade', async () => {
-    const wrapper = await mountSuspended(UButton, { props: { label: 'Συνέχεια' } })
+    const wrapper = await mountSuspended(UButton, { props: { label: 'Συνέχεια', color } })
 
     expect(wrapper.get('button').classes().filter(name => /^(?:hover|active):bg-/.test(name)))
-      .toEqual(['hover:bg-(--ui-primary-hover)', 'active:bg-(--ui-primary-hover)'])
+      .toEqual([`hover:bg-(--ui-${color}-hover)`, `active:bg-(--ui-${color}-hover)`])
+  })
+
+  it('gives a linked banner the same hover', async () => {
+    const wrapper = await mountSuspended(UBanner, { props: { title: 'Δωρεάν αποστολή', to: '/offers', color } })
+
+    expect(wrapper.get('[data-slot=root]').classes().filter(name => name.startsWith('hover:bg-'))).toEqual([`hover:bg-(--ui-${color}-hover)`])
   })
 })
 
 describe('a solid badge', () => {
   it.each([
+    ['primary', 'text-(--ui-on-primary)'],
     ['secondary', 'text-(--ui-on-secondary)'],
     ['success', 'text-(--ui-on-success)'],
     ['warning', 'text-(--ui-on-warning)'],
@@ -62,6 +72,55 @@ describe('a solid badge', () => {
     const classes = rootClasses(wrapper)
     expect(classes).toContain(token)
     expect(classes, 'tailwind-merge kept Nuxt UI\'s mode-flipping default').not.toMatch(/\btext-inverted\b/)
+  })
+})
+
+/**
+ * Every other component that puts text or an icon on a solid colour of the
+ * store: `--ui-on-primary` on its action colour, `--ui-on-secondary` on its
+ * accent. With `text-inverted` a yellow one had white on it at 1.53:1.
+ */
+describe.each(['primary', 'secondary'] as const)('what sits on a solid %s', (color) => {
+  const items = [{ label: 'Πρώτο', value: 0, icon: 'i-lucide-check' }, { label: 'Δεύτερο', value: 1, icon: 'i-lucide-check' }]
+  /** The text colours a class list sets, whatever state they wait for. */
+  const textColours = (classes: string[]) => [...new Set(classes.map(name => name.split(':').at(-1)!).filter(name => /^text-(?:inverted|\(--ui-on-\w+\))$/.test(name)))]
+
+  it.each([
+    ['a tab', '[data-slot=trigger]', () => mountSuspended(UTabs, { props: { items, content: false, color } })],
+    ['a step', '[data-slot=trigger]', () => mountSuspended(UStepper, { props: { items, color } })],
+    ['a point of a timeline', '[data-slot=indicator]', () => mountSuspended(UTimeline, { props: { items, color } })],
+    ['a tick', '[data-slot=indicator]', () => mountSuspended(UCheckbox, { props: { modelValue: true, color } })],
+    ['a banner\'s title', '[data-slot=title]', () => mountSuspended(UBanner, { props: { title: 'Δωρεάν αποστολή', color } })],
+    ['a banner\'s icon', '[data-slot=icon]', () => mountSuspended(UBanner, { props: { icon: 'i-lucide-truck', color } })],
+    ['a chip\'s count', '[data-slot=base]', () => mountSuspended(UChip, { props: { text: '3', color } })],
+  ] as const)('%s is in its own token', async (_name, slot, mount) => {
+    const wrapper = await mount()
+
+    expect(textColours(wrapper.get(slot).classes())).toEqual([`text-(--ui-on-${color})`])
+  })
+})
+
+describe.each(['primary', 'secondary'] as const)('the dot of a radio and the thumb of a switch on %s', (color) => {
+  it('are in their own token', async () => {
+    const radio = await mountSuspended(URadioGroup, { props: { items: ['Ένα', 'Δύο'], modelValue: 'Ένα', color } })
+    const toggle = await mountSuspended(USwitch, { props: { modelValue: true, color } })
+
+    expect(radio.get('[data-slot=indicator]').classes().filter(name => name.startsWith('after:bg-'))).toEqual([`after:bg-(--ui-knob-on-${color})`])
+    expect(toggle.get('[data-slot=thumb]').classes().filter(name => name.startsWith('data-[state=checked]:bg-'))).toEqual([`data-[state=checked]:bg-(--ui-knob-on-${color})`])
+  })
+})
+
+describe('the calendar and the count of a cart short of stock', () => {
+  it('writes the chosen day in the accent\'s own text colour', async () => {
+    const wrapper = await mountSuspended(UCalendar, { props: { color: 'secondary' } })
+
+    expect(wrapper.get('[data-slot=cellTrigger]').classes().filter(name => name.startsWith('data-selected:text-'))).toEqual(['data-selected:text-(--ui-on-secondary)'])
+  })
+
+  it('writes the count in amber\'s own text colour', async () => {
+    const wrapper = await mountSuspended(UChip, { props: { text: '3', color: 'warning' } })
+
+    expect(wrapper.get('[data-slot=base]').classes().filter(name => /^text-(?:inverted|\()/.test(name))).toEqual(['text-(--ui-on-warning)'])
   })
 })
 
@@ -127,6 +186,19 @@ describe('a tinted alert', () => {
     const wrapper = await mountSuspended(UAlert, { props: { color: 'neutral', variant: 'soft', title: TITLE } })
 
     expect(classesOfTextNode(wrapper, TITLE)).not.toContain('text-toned')
+  })
+})
+
+/** A tinted badge neither: its icon and its tint carry the colour. */
+describe('a tinted badge', () => {
+  it.each(
+    (['primary', 'secondary', 'success', 'info', 'warning', 'error'] as const).flatMap(color =>
+      (['soft', 'subtle'] as const).map(variant => [color, variant] as const)),
+  )('writes %s/%s in a text colour, not the fill', async (color, variant) => {
+    const wrapper = await mountSuspended(UBadge, { props: { color, variant, icon: 'i-lucide-tag', label: 'Νέο' } })
+
+    expect(wrapper.classes().filter(name => /^text-(?:toned|primary|secondary|success|info|warning|error)$/.test(name))).toEqual(['text-toned'])
+    expect(wrapper.get('[data-slot=leadingIcon]').classes()).toContain(`text-${color}`)
   })
 })
 

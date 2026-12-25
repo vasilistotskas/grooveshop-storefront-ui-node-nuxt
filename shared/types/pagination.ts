@@ -21,4 +21,4 @@ export type CursorState = {
   [key in PaginationCursorStateEnum | PaginationCursorStateType]?: string | null
 }
 
-export type PaginationType = 'pageNumber' | 'cursor' | 'limitOffset'
+export type PaginationType = 'pageNumber' | 'cursor'

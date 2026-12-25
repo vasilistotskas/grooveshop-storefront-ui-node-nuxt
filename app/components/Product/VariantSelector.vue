@@ -7,7 +7,8 @@
  * photo swatches, labelled with the chosen value ("Colour: Black");
  * any other axis is a grid of cards carrying the value and its price.
  * A value whose variant is sold out stays choosable — its page says so
- * and offers the restock alert — but reads dimmed.
+ * and offers the restock alert — but is told apart: its photograph is
+ * dimmed, its name struck through (never faded: it has to read, WCAG 1.4.3).
  */
 interface Props {
   product: ProductDetail
@@ -141,11 +142,13 @@ const LEGEND = 'mb-3 text-sm font-bold text-highlighted'
         @update:model-value="value => onSelect(group.id, value)"
       >
         <template #label="{ item }">
-          <span
-            class="flex flex-col gap-0.5"
-            :class="item.soldOut && 'opacity-45'"
-          >
-            <span class="text-sm font-bold text-highlighted">{{ item.label }}</span>
+          <span class="flex flex-col gap-0.5">
+            <span
+              class="text-sm font-bold"
+              :class="item.soldOut ? 'text-muted line-through' : `
+                text-highlighted
+              `"
+            >{{ item.label }}</span>
             <span class="font-mono text-xs text-muted">{{ item.price }}</span>
             <span
               v-if="item.soldOut"

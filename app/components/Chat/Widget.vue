@@ -21,12 +21,12 @@ const chatEnabled = useStoreFeature('chatWidget')
     <UButton
       :icon="open && !isMobile ? 'i-lucide-x' : 'i-lucide-sparkles'"
       size="xl"
+      color="secondary"
       :aria-label="open ? t('chat.close') : t('chat.open')"
       :aria-expanded="open"
       class="
-        fixed right-4 bottom-(--dock-top) z-40 rounded-full bg-linear-to-br
-        from-(--ui-secondary) to-(--ui-chat-gradient-to) p-3.5 text-white
-        shadow-lg transition
+        fixed right-4 bottom-(--dock-top) z-40 rounded-full p-3.5 shadow-lg
+        transition
         hover:shadow-xl
         motion-safe:hover:scale-105
         motion-safe:active:scale-95

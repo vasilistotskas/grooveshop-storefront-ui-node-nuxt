@@ -80,7 +80,7 @@ const BlogPostCard = computed(() =>
 <template>
   <div class="grid gap-4">
     <WebsidePagination
-      v-if="pagination && pagination.count > 0 && ['pageNumber', 'limitOffset'].includes(paginationType)"
+      v-if="pagination && pagination.count > 0 && paginationType === PaginationTypeEnum.PAGE_NUMBER"
       :count="pagination.count"
       :cursor-key="PaginationCursorStateEnum.BLOG_POSTS"
       :links="pagination.links"
