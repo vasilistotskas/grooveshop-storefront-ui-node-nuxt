@@ -71,6 +71,7 @@ function onSubmit(event: FormSubmitEvent<z.output<typeof schema>>) {
     </UFormField>
     <UButton
       type="submit"
+      color="neutral"
       :label="t('continue')"
       :loading="pending"
       :disabled="pending"

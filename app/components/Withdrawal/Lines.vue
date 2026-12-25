@@ -168,6 +168,7 @@ function onSubmit(event: FormSubmitEvent<z.output<typeof schema>>) {
 
     <UButton
       type="submit"
+      color="neutral"
       :label="t('continue')"
       size="lg"
       block

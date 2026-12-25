@@ -110,4 +110,19 @@ el:
   processing:
     title: Η πληρωμή επεξεργάζεται
     description: Η επιβεβαίωση αργεί περισσότερο από το συνηθισμένο. Μόλις ολοκληρωθεί, η δωροκάρτα θα σταλεί αυτόματα και θα λάβετε απόδειξη με email.
+en:
+  title: Gift card purchase
+  pending:
+    title: Confirming payment…
+    description: We are confirming your payment — please do not close this page
+  paid:
+    title: Purchase complete!
+    description: The gift card will be sent to the recipient by email. You will receive a purchase receipt by email.
+  failed:
+    title: Payment did not complete
+    description: The payment failed or was cancelled — no charge was made
+    retry: Try again
+  processing:
+    title: Payment is processing
+    description: Confirmation is taking longer than usual. Once completed, the gift card will be sent automatically and you will receive a receipt by email.
 </i18n>
