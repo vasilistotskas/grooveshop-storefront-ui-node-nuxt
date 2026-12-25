@@ -16,7 +16,7 @@ const installed = readNuxtUi(process.cwd())
 const classified = classify(installed)
 const committed = readFileSync('scripts/builder/nuxt-ui/table.txt', 'utf8')
 
-const fact = (facts: Partial<NuxtUiPropFacts>): NuxtUiPropFacts => ({ shape: 'object', required: false, source: 'nuxt-ui', type: 'BrandNew', ...facts })
+const fact = (facts: Partial<NuxtUiPropFacts>): NuxtUiPropFacts => ({ shape: 'object', is: 'BrandNew', required: false, source: 'nuxt-ui', type: 'BrandNew', ...facts })
 /** The installed Nuxt UI with one component changed, as an upgrade would bring it. */
 const upgraded = (name: string, change: (component: NuxtUiComponentFacts) => Partial<NuxtUiComponentFacts>) =>
   installed.map(component => component.name === name && !component.folder ? { ...component, ...change(component) } : component)
@@ -32,9 +32,24 @@ const refusal = (components: readonly NuxtUiComponentFacts[]) => {
   }
 }
 
+describe('what is read of the package', () => {
+  // `ChatMessage` takes them from the types of `ai`, which is not installed: the compiler drops them without a word.
+  it('has every property a component declares, whatever its type comes from', () => {
+    const { props } = installed.find(({ name }) => name === 'ChatMessage')!
+    expect(['id', 'role', 'metadata', 'parts'].map(name => [name, props[name]?.is, props[name]?.required])).toEqual([
+      ['id', 'string', true], ['role', 'string', true], ['metadata', 'any', false], ['parts', 'list', true],
+    ])
+  })
+})
+
 describe('the table of Nuxt UI', () => {
   it('is what the installed package and the theme give', () => {
     expect(tableOf(classified), 'run `node scripts/builder/nuxt-ui/table.ts` and review the diff of table.txt').toBe(committed)
+  })
+
+  it('is a line for each part, under its component', () => {
+    const heads = committed.split('\n').slice(3, -1).filter(line => !line.startsWith('  '))
+    expect(heads.map(line => line.split(':')[0])).toEqual(installed.map(({ folder, name }) => folder ? `${folder}/${name}` : name))
   })
 
   it('stops on a component nobody decided about', () => {
@@ -58,14 +73,34 @@ describe('the table of Nuxt UI', () => {
     expect(refusal(upgraded('Marquee', ({ props: { repeat: _, ...props } }) => ({ props })))).toEqual(['Marquee.repeat: a decision about something Nuxt UI does not have'])
   })
 
+  /** The lines of the table that a changed Nuxt UI adds to the committed one. */
+  const added = (components: readonly NuxtUiComponentFacts[]) => {
+    const before = new Set(committed.split('\n'))
+    return tableOf(classify(components)).split('\n').filter(line => !before.has(line))
+  }
+
   it.each([
-    ['a new switch', withProp('Card', 'brandNew', { shape: 'boolean' }), ['  brandNew: boolean']],
-    ['a new value of a choice', upgraded('Card', ({ props }) => ({ props: { ...props, variant: { ...props.variant!, values: ['neon'] } } })), ['  variant: choice of neon']],
-    ['a new slot', upgraded('Card', ({ slots }) => ({ slots: [...slots, 'top'] })), ['  #top: elements']],
-  ])('shows %s as a line of its diff', (_, components, added) => {
-    const card = (table: string) => table.split('\nCard: container\n')[1]!.split(/\n(?=\S)/)[0]!.split('\n')
-    const before = new Set(card(committed))
-    expect(card(tableOf(classify(components))).filter(line => !before.has(line))).toEqual(added)
+    ['a new switch', withProp('Card', 'brandNew', { shape: 'boolean', is: 'boolean' }), ['  brandNew (boolean): boolean']],
+    ['a new value of a choice', upgraded('Card', ({ props }) => ({ props: { ...props, variant: { ...props.variant!, values: ['neon'] } } })), ['  variant (choice, default outline): choice of neon']],
+    ['a new slot', upgraded('Card', ({ slots }) => ({ slots: [...slots, 'brand-new'] })), ['  #brand-new: out: a working part of the component']],
+    ['a new part of its theme', upgraded('Card', ({ themeSlots }) => ({ themeSlots: [...themeSlots, 'brandNew'] })), ['  parts a style can be set on: body, brandNew, description, footer, header, root, title']],
+    ['a property that must be given', withProp('Card', 'title', { shape: 'string', is: 'string', required: true }), ['  title (string, required): text, up to 200']],
+    ['another default', withProp('Marquee', 'repeat', { shape: 'number', is: 'number', default: '7' }), ['  repeat (number, default 7): number, 2 to 10']],
+    ['a property of a component that is not for a page', upgraded('Skeleton', ({ props }) => ({ props: { ...props, brandNew: fact({}) } })), ['  has as, brandNew, class, ui']],
+  ])('shows %s as a line of its diff', (_, components, lines) => {
+    expect(added(components)).toEqual(lines)
+  })
+
+  // Decided by name, whatever their type: the type on the line is what shows the change.
+  it.each([
+    ['Alert', 'title', 'object', '  title (Changed): text, up to 200'],
+    ['Alert', 'close', 'string', '  close (Changed): boolean'],
+    ['Button', 'to', 'boolean', '  to (Changed): link'],
+    ['Avatar', 'src', 'function', '  src (Changed): media'],
+    ['Icon', 'name', 'object', '  name (Changed): icon'],
+    ['Tabs', 'content', 'object', '  content (Changed): boolean'],
+  ] as const)('shows that %s.%s has another type', (component, prop, shape, line) => {
+    expect(added(withProp(component, prop, { shape, is: 'Changed' }))).toEqual([line])
   })
 })
 
