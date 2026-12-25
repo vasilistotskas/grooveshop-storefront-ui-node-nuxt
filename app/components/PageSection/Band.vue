@@ -215,16 +215,10 @@ const lineColour = computed(() => props.surface === 'primary' ? 'text-highlighte
             </p>
           </div>
 
-          <UButton
+          <PageSectionButton
             v-if="button"
-            v-bind="button.mark"
-            :to="button.to"
-            :label="button.label"
-            :icon="button.icon"
-            :size="button.size"
-            :trailing-icon="button.ownLook ? 'i-heroicons-arrow-right' : undefined"
-            :color="button.color"
-            :variant="button.variant"
+            :button="button"
+            :trailing-icon="button.arrow ? 'i-heroicons-arrow-right' : undefined"
             :class="surface === 'inverted' && button.ownLook && `
               bg-volt text-on-volt
               hover:bg-volt/90

@@ -459,17 +459,17 @@ const productAccordionItems = computed<AccordionItem[]>(() => [
 
           <!-- Price-drop subscribers: independent of stock — a shopper
                may want to watch the price even for out-of-stock items.
-               Target price is validated below the current final price
+               Target price is validated below the price this shopper pays
                so the alert doesn't fire immediately.
                Gated on ``product.priceDropAlertsEnabled``: admins opt
                individual SKUs into the feature (default off) so we
                don't promise an alert we can't honour for products
                whose pricing is too volatile or manually managed. -->
           <WebsideProductNotifyMe
-            v-if="productAlertsEnabled && product?.id && product?.priceDropAlertsEnabled && (product?.finalPrice ?? 0) > 0"
+            v-if="productAlertsEnabled && product?.id && product?.priceDropAlertsEnabled && (displayFinalPrice ?? 0) > 0"
             :product-id="product.id"
             kind="price_drop"
-            :current-price="product.finalPrice"
+            :current-price="displayFinalPrice"
           />
 
           <USeparator class="my-2" />

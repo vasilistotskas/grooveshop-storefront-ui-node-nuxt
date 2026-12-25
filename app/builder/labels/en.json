@@ -342,6 +342,10 @@
     "why-microlearning": "Why microlearning"
   },
   "settings": {
+    "action": {
+      "label": "What it does",
+      "help": "Opens a link, or does something on the page itself. If the product or the offer is gone, the button is not shown."
+    },
     "address": {
       "label": "Address"
     },

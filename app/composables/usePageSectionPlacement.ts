@@ -1,4 +1,4 @@
-import type { InjectionKey } from 'vue'
+import type { ComputedRef, InjectionKey } from 'vue'
 
 /**
  * Where a page's layout is drawn, handed from the host page to the
@@ -23,9 +23,19 @@ export function provideRecordHeading() {
   provide(RECORD_HEADING, true)
 }
 
-/** The element of a hero's heading: the page's h1, but on the page of a record, which has its own. */
-export function useHeroHeading(): 'h1' | 'h2' {
-  return inject(RECORD_HEADING, false) ? 'h2' : 'h1'
+const HEADING_SECTIONS: InjectionKey<() => readonly BuilderSection[]> = Symbol('heading-sections')
+
+/** Hands a page's sections to its heroes, of which only the first with a heading has the page's h1 (`headingSection`). */
+export function provideHeadingSections(sections: () => readonly BuilderSection[]) {
+  provide(HEADING_SECTIONS, sections)
+}
+
+/** The element of a hero's heading: the page's h1, but under another hero that has it and on the page of a record, which has its own. */
+export function useHeroHeading(): ComputedRef<'h1' | 'h2'> {
+  const record = inject(RECORD_HEADING, false)
+  const sections = inject(HEADING_SECTIONS, undefined)
+  const drawn = useTrackingSection()
+  return computed(() => record || (sections && drawn && headingSection(sections())?.id !== drawn().section.id) ? 'h2' : 'h1')
 }
 
 /** Whether the enclosing layout leads its page: a layout drawn outside a host leads. */

@@ -51,6 +51,15 @@ export const VOLT_UI = {
     ],
   },
 
+  alert: {
+    compoundVariants: (['soft', 'subtle'] as const).map(variant => ({
+      // Dark enough to read on its own tint, unlike the base stylesheet's.
+      color: 'info' as const,
+      variant,
+      class: { title: 'text-info', description: 'text-info' },
+    })),
+  },
+
   badge: {
     slots: {
       base: 'rounded-full font-bold',

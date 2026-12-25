@@ -2,6 +2,20 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import TemplatePage from '~/components/Storefront/TemplatePage.vue'
+// The working parts of the pages, each design's: fetched while a test waits for
+// them, they took longer than its five seconds on a busy machine.
+import '~/components/Storefront/Contact.vue'
+import '~/components/Storefront/Feedback.vue'
+import '~/components/Storefront/Product/Main.vue'
+import '~/components/Storefront/ProductListing.vue'
+import '~/components/Storefront/Search.vue'
+import '~/components/Storefront/Withdrawal.vue'
+import '~/components/variants/webside/Storefront/Contact.vue'
+import '~/components/variants/webside/Storefront/Feedback.vue'
+import '~/components/variants/webside/Storefront/ProductDetail.vue'
+import '~/components/variants/webside/Storefront/ProductListing.vue'
+import '~/components/variants/webside/Storefront/Search.vue'
+import '~/components/variants/webside/Storefront/Withdrawal.vue'
 import { PAGE_ANCHORS } from '~~/shared/utils/staticLayoutRoutes'
 import type { TemplatePageType } from '~~/shared/utils/staticLayoutRoutes'
 import { makeBuilderSection } from '~~/test/fixtures/builderPage'
@@ -60,6 +74,16 @@ describe.each(['test', 'webside', 'ekfyseosfyteias'])('Storefront/TemplatePage i
       published.sections = [text('above'), anchorOf(pageType, 'a'), text('below'), anchorOf(pageType, 'b')]
 
       expect((await drawn(pageType, 4)).texts).toEqual(['breadcrumb', 'above', 'form', 'below'])
+    })
+
+    it('leaves out the working parts of other pages, and keeps its own h1', async () => {
+      const h1 = (await drawn(pageType, 2)).wrapper.get('h1').text()
+      const strangers = [...new Set(Object.values(PAGE_ANCHORS))].filter(type => type !== PAGE_ANCHORS[pageType])
+      published.sections = [text('above'), anchorOf(pageType, 'a'), ...strangers.map(type => makeBuilderSection({ id: type, componentType: type }))]
+
+      const { wrapper, texts } = await drawn(pageType, 3)
+      expect(texts).toEqual(['breadcrumb', 'above', 'form'])
+      expect(wrapper.findAll('h1').map(node => node.text())).toEqual([h1])
     })
 
     it('has one h1, the hero\'s when a hero has one', async () => {

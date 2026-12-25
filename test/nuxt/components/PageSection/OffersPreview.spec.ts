@@ -1,15 +1,16 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
+import { flushPromises } from '@vue/test-utils'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import OffersPreview from '~/components/PageSection/OffersPreview.vue'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 
 const { toastAdd, copy } = vi.hoisted(() => ({
   toastAdd: vi.fn(),
-  copy: vi.fn(),
+  copy: vi.fn((_text: string) => Promise.resolve(true)),
 }))
 mockNuxtImport('useToast', () => () => ({ add: toastAdd }))
-mockNuxtImport('useClipboard', () => () => ({ copy, isSupported: ref(true) }))
+mockNuxtImport('useCopy', () => () => ({ copy, isSupported: ref(true) }))
 
 /** The component's own `<i18n>` copy (el), which the global `$i18n` cannot reach. */
 const COPY = {
@@ -111,7 +112,18 @@ describe('PageSection/OffersPreview', () => {
 
     await wrapper.find('[data-offer="1"]').trigger('click')
 
-    expect(copy).toHaveBeenCalledWith('SAVE5')
+    expect(copy).toHaveBeenCalledWith('SAVE5', { reveal: true })
     expect(toastAdd).toHaveBeenCalledWith({ title: COPY.copied, color: 'success' })
+  })
+
+  it('does not say a code was copied when the browser refused', async () => {
+    copy.mockResolvedValueOnce(false)
+    toastAdd.mockClear()
+    const wrapper = await mountBand({ offers: offers([{ id: 1, code: 'SAVE5' }]) })
+
+    await wrapper.find('[data-offer="1"]').trigger('click')
+    await flushPromises()
+
+    expect(toastAdd).not.toHaveBeenCalled()
   })
 })

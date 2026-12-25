@@ -1,3 +1,15 @@
+## [3.414.3](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.414.2...v3.414.3) (2026-12-25)
+
+### Bug Fixes
+
+* **webside:** info alerts read in light mode ([#855](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/855)) ([87f7dae](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/87f7dae2c1f8d9db22c8b1babef46e8c741d5de9))
+
+## [3.414.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.414.1...v3.414.2) (2026-12-25)
+
+### Bug Fixes
+
+* **product:** a wholesale customer sees the price their cart charges, and the discounted rail only products on offer ([#852](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/852)) ([13abbd9](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/13abbd939ecc8026157c46409ab4648b8e3f9540))
+
 ## [3.414.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.414.0...v3.414.1) (2026-12-25)
 
 ### Bug Fixes

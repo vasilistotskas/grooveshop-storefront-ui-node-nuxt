@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
-import { UButton, UChip, UModal, UPinInput, URadioGroup } from '#components'
+import { UAlert, UButton, UChip, UModal, UPinInput, URadioGroup } from '#components'
 import designPlugin from '~/plugins/design'
 import { validTenantConfig } from '~~/test/fixtures/tenantConfig'
 
@@ -55,6 +55,19 @@ describe('design plugin', () => {
     run()
 
     expect(theme()).toEqual(snapshot)
+  })
+
+  // The base config writes them in a neutral tone, for webside's lighter blue (`app.config.ts`).
+  it('keeps the blue words of an info alert', async () => {
+    useState('tenant').value = validTenantConfig('demo.example', { schemaName: 'demo' })
+    run()
+
+    const wrapper = await mountSuspended(UAlert, { props: { color: 'info', variant: 'subtle', title: 'Τίτλος', description: 'Κείμενο' } })
+
+    for (const slot of ['title', 'description']) {
+      const classes = wrapper.get(`[data-slot=${slot}]`).classes()
+      expect([classes.includes('text-info'), classes.includes('text-toned')]).toEqual([true, false])
+    }
   })
 
   it('reaches a rendered component through a variant both configs size', async () => {

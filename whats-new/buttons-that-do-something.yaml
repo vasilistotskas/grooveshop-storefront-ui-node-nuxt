@@ -1,0 +1,11 @@
+kind: new
+area: content
+audience: admin
+feature: null
+guide: /admin/content/page-builder
+el:
+  title: Τα κουμπιά του Page Builder κάνουν πλέον περισσότερα
+  body: Αντί να ανοίγει σύνδεσμο, ένα κουμπί μπορεί να προσθέτει ένα προϊόν στο καλάθι ή στα αγαπημένα, ή να αντιγράφει τον κωδικό μιας προσφοράς. Θα το βρείτε στη νέα ρύθμιση «Τι κάνει». Αν το προϊόν εξαντληθεί, το κουμπί το λέει.
+en:
+  title: Page Builder buttons now do more
+  body: Instead of opening a link, a button can add a product to the cart or to the favourites, or copy the code of an offer. Find it in the new setting "What it does". If the product sells out, the button says so.

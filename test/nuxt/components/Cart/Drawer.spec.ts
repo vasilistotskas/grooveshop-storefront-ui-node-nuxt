@@ -12,6 +12,7 @@ import { makeCart } from '~~/test/fixtures/cart'
 import { makeProduct } from '~~/test/fixtures/product'
 import { setTenant, setTenantFeatures, setTenantPreferences } from '~~/test/helpers/tenant'
 import { REPO, parseSfc } from '~~/test/helpers/sourceText'
+import { wholesalePricing } from '~~/test/helpers/wholesale'
 
 /**
  * The cart drawer: a slideover on a desktop, a bottom sheet on a phone;
@@ -29,7 +30,7 @@ const b2bPrice = vi.hoisted(() => vi.fn((_id: number): { finalPrice: string } | 
 
 mockNuxtImport('$api', () => api)
 mockNuxtImport('$fetch', () => api)
-mockNuxtImport('useB2BPricing', () => () => ({ register: vi.fn(), priceFor: b2bPrice }))
+mockNuxtImport('useB2BPricing', () => () => wholesalePricing(b2bPrice))
 mockNuxtImport('useMediaQuery', () => () => ref(state.desktop))
 mockNuxtImport('useRoute', () => () => route.value)
 // The line row, the add button and the free-delivery meter have their own specs.
@@ -235,6 +236,14 @@ describe('Cart/Drawer', () => {
     const [first, second] = [...panel().querySelectorAll('[data-add]')].map(button => button.closest('li')!.textContent)
     expect(first).toContain(money(6))
     expect(second).toContain(money(makeProduct({ id: 8 }).finalPrice))
+  })
+
+  it('prices a suggestion with its promotions, as its card does', async () => {
+    api.routes({ '/api/recommendations': { surface: 'cart', items: [{ product: makeProduct({ id: 7, price: 50, effectivePrice: 55.8 }), reason: { strategy: 'curated', relationType: null, score: 1 } }] } })
+
+    await mountDrawer()
+
+    expect(panel().querySelector('[data-add]')!.closest('li')!.textContent).toContain(money(55.8))
   })
 
   it('suggests nothing, and asks nothing, when the store lacks the productSuggestions feature, plan flag or not', async () => {

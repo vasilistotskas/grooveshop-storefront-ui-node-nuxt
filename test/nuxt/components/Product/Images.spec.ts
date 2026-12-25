@@ -9,6 +9,7 @@ import WebsideProductImages from '~/components/variants/webside/Product/Images.v
 import { makeProduct } from '~~/test/fixtures/product'
 import { trees } from '~~/test/helpers/trees'
 import { inlineT } from '~~/test/helpers/inlineCopy'
+import { wholesalePricing } from '~~/test/helpers/wholesale'
 
 /**
  * The gallery's corner badge: sold out, else the percentage of an
@@ -19,6 +20,9 @@ const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).c
 mockNuxtImport('$api', () => api)
 mockNuxtImport('$fetch', () => api)
 mockNuxtImport('useRequestApi', () => () => api)
+
+const b2bPrice = vi.hoisted(() => vi.fn((_id: number): { finalPrice: string } | undefined => undefined))
+mockNuxtImport('useB2BPricing', () => () => wholesalePricing(b2bPrice))
 mockComponent('UTooltip', { template: '<div><slot /></div>' })
 
 // happy-dom cannot measure slides, so Embla finds no snap points and Nuxt
@@ -76,6 +80,15 @@ describe('Product/Images', () => {
 
   it('badges the percentage Django computed from the prior price', async () => {
     expect(await badgeOf({ priorPrice: 80, announcedDiscountPercent: 22 })).toBe('−22%')
+  })
+
+  it('badges no reduction beside a wholesale price', async () => {
+    b2bPrice.mockImplementation(id => (id === 5 ? { finalPrice: '58' } : undefined))
+
+    const badge = await badgeOf({ priorPrice: 80, announcedDiscountPercent: 22 })
+    b2bPrice.mockReset()
+
+    expect(badge).toBeUndefined()
   })
 
   it('badges sold out ahead of an announced reduction', async () => {

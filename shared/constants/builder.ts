@@ -6,9 +6,11 @@ export const BLOCK_KINDS = ['section', 'block'] as const
 /**
  * What a setting that names another record refers to; Django checks the record exists.
  * A `topic` is a newsletter of the store (a newsletter band's `topic`): Django
- * refuses to publish one that is gone, inactive or no newsletter.
+ * refuses to publish one that is gone, inactive or no newsletter. A
+ * `promotion` is one of the store's public offers (a button that copies its
+ * code): Django refuses to publish one that ended, is not listed or has no code.
  */
-export const BLOCK_REF_KINDS = ['product', 'category', 'blogCategory', 'blogPost', 'page', 'contentPage', 'topic', 'media'] as const
+export const BLOCK_REF_KINDS = ['product', 'category', 'blogCategory', 'blogPost', 'page', 'contentPage', 'topic', 'media', 'promotion'] as const
 
 /** The records a link may point at: the reference kinds that have a page of their own. */
 export const LINK_REF_KINDS = ['product', 'category', 'blogCategory', 'blogPost', 'page', 'contentPage'] as const
@@ -94,6 +96,28 @@ export const LINK_TARGETS_MAX_IDS = 100
 export const LINK_SCHEMA_MARKER = 'x-builder-link'
 
 /**
+ * What a section's button can do besides following a link: a closed set, each
+ * done in one place (its component of `PageSection/Action/`, which
+ * `PageSection/Button` runs). Each names one target, the
+ * setting of the action that says what it acts on (`builderField.action`).
+ */
+export const BUILDER_ACTION_TARGETS = {
+  addToCart: 'product',
+  addToFavourites: 'product',
+  copyCode: 'promotion',
+} as const
+
+/** The store features an action needs, its target's included: with one off it is taken out before anything is read for it, and the editor does not offer it. */
+export const BUILDER_ACTION_FEATURES = {
+  addToCart: ['cart', 'catalogue'],
+  addToFavourites: ['favourites', 'catalogue'],
+  copyCode: ['promotions'],
+} as const satisfies Record<keyof typeof BUILDER_ACTION_TARGETS, readonly StoreFeatureName[]>
+
+/** The JSON Schema keyword that marks an action setting (`builderField.action`) in a block's schema; `defineBlock` lists the marked ones as `actions`. */
+export const ACTION_SCHEMA_MARKER = 'x-builder-action'
+
+/**
  * The JSON Schema keyword that marks a data setting (`builderField.ref`,
  * `builderField.query`) in a block's schema. Its value is the declaration
  * (`DataDeclaration`); `defineBlock` lists the marked settings as `data`.
@@ -123,8 +147,8 @@ export const DATA_FEATURES = {
   media: null,
 } as const satisfies Record<(typeof DATA_RECORD_KINDS)[number] | (typeof DATA_SOURCES)[number], StoreFeatureName | null>
 
-/** The records a page can resolve by id: a `ref` of one of these, or a hand-picked list of its source, is read from the list endpoint of the same name (a `media` ref, from the media library's resolve endpoint). */
-export const DATA_RECORD_KINDS = ['product', 'blogPost', 'category', 'blogCategory', 'media'] as const
+/** The records a page can resolve by id: a `ref` of one of these, or a hand-picked list of its source, is read from the list endpoint of the same name (a `media` ref, from the media library's resolve endpoint; a `promotion` ref, from the store's public offers). */
+export const DATA_RECORD_KINDS = ['product', 'blogPost', 'category', 'blogCategory', 'media', 'promotion'] as const
 
 /** What a data setting does when the page has nothing to show for it: leave its node out, or hand the component an empty status. */
 export const DATA_MISSING = ['hide', 'empty'] as const

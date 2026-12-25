@@ -17,6 +17,7 @@ import { productPageIn } from '~~/test/helpers/productPage'
 import { inlineCopy, inlineT } from '~~/test/helpers/inlineCopy'
 import productSource from '~/components/Storefront/Product/Main.vue?raw'
 import { componentTexts } from '~~/test/helpers/componentTexts'
+import { wholesalePricing } from '~~/test/helpers/wholesale'
 
 const ProductDetail = productPageIn('test')
 const WebsideProductDetail = productPageIn('webside')
@@ -30,7 +31,7 @@ mockNuxtImport('useShare', () => () => ({ isSupported: sharing.supported, share:
 const { b2bPrice } = vi.hoisted(() => ({
   b2bPrice: vi.fn((_id: number): { finalPrice: string } | undefined => undefined),
 }))
-mockNuxtImport('useB2BPricing', () => () => ({ register: vi.fn(), priceFor: b2bPrice }))
+mockNuxtImport('useB2BPricing', () => () => wholesalePricing(b2bPrice))
 
 // Webside shows its sticky buy bar whenever the buy row is outside the
 // viewport (below the fold at load on a phone, or scrolled past above).
@@ -215,6 +216,7 @@ describe.each([
     await flushPromises()
 
     expect(wrapper.find('s').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('%')
     // No announced reduction: the prior-price line (its own spec covers its copy) is not drawn.
     expect(wrapper.findComponent(PriorPrice).exists()).toBe(false)
     expect(wrapper.text()).toContain(money(57))
@@ -800,16 +802,50 @@ describe.each(trees(ProductDetail, WebsideProductDetail))('$tree ProductDetail s
     wrapper.unmount()
   })
 
-  it('ignores a wholesale price that is not lower than retail', async () => {
-    b2bPrice.mockImplementation(() => ({ finalPrice: '70' }))
-    serve(makeProduct({ id: 123, price: 50, vatPercent: 24, discountPercent: 0 }))
+  it('shows the wholesale price, and no reduction, where a promotion takes retail below it', async () => {
+    b2bPrice.mockImplementation(id => (id === 123 ? { finalPrice: '58' } : undefined))
+    serve(makeProduct({ id: 123, price: 50, vatPercent: 24, effectivePrice: 55.8, priorPrice: 62, announcedDiscountPercent: 10 }))
 
     const wrapper = await mountSuspended(C, { route: false })
     await flushPromises()
 
-    expect(wrapper.text()).toContain(money(62))
-    expect(wrapper.text()).not.toContain(money(70))
+    expect(wrapper.text()).toContain(money(58))
+    expect(wrapper.text()).not.toContain(money(55.8))
+    expect(wrapper.text()).not.toContain('10%')
     expect(wrapper.findAll(struck)).toHaveLength(0)
+    expect(wrapper.findComponent(PriorPrice).exists()).toBe(false)
+    wrapper.unmount()
+  })
+})
+
+// A price-drop target must be below what this shopper pays now: the retail
+// price without its promotions let a target through that had been reached.
+describe('webside ProductDetail price-drop alert', () => {
+  it.each([
+    ['a retail shopper the promotion price', undefined, 55.8],
+    ['a wholesale buyer their own', { finalPrice: '58' }, 58],
+  ])('caps the target of %s', async (_who, wholesale, expected) => {
+    b2bPrice.mockImplementation(() => wholesale)
+    clearNuxtData()
+    clearProductData()
+    setTenant()
+    setTenantFeatures({ productAlerts: true })
+    const empty = { count: 0, next: null, previous: null, results: [] }
+    api.routes({
+      '/api/products/123': { ...makeProduct({ id: 123, price: 50, vatPercent: 24, effectivePrice: 55.8 }), priceDropAlertsEnabled: true },
+      '/api/products/123/images': [],
+      '/api/products/categories/all': [],
+      '/api/products/123/recommendations': NO_SUGGESTIONS,
+      '/api/products/123/*': empty,
+      '/api/shipping/policy': [],
+      '/api/*': empty,
+    })
+
+    const wrapper = await mountSuspended(WebsideProductDetail, { route: false })
+    await flushPromises()
+
+    const alert = wrapper.findAllComponents({ name: 'WebsideProductNotifyMe' }).find(found => found.props('kind') === 'price_drop')
+    expect(alert?.props('currentPrice')).toBe(expected)
     wrapper.unmount()
   })
 })

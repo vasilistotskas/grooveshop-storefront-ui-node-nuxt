@@ -11,7 +11,8 @@
  *
  * The FIRST slide's heading is the page's h1 (`heroCarouselHeading` in
  * `shared/pageSections.ts` is the same rule, read by the page so it
- * stands its own h1 down); the later slides' are h2s.
+ * stands its own h1 down), or an h2 where the page has its h1 elsewhere
+ * (`useHeroHeading`); the later slides' are h2s.
  *
  * The carousel follows the ten requirements Baymard's testing puts on
  * a homepage carousel (baymard.com/blog/homepage-carousel): the first
@@ -92,17 +93,27 @@ const items = computed<CarouselItem[]>(() => props.slides
 
 const several = computed(() => items.value.length > 1)
 
-/** Each slide's chip, or `undefined` where it names no readable product. */
-const chips = computed(() => items.value.map((slide) => {
-  const product = slide.product?.status === 'ok' ? slide.product.value : undefined
+/** Each slide's product, or `undefined` where it names no readable one. */
+const products = computed(() => items.value.map(slide =>
+  slide.product?.status === 'ok' ? slide.product.value : undefined))
+
+// The page's HTML is anonymous: a wholesale price swaps in after hydration.
+const { register: registerB2BPrice, pricingOf } = useB2BPricing()
+watch(products, (named) => {
+  registerB2BPrice(named.flatMap(product => product?.id ?? []))
+}, { immediate: true })
+
+/** Each slide's chip, or `undefined` where it has no product. */
+const chips = computed(() => products.value.map((product) => {
   if (!product) return undefined
-  const prior = productAnnouncement(product)?.priorPrice
+  const { price, wasPrice, announcement } = pricingOf(product.id, product)
   return {
     to: localePath({ path: productUrl(product.id, product.slug) }),
     image: product.mainImagePath,
     name: extractTranslated(product, 'name', locale.value) ?? '',
-    price: formatPrice(productCurrentPrice(product)),
-    prior,
+    price: formatPrice(price),
+    wasPrice,
+    announcement,
   }
 }))
 
@@ -201,7 +212,7 @@ const chipLabel = (slide: CarouselItem, index: number) =>
   slide.eyebrow || String(index + 1)
 
 const firstHeading = useHeroHeading()
-const headingTag = (index: number) => (index === 0 ? firstHeading : 'h2')
+const headingTag = (index: number) => (index === 0 ? firstHeading.value : 'h2')
 
 const carouselUi = {
   // The card. `overflow-hidden` clips each slide to the radius, and
@@ -325,10 +336,14 @@ const promotion = usePromotionTracking(() => props.title)
                       "
                     >{{ chips[index]!.price }}</span>
                     <ProductPriorPrice
-                      v-if="chips[index]!.prior"
-                      :price="chips[index]!.prior!"
+                      v-if="chips[index]!.announcement"
+                      :price="chips[index]!.announcement!.priorPrice"
                       class="font-mono text-xs text-muted tabular-nums"
                     />
+                    <s
+                      v-else-if="chips[index]!.wasPrice"
+                      class="font-mono text-xs text-muted tabular-nums"
+                    >{{ formatPrice(chips[index]!.wasPrice!) }}</s>
                   </span>
                 </span>
               </NuxtLink>
@@ -412,16 +427,10 @@ const promotion = usePromotionTracking(() => props.title)
                     lg:gap-3 lg:pt-1.5
                   "
                 >
-                  <UButton
+                  <PageSectionButton
                     v-if="item.primary"
-                    v-bind="item.primary.mark"
-                    :to="item.primary.to"
-                    :label="item.primary.label"
-                    :size="item.primary.size"
-                    :color="item.primary.color"
-                    :variant="item.primary.variant"
-                    :icon="item.primary.icon"
-                    :trailing-icon="item.primary.ownLook ? 'i-heroicons-arrow-right' : undefined"
+                    :button="item.primary"
+                    :trailing-icon="item.primary.arrow ? 'i-heroicons-arrow-right' : undefined"
                     :ui="item.primary.ownSize ? CTA_UI : item.primary.ownLook ? { trailingIcon: CTA_UI.trailingIcon } : undefined"
                     :class="item.primary.ownLook && `
                       bg-volt text-on-volt
@@ -429,15 +438,9 @@ const promotion = usePromotionTracking(() => props.title)
                       active:bg-volt/90
                     `"
                   />
-                  <UButton
+                  <PageSectionButton
                     v-if="item.secondary"
-                    v-bind="item.secondary.mark"
-                    :to="item.secondary.to"
-                    :label="item.secondary.label"
-                    :size="item.secondary.size"
-                    :color="item.secondary.color"
-                    :variant="item.secondary.variant"
-                    :icon="item.secondary.icon"
+                    :button="item.secondary"
                     :ui="item.secondary.ownSize ? CTA_UI : undefined"
                     :class="item.secondary.ownLook && ON_CARD_OUTLINE"
                   />

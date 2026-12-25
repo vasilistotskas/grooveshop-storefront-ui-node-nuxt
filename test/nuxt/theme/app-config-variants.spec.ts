@@ -167,7 +167,7 @@ describe('a tinted alert', () => {
   }
 
   it.each(
-    (['error', 'success', 'warning', 'secondary'] as const).flatMap(color =>
+    (['error', 'info', 'success', 'warning', 'secondary'] as const).flatMap(color =>
       (['soft', 'subtle'] as const).map(variant => [color, variant] as const)),
   )('writes %s/%s in a text colour, not the fill', async (color, variant) => {
     const wrapper = await mountSuspended(UAlert, { props: { color, variant, title: TITLE, description: DESCRIPTION } })

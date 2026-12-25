@@ -113,8 +113,10 @@ export const savedWith = (anchor: (version?: number) => BuilderNode) => ({
   newer: { text, anchor: anchor(99) },
   hidden: { text, anchor: { ...anchor(), disabled: true } },
   twice: { anchor: anchor(), text, again: anchor() },
-  foreign: { product: section('product_main@1'), anchor: anchor(), form: section('contact_form@1'), text },
   asis: { anchor: anchor() },
+  /** The working parts of other pages, which only a broken document holds. */
+  strangers: { product: section('product_main@1'), form: section('contact_form@1'), other: section(`${anchor().type.startsWith('search_results') ? 'product_listing' : 'search_results'}@1`), text, anchor: anchor() },
+  heroes: { hero: hero(HERO_HEADING), second: hero(`${HERO_HEADING} 2`), anchor: anchor(), text },
   below: { hero: hero(HERO_HEADING), anchor: anchor(), text },
   ...Object.fromEntries(['setup', 'await', 'render'].map(failure => [`fails-${failure}`, { failing: hero(failure), anchor: anchor(), text }])),
 }) satisfies Record<string, Record<string, BuilderNode> | number>

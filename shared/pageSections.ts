@@ -74,11 +74,16 @@ const ownsHeading = (section: SectionLike, index: number): boolean => {
   return !HEADING_FROM_PROPS.has(section.componentType) || propsHeading(section.props) !== ''
 }
 
+/** The section that has the page's h1: the first that draws a heading for one. */
+export function headingSection<T extends SectionLike>(sections: readonly T[]): T | undefined {
+  return sections.find(ownsHeading)
+}
+
 /** Whether a rendered section list already provides the page's h1. */
 export function sectionsProvideHeading(
   sections: readonly SectionLike[] | undefined,
 ): boolean {
-  return (sections ?? []).some(ownsHeading)
+  return headingSection(sections ?? []) !== undefined
 }
 
 /**
@@ -110,7 +115,7 @@ export function anchorHeading(
 export function sectionsHeadingText(
   sections: readonly SectionLike[] | undefined,
 ): string | undefined {
-  const owner = (sections ?? []).find(ownsHeading)
+  const owner = headingSection(sections ?? [])
   if (!owner) return undefined
   if (owner.componentType === 'hero_carousel') return heroCarouselHeading(owner.props) || undefined
   // A heading drawn on two lines (`hero_showcase`'s accent line) is one h1, so one title.

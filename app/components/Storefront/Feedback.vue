@@ -1,6 +1,10 @@
 <script lang="ts" setup>
 const { t } = useStoreI18n('components/Storefront/Feedback')
 
+// The feedback page's anchor (`usePageAnchor`): its heading and the form.
+// Asked before the head is written: drawn on another page it fails here, and leaves that page its title.
+const { heading } = usePageAnchor()
+
 useSeoMeta({
   title: t('title'),
 })
@@ -8,9 +12,6 @@ useSeoMeta({
 useHead({
   title: t('title'),
 })
-
-// The feedback page's anchor (`usePageAnchor`): its heading and the form.
-const { heading } = usePageAnchor()
 </script>
 
 <template>

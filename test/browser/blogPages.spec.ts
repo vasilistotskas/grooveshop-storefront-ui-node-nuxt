@@ -62,7 +62,7 @@ const OWN: Record<BlogPage, Pick<Awaited<ReturnType<typeof whole>>, 'posts' | 'c
   'blog-post': { posts: [], categories: [], article: [1, 1], footers: 0 },
 }
 /** The pages no cache may keep: a read or a section failed while the server drew them. */
-const NOT_KEPT = ['unreadable', 'fails-setup', 'fails-await', 'fails-render']
+const NOT_KEPT = ['unreadable', 'strangers', 'fails-setup', 'fails-await', 'fails-render']
 const refused = () => [...faults].filter(fault => fault.includes('validation:response'))
 const live = (page: Page) => page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
 const waited = { timeout: 20000, interval: 100 }

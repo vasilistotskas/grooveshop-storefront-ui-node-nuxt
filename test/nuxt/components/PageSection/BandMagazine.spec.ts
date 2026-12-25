@@ -4,7 +4,7 @@ import Band from '~/components/PageSection/Band.vue'
 import BandMagazine from '~/components/PageSection/BandMagazine.vue'
 
 const seeAll = (chosen: Partial<ButtonElement> = {}): ButtonElement => ({
-  label: 'Όλα', to: '/products', ...bandButtonLook(undefined, 'magazine'), ownLook: true, ownSize: true, mark: {}, ...chosen,
+  label: 'Όλα', to: '/products', ...bandButtonLook(undefined, 'magazine'), ownLook: true, arrow: chosen.ownLook ?? true, ownSize: true, mark: {}, ...chosen,
 })
 const mountBand = (props: Record<string, unknown> = {}) =>
   mountSuspended(BandMagazine, { route: false, props: { heading: 'Τίτλος', ...props }, slots: { default: () => 'body' } })
