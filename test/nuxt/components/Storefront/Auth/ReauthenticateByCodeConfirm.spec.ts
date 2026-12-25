@@ -78,9 +78,10 @@ describe.each(trees(ReauthenticateByCodeConfirm, WebsideReauthenticateByCodeConf
     await flushPromises()
 
     expect(wrapper.text()).toContain('Πολλοί λάθος κωδικοί για σήμερα')
-    expect(wrapper.text()).toContain('Οι κωδικοί για αυτό το email ξαναλειτουργούν αύριο.')
-    // Signed in: no ways to sign in.
-    expect(wrapper.text()).not.toContain('Με κωδικό πρόσβασης')
+    expect(wrapper.text()).toContain('Μέχρι τότε, επιβεβαίωσε ότι είσαι εσύ με άλλον τρόπο.')
+    expect(wrapper.findAll('a').find(a => a.text() === 'Άλλος τρόπος')!.attributes('href')).toBe('/account/reauthenticate?next=/account/settings')
+    // Nothing else on the page asks for the code.
+    expect(wrapper.text()).not.toContain('m***@example.com')
     expect(codeBoxes(wrapper)).toHaveLength(0)
     expect(toastAdd).not.toHaveBeenCalled()
   })

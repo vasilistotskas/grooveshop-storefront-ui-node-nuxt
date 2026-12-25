@@ -4,7 +4,7 @@ import { flushPromises } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
 import VerifyEmail from '~/components/Storefront/Auth/VerifyEmail.vue'
 import WebsideVerifyEmail from '~/components/variants/webside/Storefront/Auth/VerifyEmail.vue'
-import { asProxiedError, makeDailyLimitError } from '~~/test/fixtures/allauth'
+import { asProxiedError, makeBadResponse, makeDailyLimitError } from '~~/test/fixtures/allauth'
 import { setTenant } from '~~/test/helpers/tenant'
 import { trees } from '~~/test/helpers/trees'
 import { fillBeforeHydration } from '~~/test/helpers/hydration'
@@ -279,28 +279,53 @@ describe.each(trees(VerifyEmail, WebsideVerifyEmail))('$tree Storefront/Auth/Ver
     expect(resendEmailVerificationCode).toHaveBeenCalledTimes(1)
   })
 
-  it.each([
-    ['a code', 'code_attempts_used_up', 'Πολλοί λάθος κωδικοί για σήμερα'],
-    ['a resend', 'sign_up_mails_used_up', 'Πολλά email για σήμερα'],
-  ] as const)('asks no more codes once %s says that a limit of the day is reached, until the address is changed', async (from, limit, title) => {
-    emailVerify.mockRejectedValue(makeDailyLimitError(limit))
-    resendEmailVerificationCode.mockRejectedValue(makeDailyLimitError(limit))
+  it.each(['a code', 'a resend'])('asks no more codes once %s says that those of the day are used up, until the address is changed', async (from) => {
+    emailVerify.mockRejectedValue(makeDailyLimitError())
+    resendEmailVerificationCode.mockRejectedValue(makeDailyLimitError())
     const wrapper = await mountPage()
 
     if (from === 'a code') await typeCode(wrapper, '482913')
     else await wrapper.findAll('button').find(button => button.text() === COPY.resendNow)!.trigger('click')
     await flushPromises()
 
+    const title = 'Πολλοί λάθος κωδικοί για σήμερα'
     expect(wrapper.findAll('[role="status"]').map(region => region.text()).join(' ')).toContain(title)
     expect(codeBoxes(wrapper)).toHaveLength(0)
     expect(wrapper.findAll('button').some(button => button.text() === COPY.resendNow)).toBe(false)
     expect(toastAdd).not.toHaveBeenCalled()
+    // Nothing else on the page asks for the code.
+    expect(wrapper.text()).not.toContain('μέσα σε 5 λεπτά')
+    expect(wrapper.text()).not.toContain('Δεν ήρθε κωδικός;')
 
     await openChangeForm(wrapper)
     await submitNewEmail(wrapper, 'right@example.com')
 
     expect(wrapper.text()).not.toContain(title)
+    expect(wrapper.text()).toContain('μέσα σε 5 λεπτά')
     expect(codeBoxes(wrapper)).toHaveLength(6)
+  })
+
+  it('still takes the last code when no more can be mailed today', async () => {
+    const title = 'Πολλά email για σήμερα'
+    resendEmailVerificationCode.mockRejectedValue(makeDailyLimitError('sign_up_mails_used_up'))
+    emailVerify.mockRejectedValueOnce(asProxiedError(makeBadResponse({ code: 'incorrect_code', param: 'key', message: 'Incorrect code.' })))
+    const wrapper = await mountPage()
+    await wrapper.findAll('button').find(button => button.text() === COPY.resendNow)!.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain(title)
+    expect(wrapper.text()).toContain('μέσα σε 5 λεπτά')
+    const resends = () => wrapper.findAll('button').some(button => button.text() === COPY.resendNow)
+    expect(resends()).toBe(false)
+
+    // A wrong one does not bring back what cannot be done.
+    await typeCode(wrapper, '111111')
+    expect(wrapper.text()).toContain(title)
+    expect(resends()).toBe(false)
+
+    await typeCode(wrapper, '482913')
+    expect(emailVerify).toHaveBeenLastCalledWith({ key: '482913' })
+    expect(toastAdd).toHaveBeenLastCalledWith(expect.objectContaining({ color: 'success' }))
   })
 
   it('tells a new customer to keep the page open, and where to look without a code', async () => {

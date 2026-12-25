@@ -26,7 +26,7 @@ const actions = computed(() => [
   <span
     role="status"
     class="sr-only"
-  >{{ refused ? `${t('title')}. ${t('description')}` : '' }}</span>
+  >{{ refused ? `${t('title')} ${t('description')}` : '' }}</span>
   <UAlert
     v-if="refused"
     color="warning"

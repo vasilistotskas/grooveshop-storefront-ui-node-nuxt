@@ -4,6 +4,7 @@ const localePath = useLocalePath()
 // Links between auth pages keep the destination the shopper came with.
 const { authLink } = useAuthLinks()
 const { isMobileOrTablet } = useDevice()
+const limited = ref(false)
 
 const items = computed(() => [
   {
@@ -79,19 +80,23 @@ const items = computed(() => [
             <h1 class="text-2xl font-bold text-highlighted">
               {{ t('title') }}
             </h1>
-            <p class="mt-2 text-sm text-muted">
+            <p
+              v-if="!limited"
+              class="mt-2 text-sm text-muted"
+            >
               {{ t('description') }}
             </p>
           </div>
 
           <UAlert
+            v-if="!limited"
             color="warning"
             variant="soft"
             icon="i-heroicons-clock"
             :description="t('countdown_text')"
           />
 
-          <WebsideAccountLoginCodeConfirmForm />
+          <WebsideAccountLoginCodeConfirmForm @limited="limited = true" />
         </div>
       </UPageCard>
     </UContainer>

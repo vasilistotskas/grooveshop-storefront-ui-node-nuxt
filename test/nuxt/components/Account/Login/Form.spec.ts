@@ -238,7 +238,8 @@ describe.each(trees(LoginForm, WebsideLoginForm))('$tree Account/Login/Form', ({
 
         await fillAndSubmit(wrapper)
 
-        expect(live(wrapper)).toContain(REFUSED[language].asks)
+        // A question, then the rest: no full stop after its question mark.
+        expect(live(wrapper)).toMatch(new RegExp(`^${REFUSED[language].asks.replace('?', '\\?')} \\p{L}`, 'u'))
         expect(link(wrapper, REFUSED[language].signUp)!.attributes('href')).toBe(`${prefix}/account/signup?next=/cart`)
         expect(link(wrapper, REFUSED[language].reset)!.attributes('href')).toBe(`${prefix}/account/password/reset?next=/cart`)
       }

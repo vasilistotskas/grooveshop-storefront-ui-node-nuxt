@@ -8,7 +8,7 @@ const { isMobileOrTablet } = useDevice()
 const { resendEmailVerificationCode } = useAllAuthAuthentication()
 const added = useAddedEmail()
 
-const { addsAddress, codeString, code, hasError, ended, taken, limit, schema, onSubmit, startOver } = useVerifyEmail({
+const { addsAddress, codeString, code, hasError, ended, taken, limit, codesUsedUp, schema, onSubmit, startOver } = useVerifyEmail({
   lengthMessage: () => t('validation.code.length'),
   successDescription: () => t('success.description'),
   successIcon: 'i-heroicons-check-circle',
@@ -109,7 +109,10 @@ const items = computed(() => [
             <h1 class="text-2xl font-bold text-highlighted">
               {{ t('title') }}
             </h1>
-            <p class="mt-2 text-sm text-muted">
+            <p
+              v-if="!codesUsedUp"
+              class="mt-2 text-sm text-muted"
+            >
               {{ description }}
             </p>
           </div>
@@ -138,7 +141,7 @@ const items = computed(() => [
           />
 
           <UForm
-            v-if="!limit"
+            v-if="!codesUsedUp"
             :schema="schema"
             :state="{ key: codeString }"
             class="space-y-6"
@@ -199,8 +202,9 @@ const items = computed(() => [
             <UButton
               :label="t('change')"
               :aria-expanded="changing"
+              color="neutral"
               variant="link"
-              class="p-0 font-medium"
+              class="p-0 font-semibold text-accent"
               @click="() => { changing = !changing }"
             />
           </div>
@@ -239,6 +243,7 @@ const items = computed(() => [
           </UForm>
 
           <UAlert
+            v-if="!codesUsedUp"
             color="info"
             variant="soft"
             icon="i-heroicons-information-circle"

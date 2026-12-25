@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-const emit = defineEmits(['confirmLoginCode'])
+const emit = defineEmits(['confirmLoginCode', 'limited'])
 
 const { resendLoginCode } = useAllAuthAuthentication()
 
@@ -14,6 +14,8 @@ const { code, codeString, hasError, ended, limit, schema, onSubmit } = useLoginC
   }),
   onConfirmed: () => emit('confirmLoginCode'),
 })
+// The page around the form stops asking for a code too.
+watch(limit, () => emit('limited'))
 </script>
 
 <template>
@@ -26,7 +28,7 @@ const { code, codeString, hasError, ended, limit, schema, onSubmit } = useLoginC
   >
     <AuthDailyLimit
       :reached="limit"
-      sign-in
+      other-way="sign-in"
     />
 
     <UFormField

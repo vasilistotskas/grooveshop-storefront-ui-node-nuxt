@@ -42,7 +42,7 @@ const { schema, state, loading, hasError, limit, onSubmit } = useLoginCodeReques
 
     <AuthDailyLimit
       :reached="limit"
-      sign-in
+      other-way="sign-in"
     />
 
     <UAlert

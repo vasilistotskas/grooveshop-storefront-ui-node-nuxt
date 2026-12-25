@@ -90,6 +90,7 @@ defineExpose({ performLogin, isSubmitting })
         color="neutral"
         variant="ghost"
         block
+        :ui="{ label: 'whitespace-normal' }"
       />
     </UForm>
 

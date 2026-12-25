@@ -9,7 +9,9 @@ import * as z from 'zod'
  * account. allauth's 409 means nothing is pending: `ended` then says so
  * (`AuthStepEnded`). Its `email_taken` means the code was right but the
  * address is another account's: `taken` says so (`AuthEmailTaken`). A daily
- * limit of the address is `limit` (`AuthDailyLimit`), and no code is asked.
+ * limit of the address is `limit` (`AuthDailyLimit`): past the one on wrong
+ * codes none is asked (`codesUsedUp`), past the one on emails the last code
+ * still works and only a new one cannot be sent.
  *
  * A signed-in shopper is verifying an address they added or resent from
  * their email addresses (`useEmailAddresses`, which keeps it in
@@ -39,6 +41,7 @@ export function useVerifyEmail(options: {
   const ended = ref(false)
   const taken = ref(false)
   const limit = ref<DailyLimit>()
+  const codesUsedUp = computed(() => limit.value === 'code_attempts_used_up')
   const code = ref<string[]>([])
   const codeString = computed(() => code.value.join(''))
 
@@ -81,8 +84,11 @@ export function useVerifyEmail(options: {
         taken.value = true
         return false
       }
-      limit.value = dailyLimitOf(error)
-      if (limit.value) return false
+      const reached = dailyLimitOf(error)
+      if (reached) {
+        limit.value = reached
+        return false
+      }
       // The page's alert is about the code: a request turned away unread
       // (throttled, too many tries, no answer) is the toast's alone.
       handleAllAuthClientError(error)
@@ -108,5 +114,5 @@ export function useVerifyEmail(options: {
     limit.value = undefined
   }
 
-  return { addsAddress, code, codeString, hasError, ended, taken, limit, schema, onSubmit, startOver }
+  return { addsAddress, code, codeString, hasError, ended, taken, limit, codesUsedUp, schema, onSubmit, startOver }
 }

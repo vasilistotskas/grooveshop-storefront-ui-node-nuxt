@@ -29,10 +29,13 @@ const { submitting, hasError, submit: onSubmit } = useCodeEntry({
   <AuthPanel
     icon="i-lucide-mail-check"
     :title="t('title')"
-    :lead="t('lead', { address: maskedAddress })"
+    :lead="limit ? undefined : t('lead', { address: maskedAddress })"
   >
     <Account2FaReauthenticateFlow :flow="Flows.REAUTHENTICATE_BY_CODE">
-      <AuthDailyLimit :reached="limit" />
+      <AuthDailyLimit
+        :reached="limit"
+        other-way="reauthenticate"
+      />
       <form
         v-if="!limit"
         class="flex flex-col gap-6"

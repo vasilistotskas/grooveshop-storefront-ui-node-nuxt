@@ -50,7 +50,7 @@ useKeepTypedInAuthForm(useTemplateRef('authForm'), ['email'])
     <template #validation>
       <AuthDailyLimit
         :reached="limit"
-        sign-in
+        other-way="sign-in"
       />
 
       <UAlert

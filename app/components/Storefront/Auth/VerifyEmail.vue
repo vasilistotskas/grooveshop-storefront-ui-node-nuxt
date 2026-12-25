@@ -4,7 +4,7 @@ const { t } = useStoreI18n('components/Storefront/Auth/VerifyEmail')
 useHead({ title: () => t('title') })
 const added = useAddedEmail()
 
-const { addsAddress, code, codeString, hasError, ended, taken, limit, schema, onSubmit, startOver } = useVerifyEmail({
+const { addsAddress, code, codeString, hasError, ended, taken, limit, codesUsedUp, schema, onSubmit, startOver } = useVerifyEmail({
   lengthMessage: () => t('validation.code.length'),
   successDescription: () => t('success.description'),
   successIcon: 'i-lucide-circle-check',
@@ -12,6 +12,7 @@ const { addsAddress, code, codeString, hasError, ended, taken, limit, schema, on
 const localePath = useLocalePath()
 
 const lead = computed(() => {
+  if (codesUsedUp.value) return undefined
   if (!addsAddress) return t('lead')
   return added.value ? t('added.lead', { email: added.value }) : t('added.lead_unnamed')
 })
@@ -48,7 +49,7 @@ const { changing, saving: changeSaving, newEmail, schema: emailSchema, onChange:
       @submit="onSubmit"
     >
       <UFormField
-        v-if="!limit"
+        v-if="!codesUsedUp"
         name="key"
         :label="t('key')"
         :ui="{ label: 'sr-only' }"
@@ -88,7 +89,7 @@ const { changing, saving: changeSaving, newEmail, schema: emailSchema, onChange:
       />
 
       <UButton
-        v-if="!limit"
+        v-if="!codesUsedUp"
         :label="t('submit')"
         :disabled="codeString.length !== 6"
         size="lg"
@@ -105,7 +106,7 @@ const { changing, saving: changeSaving, newEmail, schema: emailSchema, onChange:
       />
 
       <p
-        v-if="!addsAddress"
+        v-if="!addsAddress && !codesUsedUp"
         class="text-center text-sm text-muted"
       >
         {{ t('no_code') }}
