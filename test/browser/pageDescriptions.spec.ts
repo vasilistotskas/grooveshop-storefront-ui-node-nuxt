@@ -25,11 +25,11 @@ const section = (type: string, settings: Record<string, unknown> = {}) => ({ typ
 const text = (words: string) => section('rich_text', { content: `<p>${words}</p>` })
 /** webside's about and vision pages are sections of its own design with fixed copy; another store writes its own. */
 const PAGES = (design: Design): Record<string, { settings?: Record<string, string>, section: ReturnType<typeof section> }> => ({
-  'home': { section: text('Κείμενο της αρχικής.') },
-  'about': { section: design === 'webside' ? section('about_content') : text('Ποιοι είμαστε.') },
-  'vision': { section: design === 'webside' ? section('vision_content') : text('Τι θέλουμε να πετύχουμε.') },
-  'newsletter': { settings: { seoTitle: TITLE }, section: section('newsletter_signup', { heading: 'Στο email σου', description: 'Οι νέοι οδηγοί, μία φορά την εβδομάδα.' }) },
-  'described': { settings: { seoDescription: WRITTEN }, section: text('Το κείμενο της σελίδας.') },
+  home: { section: text('Κείμενο της αρχικής.') },
+  about: { section: design === 'webside' ? section('about_content') : text('Ποιοι είμαστε.') },
+  vision: { section: design === 'webside' ? section('vision_content') : text('Τι θέλουμε να πετύχουμε.') },
+  newsletter: { settings: { seoTitle: TITLE }, section: section('newsletter_signup', { heading: 'Στο email σου', description: 'Οι νέοι οδηγοί, μία φορά την εβδομάδα.' }) },
+  described: { settings: { seoDescription: WRITTEN }, section: text('Το κείμενο της σελίδας.') },
 })
 const DOCUMENTS = ['terms', 'privacy', 'cookies', 'return-policy'].map((slug, index) => makeContentPage({
   id: index + 1,
