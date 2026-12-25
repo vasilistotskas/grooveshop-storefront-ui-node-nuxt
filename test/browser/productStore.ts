@@ -64,15 +64,15 @@ const hero = (heading: string) => section(`hero_banner@${heroBanner.version}`, {
 
 /** The page as a store saved it, by the first word of its host: its sections, or the status of a read without them. */
 export const SAVED = {
-  never: 404,
-  unreadable: 503,
-  empty: {},
-  without: { text },
-  newer: { text, main: main(99) },
-  hidden: { text, main: { ...main(), disabled: true } },
-  twice: { main: main(), text, again: main() },
-  below: { hero: hero(HERO_HEADING), main: main(), reviews: section('product_reviews@1'), text },
-  bare: { main: main(), text },
+  'never': 404,
+  'unreadable': 503,
+  'empty': {},
+  'without': { text },
+  'newer': { text, main: main(99) },
+  'hidden': { text, main: { ...main(), disabled: true } },
+  'twice': { main: main(), text, again: main() },
+  'below': { hero: hero(HERO_HEADING), main: main(), reviews: section('product_reviews@1'), text },
+  'bare': { main: main(), text },
   'fails-slot': { main: main(1, { blocks: { badge }, blockOrder: ['badge'] }), text },
   ...Object.fromEntries(['setup', 'await', 'render'].map(failure => [`fails-${failure}`, { failing: hero(failure), main: main(), reviews: section('product_reviews@1'), text }])),
 } as const satisfies Record<string, Record<string, BuilderNode> | number>
