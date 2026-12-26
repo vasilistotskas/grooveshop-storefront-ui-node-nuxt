@@ -13,8 +13,9 @@ import type { BuilderDocumentKind, ContrastMix, ContrastOptional, ContrastRule, 
  * description and keywords, whose length limits are the model's
  * (`SeoTranslationModel`), so a save the editor accepts is one the database
  * does; and its `heading`, the h1 a body draws where it would otherwise draw
- * the store's name (`BUILDER_HEADING_DOCUMENTS`). Every field is optional;
- * an empty page has none.
+ * the store's name (`BUILDER_HEADING_DOCUMENTS`). `hideTrail` leaves the
+ * trail out of its top (`usePageTrail`). Every field is optional; an empty page
+ * has none.
  */
 const PAGE_ROOT: DocumentRoot = {
   schema: z.object({
@@ -22,6 +23,7 @@ const PAGE_ROOT: DocumentRoot = {
     seoDescription: z.string().max(300).optional(),
     seoKeywords: z.string().max(255).optional(),
     heading: z.string().max(BUILDER_PAGE_HEADING_MAX_LENGTH).optional(),
+    hideTrail: z.boolean().optional(),
   }),
   translatable: ['/seoTitle', '/seoDescription', '/seoKeywords', '/heading'],
 }

@@ -278,6 +278,23 @@ are one table for the pages and the editor (`shared/utils/standardHeader.ts`,
   once (`above-header`, `usePictureLoading`), without the LCP hints of the page's hero.
 `test/browser/header.spec.ts` and `footer.spec.ts` hold the regions in every design.
 
+**The trail over a page has one place, `PageTrail`** (`Page/Trail.vue`, with the room it
+takes as its class). A page's body draws its breadcrumb inside one, in every design;
+`useBuilderSections` says where the store has it (`usePageTrail`): at the top of a page
+that says nothing of it, nowhere with the page setting `hideTrail` (a hidden section never
+reaches the storefront, so the choice is the page's), or in the section that shows the
+`page_trail` element, which draws the same breadcrumb. The server says which one that is
+(`shared/builder/trail.ts: withPlacedTrail`, one for each page): never one in a window, a
+tab, a slide or anything else that keeps it from someone, nor in a document that has no
+trail of its own (the band inside an article, a header). It draws nothing there and the
+trail stays at the top; the editor's preview says so. A body whose breadcrumb is inside
+its anchor's own drawing (webside's search, the default loyalty programme,
+ekfyseosfyteias's blog) also says what draws it as it is set up (`trail.crumbs`): a section
+above the anchor is drawn first on the server. The structured data is the page's own and
+stays whatever the store chose. `pageHasTrail` names the pages without one, for the
+editor's switch, and `test/browser/pageTrail.spec.ts` holds it and every page of every
+design to it: a new page is held there by its route alone.
+
 **An entity page's `[slug]` is decorative, and a stale one is redirected.** The
 id names the record, so `/products/2/any-slug` would render. A page that
 declares its document with `useDocumentLocales().declare(locales, path)` (every

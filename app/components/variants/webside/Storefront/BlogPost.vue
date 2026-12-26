@@ -103,7 +103,7 @@ const items = computed(() => [
   },
 ])
 
-// The trail the page shows.
+// Where the page stands, for search engines: said whether the store shows the trail or not.
 useSchemaOrg([
   defineBreadcrumb(computed(() => ({
     itemListElement: items.value.map((crumb, index) => ({
@@ -164,10 +164,12 @@ onReactivated(async () => {
         lg:px-8
       "
     >
-      <UBreadcrumb
-        :items="items"
-        class="mx-auto mb-5 max-w-2xl"
-      />
+      <PageTrail>
+        <UBreadcrumb
+          :items="items"
+          class="mx-auto mb-5 max-w-2xl"
+        />
+      </PageTrail>
 
       <PageSectionStack
         v-if="above.length"

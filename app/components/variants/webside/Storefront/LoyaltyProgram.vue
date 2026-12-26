@@ -110,7 +110,7 @@ const { page, sections } = await useBuilderPage('loyalty-program')
   >
     <template #trail>
       <!-- As wide as the text under it: `max-w-6xl` without its padding. -->
-      <div class="mx-auto max-w-272">
+      <PageTrail class="mx-auto max-w-272">
         <UBreadcrumb
           :items="items"
           :ui="{
@@ -125,7 +125,7 @@ const { page, sections } = await useBuilderPage('loyalty-program')
           }"
           class="relative mb-5 min-w-0"
         />
-      </div>
+      </PageTrail>
     </template>
 
     <template #default="{ heading, above, below }">

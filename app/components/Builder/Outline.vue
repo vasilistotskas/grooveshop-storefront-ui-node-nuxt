@@ -2,6 +2,7 @@
 const { t } = useStoreI18n('components/Builder/Outline')
 const { groupLabel } = useBuilderLabels()
 const store = useBuilderEditorStore()
+const tenantStore = useTenantStore()
 const { documentKey, panel, openPanel } = useBuilderEditorView()
 
 /** The trees, top to bottom as the storefront draws them: the groups above the page, the page, the groups below it. */
@@ -19,8 +20,9 @@ const library = useBuilderLibraryStore()
 
 /** What the open page's settings hold, as their button says it; `undefined` for a page with none. */
 const pageSettings = computed(() => {
-  const { texts, standard } = builderPageSettingsHold(documentKey.value, store.canEdit)
+  const { texts, trail, standard } = builderPageSettingsHold(documentKey.value, store.canEdit, tenantStore.schemaName)
   if (texts) return standard ? t('pageSettings.textsAndStandard') : t('pageSettings.texts')
+  if (trail) return standard ? t('pageSettings.trailAndStandard') : t('pageSettings.trail')
   return standard ? t('pageSettings.standard') : undefined
 })
 
@@ -109,6 +111,8 @@ el:
   pageSettings:
     texts: "Ρυθμίσεις σελίδας: τίτλος και περιγραφή στην αναζήτηση"
     textsAndStandard: "Ρυθμίσεις σελίδας: τίτλος στην αναζήτηση, αρχική μορφή"
+    trail: "Ρυθμίσεις σελίδας: διαδρομή"
+    trailAndStandard: "Ρυθμίσεις σελίδας: διαδρομή, αρχική μορφή"
     standard: "Ρυθμίσεις σελίδας: επιστροφή στην αρχική μορφή"
   theme: "Θέμα: χρώματα, γωνίες, γραμματοσειρές"
   brandVoice: "Οδηγός επωνυμίας: ύφος και κανόνες γραφής"
@@ -119,6 +123,8 @@ en:
   pageSettings:
     texts: "Page settings: title and description in search"
     textsAndStandard: "Page settings: title in search, standard page"
+    trail: "Page settings: its trail"
+    trailAndStandard: "Page settings: its trail, standard page"
     standard: "Page settings: back to the standard page"
   theme: "Theme: colours, corners, fonts"
   brandVoice: "Brand voice: tone and writing rules"

@@ -56,7 +56,9 @@ const [{ page, sections }] = await Promise.all([useBuilderPage('products'), useP
         :text="t('title')"
         class="sr-only"
       />
-      <WebsidePageBreadcrumb />
+      <PageTrail>
+        <WebsidePageBreadcrumb />
+      </PageTrail>
     </template>
 
     <WebsideStorefrontProductListing />

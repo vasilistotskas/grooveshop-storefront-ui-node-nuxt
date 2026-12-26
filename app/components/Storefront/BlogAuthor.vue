@@ -61,7 +61,8 @@ const items = computed(() => [
     :sections="sections"
   >
     <template #trail>
-      <UContainer
+      <PageTrail
+        contained
         class="
           pt-6
           lg:pt-10
@@ -71,7 +72,7 @@ const items = computed(() => [
           :items="items"
           class="min-w-0"
         />
-      </UContainer>
+      </PageTrail>
     </template>
 
     <template #default>

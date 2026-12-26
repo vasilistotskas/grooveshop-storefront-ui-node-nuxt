@@ -15,7 +15,9 @@ defineSlots<{
         v-if="$slots.trail"
         name="trail"
       />
-      <WebsidePageBreadcrumb v-else />
+      <PageTrail v-else>
+        <WebsidePageBreadcrumb />
+      </PageTrail>
     </template>
   </WebsidePageSectionsShell>
 </template>

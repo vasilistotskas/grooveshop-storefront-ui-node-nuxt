@@ -12,7 +12,7 @@ function settingText(page: BuilderPage | null, key: string): string {
  */
 export async function useBuilderPage(pageKey: string) {
   const inPageScope = useSetupScope()
-  const { page, sections, status, error } = await useBuilderSections(pageKey)
+  const { page, sections, trail, status, error } = await useBuilderSections(pageKey)
 
   // The operator's own <title> and meta description. Django resolves them for
   // the page's language by laying that language's translations over the
@@ -57,5 +57,5 @@ export async function useBuilderPage(pageKey: string) {
   // (`BUILDER_HEADING_DOCUMENTS`); empty when the page sets none.
   const heading = computed(() => settingText(page.value, 'heading'))
 
-  return { page, sections, seoTitle, heading, status, error }
+  return { page, sections, trail, seoTitle, heading, status, error }
 }

@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import PageBreadcrumb from '~/components/Page/Breadcrumb.vue'
 /**
  * The store's rewards programme, as the design draws it: a volt hero
  * with a worked example, four short steps, the tier ladder and the
@@ -23,7 +24,7 @@ const { loggedIn } = useUserSession()
 const loyalty = useLoyalty()
 
 const settings = useLoyaltySettings()
-const [{ data: tiers }, { page, sections }] = await Promise.all([
+const [{ data: tiers }, { page, sections, trail }] = await Promise.all([
   loyalty.fetchTiers(),
   useBuilderPage('loyalty-program'),
 ])
@@ -140,6 +141,8 @@ const breadcrumb = computed(() => [
   { label: t('breadcrumb.home'), to: localePath('index') },
   { label: t('title'), to: localePath('loyalty-program') },
 ])
+// It stands on the hero, in its ink and inside its drawing: a section that holds it has the platform's.
+trail.crumbs.value = () => h(PageBreadcrumb, { items: [{ label: t('title') }] })
 
 useSeoMeta({
   titleTemplate: '%s',
@@ -176,10 +179,12 @@ useHead({
               "
             >
               <div class="flex flex-col items-start gap-5">
-                <UBreadcrumb
-                  :items="breadcrumb"
-                  :ui="BREADCRUMB_UI"
-                />
+                <PageTrail>
+                  <UBreadcrumb
+                    :items="breadcrumb"
+                    :ui="BREADCRUMB_UI"
+                  />
+                </PageTrail>
                 <component
                   :is="heading ?? 'p'"
                   class="

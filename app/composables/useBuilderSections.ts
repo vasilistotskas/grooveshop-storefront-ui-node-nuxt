@@ -44,12 +44,6 @@ export async function useBuilderSections(pageKey: string, { hold = true }: { hol
       },
     },
   )
-  // Before the first `await`, where the page is still being set up.
-  const drawn = shallowRef<() => readonly BuilderSection[]>(() => [])
-  providePageSections(() => drawn.value())
-  const { data, status, error } = hold ? await request : request
-  if (event && (error.value || data.value?.page?.readFailed)) markDegradedRender(event)
-
   // On the editor's preview, and on a share link, the page is the one being edited (or shared), once the
   // preview has drawn it (`useBuilderCanvasPreview`). Until then it is the
   // published page, or an empty one: a page the store has not published
@@ -58,10 +52,17 @@ export async function useBuilderSections(pageKey: string, { hold = true }: { hol
   const surface = useBuilderSurface()
   const canvas = surface === 'canvas' || surface === 'share'
   const page = computed<BuilderPage | null>(() => canvas
-    ? builderCanvasPage(preview.value, pageKey) ?? data.value?.page ?? { sections: [] }
-    : data.value?.page ?? null)
+    ? builderCanvasPage(preview.value, pageKey) ?? request.data.value?.page ?? { sections: [] }
+    : request.data.value?.page ?? null)
   const sections = computed(() => page.value?.sections ?? [])
-  drawn.value = () => sections.value
 
-  return { page, sections, status, error }
+  // Before the wait: what is provided after one is lost where several reads are waited for together.
+  providePageSections(() => sections.value)
+  // The band inside an article leads no page, so where the trail stands is not its to say.
+  const trail = providePageTrail(() => page.value, pageKey !== 'blog-post-middle')
+
+  const { data, status, error } = hold ? await request : request
+  if (event && (error.value || data.value?.page?.readFailed)) markDegradedRender(event)
+
+  return { page, sections, trail, status, error }
 }

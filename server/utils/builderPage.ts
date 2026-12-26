@@ -55,9 +55,13 @@ export async function renderBuilderPage(
   }
 }
 
-/** A page of Django, parsed and rendered in one go: the editor's preview and a share link, whose document is not cached. */
-export async function builderPageOf(event: RequestEvent, resolved: { page: unknown, embeddedVideos: readonly EmbeddedVideo[] }, options: BuilderReadOptions = {}): Promise<BuilderPage> {
-  return renderBuilderPage(event, parseBuilderPage(storeFeatureOf(event), resolved.page), resolved.embeddedVideos, options)
+/** The parsed document of the page `name`, with the trail in the section that shows it (`withPlacedTrail`) where the store's design gives that page one. */
+export const withPageTrail = (event: RequestEvent, name: string | undefined, document: BuilderDocument): BuilderDocument =>
+  pageTakesTrail(name, event.context.tenant?.schemaName) ? withPlacedTrail(document) : document
+
+/** The page `name` of Django, parsed and rendered in one go: the editor's preview and a share link, whose document is not cached. */
+export async function builderPageOf(event: RequestEvent, name: string | undefined, resolved: { page: unknown, embeddedVideos: readonly EmbeddedVideo[] }, options: BuilderReadOptions = {}): Promise<BuilderPage> {
+  return renderBuilderPage(event, withPageTrail(event, name, parseBuilderPage(storeFeatureOf(event), resolved.page)), resolved.embeddedVideos, options)
 }
 
 /**

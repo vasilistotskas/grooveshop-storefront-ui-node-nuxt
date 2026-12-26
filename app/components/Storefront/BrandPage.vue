@@ -55,7 +55,9 @@ if (error.value || !page.value) {
   <!-- PageWrapper is THE content frame (width + gutters) for every
        page; sections are width-agnostic and simply fill it. -->
   <PageWrapper>
-    <PageBreadcrumb class="mb-5" />
+    <PageTrail>
+      <PageBreadcrumb class="mb-5" />
+    </PageTrail>
     <PageTitle
       v-if="showTitle"
       :text="pageTitle"
