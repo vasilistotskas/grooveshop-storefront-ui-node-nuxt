@@ -77,9 +77,9 @@ function itemsOf({ facts, props }: ClassifiedComponent, offered: OfferedComponen
   const stray = [...all.filter(({ type }) => !offered.items?.[type]), ...Object.keys(offered.items ?? {}).filter(type => !all.some(item => item.type === type)).map(type => ({ type }))]
   if (stray.length > 0) throw new Error(`${facts.name}: the items it is offered with are not the ones of its table: ${stray.map(({ type }) => type).join(', ')}`)
   return Object.fromEntries(all.map(({ prop, type, inner, settings: given }): [string, UiItemData] => {
-    const { purpose, needs, requires, main, own = {}, most } = offered.items![type]!
+    const { purpose, needs, requires, main, only, max, own = {}, upfront, most } = offered.items![type]!
     const settings = settingsOf([...Object.entries(given), ...Object.entries(own).map(([name, { decision, values }]) => [name, settingOf(`${type}.${name}`, decision, values)] as const)])
-    return [type, { prop, purpose, settings, needs: needsOf(needs, settings), ...(requires && { requires: [...requires] }), ...(main && { main }), ...(inner && { inner }), ...(most && { most }) }]
+    return [type, { prop, purpose, settings, needs: needsOf(needs, settings), ...(requires && { requires: [...requires] }), ...(main && { main }), ...(only && { only: [...only] }), ...(max && { max }), ...(upfront && { upfront: [...upfront] }), ...(inner && { inner }), ...(most && { most }) }]
   }))
 }
 
@@ -130,6 +130,7 @@ export function elementsOf(classified: readonly ClassifiedComponent[]): NuxtUiEl
       ...(offered.holds && { holds: offered.holds }),
       ...(offered.wide && { wide: offered.wide }),
       ...(offered.heading && { heading: offered.heading }),
+      ...(offered.upfront && { upfront: [...offered.upfront] }),
       ...(offered.starts && { starts: offered.starts }),
       ...(offered.arrivesWith && { arrivesWith: [...offered.arrivesWith] }),
       ...(offered.presets && { presets: offered.presets }),

@@ -38,8 +38,8 @@ const { t } = useI18n({ useScope: 'global' })
 const binding = computed(() => UI_BINDINGS[props.type]!)
 const list = useElementItems(() => props.type, () => props.part, { Elements, EmptyNote: resolveComponent('LazyPageSectionElementEmptyNote') })
 const data = useElementData(() => props.type, () => props.part, {
-  Scroll: resolveComponent('LazyPageSectionElementScroll'), Numbers: resolveComponent('LazyPageSectionElementNumbers'), Icon: resolveComponent('UIcon'), Link: resolveComponent('NuxtLink'),
-})
+  Scroll: resolveComponent('LazyPageSectionElementScroll'), Numbers: resolveComponent('LazyPageSectionElementNumbers'), Icon: resolveComponent('UIcon'), Link: resolveComponent('NuxtLink'), Plan: resolveComponent('LazyPageSectionElementPlan'),
+}, () => level.value)
 
 /** What moves by itself stands still once the visitor stops it, for who asked for less motion, and while it is edited. */
 const stopped = ref(onCanvas)
@@ -163,12 +163,14 @@ const Drawn = () => {
   const settingsOf = (item: UiPart) => settingProps(type, item, context)
   const items = list.list.value && list.drawn(settingsOf)
   const figures = data(settingsOf)
+  // On the editor's preview the side of the words is there to be filled in before it has one.
+  const unsaid = type === 'page_section' && onCanvas && ![part.title, part.headline, part.description].some(hasContent)
   // Nuxt UI puts a chip's attributes on what it holds, which has a mark of its own: on the editor's preview the chip gets a box to carry its mark.
   const boxed = type === 'chip' && onCanvas
   const drawn = h(component, {
     ...(!boxed && mark(part)),
     ...look,
-    ...uiElementProps(type, part, context, { holds: binding.value.main !== undefined && binding.value.main in filled, count: list.count.value, paused: stopped.value }),
+    ...uiElementProps(type, unsaid ? { ...part, title: t('builder_canvas.unnamed') } : part, context, { filled: Object.keys(filled), count: figures?.count ?? list.count.value, paused: stopped.value }),
     ...(type === 'carousel' && { ...carouselProps(), ref: setCarousel }),
     ...(type === 'marquee' && { repeat: part.repeat ?? MARQUEE_COPIES }),
     ...items?.props,
@@ -177,6 +179,8 @@ const Drawn = () => {
     ...(binding.value.heading && { as: { title: `h${level.value}` } }),
   }, { ...filled, ...items?.slots, ...figures?.slots })
   if (figures?.around) return figures.around(drawn)
+  // Its two sides stand by the room they have, too.
+  if (type === 'page_section') return h('div', { class: '@container w-full' }, [drawn])
   const box = type === 'carousel' ? h('div', { class: '@container w-full' }, [drawn]) : drawn
   if (moves.value) return h(Moving, { 'paused': stopped.value, 'onUpdate:paused': onPaused }, { default: () => [box] })
   if (type === 'carousel') return box

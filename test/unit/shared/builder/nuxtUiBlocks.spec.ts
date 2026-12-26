@@ -95,7 +95,7 @@ describe.each(ITEMS)('the item %s of %s', (type, name, offered) => {
     const settings = Object.keys(definition.schema.shape)
     expect([...offered.needs === 'always' ? [] : offered.needs ?? [], ...offered.requires ?? []].filter(need => !settings.includes(need))).toEqual([])
     // A name of a tree holds names.
-    expect(definition.children.allowed).toEqual(offered.main ? ELEMENT_TYPES : type === 'tree_item' ? ['tree_item'] : [])
+    expect(definition.children.allowed).toEqual(offered.main ? offered.only ?? ELEMENT_TYPES : type === 'tree_item' ? ['tree_item'] : [])
     expect(offered.main === undefined || table.get(name)!.slots.some(slot => slot.name === offered.main && slot.decision.as === 'items')).toBe(true)
   })
 
@@ -132,6 +132,11 @@ describe('the blocks of the elements', () => {
 
   it.each([['table', 'table_row', 8], ['chart', 'chart_point', 6]])('a %s holds fifty of its rows (%s) beside its columns', (type, _, columns) => {
     expect(byType.get(type)!.limits.maxBlocks).toBe(50 + columns)
+  })
+
+  // A plan is a service's: an earlier price of it that nobody can prove is a misleading price claim (Directive 2005/29/EC).
+  it('a price plan holds one price, and no earlier one', () => {
+    expect(Object.keys(byType.get('pricing_plan')!.schema.shape).toSorted()).toEqual(['badge', 'billingCycle', 'billingPeriod', 'description', 'features', 'highlight', 'price', 'tagline', 'terms', 'title', 'variant'])
   })
 
   it('a row of a table is called by its first text', () => {
