@@ -27,7 +27,8 @@ const mark = useBuilderMark()
 const labelId = useId()
 
 const name = computed(() => props.part.nodeId!)
-const label = computed(() => (props.part.label as string | undefined) || $i18n.t('builder_canvas.unnamed'))
+const unnamed = () => $i18n.t('builder_canvas.unnamed')
+const label = computed(() => (props.part.label as string | undefined) || unnamed())
 const description = computed(() => props.part.description as string | undefined)
 const required = computed(() => props.part.required === true)
 const disabled = computed(() => props.closed || props.part.disabled === true)
@@ -60,7 +61,10 @@ const LEGEND = { legend: 'mb-2 after:hidden', label: 'wrap-anywhere', descriptio
 
 /** An answer that need not be given can be taken back: none is a choice of its own in a list. */
 const NONE = '@none'
-const options = computed(() => storeFormOptions(props.part).map(({ nodeId, label, description, disabled }) => ({ value: nodeId!, label: label as string, description: description as string | undefined, disabled: disabled === true })))
+/** On the editor's preview one with no words yet is there too, to be picked. */
+const onCanvas = useBuilderSurface() === 'canvas'
+const options = computed(() => (onCanvas ? (props.part.items ?? []) as UiPart[] : storeFormOptions(props.part)).map(({ nodeId, label, description, disabled }) =>
+  ({ value: nodeId!, label: (label as string | undefined) || unnamed(), description: description as string | undefined, disabled: disabled === true })))
 const listed = computed(() => required.value || !text.value ? options.value : [{ value: NONE, label: t('none') }, ...options.value])
 const picked = computed({ get: () => text.value, set: next => text.value = next === NONE ? undefined : next })
 </script>
@@ -176,6 +180,9 @@ const picked = computed({ get: () => text.value, set: next => text.value = next 
             :required="required ? t('required') : undefined"
           />
         </template>
+        <template #label="{ item }">
+          <span v-bind="mark({ nodeId: (item as typeof options[number]).value })">{{ (item as typeof options[number]).label }}</span>
+        </template>
       </LazyURadioGroup>
       <UButton
         v-if="!required && text"
@@ -203,6 +210,9 @@ const picked = computed({ get: () => text.value, set: next => text.value = next 
           :required="required ? t('required') : undefined"
           spoken
         />
+      </template>
+      <template #label="{ item }">
+        <span v-bind="mark({ nodeId: (item as typeof options[number]).value })">{{ (item as typeof options[number]).label }}</span>
       </template>
     </LazyUCheckboxGroup>
     <UCheckbox

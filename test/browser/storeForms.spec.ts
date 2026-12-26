@@ -70,6 +70,9 @@ const REFUSALS: Record<string, [status: number, body: Record<string, unknown>]> 
   often: [429, { detail: DETAIL, code: 'throttled' }],
   full: [503, { detail: DETAIL, code: 'form_answers_full' }],
 }
+/** Where the visitor is taken, but to what is said above the button. */
+const FOCUS: Record<string, string> = { field: 'message', full: `Η φόρμα δεν στάλθηκε ${DETAIL} Επικοινώνησε με το κατάστημα` }
+
 const bodyOf = async (req: IncomingMessage) => {
   const chunks: Buffer[] = []
   for await (const chunk of req) chunks.push(chunk as Buffer)
@@ -188,9 +191,9 @@ describe.concurrent.each(DESIGNS)('a form of the store in the design %s', (desig
       await form(page).getByLabel('Μήνυμα').fill('Πολλά λόγια')
       await send(page).click()
       await page.getByText(DETAIL).waitFor()
-      return { focus: await focused(page), typed: await form(page).getByLabel('Μήνυμα').inputValue(), contact: await form(page).getByRole('link', { name: 'Επικοινώνησε με το κατάστημα' }).count() }
+      return { focus: (await focused(page))?.replaceAll(/\s+/g, ' '), typed: await form(page).getByLabel('Μήνυμα').inputValue(), contact: await form(page).getByRole('link', { name: 'Επικοινώνησε με το κατάστημα' }).count() }
     })
-    expect(read).toEqual({ focus: name === 'field' ? 'message' : expect.stringContaining(DETAIL), typed: 'Πολλά λόγια', contact: name === 'full' ? 1 : 0 })
+    expect(read).toEqual({ focus: FOCUS[name] ?? `Η φόρμα δεν στάλθηκε ${DETAIL}`, typed: 'Πολλά λόγια', contact: name === 'full' ? 1 : 0 })
   })
 
   it('is what it was before the page is live: it sends nothing to the page, and what was typed then is sent later', async () => {

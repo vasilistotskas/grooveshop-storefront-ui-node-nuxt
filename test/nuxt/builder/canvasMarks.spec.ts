@@ -32,6 +32,10 @@ const picture = { status: 'ok', value: makeResolvedAsset() }
 const emptyPlaces = (node: BuilderNode): string[] => Object.entries(node.blocks ?? {}).flatMap(([id, child]) =>
   nodeType(child) === 'element_slot' && !child.blockOrder?.length ? [id] : emptyPlaces(child))
 
+/** The options of a list of a form, which show once it is opened: they are picked from the outline. */
+const closedOptions = (node: BuilderNode): string[] => Object.entries(node.blocks ?? {}).flatMap(([id, child]) =>
+  nodeType(child) === 'select_item' ? [id] : closedOptions(child))
+
 /** What a merchant adds to a preset for the block to show anything: a picture, a link, words. */
 const FILL: Record<string, Record<string, unknown>> = {
   button: { label: 'Αγορά', to: '/products' },
@@ -92,7 +96,7 @@ describe('the canvas marks every node a section draws', () => {
       const wrapper = await mountSuspended(defineComponent({ render: () => h(UApp, null, { default: () => h(Renderer, { section }) }) }), { route: false })
       // The section's component is a lazy chunk: each attempt reads the marks drawn so far.
       // Large type alone is what that layout is: it draws no picture.
-      const left = [...(chosen.layout === 'type' ? ['sec-image'] : []), ...emptyPlaces(node)]
+      const left = [...(chosen.layout === 'type' ? ['sec-image'] : []), ...emptyPlaces(node), ...closedOptions(node)]
       const missing = () => {
         const marked = wrapper.findAll(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`).map(mark => mark.attributes(BUILDER_CANVAS_NODE_ATTRIBUTE))
         const items = wrapper.findAll(`[${BUILDER_CANVAS_ITEMS_ATTRIBUTE}]`).flatMap(list => list.attributes(BUILDER_CANVAS_ITEMS_ATTRIBUTE)!.split(' '))
