@@ -2,12 +2,22 @@
 import type { Component } from 'vue'
 import { defineAsyncComponent } from 'vue'
 
+/** One list of a component: the prop that takes it, what an item needs to be drawn, and the slot its own elements go in. */
+export interface UiListBinding {
+  prop: string
+  needs: readonly string[] | 'always'
+  requires?: readonly string[]
+  main?: string
+}
+
 /** How a page fills a Nuxt UI component: what the block's settings do not say. */
 export interface UiBinding {
   /** The settings without which it draws nothing, or `always`. */
   needs: readonly string[] | 'always'
   /** The settings it cannot be drawn without, every one of them. */
   requires?: readonly string[]
+  /** The lists it is drawn from, each item by the same rule as an element. */
+  lists?: readonly UiListBinding[]
   /** The slot its own elements go in. */
   main?: string
   /** Its other slots that take elements: the block's part to the component's slot. */
@@ -47,6 +57,10 @@ export const UI_COMPONENTS: Readonly<Record<string, Component>> = {
   user: load(() => import('@nuxt/ui/components/User.vue')),
   color_mode_avatar: load(() => import('@nuxt/ui/components/color-mode/ColorModeAvatar.vue')),
   color_mode_image: load(() => import('@nuxt/ui/components/color-mode/ColorModeImage.vue')),
+  accordion: load(() => import('@nuxt/ui/components/Accordion.vue')),
+  stepper: load(() => import('@nuxt/ui/components/Stepper.vue')),
+  tabs: load(() => import('@nuxt/ui/components/Tabs.vue')),
+  timeline: load(() => import('@nuxt/ui/components/Timeline.vue')),
 }
 
 export const UI_BINDINGS: Readonly<Record<string, UiBinding>> = {
@@ -68,9 +82,13 @@ export const UI_BINDINGS: Readonly<Record<string, UiBinding>> = {
   page_columns: { needs: [], main: 'default', holds: 'cells', wide: true },
   page_grid: { needs: [], main: 'default', holds: 'cells', wide: true },
   page_list: { needs: [], main: 'default', holds: 'list', wide: true },
-  page_logos: { needs: ['items'], wide: true, heading: true },
+  page_logos: { needs: [], lists: [{ prop: 'items', needs: ['src', 'icon'] }], wide: true, heading: true },
   separator: { needs: 'always' },
   user: { needs: ['name', 'description', 'avatar'] },
   color_mode_avatar: { needs: ['light', 'dark'] },
   color_mode_image: { needs: ['light', 'dark'] },
+  accordion: { needs: [], lists: [{ prop: 'items', needs: ['content'], requires: ['label'], main: 'body' }], wide: true },
+  stepper: { needs: [], lists: [{ prop: 'items', needs: ['title'], requires: ['title'], main: 'content' }], wide: true },
+  tabs: { needs: [], lists: [{ prop: 'items', needs: ['content'], requires: ['label'], main: 'content' }], wide: true },
+  timeline: { needs: [], lists: [{ prop: 'items', needs: ['date', 'title', 'description'], main: 'description' }], wide: true },
 }

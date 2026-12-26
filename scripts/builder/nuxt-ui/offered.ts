@@ -6,6 +6,17 @@ import type { PropDecision } from './classify.ts'
  * table's other elements and containers join with a stage of their own
  * (storefront #893 to #898); one more is one more entry here.
  */
+/** What one item of a component's list is (a tab, a step), beside the settings the table gives it. */
+export interface OfferedItem {
+  /** As a component's: what it is, for the AI tools. */
+  purpose: string
+  /** As a component's; left out, any text, icon or picture it has. */
+  needs?: OfferedComponent['needs']
+  requires?: OfferedComponent['requires']
+  /** The slot of the component in which an item's own elements stand; left out, it holds none. */
+  main?: string
+}
+
 export interface OfferedComponent {
   /** What it looks like and when to use it, for the AI tools that choose blocks by it. */
   purpose: string
@@ -25,12 +36,16 @@ export interface OfferedComponent {
   wide?: true
   /** Its title is a heading, whose level follows from its place in the page. */
   heading?: true
-  /** Parts of its theme that nothing a page draws has, so a style on them would change nothing. */
+  /** Parts of its theme that nothing a page draws has, or whose ground is the component's to choose, since what is written on it reads on no other. */
   undrawn?: readonly string[]
   /** What one added from the library starts with beside its words (`presets` of the editor's labels): settings that are no text. */
   starts?: Readonly<Record<string, unknown>>
   /** The elements it arrives with, so there is something to fill in. */
   arrivesWith?: readonly string[]
+  /** The items of its list, by their block type. */
+  items?: Readonly<Record<string, OfferedItem>>
+  /** Its choices hold the value it draws when one is left out, as the ones stores have in saved pages do. Never on a new one. */
+  offersDefaults?: true
   /** Settings that wait for a later stage. */
   later?: readonly string[]
   /** Settings the platform gives it, for what Nuxt UI takes in no prop a merchant could set. */
@@ -42,6 +57,7 @@ const QUIET = ['icon', 'badge', 'avatar', 'kbd'] as const
 export const OFFERED: Readonly<Record<string, OfferedComponent>> = {
   Alert: {
     purpose: 'A tinted notice with a bold title, a line of text and an icon, in a colour and style, for what shoppers should know, such as a delay or a closing date. Use it inside a section, not as a page banner.',
+    offersDefaults: true,
     needs: ['title', 'description'],
     // Its children, never a part of its own: the alerts stores have saved hold no part.
     main: 'actions',
@@ -51,29 +67,35 @@ export const OFFERED: Readonly<Record<string, OfferedComponent>> = {
   },
   Avatar: {
     purpose: 'A small round picture of a person or a brand, or its initials or an icon when there is no picture, in a colour and size. Use it beside a name or a message.',
+    offersDefaults: true,
   },
   AvatarGroup: {
     purpose: 'Several avatars in a row that overlap, with how many more there are. Use it to show a team or the people behind something.',
+    offersDefaults: true,
     only: ['avatar'],
     holds: 'cells',
     arrivesWith: ['avatar', 'avatar', 'avatar'],
   },
   Badge: {
     purpose: 'A small pill with a short label and an optional icon, in a colour, style and size, that marks a status or a category such as New or Sale. Use it beside the part it describes.',
+    offersDefaults: true,
     needs: ['label', 'icon', 'trailingIcon', 'avatar'],
   },
   Button: {
     purpose: 'A button or link button with a label, an icon, a colour, size and variant, and one thing it does: it follows a link (to), or it adds a product to the cart or to the favourites, or copies the code of an offer (action). It is the part sections use for their calls to action, one for each button a section has, such as a hero banner\'s primary and secondary button.',
+    offersDefaults: true,
     starts: { to: { route: '/products' } },
   },
   Card: {
     purpose: 'A framed box with a title, a line of text and elements under them, and a foot for elements of its own, such as a button. Use it to keep together what belongs together, several side by side in a page_grid.',
+    offersDefaults: true,
     wide: true,
     heading: true,
     arrivesWith: ['text'],
   },
   ChatMessage: {
     purpose: 'One message of a conversation, on the left or the right, with an icon or a picture of who wrote it. Use a few in order to show a question a customer asked and the answer.',
+    offersDefaults: true,
     main: 'actions',
     needs: ['parts'],
     undrawn: ['header', 'files', 'content'],
@@ -84,6 +106,7 @@ export const OFFERED: Readonly<Record<string, OfferedComponent>> = {
   },
   Chip: {
     purpose: 'A small dot or number on the corner of the one element it holds, such as an avatar or an icon. Use it to mark that element as new or available.',
+    offersDefaults: true,
     only: [...QUIET, 'button'],
     max: 1,
     needs: [],
@@ -97,6 +120,7 @@ export const OFFERED: Readonly<Record<string, OfferedComponent>> = {
   },
   Empty: {
     purpose: 'A centred icon, title and text with buttons under them, for a place that has nothing to show yet, such as offers that are coming. Use it alone in its section.',
+    offersDefaults: true,
     main: 'actions',
     needs: ['title', 'description', 'icon', 'avatar'],
     wide: true,
@@ -104,6 +128,7 @@ export const OFFERED: Readonly<Record<string, OfferedComponent>> = {
   },
   FieldGroup: {
     purpose: 'Buttons joined edge to edge into one, in a row or a column. Use it for two or three choices of the same weight.',
+    offersDefaults: true,
     only: ['button'],
     holds: 'cells',
     arrivesWith: ['button', 'button'],
@@ -115,6 +140,7 @@ export const OFFERED: Readonly<Record<string, OfferedComponent>> = {
   },
   Kbd: {
     purpose: 'A key of the keyboard, or a short code, drawn as a small key. Use it inside instructions.',
+    offersDefaults: true,
   },
   Link: {
     purpose: 'A text that leads to a page, a product or another site, with small elements after its words if you want them. Use it for a quiet link; a button is for the main step.',
@@ -150,25 +176,62 @@ export const OFFERED: Readonly<Record<string, OfferedComponent>> = {
     purpose: 'A title with a row of logos under it. Use it for the brands a store sells or works with.',
     // With the marquee (#893): Nuxt UI's repeats what it holds without hiding the copies from a screen reader.
     later: ['marquee'],
-    needs: ['items'],
+    items: {
+      page_logo: { purpose: 'One logo of a row of logos, in the order it is given.', needs: ['src', 'icon'] },
+    },
     wide: true,
     heading: true,
   },
   Separator: {
     purpose: 'A thin line, solid, dashed or dotted, in a colour and thickness, with an optional label or icon in it, that divides parts inside a section; a vertical one stands between two small elements of a row, as tall as they are. For a rule between two sections, use the divider.',
+    offersDefaults: true,
     needs: 'always',
   },
   User: {
     purpose: 'A picture with a name and a line of text beside it, and, when it has a name, a link over all of it if you want one. Use it to introduce a person of the store.',
+    offersDefaults: true,
     needs: ['name', 'description', 'avatar'],
   },
   ColorModeAvatar: {
     purpose: 'An avatar with one picture for the light pages and another for the dark ones; with only one, that one is on both. Use it for a logo that would not show on one of them.',
+    offersDefaults: true,
     needs: ['light', 'dark'],
   },
   ColorModeImage: {
     purpose: 'A picture with one version for the light pages and another for the dark ones; with only one, that one is on both. Use it for a drawing or a logo that would not show on one of them.',
     needs: ['light', 'dark'],
+  },
+  Accordion: {
+    purpose: 'Titles one under the other that open to show what is under each: a text and any elements. Use it for questions, care instructions or details that not every shopper needs to read.',
+    items: {
+      accordion_item: { purpose: 'One title of an accordion, with the text and the elements it opens to.', requires: ['label'], needs: ['content'], main: 'body' },
+    },
+    wide: true,
+  },
+  Stepper: {
+    purpose: 'Numbered steps in a row on a desk and one under the other on a phone, each with a title and a line of text; a step may hold more, which shows when it is pressed. Use it for how something is done, such as how to order or to return.',
+    items: {
+      stepper_item: { purpose: 'One step of a stepper: its title, a line under it, an icon in place of its number, and what it shows when it is pressed.', requires: ['title'], needs: ['title'], main: 'content' },
+    },
+    undrawn: ['indicator'],
+    wide: true,
+    arrivesWith: ['stepper_item', 'stepper_item', 'stepper_item'],
+  },
+  Tabs: {
+    purpose: 'A row of tabs with one panel under it, which shows the text and the elements of the tab that is pressed. Use it for two to five things a shopper chooses between, such as sizes, materials or shipping.',
+    items: {
+      tabs_item: { purpose: 'One tab: its name, with an icon or a small label beside it if you want one, and the text and the elements of its panel.', requires: ['label'], needs: ['content'], main: 'content' },
+    },
+    undrawn: ['indicator'],
+    wide: true,
+  },
+  Timeline: {
+    purpose: 'Moments one after the other along a line, each with a date, a title, a text and any elements. Use it for how something goes on in time, such as the days of a delivery or the years of a store.',
+    items: {
+      timeline_item: { purpose: 'One moment of a timeline: its date, title and text, an icon or a picture on the line, and any elements under them.', needs: ['date', 'title', 'description'], main: 'description' },
+    },
+    wide: true,
+    arrivesWith: ['timeline_item', 'timeline_item', 'timeline_item'],
   },
 }
 

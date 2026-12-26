@@ -35,7 +35,7 @@ const NO_SLOTS: ReadonlySet<string> = new Set()
 /** The section's own, then what else the merchant set: a style joins the section's part by part, and the merchant's step is the one that shows. */
 const dressed = computed(() => {
   if (!props.button.more) return attrs
-  const { ui, ...more } = uiElementProps('button', props.button.more, { linkTo, avatarPicture, slots: NO_SLOTS })
+  const { ui, ...more } = settingProps('button', props.button.more, { linkTo, avatarPicture, slots: NO_SLOTS })
   if (!ui) return { ...attrs, ...more }
   const given = attrs.ui as Record<string, unknown> | undefined
   return { ...attrs, ...more, ui: { ...given, ...Object.fromEntries(Object.entries(ui).map(([part, classes]) => [part, [given?.[part], classes]])) } }

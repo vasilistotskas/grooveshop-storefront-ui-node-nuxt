@@ -267,7 +267,7 @@ useSeoMeta({
              is required: Reka's linear mode silently swallows clicks
              on future steps in ``mousedown.left`` before our handler
              runs, so we keep all the gating server-side. -->
-        <UStepper
+        <Steps
           :model-value="currentStep"
           :linear="false"
           :items="[

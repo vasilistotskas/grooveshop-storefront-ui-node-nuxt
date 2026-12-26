@@ -10,7 +10,13 @@ export type UiSettingData
 export interface UiItemData {
   /** The prop of the component that takes the items. */
   prop: string
+  purpose: string
   settings: Record<string, UiSettingData>
+  /** As an element's. */
+  needs: string[] | 'always'
+  requires?: string[]
+  /** The slot of the component its own elements go in, for an item that holds any. */
+  main?: string
 }
 
 /** One Nuxt UI component as an element of the builder, written by `scripts/builder/nuxt-ui/generate.ts`. */

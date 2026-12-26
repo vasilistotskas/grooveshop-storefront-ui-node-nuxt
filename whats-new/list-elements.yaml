@@ -1,0 +1,11 @@
+kind: new
+area: content
+audience: admin
+feature: null
+guide: /admin/content/free-section
+el:
+  title: Καρτέλες, τίτλοι που ανοίγουν, βήματα και χρονολόγιο στον Page Builder
+  body: Στην «Ελεύθερη ενότητα» προσθέτετε καρτέλες, τίτλους που ανοίγουν, βήματα και χρονολόγιο. Γράφετε τα κείμενα κάθε καρτέλας, τίτλου, βήματος ή στιγμής σε κάθε γλώσσα και βάζετε μέσα όποια στοιχεία θέλετε. Τη σειρά την αλλάζετε με τα βέλη στο «Τι περιέχει».
+en:
+  title: Tabs, an accordion, steps and a timeline in the Page Builder
+  body: To a "Free section" you can add tabs, titles that open, steps and a timeline. You write the texts of each tab, title, step or moment in each language, and put any elements you like inside. You change their order with the arrows in "What it holds".

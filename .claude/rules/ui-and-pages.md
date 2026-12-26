@@ -358,7 +358,7 @@ Components in `app/components/` organized by domain:
 - **Search** — Input, Modal, GuideCard
 - **User** — Avatar, NotificationsBell
 - **Page** — Breadcrumb, SectionsShell, Title, Wrapper
-- **UI/Layout** — Pagination (PageNumber, Cursor), Ordering, Quantity Selector, ReadMore, Empty state, LoadingIndicator, DesktopOnly, MobileOrTabletOnly, Socials, Anchor, ImgWithFallback, Error
+- **UI/Layout** — Steps (every flow's steps: `UStepper` with the open one said in the page's language, where Reka UI says it in English; never `UStepper` itself), Pagination (PageNumber, Cursor), Ordering, Quantity Selector, ReadMore, Empty state, LoadingIndicator, DesktopOnly, MobileOrTabletOnly, Socials, Anchor, ImgWithFallback, Error
 - **Integrations** — StripeCheckout, VivaWalletCheckout (at the components root), `WebAuthn/`, `Language/Switcher`, Logout Button
 
 ## UI & Styling
