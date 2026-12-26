@@ -42,6 +42,9 @@ export function staticChildId(parentId: string, slot: string): string {
   return plain.length <= BUILDER_NODE_ID_MAX_LENGTH ? plain : `${fnv1a64(parentId)}_${slot}`
 }
 
+/** The slot of the button of an element that opens at a press. */
+export const TRIGGER_SLOT = 'trigger'
+
 /** The slot of `parent` whose static part `childId` is, or `undefined` for a child the merchant added. */
 export function staticSlotOf(parent: Pick<BlockDefinition, 'static'>, parentId: string, childId: string): string | undefined {
   return Object.keys(parent.static).find(slot => staticChildId(parentId, slot) === childId)

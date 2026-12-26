@@ -127,6 +127,7 @@ export function elementsOf(classified: readonly ClassifiedComponent[]): NuxtUiEl
       ...(offered.max && { max: offered.max }),
       ...(offered.holds && { holds: offered.holds }),
       ...(offered.wide && { wide: offered.wide }),
+      ...(offered.opens && { opens: offered.opens }),
       ...(offered.heading && { heading: offered.heading }),
       ...(offered.upfront && { upfront: [...offered.upfront] }),
       ...(offered.starts && { starts: offered.starts }),
@@ -146,9 +147,9 @@ const literal = (value: unknown): string => {
 
 export function componentsSource({ elements }: NuxtUiElements): string {
   const entries = Object.entries(elements)
-  const bindings = entries.map(([type, { needs, requires, main, slots, holds, wide, heading, items }]) => {
+  const bindings = entries.map(([type, { needs, requires, main, slots, holds, wide, opens, heading, items }]) => {
     const list = Object.values(items ?? {}).map(({ prop, needs, requires, main, inner }) => ({ prop, needs, ...(requires && { requires }), ...(main && { main }), ...(inner && { inner }) }))
-    const binding = { needs, ...(requires && { requires }), ...(list.length > 0 && { lists: list }), ...(main && { main }), ...(slots && { slots }), ...(holds && { holds }), ...(wide && { wide }), ...(heading && { heading }) }
+    const binding = { needs, ...(requires && { requires }), ...(list.length > 0 && { lists: list }), ...(main && { main }), ...(slots && { slots }), ...(holds && { holds }), ...(wide && { wide }), ...(opens && { opens }), ...(heading && { heading }) }
     return `  ${type}: ${literal(binding)},`
   })
   return `// Written by \`node scripts/builder/nuxt-ui/generate.ts\`, never by hand.
@@ -181,16 +182,23 @@ export interface UiBinding {
   holds?: 'cells' | 'list' | 'copies' | 'slides'
   /** It takes the whole width of its place. */
   wide?: true
+  /** Its button (the part \`trigger\`) opens it: over the page, or where it stands. */
+  opens?: 'window' | 'place'
   /** Its title is a heading. */
   heading?: true
 }
 
-const load = (component: () => Promise<{ default: unknown }>): Component => defineAsyncComponent(component as () => Promise<{ default: Component }>)
+type Load = () => Promise<{ default: unknown }>
+
+/** Asks for the script of each element's component. */
+export const UI_LOADERS: Readonly<Record<string, Load>> = {
+${entries.map(([type, { component, folder }]) => `  ${type}: () => import('@nuxt/ui/components/${folder ? `${folder}/` : ''}${component}.vue'),`).join('\n')}
+}
 
 /** The component of each element, a script of its own, loaded by the pages that have one. */
-export const UI_COMPONENTS: Readonly<Record<string, Component>> = {
-${entries.map(([type, { component, folder }]) => `  ${type}: load(() => import('@nuxt/ui/components/${folder ? `${folder}/` : ''}${component}.vue')),`).join('\n')}
-}
+export const UI_COMPONENTS: Readonly<Record<string, Component>> = Object.fromEntries(
+  Object.entries(UI_LOADERS).map(([type, load]) => [type, defineAsyncComponent(load as () => Promise<{ default: Component }>)]),
+)
 
 export const UI_BINDINGS: Readonly<Record<string, UiBinding>> = {
 ${bindings.join('\n')}
