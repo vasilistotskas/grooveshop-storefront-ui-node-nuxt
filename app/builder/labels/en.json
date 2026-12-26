@@ -782,7 +782,7 @@
       "label": "Window",
       "settings": {
         "title": {
-          "help": "Without a title it does not show on the page. People who cannot see the page hear it, and it is how you pick it for a button."
+          "help": "People who cannot see the page hear it. It is the title you find the window by when you connect it to a button."
         },
         "description": {
           "help": "A line under the title. Search engines do not read what is in the window."
@@ -793,7 +793,7 @@
       "label": "Side panel",
       "settings": {
         "title": {
-          "help": "Without a title it does not show on the page. People who cannot see the page hear it, and it is how you pick it for a button."
+          "help": "People who cannot see the page hear it. It is the title you find the panel by when you connect it to a button."
         },
         "description": {
           "help": "A line under the title. Search engines do not read what is in the panel."
@@ -861,7 +861,7 @@
       }
     },
     "collapsible": {
-      "label": "Expandable content"
+      "label": "Button that shows more"
     }
   },
   "documents": {

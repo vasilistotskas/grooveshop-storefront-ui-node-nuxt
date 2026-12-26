@@ -5,7 +5,7 @@ feature: null
 guide: /admin/content/free-section
 el:
   title: Παράθυρα και μενού που ανοίγουν με ένα κουμπί στον Page Builder
-  body: Στην «Ελεύθερη ενότητα» προσθέτετε παράθυρο, πλαϊνό πάνελ, αναδυόμενο πλαίσιο, μενού σε κουμπί και περιεχόμενο που ανοίγει. Όποιο κουμπί της σελίδας θέλετε ανοίγει ένα παράθυρο, π.χ. τον οδηγό μεγεθών. Στην προεπισκόπηση μένει ανοιχτό όσο το συμπληρώνετε.
+  body: Στην «Ελεύθερη ενότητα» προσθέτετε παράθυρο, πλαϊνό πάνελ, αναδυόμενο πλαίσιο, μενού σε κουμπί και κουμπί που δείχνει περισσότερα. Όποιο κουμπί της σελίδας θέλετε ανοίγει ένα παράθυρο, π.χ. τον οδηγό μεγεθών. Στην προεπισκόπηση μένει ανοιχτό όσο το συμπληρώνετε.
 en:
   title: Windows and menus that open from a button in the Page Builder
-  body: To a "Free section" you can add a window, a side panel, a pop-up box, a button menu and expandable content. Any button of the page can open a window, such as your size guide. In the preview it stays open while you fill it in.
+  body: To a "Free section" you can add a window, a side panel, a pop-up box, a button menu and a button that shows more. Any button of the page can open a window, such as your size guide. In the preview it stays open while you fill it in.
