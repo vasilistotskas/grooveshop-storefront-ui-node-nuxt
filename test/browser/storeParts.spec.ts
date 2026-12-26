@@ -33,6 +33,7 @@ const PAGES: Record<string, () => Record<string, BuilderNode>> = {
   plain: () => section([text()]),
   visits: () => ({ ...section([contents()], { heading: 'Αρχή' }), sizes: held('Μεγέθη'), seen: seen(), returns: held('Επιστροφές') }),
   sparse: () => ({ ...section([contents()]), sizes: held('Μεγέθη'), seen: seen() }),
+  bare: () => ({ sizes: held('Μεγέθη'), seen: seen() }),
 }
 
 /** What the server asked Django for, by store and path. */
@@ -103,9 +104,11 @@ describe.concurrent.each(DESIGNS)('the parts of the store in the design %s', (de
       // Nor does its box keep a gap of the page's grid.
       await until(async () => expect(await page.locator('#section-seen').evaluate(box => getComputedStyle(box).display)).toBe('none'))
     })
-    // A list of one is no list, and the section that held it goes with it.
+    // A list of one is no list, and the band that held it goes with it: the page is the one without it.
+    const bands = (page: Page) => page.locator('#main-content section').count()
+    const without = await onPage(design, 'bare', { width: 1280 }, bands)
     await onPage(design, 'sparse', { width: 1280 }, async (page) => {
-      await until(async () => expect(await page.locator('#main-content section').count()).toBe(1))
+      await until(async () => expect(await bands(page)).toBe(without))
       expect(await page.locator('#main-content nav').count()).toBe(0)
     })
   })
