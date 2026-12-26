@@ -57,6 +57,7 @@ const PAGES: Record<string, () => Record<string, BuilderNode>> = {
   quote: () => ready(quote.node),
   visit: () => ready(visit.node),
   small: () => page(small),
+  number: () => page({ name: small.name, people: node('input_number', { label: 'Άτομα', min: 1, max: 10 }) }),
   window: () => ({ section: node('free_section', {}, { modal: node('modal', { title: 'Ζητήστε προσφορά' }, {
     ...page(small).section.blocks,
     'modal-trigger': node('button', { label: 'Άνοιγμα' }),
@@ -179,6 +180,22 @@ describe.concurrent.each(DESIGNS)('a form of the store in the design %s', (desig
       return page.locator('[data-slot="error"]').allInnerTexts()
     })
     expect(read).toEqual(['Γράψε ένα έγκυρο email.'])
+  })
+
+  it('takes the press on its button, on its lower edge too, from a number that is put right', async () => {
+    const name = `number-${design}`
+    await onPage(design, 'number', { width: 1280 }, async (page) => {
+      await live(page)
+      const people = form(page).getByRole('spinbutton')
+      await form(page).getByLabel('Ονοματεπώνυμο').fill(name)
+      await people.fill('20')
+      await send(page).click()
+      await page.locator('[data-slot="error"]').waitFor()
+      await people.fill('5')
+      const { width, height } = (await send(page).boundingBox())!
+      await send(page).click({ position: { x: width / 2, y: height - 4 }, delay: 120 })
+      await until(() => expect(from(name)).toHaveLength(1))
+    })
   })
 
   it('is filled in with the keyboard alone and sent once, and says so where the reader is', async () => {

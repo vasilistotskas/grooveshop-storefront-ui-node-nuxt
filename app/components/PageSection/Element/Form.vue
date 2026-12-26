@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import type { FormErrorEvent, FormInputEvents } from '@nuxt/ui'
+import type { FormErrorEvent } from '@nuxt/ui'
 
 /**
  * The `form` element: a form the store made. Its fields and the small texts
@@ -61,17 +61,8 @@ const form = useTemplateRef<ApiErrorForm>('form')
 const alert = useTemplateRef<HTMLElement>('alert')
 const thanks = useTemplateRef<HTMLElement>('thanks')
 
-/**
- * What is wrong is told at the press and, from then on, as it is typed: never as
- * a field is left, which a press on the button does. The line that came or went
- * would move the button away under the finger, and the browser sends no such press.
- */
-const VALIDATE_ON: FormInputEvents[] = ['input']
-const refusedOnce = ref(false)
-
 /** Nuxt UI knows no element for a question with its answers in sight: the field it is drawn in is it. */
 function goToFirst({ errors }: Pick<FormErrorEvent, 'errors'>) {
-  refusedOnce.value = true
   scrollToFirstFormError({ errors: errors.map(error => ({ ...error, id: error.id ?? storeFormFieldId(error.name ?? '') })) })
 }
 
@@ -79,7 +70,6 @@ function goToFirst({ errors }: Pick<FormErrorEvent, 'errors'>) {
 function sayRefused() {
   const errors = refused()
   if (errors.length === 0 || !form.value) return false
-  refusedOnce.value = true
   form.value.setErrors(errors)
   return true
 }
@@ -134,7 +124,6 @@ const HALF = '@md:col-span-1 @md:row-span-2 @md:grid @md:grid-cols-1 @md:grid-ro
       ref="form"
       :state="values"
       :validate="check"
-      :validate-on="VALIDATE_ON"
       :loading-auto="false"
       novalidate
       class="
@@ -155,7 +144,6 @@ const HALF = '@md:col-span-1 @md:row-span-2 @md:grid @md:grid-cols-1 @md:grid-ro
           :part="field"
           :closed="closed || sending"
           :today="today"
-          :eager="refusedOnce"
           :class="[`
             min-w-0
             @md:col-span-2

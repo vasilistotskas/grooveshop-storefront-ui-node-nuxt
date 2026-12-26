@@ -14,8 +14,8 @@ import type { Storefront } from './storefront'
  * The first press on a form's button counts, whatever is wrong with the field
  * it leaves: the page moves nothing under the finger while it is down, so the
  * browser sends the press and the form answers it. Pressed on the button's
- * upper edge, the first part a line that appears above it takes away, and for
- * as long as a hand holds it.
+ * upper edge, the first part a line that appears above it takes away (the lower
+ * one, for a line that goes), and for as long as a hand holds it.
  */
 let storefront: Storefront
 const { defaultBrowserType: _, ...phone } = devices['iPhone 15']!
@@ -127,11 +127,48 @@ async function formOf(page: Page, within: string): Promise<{ field: Locator, but
   return { field: page.locator('[data-left]'), button: page.locator('[data-pressed]') }
 }
 
-/** Presses `button` near its upper edge as a hand does: down, held, up, wherever the page has moved the button meanwhile. Gives what was under the pointer as it went down and came up. */
-async function press(page: Page, button: Locator): Promise<string> {
+/**
+ * A field that says something new only once it is left, and what is typed in it
+ * puts right: what stood above the button goes. `ready` brings the page there and gives the button.
+ */
+const PUT_RIGHT: Record<string, Pick<Place, 'address' | 'as'> & { edge: Edge, ready: (page: Page) => Promise<Locator> }> = {
+  'the street\'s own number': {
+    address: '/account/addresses/new',
+    as: 'shopper',
+    edge: 'upper',
+    ready: async (page) => {
+      await page.locator(MAIN).locator('input[autocomplete="address-line1"]').fill('Ερμού 12 14')
+      await page.keyboard.press('Tab')
+      await page.locator(MAIN).getByLabel('Αριθμός οδού').fill('12')
+      return page.locator(MAIN).locator('form button[type="submit"]')
+    },
+  },
+  'the amount of a gift card': {
+    address: '/gift-cards',
+    as: 'visitor',
+    edge: 'lower',
+    ready: async (page) => {
+      const other = page.locator(MAIN).getByRole('radio', { name: 'Άλλο' })
+      const amount = page.locator(MAIN).getByRole('spinbutton')
+      await vi.waitFor(async () => expect(await other.count() + await amount.count()).toBeGreaterThan(0), { timeout: 10000 })
+      if (await other.count() > 0) await other.press(' ')
+      const button = page.locator('form', { has: page.getByRole('spinbutton') }).locator('button').last()
+      await amount.fill('')
+      await button.click()
+      await page.locator(MAIN).locator('[data-slot="error"]').first().waitFor()
+      await amount.fill('50')
+      return button
+    },
+  },
+}
+
+type Edge = 'upper' | 'lower'
+
+/** Presses `button` near its upper or lower edge as a hand does: down, held, up, wherever the page has moved the button meanwhile. Gives what was under the pointer as it went down and came up. */
+async function press(page: Page, button: Locator, edge: Edge = 'upper'): Promise<string> {
   await button.scrollIntoViewIfNeeded()
   const box = (await button.boundingBox())!
-  const at = { x: box.x + box.width / 2, y: box.y + 4 }
+  const at = { x: box.x + box.width / 2, y: edge === 'upper' ? box.y + 4 : box.y + box.height - 4 }
   await page.mouse.move(at.x, at.y)
   const under = () => page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.outerHTML.slice(0, 160), at)
   const before = await under()
@@ -161,6 +198,20 @@ describe.concurrent.each(DESIGNS)('the first press on a form\'s button, in the d
 
       await vi.waitFor(async () => expect(await page.evaluate(() => 'pressed' in window), under).toBe(true), { timeout: 2000 })
       await vi.waitFor(async () => expect(await page.evaluate(() => 'told' in window || document.querySelector('[aria-invalid="true"]') !== null)).toBe(!mayBeEmpty), { timeout: 2000 })
+      await visitor.close()
+    })
+
+    it.each(Object.entries(PUT_RIGHT))('reaches the form from %s, put right', async (_name, { address, as, edge, ready }) => {
+      const visitor = await visitorOf(design, width, as)
+      const page = await visitor.newPage()
+      page.setDefaultTimeout(15000)
+      await page.goto(storefront.url(design, address))
+      await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
+      const button = await ready(page)
+      await button.evaluate(button => Object.assign((button as HTMLElement).dataset, { pressed: '' }))
+      const under = await press(page, button, edge)
+
+      await vi.waitFor(async () => expect(await page.evaluate(() => 'pressed' in window), under).toBe(true), { timeout: 2000 })
       await visitor.close()
     })
   })

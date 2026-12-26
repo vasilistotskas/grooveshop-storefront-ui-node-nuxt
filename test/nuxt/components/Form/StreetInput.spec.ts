@@ -248,6 +248,25 @@ describe('Form/StreetInput', () => {
       expect(state).toEqual({ street: 'Ερμού', houseNumber: '12', floor: '2ος όροφος' })
     })
 
+    it('keeps the number\'s own input until the press that left it is let go of, and has the number in the form by its click', async () => {
+      const { wrapper, state, field, ownNumber, submitted } = await mountForm({ floor: '' })
+      await typeText(field, 'Ερμού 12 14')
+      await leave(field)
+      await flushPromises()
+      await typeText(ownNumber(), '12')
+
+      field.element.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+      await leave(ownNumber())
+      await flushPromises()
+      expect(ownNumber().exists()).toBe(true)
+
+      field.element.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }))
+      await submitForm(wrapper)
+      expect(ownNumber().exists()).toBe(false)
+      expect(submitted).toHaveBeenCalledTimes(1)
+      expect(state).toEqual({ street: 'Ερμού', houseNumber: '12', floor: '14' })
+    })
+
     it('stays where it is when a key was pressed there before the question appeared', async () => {
       const { after, leaveFor, ownNumber } = await mountBetween()
 

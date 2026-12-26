@@ -52,6 +52,7 @@ const { t } = useStoreI18n('components/Form/StreetInput')
 const formBus = inject(formBusInjectionKey, undefined)
 const formErrors = inject(formErrorsInjectionKey, null)
 const formInputs = inject(formInputsInjectionKey, undefined)
+const { pressing, afterPress } = useAfterPress()
 
 /** The line as the shopper sees it. */
 const line = ref('')
@@ -193,18 +194,18 @@ function onInput(event: Event) {
 /** The shopper is done with the line: a number found in it settles the question. */
 function onChange() {
   typing = false
-  if (asked.value) moveRest()
-  else setAnswer('')
-  if (asksForNumber.value) offerGuess()
-  if (moved) {
-    if (isSameAddress(line.value, moved.from)) remember({ ...moved, from: written })
-    else putRest(null)
-  }
-  // A question drawn now would move what is being pressed away from under the
-  // press. Asked once it is let go of, before its click: a number found in the
-  // line is in the form when the click sends it.
-  if (pressing) leftByPress = true
-  else left.value = true
+  // A question that came or went now would move what is being pressed away
+  // from under the press (`useAfterPress`).
+  afterPress(() => {
+    if (asked.value) moveRest()
+    else setAnswer('')
+    if (asksForNumber.value) offerGuess()
+    if (moved) {
+      if (isSameAddress(line.value, moved.from)) remember({ ...moved, from: written })
+      else putRest(null)
+    }
+    left.value = true
+  })
 }
 
 function answerWith(value: string) {
@@ -239,7 +240,12 @@ function onNumberInput(value: string) {
   formBus?.emit({ type: 'change', name: props.name })
 }
 
+/** The shopper is done with the number: its input may go, once the press that left it is let go of. */
 function onNumberChange() {
+  afterPress(settleNumber)
+}
+
+function settleNumber() {
   if (!settled) return moveRest()
   let number = answered.value
   // Emptied: the old number is still the one a new one takes the place of.
@@ -303,28 +309,14 @@ function putRest(next: MovedRest | null) {
 // appears in. The number's input takes it back, unless the shopper has since
 // done anything else: pressed somewhere, typed, or had the line filled.
 let leftFor: Element | null = null
-// A press moves the focus before it is let go of. A release or a key ends it,
-// not a timer: a busy page runs the input waiting for it first.
-let pressing = false
-let leftByPress = false
-useEventListener('mousedown', () => {
+useEventListener(['mousedown', 'keydown'], () => {
   leftFor = null
-  pressing = true
-}, { capture: true })
-useEventListener('mouseup', () => {
-  pressing = false
-  if (leftByPress) left.value = true
-  leftByPress = false
-}, { capture: true })
-useEventListener('keydown', () => {
-  leftFor = null
-  pressing = false
 }, { capture: true })
 
 /** Remembers where the focus went when it left the line for a control after it. */
 function onBlur(event: FocusEvent) {
   const to = event.relatedTarget
-  leftFor = !pressing
+  leftFor = !pressing.value
     && to instanceof Element
     && (event.target as Element).compareDocumentPosition(to) & Node.DOCUMENT_POSITION_FOLLOWING
     ? to

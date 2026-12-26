@@ -3,12 +3,13 @@ import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import type { Component } from 'vue'
 import { defineComponent, h, nextTick, reactive, ref } from 'vue'
-import { UForm, UFormField, UInput } from '#components'
+import { UAuthForm, UForm, UFormField, UInput, UInputNumber } from '#components'
 
 /** When a form of the shop says what is wrong with a field, so that a press on its button is never lost. */
 const WRONG = 'Not an email'
 /** Without the types of its generic value, which `h` cannot infer. */
 const TextInput: Component = UInput
+const SignInForm: Component = UAuthForm
 const submitted = vi.fn()
 const refused = vi.fn()
 
@@ -82,6 +83,85 @@ describe('a form of the shop', () => {
       await type('me@example.com')
       expect(said()).toBe(false)
     }
+  })
+
+  describe('while a press is on', () => {
+    const NOT_ENOUGH = 'Ten at least'
+    const Amount: Component = UInputNumber
+    const down = () => window.dispatchEvent(new MouseEvent('mousedown'))
+    const settle = async () => {
+      await new Promise(resolve => setTimeout(resolve))
+      await flushPromises()
+    }
+    const mountAmount = async (props: Record<string, unknown> = {}) => {
+      const wrapper = await mountSuspended(defineComponent(() => {
+        const state = reactive({ amount: 1 })
+        const validate = (value: typeof state) => value.amount >= 10 ? [] : [{ name: 'amount', message: NOT_ENOUGH }]
+        return () => h(UForm, { state, validate, ...props }, () => h(UFormField, { name: 'amount' }, () =>
+          h(Amount, { 'modelValue': state.amount, 'onUpdate:modelValue': (value: number) => { state.amount = value } })))
+      }), { route: false })
+      /** A number field gives its number when it is left. */
+      const leaveWith = async (amount: string) => {
+        const field = wrapper.get('input')
+        field.element.value = amount
+        await field.trigger('blur')
+        await settle()
+      }
+      return { wrapper, leaveWith, said: () => wrapper.text().includes(NOT_ENOUGH) }
+    }
+
+    it.each(['mouseup', 'dragend', 'keydown'])('leaves what it says of a number as it is, and checks the number at the %s', async (end) => {
+      const { wrapper, leaveWith, said } = await mountAmount()
+      await wrapper.get('form').trigger('submit')
+      await settle()
+
+      down()
+      await leaveWith('50')
+      expect(said()).toBe(true)
+      window.dispatchEvent(new Event(end))
+      await settle()
+      expect(said()).toBe(false)
+
+      down()
+      await leaveWith('5')
+      expect(said()).toBe(false)
+      window.dispatchEvent(new Event(end))
+      await settle()
+      expect(said()).toBe(true)
+
+      // With no press on, at once.
+      await leaveWith('50')
+      expect(said()).toBe(false)
+    })
+
+    it('checks nothing once it is let go of in a form that has told nothing yet', async () => {
+      const validate = vi.fn(() => [])
+      const { leaveWith } = await mountAmount({ validate })
+      down()
+      await leaveWith('5')
+      window.dispatchEvent(new Event('mouseup'))
+      await settle()
+
+      expect(validate).not.toHaveBeenCalled()
+    })
+
+    it('does the same in a sign-in form', async () => {
+      const wrapper = await mountSuspended(defineComponent(() => () => h(SignInForm, {
+        fields: [{ name: 'email', type: 'text' as const, label: 'Email' }],
+        validate: ({ email }: { email?: string }) => email?.includes('@') ? [] : [{ name: 'email', message: WRONG }],
+      })), { route: false })
+      await wrapper.get('form').trigger('submit')
+      await settle()
+      expect(wrapper.text()).toContain(WRONG)
+
+      down()
+      await wrapper.get('input').setValue('me@example.com')
+      await settle()
+      expect(wrapper.text()).toContain(WRONG)
+      window.dispatchEvent(new Event('mouseup'))
+      await settle()
+      expect(wrapper.text()).not.toContain(WRONG)
+    })
   })
 
   it('is the library\'s form in all else', async () => {

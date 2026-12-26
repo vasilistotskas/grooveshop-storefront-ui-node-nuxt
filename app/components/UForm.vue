@@ -19,10 +19,11 @@ interface FormApi {
   setErrors: (errors: FormError[], name?: string | RegExp) => void
   getErrors: (name?: string | RegExp) => FormErrorWithId[]
   errors: FormErrorWithId[]
+  $el: HTMLElement
 }
 const form = useTemplateRef<FormApi>('form')
 
-useToldAtThePress(() => form.value?.errors.length)
+useToldAtThePress(() => form.value)
 
 defineExpose({
   validate: async (...options: Parameters<FormApi['validate']>) => form.value?.validate(...options),

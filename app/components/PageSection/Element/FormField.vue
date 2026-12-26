@@ -18,8 +18,6 @@ const props = defineProps<{
   closed: boolean
   /** The shop's day, once the page is live: it is cached for longer than a day may last. */
   today?: string
-  /** What is wrong with it is told while it is typed. */
-  eager: boolean
 }>()
 const value = defineModel<StoreFormValue>()
 
@@ -78,7 +76,6 @@ const picked = computed({ get: () => text.value, set: next => text.value = next 
     :label="named ? label : undefined"
     :description="named ? description : undefined"
     :required="false"
-    :eager-validation="eager"
     :ui="{ label: 'wrap-anywhere', description: 'whitespace-pre-line' }"
     v-bind="mark(part)"
   >

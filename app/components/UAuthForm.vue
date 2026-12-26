@@ -1,5 +1,5 @@
 <script lang="ts" setup generic="T extends FormSchema, F extends AuthFormField">
-import type { AuthFormField, AuthFormProps, FormErrorWithId, FormSchema } from '@nuxt/ui'
+import type { AuthFormField, AuthFormProps, FormSchema } from '@nuxt/ui'
 import AuthForm from '@nuxt/ui/components/AuthForm.vue'
 
 /**
@@ -13,10 +13,10 @@ defineOptions({ inheritAttrs: false })
 // Types alone: with no prop of its own, everything reaches the library's form in `$attrs`.
 defineProps<{} & /** @vue-ignore */ AuthFormProps<T, F>>()
 // Handed on whichever they are: a slot's name is known only as it runs.
-const slots = defineSlots<Record<string, (scope: object) => unknown>>()
+const slots = defineSlots<Record<string, ((scope: object) => unknown) | undefined>>()
 
-const auth = useTemplateRef<{ state: Record<string, unknown>, formRef: { errors: FormErrorWithId[] } | null }>('auth')
-useToldAtThePress(() => auth.value?.formRef?.errors.length)
+const auth = useTemplateRef<{ state: Record<string, unknown>, formRef: ReturnType<Parameters<typeof useToldAtThePress>[0]> }>('auth')
+useToldAtThePress(() => auth.value?.formRef)
 
 /** The library's own state, there once this has mounted (`useKeepTypedInAuthForm`). */
 defineExpose({ state: computed(() => auth.value!.state) })
