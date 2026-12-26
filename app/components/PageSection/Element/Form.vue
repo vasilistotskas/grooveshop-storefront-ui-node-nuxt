@@ -124,6 +124,7 @@ const HALF = '@md:col-span-1'
           v-else
           :type="type"
           :part="field"
+          :look="FREE_LOOKS[type]"
           noted
           class="
             min-w-0

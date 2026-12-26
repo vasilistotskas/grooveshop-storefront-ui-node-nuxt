@@ -2,6 +2,7 @@ import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, h, nextTick, shallowRef } from 'vue'
+import PageSectionElement from '~/components/PageSection/Element.vue'
 import StoreForm from '~/components/PageSection/Element/Form.vue'
 import { failWith } from '~~/test/helpers/api'
 import { fillBeforeHydration } from '~~/test/helpers/hydration'
@@ -96,6 +97,15 @@ describe('what a visitor is told', () => {
     await wrapper.findAll('[role="checkbox"]')[0]!.trigger('click')
     await press(wrapper)
     expect(sent()[0].values).toEqual({ topic: 'id-Επισκευή', extras: ['id-Α'] })
+  })
+
+  it('a notice between the fields has the look a free section gives it', async () => {
+    const wrapper = await form({ elements: [{ type: 'alert', part: { nodeId: 'a', title: 'Κλειστά τον Αύγουστο' } }, ...FIELDS] })
+    await vi.waitFor(() => expect(wrapper.text()).toContain('Κλειστά τον Αύγουστο'))
+    const free = await mountSuspended(PageSectionElement, { props: { type: 'alert', part: { nodeId: 'a', title: 'Κλειστά τον Αύγουστο' }, look: FREE_LOOKS.alert }, route: false })
+    await vi.waitFor(() => expect(free.find('[data-slot="root"]').exists()).toBe(true))
+    const lookOf = (classes: string[]) => classes.filter(name => /^(?:bg|ring|text)-/.test(name)).toSorted()
+    expect(lookOf(wrapper.find('form [data-slot="title"]').element.closest('[data-slot="root"]')!.className.split(/\s+/))).toEqual(lookOf(free.find('[data-slot="root"]').classes()))
   })
 
   it('an answer can be taken back before it is sent', async () => {

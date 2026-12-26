@@ -76,7 +76,7 @@ const REFUSALS: Record<string, [status: number, body: Record<string, unknown>]> 
   full: [503, { detail: DETAIL, code: 'form_answers_full' }],
 }
 /** Where the visitor is taken, but to what is said above the button. */
-const FOCUS: Record<string, string> = { field: 'message', full: `Η φόρμα δεν στάλθηκε${DETAIL} Επικοινώνησε με το κατάστημα` }
+const FOCUS: Record<string, string> = { field: 'message', full: `Η φόρμα δεν στάλθηκε${DETAIL}Επικοινώνησε με το κατάστημα` }
 
 const bodyOf = async (req: IncomingMessage) => {
   const chunks: Buffer[] = []
