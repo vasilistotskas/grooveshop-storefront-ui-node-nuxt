@@ -1,3 +1,9 @@
+# [3.438.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.437.0...v3.438.0) (2026-12-26)
+
+### Features
+
+* **builder:** preview the private pages on sample data, with no visitor behind them ([#954](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/954)) ([d28283c](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/d28283ca2fc4bbb47caa938a655ddfbe461247fd)), closes [#809](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/809)
+
 # [3.437.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.436.1...v3.437.0) (2026-12-26)
 
 ### Features
