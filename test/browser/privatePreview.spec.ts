@@ -78,7 +78,8 @@ async function open(visitor: BrowserContext, address: string) {
   page.on('websocket', socket => sockets.push(socket.url()))
   const response = await page.goto(address)
   await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
-  await page.waitForLoadState('networkidle')
+  // Or three seconds of it: what never ends is for the test to name, not to wait for.
+  await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => undefined)
   // The same answer once more, as the person's browser asks for it: Chrome lets go of a document's own body.
   const html = await visitor.request.get(address).then(answer => answer.text())
   return { page, requests, sockets, status: response!.status(), html }
@@ -136,6 +137,9 @@ describe.each(DESIGNS)('a private page\'s preview in the design %s, opened by a 
     const address = storefront.url(design, `${pathOf('account')}?once=${design}`)
     const theirs = await visitor.request.get(address)
     const again = await visitor.request.get(address)
+    expect([theirs.status(), again.status()]).toEqual([200, 200])
+    // Nitro stamps both on what it keeps, and serves them again.
+    expect(theirs.headers().etag).toMatch(/^W\//)
     expect(again.headers().etag).toBe(theirs.headers().etag)
     expect(again.headers()['last-modified']).toBe(theirs.headers()['last-modified'])
     expect(theirs.headers()['cache-control']).toBe('private, no-store')

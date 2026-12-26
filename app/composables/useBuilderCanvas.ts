@@ -11,7 +11,7 @@ export function usePrivatePreview(): PrivatePageKey | null {
   return useNuxtApp().$privatePreview
 }
 
-/** The requests a private page's preview had no answer for while the server drew it (`app/private-preview/requests.ts`), for the browser to tell the editor. */
+/** The requests a private page's preview had no answer for (`app/private-preview/requests.ts`): the server's come with the page, for the browser to tell the editor. */
 export function usePrivatePreviewRefused() {
   return useState<string[]>('private-preview-refused', () => [])
 }

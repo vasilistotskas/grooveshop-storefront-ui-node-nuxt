@@ -32,7 +32,7 @@ export default defineNuxtPlugin({
       return fetchers(answers, answers)
     }
     const { openPrivatePreview } = await import('~/private-preview/browser')
-    openPrivatePreview(nuxtApp, previewed)
+    nuxtApp.runWithContext(() => openPrivatePreview(nuxtApp, previewed))
     return fetchers($fetch as $Fetch)
   },
 })

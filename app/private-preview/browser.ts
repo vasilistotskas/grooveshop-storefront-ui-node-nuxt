@@ -15,6 +15,7 @@ import { privateSamples } from './samples'
  */
 export function openPrivatePreview(nuxtApp: NuxtApp, key: PrivatePageKey): void {
   const { origin, pathname } = window.location
+  const refused = usePrivatePreviewRefused()
   const tell = (request: string) => {
     if (window.parent === window) return
     const event: BuilderCanvasEvent = { channel: BUILDER_CANVAS_CHANNEL, type: 'refused', request }
@@ -25,11 +26,12 @@ export function openPrivatePreview(nuxtApp: NuxtApp, key: PrivatePageKey): void 
     samples: privateSamples(key, localeFromPath(pathname)),
     read: window.fetch,
     onRefused: (request) => {
+      if (!refused.value.includes(request)) refused.value.push(request)
       tell(request)
       log.error({ action: 'private-preview:refused', page: key, request })
     },
   })
-  nuxtApp.runWithContext(() => usePrivatePreviewRefused().value.forEach(tell))
+  refused.value.forEach(tell)
   nuxtApp.hook('app:mounted', () => {
     useRouter().beforeEach(() => false)
   })
