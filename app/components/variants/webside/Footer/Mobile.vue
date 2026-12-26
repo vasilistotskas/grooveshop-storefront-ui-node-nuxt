@@ -1,6 +1,11 @@
 <script lang="ts" setup>
 import type { AccordionItem } from '#ui/types'
 
+defineProps<{
+  hideHours?: boolean
+  hidePayments?: boolean
+}>()
+
 const localePath = useLocalePath()
 const { columns } = useFooterLinks()
 const mark = useBuilderMark()
@@ -109,10 +114,11 @@ const items = computed<AccordionItem[]>(() =>
           underline-offset-4
         "
       />
-      <WebsideFooterHoursBadge />
+      <WebsideFooterHoursBadge v-if="!hideHours" />
     </div>
     <WebsideFooterLegal
       stacked
+      :hide-payments="hidePayments"
       class="px-4 pt-3 pb-6"
     />
   </footer>

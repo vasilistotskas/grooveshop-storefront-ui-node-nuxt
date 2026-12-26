@@ -1,3 +1,15 @@
+# [3.434.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.433.0...v3.434.0) (2026-12-26)
+
+### Features
+
+* **builder:** the footer in the page editor, with the store's own sections around it ([#942](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/942)) ([5147472](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/5147472c90308af5c5639f33498e153364ebcc3f)), references [#938](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/938)
+
+# [3.433.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.432.0...v3.433.0) (2026-12-26)
+
+### Features
+
+* **builder:** blog posts, the store's menu, contents, search and language as elements ([#937](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/937)) ([d1d432d](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/d1d432d8493575dc445ab3f5aabf7a74504c07f7))
+
 # [3.432.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.431.0...v3.432.0) (2026-12-26)
 
 ### Features

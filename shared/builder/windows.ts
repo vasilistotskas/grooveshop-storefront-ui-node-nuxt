@@ -22,8 +22,16 @@ const given = (value: unknown): boolean => typeof value === 'string'
 
 const NEEDS = Object.fromEntries(Object.entries(elements.elements as unknown as Record<string, UiElementData>)
   .flatMap(([type, element]) => [[type, element.needs], ...Object.entries(element.items ?? {}).map(([item, { needs }]) => [item, needs])])) as Readonly<Record<string, UiElementData['needs'] | undefined>>
-/** What the platform's own elements are drawn from. */
-const OWN_NEEDS: Readonly<Record<string, readonly string[]>> = { button: ['label', 'action'], image: ['image', 'mobileImage'] }
+/** What the platform's own elements are drawn from. The store fills the last five, so only the page knows whether there is something: a menu, posts, a second language. */
+const OWN_NEEDS: Readonly<Record<string, UiElementData['needs']>> = {
+  button: ['label', 'action'],
+  image: ['image', 'mobileImage'],
+  blog_posts: 'always',
+  language_select: 'always',
+  page_contents: 'always',
+  search: 'always',
+  store_menu: 'always',
+}
 
 /** Whether an element says something, or anything in it does. Where the page knows better (a picture for a phone alone), it is the page that decides (`useElementDraws`): never stricter than it. */
 const says = (node: BuilderNode): boolean => {

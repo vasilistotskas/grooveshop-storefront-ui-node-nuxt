@@ -78,6 +78,7 @@ export const BUILDER_ELEMENT_GROUPS = {
   reveal: ['page_list', 'accordion', 'tabs', 'stepper', 'timeline', 'tree'],
   windows: ['modal', 'slideover', 'popover', 'dropdown_menu', 'collapsible'],
   figures: ['table', 'chart', 'progress', 'progress_group', 'pricing_plans'],
+  store_data: ['blog_posts', 'store_menu', 'page_contents', 'search', 'language_select'],
 } as const satisfies Record<string, readonly string[]>
 export type BuilderElementGroup = keyof typeof BUILDER_ELEMENT_GROUPS
 

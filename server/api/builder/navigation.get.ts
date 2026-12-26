@@ -17,6 +17,10 @@
  * names the group when a linked record changes, and the next render must read
  * Django.
  *
+ * The footer's own sections (`footerAbove`, `footerBelow`) hold data too: a
+ * post or a product they show that changes names the group in the purge, and
+ * an answer without what one of them shows is not stored either.
+ *
  * Cached as the handler named `builderChrome`, which Django's purge after a
  * release names (`src/builder/cache_surfaces.py`, the `builder` surface); the key
  * carries the store, the language and the epoch a release moves.
@@ -26,8 +30,8 @@ export default defineCachedRoute(async (event): Promise<NavigationItems> => {
     const tenantHost = requestTenantHost(event)
     const purged = await watchBuilderEpoch(event)
     const published = await readPublishedSummary(tenantHost, requestLocale(event))
-    const navigation = await builderNavigationOf(event, published.groups)
-    if (await purged()) event.res.headers.set('Cache-Control', 'no-store')
+    const navigation = await builderNavigationOf(event, published.groups, published.embeddedVideos)
+    if (navigation.readFailed || await purged()) event.res.headers.set('Cache-Control', 'no-store')
     return navigation
   }
   catch (error) {

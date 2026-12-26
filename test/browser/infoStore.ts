@@ -25,7 +25,7 @@ export const TEXTS = [
 ]
 
 const OFFER = 'Δώρο με κάθε θήκη'
-const TOKEN = 'k'.repeat(43)
+export const TOKEN = 'k'.repeat(43)
 /** The purchase a gift card's payment comes back with. */
 const PURCHASE = 'a1b2c3d4-0000-4000-8000-000000000001'
 

@@ -168,7 +168,7 @@ describe('the page editor', () => {
     expect(outline(wrapper)).toEqual([
       { heading: 'Κεφαλίδα, σε κάθε σελίδα', rows: ['Μενού κεφαλίδας'] },
       { heading: 'Αυτή η σελίδα', rows: ['Ενέργεια για όλη τη μέρα, Κεντρικό banner', 'Πλέγμα προϊόντων', 'Εγγραφή στο newsletter, Κρυφό'] },
-      { heading: 'Υποσέλιδο, σε κάθε σελίδα', rows: ['Μενού υποσέλιδου'] },
+      { heading: 'Υποσέλιδο, σε κάθε σελίδα', rows: ['Υποσέλιδο του καταστήματος, κλειδωμένη: τη χρειάζεται κάθε σελίδα, γι\' αυτό μόνο μετακινείται'] },
     ])
     expect(api.callsTo('/api/builder/documents/*').map(call => call.url).sort())
       .toEqual([documentUrl('group:footer'), documentUrl('group:header'), documentUrl('template:home')])

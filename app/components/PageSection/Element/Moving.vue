@@ -18,7 +18,8 @@ function goBack({ target, relatedTarget }: FocusEvent): void {
 
 <template>
   <div
-    class="flex w-full flex-col gap-2"
+    class="group/moving flex w-full flex-col gap-2"
+    :data-paused="paused || undefined"
     @focusin="show"
     @focusout="goBack"
   >

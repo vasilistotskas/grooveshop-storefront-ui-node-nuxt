@@ -1,0 +1,203 @@
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import type { Page } from 'playwright-core'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import type { BuilderDocument, BuilderNode } from '../../shared/types/builder'
+import { BROWSER_ACCEPT, requestAs, sendJson } from '../helpers/e2e'
+import type { FakeDjangoHandler } from '../helpers/e2e'
+import { editedFooter, editorStoreUpstream } from './editorStore'
+import { answering, node, opening, section, under } from './elementPages'
+import { TOKEN, infoStoreUpstream } from './infoStore'
+import { DESIGNS, faults, wordOf } from './store'
+import type { Design } from './store'
+import { startStorefront } from './storefront'
+import type { Storefront } from './storefront'
+
+/**
+ * The footer region of a store that built it, in every design: its own sections
+ * above and below its footer, and the footer whatever its document holds or
+ * whether it can be read.
+ */
+const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
+const WORDS = { above: 'Δωρεάν αποστολή από 50 €', below: 'Ευχαριστούμε που μας διαλέξατε' }
+const NEWEST = { mode: 'filter', ordering: 'newest', limit: 3 }
+const LABELS = ['Πάνω από το υποσέλιδο', 'Κάτω από το υποσέλιδο']
+const REGION = LABELS.map(label => `section[aria-label="${label}"]`).join(', ')
+const LEGAL = ['/withdrawal', '/terms-of-use', '/privacy-policy', '/cookies-policy']
+
+const freeSection = (heading: string, held: BuilderNode[], settings: Record<string, unknown> = {}) => section(held, { heading, ...settings }).section!
+const link = (label: string, route: string) => ({ type: 'nav_link@3', settings: { label, to: { route } } })
+/** The document a store of before had: its links alone. */
+const MENU: BuilderNode = {
+  type: 'footer_menu@1',
+  settings: {},
+  blocks: { shop: { type: 'footer_column@3', settings: { label: 'Κατάστημα' }, blocks: { all: link('Όλα μας τα προϊόντα', '/products') }, blockOrder: ['all'] } },
+  blockOrder: ['shop'],
+}
+const documentOf = (sections: Record<string, BuilderNode>): BuilderDocument => ({ sections, order: Object.keys(sections) })
+/** What each store saved, by the first word of its host; `down` is one whose menus cannot be read. */
+const FOOTERS = new Map<string, BuilderDocument>(Object.entries({
+  built: documentOf({
+    above: freeSection(WORDS.above, [node('text', { content: '<p>Σε όλη την Ελλάδα, σε δύο ημέρες.</p>' }), node('button', { label: 'Δες τα προϊόντα', to: { route: '/products' } }), node('blog_posts', { posts: NEWEST }),
+      node('button', { label: 'Πότε έρχεται', action: { kind: 'openWindow', window: 'delivery' } }), node('language_select'), node('search', { placeholder: 'Τι ψάχνετε;' }), node('page_contents'),
+    ], { surface: 'ink', align: 'center' }),
+    menu: { ...MENU, settings: { hideNewsletter: true, hideSocials: true, hideHours: true, hidePayments: true, hideIntro: true } },
+    below: freeSection(WORDS.below, [
+      under('delivery', opening('modal', 'Παράδοση', { title: 'Η παράδοση' }, [node('text', { content: '<p>Σε δύο ημέρες.</p>' })])),
+      node('store_menu', { menu: 'footer' }),
+    ]),
+  }),
+  today: documentOf({ menu: MENU }),
+  // A newer storefront's footer and section, which this one leaves out.
+  newer: documentOf({ later: { type: 'free_section@99', settings: {} }, menu: { ...MENU, type: 'footer_menu@99' } }),
+  empty: documentOf({}),
+}))
+
+const upstream: FakeDjangoHandler = (req, res, url) => {
+  const word = wordOf(req)
+  const path = url.pathname.replace('/api/v1', '')
+  if (path === '/builder/published' && word === 'down') return sendJson(res, { detail: 'Down.' }, 503)
+  const saved = FOOTERS.get(word)
+  if (path === '/builder/published' && saved) {
+    return sendJson(res, { release: 1, locale: 'el', embeddedVideos: [], theme: null, pages: [], groups: { footer: { key: 'group:footer', version: 1, ...saved } } })
+  }
+  // The editor's stores are the designs' own.
+  if (word === 'never') editorStoreUpstream(req, res, url)
+  else infoStoreUpstream(req, res, url)
+}
+
+let storefront: Storefront
+beforeAll(async () => {
+  storefront = await startStorefront({ upstream })
+})
+afterAll(async () => {
+  await storefront?.stop()
+})
+
+async function onPage<T>(design: Design, store: string, { width = 390, colorScheme = 'light' as 'light' | 'dark', path = '/contact' }, look: (page: Page) => Promise<T>): Promise<T> {
+  const visitor = await storefront.browser.newContext({ locale: 'el-GR', viewport: { width, height: 900 }, colorScheme, reducedMotion: 'reduce' })
+  try {
+    const page = await visitor.newPage()
+    page.setDefaultTimeout(15000)
+    await page.goto(storefront.url(design, path, store), { waitUntil: 'load' })
+    await page.waitForFunction(() => (window as unknown as { useNuxtApp?: () => { isHydrating: boolean } }).useNuxtApp?.().isHydrating === false)
+    return await look(page)
+  }
+  finally {
+    await visitor.close()
+  }
+}
+
+/** What the server sends a store's visitor, without a browser to draw it. */
+function served(design: Design, store: string, path: string) {
+  const { hostname, port } = new URL(storefront.url(design, path, store))
+  return requestAs(new URL(path, `http://127.0.0.1:${port}`), hostname, BROWSER_ACCEPT)
+}
+
+/** The addresses the page links from its footer on, in the server's own HTML. */
+const linksIn = (html: string) => [...html.slice(html.indexOf('</main>')).matchAll(/<a[^>]* href="([^"]+)"/g)].map(([, href]) => href!)
+
+describe.concurrent.each(DESIGNS)('the footer in the design %s', (design) => {
+  it('is in the server\'s HTML with the sections over and under it', async () => {
+    const { statusCode, body } = await served(design, 'built', '/contact')
+
+    expect(statusCode).toBe(200)
+    const after = body.slice(body.indexOf('</main>'))
+    const places = [WORDS.above, '<address', WORDS.below].map(text => after.indexOf(text))
+    expect(places.every(place => place > 0)).toBe(true)
+    expect(places).toEqual(places.toSorted((a, b) => a - b))
+    expect(linksIn(body)).toEqual(expect.arrayContaining([...LEGAL, '/products']))
+  })
+
+  it.each([320, 390, 768, 1280].flatMap(width => (['light', 'dark'] as const).map(scheme => [width, scheme] as const)))('fits and has no accessibility finding, %i px on a %s page', async (width, colorScheme) => {
+    const seen = await onPage(design, 'built', { width, colorScheme }, async (page) => {
+      await page.locator(REGION).last().scrollIntoViewIfNeeded()
+      await page.evaluate(AXE)
+      return {
+        regions: await page.locator(REGION).count(),
+        width: await page.evaluate(() => document.documentElement.scrollWidth),
+        // Nothing stands over the last line: what floats at the foot of the screen leaves it room.
+        clear: await page.evaluate((region) => {
+          scrollTo(0, document.documentElement.scrollHeight)
+          const last = [...document.querySelectorAll(region)].at(-1)!
+          const links = [...last.querySelectorAll('a, h2')].at(-1)!
+          const box = links.getBoundingClientRect()
+          return last.contains(document.elementFromPoint(box.left + 4, box.top + box.height / 2))
+        }, REGION),
+        findings: await page.evaluate(async region => (await (window as unknown as { axe: { run: (scope: string[], options: object) => Promise<{ violations: { id: string, nodes: { html: string }[] }[] }> } }).axe
+          .run([region, 'footer'], { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] })).violations.flatMap(({ id, nodes }) => nodes.map(({ html }) => `${id}: ${html.slice(0, 200)}`)), REGION),
+      }
+    })
+
+    expect(seen).toEqual({ regions: 2, width, clear: true, findings: [] })
+  })
+
+  it('draws the store\'s own elements in those sections, and opens a window under it from a button over it', async () => {
+    const seen = await onPage(design, 'built', {}, async (page) => {
+      const [above, below] = [page.locator(REGION).first(), page.locator(REGION).last()]
+      const opener = above.getByRole('button', { name: 'Πότε έρχεται' })
+      await opener.scrollIntoViewIfNeeded()
+      await answering(page, opener)
+      await opener.click()
+      const window = page.getByRole('dialog', { name: 'Η παράδοση' })
+      await window.getByText('Σε δύο ημέρες.').waitFor()
+      await page.keyboard.press('Escape')
+      await window.waitFor({ state: 'hidden' })
+      return {
+        focusBack: await opener.evaluate(button => button === document.activeElement),
+        posts: await above.locator('article').count(),
+        menu: await below.getByRole('link', { name: 'Όλα μας τα προϊόντα' }).getAttribute('href'),
+        languages: await above.getByRole('button', { name: /Αλλαγή γλώσσας/ }).count() + await above.locator('a[hreflang="en"]').count(),
+        search: await above.getByText('Τι ψάχνετε;').count() + await above.getByPlaceholder('Τι ψάχνετε;').count(),
+        // Its page is above it, and lists its own places: here there is nothing to list.
+        contents: await above.getByRole('navigation').count(),
+      }
+    })
+
+    expect(seen).toEqual({ focusBack: true, posts: 3, menu: '/products', languages: 1, search: 1, contents: 0 })
+  })
+
+  it.each(['down', 'newer', 'empty', 'today'])('is there with its legal links for a store whose document is %s', async (store) => {
+    const { statusCode, body } = await served(design, store, '/contact')
+
+    expect(statusCode).toBe(200)
+    expect(linksIn(body)).toEqual(expect.arrayContaining(LEGAL))
+    for (const label of LABELS) expect(body).not.toContain(`aria-label="${label}"`)
+    expect(body.includes('Όλα μας τα προϊόντα')).toBe(store === 'today')
+  })
+
+  it('keeps those sections off a message a mail opens', async () => {
+    const { body } = await served(design, 'built', `/newsletter/confirm/${TOKEN}`)
+
+    expect(body).toContain('<address')
+    // Its words are in the page's data; the region that would draw them is not on the page.
+    for (const label of LABELS) expect(body).not.toContain(`aria-label="${label}"`)
+  })
+
+  it('is in the editor before anyone saved it, locked, and takes a section that is published with it', async () => {
+    const saved = editedFooter(design)
+    const visitor = await storefront.browser.newContext({ locale: 'el-GR', viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
+    const page = await visitor.newPage()
+    page.setDefaultTimeout(15000)
+    await page.goto(storefront.url(design, '/_builder?ticket=once&doc=template:feedback'))
+    const preview = page.frameLocator('iframe')
+    await preview.locator('[data-builder-node="footer_menu"]').waitFor({ state: 'attached' })
+    const row = page.getByRole('treeitem', { name: 'Υποσέλιδο του καταστήματος' }).first()
+    expect(await row.textContent()).toContain('κλειδωμένη: τη χρειάζεται κάθε σελίδα')
+    expect(saved.revision).toBe(0)
+
+    await page.getByRole('button', { name: 'Προσθήκη ενότητας: Υποσέλιδο, σε κάθε σελίδα' }).click()
+    const offered = page.getByRole('dialog').getByRole('option', { name: /^Ελεύθερη ενότητα/ })
+    await offered.click()
+    await vi.waitFor(() => expect(saved.saves.map(order => order.length)).toEqual([2]), { timeout: 15000 })
+    expect(saved.saves[0]![0]).toBe('footer_menu')
+    await preview.locator(REGION).waitFor()
+    expect(Object.keys(saved.draft!.sections.footer_menu!.blocks!)).toHaveLength(design === 'webside' ? 2 : 3)
+
+    await visitor.close()
+  })
+})
+
+it('left nothing unanswered but what the store that is down was refused', () => {
+  expect([...faults].filter(fault => !fault.includes('down.') && !(fault.includes('/builder/published?') && fault.includes('503')))).toEqual([])
+})

@@ -243,6 +243,7 @@ const ANSWERS: Record<string, (query: URLSearchParams) => unknown> = {
   '/cart': () => makeCart({ items: [{ product: { pricePerUnit: makePricePerUnit(62) } }] }),
   '/cart/coupons': () => [],
   '/cart/quote': () => makeCartQuote(),
+  '/content-page/cookies': () => makeContentPage({ slug: 'cookies' }),
   '/content-page/privacy': () => makeContentPage({ slug: 'privacy' }),
   '/content-page/terms': () => makeContentPage({ slug: 'terms' }),
   // The list without its pages, for a reader that asks for it so.

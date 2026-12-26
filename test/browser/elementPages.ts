@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import type { Page } from 'playwright-core'
+import type { Locator, Page } from 'playwright-core'
 import { staticChildId } from '../../shared/builder/staticParts'
 import type { BuilderNode } from '../../shared/types/builder'
 import type { FakeDjangoHandler } from '../helpers/e2e'
@@ -65,6 +65,11 @@ export function pageOpener(storefront: () => Storefront) {
       await visitor.close()
     }
   }
+}
+
+/** Once a button answers: Vue marks an element whose listeners it attached (`_vei`), each element's own script in its time. */
+export const answering = async (page: Page, button: Locator) => {
+  await page.waitForFunction(element => Object.getOwnPropertySymbols(element!).some(({ description }) => description === '_vei'), await button.elementHandle())
 }
 
 /** The server's page without its scripts, which carry the page's texts too. */

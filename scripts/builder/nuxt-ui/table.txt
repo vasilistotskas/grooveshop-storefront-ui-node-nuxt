@@ -54,38 +54,8 @@ Alert: element
   @update:open: out: the component keeps its own state
 App: out (once per app, at its root)
   has dir, locale, nonce, portal, scrollBody, toaster, tooltip
-AuthForm: working (the store's sign-in)
-  as (any, default div): out: the renderer chooses the tag, so headings keep their order
-  icon (icon, any): icon
-  title (string): text, up to 200
-  description (string): text, up to 2000
-  fields (list of AuthFormCheckboxField/AuthFormInputField/AuthFormOtpField/AuthFormSelectField): data
-  providers (list of ButtonProps): data
-  separator (SeparatorProps or string, default or): boolean
-  submit (Omit): group of settings (button)
-  schema (NonNullable): out: each field's own rules make it
-  validate (function): out: a function: a page holds data, never code
-  validateOn (list of choice): out: the same on every page of every store
-  validateOnInputDelay (number): out: the same on every page of every store
-  disabled (boolean): boolean
-  loading (boolean): out: shown by itself while its action runs
-  loadingAuto (boolean): out: shown by itself while its action runs
-  class (any): look
-  onSubmit (function): action
-  ui (object): look
-  autocomplete (string): choice of address-level2, email, family-name, given-name, name, off, organization, postal-code, street-address, tel
-  HTML attributes, passed through and out: acceptcharset, action, enctype, method, name, novalidate, target
-  parts a style can be set on: body, checkbox, description, footer, form, header, input, leading, leadingIcon, otp, password, providers, root, select, separator, title
-  #header: out: the store's data fills it
-  #leading: out: the icon and picture settings fill it
-  #title: out: the setting of the same name fills it
-  #description: out: the setting of the same name fills it
-  #providers: out: the setting of the same name fills it
-  #separator: out: the setting of the same name fills it
-  #validation: out: the store's data fills it
-  #submit: out: the setting of the same name fills it
-  #footer: out: the store's data fills it
-  @submit: action
+AuthForm: out (the sign-in and sign-up pages are it)
+  has acceptcharset, action, as, autocomplete, class, description, disabled, enctype, fields, icon, loading, loadingAuto, method, name, novalidate, onSubmit, providers, schema, separator, submit, target, title, ui, validate, validateOn, validateOnInputDelay
 Avatar: element
   as (any, default span): out: the renderer chooses the tag, so headings keep their order
   src (string): media
@@ -149,60 +119,12 @@ Banner: element
   #actions: elements
   #close: out: the setting of the same name fills it
   @close: out: something the component tells a program: a page has none
-BlogPost: working (one blog post)
-  as (any, default article): out: the renderer chooses the tag, so headings keep their order
-  title (string): text, up to 200
-  description (string): text, up to 2000
-  date (Date or string): date
-  badge (BadgeProps or string): group of settings (badge)
-  authors (list of UserProps): items
-  image (object or string): media
-  orientation (choice, default vertical): choice of horizontal, vertical
-  variant (choice, default outline): choice of ghost, naked, outline, soft, subtle
-  to (RouteLocationAsPathGeneric or RouteLocationAsRelativeGeneric or string): link
-  target (choice or string): yes or no: opens in a new tab
-  onClick (function): action
-  class (any): look
-  ui (object): look
-  parts a style can be set on: authors, avatar, badge, body, date, description, footer, header, image, meta, root, title
-  #date: out: the setting of the same name fills it
-  #badge: out: the setting of the same name fills it
-  #title: out: the setting of the same name fills it
-  #description: out: the setting of the same name fills it
-  #authors: out: the setting of the same name fills it
-  #header: out: the store's data fills it
-  #body: out: the store's data fills it
-  #footer: out: the store's data fills it
-BlogPosts: working (a list of blog posts)
-  as (any, default div): out: the renderer chooses the tag, so headings keep their order
-  posts (list of BlogPostProps): data
-  orientation (choice, default horizontal): choice of horizontal, vertical
-  class (any): look
-  ui (object): look
-  parts a style can be set on: base
-  #date: out: the store's data fills it
-  #badge: out: the store's data fills it
-  #title: out: the store's data fills it
-  #description: out: the store's data fills it
-  #authors: out: the store's data fills it
-  #header: out: the store's data fills it
-  #body: out: the store's data fills it
-  #footer: out: the store's data fills it
-  #default: out: the store's data fills it
-Breadcrumb: working (the page's place in the store)
-  as (any, default nav): out: the renderer chooses the tag, so headings keep their order
-  items (list of BreadcrumbItem): data
-  separatorIcon (icon, any, default appConfig.ui.icons.chevronRight): icon
-  color (choice, default primary): choice of error, info, neutral, primary, secondary, success, warning
-  labelKey (DotPathKeys or string, default label): out: names the fields of a program's own objects: the builder's items have one shape
-  class (any): look
-  ui (object): look
-  parts a style can be set on: item, link, linkLabel, linkLeadingAvatar, linkLeadingAvatarSize, linkLeadingIcon, list, root, separator, separatorIcon
-  #item: items
-  #item-leading: items
-  #item-label: items
-  #item-trailing: items
-  #separator: out: the store's data fills it
+BlogPost: working (each post of `blog_posts`)
+  has as, authors, badge, class, date, description, image, onClick, orientation, target, title, to, ui, variant
+BlogPosts: working (`blog_posts`)
+  has as, class, orientation, posts, ui
+Breadcrumb: out (every page with a place in the store draws its own, over its sections)
+  has as, class, color, items, labelKey, separatorIcon, ui
 Button: element
   label (string): text, up to 100
   color (choice, default primary): choice of error, info, neutral, primary, secondary, success, warning
@@ -432,13 +354,8 @@ ChatMessage: element
   #actions: elements
 ChatMessages: out (draws the live state of an AI answer: the store's assistant (`chat_palette`) draws it)
   has assistant, autoScroll, autoScrollIcon, class, compact, messages, shouldAutoScroll, shouldScrollToBottom, spacingOffset, status, ui, user
-ChatPalette: working (the store's assistant)
-  as (any, default div): out: the renderer chooses the tag, so headings keep their order
-  class (any): look
-  ui (object): look
-  parts a style can be set on: close, content, prompt, root
-  #default: out: the store's data fills it
-  #prompt: out: the store's data fills it
+ChatPalette: out (the store's assistant opens from its button, on every page)
+  has as, class, ui
 ChatPrompt: out (draws the live state of an AI answer: the store's assistant (`chat_palette`) draws it)
   has accept, as, attachment, autofocus, autofocusDelay, autoresize, autoresizeDelay, avatar, class, color, disabled, error, icon, loading, loadingIcon, maxrows, multiple, placeholder, queueIcon, rows, status, submitOnEnter, ui, variant
 ChatPromptSubmit: out (draws the live state of an AI answer: the store's assistant (`chat_palette`) draws it)
@@ -554,57 +471,8 @@ ColorPicker: field
   class (any): look
   ui (object): look
   parts a style can be set on: picker, root, selector, selectorBackground, selectorThumb, track, trackThumb
-CommandPalette: working (the store's search)
-  as (any, default div): out: the renderer chooses the tag, so headings keep their order
-  size (choice, default md): choice of lg, md, sm, xl, xs
-  icon (icon, any, default appConfig.ui.icons.search): icon
-  trailingIcon (icon, any, default appConfig.ui.icons.search): icon
-  selectedIcon (icon, any, default appConfig.ui.icons.check): icon
-  childrenIcon (icon, any, default appConfig.ui.icons.chevronRight): icon
-  placeholder (string, default t('commandPalette.placeholder')): text, up to 200
-  autofocus (boolean, default true): out: takes the page's focus when it opens, which loses a screen reader's place
-  close (Omit or boolean, default false): boolean
-  closeIcon (icon, any, default appConfig.ui.icons.close): icon
-  back (Omit or boolean, default true): boolean
-  backIcon (icon, any, default appConfig.ui.icons.arrowLeft): icon
-  input (Omit or boolean, default true): out: a button inside the component: its icon and switch are settings, its look follows the component
-  groups (list of CommandPaletteGroup): data
-  fuse (UseFuseOptions, default { fuseOptions: { ignoreLocation: true, threshold: 0.1, keys: ['label', 'description', 'suffix'] }, resultLimit: 12, matchAllWhenSearchEmpty: true }): out: a function: a page holds data, never code
-  virtualize (boolean or object, default false): out: for thousands of rows: a page holds at most 50 items
-  valueKey (DotPathKeys or string, default undefined): out: names the fields of a program's own objects: the builder's items have one shape
-  labelKey (DotPathKeys or string, default label): out: names the fields of a program's own objects: the builder's items have one shape
-  descriptionKey (DotPathKeys or string, default description): out: names the fields of a program's own objects: the builder's items have one shape
-  preserveGroupOrder (boolean, default false): out: names the fields of a program's own objects: the builder's items have one shape
-  ignoreFilter (boolean, default false): out: names the fields of a program's own objects: the builder's items have one shape
-  searchDelay (number, default 0): out: the same on every page of every store
-  class (any): look
-  ui (object): look
-  defaultValue (Record or list of Record/number/object/string or number or object or string): out: a field starts empty, so the visitor's answer is their own
-  modelValue (Record or list of Record/number/object/string or number or object or string): out: the component's own state while it is used
-  disabled (boolean): boolean
-  multiple (boolean): boolean
-  highlightOnHover (boolean, default true): boolean
-  loop (boolean): boolean
-  by (function or string): out: names the fields of a program's own objects: the builder's items have one shape
-  selectionBehavior (choice, default toggle): out: names the fields of a program's own objects: the builder's items have one shape
-  loading (boolean): out: shown by itself while its action runs
-  loadingIcon (icon, any, default appConfig.ui.icons.loading): out: shown by itself while its action runs
-  parts a style can be set on: back, close, content, empty, footer, group, input, item, itemDescription, itemLabel, itemLabelBase, itemLabelPrefix, itemLabelSuffix, itemLeadingAvatar, itemLeadingAvatarSize, itemLeadingChip, itemLeadingChipSize, itemLeadingIcon, itemTrailing, itemTrailingHighlightedIcon, itemTrailingIcon, itemTrailingKbds, itemTrailingKbdsSize, itemWrapper, label, root, viewport
-  #empty: out: the store's data fills it
-  #footer: out: the store's data fills it
-  #back: out: the setting of the same name fills it
-  #close: out: the setting of the same name fills it
-  #item: items
-  #item-leading: items
-  #item-label: items
-  #item-description: items
-  #item-trailing: items
-  #group-label: items
-  @update:modelValue: out: the component keeps its own state
-  @highlight: out: something the component tells a program: a page has none
-  @entryFocus: out: something the component tells a program: a page has none
-  @leave: out: something the component tells a program: a page has none
-  @update:open: out: the component keeps its own state
+CommandPalette: working (`search`, whose field opens it)
+  has as, autofocus, back, backIcon, by, childrenIcon, class, close, closeIcon, defaultValue, descriptionKey, disabled, fuse, groups, highlightOnHover, icon, ignoreFilter, input, labelKey, loading, loadingIcon, loop, modelValue, multiple, placeholder, preserveGroupOrder, searchDelay, selectedIcon, selectionBehavior, size, trailingIcon, ui, valueKey, virtualize
 Container: container
   as (any, default div): out: the renderer chooses the tag, so headings keep their order
   class (any): look
@@ -749,21 +617,8 @@ Empty: container
   #body: out: it would take the place of the texts and the buttons
   #actions: elements
   #footer: elements
-Error: working (the error the visitor met (the "not found" page))
-  as (any, default main): out: the renderer chooses the tag, so headings keep their order
-  icon (icon, any): icon
-  error (Partial): data
-  redirect (string, default /): link
-  clear (ButtonProps or boolean, default true): boolean
-  class (any): look
-  ui (object): look
-  parts a style can be set on: leading, leadingIcon, links, message, root, statusCode, statusMessage
-  #default: out: the store's data fills it
-  #leading: out: the icon and picture settings fill it
-  #statusCode: out: the store's data fills it
-  #statusMessage: out: the store's data fills it
-  #message: out: the store's data fills it
-  #links: out: the store's data fills it
+Error: out (`not_found` is it)
+  has as, class, clear, error, icon, redirect, ui
 FieldGroup: container
   as (any, default div): out: the renderer chooses the tag, so headings keep their order
   size (choice, default md): choice of lg, md, sm, xl, xs
@@ -827,20 +682,8 @@ Footer: container (only in the store's header and footer, once on every page)
   #right: elements
   #top: elements
   #bottom: elements
-FooterColumns: working (the footer menu)
-  as (any, default nav): out: the renderer chooses the tag, so headings keep their order
-  class (any): look
-  columns (list of FooterColumn): data
-  ui (object): look
-  parts a style can be set on: center, item, label, left, link, linkLabel, linkLabelExternalIcon, linkLeadingIcon, list, right, root
-  #left: out: the store's data fills it
-  #default: out: the store's data fills it
-  #right: out: the store's data fills it
-  #column-label: items
-  #link: items
-  #link-leading: items
-  #link-label: items
-  #link-trailing: items
+FooterColumns: out (`footer_menu` is it)
+  has as, class, columns, ui
 Form: container
   id (number or string): out: derived from the node's id, so two fields never share one
   schema (NonNullable): out: each field's own rules make it
@@ -1412,61 +1255,14 @@ Modal: container
   @after:enter: out: something the component tells a program: a page has none
   @close:prevent: out: something the component tells a program: a page has none
   @update:open: out: the component keeps its own state
-NavigationMenu: working (a menu of the store)
-  as (any, default div): out: the renderer chooses the tag, so headings keep their order
-  type (choice, default multiple): choice of multiple, single
-  modelValue (NavigationMenuModelValue): out: the component's own state while it is used
-  defaultValue (NavigationMenuModelValue): out: a field starts empty, so the visitor's answer is their own
-  trailingIcon (icon, any, default appConfig.ui.icons.chevronDown): icon
-  externalIcon (icon, any, default true): icon
-  items (list of NavigationMenuItem or list of list): data
-  color (choice, default primary): choice of error, info, neutral, primary, secondary, success, warning
-  variant (choice, default pill): choice of link, pill
-  orientation (choice, default horizontal): choice of horizontal, vertical
-  collapsed (boolean, default false): out: the component's own state while it is used
-  tooltip (TooltipProps or boolean, default false): boolean
-  popover (PopoverProps or boolean, default false): out: a button inside the component: its icon and switch are settings, its look follows the component
-  highlight (boolean): boolean
-  highlightColor (choice, default primary): choice of error, info, neutral, primary, secondary, success, warning
-  content (object): out: a program's options for the panel that opens
-  contentOrientation (choice, default horizontal): choice of horizontal, vertical
-  viewport (Omit): out: where it is put in the page's DOM
-  arrow (boolean, default false): boolean
-  valueKey (DotPathKeys or string, default value): out: names the fields of a program's own objects: the builder's items have one shape
-  labelKey (DotPathKeys or string, default label): out: names the fields of a program's own objects: the builder's items have one shape
-  class (any): look
-  ui (object): look
-  unmountOnHide (boolean, default true): out: what is closed stays in the page, so a search engine reads it and the browser's own search can open it
-  delayDuration (number, default 0): out: the same on every page of every store
-  disableClickTrigger (boolean, default false): boolean
-  disableHoverTrigger (boolean, default false): boolean
-  skipDelayDuration (number, default 300): out: the same on every page of every store
-  disablePointerLeaveClose (boolean, default false): boolean
-  collapsible (boolean, default true): boolean
-  disabled (boolean, default false): boolean
-  parts a style can be set on: arrow, childItem, childLabel, childLink, childLinkDescription, childLinkIcon, childLinkLabel, childLinkLabelExternalIcon, childLinkWrapper, childList, content, indicator, item, label, link, linkLabel, linkLabelExternalIcon, linkLeadingAvatar, linkLeadingAvatarSize, linkLeadingChipSize, linkLeadingIcon, linkTrailing, linkTrailingBadge, linkTrailingBadgeSize, linkTrailingIcon, list, root, separator, viewport, viewportWrapper
-  #item: items
-  #item-leading: items
-  #item-label: items
-  #item-trailing: items
-  #item-content: items
-  #list-leading: out: the store's data fills it
-  #list-trailing: out: the store's data fills it
-  @update:modelValue: out: the component keeps its own state
+NavigationMenu: working (`store_menu`)
+  has arrow, as, class, collapsed, collapsible, color, content, contentOrientation, defaultValue, delayDuration, disableClickTrigger, disableHoverTrigger, disablePointerLeaveClose, disabled, externalIcon, highlight, highlightColor, items, labelKey, modelValue, orientation, popover, skipDelayDuration, tooltip, trailingIcon, type, ui, unmountOnHide, valueKey, variant, viewport
 OverlayProvider: out (once per app, at its root)
   has class, key, onVnodeBeforeMount, onVnodeBeforeUnmount, onVnodeBeforeUpdate, onVnodeMounted, onVnodeUnmounted, onVnodeUpdated, ref, ref_for, ref_key, style
 Page: out (the frame of a documentation site, with a menu at each side: `page_section` and `page_grid` stand things side by side)
   has as, class, ui
-PageAnchors: working (the sections of the page)
-  as (any, default nav): out: the renderer chooses the tag, so headings keep their order
-  links (list of PageAnchor): data
-  class (any): look
-  ui (object): look
-  parts a style can be set on: item, link, linkLabel, linkLabelExternalIcon, linkLeading, linkLeadingIcon, list, root
-  #link: items
-  #link-leading: items
-  #link-label: items
-  #link-trailing: items
+PageAnchors: working (`page_contents`)
+  has as, class, links, ui
 PageAside: out (hidden on a phone, so what a store puts there would be missing for most of its shoppers)
   has as, class, ui
 PageBody: out (the space of a page's main part: `container` holds elements together)
@@ -1550,37 +1346,8 @@ PageSection: container
   #links: out: under the text and beside it are the two places
   #default: elements
   #bottom: out: under the text and beside it are the two places
-Pagination: working (the list it stands under)
-  as (any, default div): out: the renderer chooses the tag, so headings keep their order
-  firstIcon (icon, any, default appConfig.ui.icons.chevronDoubleLeft): icon
-  prevIcon (icon, any, default appConfig.ui.icons.chevronLeft): icon
-  nextIcon (icon, any, default appConfig.ui.icons.chevronRight): icon
-  lastIcon (icon, any, default appConfig.ui.icons.chevronDoubleRight): icon
-  ellipsisIcon (icon, any, default appConfig.ui.icons.ellipsis): icon
-  color (choice, default neutral): choice of error, info, neutral, primary, secondary, success, warning
-  variant (choice, default outline): choice of ghost, link, outline, soft, solid, subtle
-  activeColor (choice, default primary): out: the look of the link to the current page: the design's
-  activeVariant (choice, default solid): out: the look of the link to the current page: the design's
-  showControls (boolean, default true): boolean
-  size (choice): choice of lg, md, sm, xl, xs
-  to (function): data
-  class (any): look
-  ui (object): look
-  disabled (boolean): boolean
-  page (number): data
-  defaultPage (number): out: the page's address says it
-  itemsPerPage (number, default 10): data
-  showEdges (boolean, default false): boolean
-  siblingCount (number, default 2): number, 0 to 3
-  total (number, default 0): data
-  parts a style can be set on: ellipsis, first, item, label, last, list, next, prev, root
-  #first: out: the store's data fills it
-  #prev: out: the store's data fills it
-  #next: out: the store's data fills it
-  #last: out: the store's data fills it
-  #ellipsis: out: the store's data fills it
-  #item: items
-  @update:page: out: the component keeps its own state
+Pagination: out (the list a page is for has its own page links, or its button for more)
+  has activeColor, activeVariant, as, class, color, defaultPage, disabled, ellipsisIcon, firstIcon, itemsPerPage, lastIcon, nextIcon, page, prevIcon, showControls, showEdges, siblingCount, size, to, total, ui, variant
 PinInput: field
   as (any, default div): out: the renderer chooses the tag, so headings keep their order
   color (choice, default primary): choice of error, info, neutral, primary, secondary, success, warning
@@ -2420,221 +2187,29 @@ color-mode/ColorModeAvatar: element
   chip (ChipProps or boolean): boolean
   HTML attributes, passed through and out: decoding, height, loading, referrerpolicy, sizes, srcset, usemap, width
   parts a style can be set on: fallback, icon, image, root
-color-mode/ColorModeButton: working (the visitor's light or dark mode)
-  color (choice, default neutral): choice of error, info, neutral, primary, secondary, success, warning
-  variant (choice, default ghost): choice of ghost, link, outline, soft, solid, subtle
-  type (choice, default button): choice of button, reset, submit
-  disabled (boolean): boolean
-  ui (object): look
-  leadingIcon (icon, any): out: `icon` is it
-  trailingIcon (icon, any): icon
-  label (string): text, up to 200
-  loading (boolean): out: shown by itself while its action runs
-  onClick (function or list of function): action
-  as (any, default button): out: the renderer chooses the tag, so headings keep their order
-  exactActiveClass (string): out: the look of the link to the current page: the design's
-  viewTransition (boolean): out: how the router loads a link: one rule for every link of the store
-  class (any): look
-  activeColor (choice): out: the look of the link to the current page: the design's
-  activeVariant (choice): out: the look of the link to the current page: the design's
-  size (choice, default md): choice of lg, md, sm, xl, xs
-  square (boolean): boolean
-  block (boolean): boolean
-  loadingAuto (boolean): out: shown by itself while its action runs
-  icon (icon, any): icon
-  avatar (AvatarProps): group of settings (avatar)
-  leading (boolean): out: an icon stands at the start by itself: `trailing` puts it at the end
-  trailing (boolean): boolean
-  loadingIcon (icon, any, default appConfig.ui.icons.loading): out: shown by itself while its action runs
-  HTML attributes, passed through and out: autofocus, form, formaction, formenctype, formmethod, formnovalidate, formtarget, name
-  parts a style can be set on: base, label, leadingAvatar, leadingAvatarSize, leadingIcon, trailingIcon
+color-mode/ColorModeButton: out (the header of every design has it, on every page)
+  has activeColor, activeVariant, as, autofocus, avatar, block, class, color, disabled, exactActiveClass, form, formaction, formenctype, formmethod, formnovalidate, formtarget, icon, label, leading, leadingIcon, loading, loadingAuto, loadingIcon, name, onClick, size, square, trailing, trailingIcon, type, ui, variant, viewTransition
 color-mode/ColorModeImage: element
   dark (string, required): media
   light (string, required): media
   crossorigin (choice): out: an HTML attribute passed through, not a property of the component
   HTML attributes, passed through and out: alt, decoding, height, loading, referrerpolicy, sizes, srcset, usemap, width
-color-mode/ColorModeSelect: working (the visitor's light or dark mode)
-  defaultValue (boolean or number or object or string): out: a field starts empty, so the visitor's answer is their own
-  disabled (boolean): boolean
-  name (string): out: derived from the node's id, so two fields never share one
-  fixed (boolean): out: keeps an iPhone from zooming in: the design's, on every field
-  ui (object): look
-  content (object, default { side: 'bottom', sideOffset: 8, collisionPadding: 8, position: 'popper' }): out: a program's options for the list that opens: always under its field, or over it where there is no room
-  leadingIcon (icon, any): out: `icon` is it
-  trailingIcon (icon, any, default appConfig.ui.icons.chevronDown): icon
-  multiple (boolean): boolean
-  loading (boolean): out: shown by itself while its action runs
-  color (choice, default primary): choice of error, info, neutral, primary, secondary, success, warning
-  variant (choice, default outline): choice of ghost, none, outline, soft, subtle
-  autofocus (boolean): out: takes the page's focus when it opens, which loses a screen reader's place
-  class (any): look
-  size (choice, default md): choice of lg, md, sm, xl, xs
-  avatar (AvatarProps): group of settings (avatar)
-  leading (boolean): out: an icon stands at the start by itself: `trailing` puts it at the end
-  trailing (boolean): boolean
-  loadingIcon (icon, any, default appConfig.ui.icons.loading): out: shown by itself while its action runs
-  required (boolean): boolean
-  id (string): out: derived from the node's id, so two fields never share one
-  placeholder (string): text, up to 200
-  autofocusDelay (number): out: takes the page's focus when it opens, which loses a screen reader's place
-  highlight (boolean): boolean
-  modelModifiers (Omit): out: how a typed value is cleaned: the field's kind decides it
-  open (boolean): out: the component's own state while it is used
-  defaultOpen (boolean): boolean
-  resetSearchTermOnBlur (boolean, default true): out: names the fields of a program's own objects: the builder's items have one shape
-  resetSearchTermOnSelect (boolean, default true): out: names the fields of a program's own objects: the builder's items have one shape
-  resetModelValueOnClear (boolean): out: names the fields of a program's own objects: the builder's items have one shape
-  highlightOnHover (boolean): boolean
-  loop (boolean): boolean
-  by (function or string): out: names the fields of a program's own objects: the builder's items have one shape
-  arrow (Omit or boolean, default false): boolean
-  virtualize (boolean or object, default false): out: for thousands of rows: a page holds at most 50 items
-  portal (HTMLElement or boolean or string, default true): out: where it is put in the page's DOM
-  selectedIcon (icon, any, default appConfig.ui.icons.check): icon
-  labelKey (string, default label): out: names the fields of a program's own objects: the builder's items have one shape
-  descriptionKey (string, default description): out: names the fields of a program's own objects: the builder's items have one shape
-  filterFields (list of string, default [labelKey]): out: names the fields of a program's own objects: the builder's items have one shape
-  ignoreFilter (boolean, default false): out: names the fields of a program's own objects: the builder's items have one shape
-  searchInput (Omit or boolean, default false): boolean
-  clear (boolean or object, default false): boolean
-  clearIcon (icon, any, default appConfig.ui.icons.close): icon
-  valueKey (object, default undefined): out: names the fields of a program's own objects: the builder's items have one shape
-  createItem (boolean or choice or object, default false): out: names the fields of a program's own objects: the builder's items have one shape
-  HTML attributes, passed through and out: form, formaction, formenctype, formmethod, formnovalidate, formtarget
-  parts a style can be set on: arrow, base, content, empty, focusScope, group, input, item, itemDescription, itemLabel, itemLeadingAvatar, itemLeadingAvatarSize, itemLeadingChip, itemLeadingChipSize, itemLeadingIcon, itemTrailing, itemTrailingIcon, itemWrapper, label, leading, leadingAvatar, leadingAvatarSize, leadingIcon, placeholder, separator, trailing, trailingClear, trailingIcon, value, viewport
-color-mode/ColorModeSwitch: working (the visitor's light or dark mode)
-  defaultValue (boolean): out: a field starts empty, so the visitor's answer is their own
-  disabled (boolean): boolean
-  name (string): out: derived from the node's id, so two fields never share one
-  ui (object): look
-  label (string): text, up to 200
-  loading (boolean): out: shown by itself while its action runs
-  as (any, default div): out: the renderer chooses the tag, so headings keep their order
-  color (choice, default primary): choice of error, info, neutral, primary, secondary, success, warning
-  class (any): look
-  size (choice, default md): choice of lg, md, sm, xl, xs
-  loadingIcon (icon, any, default appConfig.ui.icons.loading): out: shown by itself while its action runs
-  description (string): text, up to 2000
-  required (boolean): boolean
-  id (string): out: derived from the node's id, so two fields never share one
-  highlight (boolean): boolean
-  value (string): out: names the fields of a program's own objects: the builder's items have one shape
-  trueValue (boolean): out: names the fields of a program's own objects: the builder's items have one shape
-  falseValue (boolean): out: names the fields of a program's own objects: the builder's items have one shape
-  HTML attributes, passed through and out: autofocus, form, formaction, formenctype, formmethod, formnovalidate, formtarget
-  parts a style can be set on: base, container, description, icon, label, root, thumb, wrapper
-content/ContentNavigation: working (the category tree)
-  as (any, default nav): out: the renderer chooses the tag, so headings keep their order
-  defaultOpen (boolean): boolean
-  trailingIcon (icon, any, default appConfig.ui.icons.chevronDown): icon
-  color (choice, default primary): choice of error, info, neutral, primary, secondary, success, warning
-  variant (choice, default pill): choice of link, pill
-  highlight (boolean, default false): boolean
-  highlightColor (choice, default primary): choice of error, info, neutral, primary, secondary, success, warning
-  collapsible (boolean, default true): boolean
-  level (number, default 0): number, 0 to 3
-  navigation (list of ContentNavigationLink): data
-  class (any): look
-  ui (object): look
-  type (choice, default multiple): choice of multiple, single
-  disabled (boolean, default false): boolean
-  unmountOnHide (boolean, default true): out: what is closed stays in the page, so a search engine reads it and the browser's own search can open it
-  parts a style can be set on: content, item, itemWithChildren, link, linkLeadingIcon, linkTitle, linkTitleExternalIcon, linkTrailing, linkTrailingBadge, linkTrailingBadgeSize, linkTrailingIcon, list, listWithChildren, root, trigger
-  #link: items
-  #link-leading: items
-  #link-title: items
-  #link-trailing: items
-  @update:modelValue: out: the component keeps its own state
-content/ContentSearch: out (searches a documentation site's files: `command_palette` searches the store)
+color-mode/ColorModeSelect: out (the header of every design has it, on every page)
+  has arrow, autofocus, autofocusDelay, avatar, by, class, clear, clearIcon, color, content, createItem, defaultOpen, defaultValue, descriptionKey, disabled, filterFields, fixed, form, formaction, formenctype, formmethod, formnovalidate, formtarget, highlight, highlightOnHover, id, ignoreFilter, labelKey, leading, leadingIcon, loading, loadingIcon, loop, modelModifiers, multiple, name, open, placeholder, portal, required, resetModelValueOnClear, resetSearchTermOnBlur, resetSearchTermOnSelect, searchInput, selectedIcon, size, trailing, trailingIcon, ui, valueKey, variant, virtualize
+color-mode/ColorModeSwitch: out (the header of every design has it, on every page)
+  has as, autofocus, class, color, defaultValue, description, disabled, falseValue, form, formaction, formenctype, formmethod, formnovalidate, formtarget, highlight, id, label, loading, loadingIcon, name, required, size, trueValue, ui, value
+content/ContentNavigation: out (`product_categories` shows the categories)
+  has as, class, collapsible, color, defaultOpen, disabled, highlight, highlightColor, level, navigation, trailingIcon, type, ui, unmountOnHide, variant
+content/ContentSearch: out (searches a documentation site's files: `search` searches the store)
   has autofocus, back, backIcon, childrenIcon, class, close, closeIcon, colorMode, content, description, descriptionKey, disabled, dismissible, files, fullscreen, fuse, groups, highlightOnHover, icon, input, labelKey, links, loading, loadingIcon, loop, modal, navigation, overlay, placeholder, portal, preserveGroupOrder, search, searchDelay, searchStatus, selectedIcon, shortcut, size, title, trailingIcon, transition, ui, unmountOnHide, virtualize
 content/ContentSearchButton: out (opens `ContentSearch`)
   has activeColor, activeVariant, as, autofocus, avatar, block, class, collapsed, color, disabled, exactActiveClass, form, formaction, formenctype, formmethod, formnovalidate, formtarget, icon, kbds, label, leading, leadingIcon, loading, loadingAuto, loadingIcon, name, onClick, size, square, tooltip, trailing, trailingIcon, type, ui, variant, viewTransition
-content/ContentSurround: working (the previous and next post)
-  as (any, default div): out: the renderer chooses the tag, so headings keep their order
-  prevIcon (icon, any, default appConfig.ui.icons.arrowLeft): icon
-  nextIcon (icon, any, default appConfig.ui.icons.arrowRight): icon
-  surround (list of ContentSurroundLink): data
-  class (any): look
-  ui (object): look
-  parts a style can be set on: link, linkDescription, linkLeading, linkLeadingIcon, linkTitle, root
-  #link: items
-  #link-leading: items
-  #link-title: items
-  #link-description: items
-content/ContentToc: working (the headings of the page)
-  as (any, default nav): out: the renderer chooses the tag, so headings keep their order
-  trailingIcon (icon, any, default appConfig.ui.icons.chevronDown): icon
-  title (string, default t('contentToc.title')): text, up to 200
-  color (choice, default primary): choice of error, info, neutral, primary, secondary, success, warning
-  highlight (boolean, default false): boolean
-  highlightColor (choice, default primary): choice of error, info, neutral, primary, secondary, success, warning
-  highlightVariant (choice, default straight): choice of circuit, straight
-  links (list of any): data
-  class (any): look
-  ui (object): look
-  open (boolean): out: the component's own state while it is used
-  defaultOpen (boolean): boolean
-  parts a style can be set on: bottom, container, content, indicator, indicatorActive, indicatorLine, item, itemWithChildren, link, linkText, list, listWithChildren, root, title, top, trailing, trailingIcon, trigger
-  #leading: out: the icon and picture settings fill it
-  #default: out: the store's data fills it
-  #trailing: out: the icon and picture settings fill it
-  #content: out: replaces the whole component, its title for a screen reader included: `body` holds the elements
-  #link: items
-  #top: out: the store's data fills it
-  #bottom: out: the store's data fills it
-  @update:open: out: the component keeps its own state
-  @move: out: something the component tells a program: a page has none
-locale/LocaleSelect: working (the languages the store serves)
-  locales (list of Locale): data
-  defaultValue (string): out: a field starts empty, so the visitor's answer is their own
-  disabled (boolean): boolean
-  name (string): out: derived from the node's id, so two fields never share one
-  fixed (boolean): out: keeps an iPhone from zooming in: the design's, on every field
-  ui (object): look
-  content (object, default { side: 'bottom', sideOffset: 8, collisionPadding: 8, position: 'popper' }): out: a program's options for the list that opens: always under its field, or over it where there is no room
-  leadingIcon (icon, any): out: `icon` is it
-  trailingIcon (icon, any, default appConfig.ui.icons.chevronDown): icon
-  multiple (boolean): boolean
-  loading (boolean): out: shown by itself while its action runs
-  color (choice, default primary): choice of error, info, neutral, primary, secondary, success, warning
-  variant (choice, default outline): choice of ghost, none, outline, soft, subtle
-  autofocus (boolean): out: takes the page's focus when it opens, which loses a screen reader's place
-  class (any): look
-  size (choice, default md): choice of lg, md, sm, xl, xs
-  icon (icon, any): icon
-  avatar (AvatarProps): group of settings (avatar)
-  leading (boolean): out: an icon stands at the start by itself: `trailing` puts it at the end
-  trailing (boolean): boolean
-  loadingIcon (icon, any, default appConfig.ui.icons.loading): out: shown by itself while its action runs
-  required (boolean): boolean
-  id (string): out: derived from the node's id, so two fields never share one
-  placeholder (string): text, up to 200
-  autofocusDelay (number): out: takes the page's focus when it opens, which loses a screen reader's place
-  highlight (boolean): boolean
-  modelModifiers (Omit): out: how a typed value is cleaned: the field's kind decides it
-  open (boolean): out: the component's own state while it is used
-  defaultOpen (boolean): boolean
-  resetSearchTermOnBlur (boolean, default true): out: names the fields of a program's own objects: the builder's items have one shape
-  resetSearchTermOnSelect (boolean, default true): out: names the fields of a program's own objects: the builder's items have one shape
-  resetModelValueOnClear (boolean): out: names the fields of a program's own objects: the builder's items have one shape
-  highlightOnHover (boolean): boolean
-  loop (boolean): boolean
-  by (function or string): out: names the fields of a program's own objects: the builder's items have one shape
-  arrow (Omit or boolean, default false): boolean
-  virtualize (boolean or object, default false): out: for thousands of rows: a page holds at most 50 items
-  portal (HTMLElement or boolean or string, default true): out: where it is put in the page's DOM
-  selectedIcon (icon, any, default appConfig.ui.icons.check): icon
-  labelKey (choice, default name): out: names the fields of a program's own objects: the builder's items have one shape
-  descriptionKey (choice, default description): out: names the fields of a program's own objects: the builder's items have one shape
-  filterFields (list of string, default [labelKey]): out: names the fields of a program's own objects: the builder's items have one shape
-  ignoreFilter (boolean, default false): out: names the fields of a program's own objects: the builder's items have one shape
-  searchInput (Omit or boolean, default false): boolean
-  clear (boolean or object, default false): boolean
-  clearIcon (icon, any, default appConfig.ui.icons.close): icon
-  valueKey (choice, default code): out: names the fields of a program's own objects: the builder's items have one shape
-  createItem (boolean or choice or object, default false): out: names the fields of a program's own objects: the builder's items have one shape
-  HTML attributes, passed through and out: form, formaction, formenctype, formmethod, formnovalidate, formtarget
-  parts a style can be set on: arrow, base, content, empty, focusScope, group, input, item, itemDescription, itemLabel, itemLeadingAvatar, itemLeadingAvatarSize, itemLeadingChip, itemLeadingChipSize, itemLeadingIcon, itemTrailing, itemTrailingIcon, itemWrapper, label, leading, leadingAvatar, leadingAvatarSize, leadingIcon, placeholder, separator, trailing, trailingClear, trailingIcon, value, viewport
+content/ContentSurround: out (the page of a post shows the ones related to it)
+  has as, class, nextIcon, prevIcon, surround, ui
+content/ContentToc: working (`page_contents`)
+  has as, class, color, defaultOpen, highlight, highlightColor, highlightVariant, links, open, title, trailingIcon, ui
+locale/LocaleSelect: working (`language_select`, the design's own control)
+  has arrow, autofocus, autofocusDelay, avatar, by, class, clear, clearIcon, color, content, createItem, defaultOpen, defaultValue, descriptionKey, disabled, filterFields, fixed, form, formaction, formenctype, formmethod, formnovalidate, formtarget, highlight, highlightOnHover, icon, id, ignoreFilter, labelKey, leading, leadingIcon, loading, loadingIcon, locales, loop, modelModifiers, multiple, name, open, placeholder, portal, required, resetModelValueOnClear, resetSearchTermOnBlur, resetSearchTermOnSelect, searchInput, selectedIcon, size, trailing, trailingIcon, ui, valueKey, variant, virtualize
 prose/A: out (a tag of written text: rich text draws its own)
   has class, href, target, ui
 prose/Accordion: out (the Markdown form of Accordion, which is in)

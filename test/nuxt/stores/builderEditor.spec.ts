@@ -18,6 +18,7 @@ mockNuxtImport('$api', () => api)
 
 const HOME = 'template:home'
 const HEADER = 'group:header'
+const FOOTER = 'group:footer'
 const url = (key: string) => `/api/builder/documents/${encodeURIComponent(key)}`
 
 const envelope = (key: string, draft: unknown, i18n: unknown = {}): DocumentDetail => ({
@@ -77,7 +78,7 @@ describe('opening documents', () => {
     const store = await open()
 
     expect(store.status).toBe('ready')
-    expect(Object.keys(store.opened).sort()).toEqual([HEADER, HOME])
+    expect(Object.keys(store.opened).sort()).toEqual([FOOTER, HEADER, HOME])
     expect(store.opened[HOME]!.copy).toEqual({ draft: HOME_DRAFT, i18n: {} })
   })
 
@@ -223,6 +224,38 @@ describe('a page with a working part nobody has saved', () => {
 
     expect(puts()).toEqual([[{ 'If-Match': '0' }, { draft: STANDARD, i18n: {} }]])
     expect(api.callsTo(`${url(CONTACT)}/checkpoint`)).toHaveLength(1)
+  })
+})
+
+describe('the footer nobody has saved', () => {
+  it('is a group of the editor, opened as every page draws it, and asks Django for nothing', async () => {
+    const store = await open()
+
+    expect(store.groups.map(({ group }) => group)).toEqual(['header', 'footer'])
+    expect(store.opened[FOOTER]!.copy.draft.order).toEqual(['footer_menu'])
+    expect(store.opened[FOOTER]!.copy.draft.sections.footer_menu!.blockOrder).toHaveLength(3)
+    expect(store.opened[FOOTER]!.meta).toEqual({ draftRevision: 0, publishedVersion: null, hasUnpublishedChanges: false })
+    expect(api.callsTo(url(FOOTER))).toEqual([])
+  })
+
+  it('is what a share link freezes only once someone changed it, and is created by that change', async () => {
+    api.routes({
+      '/api/builder/documents': [row(HOME), row(HEADER)],
+      [url(HOME)]: envelope(HOME, HOME_DRAFT),
+      [url(HEADER)]: envelope(HEADER, HEADER_DRAFT),
+      [`${url(FOOTER)}/draft`]: (_url: string, options: { body: { draft: unknown } }) => ({ ...envelope(FOOTER, options.body.draft), draftRevision: 1 }),
+    })
+    const store = await open()
+    expect(store.madeGroups.map(({ key }) => key)).toEqual([HEADER])
+
+    const { copy } = store.opened[FOOTER]!
+    const words = { type: 'free_section@1', settings: { heading: 'Δωρεάν αποστολή' } }
+    store.change(FOOTER, { ...copy, draft: { sections: { ...copy.draft.sections, words }, order: ['words', ...copy.draft.order] } })
+    expect(store.madeGroups.map(({ key }) => key)).toEqual([HEADER, FOOTER])
+    await vi.runAllTimersAsync()
+
+    expect(api.callsTo(`${url(FOOTER)}/draft`).map(({ options }) => [options.headers, options.body.draft.order])).toEqual([[{ 'If-Match': '0' }, ['words', 'footer_menu']]])
+    expect(store.madeGroups.map(({ key }) => key)).toEqual([HEADER, FOOTER])
   })
 })
 
