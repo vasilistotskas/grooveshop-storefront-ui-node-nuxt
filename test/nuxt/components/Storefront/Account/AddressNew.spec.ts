@@ -330,6 +330,19 @@ describe.each(trees(NewAddressPage, WebsideNewAddressPage))('$tree account/addre
       })
     })
 
+    it('with one message for each field nobody touched, the postcode too', async () => {
+      mockApi.mockReset().mockResolvedValue({})
+      const wrapper = await mountSuspended(C)
+      await flushPromises()
+      await wrapper.get('select[autocomplete="country"]').setValue('GR')
+      await wrapper.find('form').trigger('submit')
+      await flushPromises()
+
+      const form = wrapper.findComponent({ name: 'UForm' }).vm as unknown as { getErrors: () => { name?: string, message: string }[] }
+      const names = ['title', 'firstName', 'lastName', 'street', 'streetNumber', 'city', 'zipcode', 'phone', 'region']
+      expect(form.getErrors().map(({ name, message }) => [name, message])).toEqual(names.map(name => [name, t('validation.required')]))
+    })
+
     it('with a street that has no number, asked for in the street\'s own field', async () => {
       const errors = await errorsOf(wrapper => autofill(wrapper.get('input[name="street"]'), 'Πλατεία Χωριού'))
 

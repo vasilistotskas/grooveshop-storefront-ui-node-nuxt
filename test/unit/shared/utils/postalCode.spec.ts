@@ -76,6 +76,11 @@ describe('addressIssues', () => {
     })).toEqual(['street', 'streetNumber', 'zipcode'])
   })
 
+  it.each([GREECE, NO_FORMAT, undefined])('leaves what is not filled in to the form, which asks for it (%j)', (country) => {
+    expect(addressIssues(country, { street: '', streetNumber: '', zipcode: '' })).toEqual([])
+    expect(addressIssues(country, { street: '', streetNumber: '', zipcode: '  ' })).toEqual(['zipcode'])
+  })
+
   it('passes a correct Greek address', () => {
     expect(addressIssues(GREECE, {
       street: 'Εγνατίας',
