@@ -1,6 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Component } from 'vue'
 import { defineComponent, h, nextTick, reactive, ref } from 'vue'
 import { UAuthForm, UForm, UFormField, UInput, UInputNumber } from '#components'
@@ -12,6 +12,19 @@ const TextInput: Component = UInput
 const SignInForm: Component = UAuthForm
 const submitted = vi.fn()
 const refused = vi.fn()
+
+/** Lets the library's debounce of what is typed run, and what it found be drawn. */
+const settle = async () => {
+  await vi.advanceTimersByTimeAsync(0)
+  await flushPromises()
+  await nextTick()
+}
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+})
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 const mountForm = async (props: Record<string, unknown> = {}) => {
   const form = ref<{ setErrors: (errors: { name: string, message: string }[]) => void, validate: (options: object) => Promise<unknown> }>()
@@ -29,18 +42,12 @@ const mountForm = async (props: Record<string, unknown> = {}) => {
     await vi.waitFor(() => expect(field.element.value).toBe(value))
     await settle()
   }
-  const settle = async () => {
-    // The library's check of what is typed waits for a timer of its own, of 0 ms here.
-    await new Promise(resolve => setTimeout(resolve))
-    await flushPromises()
-    await nextTick()
-  }
-  return { wrapper, field, type, settle, form, said: () => wrapper.text().includes(WRONG) }
+  return { wrapper, field, type, form, said: () => wrapper.text().includes(WRONG) }
 }
 
 describe('a form of the shop', () => {
   it('says nothing as a wrong field is typed, changed and left, then says it at the press', async () => {
-    const { wrapper, field, type, settle, said } = await mountForm()
+    const { wrapper, field, type, said } = await mountForm()
 
     await type('wrong')
     await field.trigger('change')
@@ -57,7 +64,7 @@ describe('a form of the shop', () => {
   })
 
   it('takes the words back as the field is put right, though it was never left', async () => {
-    const { wrapper, type, settle, said } = await mountForm()
+    const { wrapper, type, said } = await mountForm()
     await wrapper.get('form').trigger('submit')
     await settle()
 
@@ -74,7 +81,7 @@ describe('a form of the shop', () => {
 
   it('does the same after an error the server or a step\'s own check found', async () => {
     for (const find of ['server', 'step'] as const) {
-      const { type, settle, form, said } = await mountForm()
+      const { type, form, said } = await mountForm()
       if (find === 'server') form.value!.setErrors([{ name: 'email', message: WRONG }])
       else await form.value!.validate({ name: 'email' }).catch(() => {})
       await settle()
@@ -89,10 +96,6 @@ describe('a form of the shop', () => {
     const NOT_ENOUGH = 'Ten at least'
     const Amount: Component = UInputNumber
     const down = () => window.dispatchEvent(new MouseEvent('mousedown'))
-    const settle = async () => {
-      await new Promise(resolve => setTimeout(resolve))
-      await flushPromises()
-    }
     const mountAmount = async (props: Record<string, unknown> = {}) => {
       const wrapper = await mountSuspended(defineComponent(() => {
         const state = reactive({ amount: 1 })
@@ -145,11 +148,15 @@ describe('a form of the shop', () => {
       expect(validate).not.toHaveBeenCalled()
     })
 
-    it('does the same in a sign-in form', async () => {
+    it('does the same in a sign-in form, also one whose fields come after it', async () => {
+      const fields = ref<{ name: string, type: 'text', label: string }[]>()
       const wrapper = await mountSuspended(defineComponent(() => () => h(SignInForm, {
-        fields: [{ name: 'email', type: 'text' as const, label: 'Email' }],
+        fields: fields.value,
         validate: ({ email }: { email?: string }) => email?.includes('@') ? [] : [{ name: 'email', message: WRONG }],
       })), { route: false })
+      expect(wrapper.find('form').exists()).toBe(false)
+      fields.value = [{ name: 'email', type: 'text', label: 'Email' }]
+      await settle()
       await wrapper.get('form').trigger('submit')
       await settle()
       expect(wrapper.text()).toContain(WRONG)

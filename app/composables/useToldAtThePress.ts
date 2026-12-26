@@ -39,14 +39,16 @@ export function useToldAtThePress(form: () => ToldForm | null | undefined): void
     held.clear()
     if (name.length > 0) void form()?.validate({ name, silent: true })
   }
-  onMounted(() => {
+  // A sign-in form has none for as long as it has no fields.
+  watch(form, (drawn, _before, onCleanup) => {
+    if (!drawn) return
     // The library's own bus, by the name it gives it: the fields tell the form there what happened to them.
-    useEventBus<{ type: string, name?: string }>(`form-${form()!.$el.id}`).on(({ type, name }) => {
+    onCleanup(useEventBus<{ type: string, name?: string }>(`form-${drawn.$el.id}`).on(({ type, name }) => {
       if (!told.value || !pressing.value || !name || (type !== 'input' && type !== 'change')) return
       held.add(name)
       if (held.size === 1) afterPress(checkHeld)
-    })
-  })
+    }))
+  }, { flush: 'post' })
 
   const around = injectThemeContext()
   provideThemeContext({
