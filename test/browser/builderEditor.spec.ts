@@ -33,11 +33,12 @@ const FORM = 'Φόρμα επικοινωνίας'
 const drawn = (page: Pick<Page, 'locator'>) => page.locator('#main-content').evaluate((main, text) =>
   [...main.querySelectorAll('form, p')].flatMap(node => node.tagName === 'FORM' ? ['form'] : node.textContent === text ? ['text'] : []), OLD_TEXT)
 
-/** Opens the editor on a page, once its preview shows `drawnFirst` of a form's page. */
-async function openEditor(design: Design, name: string, drawnFirst: string[] | undefined) {
+/** Opens the editor on a page, once its preview shows `drawnFirst` of a form's page; `before` readies the browser. */
+async function openEditor(design: Design, name: string, drawnFirst: string[] | undefined, before?: (page: Page) => Promise<void>) {
   const visitor = await storefront.browser.newContext({ locale: 'el-GR', viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
   const page = await visitor.newPage()
   page.setDefaultTimeout(15000)
+  await before?.(page)
   await page.goto(storefront.url(design, `/_builder?ticket=once&doc=template:${name}`))
   const preview = page.frameLocator('iframe')
   const inPreview = (expected: string[]) => vi.waitFor(async () => expect(await drawn(preview)).toEqual(expected), { timeout: 20000, interval: 200 })
@@ -261,6 +262,25 @@ describe.concurrent.each(DESIGNS)('the contact page in the editor, in the design
     await visitor.close()
     // Every call of the editor was answered. (The preview's links prefetch shop pages this store does not stock.)
     expect([...faults].filter(fault => fault.includes('no answer for') && fault.includes('/builder/'))).toEqual([])
+  })
+
+  it('keeps the focus while its preview is drawn: the next key goes where the person is', async () => {
+    editedPage(design, 'contact')
+    const draw = Promise.withResolvers<void>()
+    const { visitor, page } = await openEditor(design, 'contact', undefined, page => page.route('**/api/builder/preview', async (route) => {
+      await draw.promise
+      await route.continue()
+    }))
+    await page.getByRole('treeitem', { name: FORM }).click()
+    const why = page.getByRole('toolbar', { name: `Ενέργειες για: ${FORM}` }).first().getByRole('button', { name: 'Γιατί δεν αφαιρείται' })
+    await why.focus()
+
+    const loading = page.getByRole('status').filter({ hasText: 'Η προεπισκόπηση σχεδιάζεται…' })
+    expect(await loading.count()).toBe(1)
+    draw.resolve()
+    await loading.waitFor({ state: 'detached' })
+    expect(await why.evaluate(button => button === document.activeElement)).toBe(true)
+    await visitor.close()
   })
 
   it('opens a page nobody has saved from the switcher, and creates it with the first change', async () => {
