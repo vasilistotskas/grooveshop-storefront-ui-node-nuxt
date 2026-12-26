@@ -56,9 +56,9 @@ const SLIDE_WIDTH: Readonly<Record<number, string>> = { 2: '@md:basis-1/2', 3: '
 
 /** How many times a moving row draws what it holds, where the merchant chose no number: enough that a wide screen never shows its end. */
 export const MARQUEE_COPIES = 4
-/** Stopped by its button, and while something in it has the keyboard. */
-const PAUSED = '[animation-play-state:paused]'
-const STILL = 'group-focus-within:[animation-play-state:paused] motion-reduce:w-full motion-reduce:min-w-0 motion-reduce:flex-wrap motion-reduce:justify-start motion-reduce:not-first:hidden'
+/** Stopped by its button, and while something in it has the keyboard. The class of the movement sets the play state too, so these outrank it. */
+const PAUSED = '[animation-play-state:paused]!'
+const STILL = 'group-focus-within:[animation-play-state:paused]! motion-reduce:w-full motion-reduce:min-w-0 motion-reduce:flex-wrap motion-reduce:justify-start motion-reduce:not-first:hidden'
 /** The space between the things of a moving row, which its movement counts too. */
 const MOVING_GAPS: Readonly<Record<string, string>> = { none: '0px', sm: '0.5rem', md: '1rem', lg: '2rem', xl: '3rem' }
 const movingGap = (style: ElementStyle | undefined) => {
@@ -95,8 +95,10 @@ const ADAPTED: Readonly<Record<string, (props: Record<string, unknown>, part: Ui
       'ui': {
         ...(ui as object),
         root: ['w-full rounded-md outline-primary/25 focus-visible:outline-3', chosen?.root],
-        container: [upright && 'h-80', chosen?.container],
-        item: [!fade && SLIDE_WIDTH[columns as number], chosen?.item],
+        // The frame of a slide is drawn around it: at the edges it needs a little room.
+        viewport: ['p-0.5', chosen?.viewport],
+        container: [upright && 'h-80 items-stretch', chosen?.container],
+        item: [!fade && !upright && SLIDE_WIDTH[columns as number], chosen?.item],
         controls: ['mt-4 flex flex-wrap items-center justify-center gap-4', chosen?.controls],
         arrows: 'flex gap-2',
         prev: ['static translate-none sm:static', chosen?.prev],
@@ -105,15 +107,19 @@ const ADAPTED: Readonly<Record<string, (props: Record<string, unknown>, part: Ui
       },
     }
   },
-  chart: ({ ui }, { style }) => ({ ui: { ...(ui as object), base: ['max-w-full overflow-hidden', styleClasses(style)?.base] } }),
+  // The library fades the texts of its axes until they are too faint to read, and no tool looks into a drawing.
+  chart: ({ ui }, { style }) => {
+    const chosen = styleClasses(style)
+    return { ui: { ...(ui as object), root: ['text-toned', chosen?.root], base: ['max-w-full overflow-hidden [&_text]:[fill-opacity:1]', chosen?.base] } }
+  },
   // The edges fade by a mask, which shows on any ground; Nuxt UI paints them in the colour of the page's own. For who asked for less motion it is a plain row, each thing in it once.
-  marquee: ({ ui, orientation, overlay }, { style }, { paused }) => {
+  marquee: ({ ui, orientation, overlay, pauseOnHover }, { style }, { paused }) => {
     const chosen = styleClasses(style)
     const upright = orientation === 'vertical'
     return { overlay: false, style: movingGap(style), ui: {
       ...(ui as object),
       root: ['w-full motion-reduce:h-auto motion-reduce:mask-none', upright && 'h-80', overlay !== false && (upright ? 'mask-y-from-85%' : 'mask-x-from-85%'), chosen?.root],
-      content: [STILL, paused && PAUSED, chosen?.content],
+      content: [STILL, paused && PAUSED, pauseOnHover === true && 'group-hover:[animation-play-state:paused]!', chosen?.content],
     } }
   },
   progress: ({ ui, orientation }, { style }) => {
@@ -125,7 +131,7 @@ const ADAPTED: Readonly<Record<string, (props: Record<string, unknown>, part: Ui
     return { ui: {
       ...(ui as object),
       root: [orientation === 'vertical' && 'h-48', chosen?.root],
-      status: ['text-toned', chosen?.status],
+      status: ['whitespace-nowrap text-toned', chosen?.status],
       list: ['w-full', chosen?.list],
       item: ['items-start', chosen?.item],
       itemLeadingDot: ['mt-1.5', chosen?.itemLeadingDot],

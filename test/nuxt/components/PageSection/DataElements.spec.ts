@@ -155,7 +155,7 @@ describe('what moves by itself', () => {
     expect(wrapper.findAll('[inert]')).toHaveLength(0)
 
     const button = wrapper.findAll('button').find(node => node.text() === 'Παύση')!
-    const still = () => contents[0]!.classes().includes('[animation-play-state:paused]')
+    const still = () => contents[0]!.classes().includes('[animation-play-state:paused]!')
     expect(still()).toBe(false)
     await button.trigger('click')
     expect([still(), button.text()]).toEqual([true, 'Συνέχεια'])

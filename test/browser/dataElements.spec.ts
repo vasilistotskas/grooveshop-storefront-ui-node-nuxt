@@ -46,6 +46,7 @@ const PAGES: Record<string, () => Record<string, BuilderNode>> = {
   colours: () => section(COLOURS.flatMap(color => [progress({ color }), shares({ color })])),
   ink: () => section([SIZES, chart(), tree(), progress(), shares(), marquee(), carousel({ dots: true })], { surface: 'ink' }),
   muted: () => section([SIZES, chart(), tree(), progress(), shares(), marquee(), carousel({ dots: true })], { surface: 'muted' }),
+  hovered: () => section([marquee({ pauseOnHover: true })]),
   spaced: () => section(['none', 'xl'].map(gap => node('marquee', { style: { content: { gap } } }, ['α', 'β'].map(label => node('badge', { label: `${label} ${gap}` }))))),
 }
 
@@ -93,6 +94,17 @@ describe.concurrent.each(DESIGNS)('the data elements in the design %s', (design)
     expect(numbers.split(/\s+/)).toEqual(['Ιαν', '1.000', '40'])
   })
 
+  it.each(['light', 'dark'] as const)('the texts of a chart are drawn in full in the colour of a quiet text, %s', async (colorScheme) => {
+    const texts = await onPage(design, 'data', { width: 1280, colorScheme }, async (page) => {
+      await chartsDrawn(page)
+      return page.evaluate(() => {
+        const quiet = getComputedStyle(document.querySelector('details')!).color
+        return [...new Set([...document.querySelectorAll('.ts-chart text')].map(text => `${getComputedStyle(text).fill === quiet} ${getComputedStyle(text).fillOpacity}`))]
+      })
+    })
+    expect(texts).toEqual(['true 1'])
+  })
+
   it('a moving row moves, stops at its button, and stands whole and still for who asked for less motion', async () => {
     const states = (page: Page) => page.evaluate(() => document.querySelector('[data-slot="content"]')!.getAnimations().map(({ playState }) => playState))
     const seen = await onPage(design, 'moving', { width: 390, reducedMotion: 'no-preference' }, async (page) => {
@@ -112,6 +124,21 @@ describe.concurrent.each(DESIGNS)('the data elements in the design %s', (design)
       return [first!.getAnimations().length, copies.filter(copy => copy.checkVisibility()).length, [...first!.children].every(held => held.getBoundingClientRect().right <= innerWidth)]
     }))
     expect(calm).toEqual([0, 0, true])
+  })
+
+  it('a moving row stops under the mouse where the merchant asks for it, and while something in it has the keyboard', async () => {
+    const states = await onPage(design, 'hovered', { width: 1280, reducedMotion: 'no-preference' }, async (page) => {
+      const row = page.locator('[data-slot="content"]').first()
+      const state = () => row.evaluate(node => node.getAnimations().map(({ playState }) => playState)[0])
+      const before = await state()
+      await row.locator('..').hover()
+      const under = await state()
+      await page.mouse.move(0, 0)
+      const after = await state()
+      await row.locator('a').first().focus()
+      return [before, under, after, await state()]
+    })
+    expect(states).toEqual(['running', 'paused', 'running', 'paused'])
   })
 
   it('the keyboard meets what a moving row holds once', async () => {
