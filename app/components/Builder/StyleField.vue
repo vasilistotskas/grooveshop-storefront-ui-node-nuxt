@@ -29,13 +29,14 @@ const scales = computed(() => Object.entries(props.field.scales).map(([name, ste
   items: [{ label: t('default'), value: UNSET }, ...steps.map(step => ({ label: styleStepLabel(name, step), value: step }))],
 })))
 
+/** `values` with `name` set to `value`, or without it. */
+const replaced = <T>(values: Readonly<Record<string, T>> | undefined, name: string, value: T | undefined): Record<string, T> =>
+  Object.fromEntries([...Object.entries(values ?? {}).filter(([key]) => key !== name), ...(value === undefined ? [] : [[name, value] as const])])
+
 /** The style with a step set on the part, or taken off it: a part with none left is taken out, and so is the style. */
 function set(scale: StyleScale, step: string): void {
-  const steps: PartStyle = { ...props.value?.[part.value] }
-  if (step === UNSET) delete steps[scale]
-  else steps[scale] = step
-  const next: ElementStyle = { ...props.value, [part.value]: steps }
-  if (Object.keys(steps).length === 0) delete next[part.value]
+  const steps: PartStyle = replaced(props.value?.[part.value], scale, step === UNSET ? undefined : step)
+  const next: ElementStyle = replaced(props.value, part.value, Object.keys(steps).length > 0 ? steps : undefined)
   emit('update', Object.keys(next).length > 0 ? next : undefined)
 }
 </script>

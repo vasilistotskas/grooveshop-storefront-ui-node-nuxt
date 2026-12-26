@@ -72,8 +72,8 @@ const PICTURE_WIDTH: Readonly<Record<string, number>> = { color_mode_avatar: 256
  */
 export function uiElementProps(type: string, part: UiPart, context: UiPropsContext): Record<string, unknown> {
   const { linkTo, pictureUrl, avatarPicture, slots } = context
-  const avatar = ({ src, ...rest }: { src?: ResolvedImage, alt?: string }) => {
-    const picture = readyImage(src)
+  const avatar = ({ src, ...rest }: UiPart): Record<string, unknown> => {
+    const picture = readyImage(src as ResolvedImage | undefined)
     return { ...rest, as: avatarPicture, ...(picture && { src: picture.path, alt: rest.alt || picture.alt }) }
   }
   const props: Record<string, unknown> = {}
@@ -98,7 +98,7 @@ export function uiElementProps(type: string, part: UiPart, context: UiPropsConte
 
 /** The few components that take what a merchant sets in a shape of their own. */
 const ADAPTED: Readonly<Record<string, (props: Record<string, unknown>, part: UiPart, avatar: (picture: UiPart) => Record<string, unknown>) => Record<string, unknown>>> = {
-  avatar: (_, { src, alt }, avatar) => avatar({ src, alt } as UiPart),
+  avatar: (_, { src, alt }, avatar) => avatar({ src, alt }),
   chat_message: (_, { nodeId, parts }) => ({ id: nodeId ?? '', role: 'user', parts: [{ type: 'text', text: parts }] }),
   color_mode_image: (_, { light, dark }) => {
     const picture = readyImage(light as ResolvedImage | undefined) ?? readyImage(dark as ResolvedImage | undefined)

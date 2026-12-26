@@ -27,7 +27,7 @@ export const ELEMENT_TYPES: readonly string[] = [...Object.keys(ELEMENTS), 'imag
 /** How many children one element takes: Django's own cap (`BUILDER_MAX_BLOCKS_PER_NODE`). */
 const MAX_CHILDREN = 50
 
-/** What a form shows first, in this order; every other setting is behind "More settings", in the component's own. */
+/** What a form shows first, in this order; every other setting is behind "More settings", by name. */
 const FIRST = ['label', 'title', 'name', 'value', 'text', 'parts', 'description', 'action', 'to', 'src', 'light', 'dark', 'alt', 'icon', 'avatar', 'columns', 'color', 'variant', 'size', 'side', 'type', 'orientation', 'position', 'divide']
 
 function schemaOf(setting: UiSettingData): ZodType {

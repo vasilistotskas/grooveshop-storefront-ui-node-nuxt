@@ -49,11 +49,11 @@ export const UI_COMPONENTS: Readonly<Record<string, Component>> = {
 
 export const UI_BINDINGS: Readonly<Record<string, UiBinding>> = {
   alert: { needs: ['title', 'description'], main: 'actions', wide: true },
-  avatar: { needs: ['src', 'alt', 'icon', 'text'] },
+  avatar: { needs: ['alt', 'icon', 'src', 'text'] },
   avatar_group: { needs: [], main: 'default', holds: 'cells' },
   badge: { needs: ['label', 'icon', 'trailingIcon', 'avatar'] },
-  button: { needs: ['label', 'icon', 'avatar', 'trailingIcon'] },
-  card: { needs: ['title', 'description'], main: 'default', slots: { header: 'header', footer: 'footer' }, wide: true, heading: true },
+  button: { needs: ['avatar', 'icon', 'label', 'trailingIcon'] },
+  card: { needs: ['description', 'title'], main: 'default', slots: { header: 'header', footer: 'footer' }, wide: true, heading: true },
   chat_message: { needs: ['parts'], main: 'actions', wide: true },
   chat_shimmer: { needs: ['text'] },
   chip: { needs: [], main: 'default', holds: 'cells' },

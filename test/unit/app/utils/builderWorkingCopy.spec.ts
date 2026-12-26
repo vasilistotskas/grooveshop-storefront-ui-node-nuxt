@@ -24,6 +24,7 @@ import {
 } from '~/utils/builderWorkingCopy'
 import type { BlockDefinition, BuilderNode } from '~~/shared/types/builder'
 import type { BuilderWorkingCopy } from '~~/shared/types/builderEditor'
+import { realBlocks } from '~~/test/helpers/realBlocks'
 
 const item = defineBlock({ type: 'item', purpose: 'A block for a test.', version: 1, kinds: ['block'], schema: z.object({ label: z.string() }) })
 const list = defineBlock({
@@ -388,6 +389,27 @@ describe('what the library offers', () => {
     expect(offers(nested, 'a')).toEqual(['tile'])
     expect(offers(nested, 't1')).toEqual([])
     expect(offers(nested, 'gone')).toEqual([])
+  })
+})
+
+describe('the elements of a free section, by the real blocks', () => {
+  const real = new Map(realBlocks.map(block => [block.type, block]))
+  /** A free section holding one group in another, `levels` levels deep with the section. */
+  const deep = (levels: number): BuilderWorkingCopy => {
+    const group = (level: number): BuilderNode => ({ type: 'container@1', settings: {}, ...(level < levels && { blocks: { [`l${level + 1}`]: group(level + 1) }, blockOrder: [`l${level + 1}`] }) })
+    return { draft: { sections: { l1: { type: 'free_section@1', settings: {}, blocks: { l2: group(2) }, blockOrder: ['l2'] } }, order: ['l1'] }, i18n: {} }
+  }
+  const at = (levels: number) => builderLibraryOffers(deep(levels), 'page:any', { parentId: `l${levels}` }, real, () => true, 'default').map(({ definition }) => definition.type)
+
+  it('are offered while there is room for what they arrive with', () => {
+    expect(at(2)).toEqual(expect.arrayContaining(['badge', 'card', 'page_grid']))
+    // At the seventh level a card has room for its foot at the eighth, a grid of three cards has none for theirs.
+    expect(at(6)).toEqual(expect.arrayContaining(['badge', 'card']))
+    expect(at(6)).not.toContain('page_grid')
+    // On the eighth, only what stands alone.
+    expect(at(7)).toContain('badge')
+    expect(at(7).filter(type => ['card', 'container', 'page_grid', 'page_logos'].includes(type))).toEqual([])
+    expect(at(8)).toEqual([])
   })
 })
 

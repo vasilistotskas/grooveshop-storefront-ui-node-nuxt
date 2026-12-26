@@ -53,8 +53,10 @@ function settingOf(where: string, decision: PropDecision, values: readonly strin
   }
 }
 
+/** By name: the compiler lists the properties of a type in an order that a release of any package can move. The form has an order of its own (`shared/builder/nuxt-ui/blocks.ts`). */
 const settingsOf = (entries: readonly (readonly [name: string, setting: UiSettingData | undefined])[]) =>
-  Object.fromEntries(entries.filter((entry): entry is readonly [string, UiSettingData] => entry[1] !== undefined))
+  Object.fromEntries(entries.filter((entry): entry is readonly [string, UiSettingData] => entry[1] !== undefined)
+    .toSorted(([a], [b]) => a < b ? -1 : 1))
 
 /** The kinds of setting that give an element something to show. */
 const SHOWS = new Set(['text', 'icon', 'media', 'group'])

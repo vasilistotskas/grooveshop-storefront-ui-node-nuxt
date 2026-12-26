@@ -52,7 +52,9 @@ describe('what is read of the package', () => {
 
 describe('the table of Nuxt UI', () => {
   it.each(Object.entries(writtenFiles(installed)))('and what is made of it are what the installed package and the theme give: %s', (path, text) => {
-    expect(text, 'run `node scripts/builder/nuxt-ui/generate.ts` and review the diff').toBe(readFileSync(path, 'utf8'))
+    const written = readFileSync(path, 'utf8')
+    const isTable = path.endsWith('table.txt')
+    expect(isTable ? inFixedOrder(text) : text, 'run `node scripts/builder/nuxt-ui/generate.ts` and review the diff').toBe(isTable ? inFixedOrder(written) : written)
   })
 
   it('is a line for each part, under its component', () => {

@@ -1,10 +1,13 @@
-import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import FreeSection from '~/components/PageSection/FreeSection.vue'
 import { BUILDER_CANVAS_NODE_ATTRIBUTE } from '~~/shared/constants/builderEditor'
 import { makeResolvedImage } from '~~/test/fixtures/media'
 import { setTenant } from '~~/test/helpers/tenant'
+
+const surface = vi.hoisted(() => ({ current: null as 'canvas' | null }))
+mockNuxtImport('useBuilderSurface', () => () => surface.current)
 
 /** A free section draws what a merchant put in it, each element with its own settings, whatever holds it. */
 const PLATFORM_PATH = 'https://assets.platform.test/media_stream-image'
@@ -13,18 +16,16 @@ const badge = (nodeId: string, label = nodeId): ElementItem => ({ type: 'badge',
 const button = (nodeId: string, part: Partial<UiPart> = {}): ElementItem => ({ type: 'button', part: { nodeId, label: nodeId, to: '/products', ...part } })
 
 async function mountSection(elements: ElementItem[], props: Record<string, unknown> = {}, canvas = false) {
-  if (canvas) vi.spyOn(useNuxtApp(), '$builderSurface', 'get').mockReturnValue('canvas')
-  const wrapper = await mountSuspended(defineComponent({
+  surface.current = canvas ? 'canvas' : null
+  return mountSuspended(defineComponent({
     setup() {
       if (canvas) provideBuilderMark()
       return () => h(FreeSection, { elements, ...props })
     },
   }), { route: false })
-  return wrapper
 }
 
 beforeEach(() => {
-  vi.restoreAllMocks()
   useRuntimeConfig().public.mediaStreamPath = PLATFORM_PATH
   setTenant({ schemaName: 'test', assetsDomain: '' })
 })

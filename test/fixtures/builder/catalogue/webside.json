@@ -1,5 +1,5 @@
 {
-  "hash": "76f2bcd0a036dc70",
+  "hash": "b819d46b2b5a61f8",
   "blocks": [
     {
       "type": "about_content",
@@ -115,10 +115,10 @@
         "additionalProperties": false
       },
       "translatable": [
-        "/title",
-        "/description",
         "/avatar/alt",
-        "/avatar/text"
+        "/avatar/text",
+        "/description",
+        "/title"
       ],
       "refs": {},
       "linkRefs": [],
@@ -435,11 +435,11 @@
           "square": {
             "type": "boolean"
           },
-          "trailingIcon": {
-            "$ref": "#/$defs/s3305a5ae"
-          },
           "trailing": {
             "type": "boolean"
+          },
+          "trailingIcon": {
+            "$ref": "#/$defs/s3305a5ae"
           },
           "style": {
             "type": "object",
@@ -461,9 +461,9 @@
         "additionalProperties": false
       },
       "translatable": [
-        "/label",
         "/avatar/alt",
-        "/avatar/text"
+        "/avatar/text",
+        "/label"
       ],
       "refs": {},
       "linkRefs": [],
@@ -1325,17 +1325,8 @@
               "xl"
             ]
           },
-          "square": {
-            "type": "boolean"
-          },
           "block": {
             "type": "boolean"
-          },
-          "trailing": {
-            "type": "boolean"
-          },
-          "trailingIcon": {
-            "$ref": "#/$defs/s3305a5ae"
           },
           "disabled": {
             "type": "boolean"
@@ -1343,8 +1334,17 @@
           "rel": {
             "type": "boolean"
           },
+          "square": {
+            "type": "boolean"
+          },
           "target": {
             "type": "boolean"
+          },
+          "trailing": {
+            "type": "boolean"
+          },
+          "trailingIcon": {
+            "$ref": "#/$defs/s3305a5ae"
           },
           "style": {
             "type": "object",
@@ -1372,9 +1372,9 @@
         "additionalProperties": false
       },
       "translatable": [
-        "/label",
         "/avatar/alt",
-        "/avatar/text"
+        "/avatar/text",
+        "/label"
       ],
       "refs": {},
       "linkRefs": [
@@ -1460,8 +1460,8 @@
         "additionalProperties": false
       },
       "translatable": [
-        "/title",
-        "/description"
+        "/description",
+        "/title"
       ],
       "refs": {},
       "linkRefs": [],
@@ -2353,8 +2353,8 @@
       "translatable": [
         "/avatar/alt",
         "/avatar/text",
-        "/title",
-        "/description"
+        "/description",
+        "/title"
       ],
       "refs": {},
       "linkRefs": [],
@@ -3761,10 +3761,10 @@
           "disabled": {
             "type": "boolean"
           },
-          "target": {
+          "rel": {
             "type": "boolean"
           },
-          "rel": {
+          "target": {
             "type": "boolean"
           }
         },
@@ -5676,9 +5676,9 @@
         "additionalProperties": false
       },
       "translatable": [
-        "/label",
         "/avatar/alt",
-        "/avatar/text"
+        "/avatar/text",
+        "/label"
       ],
       "refs": {},
       "linkRefs": [],
@@ -6522,10 +6522,10 @@
         "additionalProperties": false
       },
       "translatable": [
-        "/name",
-        "/description",
         "/avatar/alt",
-        "/avatar/text"
+        "/avatar/text",
+        "/description",
+        "/name"
       ],
       "refs": {},
       "linkRefs": [
