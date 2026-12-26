@@ -1,0 +1,11 @@
+kind: new
+area: content
+audience: staff
+feature: null
+requires: []
+el:
+  title: Η διαδρομή της σελίδας μπαίνει όπου θέλετε
+  body: Στον επεξεργαστή σελίδων, κρύψτε τη διαδρομή (Αρχική, Προϊόντα, …) από την κορυφή μιας σελίδας με τις ρυθμίσεις της, ή βάλτε τη σε δική σας ενότητα με το στοιχείο «Διαδρομή της σελίδας». Αν δεν αλλάξετε κάτι, μένει όπως είναι.
+en:
+  title: Put a page's trail where you want it
+  body: In the page editor, leave the trail (Home, Products, …) out of the top of a page in its settings, or put it in a section of your own with the “Page trail” element. If you change nothing, it stays as it is.

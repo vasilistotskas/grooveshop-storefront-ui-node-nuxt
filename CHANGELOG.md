@@ -1,3 +1,9 @@
+# [3.437.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.436.1...v3.437.0) (2026-12-26)
+
+### Features
+
+* **builder:** a store hides or moves the trail over a page ([#955](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/955)) ([f31a7c0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/f31a7c06cad91d29b2c5bb9aecb8aee696c410ff)), closes [#938](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/938)
+
 ## [3.436.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.436.0...v3.436.1) (2026-12-26)
 
 ### Bug Fixes

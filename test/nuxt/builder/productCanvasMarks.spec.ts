@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockComponent, mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { sectionProps } from '~~/shared/builder/props'
 import { makeProduct, makeProductReview } from '~~/test/fixtures/product'
-import { filledSection, nodeIds } from '~~/test/helpers/filledNode'
+import { filledSections, nodeIds } from '~~/test/helpers/filledNode'
 import { productPageIn } from '~~/test/helpers/productPage'
 import { setTenant } from '~~/test/helpers/tenant'
 
@@ -30,7 +30,7 @@ const LABEL: Record<string, Record<string, unknown>> = {
 }
 
 const sections = TYPES.map((type) => {
-  const node = filledSection(builderEditorBlocks.get(type)!, type, { blocks: builderEditorBlocks, presetText: () => undefined, settings: definition => ({ ...LABEL[definition.type] }) })
+  const node = filledSections(builderEditorBlocks.get(type)!, type, { blocks: builderEditorBlocks, presetText: () => undefined, settings: definition => ({ ...LABEL[definition.type] }) })[type]!
   if (type === 'product_main') {
     const slot = node.blocks!['product_main-extras']!
     slot.blocks = Object.fromEntries(Object.entries(LABEL).map(([element, settings]) => [element, { type: `${element}@${builderEditorBlocks.get(element)!.version}`, settings }]))

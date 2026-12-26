@@ -5,6 +5,7 @@ import { DEFAULT_LOCALE } from '~~/i18n/locales'
  * The open page's own settings, edited in the settings pane: its title,
  * description and keywords for search engines, and its main heading where
  * its body draws the store's name in its place (`builderPageSettingFields`);
+ * whether its trail stands at its top;
  * the way back to the standard page, and the deletion of a page the store made
  * (`builderPageSettingsHold`).
  * Each is written per language like a translatable setting of a section:
@@ -45,7 +46,12 @@ const errors = computed(() => {
 })
 
 /** What there is to show, which the outline's button goes by too. */
-const holds = computed(() => builderPageSettingsHold(documentKey.value, store.canEdit))
+const holds = computed(() => builderPageSettingsHold(documentKey.value, store.canEdit, tenantStore.schemaName))
+/** Whether the page's trail is left out of its top, which is no text of a language. */
+const trailHidden = computed(() => document.value?.copy.draft.settings?.hideTrail === true)
+function hideTrail(hidden: boolean): void {
+  if (documentKey.value && document.value) store.change(documentKey.value, setBuilderPageTrail(document.value.copy, hidden))
+}
 /** Only a page the store made can be deleted, by who may edit; a page type or a group cannot. */
 const deletable = computed(() => holds.value.deletion && document.value !== undefined)
 const confirming = ref(false)
@@ -157,15 +163,28 @@ function update(key: string, value: string): void {
     </UFormField>
   </form>
   <p
-    v-else-if="!standard"
+    v-else-if="!standard && !holds.trail"
     class="text-sm text-muted"
   >
     {{ t('none') }}
   </p>
+  <UFormField
+    v-if="document && holds.trail"
+    name="hideTrail"
+    :label="documentSettingLabel('hideTrail')"
+    :help="documentSettingHelp('hideTrail')"
+    :class="holds.texts && 'mt-4'"
+  >
+    <USwitch
+      :model-value="trailHidden"
+      :disabled="!store.canEdit"
+      @update:model-value="hideTrail"
+    />
+  </UFormField>
   <div
     v-if="standard"
     class="flex flex-col gap-2"
-    :class="holds.texts && 'mt-6 border-t border-default pt-4'"
+    :class="(holds.texts || holds.trail) && 'mt-6 border-t border-default pt-4'"
   >
     <UModal
       v-model:open="startingAgain"

@@ -30,7 +30,9 @@ if (error.value || !page.value) {
   <!-- PageWrapper is THE content frame (width + gutters) for every
        page; sections are width-agnostic and simply fill it. -->
   <WebsidePageWrapper>
-    <WebsidePageBreadcrumb />
+    <PageTrail>
+      <WebsidePageBreadcrumb />
+    </PageTrail>
     <div
       class="
         grid gap-6

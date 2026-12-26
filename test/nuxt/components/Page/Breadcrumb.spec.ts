@@ -46,6 +46,12 @@ describe.each(trees(PageBreadcrumb, WebsidePageBreadcrumb))('$tree PageBreadcrum
     expect(wrapper.find('[aria-current="page"]').text()).toBe(label(name))
   })
 
+  it.runIf(tree === 'default')('says Home in the words of a page that has its own', async () => {
+    const wrapper = await mountSuspended(C, { route: '/about', props: { home: 'Το κατάστημα', items: [{ label: 'Ποιοι είμαστε' }] } })
+
+    expect(wrapper.findAll('a').map(a => [a.text(), a.attributes('href')])).toEqual([['Το κατάστημα', '/'], ['Ποιοι είμαστε', '/about']])
+  })
+
   // A category page walks its ancestors: Home, the listing, each parent,
   // then the category itself, which links to the page it is on.
   it.runIf(tree === 'default')('walks the trail a page names, the last crumb current', async () => {

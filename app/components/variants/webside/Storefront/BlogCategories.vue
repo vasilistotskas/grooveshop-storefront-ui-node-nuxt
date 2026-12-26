@@ -37,7 +37,9 @@ const { page, sections } = await useBuilderPage('blog-categories')
         :text="t('title')"
         class="sr-only"
       />
-      <WebsidePageBreadcrumb />
+      <PageTrail>
+        <WebsidePageBreadcrumb />
+      </PageTrail>
     </template>
 
     <template #default="{ above, below }">
