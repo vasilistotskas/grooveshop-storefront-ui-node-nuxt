@@ -203,7 +203,7 @@ describe('Product/Review', () => {
   it('settles a refused submit instead of throwing it at the form', async () => {
     api.routes({ '/api/products/reviews': failWith(500) })
     const wrapper = await mountSheet()
-    const onSubmit = wrapper.findComponent({ name: 'UForm' }).props('onSubmit')
+    const onSubmit = wrapper.findComponent({ name: 'Form' }).props('onSubmit')
 
     // UForm rethrows whatever its handler throws, into Vue's error handler.
     await expect(onSubmit({ data: { rate: 8, comment: COMMENT } })).resolves.toBeUndefined()
@@ -217,7 +217,7 @@ describe('Product/Review', () => {
       },
     })
     const wrapper = await mountSheet()
-    const onSubmit = wrapper.findComponent({ name: 'UForm' }).props('onSubmit')
+    const onSubmit = wrapper.findComponent({ name: 'Form' }).props('onSubmit')
 
     await onSubmit({ data: { rate: 8, comment: COMMENT } })
 

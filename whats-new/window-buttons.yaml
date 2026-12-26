@@ -1,0 +1,11 @@
+kind: fixed
+area: content
+audience: admin
+feature: null
+guide: /admin/content/free-section
+el:
+  title: Κουμπιά που ανοίγουν παράθυρα στον Page Builder
+  body: Αν ένα παράθυρο έχει μόνο κουμπιά χωρίς σύνδεσμο ή ενέργεια ή κουμπιά που οδηγούν σε άδεια παράθυρα, ο Page Builder σάς ειδοποιεί όταν το επιλέγετε για ένα κουμπί. Στην προεπισκόπηση, το παράθυρο κυλά για να δείτε το στοιχείο που επιλέξατε.
+en:
+  title: Buttons that open windows in the Page Builder
+  body: If a window contains only buttons with no link or action, or buttons that lead to empty windows, the Page Builder warns you when you choose it for a button. In the preview, the window scrolls to show the element you select.

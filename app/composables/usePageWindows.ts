@@ -14,17 +14,33 @@ function windowIn(value: unknown, id: string): ElementItem | undefined {
 const isOpenedIn = (value: unknown, id: string): boolean => typeof value === 'object' && value !== null
   && ((value as WindowButtonAction).window === id || Object.values(value).some(inner => isOpenedIn(inner, id)))
 
-export function usePageWindows() {
+export function usePageWindows(closed = useClosedElements()) {
   const lists = inject(PAGE_SECTIONS, [])
-  return {
-    /** The window of the page whose node is `id`, wherever it stands: in another section, or in a tab that is closed. */
-    windowOf(id: string): ElementItem | undefined {
-      for (const list of lists) {
-        const found = windowIn(list(), id)
-        if (found) return found
+  // A target can itself hold buttons. Follow each path only until it
+  // reaches real content or comes back to a window already on the path.
+  const visiting = new Set<string>()
+  const draws = useElementDraws(closed, id => !!windowOf(id))
+
+  /** A window anywhere on the page with something to show on this device. */
+  function windowOf(id: string): ElementItem | undefined {
+    if (visiting.has(id)) return undefined
+    for (const list of lists) {
+      const found = windowIn(list(), id)
+      if (!found) continue
+      visiting.add(id)
+      try {
+        return draws.opens(found) ? found : undefined
       }
-      return undefined
-    },
+      finally {
+        visiting.delete(id)
+      }
+    }
+    return undefined
+  }
+
+  return {
+    draws,
+    windowOf,
     /** Whether a button of the page, beside its own, opens the window whose node is `id`. */
     isOpened: (id: string): boolean => lists.some(list => isOpenedIn(list(), id)),
   }

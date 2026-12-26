@@ -17,10 +17,18 @@ export function useWindowOpening(type: () => string | undefined, failed: () => v
   const loading = ref(false)
   const opener = shallowRef<HTMLElement>()
   const route = useRoute()
+  let request = 0
+
+  function cancel() {
+    request++
+    loading.value = false
+    opened.value = false
+  }
 
   async function ask(event: MouseEvent): Promise<void> {
     const name = type()
     if (name === undefined || loading.value) return
+    const current = ++request
     opener.value = event.currentTarget as HTMLElement
     loading.value = true
     try {
@@ -28,22 +36,22 @@ export function useWindowOpening(type: () => string | undefined, failed: () => v
     }
     catch (error) {
       if (!isChunkLoadError(serializeClientError(error))) throw error
-      failed()
+      if (current === request) failed()
       return
     }
     finally {
-      loading.value = false
+      if (current === request) loading.value = false
     }
     // The button was off while it waited, and one that is off takes no focus.
     await nextTick()
+    if (current !== request) return
     opener.value.focus()
     asked.value = true
     opened.value = true
   }
 
-  watch(() => route.fullPath, () => {
-    opened.value = false
-  })
+  watch(() => route.fullPath, cancel, { flush: 'sync' })
+  onBeforeUnmount(cancel)
 
   return { opened, asked, loading, opener, ask }
 }

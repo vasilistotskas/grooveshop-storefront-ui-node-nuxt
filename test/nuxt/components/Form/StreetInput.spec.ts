@@ -103,14 +103,17 @@ describe('Form/StreetInput', () => {
     })
 
     it('is there before the change event is judged, for a filler that sends both events in one task', async () => {
-      const { field, validated } = await mountForm()
+      const { wrapper, field, validated } = await mountForm()
+      // From the first press on, the form checks what is typed.
+      await submitForm(wrapper)
+      validated.length = 0
 
       field.element.value = 'Ερμού 12'
       field.element.dispatchEvent(new Event('input', { bubbles: true }))
       field.element.dispatchEvent(new Event('change', { bubbles: true }))
       await flushPromises()
 
-      expect(validated).toEqual(['Ερμού|12'])
+      expect(new Set(validated)).toEqual(new Set(['Ερμού|12']))
     })
 
     // The models' local values move only once the parent has rendered.
@@ -207,20 +210,42 @@ describe('Form/StreetInput', () => {
       })
     })
 
-    it.each([
-      ['went back to the control before', (_after: HTMLElement) => {}, true],
-      ['was moved by a press', (after: HTMLElement) => after.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })), false],
-    ])('stays where it is when it %s', async (_what, act, backwards) => {
-      const { before, after, leaveFor, ownNumber } = await mountBetween()
-      const target = backwards ? before : after
+    it('stays where it is when it went back to the control before', async () => {
+      const { before, leaveFor, ownNumber } = await mountBetween()
 
-      act(after)
-      await leaveFor(target)
+      await leaveFor(before)
       await vi.waitFor(() => expect(ownNumber().exists()).toBe(true))
       await flushPromises()
 
-      expect(ownNumber().exists()).toBe(true)
-      expect(document.activeElement).toBe(target)
+      expect(document.activeElement).toBe(before)
+    })
+
+    // What appears during a press moves what is pressed away from under it, and the browser then sends no click.
+    it('stays where it is when it was moved by a press, whose question waits until it is let go of', async () => {
+      const { after, leaveFor, ownNumber } = await mountBetween()
+
+      after.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+      await leaveFor(after)
+      await flushPromises()
+      expect(ownNumber().exists()).toBe(false)
+
+      after.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }))
+      await vi.waitFor(() => expect(ownNumber().exists()).toBe(true))
+      expect(document.activeElement).toBe(after)
+    })
+
+    it('has the number it finds in the line in the form by the click of the press that left it', async () => {
+      const { wrapper, state, field, submitted } = await mountForm({ floor: '' })
+      await typeText(field, 'Ερμού 12, 2ος όροφος')
+
+      field.element.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+      await leave(field)
+      field.element.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }))
+      await nextTick()
+      await submitForm(wrapper)
+
+      expect(submitted).toHaveBeenCalledTimes(1)
+      expect(state).toEqual({ street: 'Ερμού', houseNumber: '12', floor: '2ος όροφος' })
     })
 
     it('stays where it is when a key was pressed there before the question appeared', async () => {
@@ -640,10 +665,10 @@ describe('Form/StreetInput', () => {
     })
 
     it('says in words when it is too long to stay with the number', async () => {
-      const { state, field, error } = await mountForm()
+      const { wrapper, state, field, error } = await mountForm()
 
       await autofill(field, 'Τσιμισκή 43, 8ος όροφος, γραφείο 12, κτίριο Αλκαζάρ, είσοδος από την πίσω πλευρά')
-      await flushPromises()
+      await submitForm(wrapper)
       expect(state.houseNumber.length).toBeGreaterThan(50)
       expect(error()).toBe(useNuxtApp().$i18n.t('validation.street_number.too_long_with_rest', { max: 50 }))
 
@@ -959,10 +984,10 @@ describe('Form/StreetInput', () => {
     })
 
     it('asks for the name of a line that is only a number', async () => {
-      const { field, error, noNumber } = await mountForm()
+      const { wrapper, field, error, noNumber } = await mountForm()
 
       await autofill(field, '12')
-      await flushPromises()
+      await submitForm(wrapper)
 
       expect(error()).toBe(NO_NAME)
       expect(noNumber().exists()).toBe(false)

@@ -12,9 +12,22 @@ export interface ProductAssuranceRow {
   estimate?: string
   /** The line under the text, when the row has one. */
   note?: string
+  /**
+   * What the row's shipping line (its `note`, or its `text` when it has none)
+   * may say on this page, so its place holds the longest of them from the
+   * first paint and the cart's words move nothing (`ProductAssuranceLine`).
+   */
+  room?: ShippingLineRoom
   /** The ways to pay, one mark each: the payment row's own list. */
   marks?: PayWayMark[]
   to?: RouteLocationRaw
+}
+
+export interface ShippingLineRoom {
+  /** What the server says to everyone: the product's own price. */
+  standing: string
+  /** What a cart on its way to free delivery would say. */
+  cart: string
 }
 
 /** The longest delay `setTimeout` keeps (a signed 32-bit count of ms); a longer one fires at once. */
@@ -51,11 +64,16 @@ const EXPIRY_RETRY_MS = 10_000
  * left out when Django has no price for it (the store ships nowhere, no
  * carrier takes it, or the request failed).
  *
+ * That line keeps its place for as long as the page is open; only its words
+ * change. The page is cached and says the same to everyone, and the shopper's
+ * cart arrives in the browser: one with a free-shipping route is then told its
+ * own distance ("12 € to go"), or that it ships free, in the same line. A
+ * product that ships free by itself says so whatever the cart holds.
+ *
  * `coversFreeShipping` is whether the row states what shipping costs, so the
- * product page does not state the store-wide threshold a second time in its
- * notice. A shopper whose cart already has a free-shipping route is shown
- * the cart's own distance by that notice instead ("add 12 € more"), so the
- * row then says nothing about shipping: one statement, the more useful one.
+ * product page draws no notice of its own beside it. It rests on the
+ * product's price alone, never on the cart, so nothing appears or goes away
+ * when the cart arrives.
  */
 export async function useProductAssurances(productId: MaybeRefOrGetter<number | string>) {
   const { $i18n } = useNuxtApp()
@@ -68,7 +86,8 @@ export async function useProductAssurances(productId: MaybeRefOrGetter<number | 
   }
 
   const { cart } = storeToRefs(useCartStore())
-  const cartHasProgress = computed(() => Boolean(cart.value?.freeShippingProgress))
+  /** The route to free shipping of a cart that holds something: an empty one is the visitor's without a cart. */
+  const cartProgress = computed(() => cart.value?.items.length ? cart.value.freeShippingProgress : null)
 
   const cartEnabled = useStoreFeature('cart')
   // The mounted flag and the scope of the watchers below are made before the
@@ -136,20 +155,49 @@ export async function useProductAssurances(productId: MaybeRefOrGetter<number | 
     })
   })
 
-  /** What shipping this product costs, in a line. */
-  const shippingLine = computed(() => {
+  // Money carries its currency (Django's estimate, the cart): format in it, not the page's.
+  const money = (value: number, currency: string) => $i18n.n(value, { key: 'currency', currency })
+
+  /** What shipping this product costs, in a line, the same for everyone. */
+  const standingLine = computed(() => {
     const estimate = shipping.value?.estimate
-    if (!estimate || cartHasProgress.value) return undefined
+    if (!estimate) return undefined
     if (estimate.free) return $i18n.t('product_assurances.ships_free')
-    // Django's money carries its currency: format in it, not the page's.
-    const money = (value: number) => $i18n.n(value, { key: 'currency', currency: estimate.currency })
-    const price = money(estimate.price)
+    const price = money(estimate.price, estimate.currency)
     return estimate.freeShippingThreshold === null
       ? $i18n.t('product_assurances.shipping_from', { price })
       : $i18n.t('product_assurances.shipping_from_free_over', {
           price,
-          amount: money(estimate.freeShippingThreshold),
+          amount: money(estimate.freeShippingThreshold, estimate.currency),
         })
+  })
+
+  /** How far the shopper's cart is from free shipping, when it has a route there. */
+  const cartLine = computed(() => {
+    const progress = cartProgress.value
+    if (!progress) return undefined
+    if (progress.free) return $i18n.t('product_assurances.cart_ships_free')
+    if (progress.remainingAmount !== null) {
+      return $i18n.t('product_assurances.cart_amount_left', { amount: money(progress.remainingAmount, cart.value!.currency) })
+    }
+    return progress.remainingQuantity === null
+      ? undefined
+      : $i18n.t('product_assurances.cart_items_left', { count: progress.remainingQuantity }, progress.remainingQuantity)
+  })
+
+  const shippingLine = computed(() => {
+    if (standingLine.value === undefined || shipping.value?.estimate?.free) return standingLine.value
+    return cartLine.value ?? standingLine.value
+  })
+
+  /** The place of the line: none for one whose words never change. */
+  const room = computed<ShippingLineRoom | undefined>(() => {
+    const estimate = shipping.value?.estimate
+    if (!estimate || estimate.free || standingLine.value === undefined) return undefined
+    return {
+      standing: standingLine.value,
+      cart: $i18n.t('product_assurances.cart_amount_left', { amount: money(estimate.freeShippingThreshold ?? estimate.price, estimate.currency) }),
+    }
   })
 
   /** The day the order is expected, worded as an estimate; none when Django has none. */
@@ -167,7 +215,7 @@ export async function useProductAssurances(productId: MaybeRefOrGetter<number | 
     if (!days) {
       const text = estimate ?? shipping
       if (text === undefined) return null
-      return { kind: 'delivery', icon: 'i-lucide-truck', text, note: estimate === undefined ? undefined : shipping }
+      return { kind: 'delivery', icon: 'i-lucide-truck', text, note: estimate === undefined ? undefined : shipping, room: room.value }
     }
 
     const { min, max } = days
@@ -180,7 +228,7 @@ export async function useProductAssurances(productId: MaybeRefOrGetter<number | 
       : min === max
         ? $i18n.t('product_assurances.delivery_days', { count: min }, min)
         : $i18n.t('product_assurances.delivery_range', { min, max })
-    return { kind: 'delivery', icon: 'i-lucide-truck', text, estimate, note: shipping }
+    return { kind: 'delivery', icon: 'i-lucide-truck', text, estimate, note: shipping, room: room.value }
   })
 
   const payment = computed<ProductAssuranceRow | null>(() => {
@@ -208,6 +256,6 @@ export async function useProductAssurances(productId: MaybeRefOrGetter<number | 
   return {
     rows,
     label,
-    coversFreeShipping: computed(() => shippingLine.value !== undefined),
+    coversFreeShipping: computed(() => standingLine.value !== undefined),
   }
 }

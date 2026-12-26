@@ -13,7 +13,9 @@ import { formBusInjectionKey, formErrorsInjectionKey, formInputsInjectionKey } f
  * split from the line on every change (`splitStreetNumber`).
  *
  * A line whose number cannot be told apart leaves it blank, and the form's own
- * rule refuses it under `numberName`. That error is this field's: it asks for
+ * rule refuses it under `numberName`. That is this field's to say, and sooner
+ * than the form says what is wrong (`UForm`: at the press of its button): once
+ * the line is left, so that a number it finds itself needs no second press. It asks for
  * the number, in an input of its own when the line holds a digit (filled in
  * when the line can mean only one: `houseNumberIn`), and offers to say that the
  * street has none (`NO_STREET_NUMBER`), which keeps the line as it is.
@@ -91,7 +93,9 @@ const errorOf = (name: string) => formErrors?.value.find(error => error.name ===
 
 /** The street is there and its number is not: what the form refuses is ours to ask. */
 const numberMissing = computed(() => /\p{L}/u.test(street.value ?? '') && !streetNumber.value?.trim())
-const asksForNumber = computed(() => numberMissing.value && Boolean(errorOf(props.numberName)))
+/** The shopper has been done with the line once: from then on a missing number is asked for. */
+const left = ref(false)
+const asksForNumber = computed(() => numberMissing.value && (left.value || Boolean(errorOf(props.numberName))))
 const asking = computed(() => asked.value || asksForNumber.value)
 const holdsDigit = computed(() => /\d/.test(line.value))
 // The number carries what follows it where there is no second line, so its limit is about that text.
@@ -192,9 +196,15 @@ function onChange() {
   if (asked.value) moveRest()
   else setAnswer('')
   if (asksForNumber.value) offerGuess()
-  if (!moved) return
-  if (isSameAddress(line.value, moved.from)) remember({ ...moved, from: written })
-  else putRest(null)
+  if (moved) {
+    if (isSameAddress(line.value, moved.from)) remember({ ...moved, from: written })
+    else putRest(null)
+  }
+  // A question drawn now would move what is being pressed away from under the
+  // press. Asked once it is let go of, before its click: a number found in the
+  // line is in the form when the click sends it.
+  if (pressing) leftByPress = true
+  else left.value = true
 }
 
 function answerWith(value: string) {
@@ -296,12 +306,15 @@ let leftFor: Element | null = null
 // A press moves the focus before it is let go of. A release or a key ends it,
 // not a timer: a busy page runs the input waiting for it first.
 let pressing = false
+let leftByPress = false
 useEventListener('mousedown', () => {
   leftFor = null
   pressing = true
 }, { capture: true })
 useEventListener('mouseup', () => {
   pressing = false
+  if (leftByPress) left.value = true
+  leftByPress = false
 }, { capture: true })
 useEventListener('keydown', () => {
   leftFor = null

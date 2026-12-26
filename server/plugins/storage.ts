@@ -166,13 +166,11 @@ export async function sweepSupersededBuildCaches(
  * "do not cache this". Redis has no such concept: `SET … EX -1` is
  * rejected outright with `ERR invalid expire time in 'set' command`.
  *
- * @nuxtjs/i18n 10.6.0 does exactly that — `dist/runtime/server/routes/
- * messages.js` registers its messages handler with
- * `maxAge: !__I18N_CACHE__ ? -1 : …`, so disabling message caching (which
- * this project does deliberately, see `i18n.experimental.cacheLifetime`
- * in nuxt.config.ts) made every SSR message load attempt an invalid write.
- * Observed in production 2026-08-21: a failed Redis round-trip plus a
- * logged `[cache] Cache write error` on each request.
+ * For example, `@nuxtjs/i18n`'s `dist/runtime/server/routes/messages.js`
+ * registers its messages handler with `maxAge: !__I18N_CACHE__ ? -1 : …`,
+ * so disabling message caching made every SSR message load attempt an
+ * invalid write. Observed in production 2026-08-21: a failed Redis
+ * round-trip plus a logged `[cache] Cache write error` on each request.
  *
  * Skipping the write — rather than storing the entry with no expiry —
  * is what the caller actually asked for: the next read misses and the

@@ -1,0 +1,10 @@
+kind: fixed
+area: content
+audience: admin
+feature: null
+el:
+  title: Τα μεταφορικά στη σελίδα προϊόντος μένουν στη θέση τους
+  body: Η γραμμή με τα μεταφορικά κάτω από το κουμπί αγοράς δεν εξαφανίζεται πια όταν ο πελάτης έχει κάτι στο καλάθι. Στην ίδια θέση βλέπει πόσα του λείπουν για δωρεάν μεταφορικά ή ότι τα έχει ήδη.
+en:
+  title: The delivery cost on a product page keeps its place
+  body: The line with the delivery cost under the buy button no longer goes away when a shopper has something in the cart. In the same place they see how much more they need for free delivery, or that they already have it.

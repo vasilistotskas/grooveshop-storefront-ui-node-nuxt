@@ -15,12 +15,20 @@
  * A visitor with no cart yet (the product page) is told the store's own
  * threshold, `useFreeShippingInfo()`'s `minThreshold`, which is what
  * Django's progress says of an empty cart (nothing of the way). The cart is
- * per visitor, so a caller on a cached page renders this on the client only.
+ * per visitor: on a cached page the server draws the store's threshold, and
+ * the cart's distance takes its place in the browser. There a caller sets
+ * `keepRoom`, so a cart with no route to free delivery leaves the notice's
+ * place empty instead of moving what stands under it.
  *
  * The meter is the route's own `progress`, a ratio from 0 to 1 that Django
  * sends for every route (an amount, a promotion's minimum subtotal or its
  * minimum quantity; 1 once free): nothing is worked out here.
  */
+const props = defineProps<{
+  /** Whether the notice's place stays when the cart that arrives has nothing to say. */
+  keepRoom?: boolean
+}>()
+
 const { t, n } = useStoreI18n('components/Shipping/FreeShippingNotice')
 const { cart } = storeToRefs(useCartStore())
 const { data, pending, error } = await useFreeShippingInfo()
@@ -28,8 +36,7 @@ const { data, pending, error } = await useFreeShippingInfo()
 /** The store's promise to a visitor without a cart: all of the threshold to go. */
 const storeThreshold = computed(() => data.value?.minThreshold ?? 0)
 
-const progress = computed(() => {
-  if (cart.value) return cart.value.freeShippingProgress
+const standing = computed(() => {
   if (pending.value || error.value || storeThreshold.value <= 0) return null
   return {
     free: false,
@@ -39,12 +46,20 @@ const progress = computed(() => {
     progress: 0,
   }
 })
+
+/** The cart has no route to free delivery: there is nothing to say of it. */
+const silent = computed(() => cart.value !== null && cart.value.freeShippingProgress === null)
+const progress = computed(() => {
+  if (silent.value) return props.keepRoom ? standing.value : null
+  return cart.value ? cart.value.freeShippingProgress : standing.value
+})
 </script>
 
 <template>
   <div
     v-if="progress"
     class="flex flex-col gap-2"
+    :class="silent && 'invisible'"
   >
     <p class="text-sm font-semibold text-highlighted">
       <template v-if="progress.free">

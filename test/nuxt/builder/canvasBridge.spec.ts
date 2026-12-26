@@ -326,6 +326,24 @@ describe('the canvas bridge', () => {
         vi.spyOn(document, 'elementFromPoint').mockReturnValue(header)
       }
 
+      it.each([450, 1600])('reveals a mark at %i inside its scrolling window and leaves the page still', async (y) => {
+        drawSections({ faq: new DOMRect(0, y, 400, 40) })
+        const body = document.createElement('div')
+        body.style.overflowY = 'auto'
+        document.body.append(body)
+        body.append(document.querySelector(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`)!)
+        Object.defineProperties(body, { clientHeight: { value: 200 }, scrollHeight: { value: 2000 } })
+        vi.spyOn(body, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 200, 400, 200))
+        const inside = vi.spyOn(body, 'scrollTo').mockImplementation(() => {})
+        const page = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+
+        send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'faq' })
+        await nextTick()
+
+        expect(inside.mock.calls).toEqual([[{ top: y - 200, behavior: 'smooth' }]])
+        expect(page).not.toHaveBeenCalled()
+      })
+
       it('scrolls the canvas so a section out of view starts just under the store\'s pinned header', async () => {
         drawSections({ faq: new DOMRect(0, 2400, 800, 300) })
         pinHeader(96)
