@@ -224,6 +224,15 @@ export function sectionDrawsBand(section: SectionLike): boolean {
 }
 
 /**
+ * The sections with every video in their texts left a link: for a page whose
+ * address holds a key, or that is somebody's own, where no other site is asked
+ * for anything.
+ */
+export function videosAsLinks(sections: readonly BuilderSection[]): BuilderSection[] {
+  return sections.map(section => ({ ...section, embeddedVideos: [] }))
+}
+
+/**
  * A section list cut into runs of neighbours that draw their own band and
  * runs that do not, in order, each keyed by its first section's id: what a
  * shell that frames only the second kind lays out.

@@ -7,26 +7,32 @@ import type { Component } from 'vue'
  *
  * A document is never needed. A cart no store saved, or whose document could
  * not be read or has not come in a second, is the design's own, with nothing
- * around it; the machinery that draws sections is loaded for a saved one alone.
+ * around it, for as long as it is open: one that came later would mount the
+ * cart anew under whoever is using it.
  */
-defineProps<{ body: Component }>()
+const props = defineProps<{ body: Component }>()
+
+// On a navigation in the browser the cart's file is asked for together with its document, not after it.
+if (import.meta.client) preloadComponent(props.body)
 
 const { page, sections } = await useBuilderSections('cart', { within: PRIVATE_SECTIONS_WITHIN_MS })
-/** What the store saved, once read: a later read that fails (`useStoreForm` asks again) leaves the page as it is. */
-const saved = shallowRef(page.value ? sections.value : undefined)
-watch(sections, (now) => {
-  if (page.value) saved.value = now
-})
+/** What the store saved. A later read that fails (`useStoreForm` asks again) leaves it as it is. */
+const saved = page.value && shallowRef(sections.value)
+if (saved) {
+  watch(sections, (now) => {
+    if (page.value) saved.value = now
+  })
+}
 </script>
 
 <template>
-  <component
-    :is="body"
-    v-if="!saved"
-  />
-  <LazyStorefrontSavedCart
-    v-else
+  <StorefrontSavedCart
+    v-if="saved"
     :body="body"
     :sections="saved"
+  />
+  <component
+    :is="body"
+    v-else
   />
 </template>

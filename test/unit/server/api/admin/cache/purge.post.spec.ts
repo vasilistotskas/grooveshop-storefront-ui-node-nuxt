@@ -493,7 +493,15 @@ describe('POST /api/admin/cache/purge, builderDocuments', () => {
     expect((await purgedBy(['template:content-page'])).purged).toEqual(texts.sort())
   })
 
-  it.each(['template:message', 'template:not-found', 'template:cart'])('purges no page for %s, which no cache holds', async (document) => {
+  it('purges the preview of a private page, in every language, for its template: the page itself is in no cache', async () => {
+    // `/_builder/template/cart`, `/en/_builder/template/cart`.
+    const previews = ['_buildertemplate', 'en_buildertempla'].map(pageKey)
+    for (const key of previews) await useStorage('cache').setItem(key, { value: 1 })
+
+    expect((await purgedBy(['template:cart'])).purged).toEqual(previews.sort())
+  })
+
+  it.each(['template:message', 'template:not-found'])('purges no page for %s, which no cache holds', async (document) => {
     expect((await purgedBy([document])).purged).toEqual([])
   })
 

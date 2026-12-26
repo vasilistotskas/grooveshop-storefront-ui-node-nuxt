@@ -26,8 +26,8 @@
  * without its document waits for it, on the server as in the browser: past it
  * the read has failed, and the page stays as it is without.
  *
- * `browserWithin` is for a page that is somebody's own (the cart, the
- * checkout): its sections stand below its working part, which nothing of the
+ * `browserWithin` is for a page that is somebody's own (the checkout, the
+ * account): its sections stand below its working part, which nothing of the
  * store may hold up. The server does not ask for them; the browser does, once
  * the page is there, and goes on without them when they have not come in that
  * many milliseconds, so that none pushes in under a visitor who is reading.

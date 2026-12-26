@@ -1,3 +1,5 @@
+import type { MaybeComputedElementRef } from '@vueuse/core'
+
 /**
  * Fire-and-forget feedback for a suggestion strip: one ``impression``
  * when the strip is actually shown, one ``click`` per tile followed —
@@ -50,21 +52,21 @@ export function useRecommendationTracking(surface: SurfaceEnum, seedId?: number)
   }
 
   /**
-   * Report an impression for what the strip shows: once it is mounted with
-   * something in it, and again when what it shows changes (the cart's strip
-   * answers for another basket), which is another showing. A server-rendered strip has its answer in the
-   * payload when it mounts — under `hydrate-on-visible`, when it
-   * scrolls into view. A strip created by a client-side navigation
-   * mounts at once (lazy hydration only delays hydrating server markup)
-   * and its own fetch answers after: reporting only at mount lost every
-   * one of those. Call from the strip's setup.
+   * Report an impression for what the strip shows: once `strip` is in the
+   * visitor's sight with something in it, and again when what it shows changes
+   * (the cart's strip answers for another basket), which is another showing.
+   * Sight, not mount: a server-rendered strip under `hydrate-on-visible` mounts
+   * when it scrolls into view, but one the browser draws itself (after a
+   * navigation, in a saved cart) mounts at once, however far down it is. Call
+   * from the strip's setup.
    */
-  const trackImpressionWhenShown = (response: Ref<ApiV1RecommendationsRetrieveResponse | null>) => {
+  const trackImpressionWhenShown = (response: Ref<ApiV1RecommendationsRetrieveResponse | null>, strip: MaybeComputedElementRef) => {
     let reported = ''
+    const seen = useElementVisibility(strip)
     onMounted(() => {
-      watch(response, (value) => {
+      watch([response, seen], ([value, inSight]) => {
         const shown = value?.items.map(item => item.product.id).join() ?? ''
-        if (!value || !shown || shown === reported) return
+        if (!inSight || !value || !shown || shown === reported) return
         reported = shown
         trackImpression(value.items)
       }, { immediate: true })

@@ -1,17 +1,18 @@
 import { flushPromises } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockComponent, mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
-import { resolvePage } from '~/utils/variantRegistry'
+import { defineComponent, h } from 'vue'
+import CartPage from '~/components/Storefront/CartPage.vue'
+import CartRoute from '~/pages/cart/index.vue'
 import { useCartStore } from '~/stores/cart'
 import '~/components/Storefront/Cart.vue'
 import '~/components/variants/webside/Storefront/Cart.vue'
-import '~/components/Storefront/SavedCart.vue'
 import '~/components/Cart/SuggestionsBand.vue'
 import '~/components/variants/webside/Cart/SuggestionsBand.vue'
 import '~/components/PageSection/CtaBanner.vue'
 import '~/components/PageSection/MediaText.vue'
 import '~/components/PageSection/RichText.vue'
-import '~/components/PageSection/ElementGroup.vue'
+import '~/components/PageSection/OpenSlotElements.vue'
 import { makeBuilderSection } from '~~/test/fixtures/builderPage'
 import { makeCart } from '~~/test/fixtures/cart'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
@@ -48,24 +49,25 @@ const cartMain = (props: Record<string, unknown> = {}) => makeBuilderSection({ i
 
 let page: unknown
 let suggest: () => unknown
+const routes = {
+  '/api/builder/pages/cart': () => page,
+  '/api/recommendations': () => suggest(),
+  '/api/shipping/policy': () => [],
+  '/api/shipping/free-shipping-info': () => ({ providers: [], minThreshold: 50, maxThreshold: 50, currency: 'EUR', countryCode: 'GR' }),
+}
 beforeEach(async () => {
   clearNuxtData()
   await useCartStore().cleanCartState()
   useCartStore().cart = makeCart({ items: [{ id: 1, quantity: 1, product: { id: 7 } }, { id: 2, quantity: 1, product: { id: 5 } }] })
   page = { page: null }
   suggest = () => ({ surface: 'cart', items: [] })
-  api.routes({
-    '/api/builder/pages/cart': () => page,
-    '/api/recommendations': () => suggest(),
-    '/api/shipping/policy': () => [],
-    '/api/shipping/free-shipping-info': () => ({ providers: [], minThreshold: 50, maxThreshold: 50, currency: 'EUR', countryCode: 'GR' }),
-  })
+  api.routes(routes)
 })
 
 async function mount(schemaName: string) {
   setTenant({ schemaName, recommendationsEnabled: true })
   setTenantFeatures({ productSuggestions: true })
-  const wrapper = await mountSuspended(resolvePage('cart', schemaName), { route: '/cart' })
+  const wrapper = await mountSuspended(CartRoute, { route: '/cart' })
   await flushPromises()
   return wrapper
 }
@@ -93,6 +95,14 @@ describe.each(['test', 'webside', 'ekfyseosfyteias'])('the cart in the design of
     await vi.waitFor(() => expect(drawn(wrapper)).toEqual(['item', 'item', 'first', 'cart:7,5', 'last']))
     expect(wrapper.text()).not.toContain('no hero here')
     expect(wrapper.findAll('h1')).toHaveLength(1)
+  })
+
+  it('leaves a video in a text a link, so no other site is on the page', async () => {
+    page = { page: { sections: [cartMain(), makeBuilderSection({ id: 'video', componentType: 'rich_text', props: { content: '<p>Δείτε το</p><p><iframe src="https://www.youtube.com/embed/AAAAAAAAAAA"></iframe></p>' }, embeddedVideos: [{ videoId: 'AAAAAAAAAAA', madeForKids: false }] })] } }
+    const wrapper = await mount(schemaName)
+    await vi.waitFor(() => expect(wrapper.text()).toContain('Δείτε το'))
+    expect(wrapper.find('iframe, button.embed-facade').exists()).toBe(false)
+    expect(wrapper.find('a[href*="AAAAAAAAAAA"]').exists()).toBe(true)
   })
 
   it('without a section for them has no suggestions', async () => {
@@ -151,4 +161,76 @@ it('goes on without suggestions that take longer than a second, for good', async
   await vi.advanceTimersByTimeAsync(100)
   expect(drawn(wrapper)).toEqual(['item', 'item', 'last'])
   vi.useRealTimers()
+})
+
+it('asks for the cart\'s file together with its document, not after it', async () => {
+  const answered = Promise.withResolvers<unknown>()
+  page = answered.promise
+  const file = vi.fn(async () => defineComponent({ setup: () => () => h('p', 'the cart') }))
+  const mounted = mountSuspended(CartPage, { props: { body: lazyComponent(file) }, route: false })
+  await vi.waitFor(() => expect(api.callsTo('/api/builder/pages/cart')).toHaveLength(1))
+  expect(file).toHaveBeenCalledOnce()
+  answered.resolve({ page: null })
+  expect((await mounted).text()).toBe('the cart')
+})
+
+it('stays as it began: a document that comes late does not mount the cart anew under whoever uses it', async () => {
+  const wrapper = await mount('test')
+  const cart = wrapper.get('h1').element
+  page = { page: { sections: [text('first'), cartMain()] } }
+  await refreshNuxtData()
+  await flushPromises()
+  expect(wrapper.get('h1').element).toBe(cart)
+  expect(drawn(wrapper)).toEqual(['item', 'item', 'cart:7,5'])
+})
+
+describe('the suggestions of a cart that is still read when the sections come', () => {
+  let cartIsRead = async () => {}
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    page = { page: { sections: [cartMain(), suggestions, text('last')] } }
+    const held = Promise.withResolvers<Cart>()
+    api.routes({ ...routes, '/api/cart': () => held.promise })
+    useCartStore().cart = null
+    const read = useCartStore().setupCart()
+    cartIsRead = async () => {
+      held.resolve(makeCart({ items: [{ id: 1, quantity: 1, product: { id: 7 } }] }))
+      await read
+      await vi.advanceTimersByTimeAsync(10)
+    }
+  })
+  afterEach(async () => {
+    await cartIsRead()
+    vi.useRealTimers()
+  })
+
+  it('come with the others when it is there in time', async () => {
+    const wrapper = await mount('test')
+    expect(drawn(wrapper)).toEqual([])
+    await cartIsRead()
+    expect(drawn(wrapper)).toEqual(['item', 'cart:7', 'last'])
+  })
+
+  it('are left out, for good, when it is not', async () => {
+    const wrapper = await mount('test')
+    await vi.advanceTimersByTimeAsync(PRIVATE_SECTIONS_WITHIN_MS + 10)
+    expect(drawn(wrapper)).toEqual(['last'])
+    await cartIsRead()
+    expect(drawn(wrapper)).toEqual(['item', 'last'])
+  })
+
+  it('end their wait with the page', async () => {
+    const waits: unknown[] = []
+    const later = globalThis.setTimeout
+    vi.spyOn(globalThis, 'setTimeout').mockImplementation(((run: () => void, delay: number) => {
+      const id = later(run, delay)
+      if (delay === PRIVATE_SECTIONS_WITHIN_MS) waits.push(id)
+      return id
+    }) as typeof setTimeout)
+    const cleared = vi.spyOn(globalThis, 'clearTimeout')
+    const wrapper = await mount('test')
+    expect(waits).toHaveLength(1)
+    wrapper.unmount()
+    expect(cleared.mock.calls.flat()).toContain(waits[0])
+  })
 })

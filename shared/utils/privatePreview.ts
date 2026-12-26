@@ -50,7 +50,8 @@ export const PRIVATE_PAGES = {
 
 export type PrivatePageKey = keyof typeof PRIVATE_PAGES
 
-const isPrivatePageKey = (key: string): key is PrivatePageKey => Object.hasOwn(PRIVATE_PAGES, key)
+/** Whether a template's name is a private page's. */
+export const isPrivatePageKey = (key: string): key is PrivatePageKey => Object.hasOwn(PRIVATE_PAGES, key)
 
 /** The private page a path (with or without its query) previews, in any language, or `undefined` for any other address. */
 export function privatePreviewOf(path: string): PrivatePageKey | undefined {

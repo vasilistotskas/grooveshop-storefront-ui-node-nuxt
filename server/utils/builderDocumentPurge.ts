@@ -82,8 +82,9 @@ export function builderRecordDataMatchers(documents: readonly string[]): PurgeMa
  * are served under (`RECORD_ROUTES`), in every locale. The products' route is
  * the start of their lists' too, so those go with them. One no link can name
  * (`builderDocumentOutlet`: a message, an address nobody serves) purges
- * nothing: no cache holds its pages. Nor does a private page's
- * (`PRIVATE_PAGES`): the browser draws its sections, no cached render does.
+ * nothing: no cache holds its pages. Nor does one hold a private page
+ * (`PRIVATE_PAGES`), only its preview in the editor, which is what its template
+ * purges.
  *
  * Takes more, never less: a document that no page draws alone (a section
  * group, the theme, a template of no route) is drawn by every page, so it
@@ -94,8 +95,8 @@ export function builderRecordDataMatchers(documents: readonly string[]): PurgeMa
 export function builderDocumentMatchers(documents: readonly string[]): PurgeMatcher[] {
   const records = documents.flatMap(key => builderDocumentRecord(key) ?? [])
   const paths = documents
-    .filter(key => builderDocumentRecord(key) === undefined && builderDocumentOutlet(key) === undefined)
-    .map(builderDocumentPath)
+    .filter(key => builderDocumentRecord(key) === undefined && (builderDocumentOutlet(key) === undefined || builderDocumentPrivate(key)))
+    .map(key => builderDocumentPrivate(key) ? builderDocumentOutlet(key) : builderDocumentPath(key))
   const matchers: PurgeMatcher[] = []
   if (documents.some(key => parseBuilderDocumentKey(key).kind === 'group')) {
     matchers.push({ prefix: 'nitro:handlers:builderChrome' })

@@ -13,7 +13,5 @@ const body = computed(() => resolvePage('cart', tenantStore.schemaName))
 </script>
 
 <template>
-  <component
-    :is="body"
-  />
+  <StorefrontCartPage :body="body" />
 </template>

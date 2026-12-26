@@ -17,7 +17,7 @@ const props = defineProps<{ body: Component, sections: BuilderSection[] }>()
 
 const tenantStore = useTenantStore()
 const { anchor, below } = useSectionsAroundAnchor(() => props.sections, 'cart')
-const drawn = computed(() => below.value.map(section => ({ ...section, embeddedVideos: [] })))
+const drawn = computed(() => videosAsLinks(below.value))
 /** The open slot under the lines (`cart_main`'s `static`): the elements a merchant added. */
 const extras = computed(() => anchor.value.props.extras as ElementGroupProps | undefined)
 

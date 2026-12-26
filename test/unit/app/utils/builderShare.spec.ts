@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { STATIC_LAYOUT_ROUTES } from '~~/shared/utils/staticLayoutRoutes'
 import { builderShareBody } from '~/utils/builderShare'
+import { isPrivatePageKey } from '~~/shared/utils/privatePreview'
 
 describe('builderShareBody', () => {
   it.each([
@@ -48,8 +49,6 @@ describe('builderShareBody', () => {
   })
 
   it('draws a message as the newsletter\'s, and the 404 without a second header and footer', () => {
-    // Somebody's own: whoever opened the link would see their own.
-    expect(builderShareBody('cart')).toEqual({ key: 'error', props: { error: { status: 404 }, bare: true } })
     expect(builderShareBody('message')).toEqual({ key: 'message-page', props: { message: 'newsletter-confirm' } })
     expect(builderShareBody('not-found')).toEqual({ key: 'error', props: { error: { status: 404 }, bare: true } })
   })
@@ -59,8 +58,14 @@ describe('builderShareBody', () => {
   })
 
   it('knows every page type that has a route of its own', () => {
-    for (const page of Object.keys(STATIC_LAYOUT_ROUTES)) {
+    for (const page of Object.keys(STATIC_LAYOUT_ROUTES).filter(page => !isPrivatePageKey(page))) {
       expect(builderShareBody(page).key).not.toBe('custom-page')
     }
+  })
+
+  it('draws no page that is somebody\'s own: whoever opened the link would see their own', () => {
+    vi.stubGlobal('createError', (error: object) => Object.assign(new Error('refused'), error))
+    expect(() => builderShareBody('cart')).toThrow(expect.objectContaining({ status: 404 }))
+    vi.unstubAllGlobals()
   })
 })

@@ -1,3 +1,5 @@
+import type { ComponentPublicInstance } from 'vue'
+
 /**
  * The recommendation engine's answer for a suggestion strip, and the
  * feedback loop that goes with it (`Product/Suggestions.vue` and the
@@ -7,7 +9,8 @@
  * pays a cache hit, not a Django round trip. A basket of seeds (`seedIds`:
  * the cart's product ids) is asked for when the strip is shown, not carried
  * by every cart read, and again whenever the basket changes; an empty basket
- * asks nothing. Call it from a `<script setup>`.
+ * asks nothing. Call it from a `<script setup>` whose template marks what holds
+ * the products `ref="suggestionStrip"`: they count as shown once it is in sight.
  */
 export function useProductSuggestions(props: SuggestionsRequest) {
   const { answer, fetches } = useSuggestionsAnswer(props)
@@ -22,15 +25,14 @@ export function useProductSuggestions(props: SuggestionsRequest) {
   // type is what the cards and the tracker are written against.
   const data = computed(() => served.value as ApiV1RecommendationsRetrieveResponse | null)
 
-  // Feedback loop. The impression is reported once the strip is mounted
-  // with items — for a server-rendered strip under ``hydrate-on-visible``,
-  // when it scrolls into view: "shown", not "served" — and its answer
+  // Feedback loop. The impression is reported once the strip is in the
+  // visitor's sight with items: "shown", not "served", and its answer
   // names the showing's id, which this strip's clicks carry (the body,
   // cached and shared, names none). A click is any interaction with a
   // card — the link, the photograph or "add to cart" — captured on the
   // card.
   const { trackImpressionWhenShown, trackClick } = useRecommendationTracking(props.surface, props.seedId)
-  trackImpressionWhenShown(data)
+  trackImpressionWhenShown(data, useTemplateRef<HTMLElement | ComponentPublicInstance>('suggestionStrip'))
   const onCardClick = (position: number) => {
     const item = data.value?.items[position]
     if (item) trackClick(item, position)

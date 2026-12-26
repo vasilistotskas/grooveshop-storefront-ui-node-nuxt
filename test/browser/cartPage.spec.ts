@@ -1,11 +1,11 @@
 import type { BrowserContext, Page } from 'playwright-core'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { CART_PAGES, CART_STATES, WORDS, cartStoreUpstream, holdCart } from './cartStore'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { CART_PAGES, CART_STATES, WORDS, cartStoreUpstream, holdCart, letGo } from './cartStore'
 import type { CartState } from './cartStore'
 import { STORE_TEXT } from './listingStore'
 import { DESIGNS, faults } from './store'
 import type { Design } from './store'
-import { chunkOf, startStorefront } from './storefront'
+import { chunkOf, holdBack, startStorefront } from './storefront'
 import type { Storefront } from './storefront'
 
 /**
@@ -51,17 +51,13 @@ async function visitorOf(design: Design, word: string | undefined, state: CartSt
   })
   return { visitor, address }
 }
-const ready = async (page: Page) => {
-  await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
-  // Or three seconds of it: a link's page read ahead may not end.
-  await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => undefined)
-}
+const live = (page: Page) => page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
 async function open(visitor: BrowserContext, address: string) {
   const page = await visitor.newPage()
   page.setDefaultTimeout(15000)
   const response = await page.goto(address)
   expect(response!.status()).toBe(200)
-  await ready(page)
+  await live(page)
   return page
 }
 /** Once what was just done to the page is drawn, and the frame's layout shifts are told. */
@@ -91,6 +87,13 @@ const FAULTS = [
   ['on an update', 'const app = window.useNuxtApp(); const cart = app.$pinia.state.value.cart; return () => { if (cart.cart.items.length < 2) throw new Error("a fault in a section"); return null }'],
 ] as const
 
+/** The scripts a saved cart asks for beyond the cart's own, and what each of them draws. */
+const SCRIPTS = [
+  ['the script of the open slot', 'components/PageSection/OpenSlotElements.vue', WORDS.badge],
+  ['the script of an element in it', 'components/PageSection/Element/Ui.vue', WORDS.badge],
+  ['the script of the sections\' frame', { default: 'components/Chrome/PageFrame.vue', ekfyseosfyteias: 'components/Chrome/PageFrame.vue', webside: 'components/variants/webside/Page/Frame.vue' }, WORDS.last],
+] as const
+
 describe.concurrent.each(DESIGNS)('the cart in the design %s', (design) => {
   it.each(CART_STATES)('that no store saved is the design\'s own when it is %s, and the same when its page cannot be read or is late', async (state) => {
     const html = async (word?: string) => {
@@ -103,10 +106,9 @@ describe.concurrent.each(DESIGNS)('the cart in the design %s', (design) => {
     expect(own).toContain('<h1')
     expect(own).not.toContain('h-lvh')
     expect(await html('unreadable')).toBe(own)
-    const from = Date.now()
+    // Its document has not come yet: the cart did not wait for it.
     expect(await html(`slow-${state}`)).toBe(own)
-    // It is waited for a second; the server keeps it once it has come, so the next visitor has it.
-    expect(Date.now() - from).toBeLessThan(2400)
+    letGo(design, `slow-${state}`)
   }, 30000)
 
   it.each(CART_PAGES)('is there once and first, with the way to the checkout, as saved: %s', async (word) => {
@@ -148,12 +150,12 @@ describe.concurrent.each(DESIGNS)('the cart in the design %s', (design) => {
 
   it('keeps its place for a visitor who scrolled to the end before they came', async () => {
     const { visitor, address } = await visitorOf(design, 'waits', 'empty', 'phone')
-    // The suggestions hold the sections up for a second.
+    // The suggestions hold the sections up for the second they have.
     const page = await visitor.newPage()
     const suggested = page.waitForResponse('**/api/recommendations?**')
     await page.goto(address, { waitUntil: 'commit' })
     await page.locator('footer').last().waitFor()
-    await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
+    await live(page)
     await page.evaluate(() => {
       // A browser that keeps what is read in its place by itself (scroll anchoring, not every one has it) hides a jump.
       document.documentElement.style.overflowAnchor = 'none'
@@ -161,6 +163,7 @@ describe.concurrent.each(DESIGNS)('the cart in the design %s', (design) => {
     })
     await page.getByText(WORDS.last).waitFor({ state: 'attached' })
     expect(await shiftsOf(page)).toEqual([])
+    letGo(design, 'waits')
     await page.evaluate(() => window.scrollTo(0, 0))
     await placeLetGo(page)
     expect(await shiftsOf(page)).toEqual([])
@@ -174,7 +177,11 @@ describe.concurrent.each(DESIGNS)('the cart in the design %s', (design) => {
   it.each(FAULTS)('and the sections beside it stay when one throws %s', async (_, setup) => {
     const { visitor, address } = await visitorOf(design, 'faulty', 'full')
     await visitor.route(`**${chunkOf('components/PageSection/CtaBanner.vue')}`, route => route.fulfill({ contentType: 'text/javascript', body: `export default { setup() { ${setup} } }` }))
-    const page = await open(visitor, address)
+    const page = await visitor.newPage()
+    page.setDefaultTimeout(15000)
+    const reported = page.waitForResponse(answer => answer.url().endsWith('/api/_evlog/ingest') && Boolean(answer.request().postData()?.includes('a fault in a section')))
+    await page.goto(address)
+    await live(page)
     await page.getByText(WORDS.last).waitFor({ state: 'attached' })
     await page.evaluate(() => {
       const { cart } = window.useNuxtApp!().$pinia.state.value as { cart: { cart: { items: unknown[] } } }
@@ -183,6 +190,114 @@ describe.concurrent.each(DESIGNS)('the cart in the design %s', (design) => {
     await drawn(page)
     expect(among(await wordsOf(page), [WORDS.below, WORDS.last])).toEqual([WORDS.below, WORDS.last])
     expect(await page.locator(`#main-content ${CHECKOUT}`).count()).toBe(1)
+    await reported
+    await visitor.close()
+  }, 30000)
+
+  it('waits no longer for a section that does not come than the others can be asked to, and has it when it does', async () => {
+    const { visitor, address } = await visitorOf(design, 'faulty', 'full')
+    const { arrives } = await holdBack(visitor, 'components/PageSection/CtaBanner.vue')
+    const page = await open(visitor, address)
+    await page.getByText(WORDS.last).waitFor({ state: 'attached' })
+    expect(among(await wordsOf(page), [WORDS.below, WORDS.banner, WORDS.last])).toEqual([WORDS.below, WORDS.last])
+    arrives()
+    await page.getByText(WORDS.banner).waitFor({ state: 'attached' })
+    expect(among(await wordsOf(page), [WORDS.below, WORDS.banner, WORDS.last])).toEqual([WORDS.below, WORDS.banner, WORDS.last])
+    await visitor.close()
+  }, 30000)
+
+  it.each(SCRIPTS)('is live, with its bar, its message and a way in from a link, while %s has not come', async (_, script, shows) => {
+    const { visitor, address } = await visitorOf(design, 'long', 'full', 'phone')
+    const { arrives } = await holdBack(visitor, typeof script === 'string' ? script : script[design])
+    const page = await visitor.newPage()
+    page.setDefaultTimeout(15000)
+    await page.goto(`${address}?paymentError=order`, { waitUntil: 'commit' })
+    await live(page)
+    await page.locator('[data-dock="bar"] a[href="/checkout"]').waitFor()
+    // It said what became of the payment, and took it off the address.
+    await page.waitForURL(url => !url.searchParams.has('paymentError'))
+    // What the server drew of the store's elements stays.
+    await page.getByText(WORDS.badge).waitFor()
+    if (shows === WORDS.badge) await page.getByText(WORDS.last).waitFor({ state: 'attached' })
+
+    const inside = await visitor.newPage()
+    inside.setDefaultTimeout(15000)
+    // A page that asks for none of these scripts itself.
+    await inside.goto(address.replace('/cart', '/blog'))
+    await live(inside)
+    await inside.evaluate(() => void window.useNuxtApp!().$router.push('/cart'))
+    await inside.locator(`#main-content ${CHECKOUT}`).waitFor()
+    await inside.locator('[data-dock="bar"] a[href="/checkout"]').waitFor()
+    expect(await inside.getByText(shows).count()).toBe(0)
+
+    arrives()
+    await inside.getByText(shows).waitFor({ state: 'attached' })
+    await visitor.close()
+  }, 60000)
+
+  it('is live, by its address and from a link, on the scripts of a cart no store saved alone', async () => {
+    const enter = async (visitor: BrowserContext, address: string) => {
+      const inside = await visitor.newPage()
+      inside.setDefaultTimeout(15000)
+      await inside.goto(address.replace('/cart', '/blog'))
+      await live(inside)
+      await inside.evaluate(() => void window.useNuxtApp!().$router.push('/cart'))
+      await inside.locator('[data-dock="bar"] a[href="/checkout"]').waitFor()
+      const page = await open(visitor, address)
+      await page.locator('[data-dock="bar"] a[href="/checkout"]').waitFor()
+      return Promise.all([inside, page].map(opened => opened.locator('h1').count()))
+    }
+    const unsaved = await visitorOf(design, undefined, 'full', 'phone')
+    const own = new Set<string>()
+    unsaved.visitor.on('request', request => own.add(new URL(request.url()).pathname))
+    await enter(unsaved.visitor, unsaved.address)
+    await unsaved.visitor.close()
+
+    const saved = await visitorOf(design, 'long', 'full', 'phone')
+    await saved.visitor.route(url => url.pathname.endsWith('.js') && !own.has(url.pathname), () => {})
+    expect(await enter(saved.visitor, saved.address)).toEqual([1, 1])
+    await saved.visitor.close()
+  }, 60000)
+
+  it('has its lines, its empty state and its bar when the scripts of the store\'s elements never come and the cart is emptied', async () => {
+    const { visitor, address } = await visitorOf(design, 'long', 'full', 'phone')
+    await holdBack(visitor, SCRIPTS[0][1])
+    const page = await open(visitor, address)
+    await page.evaluate(() => {
+      const { cart } = window.useNuxtApp!().$pinia.state.value as { cart: { cart: { items: unknown[] } } }
+      cart.cart.items = []
+    })
+    await page.getByText('Το καλάθι σου είναι άδειο').waitFor()
+    expect(await page.getByText(WORDS.badge).count()).toBe(0)
+    expect(await page.locator('[data-dock="bar"]').count()).toBe(0)
+    await visitor.close()
+  }, 30000)
+
+  it.each([
+    ['throws', 'export default { setup() { throw new Error("a fault in a section") } }'],
+    ['is lost on the way', undefined],
+  ])('is whole when the script of the store\'s elements %s', async (_, body) => {
+    const { visitor, address } = await visitorOf(design, 'long', 'full')
+    await visitor.route(`**${chunkOf('components/PageSection/Element/Ui.vue')}`, route => body ? route.fulfill({ contentType: 'text/javascript', body }) : route.abort())
+    const page = await open(visitor, address)
+    await page.getByText(WORDS.last).waitFor({ state: 'attached' })
+    expect(await page.locator(`#main-content ${CHECKOUT}`).count()).toBe(1)
+    expect(among(await wordsOf(page), [WORDS.below, WORDS.last])).toEqual([WORDS.below, WORDS.last])
+    await visitor.close()
+  }, 30000)
+
+  it('counts the suggested products as shown once the visitor has scrolled to them', async () => {
+    const { visitor, address } = await visitorOf(design, 'long', 'full', 'phone')
+    const counted: string[] = []
+    visitor.on('request', request => request.url().endsWith('/api/analytics/recommendation-event') && counted.push(request.postData()!))
+    const page = await open(visitor, address)
+    const strip = page.getByRole('heading', { name: 'Πρόσθεσε στην παραγγελία σου' })
+    await strip.waitFor({ state: 'attached' })
+    await drawn(page)
+    expect(counted).toEqual([])
+    const shown = page.waitForRequest('**/api/analytics/recommendation-event')
+    await strip.scrollIntoViewIfNeeded()
+    expect((await shown).postDataJSON()).toMatchObject({ surface: 'cart', kind: 'impression' })
     await visitor.close()
   }, 30000)
 
@@ -190,12 +305,12 @@ describe.concurrent.each(DESIGNS)('the cart in the design %s', (design) => {
     for (const [word, sections] of [['long', true], ['never', false], ['slow-inside', false]] as const) {
       const { visitor, address } = await visitorOf(design, word, 'full')
       const page = await open(visitor, address.replace('/cart', '/contact'))
-      const from = Date.now()
       await page.evaluate(() => void window.useNuxtApp!().$router.push('/cart'))
       await page.locator(`#main-content ${CHECKOUT}`).waitFor()
-      expect(Date.now() - from).toBeLessThan(2400)
       if (sections) await page.getByText(WORDS.last).waitFor({ state: 'attached' })
-      await ready(page)
+      // One that comes later changes nothing: the cart is in use.
+      if (word === 'slow-inside') letGo(design, word)
+      await drawn(page)
       expect((await wordsOf(page)).includes(WORDS.below)).toBe(sections)
       expect(await page.locator('h1').count()).toBe(1)
       await visitor.close()
@@ -203,10 +318,11 @@ describe.concurrent.each(DESIGNS)('the cart in the design %s', (design) => {
   }, 60000)
 })
 
-it('no page was answered wrongly, and each section that threw was reported', () => {
+it('no page was answered wrongly, and each section that threw was reported', async () => {
   // These stores' pages fail, or are late, on purpose.
-  const lines = [...faults].filter(line => !/"tenantName":"(?:unreadable|strangers|slow-[a-z]+|fails-[a-z]+)\./i.test(line) && !/builder\/published\/[\w-]+\?locale=(?:el|en)\\*": 503/.test(line))
-  const [thrown, wrong] = [true, false].map(ours => lines.filter(line => line.includes('a fault in a section') === ours))
-  expect(wrong).toEqual([])
-  expect(thrown).toHaveLength(FAULTS.length * DESIGNS.length)
+  const lines = () => [...faults].filter(line => !/"tenantName":"(?:unreadable|strangers|slow-[a-z]+|fails-[a-z]+)\./i.test(line) && !/builder\/published\/[\w-]+\?locale=(?:el|en)\\*": 503/.test(line))
+  const thrown = (ours: boolean) => lines().filter(line => line.includes('a fault in a section') === ours)
+  // Each fault above, and the one in the store's elements.
+  await vi.waitFor(() => expect(thrown(true)).toHaveLength((FAULTS.length + 1) * DESIGNS.length))
+  expect(thrown(false)).toEqual([])
 })

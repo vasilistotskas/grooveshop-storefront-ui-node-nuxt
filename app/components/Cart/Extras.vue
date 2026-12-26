@@ -12,7 +12,7 @@ export default defineComponent({
   props: { group: { type: Object as PropType<ElementGroupProps>, default: undefined } },
   slots: Object as SlotsType<{ default: object }>,
   setup(props, { slots }) {
-    const OpenSlot = resolveComponent('LazyPageSectionOpenSlot')
+    const OpenSlot = resolveComponent('PageSectionOpenSlot')
     return () => {
       const [around] = slots.default({})
       return props.group ? [around, h(OpenSlot, { group: props.group })] : around

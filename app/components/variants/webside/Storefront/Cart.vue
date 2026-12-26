@@ -1,12 +1,3 @@
-<script lang="ts">
-import { h } from 'vue'
-import Page from '~/components/Storefront/CartPage.vue'
-import Cart from '~/components/variants/webside/Storefront/Cart.vue'
-
-/** The page every design shares, around this design's cart: in this file, so the page is one request. The cycle is read when the page renders. */
-export const CartPage = () => h(Page, { body: Cart })
-</script>
-
 <script lang="ts" setup>
 /** The cart's working part (`cart_main`), all of it always drawn. */
 defineProps<{

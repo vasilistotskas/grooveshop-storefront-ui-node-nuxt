@@ -12,7 +12,7 @@ const body = computed(() => resolvePage(props.message, tenantStore.schemaName))
 
 const { page, sections } = await useBuilderSections('message')
 // The address holds a key: a video stays a link, so no other site is on the page.
-const without = computed(() => sections.value.map(section => ({ ...section, embeddedVideos: [] })))
+const without = computed(() => videosAsLinks(sections.value))
 </script>
 
 <template>
