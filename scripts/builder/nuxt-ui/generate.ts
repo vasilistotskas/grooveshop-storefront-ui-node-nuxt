@@ -18,7 +18,7 @@ import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import process from 'node:process'
 import type { UiElementData, UiItemData, UiSettingData } from '../../../shared/builder/nuxt-ui/data.ts'
-import { OWN_ITEMS } from './classify.ts'
+import { CHOICES, OWN_ITEMS } from './classify.ts'
 import type { PropDecision } from './classify.ts'
 import { GROUPS, OFFERED, VALUE_ORDER } from './offered.ts'
 import type { OfferedComponent } from './offered.ts'
@@ -40,7 +40,7 @@ const inOrder = (values: readonly string[]) => values.toSorted((a, b) => place(a
 function settingOf(where: string, decision: PropDecision, values: readonly string[] | undefined): UiSettingData | undefined {
   switch (decision.as) {
     case 'text': return ['text', decision.max]
-    case 'number': return ['number', decision.min, decision.max]
+    case 'number': return [decision.decimal ? 'decimal' : 'number', decision.min, decision.max]
     case 'group':
       if (!GROUPS[decision.of]) throw new Error(`${where} is a group of settings nobody wrote: ${decision.of}`)
       return ['group', decision.of]
@@ -69,16 +69,17 @@ const settingOfProp = (where: string, { decision, facts, values }: ClassifiedPro
 /** The items of a component's list by the type of their block: the ones its table names (`TabsItem`), else the platform's own (`OWN_ITEMS`). */
 function itemsOf({ facts, props }: ClassifiedComponent, offered: OfferedComponent): Record<string, UiItemData> {
   const own = (OWN_ITEMS[facts.name] ?? []).map(({ prop, type, settings }) => ({ prop, type, settings: settingsOf(Object.entries(settings)
-    .map(([setting, decision]) => [setting, settingOf(`${type}.${setting}`, decision, undefined)] as const)) }))
+    .map(([setting, decision]) => [setting, settingOf(`${type}.${setting}`, decision, CHOICES[`${type}.${setting}`])] as const)) }))
   const named = props.filter(({ name, item, decision, facts: { of } }) => !item && decision.as === 'items' && of && facts.items[of] && !own.some(({ prop }) => prop === name))
-    .map(({ name: prop, facts: { of } }) => ({ prop, type: snake(of!), settings: settingsOf(props.filter(({ item }) => item === of)
+    .map(({ name: prop, facts: { of } }) => ({ prop, type: snake(of!), inner: props.find(({ item, decision, facts }) => item === of && decision.as === 'items' && facts.of === of)?.name, settings: settingsOf(props.filter(({ item }) => item === of)
       .map(setting => [setting.name, settingOfProp(`${of}.${setting.name}`, setting)] as const)) }))
-  const all = [...own, ...named]
+  const all: { prop: string, type: string, inner?: string, settings: Record<string, UiSettingData> }[] = [...own, ...named]
   const stray = [...all.filter(({ type }) => !offered.items?.[type]), ...Object.keys(offered.items ?? {}).filter(type => !all.some(item => item.type === type)).map(type => ({ type }))]
   if (stray.length > 0) throw new Error(`${facts.name}: the items it is offered with are not the ones of its table: ${stray.map(({ type }) => type).join(', ')}`)
-  return Object.fromEntries(all.map(({ prop, type, settings }): [string, UiItemData] => {
-    const { purpose, needs, requires, main } = offered.items![type]!
-    return [type, { prop, purpose, settings, needs: needsOf(needs, settings), ...(requires && { requires: [...requires] }), ...(main && { main }) }]
+  return Object.fromEntries(all.map(({ prop, type, inner, settings: given }): [string, UiItemData] => {
+    const { purpose, needs, requires, main, only, max, own = {}, upfront, most } = offered.items![type]!
+    const settings = settingsOf([...Object.entries(given), ...Object.entries(own).map(([name, { decision, values }]) => [name, settingOf(`${type}.${name}`, decision, values)] as const)])
+    return [type, { prop, purpose, settings, needs: needsOf(needs, settings), ...(requires && { requires: [...requires] }), ...(main && { main }), ...(only && { only: [...only] }), ...(max && { max }), ...(upfront && { upfront: [...upfront] }), ...(inner && { inner }), ...(most && { most }) }]
   }))
 }
 
@@ -102,7 +103,7 @@ export function elementsOf(classified: readonly ClassifiedComponent[]): NuxtUiEl
     const { facts, props, slots } = component
     const settings = settingsOf([
       ...Object.entries(offered.own ?? {}).map(([own, { decision, values }]) => [own, settingOf(`${name}.${own}`, decision, values)] as const),
-      ...props.filter(({ name: prop, item }) => !item && !offered.later?.includes(prop)).map(prop => [prop.name, settingOfProp(`${name}.${prop.name}`, prop, offered.offersDefaults)] as const),
+      ...props.filter(({ item }) => !item).map(prop => [prop.name, settingOfProp(`${name}.${prop.name}`, prop, offered.offersDefaults)] as const),
     ])
     const items = itemsOf(component, offered)
     const taking = slots.filter(({ decision }) => decision.as === 'elements').map(slot => slot.name)
@@ -127,6 +128,7 @@ export function elementsOf(classified: readonly ClassifiedComponent[]): NuxtUiEl
       ...(offered.holds && { holds: offered.holds }),
       ...(offered.wide && { wide: offered.wide }),
       ...(offered.heading && { heading: offered.heading }),
+      ...(offered.upfront && { upfront: [...offered.upfront] }),
       ...(offered.starts && { starts: offered.starts }),
       ...(offered.arrivesWith && { arrivesWith: [...offered.arrivesWith] }),
       ...(listed && { items }),
@@ -145,7 +147,7 @@ const literal = (value: unknown): string => {
 export function componentsSource({ elements }: NuxtUiElements): string {
   const entries = Object.entries(elements)
   const bindings = entries.map(([type, { needs, requires, main, slots, holds, wide, heading, items }]) => {
-    const list = Object.values(items ?? {}).map(({ prop, needs, requires, main }) => ({ prop, needs, ...(requires && { requires }), ...(main && { main }) }))
+    const list = Object.values(items ?? {}).map(({ prop, needs, requires, main, inner }) => ({ prop, needs, ...(requires && { requires }), ...(main && { main }), ...(inner && { inner }) }))
     const binding = { needs, ...(requires && { requires }), ...(list.length > 0 && { lists: list }), ...(main && { main }), ...(slots && { slots }), ...(holds && { holds }), ...(wide && { wide }), ...(heading && { heading }) }
     return `  ${type}: ${literal(binding)},`
   })
@@ -159,6 +161,8 @@ export interface UiListBinding {
   needs: readonly string[] | 'always'
   requires?: readonly string[]
   main?: string
+  /** The prop of an item that takes items of its own kind. */
+  inner?: string
 }
 
 /** How a page fills a Nuxt UI component: what the block's settings do not say. */
@@ -167,14 +171,14 @@ export interface UiBinding {
   needs: readonly string[] | 'always'
   /** The settings it cannot be drawn without, every one of them. */
   requires?: readonly string[]
-  /** The lists it is drawn from, each item by the same rule as an element. */
+  /** The lists it is drawn from, each item by the same rule as an element: one that draws in every list. */
   lists?: readonly UiListBinding[]
   /** The slot its own elements go in. */
   main?: string
   /** Its other slots that take elements: the block's part to the component's slot. */
   slots?: Readonly<Record<string, string>>
   /** It places what it holds itself. */
-  holds?: 'cells' | 'list'
+  holds?: 'cells' | 'list' | 'copies' | 'slides'
   /** It takes the whole width of its place. */
   wide?: true
   /** Its title is a heading. */

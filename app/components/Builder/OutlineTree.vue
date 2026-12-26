@@ -103,8 +103,10 @@ function ancestorsOf(list: readonly OutlineItem[], id: string): string[] {
   return []
 }
 
+/** A press on the row that is selected takes it out for the tree: here it is the same one, picked once more. */
 function onSelect(item: OutlineItem | undefined) {
-  if (item) void select(item.id)
+  const id = item?.id ?? selected.value
+  if (id) void select(id)
 }
 
 // Dragging a row by its handle moves the node among its siblings: the drop

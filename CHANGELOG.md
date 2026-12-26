@@ -1,3 +1,21 @@
+## [3.428.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.428.0...v3.428.1) (2026-12-26)
+
+### Bug Fixes
+
+* **analytics:** a sign-up is counted once the account exists ([#933](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/933)) ([e7fc46f](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/e7fc46f52c5cdd74eb4ca504d2a814a19c5946b2)), closes [#880](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/880)
+
+# [3.428.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.427.0...v3.428.0) (2026-12-26)
+
+### Features
+
+* **builder:** a carousel, tables, charts and more in a free section ([#926](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/926)) ([dd6d09b](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/dd6d09bd35b2bd5465f869c7483ca15a6ac62793)), closes [#893](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/893)
+
+# [3.427.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.426.0...v3.427.0) (2026-12-26)
+
+### Features
+
+* **builder:** every icon of the set can be chosen ([#932](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/932)) ([0a5f675](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/0a5f6754de68db9f41b3646a3f5c4ec229a6c1e5)), closes [#899](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/899)
+
 # [3.426.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.425.1...v3.426.0) (2026-12-26)
 
 ### Features

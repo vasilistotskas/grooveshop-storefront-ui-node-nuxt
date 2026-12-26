@@ -19,7 +19,7 @@ const ANSWER: BuilderPreviewResponse = { pages: { 'template:home': { sections: [
 let parent: MessagePort
 let tells: ReturnType<typeof vi.fn<MessagePort['postMessage']>>
 let preview: Ref<BuilderPreviewResponse | null>
-let selection: Ref<string | null>
+let selection: Ref<{ node: string } | null>
 let stop: () => void
 
 beforeEach(() => {
@@ -297,7 +297,12 @@ describe('the canvas bridge', () => {
 
     it('keeps which node is picked, for what opens the one of its parts that holds it', () => {
       send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'tab-2' })
-      expect(selection.value).toBe('tab-2')
+      const first = selection.value
+      expect(first).toEqual({ node: 'tab-2' })
+      // The same one picked again is a pick too: what holds it may have closed.
+      send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'tab-2' })
+      expect(selection.value).toEqual(first)
+      expect(selection.value).not.toBe(first)
       send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: null })
       expect(selection.value).toBeNull()
     })

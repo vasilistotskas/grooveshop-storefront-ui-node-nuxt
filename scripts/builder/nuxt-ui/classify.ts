@@ -31,18 +31,30 @@ export const COMPONENTS: Readonly<Record<string, ComponentDecision>> = {
   // Elements
   Alert: { class: 'element' }, Avatar: { class: 'element' }, Badge: { class: 'element' }, Banner: { class: 'element' }, Button: { class: 'element' },
   Chart: { class: 'element' }, ChatMessage: { class: 'element' }, ChatShimmer: { class: 'element' }, Icon: { class: 'element' }, Kbd: { class: 'element' }, Link: { class: 'element' },
-  PageLinks: { class: 'element' }, PageLogos: { class: 'element' }, PricingTable: { class: 'element' },
+  PageLogos: { class: 'element' },
   Progress: { class: 'element' }, ProgressGroup: { class: 'element' }, Separator: { class: 'element' },
   Table: { class: 'element' }, Timeline: { class: 'element' }, Tree: { class: 'element' }, User: { class: 'element' },
   ColorModeImage: { class: 'element' }, ColorModeAvatar: { class: 'element' },
   // Containers
-  Accordion: { class: 'container' }, AvatarGroup: { class: 'container' }, Card: { class: 'container' }, Carousel: { class: 'container' }, ChangelogVersion: { class: 'container' }, ChangelogVersions: { class: 'container' },
+  Accordion: { class: 'container' }, AvatarGroup: { class: 'container' }, Card: { class: 'container' }, Carousel: { class: 'container' },
   Chip: { class: 'container' }, Collapsible: { class: 'container' }, Container: { class: 'container' }, ContextMenu: { class: 'container' }, Drawer: { class: 'container' }, DropdownMenu: { class: 'container' },
-  Empty: { class: 'container' }, FieldGroup: { class: 'container' }, Marquee: { class: 'container' }, Modal: { class: 'container' }, Page: { class: 'container' }, PageAside: { class: 'container' }, PageBody: { class: 'container' },
-  PageCard: { class: 'container' }, PageColumns: { class: 'container' }, PageCTA: { class: 'container' }, PageFeature: { class: 'container' }, PageGrid: { class: 'container' }, PageHeader: { class: 'container' }, PageHero: { class: 'container' },
+  Empty: { class: 'container' }, FieldGroup: { class: 'container' }, Marquee: { class: 'container' }, Modal: { class: 'container' },
+  PageColumns: { class: 'container' }, PageFeature: { class: 'container' }, PageGrid: { class: 'container' },
   PageList: { class: 'container' }, PageSection: { class: 'container' }, Popover: { class: 'container' }, PricingPlan: { class: 'container' }, PricingPlans: { class: 'container' }, ScrollArea: { class: 'container' }, Slideover: { class: 'container' },
   Splitter: { class: 'container' }, Stepper: { class: 'container' }, Tabs: { class: 'container' }, Tooltip: { class: 'container' }, Header: { class: 'container', note: CHROME }, Footer: { class: 'container', note: CHROME },
   Form: { class: 'container' },
+  // Parts of a page the builder has already, or a shop's page has no use for: a second one beside the first would only ask an owner which to take
+  PageHero: { class: 'out', note: 'the top of a page is `hero_banner`, `hero_showcase` or `hero_carousel`' },
+  PageCTA: { class: 'out', note: '`cta_banner` is it, and in a free section a `card` with buttons' },
+  PageCard: { class: 'out', note: '`card` is it, with a `page_feature` in it for an icon; `features_grid` has cards that are links' },
+  PageHeader: { class: 'out', note: 'a free section has a title, a line over it and a line under it of its own' },
+  PageBody: { class: 'out', note: 'the space of a page\'s main part: `container` holds elements together' },
+  PageLinks: { class: 'out', note: 'a `page_list` of `link` is it' },
+  Page: { class: 'out', note: 'the frame of a documentation site, with a menu at each side: `page_section` and `page_grid` stand things side by side' },
+  PageAside: { class: 'out', note: 'hidden on a phone, so what a store puts there would be missing for most of its shoppers' },
+  PricingTable: { class: 'out', note: 'the plans of `pricing_plans` typed a second time, until one of the two prices is wrong: a `table` compares what each plan has' },
+  ChangelogVersion: { class: 'out', note: 'news is the store\'s blog, and `timeline` says what happened when' },
+  ChangelogVersions: { class: 'out', note: 'news is the store\'s blog, and `timeline` says what happened when' },
   // Fields of a form
   Calendar: { class: 'field' }, Checkbox: { class: 'field' }, CheckboxGroup: { class: 'field' }, ColorPicker: { class: 'field' }, FileUpload: { class: 'field' }, FormField: { class: 'field' }, Input: { class: 'field' }, InputDate: { class: 'field' },
   InputMenu: { class: 'field' }, InputNumber: { class: 'field' }, InputRating: { class: 'field' }, InputTags: { class: 'field' }, InputTime: { class: 'field' }, Listbox: { class: 'field' }, PinInput: { class: 'field' }, RadioGroup: { class: 'field' },
@@ -74,7 +86,7 @@ export const COMPONENTS: Readonly<Record<string, ComponentDecision>> = {
   Theme: { class: 'out', note: 'draws nothing: the look settings do its work' },
   Main: { class: 'out', note: 'the page\'s one main landmark, drawn by the layout' },
   Skeleton: { class: 'out', note: 'a stand-in while something loads: each element draws its own' },
-  Sidebar: { class: 'out', note: 'fixed to the window\'s edge over the store\'s header: `page_aside` and `slideover` do it inside a page' },
+  Sidebar: { class: 'out', note: 'fixed to the window\'s edge over the store\'s header: `slideover` does it inside a page' },
   LinkBase: { class: 'out', note: INTERNAL },
   ContextMenuContent: { class: 'out', note: INTERNAL },
   DropdownMenuContent: { class: 'out', note: INTERNAL },
@@ -134,8 +146,8 @@ export type PropDecision
     | { as: 'icon' | 'boolean' | 'link' | 'media' | 'date' | 'newTab' }
     | { as: 'paidLink' } // a paid or affiliate link, which only the merchant knows: `rel` says so to search engines
     | { as: 'choice' }
-    | { as: 'number', min: number, max: number }
-    | { as: 'group', of: 'avatar' | 'badge' | 'button' } // a small object: its own settings, together
+    | { as: 'number', min: number, max: number, decimal?: true }
+    | { as: 'group', of: 'avatar' | 'badge' | 'button' | 'cells' | 'values' } // a small object: its own settings, together
     | { as: 'slot' } // elements the merchant puts there
     | { as: 'items' } // child blocks, one per item
     | { as: 'data' } // the store's own data
@@ -170,11 +182,19 @@ const WHY = {
   part: 'a button inside the component: its icon and switch are settings, its look follows the component',
   deprecated: 'deprecated by Nuxt UI',
   replaced: 'another setting says it',
+  chosen: 'nothing is chosen in the tree of a page: an item opens, or leads somewhere',
+  priorPrice: 'it would strike the price through as an earlier one: the lowest price of the last 30 days (Directive 98/6/EC art. 6a) is a rule for goods, not services, and an earlier price of a service that nobody can prove is a misleading price claim (Directive 2005/29/EC). A product\'s reduction is worked out from its own prices',
   kept: 'what is closed stays in the page, so a search engine reads it and the browser\'s own search can open it',
 } as const
 
 const LONG_TEXT = 2000
 const SHORT_TEXT = 200
+
+/** What a merchant writes of a plan. The points are one text, a line for each: they are written, read and translated together. */
+const PLAN: Readonly<Record<string, PropDecision>> = {
+  title: text(SHORT_TEXT), badge: text(50), description: text(LONG_TEXT), price: text(50), billingPeriod: text(50), billingCycle: text(50),
+  features: text(LONG_TEXT), tagline: text(SHORT_TEXT), terms: text(SHORT_TEXT), highlight: { as: 'boolean' }, variant: { as: 'choice' },
+}
 
 /** Props read by name, wherever they appear. A free text is only ever taken by name: a string may be a key, a URL or a class. */
 const BY_NAME: Readonly<Record<string, PropDecision>> = {
@@ -229,7 +249,7 @@ const BY_COMPONENT: Readonly<Record<string, Readonly<Record<string, PropDecision
   Badge: { label: text(100) },
   Button: { label: text(100), type: out('a form\'s own button sends it') },
   Breadcrumb: { items: { as: 'data' } },
-  Carousel: { active: { as: 'boolean' }, align: { as: 'choice' }, slidesToScroll: number(1, 6), startIndex: number(0, 49), duration: number(10, 60) },
+  Carousel: { items: { as: 'slot' }, prev: out(WHY.part), next: out(WHY.part), active: out('a carousel that is turned off is a row that is cut'), classNames: out('names for a program\'s own styles'), align: { as: 'choice' }, slidesToScroll: number(1, 6), startIndex: number(1, 50), duration: number(10, 60) },
   ChangelogVersions: { indicator: { as: 'boolean' }, indicatorMotion: { as: 'boolean' } },
   Chart: { index: out('the first column of the data names each point'), categories: { as: 'items' }, colors: out('each series has its own colour setting'), aspectRatio: number(1, 4), height: number(100, 800), width: out('as wide as its place'), initialWidth: out(WHY.dom), thickness: number(1, 80), definition: out(WHY.code), format: out(WHY.format), legend: { as: 'boolean' } },
   ChatMessage: { content: text(LONG_TEXT), actions: out(WHY.code), parts: text(LONG_TEXT), role: out('who wrote it changes nothing that is drawn: `side` places it'), metadata: out('a program\'s own notes on the message') },
@@ -266,8 +286,10 @@ const BY_COMPONENT: Readonly<Record<string, Readonly<Record<string, PropDecision
   PageLogos: { marquee: { as: 'boolean' } },
   Pagination: { to: { as: 'data' }, defaultPage: out('the page\'s address says it'), siblingCount: number(0, 3) },
   PinInput: { length: number(3, 10), type: { as: 'choice' }, separator: { as: 'boolean' } },
-  PricingPlan: { features: { as: 'texts', max: SHORT_TEXT } },
-  Progress: { max: { as: 'texts', max: 100 }, color: { as: 'choice' }, modelValue: number(0, 100), getValueLabel: out(WHY.code), getValueText: out(WHY.code) },
+  PageSection: { orientation: out('words over elements are a free section, or a `card`: here they stand beside them'), links: out('buttons are elements, under the text'), features: out('each is a `page_feature`, under the text or beside it') },
+  PricingPlan: { ...PLAN, orientation: out('all the plans stand one way, which the row of them says'), discount: out(WHY.priorPrice), scale: out('`highlight` and a small label tell one from the rest') },
+  PricingPlans: { plans: { as: 'items' }, compact: out('the space between them is a step of `style`'), scale: out('no plan is drawn larger than the rest') },
+  Progress: { max: out('its steps are shown one at a time, as a program moves them on: `stepper` shows them all'), animation: out('for a bar whose end nobody knows: one on a page has its number'), color: { as: 'choice' }, modelValue: number(0, 100), getValueLabel: out(WHY.code), getValueText: out(WHY.code) },
   ProgressGroup: { max: number(1, 1_000_000), color: { as: 'choice' } },
   ScrollArea: { items: { as: 'slot' }, shadow: { as: 'boolean' } },
   SelectMenu: { content: out(WHY.under) },
@@ -279,13 +301,13 @@ const BY_COMPONENT: Readonly<Record<string, Readonly<Record<string, PropDecision
   Splitter: { items: { as: 'items' }, storage: out(WHY.state), keyboardResizeBy: number(1, 50) },
   Stepper: { defaultValue: number(1, 50) },
   Switch: { defaultValue: out('never pre-ticked: consent is the visitor\'s to give') },
-  Table: { meta: out(WHY.rows), sticky: { as: 'choice' }, state: out(WHY.rows), defaultColumn: out(WHY.rows), data: { as: 'items' }, columns: { as: 'items' }, onSelect: out(WHY.rows) },
+  Table: { empty: out('a table with no rows is not drawn'), meta: out(WHY.rows), sticky: out('a table of a page is shown whole: it has no height of its own to scroll in'), state: out(WHY.rows), defaultColumn: out(WHY.rows), data: { as: 'items' }, columns: { as: 'items' }, onSelect: out(WHY.rows) },
   Tabs: { content: out('tabs that show nothing when they are pressed'), defaultValue: number(1, 50) },
   Textarea: { rows: number(1, 20), maxrows: number(1, 40) },
   Timeline: { defaultValue: number(1, 50) },
   Toggle: { defaultValue: out('a field starts empty, so the visitor\'s answer is their own') },
   Tooltip: { content: out(WHY.placed), delayDuration: number(0, 2000) },
-  Tree: { onToggle: out(WHY.code), defaultExpanded: out('each item has its own switch'), defaultValue: out(WHY.state), nested: { as: 'boolean' } },
+  Tree: { onToggle: out(WHY.code), defaultExpanded: out('each item has its own switch'), defaultValue: out(WHY.state), nested: out('two ways of writing the same list in the page'), multiple: out(WHY.chosen), color: out(WHY.chosen), onSelect: out(WHY.chosen) },
   // A person's, not a field's.
   User: { name: text(SHORT_TEXT) },
   CommandPalette: { placeholder: text(SHORT_TEXT), groups: { as: 'data' } },
@@ -298,6 +320,7 @@ const BY_ITEM: Readonly<Record<string, PropDecision>> = {
 }
 const BY_ITEM_TYPE: Readonly<Record<string, Readonly<Record<string, PropDecision>>>> = {
   ProgressGroupItem: { value: number(0, 1_000_000), color: { as: 'choice' } },
+  TreeItem: { onSelect: out(WHY.chosen) },
 }
 
 const NUMBERS: Readonly<Record<string, PropDecision>> = {
@@ -352,7 +375,7 @@ export type SlotDecision
 
 const SLOT_ELEMENTS = new Set(['default', 'header', 'body', 'footer', 'top', 'bottom', 'left', 'right', 'actions', 'links', 'features', 'button', 'files-top', 'files-bottom', 'content-top', 'content-bottom', 'body-top', 'body-bottom', 'validation'])
 /** Containers that hand each of their slots to the component they repeat. */
-const PROXIED: Readonly<Record<string, string>> = { PricingPlans: 'plan', ChangelogVersions: 'version' }
+const PROXIED: Readonly<Record<string, string>> = { PricingPlans: 'plan' }
 /** Overlays and disclosures: their default slot is what opens them. */
 const TRIGGERED = new Set(['Modal', 'Slideover', 'Drawer', 'Popover', 'Tooltip', 'DropdownMenu', 'ContextMenu', 'Collapsible'])
 
@@ -363,7 +386,19 @@ const REPLACING: Readonly<Record<string, readonly string[]>> = {
   Empty: ['header', 'body'],
 }
 
+/** Slots nothing is put in, though they would take elements, with why. */
+const SPARE: Readonly<Record<string, { slots: readonly string[], why: string }>> = {
+  PageSection: { slots: ['top', 'bottom', 'header', 'footer', 'links', 'features'], why: 'under the text and beside it are the two places' },
+  PageFeature: { slots: ['default'], why: 'its title and its text stand there' },
+  PricingPlan: { slots: ['header', 'body', 'footer'], why: 'a plan is its texts and its button' },
+  PricingPlans: { slots: ['default'], why: 'the plans stand there' },
+}
+
 export function decideSlot(component: NuxtUiComponentFacts, decision: ComponentDecision, name: string): SlotDecision {
+  if (SPARE[component.name]?.slots.includes(name)) return { as: 'out', why: SPARE[component.name]!.why }
+  if (component.name === 'Carousel' && name === 'default') return { as: 'elements' }
+  if (component.name === 'PricingPlans' && name === 'button') return { as: 'items' }
+  if (component.name === 'Table' && name.startsWith('body-')) return { as: 'out', why: 'between the rows of a table only rows may stand' }
   if (component.name === 'Tabs' && name.startsWith('list-')) return { as: 'out', why: 'inside the list of tabs, where a screen reader is told there are tabs alone' }
   if (REPLACING[component.name]?.includes(name)) return { as: 'out', why: 'it would take the place of the texts and the buttons' }
   if (decision.class === 'field') return { as: 'out', why: 'the field\'s settings fill it' }
@@ -404,6 +439,11 @@ export const CHOICES: Readonly<Record<string, readonly string[]>> = {
   'Carousel.align': ['start', 'center', 'end'],
   'Progress.color': ['primary', 'secondary', 'success', 'info', 'warning', 'error', 'neutral'],
   'ProgressGroup.color': ['primary', 'secondary', 'success', 'info', 'warning', 'error', 'neutral'],
+  'chart_series.color': ['primary', 'secondary', 'success', 'info', 'warning', 'error', 'neutral'],
+  // Left out, it starts where the text is read from.
+  'table_column.align': ['center', 'end'],
+  // Not `solid`: a store's own button does not show on the ground it paints.
+  'pricing_plan.variant': ['soft', 'subtle'],
   'ProgressGroupItem.color': ['primary', 'secondary', 'success', 'info', 'warning', 'error', 'neutral'],
 }
 
@@ -422,13 +462,14 @@ export const OWN_SETTINGS: Readonly<Record<string, Readonly<Record<string, { val
 /** Items a component takes only as a program's objects (a table's column definitions), with the settings the builder gives them. */
 export const OWN_ITEMS: Readonly<Record<string, readonly { prop: string, type: string, settings: Readonly<Record<string, PropDecision>> }[]>> = {
   Table: [
-    { prop: 'columns', type: 'table_column', settings: { label: text(SHORT_TEXT) } },
-    { prop: 'data', type: 'table_row', settings: { cells: { as: 'texts', max: 500 } } },
+    { prop: 'columns', type: 'table_column', settings: { label: text(SHORT_TEXT), align: { as: 'choice' } } },
+    { prop: 'data', type: 'table_row', settings: { cells: { as: 'group', of: 'cells' } } },
   ],
   Chart: [
     { prop: 'categories', type: 'chart_series', settings: { label: text(SHORT_TEXT), color: { as: 'choice' } } },
-    { prop: 'data', type: 'chart_point', settings: { label: text(SHORT_TEXT), values: { as: 'texts', max: 20 } } },
+    { prop: 'data', type: 'chart_point', settings: { label: text(SHORT_TEXT), values: { as: 'group', of: 'values' } } },
   ],
+  PricingPlans: [{ prop: 'plans', type: 'pricing_plan', settings: PLAN }],
   PageLogos: [{ prop: 'items', type: 'page_logo', settings: { src: { as: 'media' }, alt: text(SHORT_TEXT), icon: { as: 'icon' } } }],
 }
 
@@ -457,6 +498,7 @@ export function staleDecisions(components: readonly NuxtUiComponentFacts[]): str
   report('any item\'s ', Object.keys(BY_ITEM), name => itemPropNames.has(name))
   report('the choice ', Object.keys(CHOICES), (key) => {
     const [owner, name] = key.split('.') as [string, string]
+    if (Object.values(OWN_ITEMS).flat().some(({ type, settings }) => type === owner && settings[name])) return true
     return owner === '*' ? propNames.has(name) : (byName.get(owner)?.props ?? items.get(owner))?.[name] !== undefined
   })
   for (const [component, own] of Object.entries(OWN_ITEMS)) report(`${component}.`, own.map(({ prop }) => prop), name => byName.get(component)?.props[name] !== undefined)

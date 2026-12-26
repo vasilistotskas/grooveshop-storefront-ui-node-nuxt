@@ -10,7 +10,7 @@ export default defineAllAuthHandler(async (event) => {
     const response = await useBackendFetch(event)(`${config.djangoUrl}/_allauth/app/v1/auth/signup`, {
       body: validatedBody,
       method: 'POST',
-      headers: { ...headers, ...adConsentHeaders(event), ...referralHeaders(event), ...marketingOptOutHeaders(event, validatedBody.marketing_opt_out) },
+      headers: { ...headers, ...referralHeaders(event), ...marketingOptOutHeaders(event, validatedBody.marketing_opt_out) },
     })
     const signupResponse = await parseDataAs(response, zPostAllauthAppV1AuthSignupResponse)
     await processAllAuthSession(event, signupResponse)

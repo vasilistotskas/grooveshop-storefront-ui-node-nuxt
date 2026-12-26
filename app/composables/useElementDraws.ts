@@ -1,13 +1,21 @@
+/** Drawn from the numbers in them. */
+const FROM_NUMBERS: ReadonlySet<string> = new Set(['chart', 'progress_group'])
+
 /**
  * Whether an element has something to draw: a badge with neither label nor
  * icon, a button or a link without both its label and where it leads, a picture none of this
  * device's shows (`imagePartShown`), a card with no words and nothing in it
- * that draws, a list with no item that draws (`item`), an
+ * that draws, a list with no item that draws (`item`; a table needs both a
+ * column and a row), a ring none of whose numbers is more than zero, an
  * element its visitor closed, draw nothing. A place whose only element is such a one is no
  * place, so a section that offers a slot is the page it was until an element
- * is given something to show.
+ * is given something to show. On the editor's preview one that holds others is
+ * drawn all the same (`stands`), so what is not filled in yet is seen in its
+ * place, each part a note to pick; not one drawn from numbers, which has no
+ * shape without them, nor one as small as what it holds.
  */
 export function useElementDraws() {
+  const onCanvas = useBuilderSurface() === 'canvas'
   const button = useButtonElement()
   const image = useImageElement()
   const { isMobileOrTablet } = useDevice()
@@ -27,11 +35,20 @@ export function useElementDraws() {
       default: {
         const binding = UI_BINDINGS[type]
         if (!binding) return false
+        if (type === 'chart' && part.type === 'donut' && !(part.data as UiPart[] | undefined)?.some(point => hasContent(point.label) && ringShare(part, point))) return false
         return holds(binding, part)
-          || (binding.lists ?? []).some(list => (part[list.prop] as UiPart[] | undefined ?? []).some(item => holds(list, item)))
+          || (!!binding.lists && binding.lists.every(list => (part[list.prop] as UiPart[] | undefined ?? []).some(item => holds(list, item))))
           || Object.keys(binding.slots ?? {}).some(slot => ((part[slot] as UiPart | undefined)?.elements ?? []).some(draws))
       }
     }
   }
-  return Object.assign(draws, { item: holds })
+  const stands = (item: ElementItem): boolean => {
+    if (draws(item)) return true
+    const binding = UI_BINDINGS[item.type]
+    if (!onCanvas || !binding?.wide || FROM_NUMBERS.has(item.type)) return false
+    const { part } = item
+    return [part.elements, ...(binding.lists ?? []).map(({ prop }) => part[prop]), ...Object.keys(binding.slots ?? {}).map(slot => (part[slot] as UiPart | undefined)?.elements)]
+      .some(held => Array.isArray(held) && held.length > 0)
+  }
+  return Object.assign(draws, { item: holds, stands })
 }

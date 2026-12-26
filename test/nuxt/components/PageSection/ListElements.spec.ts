@@ -183,13 +183,13 @@ describe('what is written in an item', () => {
 
 describe('on the editor\'s preview', () => {
   const pick = async (node: string) => {
-    useBuilderCanvasSelection().value = node
+    useBuilderCanvasSelection().value = { node }
     await nextTick()
   }
 
   it('notes what a tab lacks, its name or what is in it', async () => {
     const wrapper = await mountElement('tabs', [{ nodeId: 't1', label: 'Υλικά', content: 'Βαμβάκι' }, { nodeId: 't2', label: 'Άδεια' }, { nodeId: 't3', content: 'Ανώνυμη' }], {}, true)
-    expect(wrapper.findAll('[role="tab"]').map(tab => tab.text())).toEqual(['Υλικά', 'Άδεια', EMPTY])
+    expect(wrapper.findAll('[role="tab"]').map(tab => tab.text())).toEqual(['Υλικά', 'Άδεια', 'Χωρίς όνομα'])
     expect(wrapper.findAll('[role="tabpanel"]').map(panel => panel.text())).toEqual(['Βαμβάκι', EMPTY, 'Ανώνυμη'])
   })
 
@@ -210,5 +210,13 @@ describe('on the editor\'s preview', () => {
     expect(isOpen()).toBe(true)
     await pick('i1')
     await vi.waitFor(() => expect(isOpen()).toBe(false))
+
+    // Picked once more after something else opened another: it is open again.
+    await pick('βαθιά')
+    await vi.waitFor(() => expect(isOpen()).toBe(true))
+    wrapper.getComponent({ name: type === 'tabs' ? 'UTabs' : type === 'stepper' ? 'UStepper' : 'UAccordion' }).vm.$emit('update:modelValue', 'i1')
+    await vi.waitFor(() => expect(isOpen()).toBe(false))
+    await pick('βαθιά')
+    await vi.waitFor(() => expect(isOpen()).toBe(true))
   })
 })

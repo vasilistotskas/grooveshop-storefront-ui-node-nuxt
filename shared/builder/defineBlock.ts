@@ -16,6 +16,13 @@ import { BUILDER_ICON_FORMAT } from './icons'
 import { markedPointers } from './markedPointers'
 import { parsePointer } from './pointers'
 
+/** Whether a schema has a setting at a path (`cells.c1`), through what may be left out. */
+function holdsSetting(schema: unknown, [name, ...rest]: readonly string[]): boolean {
+  if (name === undefined) return true
+  const { shape, unwrap } = schema as { shape?: Record<string, unknown>, unwrap?: () => unknown }
+  return shape ? Object.hasOwn(shape, name) && holdsSetting(shape[name], rest) : !!unwrap && holdsSetting(unwrap.call(schema), [name, ...rest])
+}
+
 /**
  * Declares a section or block of the page builder: its settings schema and
  * everything the catalogue, the editor and the renderer need to know about
@@ -148,7 +155,7 @@ export function defineBlock<Schema extends ZodObject>(config: BlockConfig<Schema
   }
 
   for (const setting of config.editor?.title ?? []) {
-    if (!settings.has(setting)) {
+    if (!holdsSetting(config.schema, setting.split('.'))) {
       fail(`editor.title names "${setting}", which is not a setting of the schema`)
     }
   }

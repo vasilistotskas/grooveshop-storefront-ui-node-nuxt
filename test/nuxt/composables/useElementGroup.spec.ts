@@ -25,6 +25,10 @@ const PARTS: Record<string, { finished: UiPart, unfinished: UiPart }> = {
   button: { finished: { label: 'Αγορές', to: '/products' }, unfinished: { label: 'Αγορές' } },
   // Its foot alone is enough.
   card: { finished: { footer: { nodeId: 'f', elements: [BADGE] } }, unfinished: { variant: 'soft', footer: { nodeId: 'f', elements: [EMPTY_BADGE] } } },
+  // Its settings alone move nothing.
+  carousel: { finished: { elements: [BADGE] }, unfinished: { label: 'Φωτογραφίες', autoplay: true, elements: [EMPTY_BADGE] } },
+  // A name and a number for it, on both sides.
+  chart: { finished: { categories: [{ nodeId: 's', label: 'Πωλήσεις' }], data: [{ nodeId: 'p', label: 'Ιαν', values: { v1: 0 } }] }, unfinished: { categories: [{ nodeId: 's', label: 'Πωλήσεις' }], data: [{ nodeId: 'p', label: 'Ιαν' }] } },
   chat_message: { finished: { parts: 'Πότε έρχεται;' }, unfinished: { icon: 'i-lucide-info' } },
   chat_shimmer: { finished: { text: 'Τώρα' }, unfinished: { duration: 3 } },
   chip: { finished: { elements: [BADGE] }, unfinished: { text: '3' } },
@@ -37,14 +41,22 @@ const PARTS: Record<string, { finished: UiPart, unfinished: UiPart }> = {
   image: { finished: { image: PICTURE }, unfinished: { image: { status: 'missing' } } },
   kbd: { finished: { value: 'Enter' }, unfinished: { value: ' ' } },
   link: { finished: { label: 'Περισσότερα', to: '/products' }, unfinished: { to: '/products' } },
+  marquee: HOLDS,
   page_columns: HOLDS,
   page_grid: HOLDS,
   page_list: HOLDS,
+  page_feature: { finished: { title: 'Αποστολή' }, unfinished: { icon: 'i-lucide-truck', description: 'Από 40 €', to: '/products' } },
   page_logos: { finished: { items: [{ nodeId: 'l', src: PICTURE }] }, unfinished: { title: 'Μάρκες', items: [{ nodeId: 'l', alt: 'Acme' }, { nodeId: 'k', src: { status: 'missing' }, alt: 'Χαμένο' }] } },
+  progress: { finished: { label: 'Πρόοδος', modelValue: 0 }, unfinished: { modelValue: 60 } },
+  progress_group: { finished: { items: [{ nodeId: 'i', label: 'Βαμβάκι', value: 80 }] }, unfinished: { max: 100, items: [{ nodeId: 'i', label: 'Βαμβάκι' }] } },
   stepper: { finished: { items: [{ nodeId: 's', title: 'Διαλέγετε' }] }, unfinished: { items: [{ nodeId: 's', description: 'Από όλα', content: 'Κείμενο' }] } },
+  page_section: { finished: { description: 'Σε δύο μέρες.' }, unfinished: { icon: 'i-lucide-info', body: { nodeId: 'b' }, elements: [{ type: 'badge', part: { nodeId: 'x' } }] } },
+  pricing_plans: { finished: { plans: [{ nodeId: 'p', title: 'Βασικό', price: '45 €' }] }, unfinished: { plans: [{ nodeId: 'p', title: 'Βασικό' }, { nodeId: 'q', price: '45 €' }] } },
+  table: { finished: { columns: [{ nodeId: 'k', label: 'Μέγεθος' }], data: [{ nodeId: 'r', cells: { c1: 'S' } }] }, unfinished: { caption: 'Μετρήσεις', columns: [{ nodeId: 'k', label: 'Μέγεθος' }], data: [{ nodeId: 'r', cells: {} }] } },
   tabs: { finished: { items: [{ nodeId: 't', label: 'Υλικά', elements: [BADGE] }] }, unfinished: { items: [{ nodeId: 't', label: 'Υλικά', icon: 'i-lucide-info' }], color: 'success' } },
   text: { finished: { content: '<p>Λόγια</p>' }, unfinished: { content: '<p></p>' } },
   timeline: { finished: { items: [{ nodeId: 'm', date: '2019' }] }, unfinished: { items: [{ nodeId: 'm', icon: 'i-lucide-info' }] } },
+  tree: { finished: { items: [{ nodeId: 't', label: 'Οδηγός' }] }, unfinished: { label: 'Περιεχόμενα', items: [{ nodeId: 't', to: '/products' }] } },
   user: { finished: { name: 'Άννα' }, unfinished: { avatar: { src: { status: 'missing' } } } },
 }
 

@@ -331,23 +331,23 @@ Card: container
   #footer: elements
 Carousel: container
   as (any, default div): out: the renderer chooses the tag, so headings keep their order
-  prev (Omit, default { size: 'md', color: 'neutral', variant: 'link' }): group of settings (button)
+  prev (Omit, default { size: 'md', color: 'neutral', variant: 'link' }): out: a button inside the component: its icon and switch are settings, its look follows the component
   prevIcon (icon, any, default appConfig.ui.icons.arrowLeft): icon
-  next (Omit, default { size: 'md', color: 'neutral', variant: 'link' }): group of settings (button)
+  next (Omit, default { size: 'md', color: 'neutral', variant: 'link' }): out: a button inside the component: its icon and switch are settings, its look follows the component
   nextIcon (icon, any, default appConfig.ui.icons.arrowRight): icon
   arrows (boolean, default false): boolean
   dots (boolean, default false): boolean
   orientation (choice, default horizontal): choice of horizontal, vertical
-  items (list of boolean/number/object/string): items
+  items (list of boolean/number/object/string): slot
   autoplay (Partial or boolean, default false): boolean
   autoScroll (Partial or boolean, default false): boolean
   autoHeight (Partial or boolean, default false): boolean
-  classNames (Partial or boolean, default false): boolean
+  classNames (Partial or boolean, default false): out: names for a program's own styles
   fade (Partial or boolean, default false): boolean
   wheelGestures (WheelGesturesPluginOptions or boolean, default false): boolean
   class (any): look
   ui (object): look
-  active (boolean, default true): boolean
+  active (boolean, default true): out: a carousel that is turned off is a row that is cut
   duration (number, default 25): number, 10 to 60
   loop (boolean, default false): boolean
   align (choice or function, default center): choice of center, end, start
@@ -357,63 +357,19 @@ Carousel: container
   dragThreshold (number, default 10): out: an internal of the carousel's engine
   inViewThreshold (list of number or number, default 0): out: an internal of the carousel's engine
   skipSnaps (boolean, default false): boolean
-  startIndex (number, default 0): number, 0 to 49
+  startIndex (number, default 0): number, 1 to 50
   watchDrag (boolean or function, default true): out: an internal of the carousel's engine
   watchResize (boolean or function, default true): out: an internal of the carousel's engine
   watchSlides (boolean or function, default true): out: an internal of the carousel's engine
   watchFocus (boolean or function, default true): out: an internal of the carousel's engine
   breakpoints (object, default () => ({})): out: an internal of the carousel's engine
-  CarouselItem.class (any): look
-  CarouselItem.ui (Partial): look
   parts a style can be set on: arrows, container, controls, dot, dots, item, next, prev, root, viewport
-  #default: items
-  @select: out: something the component tells a program: a page has none
-ChangelogVersion: container
-  as (any, default article): out: the renderer chooses the tag, so headings keep their order
-  title (string): text, up to 200
-  description (string): text, up to 2000
-  date (Date or string): date
-  badge (BadgeProps or string): group of settings (badge)
-  authors (list of UserProps): items
-  image (object or string): media
-  indicator (boolean, default true): boolean
-  to (RouteLocationAsPathGeneric or RouteLocationAsRelativeGeneric or string): link
-  target (choice or string): yes or no: opens in a new tab
-  onClick (function): action
-  class (any): look
-  ui (object): look
-  parts a style can be set on: authors, badge, container, date, description, dot, dotInner, footer, header, image, imageWrapper, indicator, meta, root, title
-  #header: elements
-  #badge: out: the setting of the same name fills it
-  #date: out: the setting of the same name fills it
-  #title: out: the setting of the same name fills it
-  #description: out: the setting of the same name fills it
-  #image: out: the setting of the same name fills it
-  #body: elements
-  #footer: elements
-  #authors: out: the setting of the same name fills it
-  #actions: elements
-  #indicator: out: the setting of the same name fills it
-ChangelogVersions: container
-  as (any, default div): out: the renderer chooses the tag, so headings keep their order
-  versions (list of ChangelogVersionProps): slot
-  indicator (UseScrollOptions or boolean, default true): boolean
-  indicatorMotion (SpringOptions or boolean, default true): boolean
-  class (any): look
-  ui (object): look
-  parts a style can be set on: beam, container, indicator, root
-  #header: out: each version it holds has its own
-  #badge: out: each version it holds has its own
-  #date: out: each version it holds has its own
-  #title: out: each version it holds has its own
-  #description: out: each version it holds has its own
-  #image: out: each version it holds has its own
-  #body: out: each version it holds has its own
-  #footer: out: each version it holds has its own
-  #authors: out: each version it holds has its own
-  #actions: out: each version it holds has its own
-  #indicator: out: the setting of the same name fills it
   #default: elements
+  @select: out: something the component tells a program: a page has none
+ChangelogVersion: out (news is the store's blog, and `timeline` says what happened when)
+  has as, authors, badge, class, date, description, image, indicator, onClick, target, title, to, ui
+ChangelogVersions: out (news is the store's blog, and `timeline` says what happened when)
+  has as, class, indicator, indicatorMotion, ui, versions
 Chart: element
   type (choice, default line): choice of area, bar, donut, line
   data (list of ChartData): items
@@ -1614,14 +1570,8 @@ NavigationMenu: working (a menu of the store)
   @update:modelValue: out: the component keeps its own state
 OverlayProvider: out (once per app, at its root)
   has class, key, onVnodeBeforeMount, onVnodeBeforeUnmount, onVnodeBeforeUpdate, onVnodeMounted, onVnodeUnmounted, onVnodeUpdated, ref, ref_for, ref_key, style
-Page: container
-  as (any, default div): out: the renderer chooses the tag, so headings keep their order
-  class (any): look
-  ui (object): look
-  parts a style can be set on: center, left, right, root
-  #left: elements
-  #default: elements
-  #right: elements
+Page: out (the frame of a documentation site, with a menu at each side: `page_section` and `page_grid` stand things side by side)
+  has as, class, ui
 PageAnchors: working (the sections of the page)
   as (any, default nav): out: the renderer chooses the tag, so headings keep their order
   links (list of PageAnchor): data
@@ -1632,65 +1582,14 @@ PageAnchors: working (the sections of the page)
   #link-leading: items
   #link-label: items
   #link-trailing: items
-PageAside: container
-  as (any, default aside): out: the renderer chooses the tag, so headings keep their order
-  class (any): look
-  ui (object): look
-  parts a style can be set on: container, root, top, topBody, topFooter, topHeader
-  #top: elements
-  #default: elements
-  #bottom: elements
-PageBody: container
-  as (any, default div): out: the renderer chooses the tag, so headings keep their order
-  class (any): look
-  ui (object): look
-  parts a style can be set on: base
-  #default: elements
-PageCTA: container
-  as (any, default div): out: the renderer chooses the tag, so headings keep their order
-  class (any): look
-  title (string): text, up to 200
-  description (string): text, up to 2000
-  orientation (choice, default vertical): choice of horizontal, vertical
-  reverse (boolean, default false): boolean
-  variant (choice, default outline): choice of naked, outline, soft, solid, subtle
-  links (list of ButtonProps): slot
-  ui (object): look
-  parts a style can be set on: body, container, description, footer, header, links, root, title, wrapper
-  #top: elements
-  #header: elements
-  #title: out: the setting of the same name fills it
-  #description: out: the setting of the same name fills it
-  #body: elements
-  #footer: elements
-  #links: elements
-  #default: elements
-  #bottom: elements
-PageCard: container
-  as (any, default div): out: the renderer chooses the tag, so headings keep their order
-  icon (icon, any): icon
-  title (string): text, up to 200
-  description (string): text, up to 2000
-  orientation (choice, default vertical): choice of horizontal, vertical
-  reverse (boolean, default false): boolean
-  highlight (boolean): boolean
-  highlightColor (choice, default primary): choice of error, info, neutral, primary, secondary, success, warning
-  spotlight (boolean): boolean
-  spotlightColor (choice, default primary): choice of error, info, neutral, primary, secondary, success, warning
-  variant (choice, default outline): choice of ghost, naked, outline, soft, solid, subtle
-  to (RouteLocationAsPathGeneric or RouteLocationAsRelativeGeneric or string): link
-  target (choice or string): yes or no: opens in a new tab
-  onClick (function): action
-  class (any): look
-  ui (object): look
-  parts a style can be set on: body, container, description, footer, header, leading, leadingIcon, root, spotlight, title, wrapper
-  #header: elements
-  #body: elements
-  #leading: out: the icon and picture settings fill it
-  #title: out: the setting of the same name fills it
-  #description: out: the setting of the same name fills it
-  #footer: elements
-  #default: elements
+PageAside: out (hidden on a phone, so what a store puts there would be missing for most of its shoppers)
+  has as, class, ui
+PageBody: out (the space of a page's main part: `container` holds elements together)
+  has as, class, ui
+PageCTA: out (`cta_banner` is it, and in a free section a `card` with buttons)
+  has as, class, description, links, orientation, reverse, title, ui, variant
+PageCard: out (`card` is it, with a `page_feature` in it for an icon; `features_grid` has cards that are links)
+  has as, class, description, highlight, highlightColor, icon, onClick, orientation, reverse, spotlight, spotlightColor, target, title, to, ui, variant
 PageColumns: container
   as (any, default div): out: the renderer chooses the tag, so headings keep their order
   class (any): look
@@ -1712,91 +1611,19 @@ PageFeature: container
   #leading: out: the icon and picture settings fill it
   #title: out: the setting of the same name fills it
   #description: out: the setting of the same name fills it
-  #default: elements
+  #default: out: its title and its text stand there
 PageGrid: container
   as (any, default div): out: the renderer chooses the tag, so headings keep their order
   class (any): look
   ui (object): look
   parts a style can be set on: base
   #default: elements
-PageHeader: container
-  as (any, default div): out: the renderer chooses the tag, so headings keep their order
-  headline (string): text, up to 200
-  title (string): text, up to 200
-  description (string): text, up to 2000
-  links (list of ButtonProps): slot
-  class (any): look
-  ui (object): look
-  parts a style can be set on: container, description, headline, links, root, title, wrapper
-  #headline: out: the setting of the same name fills it
-  #title: out: the setting of the same name fills it
-  #description: out: the setting of the same name fills it
-  #links: elements
-  #default: elements
-PageHero: container
-  as (any, default div): out: the renderer chooses the tag, so headings keep their order
-  headline (string): text, up to 200
-  title (string): text, up to 200
-  description (string): text, up to 2000
-  links (list of ButtonProps): slot
-  orientation (choice, default vertical): choice of horizontal, vertical
-  reverse (boolean, default false): boolean
-  class (any): look
-  ui (object): look
-  parts a style can be set on: body, container, description, footer, header, headline, links, root, title, wrapper
-  #top: elements
-  #header: elements
-  #headline: out: the setting of the same name fills it
-  #title: out: the setting of the same name fills it
-  #description: out: the setting of the same name fills it
-  #body: elements
-  #footer: elements
-  #links: elements
-  #default: elements
-  #bottom: elements
-PageLinks: element
-  as (any, default nav): out: the renderer chooses the tag, so headings keep their order
-  title (string): text, up to 200
-  links (list of PageLink): items
-  class (any): look
-  ui (object): look
-  PageLink.label (string, required): text, up to 200
-  PageLink.icon (icon, any): icon
-  PageLink.class (any): look
-  PageLink.ui (Partial): look
-  PageLink.type (choice, default button): out: names the fields of a program's own objects: the builder's items have one shape
-  PageLink.disabled (boolean): boolean
-  PageLink.replace (boolean): out: how the router loads a link: one rule for every link of the store
-  PageLink.as (any, default button): out: the renderer chooses the tag, so headings keep their order
-  PageLink.raw (boolean): out: the look of the link to the current page: the design's
-  PageLink.to (RouteLocationAsPathGeneric or RouteLocationAsRelativeGeneric or string): link
-  PageLink.activeClass (string): out: the look of the link to the current page: the design's
-  PageLink.exactActiveClass (string): out: the look of the link to the current page: the design's
-  PageLink.ariaCurrentValue (choice, default page): out: the look of the link to the current page: the design's
-  PageLink.viewTransition (boolean): out: how the router loads a link: one rule for every link of the store
-  PageLink.href (RouteLocationAsPathGeneric or RouteLocationAsRelativeGeneric or string): out: another setting says it
-  PageLink.rel (choice or string): yes or no: a paid or affiliate link (the platform's own, comes with #892)
-  PageLink.target (choice or string): yes or no: opens in a new tab
-  PageLink.active (boolean): out: the component's own state while it is used
-  PageLink.exact (boolean): out: the look of the link to the current page: the design's
-  PageLink.exactQuery (boolean or choice): out: the look of the link to the current page: the design's
-  PageLink.exactHash (boolean): out: the look of the link to the current page: the design's
-  PageLink.inactiveClass (string): out: the look of the link to the current page: the design's
-  PageLink.locale (boolean or string): out: the language of the page decides it
-  PageLink.external (boolean): out: how the router loads a link: one rule for every link of the store
-  PageLink.noRel (boolean): out: another setting says it
-  PageLink.prefetchedClass (string): out: the look of the link to the current page: the design's
-  PageLink.prefetch (boolean): out: how the router loads a link: one rule for every link of the store
-  PageLink.prefetchOn (Partial or choice): out: how the router loads a link: one rule for every link of the store
-  PageLink.noPrefetch (boolean): out: how the router loads a link: one rule for every link of the store
-  PageLink.trailingSlash (choice): out: how the router loads a link: one rule for every link of the store
-  HTML attributes, passed through and out: autofocus, download, form, formaction, formenctype, formmethod, formnovalidate, formtarget, hreflang, media, name, ping, referrerpolicy
-  parts a style can be set on: item, link, linkLabel, linkLabelExternalIcon, linkLeadingIcon, list, root, title
-  #title: out: the setting of the same name fills it
-  #link: items
-  #link-leading: items
-  #link-label: items
-  #link-trailing: items
+PageHeader: out (a free section has a title, a line over it and a line under it of its own)
+  has as, class, description, headline, links, title, ui
+PageHero: out (the top of a page is `hero_banner`, `hero_showcase` or `hero_carousel`)
+  has as, class, description, headline, links, orientation, reverse, title, ui
+PageLinks: out (a `page_list` of `link` is it)
+  has as, class, links, title, ui
 PageList: container
   as (any, default div): out: the renderer chooses the tag, so headings keep their order
   divide (boolean, default false): boolean
@@ -1819,25 +1646,25 @@ PageSection: container
   icon (icon, any): icon
   title (string): text, up to 200
   description (string): text, up to 2000
-  links (list of ButtonProps): slot
-  features (list of PageFeatureProps): slot
-  orientation (choice, default vertical): choice of horizontal, vertical
+  links (list of ButtonProps): out: buttons are elements, under the text
+  features (list of PageFeatureProps): out: each is a `page_feature`, under the text or beside it
+  orientation (choice, default vertical): out: words over elements are a free section, or a `card`: here they stand beside them
   reverse (boolean, default false): boolean
   class (any): look
   ui (object): look
   parts a style can be set on: body, container, description, features, footer, header, headline, leading, leadingIcon, links, root, title, wrapper
-  #top: elements
-  #header: elements
+  #top: out: under the text and beside it are the two places
+  #header: out: under the text and beside it are the two places
   #leading: out: the icon and picture settings fill it
   #headline: out: the setting of the same name fills it
   #title: out: the setting of the same name fills it
   #description: out: the setting of the same name fills it
   #body: elements
-  #features: elements
-  #footer: elements
-  #links: elements
+  #features: out: under the text and beside it are the two places
+  #footer: out: under the text and beside it are the two places
+  #links: out: under the text and beside it are the two places
   #default: elements
-  #bottom: elements
+  #bottom: out: under the text and beside it are the two places
 Pagination: working (the list it stands under)
   as (any, default div): out: the renderer chooses the tag, so headings keep their order
   firstIcon (icon, any, default appConfig.ui.icons.chevronDoubleLeft): icon
@@ -1926,19 +1753,19 @@ PricingPlan: container
   as (any, default div): out: the renderer chooses the tag, so headings keep their order
   title (string): text, up to 200
   description (string): text, up to 2000
-  badge (BadgeProps or string): group of settings (badge)
+  badge (BadgeProps or string): text, up to 50
   billingCycle (string): text, up to 50
   billingPeriod (string): text, up to 50
   price (string): text, up to 50
-  discount (string): text, up to 50
-  features (list of PricingPlanFeature or list of string): list of texts, up to 200 each
+  discount (string): out: it would strike the price through as an earlier one: the lowest price of the last 30 days (Directive 98/6/EC art. 6a) is a rule for goods, not services, and an earlier price of a service that nobody can prove is a misleading price claim (Directive 2005/29/EC). A product's reduction is worked out from its own prices
+  features (list of PricingPlanFeature or list of string): text, up to 2000
   button (ButtonProps): slot
   tagline (string): text, up to 200
   terms (string): text, up to 200
-  orientation (choice, default vertical): choice of horizontal, vertical
+  orientation (choice, default vertical): out: all the plans stand one way, which the row of them says
   variant (choice, default outline): choice of outline, soft, solid, subtle
   highlight (boolean): boolean
-  scale (boolean): boolean
+  scale (boolean): out: `highlight` and a small label tell one from the rest
   class (any): look
   ui (object): look
   parts a style can be set on: badge, billing, billingCycle, billingPeriod, body, button, description, discount, feature, featureIcon, featureTitle, features, footer, header, price, priceWrapper, root, tagline, terms, title, titleWrapper
@@ -1950,17 +1777,17 @@ PricingPlan: container
   #billing: out: a working part of the component
   #features: out: a setting fills it
   #button: elements
-  #header: elements
-  #body: elements
-  #footer: elements
+  #header: out: a plan is its texts and its button
+  #body: out: a plan is its texts and its button
+  #footer: out: a plan is its texts and its button
   #tagline: out: the setting of the same name fills it
   #terms: out: the setting of the same name fills it
 PricingPlans: container
   as (any, default div): out: the renderer chooses the tag, so headings keep their order
-  plans (list of PricingPlanProps): slot
+  plans (list of PricingPlanProps): items
   orientation (choice, default horizontal): choice of horizontal, vertical
-  compact (boolean, default false): boolean
-  scale (boolean, default false): boolean
+  compact (boolean, default false): out: the space between them is a step of `style`
+  scale (boolean, default false): out: no plan is drawn larger than the rest
   class (any): look
   ui (object): look
   parts a style can be set on: base
@@ -1971,58 +1798,24 @@ PricingPlans: container
   #discount: out: each plan it holds has its own
   #billing: out: each plan it holds has its own
   #features: out: each plan it holds has its own
-  #button: out: each plan it holds has its own
+  #button: items
   #header: out: each plan it holds has its own
   #body: out: each plan it holds has its own
   #footer: out: each plan it holds has its own
   #tagline: out: each plan it holds has its own
   #terms: out: each plan it holds has its own
-  #default: elements
-PricingTable: element
-  as (any, default div): out: the renderer chooses the tag, so headings keep their order
-  caption (string, default t('pricingTable.caption')): text, up to 200
-  tiers (list of PricingTableTier, required): items
-  sections (list of PricingTableSection, required): items
-  class (any): look
-  ui (object): look
-  PricingTableTier.title (string): text, up to 200
-  PricingTableTier.description (string): text, up to 2000
-  PricingTableTier.highlight (boolean): boolean
-  PricingTableTier.button (ButtonProps): group of settings (button)
-  PricingTableTier.badge (BadgeProps or string): text, up to 50
-  PricingTableTier.price (string): text, up to 50
-  PricingTableTier.discount (string): text, up to 50
-  PricingTableTier.billingPeriod (string): text, up to 50
-  PricingTableTier.billingCycle (string): text, up to 50
-  PricingTableTier.id (string, required): out: derived from the node's id, so two fields never share one
-  PricingTableSection.id (string): out: derived from the node's id, so two fields never share one
-  PricingTableSection.title (string, required): text, up to 200
-  PricingTableSection.features (list of PricingTableSectionFeature, required): items
-  PricingTableSectionFeature.id (string): out: derived from the node's id, so two fields never share one
-  PricingTableSectionFeature.title (string, required): text, up to 200
-  PricingTableSectionFeature.tiers (object): list of texts, up to 200 each
-  parts a style can be set on: caption, feature, featureTitle, featureValue, item, list, root, section, sectionTitle, table, tbody, td, th, thead, tier, tierBadge, tierBilling, tierBillingCycle, tierBillingPeriod, tierButton, tierDescription, tierDiscount, tierFeatureIcon, tierPrice, tierPriceWrapper, tierTitle, tierTitleWrapper, tierWrapper, tr
-  #caption: out: the setting of the same name fills it
-  #tier: items
-  #tier-title: items
-  #tier-description: items
-  #tier-badge: items
-  #tier-button: items
-  #tier-billing: items
-  #tier-discount: items
-  #tier-price: items
-  #section-title: items
-  #feature-title: items
-  #feature-value: items
+  #default: out: the plans stand there
+PricingTable: out (the plans of `pricing_plans` typed a second time, until one of the two prices is wrong: a `table` compares what each plan has)
+  has as, caption, class, sections, tiers, ui
 Progress: element
   as (any, default div): out: the renderer chooses the tag, so headings keep their order
-  max (list of any or number): list of texts, up to 100 each
+  max (list of any or number): out: its steps are shown one at a time, as a program moves them on: `stepper` shows them all
   status (boolean): boolean
   inverted (boolean, default false): boolean
   size (choice, default md): choice of 2xl, 2xs, lg, md, sm, xl, xs
   color (choice or string, default primary): choice of error, info, neutral, primary, secondary, success, warning
   orientation (choice, default horizontal): choice of horizontal, vertical
-  animation (choice, default carousel): choice of carousel, carousel-inverse, elastic, swing
+  animation (choice, default carousel): out: for a bar whose end nobody knows: one on a page has its number
   class (any): look
   ui (object): look
   modelValue (number, default null): number, 0 to 100
@@ -2264,7 +2057,7 @@ Separator: element
   decorative (boolean): boolean
   parts a style can be set on: avatar, avatarSize, border, container, icon, label, root
   #default: out: the text and icon settings fill it
-Sidebar: out (fixed to the window's edge over the store's header: `page_aside` and `slideover` do it inside a page)
+Sidebar: out (fixed to the window's edge over the store's header: `slideover` does it inside a page)
   has as, breakpoint, class, close, closeIcon, collapsible, description, menu, mode, rail, side, title, transition, ui, variant
 Skeleton: out (a stand-in while something loads: each element draws its own)
   has as, class, ui
@@ -2414,8 +2207,8 @@ Table: element
   caption (string): text, up to 200
   meta (TableMeta): out: an option of the table's program, not of what it shows
   virtualize (boolean or object, default false): out: for thousands of rows: a page holds at most 50 items
-  empty (string, default t('table.noData')): text, up to 200
-  sticky (boolean or choice, default false): choice of footer, header
+  empty (string, default t('table.noData')): out: a table with no rows is not drawn
+  sticky (boolean or choice, default false): out: a table of a page is shown whole: it has no height of its own to scroll in
   loading (boolean): out: shown by itself while its action runs
   loadingColor (choice, default primary): out: shown by itself while its action runs
   loadingAnimation (choice, default carousel): out: shown by itself while its action runs
@@ -2459,8 +2252,8 @@ Table: element
   #empty: out: the setting of the same name fills it
   #loading: out: the setting of the same name fills it
   #caption: out: the setting of the same name fills it
-  #body-top: elements
-  #body-bottom: elements
+  #body-top: out: between the rows of a table only rows may stand
+  #body-bottom: out: between the rows of a table only rows may stand
 Tabs: container
   as (any, default div): out: the renderer chooses the tag, so headings keep their order
   items (list of TabsItem): items
@@ -2687,7 +2480,7 @@ Tooltip: container
   @update:open: out: the component keeps its own state
 Tree: element
   as (any, default ul): out: the renderer chooses the tag, so headings keep their order
-  color (choice, default primary): choice of error, info, neutral, primary, secondary, success, warning
+  color (choice, default primary): out: nothing is chosen in the tree of a page: an item opens, or leads somewhere
   size (choice, default md): choice of lg, md, sm, xl, xs
   getKey (function): out: names the fields of a program's own objects: the builder's items have one shape
   labelKey (DotPathKeys or string, default label): out: names the fields of a program's own objects: the builder's items have one shape
@@ -2697,10 +2490,10 @@ Tree: element
   items (list of TreeItem): items
   modelValue (object): out: the component's own state while it is used
   defaultValue (object): out: the component's own state while it is used
-  multiple (boolean): boolean
-  nested (boolean, default true): boolean
+  multiple (boolean): out: nothing is chosen in the tree of a page: an item opens, or leads somewhere
+  nested (boolean, default true): out: two ways of writing the same list in the page
   virtualize (boolean or object, default false): out: for thousands of rows: a page holds at most 50 items
-  onSelect (function): action
+  onSelect (function): out: nothing is chosen in the tree of a page: an item opens, or leads somewhere
   onToggle (function): out: a function: a page holds data, never code
   class (any): look
   ui (object): look
@@ -2719,7 +2512,7 @@ Tree: element
   TreeItem.slot (string): out: names the fields of a program's own objects: the builder's items have one shape
   TreeItem.children (list of TreeItem): items
   TreeItem.onToggle (function): out: a function: a page holds data, never code
-  TreeItem.onSelect (function): action
+  TreeItem.onSelect (function): out: nothing is chosen in the tree of a page: an item opens, or leads somewhere
   TreeItem.class (any): look
   TreeItem.ui (Partial): look
   parts a style can be set on: item, itemWithChildren, link, linkLabel, linkLeadingIcon, linkTrailing, linkTrailingIcon, listWithChildren, root

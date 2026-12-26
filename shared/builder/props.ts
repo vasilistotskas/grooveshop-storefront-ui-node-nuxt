@@ -32,6 +32,7 @@ export function sectionProps(
   const items: Record<string, unknown>[] = []
   const parts: Record<string, Record<string, unknown>> = {}
   const partIds = new Set<string>()
+  const places: Record<string, number> = {}
   for (const slot of Object.keys(definition?.static ?? {})) {
     const partId = staticChildId(id, slot)
     const part = node.blocks?.[partId]
@@ -45,12 +46,11 @@ export function sectionProps(
       items.push({ type: parseVersionedType(child.type)?.type, part: { ...sectionProps(child, childId, registry), nodeId: childId } })
       continue
     }
-    const list = definition && child && !child.disabled
-      ? definition.childList[parseVersionedType(child.type)?.type ?? '']
-      : undefined
-    if (list && child) {
-      (lists[list] ??= []).push({ ...sectionProps(child, childId, registry), nodeId: childId })
-    }
+    const list = definition && child ? definition.childList[parseVersionedType(child.type)?.type ?? ''] : undefined
+    if (!list || !child) continue
+    const place = places[list] ?? 0
+    places[list] = place + 1
+    if (!child.disabled) (lists[list] ??= []).push({ ...sectionProps(child, childId, registry), nodeId: childId, ...(definition!.childPlaces && { place }) })
   }
   return { ...node.settings, ...lists, ...(definition?.itemList && items.length > 0 && { [definition.itemList]: items }), ...parts }
 }

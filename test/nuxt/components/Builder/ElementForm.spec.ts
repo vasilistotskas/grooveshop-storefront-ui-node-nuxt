@@ -2,7 +2,7 @@ import { flushPromises } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
-import { UApp, USelect } from '#components'
+import { UApp, UInputNumber, USelect } from '#components'
 import BuilderHeldList from '~/components/Builder/HeldList.vue'
 import BuilderSettingsForm from '~/components/Builder/SettingsForm.vue'
 import BuilderStyleField from '~/components/Builder/StyleField.vue'
@@ -147,15 +147,95 @@ describe('what an element holds, in its form', () => {
     expect(useBuilderLibraryStore().target).toBeNull()
   })
 
-  it.each([['tabs', 'tabs_item'], ['accordion', 'accordion_item'], ['stepper', 'stepper_item'], ['timeline', 'timeline_item']] as const)('adds an item of %s with the words it starts with, and asks the library for what goes in it', async (type, item) => {
+  it.each([['tabs', 'tabs_item'], ['accordion', 'accordion_item'], ['stepper', 'stepper_item'], ['timeline', 'timeline_item']] as const)('adds an item of %s with nothing written in it, and asks the library for what goes in it', async (type, item) => {
     const list = await mountForm({ type: `${type}@1`, settings: {} })
     await named(list, `Προσθήκη: ${labels.blocks[item].label}`).trigger('click')
     const [[id, added]] = Object.entries(draft().blocks!) as [[string, BuilderNode]]
-    expect([added.type, added.settings]).toEqual([`${item}@1`, labels.presets[item].default])
+    expect([added.type, added.settings]).toEqual([`${item}@1`, {}])
 
     const inside = await mountSuspended(defineComponent({ render: () => h(UApp, null, { default: () => h(BuilderSettingsForm, { documentKey: 'template:home', nodeId: id }) }) }))
     await inside.getComponent(BuilderHeldList).findAll('button').at(-1)!.trigger('click')
     expect(useBuilderLibraryStore().target).toMatchObject({ documentKey: 'template:home', parentId: id })
+  })
+
+  const numberOf = async (node: BuilderNode, typed: string, leave: (input: ReturnType<Awaited<ReturnType<typeof mountForm>>['get']>) => Promise<void> = input => input.trigger('blur')) => {
+    const form = await mountForm(node)
+    const input = form.findAllComponents(UInputNumber)[0]!.get<HTMLInputElement>('input')
+    await input.setValue(typed)
+    await leave(input)
+    await flushPromises()
+    return { form, input }
+  }
+
+  it.each([['1.234,56', 1234.56, '1234,56'], ['1.5', 1.5, '1,5'], ['1,5', 1.5, '1,5'], ['1500', 1500, '1500']])('keeps "%s" typed for a chart in Greek as %s', async (typed, value, shown) => {
+    const { input, form } = await numberOf({ type: 'chart_point@1', settings: { label: 'Ιαν' } }, typed)
+    expect(draft().settings).toEqual({ label: 'Ιαν', values: { v1: value } })
+    expect([input.element.value, form.find('[role="alert"]').exists()]).toEqual([shown, false])
+  })
+
+  it.each([['Enter', 1.5], ['ArrowUp', 2.5]])('reads what is typed before the key %s takes it', async (key, value) => {
+    await numberOf({ type: 'chart_point@1', settings: { label: 'Ιαν' } }, '1.5', input => input.trigger('keydown', { key }))
+    expect(draft().settings.values).toEqual({ v1: value })
+  })
+
+  it('refuses with a sentence what is no number, and keeps the one before', async () => {
+    const point = { type: 'chart_point@1', settings: { label: 'Ιαν', values: { v1: 7 } } }
+    const refused = await numberOf(point, '1.5.2')
+    expect(draft().settings).toEqual(point.settings)
+    expect([refused.input.element.value, refused.form.get('[role="alert"]').text()]).toEqual(['7', 'Το «1.5.2» δεν είναι αριθμός. Γράψτε, για παράδειγμα, 1,5.'])
+  })
+
+  it.each(['Home', 'End'])('leaves the number as it is at the key %s, which goes to an end of the text', async (key) => {
+    const form = await mountForm({ type: 'chart_point@1', settings: { values: { v1: 1500 } } })
+    const input = form.findAllComponents(UInputNumber)[0]!.get<HTMLInputElement>('input')
+    // Typed, and not left yet: `setValue` says that too.
+    input.element.value = '1501'
+    await input.trigger('input')
+    await input.trigger('keydown', { key })
+    expect(input.element.value).toBe('1501')
+    expect(draft().settings).toEqual({ values: { v1: 1500 } })
+  })
+
+  it.each([
+    ['chart_point@1', { values: { v1: 7 } }, '1.500', '7', 'Το «1.500» μπορεί να είναι 1500 ή 1,5. Γράψτε 1500 για το πρώτο ή 1,5 για το δεύτερο.'],
+    ['chart_point@1', { values: { v1: 7 } }, '1,234', '7', 'Το «1,234» μπορεί να είναι 1234 ή 1,234. Γράψτε 1234 για το πρώτο ή 1,2340 για το δεύτερο.'],
+    ['carousel@1', { columns: 2 }, '1.500', '2', 'Το «1.500» μπορεί να είναι 1500 ή 1,5. Γράψτε το χωρίς διαχωριστικό χιλιάδων.'],
+  ])('asks what is meant where a number can be read two ways, as the store admin does (%s, %j, "%s")', async (type, settings, typed, kept, said) => {
+    const { input, form } = await numberOf({ type, settings }, typed)
+    expect(draft().settings).toEqual(settings)
+    expect([input.element.value, form.get('[role="alert"]').text()]).toEqual([kept, said])
+  })
+
+  it('refuses with a sentence what is no whole number where one is asked for, until something else is typed', async () => {
+    const carousel = { type: 'carousel@1', settings: { columns: 2 } }
+    const whole = await numberOf(carousel, '1.5')
+    expect(draft().settings).toEqual(carousel.settings)
+    expect([whole.input.element.value, whole.form.get('[role="alert"]').text()]).toEqual(['2', 'Το «1.5» δεν χωράει εδώ: γράψτε ακέραιο αριθμό.'])
+    await whole.input.setValue('3')
+    expect(whole.form.find('[role="alert"]').exists()).toBe(false)
+  })
+
+  it.each([['table', 'caption', 'Τίτλος του πίνακα'], ['chart', 'ariaLabel', 'Τίτλος του γραφήματος'], ['chart', 'ariaDescription', labels.settings.ariaDescription.label]])('shows of %s the setting %s before "More settings"', async (type, _, label) => {
+    const wrapper = await mountForm({ type: `${type}@1`, settings: {} })
+    expect(wrapper.text().split('Περισσότερες ρυθμίσεις')[0]).toContain(label)
+  })
+
+  it('asks of a plan its price in words, says where the price of a product goes, and takes buttons alone', async () => {
+    const wrapper = await mountForm({ type: 'pricing_plan@1', settings: {} })
+    const upfront = wrapper.text().split('Περισσότερες ρυθμίσεις')[0]!
+    for (const setting of ['price', 'features', 'terms', 'highlight', 'badge'] as const) expect(upfront).toContain(labels.settings[setting].label)
+    expect(upfront).toContain('Μη γράφετε παλιά τιμή ή έκπτωση.')
+    // The small label is where a reduction would be typed.
+    expect(upfront).toContain('Μια λέξη, π.χ. «Δημοφιλές». Μη γράφετε εδώ έκπτωση ή παλιά τιμή.')
+    await named(wrapper, `Προσθήκη: ${labels.blocks.button.label}`).trigger('click')
+    expect(Object.values(draft().blocks!).map(({ type }) => type)).toEqual(['button@1'])
+  })
+
+  it('shows which side the words are on before "More settings", and calls the line over the title what a section does', async () => {
+    const wrapper = await mountForm({ type: 'page_section@1', settings: {}, blocks: { 'c-body': slot() }, blockOrder: ['c-body'] })
+    const upfront = wrapper.text().split('Περισσότερες ρυθμίσεις')[0]!
+    expect(upfront).toContain(labels.blocks.page_section.settings.reverse.label)
+    expect(upfront).toContain(labels.settings.eyebrow.label)
   })
 
   it('asks the library where there are more kinds', async () => {

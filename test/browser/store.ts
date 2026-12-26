@@ -74,7 +74,9 @@ const PICTURE_ID = 1
 
 /** What a merchant adds to a block besides its texts (`filledTexts`), for it to show all it can. */
 const FILL: Record<string, Record<string, unknown>> = {
+  alert: { title: 'Μια ειδοποίηση για τους πελάτες' },
   avatar: { src: PICTURE_ID },
+  chart_point: { values: { v1: 10 } },
   color_mode_avatar: { light: PICTURE_ID, dark: PICTURE_ID },
   color_mode_image: { light: PICTURE_ID, dark: PICTURE_ID },
   empty: { icon: 'i-lucide-shield-check' },
@@ -92,6 +94,8 @@ const FILL: Record<string, Record<string, unknown>> = {
   },
   text: { content: '<h3>Υλικά</h3><p>Κείμενο με <strong>έμφαση</strong> και <a href="/products">σύνδεσμο</a>.</p>' },
   user: { to: LINK, avatar: { src: PICTURE_ID } },
+  progress: { modelValue: 60 },
+  progress_group_item: { value: 50 },
   testimonial: { avatarImage: PICTURE_ID, rating: 5 },
 }
 

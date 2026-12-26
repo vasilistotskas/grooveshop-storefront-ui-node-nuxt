@@ -56,6 +56,17 @@ async function openDetails() {
 
 const panelText = () => document.querySelector('[role="dialog"]')!.textContent!.replace(/\s+/g, ' ')
 
+describe('webside Loyalty/TierSystem steps', () => {
+  it('mark where the shopper stands, which a press on another tier does not change', async () => {
+    settings.data.value = makeLoyaltySettings({ xpPerLevel: 1000, tierMultiplierEnabled: false })
+    summary.data.value = makeSummary({ tier: SILVER, level: 5 })
+    await openDetails()
+
+    const steps = () => [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] [data-slot="trigger"][data-orientation="vertical"][data-state]:not([aria-expanded])')]
+    expect(steps().map(step => [step.disabled, step.dataset.state])).toEqual([[true, 'completed'], [true, 'active']])
+  })
+})
+
 describe('webside Loyalty/TierSystem multipliers', () => {
   it('lists a tier\'s multiplier while the store has tier multipliers on, for a tier above 1x', async () => {
     settings.data.value = makeLoyaltySettings({ xpPerLevel: 1000, tierMultiplierEnabled: true })

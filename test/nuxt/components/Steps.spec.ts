@@ -25,6 +25,6 @@ describe('Steps', () => {
     expect(wrapper.findAll('b').map(node => node.text())).toEqual(['Στοιχεία', 'Αποστολή', 'Πληρωμή'])
 
     await wrapper.findAll('button')[1]!.trigger('mousedown', { button: 0 })
-    expect(wrapper.findComponent({ name: 'UStepper' }).emitted('update:modelValue')).toEqual([['delivery']])
+    expect(wrapper.getComponent(Steps).emitted('update:modelValue')).toEqual([['delivery']])
   })
 })

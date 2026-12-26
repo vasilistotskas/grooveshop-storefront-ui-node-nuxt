@@ -166,6 +166,12 @@ export interface BlockConfig<Schema extends ZodObject = ZodObject> {
    */
   childList?: Readonly<Record<string, string>>
   /**
+   * Each item of a `childList` gets its place among its kind too (`place`,
+   * hidden ones counted): for lists that answer each other by place, such as
+   * the columns of a table and the texts of its rows.
+   */
+  childPlaces?: true
+  /**
    * The prop that receives ALL of the block's children as one list, in order,
    * each as `{ type, part }`: its block type (without the version) and its
    * settings with its own `nodeId`, a list the component draws element by
@@ -196,6 +202,12 @@ export interface BlockEditorConfig {
    */
   starts?: Readonly<Record<string, unknown>>
   /**
+   * How many children of a type the block has a place for, where that is
+   * fewer than it holds in all (a table's columns): the editor offers no
+   * more, and says why (`blocks.<type>.most` of its labels).
+   */
+  most?: Readonly<Record<string, number>>
+  /**
    * The settings the form keeps closed under "More settings": those few
    * merchants change. Each must be a setting of the schema (`defineBlock`
    * checks).
@@ -205,7 +217,8 @@ export interface BlockEditorConfig {
    * The text settings that name a node in the editor's outline, in order:
    * the first one with text wins ("New arrivals" rather than "Product
    * grid"). A node with none of them shows the block's name. Each must be
-   * a setting of the schema (`defineBlock` checks).
+   * a setting of the schema, or the path of one inside it (`cells.c1`):
+   * `defineBlock` checks.
    */
   title?: readonly string[]
   /** The tab of the add-section library a section is listed under (`BUILDER_BLOCK_CATEGORIES`); a block that only sits inside another has none. */

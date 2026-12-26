@@ -1,0 +1,11 @@
+kind: new
+area: content
+audience: admin
+feature: null
+guide: /admin/content/free-section
+el:
+  title: Καρουζέλ, πίνακες, γραφήματα και κυλιόμενη σειρά στον Page Builder
+  body: Στην «Ελεύθερη ενότητα» προσθέτετε καρουζέλ, κυλιόμενη σειρά, πίνακα, γράφημα, λίστα με επίπεδα και μπάρες προόδου. Γράφετε κείμενα και αριθμούς στη φόρμα, και το γράφημα τους δείχνει και σε πίνακα. Ό,τι κινείται έχει κουμπί για παύση. Κινούνται, αν θέλετε, και τα «Λογότυπα».
+en:
+  title: A carousel, tables, charts and a moving row in the Page Builder
+  body: To a "Free section" you can add a carousel, a moving row, a table, a chart, a list with levels and progress bars. You type the texts and numbers in the form, and a chart shows them in a table too. Whatever moves has a button that pauses it. The "Logos" can move too.

@@ -1,7 +1,7 @@
 /** A setting as `elements.json` writes it: its kind, then what the kind needs. */
 export type UiSettingData
   = | ['text', max: number]
-    | ['number', min: number, max: number]
+    | ['number' | 'decimal', min: number, max: number]
     | ['icon' | 'boolean' | 'link' | 'media' | 'newTab' | 'paidLink']
     | ['choice', ...values: string[]]
     | ['group', of: string]
@@ -17,6 +17,14 @@ export interface UiItemData {
   requires?: string[]
   /** The slot of the component its own elements go in, for an item that holds any. */
   main?: string
+  /** As an element's. */
+  only?: string[]
+  max?: number
+  upfront?: string[]
+  /** The prop of an item that takes items of its own kind (a tree's). */
+  inner?: string
+  /** How many of them the element has a place for. */
+  most?: number
 }
 
 /** One Nuxt UI component as an element of the builder, written by `scripts/builder/nuxt-ui/generate.ts`. */
@@ -39,9 +47,11 @@ export interface UiElementData {
   only?: string[]
   /** How many children it takes at most. */
   max?: number
-  holds?: 'cells' | 'list'
+  holds?: 'cells' | 'list' | 'copies' | 'slides'
   wide?: true
   heading?: true
+  /** Settings its form shows before "More settings", beside the ones every form does. */
+  upfront?: string[]
   /** What one added from the library starts with, beside its words. */
   starts?: Record<string, unknown>
   /** The elements one added from the library arrives with. */

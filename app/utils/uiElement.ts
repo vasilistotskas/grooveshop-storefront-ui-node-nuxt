@@ -16,13 +16,24 @@ export interface ElementItem { type: string, part: UiPart }
 
 const isImage = (value: unknown): value is ResolvedImage => typeof value === 'object' && value !== null && 'status' in value
 
-/** Whether a setting has something to show: a picture that can be drawn, a text, an object or a list with something in it. */
+/** Whether a setting has something to show: a picture that can be drawn, a text, a number, an object or a list with something in it. */
 export function hasContent(value: unknown): boolean {
   if (isImage(value)) return readyImage(value) !== undefined
   if (Array.isArray(value)) return value.some(hasContent)
-  if (typeof value === 'object' && value !== null) return Object.entries(value).some(([name, inner]) => name !== 'nodeId' && hasContent(inner))
-  return typeof value === 'string' && value.trim() !== ''
+  if (typeof value === 'object' && value !== null) return Object.entries(value).some(([name, inner]) => !['nodeId', 'place'].includes(name) && hasContent(inner))
+  return typeof value === 'number' || (typeof value === 'string' && value.trim() !== '')
 }
+
+/** Whether the node `id` is `part` or stands anywhere in it. */
+export const holdsNode = (part: unknown, id: string): boolean => typeof part === 'object' && part !== null
+  && ((part as UiPart).nodeId === id || Object.values(part).some(inner => holdsNode(inner, id)))
+
+/** What a point of a chart says for a series. */
+export const chartNumber = (point: UiPart, series: UiPart | undefined) => (point.values as Record<string, number | undefined> | undefined)?.[`v${(series?.place as number) + 1}`]
+/** The one series a ring shows: the first with a name. */
+export const ringSeries = (chart: UiPart) => (chart.categories as UiPart[] | undefined)?.find(({ label }) => hasContent(label))
+/** Whether a point has a part in a ring: more than nothing, since there is no drawing of less. */
+export const ringShare = (chart: UiPart, point: UiPart) => (chartNumber(point, ringSeries(chart)) ?? 0) > 0
 
 /** The classes of a style, by the part of the component they go on: its `ui`. */
 export function styleClasses(style: ElementStyle | undefined): Record<string, string> | undefined {
@@ -41,7 +52,7 @@ export function styleClasses(style: ElementStyle | undefined): Record<string, st
 export const ELEMENTS_FIT = '[:where(&>*)]:max-w-full wrap-anywhere'
 
 /** The part of a component its own elements stand in, for one that takes them in its default slot; another's is named as the slot is (an alert's `actions`). */
-const MAIN_PART: Readonly<Record<string, string>> = { container: 'base', card: 'body' }
+const MAIN_PART: Readonly<Record<string, string>> = { container: 'base', card: 'body', carousel: 'container', marquee: 'content' }
 
 /** The space between the elements in a place of an element, if the merchant chose one for it: `slot` is the place they are given to. */
 export function elementsGap(type: string, slot: string, style: ElementStyle | undefined): string | undefined {

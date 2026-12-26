@@ -88,7 +88,7 @@ function becomes({ decision, values }: ClassifiedProp): string {
     case 'out': return `out: ${decision.why}`
     case 'text': return `text, up to ${decision.max}`
     case 'texts': return `list of texts, up to ${decision.max} each`
-    case 'number': return `number, ${decision.min} to ${decision.max}`
+    case 'number': return `${decision.decimal ? 'decimal' : 'number'}, ${decision.min} to ${decision.max}`
     // In a fixed order: the type's own follows how the compiler met its members.
     case 'choice': return `choice of ${values!.toSorted().join(', ')}`
     case 'group': return `group of settings (${decision.of})`
