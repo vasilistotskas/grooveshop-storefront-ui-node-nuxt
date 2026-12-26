@@ -164,20 +164,20 @@ function filledTexts(definition: BlockDefinition, node: BuilderNode, words: () =
 /**
  * A document of one filled section, held to the rules the server reads it by:
  * a node the server would leave out fails here, naming why, instead of
- * leaving a page without what the test means to draw.
+ * leaving a page without what the test means to draw. Its section is called `id`.
  */
-export function documentOf(type: string, kind: 'page' | 'group', { settings: chosen = {}, parts = {}, bare = [] }: Partial<(typeof DRESSED)[string]> = {}): BuilderDocument {
+export function documentOf(type: string, kind: 'page' | 'group', { settings: chosen = {}, parts = {}, bare = [] }: Partial<(typeof DRESSED)[string]> = {}, id = 'section'): BuilderDocument {
   // Numbered, as a store's words differ: a list keyed by its labels must not get one twice. Ten letters at most, which is all the initials of a picture take.
   let texts = 0
   const words = () => ++texts < 100 ? `Κείμενο ${texts}` : `Κείμ. ${texts}`
-  const section = filledSection(blocks.get(type)!, 'section', {
+  const section = filledSection(blocks.get(type)!, id, {
     blocks,
     presetText,
     settings: (definition, node) => bare.includes(definition.type)
       ? node.settings
       : { ...filledTexts(definition, node, words), ...FILL[definition.type], ...parts[definition.type], ...(definition.type === type && chosen) },
   })
-  const document = { sections: { section }, order: ['section'] }
+  const document = { sections: { [id]: section }, order: [id] }
   parseDocument(document, kind, blocks, {
     featureOn: () => true,
     onSkip: ({ path, reason, detail }) => {
