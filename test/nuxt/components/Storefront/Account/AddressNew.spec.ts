@@ -324,6 +324,26 @@ describe.each(trees(NewAddressPage, WebsideNewAddressPage))('$tree account/addre
       expect(saved).toEqual([expect.objectContaining({ street: 'Ερμού', streetNumber: '12', addressLine2: '2ος όροφος' })])
     })
 
+    it('left out, do not hide what is wrong in another field', async () => {
+      mockApi.mockReset().mockResolvedValue({})
+      const wrapper = await mountSuspended(C)
+      await flushPromises()
+      await wrapper.get('select[autocomplete="country"]').setValue('GR')
+      await flushPromises()
+      const region = wrapper.get<HTMLSelectElement>('select[autocomplete="address-level1"]')
+      await vi.waitFor(() => expect(region.element.options.length).toBeGreaterThan(1))
+      await region.setValue('ATTIKI')
+      for (const name of ['title', 'firstName', 'lastName', 'city'] as const) await wrapper.get(`input[name="${name}"]`).setValue(VALID[name])
+      await wrapper.get('input[name="zipcode"]').setValue('15')
+      await wrapper.find('input[type="tel"]').setValue('6912345678')
+
+      await wrapper.find('form').trigger('submit')
+      await flushPromises()
+
+      expect(mockApi).not.toHaveBeenCalled()
+      expect(wrapper.text()).toContain(useNuxtApp().$i18n.t('validation.zipcode.invalid_example', { example: GR.postalCodeExample }))
+    })
+
     it('ask for a number that cannot be found, and save the street once it is said to have none', async () => {
       const { saved } = await saveWith('Πλατεία Χωριού', async (wrapper) => {
         expect(mockApi.mock.calls.filter(([url]) => url === '/api/user/addresses')).toEqual([])

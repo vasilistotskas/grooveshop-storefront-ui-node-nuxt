@@ -80,9 +80,10 @@ export async function useAddressForm(options: {
     title: address?.title,
     firstName: address?.firstName,
     lastName: address?.lastName,
-    street: address?.street,
-    streetNumber: address?.streetNumber,
-    addressLine2: address?.addressLine2,
+    // Text from the start, as the street's field writes them.
+    street: address?.street ?? '',
+    streetNumber: address?.streetNumber ?? '',
+    addressLine2: address?.addressLine2 ?? '',
     city: address?.city,
     zipcode: address?.zipcode,
     // Stored as E.164 (e.g. "+306912345678"); the phone field parses it back
