@@ -1046,13 +1046,6 @@ export default defineNuxtConfig({
       typedPages: true,
       preload: true,
       stripMessagesPayload: true,
-      // @nuxtjs/i18n 10.6.0 deep-freezes cached server messages before
-      // returning them; with `preload: true` the follow-up
-      // deepCopy(messages, ctx.messages) then writes into frozen arrays
-      // copied by reference and every first-per-process request fails with
-      // "Failed to load messages for locale" (SSR renders raw keys).
-      // -1 disables that cache until the upstream freeze bug is fixed.
-      cacheLifetime: -1,
     },
   },
   icon: {
@@ -1064,17 +1057,12 @@ export default defineNuxtConfig({
     ],
     // Resolve icons against the locally-installed @iconify-json/*
     // packages (see dependencies in package.json) instead of hitting
-    // a public CDN. ``externalizeIconsJson: true`` keeps cold starts
-    // lean by loading icon JSONs via dynamic import at request time,
-    // but Node 24 enforces ``with { type: 'json' }`` on those imports
-    // and @nuxt/icon 2.2.1's externalised path doesn't emit the
-    // attribute — /_nuxt_icon/*.json 500'd in production with
-    // ERR_IMPORT_ATTRIBUTE_MISSING after the base image bumped to
-    // node:24-alpine. Inlining the JSON into the server bundle at
-    // build time avoids the runtime import entirely; slight bundle
-    // bloat in exchange for icons that actually load under Node 24+.
+    // a public CDN. ``externalizeIconsJson: true`` keeps the icon JSONs
+    // out of the Nitro server bundle and loads them via dynamic import
+    // (`with { type: 'json' }`, kept by @nuxt/icon's Rollup plugin
+    // `output.importAttributesKey = 'with'`) on demand.
     serverBundle: {
-      externalizeIconsJson: false,
+      externalizeIconsJson: true,
       collections: ['ant-design', 'circle-flags', 'fa-solid', 'fa6-solid', 'heroicons', 'lucide', 'heroicons-solid', 'heroicons-outline', 'mdi', 'unjs'],
     },
     // Force the CDN fallback (for icons outside the installed packs) to

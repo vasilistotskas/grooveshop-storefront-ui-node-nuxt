@@ -1,7 +1,13 @@
-import { icons as lucide } from '@iconify-json/lucide'
+import type { IconifyJSON } from '@iconify-json/lucide'
+import lucideJson from '@iconify-json/lucide/icons.json' with { type: 'json' }
 import { BUILDER_ICONS, BUILDER_ICON_SET, BUILDER_ICON_SETS, builderIconOf } from '~~/shared/builder/icons'
 import { mapLinkSettings, REMOVE_LINK } from '~~/shared/builder/linkSettings'
 import { parseVersionedType } from '~~/shared/builder/upgrade'
+
+// Direct JSON import rather than `@iconify-json/lucide` so `@nuxt/icon`'s
+// `serverBundle.externalizeIconsJson` (which traces only `icons.json`, not
+// `index.mjs`) shares the same externalized file at runtime.
+const lucide: IconifyJSON = lucideJson
 
 /** An older name of an icon draws the icon that took its place; the set keeps the retired ones too, so no saved page loses its icon to an update. */
 const ALIASES = lucide.aliases ?? {}
