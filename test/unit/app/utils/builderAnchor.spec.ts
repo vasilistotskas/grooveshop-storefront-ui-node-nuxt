@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import cases from '~~/test/fixtures/builder/template-cases.json'
-import { builderAnchorRule, builderStandardPage, builderUnsavedPages, withBuilderAnchor, withLeadingAnchor } from '~/utils/builderAnchor'
+import { builderAnchorRule, builderStandardPage, builderUnsavedGroups, builderUnsavedPages, withBuilderAnchor, withLeadingAnchor } from '~/utils/builderAnchor'
 import { buildDesignCatalogue } from '~~/server/utils/builderCatalogue'
 import { PAGE_ANCHORS } from '~~/shared/utils/staticLayoutRoutes'
 import type { BuilderNode } from '~~/shared/types/builder'
@@ -100,6 +100,32 @@ describe('builderUnsavedPages', () => {
     expect(builderUnsavedPages(['template:home'], webside)).toEqual(['template:content-page', 'template:message', 'template:not-found', 'template:contact', 'template:withdrawal', 'template:about', 'template:vision', 'template:what-is-microlearning', 'template:why-microlearning'])
     expect(builderUnsavedPages(['template:home'], ekfyseos)).toEqual(['template:content-page', 'template:message', 'template:not-found', 'template:contact', 'template:withdrawal', 'template:about', 'template:vision'])
     expect(builderUnsavedPages(['template:home'], null)).not.toContain('template:what-is-microlearning')
+  })
+})
+
+describe('the footer', () => {
+  const words = node('free_section@1')
+  const footer = node('footer_menu@1')
+
+  it('is offered until the store saves one, and no other group is', () => {
+    expect(builderUnsavedGroups(['template:home', 'group:header'])).toEqual(['group:footer'])
+    expect(builderUnsavedGroups(['group:footer'])).toEqual([])
+  })
+
+  it('is moved, never hidden or removed', () => {
+    const { draft } = copyOf([['words', words], ['menu', footer]])
+
+    expect(builderAnchorRule('group:footer', draft, 'menu')).toEqual({ anchor: true, mayHide: false, mayRemove: false })
+    expect(builderAnchorRule('group:footer', draft, 'words')).toEqual({ anchor: false, mayHide: true, mayRemove: true })
+    expect(builderAnchorRule('group:header', copyOf([['menu', node('header_menu@1')]]).draft, 'menu')).toEqual({ anchor: false, mayHide: true, mayRemove: true })
+  })
+
+  it('is given to a document that lost it, last, as Django stores it, and leaves one that has it alone', () => {
+    const lost = copyOf([['words', words]])
+    const today = copyOf([['menu', footer]])
+
+    expect(withBuilderAnchor('group:footer', lost, blocks).draft).toEqual({ sections: { words, footer_menu: footer }, order: ['words', 'footer_menu'] })
+    expect(withBuilderAnchor('group:footer', today, blocks)).toBe(today)
   })
 })
 

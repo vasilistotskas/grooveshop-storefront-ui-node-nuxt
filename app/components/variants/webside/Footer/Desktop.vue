@@ -7,6 +7,14 @@
  * wants it on every page; the social links and the opening hours stay too
  * (not on the board: the owner's call). The build version is gone.
  */
+defineProps<{
+  hideIntro?: boolean
+  hideNewsletter?: boolean
+  hideSocials?: boolean
+  hideHours?: boolean
+  hidePayments?: boolean
+}>()
+
 const { columns, merchantIdentityColumnIndex } = useFooterLinks()
 const mark = useBuilderMark()
 const tenantStore = useTenantStore()
@@ -43,7 +51,10 @@ const storeDescription = computed(() =>
             center: 'lg:col-span-4',
           }"
         >
-          <template #left>
+          <template
+            v-if="!hideIntro"
+            #left
+          >
             <div class="flex flex-col items-start gap-3">
               <TenantLogo
                 :width="120"
@@ -111,6 +122,7 @@ const storeDescription = computed(() =>
              and spacing ride on the form's root, so a store with the
              newsletter off draws neither. -->
         <WebsideFooterNewsletter
+          v-if="!hideNewsletter"
           class="
             mt-12 border-t border-primary-200 pt-10
             dark:border-primary-700
@@ -133,7 +145,7 @@ const storeDescription = computed(() =>
             underline-offset-4
           "
         />
-        <WebsideFooterHoursBadge />
+        <WebsideFooterHoursBadge v-if="!hideHours" />
       </div>
     </template>
 
@@ -141,6 +153,7 @@ const storeDescription = computed(() =>
          links on every footer (`webside-footer-newsletter.spec.ts`). -->
     <template #right>
       <WebsideSocials
+        v-if="!hideSocials"
         :button-size="'sm'"
         :icon-class="'text-xl'"
       />
@@ -152,6 +165,7 @@ const storeDescription = computed(() =>
     <template #bottom>
       <UContainer>
         <WebsideFooterLegal
+          :hide-payments="hidePayments"
           class="
             border-t border-primary-200 pt-5
             dark:border-primary-700

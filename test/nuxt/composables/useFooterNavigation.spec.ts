@@ -76,7 +76,7 @@ describe('useFooterNavigation', () => {
     const { primary, secondary } = navigation()
 
     expect(primary.map(column => column.label)).toEqual(['Κατάστημα', 'Εξυπηρέτηση'])
-    expect(paths(secondary)).toEqual(['/about', '/terms-of-use', 'https://example.test'])
+    expect(paths(secondary)).toEqual(['/about', '/terms-of-use', 'https://example.test', '/privacy-policy', '/cookies-policy'])
   })
 
   it('carries the icon a link was given, in the primary and the secondary links', () => {
@@ -90,7 +90,7 @@ describe('useFooterNavigation', () => {
 
     expect(primary[0]!.children[0]!.icon).toBe('i-heroicons-shopping-bag')
     expect(primary[1]!.children[0]!.icon).toBeUndefined()
-    expect(secondary.map(link => link.icon)).toEqual(['i-heroicons-lock-closed'])
+    expect(secondary[0]!.icon).toBe('i-heroicons-lock-closed')
   })
 
   it('builds Shop and Help from the pages a store has', () => {
@@ -141,6 +141,18 @@ describe('useFooterNavigation', () => {
       { slug: 'shipping-info', title: 'Αποστολές' },
     ]
 
-    expect(paths(navigation().secondary)).toEqual(['/info/shipping-info'])
+    expect(paths(navigation().secondary)).toEqual(['/info/shipping-info', '/terms-of-use', '/privacy-policy', '/cookies-policy'])
+  })
+
+  it('keeps a column in its weight when one before it is not drawn', () => {
+    state.footer = [
+      { label: 'Εξυπηρέτηση', place: 1, children: [{ label: 'Επικοινωνία', to: '/contact' }] },
+      { label: 'Η εταιρεία', place: 2, children: [{ label: 'Σχετικά', to: '/about' }] },
+    ]
+
+    const { primary, secondary } = navigation()
+
+    expect(primary.map(({ label }) => label)).toEqual(['Εξυπηρέτηση'])
+    expect(paths(secondary)[0]).toBe('/about')
   })
 })

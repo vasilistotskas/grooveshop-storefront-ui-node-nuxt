@@ -14,7 +14,9 @@
  * A read that FAILED is not an unconfigured slot. Showing the generic
  * code menus in place of a store's own on a transient error is wrong
  * content, so every slot is then an empty menu (the chrome without
- * navigation links) and never ``null``. The route's cache serves the last
+ * navigation links) and never ``null``, but for the footer: its standard links
+ * lead only where every store has a page, the legal texts among them, and no
+ * page may be without those. The route's cache serves the last
  * good menus while a revalidation fails (``staleMaxAge``), so this is a
  * cold failure only, and the failed request is logged as an error by the
  * request log (``server/api/builder/navigation.get.ts`` throws, and evlog
@@ -31,6 +33,7 @@ export function useNavigation() {
   // alternative it appears to be.
   const { locale } = useI18n({ useScope: 'global' })
   const nuxtApp = useNuxtApp()
+  const event = useRequestEvent()
   const { data, error } = useApi<NavigationItems>(
     '/api/builder/navigation',
     {
@@ -41,6 +44,8 @@ export function useNavigation() {
       dedupe: 'defer',
       transform: (menus) => {
         keepIconDrawings(nuxtApp, menus.icons)
+        // A section of the footer without what it shows: no cache keeps the page, as with one of its own.
+        if (event && menus.readFailed) markDegradedRender(event)
         return menus
       },
     },
@@ -69,11 +74,16 @@ export function useNavigation() {
     () => mobileItems.value ?? headerItems.value,
   )
 
+  const footer = computed(() => failed.value ? undefined : items.value)
   const footerColumns = computed<NavColumn[] | null>(() => {
-    if (failed.value) return []
-    const columns = items.value?.footer ?? []
+    const columns = footer.value?.footer ?? []
     return columns.length > 0 ? columns : null
   })
+  /** What the store leaves out of its footer. */
+  const footerSettings = computed<FooterSettings>(() => footer.value?.footerSettings ?? {})
+  /** The store's own sections over and under its footer. */
+  const footerAbove = computed(() => footer.value?.footerAbove ?? [])
+  const footerBelow = computed(() => footer.value?.footerBelow ?? [])
 
-  return { headerItems, footerColumns, mobileLinks }
+  return { headerItems, mobileLinks, footerColumns, footerSettings, footerAbove, footerBelow }
 }

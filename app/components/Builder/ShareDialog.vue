@@ -23,7 +23,7 @@ watch(open, (isOpen) => {
 })
 
 /** What a link freezes: the page and the section groups around it, as the preview draws them. */
-const documents = computed(() => [documentKey.value, ...store.groups.map(({ key }) => key)])
+const documents = computed(() => [documentKey.value, ...store.madeGroups.map(({ key }) => key)])
 
 async function create(): Promise<void> {
   busy.value = true

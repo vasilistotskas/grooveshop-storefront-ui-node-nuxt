@@ -1,4 +1,4 @@
-import type { IconDrawings } from './builder'
+import type { BuilderSection, IconDrawings } from './builder'
 
 /** One entry of a header, mobile or footer menu, as the chrome renders it. */
 export interface NavLink {
@@ -18,7 +18,20 @@ export interface NavColumn {
   nodeId?: string
   label: string
   showsMerchantIdentity?: boolean
+  /** Its place in the store's menu, where a column before it is not drawn (all its links lead nowhere): the default footer sets its first two apart. */
+  place?: number
   children: NavLink[]
+}
+
+/** The parts of the footer a store leaves out (`footer_menu`'s settings); one that is not named shows. */
+export interface FooterSettings {
+  hideIntro?: boolean
+  hideNewsletter?: boolean
+  hideSocials?: boolean
+  hideHours?: boolean
+  hidePayments?: boolean
+  hideLanguages?: boolean
+  hideColorMode?: boolean
 }
 
 /**
@@ -29,6 +42,13 @@ export interface NavigationItems {
   header?: NavLink[]
   mobile?: NavLink[]
   footer?: NavColumn[]
+  /** What the store leaves out of its footer; absent when it leaves out nothing. */
+  footerSettings?: FooterSettings
+  /** The store's own sections over and under its footer; absent when there are none. */
+  footerAbove?: BuilderSection[]
+  footerBelow?: BuilderSection[]
+  /** One of those sections could not read what it shows: the answer, and the page drawn from it, is kept in no cache. */
+  readFailed?: true
   /** The node of each configured menu, by slot (`NavLink.nodeId`). */
   nodes?: Partial<Record<NavigationSlot, string>>
   /** The icons its links draw that the app does not hold (`resolveIcons`); left out when there are none. */

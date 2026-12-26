@@ -26,13 +26,16 @@ const { state } = vi.hoisted(() => ({
     payWays: [] as unknown[],
     payWayRequests: 0,
     cookieModal: { value: false },
+    secondary: [] as { label: string, to: string, icon?: string }[],
+    below: [] as unknown[],
   },
 }))
 
 mockNuxtImport('useFooterNavigation', () => () => ({
   primary: computed(() => [{ label: 'Κατάστημα', children: [{ label: 'Όλα', to: '/products', icon: 'i-heroicons-shopping-bag' }, { label: 'Προσφορές', to: '/offers' }] }]),
-  secondary: computed(() => [{ label: 'Όροι χρήσης', to: '/terms-of-use', icon: 'i-heroicons-lock-closed' }, { label: 'Απόρρητο', to: '/privacy-policy' }]),
+  secondary: computed(() => state.secondary),
 }))
+mockNuxtImport('useNavigation', () => () => ({ footerBelow: computed(() => state.below) }))
 mockNuxtImport('useMerchantIdentity', () => () => ({
   identity: computed(() => state.identity),
 }))
@@ -73,6 +76,8 @@ describe('Chrome/Footer', () => {
     state.payWays = []
     state.payWayRequests = 0
     state.cookieModal.value = false
+    state.secondary = [{ label: 'Όροι χρήσης', to: '/terms-of-use', icon: 'i-heroicons-lock-closed' }, { label: 'Απόρρητο', to: '/privacy-policy' }]
+    state.below = []
     setTenant({ giftCardsEnabled: false, agentCommerceEnabled: false, availableLocales: ['el'], metaPixelId: '123' })
     setTenantFeatures({ giftCards: false })
   })
@@ -246,6 +251,25 @@ describe('Chrome/Footer', () => {
     const wrapper = await mountFooter()
 
     expect(wrapper.findAll('button').some(candidate => candidate.text() === COPY.cookieSettings)).toBe(false)
+  })
+
+  it('has the cookie settings though every link of the menu is in the first two columns', async () => {
+    state.secondary = []
+
+    const wrapper = await mountFooter()
+    await wrapper.findAll('button').find(candidate => candidate.text() === 'Εταιρεία & όροι')!.trigger('click')
+    await nextTick()
+
+    // The desk's row and the phone's.
+    expect(wrapper.findAll('button').filter(candidate => candidate.text() === COPY.cookieSettings)).toHaveLength(2)
+  })
+
+  it('leaves the room for the bars at the foot of the screen to the sections under it', async () => {
+    const clears = (html: string) => html.includes('data-action-bar')
+
+    expect(clears((await mountFooter()).html())).toBe(true)
+    state.below = [{ id: 'one' }]
+    expect(clears((await mountFooter()).html())).toBe(false)
   })
 
   it('opens the cookie preferences', async () => {

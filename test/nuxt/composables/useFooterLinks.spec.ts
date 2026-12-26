@@ -127,7 +127,19 @@ describe('useFooterLinks', () => {
         { label: 'Blog', to: 'https://blog.shop.test' },
         { label: 'Κενό', to: '/' },
       ],
+    }, {
+      label: useNuxtApp().$i18n.t('footer.pages'),
+      children: [
+        { label: useNuxtApp().$i18n.t('footer.privacy_policy'), to: '/privacy-policy' },
+        { label: useNuxtApp().$i18n.t('footer.cookies_policy'), to: '/cookies-policy' },
+      ],
     }])
+  })
+
+  it('adds no legal text a menu links already, whatever language its path is in', async () => {
+    configuredColumns = [{ label: 'Όροι', children: [{ label: 'Όροι', to: '/en/terms-of-use' }, { label: 'Απόρρητο', to: '/privacy-policy' }, { label: 'Cookies', to: '/cookies-policy' }] }]
+
+    expect((await footer()).value).toHaveLength(1)
   })
 
   it('adds the published content pages, linking a legal slug at its canonical route', async () => {
@@ -144,8 +156,24 @@ describe('useFooterLinks', () => {
         { label: 'Συχνές ερωτήσεις', to: '/info/faq' },
         // /info/return-policy 301s to /return-policy; link the target.
         { label: 'Επιστροφές', to: '/return-policy' },
+        ...(['term_of_use', 'privacy_policy', 'cookies_policy'] as const).map((key, index) => ({
+          label: useNuxtApp().$i18n.t(`footer.${key}`), to: ['/terms-of-use', '/privacy-policy', '/cookies-policy'][index],
+        })),
       ],
     })
+  })
+
+  it('links no content page whose title shows no word, and keeps the legal text by its own name', async () => {
+    configuredColumns = [{ label: 'Επικοινωνία', children: [{ label: 'Επικοινωνία', to: '/contact' }] }]
+    contentPages = [page('faq', '\u3164'), page('terms', '\u200B')]
+
+    const columns = await footer()
+
+    expect(columns.value[1]!.children.map(({ label, to }) => [label, to])).toEqual(
+      (['term_of_use', 'privacy_policy', 'cookies_policy'] as const).map((key, index) => [
+        useNuxtApp().$i18n.t(`footer.${key}`), ['/terms-of-use', '/privacy-policy', '/cookies-policy'][index],
+      ]),
+    )
   })
 
   it('drops a content page the other columns already link', async () => {

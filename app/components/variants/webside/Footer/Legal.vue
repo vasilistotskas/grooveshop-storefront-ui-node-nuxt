@@ -9,8 +9,10 @@
  * `stacked` is the phone's: the copyright on its own line over the rest,
  * centred. Otherwise the two halves sit at either end of one row.
  */
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
   stacked?: boolean
+  /** The store leaves the ways to pay and the carriers out of its footer. */
+  hidePayments?: boolean
 }>(), {
   stacked: false,
 })
@@ -23,7 +25,7 @@ const tenantStore = useTenantStore()
 const facts = await useStoreAssuranceFacts()
 
 const currentYear = shopYear()
-const ways = computed(() => [...(facts.value?.paymentWays ?? []), ...(facts.value?.carriers ?? [])])
+const ways = computed(() => props.hidePayments ? [] : [...(facts.value?.paymentWays ?? []), ...(facts.value?.carriers ?? [])])
 
 const openCookieModal = () => {
   isModalActive.value = true

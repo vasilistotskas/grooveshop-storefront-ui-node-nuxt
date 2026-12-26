@@ -25,8 +25,17 @@ import '~/assets/css/tenants/ekfyseosfyteias.css'
  * (`clamp(40px, 6vw, 72px)` against a banner up to 760px wide): the EU
  * emblem may not be smaller than any other logo on the page.
  *
+ * The parts a store leaves out are its settings (`footer_menu`); the phone, the
+ * email, the legal line and the ΕΣΠΑ banner are none.
+ *
  * Colours are the `--fy-*` roles only.
  */
+defineProps<{
+  hideIntro?: boolean
+  hideSocials?: boolean
+  hideHours?: boolean
+}>()
+
 const { t } = useStoreI18n('components/Chrome/variants/ekfyseosfyteias/Footer')
 const tenantStore = useTenantStore()
 const { identity } = useMerchantIdentity()
@@ -73,6 +82,8 @@ const hours = computed(() =>
 const pages = computed(() =>
   primary.value.flatMap(column => column.children),
 )
+/** Whether the store chose one of the links' columns for its legal details; else they are in the legal line. */
+const identityUnderPages = computed(() => primary.value.some(column => column.showsMerchantIdentity))
 </script>
 
 <template>
@@ -89,7 +100,10 @@ const pages = computed(() =>
       "
     >
       <div class="flex flex-wrap items-center justify-between gap-7">
-        <div class="flex flex-wrap items-center gap-6">
+        <div
+          v-if="!hideIntro"
+          class="flex flex-wrap items-center gap-6"
+        >
           <span
             v-if="logoLightUrl"
             class="
@@ -197,10 +211,10 @@ const pages = computed(() =>
         </section>
 
         <section
-          v-if="hasHours || socials.length"
+          v-if="(hasHours && !hideHours) || (socials.length && !hideSocials)"
           class="flex flex-col gap-2.5"
         >
-          <template v-if="hasHours">
+          <template v-if="hasHours && !hideHours">
             <h2
               class="
                 text-[13px] font-bold tracking-[0.14em] text-(--fy-accent)
@@ -227,7 +241,7 @@ const pages = computed(() =>
             </ul>
           </template>
           <ul
-            v-if="socials.length"
+            v-if="socials.length && !hideSocials"
             class="mt-1.5 flex flex-wrap gap-2"
           >
             <li
@@ -294,6 +308,10 @@ const pages = computed(() =>
               </NuxtLink>
             </li>
           </ul>
+          <MerchantIdentity
+            v-if="identityUnderPages"
+            class="text-sm text-(--fy-on-ink-muted)"
+          />
         </nav>
       </div>
 
@@ -307,7 +325,7 @@ const pages = computed(() =>
       >
         <div class="flex flex-col gap-1">
           <p>© {{ year }} {{ tenantStore.storeName }}</p>
-          <MerchantIdentity />
+          <MerchantIdentity v-if="!identityUnderPages" />
           <WithdrawalLink
             class="
               inline-flex min-h-6 w-fit items-center rounded-sm

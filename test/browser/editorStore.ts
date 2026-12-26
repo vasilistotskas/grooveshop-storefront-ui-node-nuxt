@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { BuilderDocument } from '../../shared/types/builder'
+import { groupAnchor } from '../../shared/utils/sectionGroups'
 import { PAGE_ANCHORS, staticLayoutPageTypesFor } from '../../shared/utils/staticLayoutRoutes'
 import type { AnchoredPageType, StaticLayoutPageType } from '../../shared/utils/staticLayoutRoutes'
 import { makeEmptyBrandGuide } from '../fixtures/brandGuide'
@@ -20,6 +21,9 @@ export const OLD_TEXT = 'Καλέστε μας όποτε θέλετε'
 const OLD_PAGE: BuilderDocument = { sections: { text: { type: 'rich_text@1', settings: { content: `<p>${OLD_TEXT}</p>` } } }, order: ['text'] }
 
 const WHEN = '2026-12-24T10:00:00+02:00'
+
+/** The footer of each store, which nobody has saved. */
+const FOOTER = 'group:footer'
 
 interface EditedPage {
   key: string
@@ -43,10 +47,16 @@ export function editedPage(design: Design, name: StaticLayoutPageType): EditedPa
   return pages.get(id)!
 }
 
+export function editedFooter(design: Design): EditedPage {
+  const id = `${hostOf(design)}/${FOOTER}`
+  if (!pages.has(id)) pages.set(id, { key: FOOTER, form: groupAnchor('footer'), saves: [], revision: 0 })
+  return pages.get(id)!
+}
+
 const listed = <T>(results: T[]) => ({ count: results.length, links: { next: null, previous: null }, totalPages: 1, pageSize: 100, pageTotalResults: results.length, page: 1, results })
 const row = (page: EditedPage) => ({
   key: page.key,
-  kind: 'template',
+  kind: page.key.split(':')[0],
   draftRevision: page.revision,
   updatedAt: WHEN,
   updatedBy: null,
@@ -54,12 +64,12 @@ const row = (page: EditedPage) => ({
   hasUnpublishedChanges: JSON.stringify(page.draft) !== JSON.stringify(page.published),
 })
 const detail = (page: EditedPage) => ({ ...row(page), draft: page.draft, i18n: {}, draftCatalogueHash: 'h' })
-const release = (key: string, document: BuilderDocument) => ({
+const release = (key: string, document: BuilderDocument, footer?: BuilderDocument) => ({
   release: 1,
   locale: 'el',
   embeddedVideos: [],
   theme: null,
-  groups: {},
+  groups: footer ? { footer: { key: FOOTER, version: 1, ...footer } } : {},
   page: { key, version: 1, settings: {}, ...document },
 })
 
@@ -94,7 +104,8 @@ export function editorStoreUpstream(req: IncomingMessage, res: ServerResponse, u
 async function answer(req: IncomingMessage, res: ServerResponse, url: URL): Promise<boolean> {
   const design = String(req.headers['x-forwarded-host']).split('.')[0] as Design
   const call = `${req.method} ${decodeURIComponent(url.pathname.replace('/api/v1', ''))}`
-  const edited = staticLayoutPageTypesFor(design).map(name => editedPage(design, name))
+  const footer = editedFooter(design)
+  const edited = [...staticLayoutPageTypesFor(design).map(name => editedPage(design, name)), footer]
   const answers: Record<string, () => unknown> = {
     'POST /builder/staff-session': () => ({ token: 'staff-token', expiresAt: new Date(Date.now() + 3_600_000).toISOString(), staff: { id: 7, name: 'Μαρία', role: 'admin' } }),
     'GET /builder/documents': () => listed(edited.filter(page => page.revision > 0).map(row)),
@@ -115,14 +126,18 @@ async function answer(req: IncomingMessage, res: ServerResponse, url: URL): Prom
   }
   if (call === 'POST /builder/preview/resolve') {
     const { documents } = await bodyOf<{ documents: Record<string, { draft: BuilderDocument }> }>(req)
-    const [key, { draft }] = Object.entries(documents)[0]!
-    sendJson(res, release(key, draft))
+    const [key, { draft }] = Object.entries(documents).find(([key]) => key !== FOOTER)!
+    sendJson(res, release(key, draft, documents[FOOTER]?.draft))
     return true
   }
   if (call === 'POST /builder/publish') {
     const { documents } = await bodyOf<{ documents: string[] }>(req)
     for (const page of edited.filter(({ key }) => documents.includes(key))) page.published = page.draft
     sendJson(res, { id: 2, number: 2, publishedAt: WHEN, publishedBy: null, note: '', rolledBackFrom: null, versions: {}, documents: [] })
+    return true
+  }
+  if (call === 'GET /builder/published' && footer.published) {
+    sendJson(res, { release: 2, locale: 'el', embeddedVideos: [], theme: null, groups: release(FOOTER, footer.published, footer.published).groups, pages: [] })
     return true
   }
   for (const page of edited) {

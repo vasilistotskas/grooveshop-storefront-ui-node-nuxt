@@ -152,7 +152,7 @@ async function confirmRemove(): Promise<void> {
         </UTooltip>
         <template #content>
           <p class="max-w-72 p-3 text-sm">
-            {{ t('locked.why') }}
+            {{ t(selection.everyPage ? 'locked.whyGroup' : 'locked.why') }}
           </p>
         </template>
       </UPopover>
@@ -211,6 +211,7 @@ el:
   locked:
     label: Γιατί δεν αφαιρείται
     why: Αυτή η ενότητα είναι ο σκοπός της σελίδας, γι' αυτό είναι πάντα εκεί, μία φορά. Μπορείτε να τη μετακινήσετε και να βάλετε άλλες ενότητες πάνω ή κάτω από αυτήν. Δεν κρύβεται, δεν αντιγράφεται και δεν αφαιρείται.
+    whyGroup: Αυτή η ενότητα είναι σε κάθε σελίδα του καταστήματος, με όσα ζητά ο νόμος, γι' αυτό είναι πάντα εκεί, μία φορά. Μπορείτε να τη μετακινήσετε και να βάλετε άλλες ενότητες πάνω ή κάτω από αυτήν. Στις ρυθμίσεις της διαλέγετε τι δεν θα δείχνει.
   confirm:
     title: "Αφαίρεση: {name};"
     description: Αφαιρείται μαζί με ό,τι περιέχει. Μπορείτε να το επαναφέρετε με την αναίρεση.
@@ -231,6 +232,7 @@ en:
   locked:
     label: Why it can't be removed
     why: This section is what the page is for, so it is always there, once. You can move it, and add other sections above or below it. It can't be hidden, copied or removed.
+    whyGroup: This section is on every page of the store, with what the law asks for, so it is always there, once. You can move it, and add other sections above or below it. Its settings choose what it leaves out.
   confirm:
     title: "Remove {name}?"
     description: It goes with everything inside it. Undo brings it back.
