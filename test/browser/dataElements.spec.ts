@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Page } from 'playwright-core'
 import type { BuilderNode } from '../../shared/types/builder'
 import { elementPages, findings, misfits, node, pageOpener, section } from './elementPages'
@@ -58,7 +58,9 @@ afterAll(async () => {
   await storefront?.stop()
 })
 
-const chartsDrawn = (page: Page) => page.waitForFunction(() => [...document.querySelectorAll('[data-slot="root"]:has(.ts-chart)')].every(chart => chart.hasAttribute('data-measured')))
+const chartsDrawn = (page: Page) => page.waitForFunction(() => [...document.querySelectorAll('.ts-chart')].every(chart => chart.closest('[data-slot="root"]')!.hasAttribute('data-measured')))
+/** Until an element has started: each is answered by its own script. */
+const until = (check: () => Promise<void>) => vi.waitFor(check, { timeout: 10000, interval: 200 })
 
 describe.concurrent.each(DESIGNS)('the data elements in the design %s', (design) => {
   it.each(['data', 'moving', 'long', 'narrow'].flatMap(name => WIDTHS.map(width => [name, width] as const)))('keep to their place with every word in sight, %s at %i px', async (name, width) => {
@@ -73,10 +75,10 @@ describe.concurrent.each(DESIGNS)('the data elements in the design %s', (design)
   })
 
   it('a table wider than a phone scrolls in its own place, by the keyboard too', async () => {
-    const tables = await onPage(design, 'data', { width: 390 }, page => page.evaluate(() => [...document.querySelectorAll('table[data-slot="base"]')]
-      .map(table => table.closest('.overflow-x-auto')!).map(box => [box.scrollWidth > box.clientWidth, box.getAttribute('role'), box.getAttribute('aria-label'), box.getAttribute('tabindex')])))
+    const tables = (page: Page) => page.evaluate(() => [...document.querySelectorAll('table[data-slot="base"]')]
+      .map(table => table.closest('.overflow-x-auto')!).map(box => [box.scrollWidth > box.clientWidth, box.getAttribute('role'), box.getAttribute('aria-label'), box.getAttribute('tabindex')]))
 
-    expect(tables).toEqual([[false, null, null, null], [true, 'region', 'Μετρήσεις', '0']])
+    await onPage(design, 'data', { width: 390 }, page => until(async () => expect(await tables(page)).toEqual([[false, null, null, null], [true, 'region', 'Μετρήσεις', '0']])))
   })
 
   it('a chart is as wide as its place, and gives its numbers at a press', async () => {
@@ -95,10 +97,12 @@ describe.concurrent.each(DESIGNS)('the data elements in the design %s', (design)
     const states = (page: Page) => page.evaluate(() => document.querySelector('[data-slot="content"]')!.getAnimations().map(({ playState }) => playState))
     const seen = await onPage(design, 'moving', { width: 390, reducedMotion: 'no-preference' }, async (page) => {
       const before = await states(page)
-      await expect.poll(async () => {
-        await page.getByRole('button', { name: 'Παύση' }).first().click({ timeout: 500 }).catch(() => undefined)
-        return states(page)
-      }).toEqual(['paused'])
+      const button = page.locator('[data-slot="root"]:has(> [data-slot="content"]) + button').first()
+      await until(async () => {
+        if (await button.innerText() === 'Παύση') await button.click()
+        expect(await button.innerText()).toBe('Συνέχεια')
+      })
+      expect(await states(page)).toEqual(['paused'])
       return before
     })
     expect(seen).toEqual(['running'])
@@ -111,8 +115,11 @@ describe.concurrent.each(DESIGNS)('the data elements in the design %s', (design)
   })
 
   it('the keyboard meets what a moving row holds once', async () => {
-    const stops = await onPage(design, 'moving', { width: 1280 }, page => page.evaluate(() => [...document.querySelector('[data-slot="content"]')!.parentElement!.querySelectorAll('a')].filter(link => link.tabIndex >= 0).length))
-    expect(stops).toBe(2)
+    const stops = (page: Page) => page.evaluate(() => {
+      const row = document.querySelector('[data-slot="content"]')!.parentElement!
+      return [[...row.querySelectorAll('a')].filter(link => link.tabIndex >= 0).length, row.querySelectorAll('[inert]').length]
+    })
+    await onPage(design, 'moving', { width: 1280 }, page => until(async () => expect(await stops(page)).toEqual([2, 0])))
   })
 
   it('a carousel shows one slide on a phone and as many as chosen on a desk, and moves at its arrows', async () => {
@@ -125,11 +132,10 @@ describe.concurrent.each(DESIGNS)('the data elements in the design %s', (design)
     expect(await onPage(design, 'moving', { width: 1280 }, page => inSight(page, 1))).toHaveLength(3)
 
     await onPage(design, 'moving', { width: 390 }, async (page) => {
-      await expect.poll(() => inSight(page, 0)).toEqual(['Πρώτη'])
-      await expect.poll(async () => {
-        await page.locator('[data-slot="next"]').first().click()
-        return (await inSight(page, 0))[0]
-      }).not.toBe('Πρώτη')
+      expect(await inSight(page, 0)).toEqual(['Πρώτη'])
+      // The arrow answers once the carousel has started.
+      await page.locator('[data-slot="next"]').first().click()
+      await until(async () => expect(await inSight(page, 0)).toEqual(['Δεύτερη']))
     })
   })
 

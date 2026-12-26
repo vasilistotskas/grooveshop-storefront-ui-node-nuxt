@@ -97,11 +97,11 @@ const toggleItems = computed(() => [
 ])
 const toggle = computed(() => value.value === true ? 'on' : value.value === false ? 'off' : UNSET)
 
-/** A step that suits the range: whole numbers step by one, a fraction range by a twentieth of it. */
+/** A step of the arrows that suits the range: a twentieth of a range up to one, else one. What is typed is kept as typed. */
 const step = computed(() => {
   const field = props.field
   if (field.kind !== 'number' || field.integer) return 1
-  return field.min !== undefined && field.max !== undefined ? (field.max - field.min) / 20 : undefined
+  return field.min !== undefined && field.max !== undefined ? Math.min((field.max - field.min) / 20, 1) : undefined
 })
 
 function set(next: unknown): void {
@@ -276,6 +276,8 @@ function moveListItem(index: number, delta: -1 | 1): void {
       :min="field.min"
       :max="field.max"
       :step="step"
+      :step-snapping="field.integer"
+      :format-options="field.integer ? undefined : { maximumFractionDigits: 10 }"
       :disabled="locked"
       class="w-full"
       @update:model-value="(next: number | null | undefined) => set(next ?? undefined)"

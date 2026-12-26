@@ -140,8 +140,8 @@ const ADAPTED: Readonly<Record<string, (props: Record<string, unknown>, part: Ui
       ...(ui as object),
       root: ['overflow-visible', chosen?.root],
       caption: ['not-sr-only pb-3 text-start font-medium text-highlighted', chosen?.caption],
-      th: ['min-w-28 align-bottom', chosen?.th],
-      td: ['min-w-28 align-top whitespace-normal text-toned', chosen?.td],
+      th: ['min-w-20 px-3 align-bottom', chosen?.th],
+      td: ['min-w-20 px-3 align-top whitespace-normal text-toned', chosen?.td],
     } }
   },
   tree: ({ ui }, { style }) => {

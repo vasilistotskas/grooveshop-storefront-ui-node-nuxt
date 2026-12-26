@@ -2,7 +2,7 @@ import { flushPromises } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
-import { UApp, USelect } from '#components'
+import { UApp, UInputNumber, USelect } from '#components'
 import BuilderHeldList from '~/components/Builder/HeldList.vue'
 import BuilderSettingsForm from '~/components/Builder/SettingsForm.vue'
 import BuilderStyleField from '~/components/Builder/StyleField.vue'
@@ -156,6 +156,15 @@ describe('what an element holds, in its form', () => {
     const inside = await mountSuspended(defineComponent({ render: () => h(UApp, null, { default: () => h(BuilderSettingsForm, { documentKey: 'template:home', nodeId: id }) }) }))
     await inside.getComponent(BuilderHeldList).findAll('button').at(-1)!.trigger('click')
     expect(useBuilderLibraryStore().target).toMatchObject({ documentKey: 'template:home', parentId: id })
+  })
+
+  it('keeps a number of a chart as it was typed, with the comma of the language', async () => {
+    const form = await mountForm({ type: 'chart_point@1', settings: { label: 'Ιαν' } })
+    const input = form.findAllComponents(UInputNumber)[0]!.get('input')
+    await input.setValue('1.234,56')
+    await input.trigger('blur')
+    await flushPromises()
+    expect(draft().settings).toEqual({ label: 'Ιαν', values: { v1: 1234.56 } })
   })
 
   it('asks the library where there are more kinds', async () => {
