@@ -44,7 +44,9 @@ const cookieConsent = computed(() =>
 // The accessibility toolbar: only designs that offer one (`optionalChrome`
 // in app/utils/variantRegistry.ts). Mounted here rather than in a header
 // so every layout — checkout and sign-in included — loads its stylesheet,
-// runs its pre-paint head script and draws its button.
+// runs its pre-paint head script and draws its button. A page of the store
+// drawn as a preview (a share link, the editor's canvas) has it too; only
+// the editor itself, a tool of the staff, does not.
 const accessibilityToolbar = computed(() =>
   resolveOptionalChrome('accessibility_toolbar', tenantStore.schemaName),
 )
@@ -252,7 +254,7 @@ useSeoMeta({
     />
     <component
       :is="accessibilityToolbar"
-      v-if="accessibilityToolbar && !builderSurface"
+      v-if="accessibilityToolbar && builderSurface !== 'editor'"
     />
   </UApp>
 </template>

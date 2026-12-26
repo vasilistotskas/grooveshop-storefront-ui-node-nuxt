@@ -78,6 +78,24 @@ const headerNavTexts = (page: Page) =>
   )
 
 describe.each(DESIGNS)('in the design %s', (design) => {
+  it('keeps what a visitor chose in the accessibility toolbar, and its button, where the design has one', async () => {
+    const visitor = await storefront.browser.newContext({ locale: 'el-GR' })
+    try {
+      await visitor.addInitScript(() => localStorage.setItem('a11y-preferences', JSON.stringify({ contrast: true, textScale: 1 })))
+      const page = await visitor.newPage()
+      await page.goto(storefront.url(design, `/_builder/preview/${SHARE_TOKEN}/contact`))
+      await live(page)
+
+      expect({
+        classes: await page.evaluate(() => [...document.documentElement.classList].filter(name => name.startsWith('a11y-')).toSorted()),
+        buttons: await page.getByRole('button', { name: 'Εργαλεία προσβασιμότητας', exact: true }).count(),
+      }).toEqual(design === 'ekfyseosfyteias' ? { classes: ['a11y-contrast', 'a11y-text-1'], buttons: 1 } : { classes: [], buttons: 0 })
+    }
+    finally {
+      await visitor.close()
+    }
+  })
+
   it('draws the preview header menu with no hydration mismatch across three visits', async () => {
     const path = `/_builder/preview/${SHARE_TOKEN}/contact`
     for (const visit of [1, 2, 3]) {

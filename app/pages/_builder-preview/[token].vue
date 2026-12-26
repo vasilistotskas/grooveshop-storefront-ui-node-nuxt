@@ -61,7 +61,7 @@ const refused = computed(() => LINK_REFUSALS.has(error.value?.status ?? 0))
 const body = computed(() => builderShareBody(page, record.value))
 const component = computed(() => resolvePage(body.value.key, tenantStore.schemaName))
 
-// Asked for beside the link, before either is awaited.
+// Asked for once the link has answered: the middleware reads that before this page is set up.
 await loaded
 // The record such a template is shown on is still being read (a retry), could
 // not be read, or the store has none: a failure says so and offers another

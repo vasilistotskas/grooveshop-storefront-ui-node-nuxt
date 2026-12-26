@@ -12,8 +12,9 @@ export function useBuilderSurface(): BuilderSurface | null {
  * `GET /api/builder/shared/<token>` answers them, set by the canvas bridge
  * (`app/builder/canvas/bridge.ts`) or the share page's route middleware
  * (`app/pages/_builder-preview/[token].vue`) and read by the two seams that
- * draw builder content, `useBuilderPage` and `useNavigation`. Always `null` on
- * the store's own pages.
+ * draw builder content, `useBuilderPage` and `useNavigation`. `null` on the
+ * store's own pages, unless the visitor came to one from a share link in the
+ * same visit: what the link drew stays.
  */
 export function useBuilderCanvasPreview() {
   return useState<BuilderPreviewResponse | null>(BUILDER_CANVAS_PREVIEW_STATE, () => null)
