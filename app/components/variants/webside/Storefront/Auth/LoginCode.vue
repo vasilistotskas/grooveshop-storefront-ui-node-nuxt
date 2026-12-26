@@ -108,4 +108,16 @@ el:
       account-login-code:
         label: Κωδικός μίας χρήσης
         icon: i-heroicons-envelope
+en:
+  title: Send me a sign-in code
+  description: You will receive an email containing a special code.
+  helper_text: Check your spam folder if you don't receive the email in a few minutes.
+  breadcrumb:
+    items:
+      account-login:
+        label: Sign in
+        icon: i-heroicons-arrow-right-on-rectangle
+      account-login-code:
+        label: One-time code
+        icon: i-heroicons-envelope
 </i18n>

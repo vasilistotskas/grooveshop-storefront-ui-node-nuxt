@@ -12,7 +12,9 @@ export default defineBlock({
     embedUrl: builderField.httpsUrl().optional(),
     address: builderField.text(300).optional(),
   }),
-  upgrade: { 1: upgradeLeavingOutDefaults({ '/surface': 'default' }) },
+  upgrade: {
+    1: [{ do: 'map', at: '/surface', values: { default: null } }],
+  },
   translatable: ['/title', '/address'],
   presets: [{ id: BUILDER_DEFAULT_PRESET }],
   editor: { title: ['title'], category: 'store' },

@@ -3,7 +3,7 @@ import type { Page } from 'playwright-core'
 import type { BuilderNode } from '../../shared/types/builder'
 import { elementPages, findings, misfits, node, pageOpener, section } from './elementPages'
 import { DESIGNS } from './store'
-import { startStorefront } from './storefront'
+import { chunkOfPackage, startStorefront } from './storefront'
 import type { Storefront } from './storefront'
 
 /**
@@ -134,6 +134,32 @@ describe.concurrent.each(DESIGNS)('the data elements in the design %s', (design)
       return [first!.getAnimations().length, copies.filter(copy => copy.checkVisibility()).length, [...first!.children].every(held => held.getBoundingClientRect().right <= innerWidth)]
     }))
     expect(calm).toEqual([0, 0, true])
+  })
+
+  it('a press made before the row hydrated stops it too', async () => {
+    const visitor = await storefront.browser.newContext({ locale: 'el-GR', viewport: { width: 390, height: 900 } })
+    try {
+      const page = await visitor.newPage()
+      const script = chunkOfPackage('@nuxt/ui/dist/runtime/components/Marquee.vue')
+      const held = Promise.withResolvers<undefined>()
+      await page.route(url => url.pathname === script, async (route) => {
+        await held.promise
+        await route.continue()
+      })
+      await page.goto(storefront.url(design, '/moving'), { waitUntil: 'commit' })
+      const button = page.locator('[data-slot="root"]:has(> [data-slot="content"]) + button').first()
+      await until(async () => {
+        if (await button.innerText() === 'Παύση') await button.click()
+        expect(await button.innerText()).toBe('Συνέχεια')
+      })
+      held.resolve(undefined)
+      await page.waitForFunction(() => (window as unknown as { useNuxtApp?: () => { isHydrating: boolean } }).useNuxtApp?.().isHydrating === false)
+      await page.waitForLoadState('networkidle')
+      expect(await page.evaluate(() => document.querySelector('[data-slot="content"]')!.getAnimations().map(({ playState }) => playState))).toEqual(['paused'])
+    }
+    finally {
+      await visitor.close()
+    }
   })
 
   it('a moving row stops under the mouse where the merchant asks for it, and while something in it has the keyboard', async () => {

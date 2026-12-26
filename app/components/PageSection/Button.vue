@@ -25,6 +25,7 @@ const ACTIONS = {
   addToCart: resolveComponent('LazyPageSectionActionAddToCart'),
   addToFavourites: resolveComponent('LazyPageSectionActionAddToFavourites'),
   copyCode: resolveComponent('LazyPageSectionActionCopyCode'),
+  openWindow: resolveComponent('LazyPageSectionActionOpenWindow'),
 }
 
 const attrs = useAttrs()

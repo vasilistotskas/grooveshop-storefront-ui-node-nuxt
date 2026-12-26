@@ -6,7 +6,7 @@ import type { BuilderDocument, BuilderNode } from '../../shared/types/builder'
 import { BROWSER_ACCEPT, requestAs, sendJson } from '../helpers/e2e'
 import type { FakeDjangoHandler } from '../helpers/e2e'
 import { editedGroup, editorStoreUpstream } from './editorStore'
-import { node, section } from './elementPages'
+import { answering, node, opening, section, under } from './elementPages'
 import { TOKEN, infoStoreUpstream } from './infoStore'
 import { DESIGNS, faults, wordOf } from './store'
 import type { Design } from './store'
@@ -38,9 +38,14 @@ const documentOf = (sections: Record<string, BuilderNode>): BuilderDocument => (
 /** What each store saved, by the first word of its host; `down` is one whose menus cannot be read. */
 const FOOTERS = new Map<string, BuilderDocument>(Object.entries({
   built: documentOf({
-    above: freeSection(WORDS.above, [node('text', { content: '<p>Σε όλη την Ελλάδα, σε δύο ημέρες.</p>' }), node('button', { label: 'Δες τα προϊόντα', to: { route: '/products' } }), node('blog_posts', { posts: NEWEST })], { surface: 'ink', align: 'center' }),
+    above: freeSection(WORDS.above, [node('text', { content: '<p>Σε όλη την Ελλάδα, σε δύο ημέρες.</p>' }), node('button', { label: 'Δες τα προϊόντα', to: { route: '/products' } }), node('blog_posts', { posts: NEWEST }),
+      node('button', { label: 'Πότε έρχεται', action: { kind: 'openWindow', window: 'delivery' } }), node('language_select'), node('search', { placeholder: 'Τι ψάχνετε;' }), node('page_contents'),
+    ], { surface: 'ink', align: 'center' }),
     menu: { ...MENU, settings: { hideNewsletter: true, hideSocials: true, hideHours: true, hidePayments: true, hideIntro: true } },
-    below: freeSection(WORDS.below, [node('store_menu', { menu: 'footer' })]),
+    below: freeSection(WORDS.below, [
+      under('delivery', opening('modal', 'Παράδοση', { title: 'Η παράδοση' }, [node('text', { content: '<p>Σε δύο ημέρες.</p>' })])),
+      node('store_menu', { menu: 'footer' }),
+    ]),
   }),
   today: documentOf({ menu: MENU }),
   // A newer storefront's footer and section, which this one leaves out.
@@ -127,6 +132,31 @@ describe.concurrent.each(DESIGNS)('the footer in the design %s', (design) => {
     expect(seen).toEqual({ regions: 2, width, clear: true, findings: [] })
   })
 
+  it('draws the store\'s own elements in those sections, and opens a window under it from a button over it', async () => {
+    const seen = await onPage(design, 'built', {}, async (page) => {
+      const [above, below] = [page.locator(REGION).first(), page.locator(REGION).last()]
+      const opener = above.getByRole('button', { name: 'Πότε έρχεται' })
+      await opener.scrollIntoViewIfNeeded()
+      await answering(page, opener)
+      await opener.click()
+      const window = page.getByRole('dialog', { name: 'Η παράδοση' })
+      await window.getByText('Σε δύο ημέρες.').waitFor()
+      await page.keyboard.press('Escape')
+      await window.waitFor({ state: 'hidden' })
+      return {
+        focusBack: await opener.evaluate(button => button === document.activeElement),
+        posts: await above.locator('article').count(),
+        menu: await below.getByRole('link', { name: 'Όλα μας τα προϊόντα' }).getAttribute('href'),
+        languages: await above.getByRole('button', { name: /Αλλαγή γλώσσας/ }).count() + await above.locator('a[hreflang="en"]').count(),
+        search: await above.getByText('Τι ψάχνετε;').count() + await above.getByPlaceholder('Τι ψάχνετε;').count(),
+        // Its page is above it, and lists its own places: here there is nothing to list.
+        contents: await above.getByRole('navigation').count(),
+      }
+    })
+
+    expect(seen).toEqual({ focusBack: true, posts: 3, menu: '/products', languages: 1, search: 1, contents: 0 })
+  })
+
   it.each(['down', 'newer', 'empty', 'today'])('is there with its legal links for a store whose document is %s', async (store) => {
     const { statusCode, body } = await served(design, store, '/contact')
 
@@ -157,7 +187,7 @@ describe.concurrent.each(DESIGNS)('the footer in the design %s', (design) => {
     expect(saved.revision).toBe(0)
 
     await page.getByRole('button', { name: 'Προσθήκη ενότητας: Υποσέλιδο, σε κάθε σελίδα' }).click()
-    const offered = page.getByRole('dialog').getByRole('button', { name: /^Ελεύθερη ενότητα/ })
+    const offered = page.getByRole('dialog').getByRole('option', { name: /^Ελεύθερη ενότητα/ })
     await offered.click()
     await vi.waitFor(() => expect(saved.saves.map(order => order.length)).toEqual([2]), { timeout: 15000 })
     expect(saved.saves[0]![0]).toBe('footer_menu')

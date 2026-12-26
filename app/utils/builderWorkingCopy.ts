@@ -164,11 +164,11 @@ function freshIds(node: BuilderNode, id: string, newId: () => string, blocks: Re
   return ids
 }
 
-/** A copy of a node with every node below it under its id of `ids`. */
-function renamedNode(node: BuilderNode, ids: ReadonlyMap<string, string>): BuilderNode {
-  const clone = structuredClone(node)
+/** A copy of a node with every node below it under its id of `ids`. A button of it that opens a window copied with it opens the copy; one that opens another opens that one still. */
+function renamedNode(node: BuilderNode, ids: ReadonlyMap<string, string>, blocks: ReadonlyMap<string, BlockDefinition>): BuilderNode {
+  const clone = withWindowTargets(structuredClone(node), blocks, id => ids.get(id) ?? id)
   if (clone.blockOrder) {
-    clone.blocks = Object.fromEntries(clone.blockOrder.map(childId => [ids.get(childId)!, renamedNode(node.blocks![childId]!, ids)]))
+    clone.blocks = Object.fromEntries(clone.blockOrder.map(childId => [ids.get(childId)!, renamedNode(node.blocks![childId]!, ids, blocks)]))
     clone.blockOrder = clone.blockOrder.map(childId => ids.get(childId)!)
   }
   return clone
@@ -191,8 +191,8 @@ export function duplicateNode(
   const ids = freshIds(place.node, nodeId, newId, blocks)
   const id = ids.get(nodeId)!
   place.order.splice(place.order.indexOf(nodeId) + 1, 0, id)
-  if (place.parent) place.parent.blocks![id] = renamedNode(place.node, ids)
-  else next.draft.sections[id] = renamedNode(place.node, ids)
+  if (place.parent) place.parent.blocks![id] = renamedNode(place.node, ids, blocks)
+  else next.draft.sections[id] = renamedNode(place.node, ids, blocks)
   for (const nodes of Object.values(next.i18n)) {
     for (const [from, to] of ids) {
       if (nodes[from]) nodes[to] = structuredClone(nodes[from])
@@ -211,7 +211,7 @@ export function withFreshIds(copy: BuilderWorkingCopy, newId: () => string, bloc
   return {
     draft: {
       ...structuredClone(copy.draft),
-      sections: Object.fromEntries(copy.draft.order.map(id => [ids.get(id)!, renamedNode(copy.draft.sections[id]!, ids)])),
+      sections: Object.fromEntries(copy.draft.order.map(id => [ids.get(id)!, renamedNode(copy.draft.sections[id]!, ids, blocks)])),
       order: copy.draft.order.map(id => ids.get(id)!),
     },
     i18n: Object.fromEntries(Object.entries(copy.i18n).map(([locale, nodes]) =>
@@ -324,6 +324,13 @@ export function builderDocumentNodes(draft: BuilderDocument): Array<{ id: string
     ...(node.blockOrder ?? []).flatMap(childId => walk(childId, node.blocks![childId]!, id)),
   ]
   return draft.order.flatMap(id => walk(id, draft.sections[id]!))
+}
+
+/** Whether a node of a document is drawn: neither it nor anything it stands in is hidden. */
+export function builderNodeShown(draft: BuilderDocument, nodeId: string): boolean {
+  const nodes = new Map(builderDocumentNodes(draft).map(entry => [entry.id, entry]))
+  for (let at = nodes.get(nodeId); at; at = at.parentId === undefined ? undefined : nodes.get(at.parentId)) if (at.node.disabled) return false
+  return nodes.has(nodeId)
 }
 
 /** A setting's value by its path (`prompt.title`), or `undefined` when the node does not hold one. */

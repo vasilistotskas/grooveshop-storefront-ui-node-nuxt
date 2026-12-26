@@ -30,6 +30,7 @@ const Elements = resolveComponent('PageSectionElements')
 const Logos = resolveComponent('PageSectionElementLogos')
 const Moving = resolveComponent('LazyPageSectionElementMoving')
 const Copy = resolveComponent('LazyPageSectionElementCopy')
+const Opener = resolveComponent('LazyPageSectionElementOpener')
 /** An avatar's picture through Media Stream, as every other picture of a page (Nuxt UI's own image component would send it through IPX, which serves the app's `public/` folder only). */
 const avatarPicture = { img: resolveComponent('ImgWithFallback') }
 const pictureUrl = (picture: ResolvedAsset, width: number) => image(picture.path, { width, format: 'webp' }, { provider: 'mediaStream' })
@@ -153,10 +154,13 @@ if (onCanvas) {
   })
 }
 
+if (props.type === 'accordion') useFoundBeforeHydration(UI_LOADERS.accordion)
+
 const Drawn = () => {
   const { type, part, look } = props
   const component = UI_COMPONENTS[type]
   if (!component || !part || !draws.stands({ type, part })) return undefined
+  if (binding.value.opens) return h(Opener, { type, part })
   const slots = new Set([...Object.keys(binding.value.slots ?? {}), ...(binding.value.lists ?? []).map(({ prop }) => prop)])
   const context = { linkTo, pictureUrl, avatarPicture, slots }
   const filled = slotsOf(part)
@@ -170,7 +174,7 @@ const Drawn = () => {
   const drawn = h(component, {
     ...(!boxed && mark(part)),
     ...look,
-    ...uiElementProps(type, unsaid ? { ...part, title: t('builder_canvas.unnamed') } : part, context, { filled: Object.keys(filled), count: figures?.count ?? list.count.value, paused: stopped.value }),
+    ...uiElementProps(type, unsaid ? { ...part, title: t('builder_canvas.unnamed') } : part, context, { filled: Object.keys(filled), count: figures?.count ?? list.count.value }),
     ...(type === 'carousel' && { ...carouselProps(), ref: setCarousel }),
     ...(type === 'marquee' && { repeat: part.repeat ?? MARQUEE_COPIES }),
     ...items?.props,

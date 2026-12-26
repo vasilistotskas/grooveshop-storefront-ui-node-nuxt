@@ -54,12 +54,14 @@ export function makeUserSubscription(overrides: Partial<UserSubscription> = {}):
 /**
  * The "Store emails" list (`/api/user/email-preferences`), valid against
  * the generated `zEmailPreferences`. Defaults: the basket reminder still
- * received and the "We miss you" email declined, as Django titles them in
- * Greek. Pass `types` to replace the list.
+ * received and the "We miss you" email declined, then the choice that is no
+ * email, being picked for a newsletter by one's purchases, as Django titles
+ * them in Greek. Pass `types` to replace the list.
  */
 export function makeEmailPreferences(types: EmailPreference[] = [
   { key: 'cart.checkout_abandoned', title: 'Υπενθύμιση ολοκλήρωσης αγοράς', enabled: true },
   { key: 'user.reengagement', title: 'Μας λείπετε', enabled: false },
+  { key: '*newsletter_by_purchases', title: 'Επιλογή newsletter με βάση τις αγορές σας', enabled: true },
 ]): EmailPreferences {
   return { types }
 }

@@ -1,0 +1,11 @@
+kind: improved
+area: content
+audience: admin
+feature: null
+guide: /admin/content/page-builder
+el:
+  title: Βρείτε ό,τι θέλετε να προσθέσετε με μια λέξη
+  body: Στο Page Builder, η λίστα με τις ενότητες και τα στοιχεία λέει πλέον τι είναι το καθένα. Γράψτε μια λέξη στα ελληνικά ή στα αγγλικά, και χωρίς τόνους, όπως «φωτογραφία» ή photo, και πατήστε Enter. Όσα βάλατε τελευταία είναι πρώτα.
+en:
+  title: Find what you want to add by a word
+  body: In the Page Builder, the list of sections and elements now says what each one is. Type a word in Greek or English, such as photo or chart, and press Enter to add it. What you added last comes first.

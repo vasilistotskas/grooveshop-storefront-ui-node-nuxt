@@ -134,15 +134,17 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
   }
 
   /**
-   * Brings the selected section into view when none of it shows below the
-   * store's pinned header, its top just under that header; then says where
-   * it is. The canvas's own window only: `scrollIntoView` would scroll the
+   * Brings what is selected into view when none of it shows below the
+   * store's pinned header, or less than half of something that would fit
+   * there whole, its top just under that header; then says where it is. The canvas's own window only: `scrollIntoView` would scroll the
    * editor around the frame as well, since both are on the same origin.
    */
   function showSelected(): void {
     const box = boxOf(selected)
     const covered = pinnedTop()
-    if (box && (box.y + box.height <= covered || box.y >= window.innerHeight)) {
+    const inSight = box ? Math.min(box.y + box.height, window.innerHeight) - Math.max(box.y, covered) : 0
+    const fits = box !== null && box.height <= window.innerHeight - covered
+    if (box && (inSight <= 0 || (fits && inSight < box.height / 2))) {
       window.scrollTo({ top: window.scrollY + box.y - covered, behavior: 'smooth' })
     }
     measure()

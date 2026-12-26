@@ -6,7 +6,10 @@ import { UApp } from '#components'
 import BuilderActionField from '~/components/Builder/ActionField.vue'
 import BuilderLinkField from '~/components/Builder/LinkField.vue'
 import BuilderRecordPicker from '~/components/Builder/RecordPicker.vue'
+import type { BuilderNode } from '~~/shared/types/builder'
+import { makeBuilderDocumentRow } from '~~/test/fixtures/builderDocument'
 import { makePromotion } from '~~/test/fixtures/promotion'
+import { resetBuilderEditorStores } from '~~/test/helpers/builderEditor'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 
 /**
@@ -18,10 +21,16 @@ const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).c
 mockNuxtImport('$api', () => api)
 mockNuxtImport('$fetch', () => api)
 
+const { selected } = await vi.hoisted(async () => ({ selected: (await import('vue')).ref<string>() }))
+mockNuxtImport('useBuilderEditorView', original => () => ({ ...original(), selected }))
+
 const OFFERS = '/api/promotions'
+const DOCUMENT = 'template:home'
 
 beforeEach(() => {
   clearNuxtData()
+  resetBuilderEditorStores()
+  selected.value = undefined
   setTenant()
   setTenantFeatures({ cart: true, catalogue: true, favourites: true, promotions: true })
   api.routes({
@@ -55,16 +64,16 @@ describe('Builder/ActionField', () => {
   it('starts as a link, and offers what the store can do', async () => {
     const { wrapper, kinds } = await mount(undefined, { route: '/products' })
 
-    expect(kinds()).toEqual(['link', 'addToCart', 'addToFavourites', 'copyCode'])
+    expect(kinds()).toEqual(['link', 'addToCart', 'addToFavourites', 'copyCode', 'openWindow'])
     expect(wrapper.findComponent(BuilderLinkField).props('value')).toEqual({ route: '/products' })
     expect(api.callsTo(OFFERS)).toEqual([])
   })
 
   it.each([
-    ['cart', ['link', 'addToFavourites', 'copyCode']],
-    ['favourites', ['link', 'addToCart', 'copyCode']],
-    ['promotions', ['link', 'addToCart', 'addToFavourites']],
-    ['catalogue', ['link', 'copyCode']],
+    ['cart', ['link', 'addToFavourites', 'copyCode', 'openWindow']],
+    ['favourites', ['link', 'addToCart', 'copyCode', 'openWindow']],
+    ['promotions', ['link', 'addToCart', 'addToFavourites', 'openWindow']],
+    ['catalogue', ['link', 'copyCode', 'openWindow']],
   ] as const)('leaves out what needs %s in a store without it', async (feature, offered) => {
     setTenantFeatures({ cart: true, catalogue: true, favourites: true, promotions: true, [feature]: false })
 
@@ -113,5 +122,62 @@ describe('Builder/ActionField', () => {
     await vi.waitFor(() => expect(wrapper.text()).toContain('Προσφορά #99'))
     expect(wrapper.findComponent({ name: 'USelectMenu' }).props('items')).toHaveLength(2)
     expect(wrapper.text()).toContain('Η προσφορά έληξε ή δεν έχει πια κωδικό για τους πελάτες')
+  })
+})
+
+describe('a button that opens a window', () => {
+  const node = (type: string, settings: Record<string, unknown> = {}, blocks: Record<string, BuilderNode> = {}, disabled = false): BuilderNode =>
+    ({ type: `${type}@1`, settings, ...(disabled && { disabled }), ...(Object.keys(blocks).length > 0 && { blocks, blockOrder: Object.keys(blocks) }) })
+  /** Edits the button `picked` on a page of these elements. */
+  async function openPage(blocks: Record<string, BuilderNode>, picked = 'go') {
+    api.routes({
+      '/api/builder/documents': [makeBuilderDocumentRow()],
+      [`/api/builder/documents/${encodeURIComponent(DOCUMENT)}`]: { ...makeBuilderDocumentRow(), draft: { sections: { s: node('free_section', {}, blocks) }, order: ['s'] }, i18n: {}, draftCatalogueHash: 'h' },
+    })
+    await useBuilderEditorStore().open(DOCUMENT)
+    selected.value = `${DOCUMENT}/${picked}`
+  }
+  const windows = (wrapper: Awaited<ReturnType<typeof mount>>['wrapper']) => (wrapper.findAllComponents({ name: 'USelect' })[1]?.props('items') as { label: string, value: string }[] | undefined)?.map(({ label, value }) => [label, value])
+
+  it('is given a window of the page by its title, and changes once one is picked', async () => {
+    await openPage({ go: node('button'), a: node('modal', { title: 'Μεγέθη' }), c: node('card', {}, { b: node('slideover', { title: 'Παράδοση' }) }), d: node('modal', { title: 'Μεγέθη' }), e: node('modal') })
+    const { wrapper, updates, choose } = await mount()
+    await choose('openWindow')
+
+    expect(windows(wrapper)).toEqual([['Μεγέθη (1)', 'a'], ['Παράδοση', 'b'], ['Μεγέθη (2)', 'd'], ['Παράθυρο', 'e']])
+    expect(wrapper.text()).toContain('Το κουμπί αλλάζει μόλις διαλέξετε παράθυρο.')
+    expect(updates).toEqual([])
+    wrapper.findAllComponents({ name: 'USelect' })[1]!.vm.$emit('update:modelValue', 'b')
+    expect(updates).toEqual([{ kind: 'openWindow', window: 'b' }])
+  })
+
+  it('is not offered the window it stands in, at any depth', async () => {
+    await openPage({ a: node('modal', { title: 'Μεγέθη' }, { c: node('card', {}, { go: node('button') }) }), b: node('modal', { title: 'Υλικά' }) })
+    const { wrapper, choose } = await mount()
+    await choose('openWindow')
+
+    expect(windows(wrapper)).toEqual([['Υλικά', 'b']])
+  })
+
+  it.each([
+    ['has none to open', { go: node('button') }, undefined, 'Προσθέστε πρώτα «Παράθυρο» ή «Πλαϊνό πάνελ»'],
+    ['lost the one it had', { go: node('button'), b: node('modal') }, 'gone', 'δεν υπάρχει πια'],
+    ['opens one with nothing in it', { go: node('button'), a: node('modal', { title: 'Μεγέθη' }, { t: node('text') }) }, 'a', 'δεν έχει ακόμη τίτλο ή περιεχόμενο'],
+    ['opens one without a title', { go: node('button'), a: node('modal', { description: 'Σε εκατοστά' }) }, 'a', 'δεν έχει ακόμη τίτλο ή περιεχόμενο'],
+    ['opens one that is hidden', { go: node('button'), a: node('modal', {}, {}, true) }, 'a', 'Αυτό το παράθυρο είναι κρυφό'],
+    ['opens one in something hidden', { go: node('button'), c: node('card', {}, { a: node('modal') }, true) }, 'a', 'Αυτό το παράθυρο είναι κρυφό'],
+  ])('says so when it %s', async (_, blocks, window, words) => {
+    await openPage(blocks)
+    const { wrapper, choose } = await mount(window ? { kind: 'openWindow', window } : undefined)
+    if (!window) await choose('openWindow')
+
+    expect(wrapper.text()).toContain(words)
+  })
+
+  it('has nothing to say of one a visitor finds', async () => {
+    await openPage({ go: node('button'), a: node('modal', { title: 'Μεγέθη', description: 'Σε εκατοστά' }) })
+    const { wrapper } = await mount({ kind: 'openWindow', window: 'a' })
+
+    expect(wrapper.findAll('p')).toHaveLength(0)
   })
 })

@@ -82569,7 +82569,7 @@
             },
             "PricePerUnit": {
                 "type": "object",
-                "description": "The price of one kilogram, litre, metre, wash, dose or piece, with VAT, for\nthe price it stands beside (Directive 98/6/EC).\n\n``priorAmount`` is the same for ``priorPrice`` and null without one:\na reduction shows both. ``quantity`` and ``unit`` are the net quantity\nof the pack.",
+                "description": "The price of one kilogram, litre, metre, wash, dose or piece, with VAT, for\nthe price it stands beside (Directive 98/6/EC).\n\n``priorAmount`` is the unit price for ``priorPrice``, or for the standalone\n``price`` beside a checkout offer's ``offerPrice``. It is null without a\ncomparison price. ``quantity`` and ``unit`` are the net quantity of the pack.",
                 "properties": {
                     "amount": {
                         "type": "number",
@@ -87872,6 +87872,14 @@
                         "exclusiveMaximum": true,
                         "exclusiveMinimum": true,
                         "description": "Πόσο περισσότερο κοστίζουν τα προϊόντα αυτού του καλαθιού μόλις προστεθεί μία μονάδα, με ΦΠΑ: το itemsSubtotal μείον το discountTotal του επόμενου υπολογισμού αυξάνεται ακριβώς τόσο. Τα μεταφορικά και η χρέωση του τρόπου πληρωμής δεν περιλαμβάνονται."
+                    },
+                    "pricePerUnit": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PricePerUnit"
+                            }
+                        ],
+                        "nullable": true
                     }
                 },
                 "required": [
@@ -87913,6 +87921,14 @@
                         "exclusiveMaximum": true,
                         "exclusiveMinimum": true,
                         "description": "Η τιμή ανά μονάδα που πληρώνει ο αγοραστής, πριν από τις προωθήσεις."
+                    },
+                    "pricePerUnit": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PricePerUnit"
+                            }
+                        ],
+                        "nullable": true
                     },
                     "totalPrice": {
                         "type": "number",
@@ -90327,6 +90343,14 @@
                         "minimum": -10000000000,
                         "exclusiveMaximum": true,
                         "exclusiveMinimum": true
+                    },
+                    "pricePerUnit": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PricePerUnit"
+                            }
+                        ],
+                        "nullable": true
                     },
                     "currency": {
                         "type": "string"

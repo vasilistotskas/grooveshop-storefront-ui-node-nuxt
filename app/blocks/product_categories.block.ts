@@ -20,7 +20,14 @@ export default defineBlock({
   }),
   translatable: ['/heading'],
   static: { seeAllButton: 'button' },
-  upgrade: { 1: upgradeProductCategories(8), 2: upgradeLeavingOutDefaults({ '/surface': 'default', '/layout': ['tiles', 'grid'] }), 3: upgradeIntoParts({ seeAllButton: { type: 'button@1', settings: {} } }) },
+  upgrade: {
+    1: [{ do: 'productCategories', limit: 8 }],
+    2: [
+      { do: 'map', at: '/surface', values: { default: null } },
+      { do: 'map', at: '/layout', values: { tiles: null, grid: null } },
+    ],
+    3: [{ do: 'part', slot: 'seeAllButton', type: 'button@1', settings: {} }],
+  },
   presets: [{ id: BUILDER_DEFAULT_PRESET, settings: { categories: { mode: 'roots', limit: 8 } } }],
   editor: { title: ['heading'], category: 'products' },
 })

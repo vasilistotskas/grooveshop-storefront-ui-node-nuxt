@@ -189,6 +189,24 @@ describe('Chrome/SectionGroup, the footer', () => {
     await vi.waitFor(() => expect(wrapper.text()).toContain('Κενό στοιχείο: πάτησέ το για να το συμπληρώσεις'))
   })
 
+  it.each(['header', 'footer'] as const)('opens a window that stands under the %s from a button over it, and lists the store\'s menu', async (group) => {
+    Object.assign(state, { columns: LINKS_ALONE, links: LINKS_ALONE[0]!.children })
+    const free = (id: string, elements: ElementItem[]) => makeBuilderSection({ id, componentType: 'free_section', props: { elements } })
+    state.above = [free('one', [{ type: 'button', part: { nodeId: 'go', label: 'Πότε έρχεται', action: { kind: 'openWindow', window: 'w' } } }])]
+    state.below = [free('two', [
+      { type: 'modal', part: { nodeId: 'w', title: 'Παράδοση', description: 'Σε δύο ημέρες', trigger: { nodeId: 'w-trigger' } } },
+      { type: 'store_menu', part: { nodeId: 'menu', menu: group } },
+    ])]
+
+    const wrapper = await mountGroup(group, 'test', { stubs: {} })
+    const opener = () => wrapper.findAll('section[aria-label] button').find(button => button.text() === 'Πότε έρχεται')
+    await vi.waitFor(() => expect(opener()).toBeDefined())
+    await vi.waitFor(() => expect(wrapper.find('section[aria-label] nav a[href="/products"]').exists()).toBe(true))
+    await opener()!.trigger('click')
+
+    await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Σε δύο ημέρες'))
+  })
+
   it('marks the footer on the editor\'s preview, and nothing on a store\'s page', async () => {
     expect((await mount('test')).find('[data-builder-node]').exists()).toBe(false)
 

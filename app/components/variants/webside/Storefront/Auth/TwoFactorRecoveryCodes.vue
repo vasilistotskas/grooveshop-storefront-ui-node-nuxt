@@ -96,4 +96,17 @@ el:
       account-2fa-authenticate-recovery-codes:
         label: Κωδικοί
         icon: i-heroicons-lock-closed
+en:
+  description: Use one of the recovery codes you saved
+  warning:
+    title: Warning
+    description: Each recovery code can only be used once. Make sure to keep the remaining codes in a safe place.
+  breadcrumb:
+    items:
+      account-login:
+        label: Sign in
+        icon: i-heroicons-arrow-right-on-rectangle
+      account-2fa-authenticate-recovery-codes:
+        label: Codes
+        icon: i-heroicons-lock-closed
 </i18n>

@@ -21,8 +21,8 @@ export default defineBlock({
   translatable: ['/eyebrow', '/heading', '/body', '/hint'],
   static: { primaryButton: 'button' },
   upgrade: {
-    1: upgradeTitleIntoHeading,
-    2: upgradeIntoParts({ primaryButton: { type: 'button@1', settings: {} } }),
+    1: [{ do: 'rename', at: '/title', to: '/heading' }],
+    2: [{ do: 'part', slot: 'primaryButton', type: 'button@1', settings: {} }],
   },
   presets: [{ id: BUILDER_DEFAULT_PRESET }],
   editor: { title: ['heading'], category: 'store' },

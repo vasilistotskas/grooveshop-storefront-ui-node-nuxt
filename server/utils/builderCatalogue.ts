@@ -53,6 +53,7 @@ function catalogueBlock(definition: BlockDefinition): CatalogueBlock {
     version: definition.version,
     purpose: definition.purpose,
     accepts: [definition.version],
+    ...(definition.upgrade && { upgrade: structuredClone(definition.upgrade) as Record<string, UpgradeStep[]> }),
     schema,
     translatable: [...definition.translatable],
     refs: { ...definition.refs } as Record<string, BlockRefKind>,
@@ -84,7 +85,10 @@ function catalogueBlock(definition: BlockDefinition): CatalogueBlock {
  * document `template:<pageType>`, any other the custom page
  * `page:<pageType>`, and a block's `templates` names these.
  * `templatesWithoutAddress` names those of them no route renders by itself
- * (`staticLayoutPath`), so no link can lead to one, and `templateDefaults`
+ * (`staticLayoutPath`), so no link can lead to one, `templateRoutes` states
+ * each addressed template's path, required store features (Django's snake_case
+ * names, `src/tenant/features.py`) and whether search engines may index it
+ * (`staticLayoutIndexed`), and `templateDefaults`
  * holds the document of each that has an anchor, as the store's design
  * (`design`) has it (`standardPageTypes`), and `templatesAnchorFirst` those of
  * them that give a document without its anchor one before its sections, not
@@ -176,6 +180,18 @@ export function buildBlockCatalogue(
   )
   const names = templates.toSorted()
   const templatesWithoutAddress = names.filter(name => isStaticLayoutPageType(name) && staticLayoutPath(name) === undefined)
+  const templateRoutes: Record<string, CatalogueTemplateRoute> = Object.fromEntries(
+    names.flatMap((name) => {
+      if (!isStaticLayoutPageType(name)) return []
+      const path = staticLayoutPath(name)
+      if (!path) return []
+      return [[name, {
+        path,
+        features: routeFeatures(path).map(djangoFeatureName).toSorted(),
+        indexed: staticLayoutIndexed(name),
+      }]]
+    }),
+  )
   const byName = new Map(blocks.map(block => [block.type, block]))
   const templateDefaults = Object.fromEntries((Object.keys(PAGE_ANCHORS) as AnchoredPageType[])
     .filter(name => names.includes(name) && blocks.some(({ anchorOf }) => anchorOf?.includes(name)))
@@ -193,8 +209,8 @@ export function buildBlockCatalogue(
   const dataLimits = { ...DATA_LIMITS }
   const iconList = catalogueIcons(icons)
   const reserved = reservedSegments.toSorted()
-  const hash = createHash('sha256').update(JSON.stringify({ blocks, dataLimits, documentKinds, templates: names, templatesWithoutAddress, templateDefaults, templatesAnchorFirst, templateAccepts, groupAnchors, groupDefaults, groupAccepts: groupTakes, reservedSegments: reserved, pageSlugPattern, icons: iconList, iconSets: builderIconSets })).digest('hex').slice(0, 16)
-  return { hash, blocks, dataLimits, documentKinds, templates: names, templatesWithoutAddress, templateDefaults, templatesAnchorFirst, templateAccepts, groupAnchors, groupDefaults, groupAccepts: groupTakes, reservedSegments: reserved, pageSlugPattern, icons: iconList, iconSets: builderIconSets }
+  const hash = createHash('sha256').update(JSON.stringify({ blocks, dataLimits, documentKinds, templates: names, templatesWithoutAddress, templateRoutes, templateDefaults, templatesAnchorFirst, templateAccepts, groupAnchors, groupDefaults, groupAccepts: groupTakes, reservedSegments: reserved, pageSlugPattern, icons: iconList, iconSets: builderIconSets })).digest('hex').slice(0, 16)
+  return { hash, blocks, dataLimits, documentKinds, templates: names, templatesWithoutAddress, templateRoutes, templateDefaults, templatesAnchorFirst, templateAccepts, groupAnchors, groupDefaults, groupAccepts: groupTakes, reservedSegments: reserved, pageSlugPattern, icons: iconList, iconSets: builderIconSets }
 }
 
 /**

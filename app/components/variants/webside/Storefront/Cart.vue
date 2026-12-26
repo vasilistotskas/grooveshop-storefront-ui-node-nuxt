@@ -561,7 +561,46 @@ el:
     description: Κρατήσαμε το καλάθι σου. Έλεγξε τα προϊόντα πριν κάποια εξαντληθούν.
     merged_description: Προσθέσαμε προϊόντα από το αποθηκευμένο σου καλάθι σε αυτό που είχες. Έλεγξε τα προϊόντα πριν κάποια εξαντληθούν.
 en:
+  home: Home
+  payment_lookup_failed_title: Could not verify the payment
+  payment_lookup_failed_description: We could not find your order. If you were charged you will get a confirmation email — otherwise please contact support.
+  shopping_cart: Shopping Cart
+  items_in_cart: "{count} items"
+  empty:
+    title: Your cart is empty
+    description: Keep shopping
+    description_long: You have not added any products to your cart yet
+  order_summary: Order Summary
+  b2b_pricing_applied: 'Wholesale pricing: {group}'
+  b2b_pricing_applied_generic: Wholesale pricing
+  b2b_below_minimum: The minimum wholesale order value is {minimum}. Add products to complete your order.
+  subtotal: Subtotal
+  shipping: Shipping
+  shipping_from: from {price}
+  shipping_free: Free
+  vat: VAT
+  discount: Product discount (already in prices)
+  promotion_discount: Promotion discount
   near_miss: Add {amount} more to unlock {name}
   near_miss_quantity: 'Add {count} more item to unlock {name} | Add {count} more items to unlock {name}'
   near_miss_reward: 'Add this to unlock {name} | Add one of these to unlock {name}'
+  total: Total
+  proceed_to_checkout: Proceed to Checkout
+  fix_stock_issues_first: Fix the problems
+  stock_status:
+    out_of_stock: This product is unavailable
+    limited_stock: "Only {available} in stock (you have {requested} in your cart)"
+    unavailable_title: Unavailable
+    limited_title: Limited Stock
+  stock_alert:
+    title: Stock Problems
+    description: Some products in your cart are not available in the requested quantity.
+    fix_button: Auto Fix
+  stock_fix:
+    success_title: Cart updated
+    success_description: Quantities were adjusted to the available stock.
+  recovered:
+    title: Welcome back!
+    description: We kept your cart. Check the items before any of them sell out.
+    merged_description: We added items from your saved cart to the one you had. Check the items before any of them sell out.
 </i18n>

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { zCartQuote, zCheckoutQuote, zQuoteShippingOption } from '~~/shared/openapi/zod.gen'
 import { makeCartQuote, makeCheckoutOffer, makeCheckoutQuote, makeQuoteShippingOption, unpricedQuote } from '~~/test/fixtures/checkoutQuote'
+import { makePricePerUnit } from '~~/test/fixtures/product'
 import { problems } from '~~/test/unit/fixtures/strictSchema'
 
 /**
@@ -21,7 +22,7 @@ describe('checkout quote fixtures', () => {
       blockingCoupon: { code: 'SAVE5', reason: 'discount_code_minimum_not_met' },
       shippingOptions: [makeQuoteShippingOption({ waivedBy: 'threshold' })],
       payWays: [{ id: 1, key: 'PAY_ON_DELIVERY', fee: 2, waived: false }],
-      checkoutOffer: makeCheckoutOffer(),
+      checkoutOffer: makeCheckoutOffer({ pricePerUnit: makePricePerUnit(5, { priorPrice: 10 }) }),
     })
 
     expect(problems(zCartQuote, populated)).toEqual([])

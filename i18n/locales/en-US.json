@@ -68,6 +68,10 @@
     "enabled_description": "You will receive these store emails again.",
     "disabled_title": "Emails turned off",
     "disabled_description": "You will no longer receive these store emails.",
+    "by_purchases_enabled_title": "Setting turned on",
+    "by_purchases_enabled_description": "The store may again pick you for a newsletter based on your purchases.",
+    "by_purchases_disabled_title": "Setting turned off",
+    "by_purchases_disabled_description": "The store will no longer pick you for a newsletter based on your purchases. Your newsletter subscription does not change.",
     "error_title": "Your choice was not saved",
     "error_description": "We could not make the change. Please try again."
   },
@@ -597,6 +601,7 @@
   },
   "builder_canvas": {
     "empty_element": "Empty element: click it to fill it in",
+    "no_store_menu": "The store has no menu of its own yet",
     "unnamed": "No name",
     "empty_row": "Empty row",
     "section_failed": {

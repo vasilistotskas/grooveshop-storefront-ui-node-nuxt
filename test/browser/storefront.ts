@@ -129,6 +129,13 @@ export function chunkOf(path: string): string {
   return chunkUrl(chunk.file)
 }
 
+/** The address of the script of a package's component, by its path under `node_modules/` (the folder above it carries the version). */
+export function chunkOfPackage(path: string): string {
+  const module = Object.keys(manifest).find(key => key.endsWith(`/node_modules/${path}`))
+  if (!module) throw new Error(`The build has no script of ${path}`)
+  return chunkOf(module)
+}
+
 const componentChunks = new Set(Object.entries(manifest).filter(([path]) => path.startsWith('components/')).map(([, { file }]) => chunkUrl(file)))
 /** Whether the script at `url` is one component's own. */
 export const isComponentChunk = (url: string) => componentChunks.has(url)

@@ -68,6 +68,10 @@
     "enabled_description": "Θα λαμβάνεις ξανά αυτά τα email του καταστήματος.",
     "disabled_title": "Τα email απενεργοποιήθηκαν",
     "disabled_description": "Δεν θα λαμβάνεις πια αυτά τα email του καταστήματος.",
+    "by_purchases_enabled_title": "Η ρύθμιση ενεργοποιήθηκε",
+    "by_purchases_enabled_description": "Το κατάστημα μπορεί ξανά να σε επιλέγει για ένα newsletter με βάση τις αγορές σου.",
+    "by_purchases_disabled_title": "Η ρύθμιση απενεργοποιήθηκε",
+    "by_purchases_disabled_description": "Το κατάστημα δεν θα σε επιλέγει πια για ένα newsletter με βάση τις αγορές σου. Η συνδρομή σου στο newsletter δεν αλλάζει.",
     "error_title": "Η επιλογή δεν αποθηκεύτηκε",
     "error_description": "Δεν ήταν δυνατή η αλλαγή. Δοκίμασε ξανά."
   },
@@ -597,6 +601,7 @@
   },
   "builder_canvas": {
     "empty_element": "Κενό στοιχείο: πάτησέ το για να το συμπληρώσεις",
+    "no_store_menu": "Το κατάστημα δεν έχει ακόμα δικό του μενού",
     "unnamed": "Χωρίς όνομα",
     "empty_row": "Κενή γραμμή",
     "section_failed": {

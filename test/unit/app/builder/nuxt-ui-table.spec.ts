@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { readNuxtUi } from '~~/scripts/builder/nuxt-ui/read'
 import type { NuxtUiComponentFacts, NuxtUiPropFacts } from '~~/scripts/builder/nuxt-ui/read'
-import { writtenFiles } from '~~/scripts/builder/nuxt-ui/generate'
+import { readSaved, writtenFiles } from '~~/scripts/builder/nuxt-ui/generate'
 import { classify, tableOf } from '~~/scripts/builder/nuxt-ui/table'
 
 /**
@@ -51,7 +51,7 @@ describe('what is read of the package', () => {
 })
 
 describe('the table of Nuxt UI', () => {
-  it.each(Object.entries(writtenFiles(installed)))('and what is made of it are what the installed package and the theme give: %s', (path, text) => {
+  it.each(Object.entries(writtenFiles(installed, readSaved(process.cwd()))))('and what is made of it are what the installed package and the theme give: %s', (path, text) => {
     const written = readFileSync(path, 'utf8')
     const isTable = path.endsWith('table.txt')
     expect(isTable ? inFixedOrder(text) : text, 'run `node scripts/builder/nuxt-ui/generate.ts` and review the diff').toBe(isTable ? inFixedOrder(written) : written)
@@ -108,7 +108,7 @@ describe('the table of Nuxt UI', () => {
     ['Button', 'to', 'boolean', '  to (Changed): link'],
     ['Avatar', 'src', 'function', '  src (Changed): media'],
     ['Icon', 'name', 'object', '  name (Changed): icon'],
-    ['Modal', 'close', 'object', '  close (Changed): boolean'],
+    ['Modal', 'title', 'object', '  title (Changed): text, up to 200'],
   ] as const)('shows that %s.%s has another type', (component, prop, shape, line) => {
     expect(added(withProp(component, prop, { shape, is: 'Changed' }))).toEqual([line])
   })

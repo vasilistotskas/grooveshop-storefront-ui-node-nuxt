@@ -53,6 +53,31 @@ async function deliveryStep(page: Page, design: Design): Promise<void> {
 /** The label of the control that has the focus. */
 const focused = (page: Page) => page.evaluate(() => (document.activeElement as HTMLInputElement | null)?.labels?.[0]?.textContent?.trim())
 
+describe.each(DESIGNS)('%s: checkout navigation', (design) => {
+  /** The words of the step that has the focus, when it is the open one. */
+  const openStep = (page: Page) => page.evaluate(() => document.activeElement?.closest('[aria-current]')?.textContent ?? null)
+
+  it.each([
+    { way: 'the stepper', name: /Στοιχεία/ },
+    { way: 'the button Back', name: /^(?:Πίσω|Επιστροφή)/ },
+  ])('puts the focus on the open step, forward and back with $way', async ({ name }) => {
+    const visitor = await shopper(design)
+    try {
+      const page = await visitor.newPage()
+      await deliveryStep(page, design)
+      await expect.poll(() => openStep(page)).toMatch(/Αποστολή|Παράδοση/)
+
+      await page.locator('#main-content').getByRole('button', { name }).press('Enter')
+
+      await page.locator('input[autocomplete="email"]').waitFor()
+      await expect.poll(() => openStep(page)).toContain('Στοιχεία')
+    }
+    finally {
+      await visitor.close()
+    }
+  })
+})
+
 describe.each(DESIGNS)('%s: the street number', (design) => {
   it('takes the focus when Tab left the line that needs it', async () => {
     const visitor = await shopper(design)

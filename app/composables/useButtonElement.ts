@@ -30,10 +30,10 @@ export interface ButtonElementLook {
  * empty: the section's own wording, and where it goes, already as an address
  * (a band's "All products" and the listing it shows).
  */
-export interface ButtonElementGiven {
-  label: string
-  to: string
-}
+export type ButtonElementGiven
+  = | { label: string, to: string }
+    // The button of something that opens where it stands: what holds it says what a press does.
+    | { opens: true }
 
 /** A button as a section draws it. */
 export interface ButtonElement {
@@ -89,13 +89,17 @@ function moreOf(part: ButtonElementProps): UiPart | undefined {
 export function useButtonElement(): (part: ButtonElementProps | undefined, look: ButtonElementLook, given?: ButtonElementGiven) => ButtonElement | undefined {
   const linkTo = useLinkTo()
   const mark = useBuilderMark()
+  const onCanvas = useBuilderSurface() === 'canvas'
   return (part, look, given) => {
     if (!part) return undefined
-    const action = part.action && readyButtonAction(part.action)
+    // On the editor's preview a button whose window is gone says so in its place.
+    const action = part.action && (readyButtonAction(part.action) ?? (onCanvas && part.action.kind === 'openWindow' ? { kind: part.action.kind, window: undefined } : undefined))
     if (part.action && !action) return undefined
-    const label = part.label || (action ? undefined : given?.label)
-    const to = action ? undefined : part.to ? linkTo(part.to) : given?.to
-    if (!action && !(label && to)) return undefined
+    const opens = given !== undefined && 'opens' in given
+    const own = given !== undefined && 'to' in given ? given : undefined
+    const label = part.label || (action ? undefined : own?.label)
+    const to = action || opens ? undefined : part.to ? linkTo(part.to) : own?.to
+    if (!action && !(label && (to || opens))) return undefined
     const soldOut = action?.kind === 'addToCart' && isSoldOut(action.product)
     const more = moreOf(part)
     const ownLook = part.color === undefined && part.variant === undefined && !soldOut
@@ -108,7 +112,7 @@ export function useButtonElement(): (part: ButtonElementProps | undefined, look:
       size: part.size ?? look.size,
       ...(part.icon && { icon: part.icon }),
       ownLook,
-      arrow: ownLook && !action,
+      arrow: ownLook && !action && !opens,
       ownSize: part.size === undefined,
       ...(more && { more }),
       mark: mark(part),

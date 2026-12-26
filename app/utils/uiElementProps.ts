@@ -25,8 +25,6 @@ interface UiDrawn {
   filled: readonly string[]
   /** How many items of its list are drawn. */
   count: number
-  /** Whether what moves by itself stands still. */
-  paused: boolean
 }
 
 /**
@@ -56,10 +54,13 @@ const SLIDE_WIDTH: Readonly<Record<number, string>> = { 2: '@md:basis-1/2', 3: '
 
 /** How many times a moving row draws what it holds, where the merchant chose no number: enough that a wide screen never shows its end. */
 export const MARQUEE_COPIES = 4
-/** Stopped by its button, and while something in it has the keyboard. The class of the movement sets the play state too, so these outrank it. */
-const PAUSED = '[animation-play-state:paused]!'
-/** While the keyboard is in a moving row it stands at its start, so what has the focus is where it can be seen (`Element/Moving`). */
-const STILL = 'group-focus-within:[animation-play-state:paused]! group-has-focus-visible:animate-none! **:scroll-m-2 motion-reduce:w-full motion-reduce:min-w-0 motion-reduce:flex-wrap motion-reduce:justify-start motion-reduce:not-first:hidden'
+/**
+ * A moving row stands still once its button stopped it (the button's own box says so: a class of the row would miss a
+ * press made before the row hydrated, since hydration patches no class) and while something in it has the keyboard,
+ * at its start then, so what has the focus is where it can be seen (`Element/Moving`). The class of the movement sets
+ * the play state too, so these outrank it.
+ */
+const STILL = 'group-data-paused/moving:[animation-play-state:paused]! group-focus-within:[animation-play-state:paused]! group-has-focus-visible:animate-none! **:scroll-m-2 motion-reduce:w-full motion-reduce:min-w-0 motion-reduce:flex-wrap motion-reduce:justify-start motion-reduce:not-first:hidden'
 /** The space between the things of a moving row, which its movement counts too. */
 const MOVING_GAPS: Readonly<Record<string, string>> = { none: '0px', sm: '0.5rem', md: '1rem', lg: '2rem', xl: '3rem' }
 const movingGap = (style: ElementStyle | undefined) => {
@@ -149,13 +150,13 @@ const ADAPTED: Readonly<Record<string, (props: Record<string, unknown>, part: Ui
     return { ui: { ...(ui as object), root: ['text-toned', chosen?.root], base: ['max-w-full overflow-hidden [&_text]:[fill-opacity:1]', chosen?.base] } }
   },
   // The edges fade by a mask, which shows on any ground; Nuxt UI paints them in the colour of the page's own. For who asked for less motion it is a plain row, each thing in it once.
-  marquee: ({ ui, orientation, overlay, pauseOnHover }, { style }, { paused }) => {
+  marquee: ({ ui, orientation, overlay, pauseOnHover }, { style }) => {
     const chosen = styleClasses(style)
     const upright = orientation === 'vertical'
     return { overlay: false, style: movingGap(style), ui: {
       ...(ui as object),
       root: ['w-full has-focus-visible:mask-none motion-reduce:h-auto motion-reduce:mask-none', upright && 'h-80', overlay !== false && (upright ? 'mask-y-from-85%' : 'mask-x-from-85%'), chosen?.root],
-      content: [STILL, paused && PAUSED, pauseOnHover === true && 'group-hover:[animation-play-state:paused]!', chosen?.content],
+      content: [STILL, pauseOnHover === true && 'group-hover:[animation-play-state:paused]!', chosen?.content],
     } }
   },
   // Two sides while each has something and room to be read, else one as wide as the place; the words first where one goes under the other. It stands in a section: the space over and under it is the section's.
@@ -315,10 +316,10 @@ const ADAPTED: Readonly<Record<string, (props: Record<string, unknown>, part: Ui
     } }
   },
   // Its logos are drawn by `Element/Logos`; on a phone they take as many rows as they need.
-  page_logos: ({ ui, marquee }, { style }, { paused }) => {
+  page_logos: ({ ui, marquee }, { style }) => {
     const chosen = styleClasses(style)
     return marquee === true
-      ? { marquee: { repeat: MARQUEE_COPIES, overlay: false, style: movingGap(style), ui: { root: 'mask-x-from-85% has-focus-visible:mask-none motion-reduce:mask-none', content: [STILL, paused && PAUSED] } }, ui: { ...(ui as object), logos: [chosen?.logos] } }
+      ? { marquee: { repeat: MARQUEE_COPIES, overlay: false, style: movingGap(style), ui: { root: 'mask-x-from-85% has-focus-visible:mask-none motion-reduce:mask-none', content: STILL } }, ui: { ...(ui as object), logos: [chosen?.logos] } }
       : { ui: { ...(ui as object), logos: ['flex-wrap gap-y-8', chosen?.logos] } }
   },
 }
