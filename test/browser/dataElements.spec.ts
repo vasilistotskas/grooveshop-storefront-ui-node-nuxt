@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Page } from 'playwright-core'
 import type { BuilderNode } from '../../shared/types/builder'
-import { elementPages, findings, misfits, node, pageOpener, section } from './elementPages'
+import { answering, elementPages, findings, misfits, node, pageOpener, section } from './elementPages'
 import { DESIGNS } from './store'
 import { chunkOfPackage, startStorefront } from './storefront'
 import type { Storefront } from './storefront'
@@ -228,6 +228,8 @@ describe.concurrent.each(DESIGNS)('the data elements in the design %s', (design)
   it.each([0, 1])('what the keyboard reaches in a moving row is in sight, whole (row %i)', async (row) => {
     await onPage(design, 'linked', { width: 390, reducedMotion: 'no-preference' }, async (page) => {
       const links = page.locator('.overflow-hidden:has(> [data-slot="content"])').nth(row).locator('[data-slot="content"]:first-child a')
+      // Its script brings what the keyboard reaches into sight; until then the browser leaves a link that shows in part as it is.
+      await answering(page, page.locator('[class~="group/moving"]').nth(row).getByRole('button').last())
       // Well into its movement.
       await links.first().evaluate(node => node.closest('.overflow-hidden')!.querySelectorAll('[data-slot="content"]').forEach(content => content.getAnimations().forEach((moving) => {
         moving.currentTime = 15000

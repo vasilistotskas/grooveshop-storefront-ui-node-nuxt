@@ -1,6 +1,4 @@
 <script lang="ts" setup>
-import type { Locale } from '@nuxt/ui'
-
 /**
  * `compact` is the header's form — a ghost control showing the locale
  * code ("EL"); without it the control names the language ("Ελληνικά"),
@@ -39,9 +37,7 @@ const currentLocale = ref(locale.value)
  * includes languages the current store 404s — see
  * `middleware/locale-available.global.ts`.
  */
-const tenantLocales = computed<Locale<unknown>[]>(() =>
-  toUiLocales(tenantStore.availableLocales),
-)
+const tenantLocales = computed(() => toUiLocales(tenantStore.availableLocales))
 
 /**
  * What the control shows: the locale code ("EL") when compact, else the

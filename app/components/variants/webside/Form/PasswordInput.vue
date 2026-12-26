@@ -1,24 +1,26 @@
 <script lang="ts" setup>
 const { t } = useStoreI18n('components/variants/webside/Form/PasswordInput')
 
+// Not `defineModel`: a form may start without a password, and this only ever writes text.
 defineProps<{
+  modelValue?: string
   toggleAriaLabel?: string
 }>()
-
-const modelValue = defineModel<string>()
+const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 
 const showPassword = ref(false)
 </script>
 
 <template>
   <UInput
-    v-model="modelValue"
+    :model-value="modelValue"
     :type="showPassword ? 'text' : 'password'"
     v-bind="$attrs"
     :ui="{
       root: 'w-full',
       trailing: 'pe-1',
     }"
+    @update:model-value="(value) => emit('update:modelValue', value)"
   >
     <template #trailing>
       <UButton

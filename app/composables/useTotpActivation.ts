@@ -27,7 +27,8 @@ export async function useTotpActivation(options: {
   const localePath = useLocalePath()
   const { copy, isSupported } = useCopy()
 
-  const code = ref<number[]>([])
+  // A digit taken out leaves `undefined` in its box.
+  const code = ref<(number | undefined)[]>([])
   const inPageScope = useSetupScope()
 
   const { submitting: loading, submit: activate } = useCodeEntry({

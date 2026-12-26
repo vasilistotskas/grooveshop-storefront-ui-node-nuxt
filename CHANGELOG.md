@@ -1,3 +1,9 @@
+## [3.438.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.438.0...v3.438.1) (2026-12-26)
+
+### Bug Fixes
+
+* **account:** a saved address keeps no old region and its floor can be emptied again ([#961](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/961)) ([168d408](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/168d408dbc724f5dccae1b9d3bb6105d3f3a91d3))
+
 # [3.438.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.437.0...v3.438.0) (2026-12-26)
 
 ### Features

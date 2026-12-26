@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 const { t } = useStoreI18n('components/variants/webside/Account/Login/FormModal')
 const { isMobileOrTablet } = useDevice()
-const isOpen = defineModel<boolean>()
+const isOpen = defineModel<boolean>({ default: false })
 
 useCloseOnSignIn(isOpen)
 </script>
