@@ -364,6 +364,8 @@ describe.each(DESIGNS)('the page editor on a private page, in the design %s', (d
     // The editor's own shortcut is heard all the same.
     await frame.press('body', 'Control+k')
     await frame.evaluate(() => fetch('/api/user/addresses').catch(() => undefined))
+    // A read of the store's it may make goes out.
+    await frame.evaluate(() => fetch('/api/pay-way').then(answer => answer.text()))
     const told = await vi.waitFor(async () => {
       const events = await editor.evaluate(() => (window as unknown as { told: { type: string, request?: string, node?: string }[] }).told)
       expect(events.some(({ type }) => type === 'refused')).toBe(true)
@@ -375,7 +377,7 @@ describe.each(DESIGNS)('the page editor on a private page, in the design %s', (d
     // Framed by a signed-in person who is staff too, the frame's own calls carry neither.
     const calls = callsOf(requests.filter(request => request.frame() === frame))
     expect(calls.map(request => request.method())).toEqual(calls.map(() => 'GET'))
-    expect(calls.length).toBeGreaterThan(0)
+    expect(calls.map(request => new URL(request.url()).pathname)).toContain('/api/pay-way')
     expect((await Promise.all(calls.map(request => request.allHeaders()))).filter(({ cookie }) => cookie !== undefined)).toEqual([])
     await visitor.close()
   }, 60000)

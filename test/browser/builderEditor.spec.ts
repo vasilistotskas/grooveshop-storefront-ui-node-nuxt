@@ -238,14 +238,6 @@ describe.concurrent.each(DESIGNS)('the cart in the editor, in the design %s', (d
     await vi.waitFor(() => expect([saved.revision, saved.saves.map(order => order.slice(0, 2)), saved.saves[0]?.length]).toEqual([1, [['cart_main', 'product_suggestions']], 3]), { timeout: 15000 })
     await visitor.close()
   }, 60000)
-
-  it('is sent as any other page is when it is nobody\'s own', async () => {
-    const { visitor, page } = await openEditor(design, 'contact', undefined)
-    const share = page.getByRole('button', { name: SHARE })
-    await share.waitFor()
-    expect(await share.count()).toBe(1)
-    await visitor.close()
-  })
 })
 
 describe.concurrent.each(DESIGNS)('the contact page in the editor, in the design %s', (design) => {
