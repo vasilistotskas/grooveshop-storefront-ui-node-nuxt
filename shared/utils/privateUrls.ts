@@ -27,8 +27,10 @@ const PRIVATE_PATHS: readonly RegExp[] = [
 /** Query parameters holding the address to go to next, as login's do. */
 const NEXT_ADDRESS_PARAMS: readonly string[] = ['next', 'redirect']
 
-/** Whether this address (path and query, any locale) holds a secret. */
-export function isPrivateUrl(url: string): boolean {
+/** Whether this address (any locale, with or without its query and its fragment) holds a secret. */
+export function isPrivateUrl(address: string): boolean {
+  // A fragment names no page, and may itself hold a `/` or a `?`.
+  const url = address.split('#', 1)[0]!
   const queryAt = url.indexOf('?')
   const path = queryAt === -1 ? url : url.slice(0, queryAt)
   const { route } = splitLocale(path)

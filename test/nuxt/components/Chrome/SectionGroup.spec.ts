@@ -159,6 +159,7 @@ describe('Chrome/SectionGroup, the footer', () => {
     '/account/password/reset/key/abc',
     '/cart/recover/8b1f',
     '/en/newsletter/confirm/abc',
+    '/newsletter/confirm/abc/#/x',
   ])('keeps them off %s, whose address holds a secret', async (fullPath) => {
     state.above = [makeBuilderSection({ id: 'one', componentType: 'free_section' })]
     state.below = [makeBuilderSection({ id: 'two', componentType: 'free_section' })]

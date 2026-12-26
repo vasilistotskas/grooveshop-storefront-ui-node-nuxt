@@ -18,6 +18,13 @@ describe('isPrivateUrl', () => {
     '/account/login?next=%2Fcart%2Frecover%2Fabc',
     '/account/login?next=/cart/recover/abc',
     '/account/login?redirect=/checkout/success/abc',
+    '/newsletter/confirm/abc#x',
+    '/newsletter/confirm/abc#/x',
+    '/newsletter/confirm/abc/#/x',
+    '/en/newsletter/confirm/abc#?next=/products',
+    '/checkout/checking?s=1234567890123456#/x',
+    '/account/login?next=/cart/recover/abc#/x',
+    '/account/login?next=%2Fcart%2Frecover%2Fabc%23%2Fx',
   ])('holds %s private', (path) => {
     expect(isPrivateUrl(path)).toBe(true)
   })
@@ -39,6 +46,8 @@ describe('isPrivateUrl', () => {
     '/account/login?next=/products',
     '/products?page=2&ordering=price',
     '/gift-cards?purchase=abc',
+    '/products#/newsletter/confirm/abc',
+    '/products#?next=/cart/recover/abc',
   ])('leaves %s alone', (path) => {
     expect(isPrivateUrl(path)).toBe(false)
   })
