@@ -46,8 +46,8 @@ const longest = computed(() => longestAnswer(props))
 const bounds = computed(() => storeFormBounds(props.part, props.today))
 
 /** What the design gives a line of text, for the fields its theme leaves out: a form's stand side by side, as tall and as round as each other. */
-const { input } = useAppConfig().ui as UiTheme
-const LIKE_AN_INPUT = [input?.slots?.base, input?.variants?.size?.md?.base]
+const { ui } = useAppConfig()
+const LIKE_AN_INPUT = [themeClasses(ui, 'input', 'slots', 'base'), themeClasses(ui, 'input', 'variants', 'size', 'md', 'base')]
 const SELECT = { base: LIKE_AN_INPUT }
 const TEXTAREA = { base: [LIKE_AN_INPUT, 'h-auto'] }
 /** The browser's own parts of it: dark on a dark ground, a band's too, and no taller than a line of text. */
