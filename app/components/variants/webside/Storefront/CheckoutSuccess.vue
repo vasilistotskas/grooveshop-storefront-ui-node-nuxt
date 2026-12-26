@@ -552,4 +552,68 @@ el:
     unit: Τιμή Μονάδας
     total: Συνολική Τιμή
   refunded: επιστράφηκε
+en:
+  title: Order created successfully
+  main:
+    title: Thank you, {customerName}!
+    subtitle: Your order was created successfully and you will receive a confirmation email shortly.
+  order:
+    number: Order Number
+    items: Order Items
+    summary: Order Summary
+    timeline: Order Timeline
+  customer:
+    name: Customer Name
+    email: Email
+  verifying:
+    payment: Verifying payment...
+    description: Please wait while we confirm your payment.
+  payment:
+    status: Payment Status
+    paid: Paid
+    pending: Pending
+    method: Payment Method
+    status_label:
+      pending: Pending
+      processing: Processing
+      completed: Completed
+      failed: Failed
+      refunded: Refunded
+      partially_refunded: Partially refunded
+      canceled: Canceled
+    completed:
+      title: Payment complete
+      description: Your payment is confirmed and you will receive a confirmation email shortly.
+    processing:
+      title: Payment is processing
+      description: Your order is registered. Confirming the payment may take a few minutes.
+    on_delivery:
+      title: Your order is registered
+      description: "You will pay on delivery. Amount due: {amount}."
+  tracking:
+    number: Tracking Number
+  shipping:
+    carrier: Shipping Carrier
+  pricing:
+    breakdown: Cost Breakdown
+    subtotal: Subtotal
+    shipping: Shipping Cost
+    extras: Extra Costs
+    discount: Promotion discount
+    loyalty_discount: Points discount
+    gift_card: Gift card
+    total: Total
+  actions:
+    cancel: Cancel Order
+    home: Back to Home
+    track: Track Order
+  recommended:
+    title: While you wait for your order, take a look at our articles
+  image: Image
+  product: Product
+  quantity: Quantity
+  price:
+    unit: Unit Price
+    total: Total Price
+  refunded: refunded
 </i18n>

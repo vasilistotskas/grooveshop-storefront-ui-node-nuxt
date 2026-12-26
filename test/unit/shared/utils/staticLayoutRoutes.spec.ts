@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PAGE_ANCHORS, STATIC_LAYOUT_ROUTES, anchorLeadsPage, anchorOpensPage, layoutAccepts, standardPageTypes, staticLayoutAddress, staticLayoutPageTypesFor } from '~~/shared/utils/staticLayoutRoutes'
+import { PAGE_ANCHORS, STATIC_LAYOUT_ROUTES, anchorLeadsPage, anchorOpensPage, layoutAccepts, standardPageTypes, staticLayoutAddress, staticLayoutIndexed, staticLayoutPageTypesFor } from '~~/shared/utils/staticLayoutRoutes'
 
 describe('staticLayoutPageTypesFor', () => {
   it('lists every page type for no design', () => {
@@ -70,5 +70,19 @@ describe('a page that leads with its anchor or takes only some sections', () => 
     expect(Object.values(PAGE_ANCHORS).filter(anchorLeadsPage)).toEqual(['message_result'])
     expect(Object.keys(STATIC_LAYOUT_ROUTES).filter(layoutAccepts)).toEqual(['message'])
     expect(layoutAccepts('summer-sale')).toBeUndefined()
+  })
+})
+
+describe('staticLayoutIndexed', () => {
+  it('is true for static routes without noindex, and false for noindex, record and outlet templates', () => {
+    expect(staticLayoutIndexed('home')).toBe(true)
+    expect(staticLayoutIndexed('offers')).toBe(true)
+    expect(staticLayoutIndexed('blog-categories')).toBe(true)
+    expect(staticLayoutIndexed('feedback')).toBe(false)
+    expect(staticLayoutIndexed('gift-cards')).toBe(false)
+    expect(staticLayoutIndexed('search')).toBe(false)
+    expect(staticLayoutIndexed('withdrawal')).toBe(false)
+    expect(staticLayoutIndexed('product')).toBe(false)
+    expect(staticLayoutIndexed('message')).toBe(false)
   })
 })

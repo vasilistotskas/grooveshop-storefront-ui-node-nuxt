@@ -128,4 +128,20 @@ el:
       account-signup-passkey-create:
         label: Κλειδί
         icon: i-heroicons-key
+en:
+  title: Create a passkey
+  description: You are about to create a passkey for your account. Since you can add more keys later, use a descriptive name to tell them apart.
+  benefits:
+    title: Why passkeys?
+    secure: Safer than passwords
+    fast: Faster sign-in
+    no_password: No passwords to remember
+  breadcrumb:
+    items:
+      account:
+        label: Account
+        icon: i-heroicons-user
+      account-signup-passkey-create:
+        label: Key
+        icon: i-heroicons-key
 </i18n>

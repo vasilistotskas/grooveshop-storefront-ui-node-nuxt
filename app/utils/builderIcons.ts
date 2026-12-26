@@ -8,6 +8,8 @@ export interface BuilderIconChoice {
   terms: readonly string[]
   /** One of those shown first. */
   usual: boolean
+  /** The names it had before, which a stored setting may still hold. */
+  older: readonly string[]
 }
 
 /**
@@ -54,13 +56,15 @@ export async function loadBuilderIcons(usual: readonly string[], namesOf: (icon:
   const choice = (icon: string): BuilderIconChoice => {
     const own = icon.startsWith(`i-${BUILDER_ICON_SET}-`)
     const name = icon.replace(/^i-(?:fa6-solid|heroicons|lucide)-/, '')
-    const names = [name, ...own ? olderNames.get(name) ?? [] : []]
+    const older = own ? olderNames.get(name) ?? [] : []
+    const names = [name, ...older]
     const inGreek = names.flatMap(each => each.split('-').flatMap(word => byWord.get(word) ?? []).filter(([part]) => holdsWords(each, part)).map(([, words]) => words))
     return {
       icon,
       ...(own && { body: set.icons[name]!.body }),
       terms: [...new Set([...names, ...inGreek, ...namesOf(icon)].flatMap(termsOf))],
       usual: first.has(icon),
+      older: older.map(each => `i-${BUILDER_ICON_SET}-${each}`),
     }
   }
   const rest = Object.entries(set.icons)

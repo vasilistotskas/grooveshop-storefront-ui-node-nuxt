@@ -28,6 +28,7 @@ const NOT_A_SHOPPERS_PRICE: Record<string, string> = {
   'components/Cart/ItemCard.vue': 'the cart line\'s own price, as the cart charges it',
   'components/variants/webside/Cart/ItemCard.vue': 'the cart line\'s own price, as the cart charges it',
   'components/Checkout/Items.vue': 'the cart line\'s own price per unit, as the cart charges it',
+  'components/Checkout/Offer.vue': 'the offer\'s own price per unit, as the quote prices it',
   'components/variants/webside/Checkout/Items.vue': 'the cart line\'s own price, as the cart charges it',
 }
 
