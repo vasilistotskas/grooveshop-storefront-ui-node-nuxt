@@ -1,3 +1,4 @@
+import { BUILDER_MAX_NODE_DEPTH } from '../../shared/constants/builder'
 import { BUILDER_DEFAULT_PRESET } from '../../shared/constants/builderEditor'
 import { builderPresetNode } from '../../app/utils/builderLibrary'
 import type { BuilderPresetText } from '../../app/utils/builderLibrary'
@@ -20,29 +21,33 @@ export interface NodeFill {
  * anything (`settings`), and every list it allows given children. Each type
  * it allows gets two, or one where two of each would pass the block's
  * `maxBlocks`. A block that takes one it stands in (a card in a card's foot)
- * keeps what it arrives with: elements hold elements, without end. Ids are counted from the section's own, so the same section is
- * the same node in every run.
+ * keeps what it arrives with, for elements hold elements without end, and so
+ * does one at the deepest level its section allows (`children.maxDepth`). Ids
+ * are counted from the section's own, so the same section is the same node in
+ * every run.
  */
 export function filledSection(definition: BlockDefinition, id: string, fill: NodeFill): BuilderNode {
   let counter = 0
   const newId = () => `n${++counter}`
 
-  const populate = (node: BuilderNode, above: readonly string[] = []): BuilderNode => {
+  const populate = (node: BuilderNode, above: readonly string[] = [], deepest = BUILDER_MAX_NODE_DEPTH): BuilderNode => {
     const own = fill.blocks.get(nodeType(node))!
     const line = [...above, own.type]
+    const limit = Math.min(deepest, line.length + (own.children.maxDepth ?? BUILDER_MAX_NODE_DEPTH))
     const blocks: Record<string, BuilderNode> = {}
     const blockOrder: string[] = []
     for (const childId of node.blockOrder ?? []) {
-      blocks[childId] = populate(node.blocks![childId]!, line)
+      blocks[childId] = populate(node.blocks![childId]!, line, limit)
       blockOrder.push(childId)
     }
-    const missing = own.children.allowed.some(allowed => line.includes(allowed)) ? [] : own.children.allowed.filter(allowed => !blockOrder.some(childId => nodeType(blocks[childId]!) === allowed))
+    const full = line.length >= limit || own.children.allowed.some(allowed => line.includes(allowed))
+    const missing = full ? [] : own.children.allowed.filter(allowed => !blockOrder.some(childId => nodeType(blocks[childId]!) === allowed))
     const room = (own.limits.maxBlocks ?? Number.POSITIVE_INFINITY) - blockOrder.length
     const each = missing.length * LIST_CHILDREN <= room ? LIST_CHILDREN : 1
     for (const allowed of missing) {
       for (let added = 0; added < each; added++) {
         const childId = newId()
-        blocks[childId] = populate(builderPresetNode(fill.blocks.get(allowed)!, BUILDER_DEFAULT_PRESET, fill.blocks, fill.presetText, childId, newId), line)
+        blocks[childId] = populate(builderPresetNode(fill.blocks.get(allowed)!, BUILDER_DEFAULT_PRESET, fill.blocks, fill.presetText, childId, newId), line, limit)
         blockOrder.push(childId)
       }
     }

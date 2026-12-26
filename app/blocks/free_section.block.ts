@@ -19,8 +19,8 @@ export default defineBlock({
     align: z.enum(['center', 'end']).optional(),
     // Left out, as wide as the store's pages.
     width: z.enum(['narrow', 'medium']).optional(),
-    // Left out, on the page itself.
-    surface: z.enum(['default', 'muted', 'soft', 'primary', 'ink']).optional(),
+    // Left out, on the page itself. Not on a tint of the store's colour (`soft`, `primary`): any element may stand here, and not every one reads on it.
+    surface: z.enum(['default', 'muted', 'ink']).optional(),
   }),
   translatable: ['/eyebrow', '/heading', '/subheading'],
   children: { allowed: ELEMENT_TYPES },

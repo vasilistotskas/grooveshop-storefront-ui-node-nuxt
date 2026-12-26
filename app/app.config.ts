@@ -370,6 +370,10 @@ export default defineAppConfig({
     },
     avatar: {
       variants: {
+        color: {
+          // The initials: `text-muted` is 4.39:1 on their ground in a design of cool greys.
+          neutral: { fallback: 'text-toned' },
+        },
         size: {
           '4xl': { root: 'size-16 text-2xl' },
           '5xl': { root: 'size-20 text-3xl' },

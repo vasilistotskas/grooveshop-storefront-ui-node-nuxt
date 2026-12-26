@@ -1,5 +1,5 @@
 {
-  "hash": "f7a51af3ff4dbd34",
+  "hash": "ed3817cb52b4471e",
   "blocks": [
     {
       "type": "alert",
@@ -3004,8 +3004,6 @@
             "enum": [
               "default",
               "muted",
-              "soft",
-              "primary",
               "ink"
             ]
           }

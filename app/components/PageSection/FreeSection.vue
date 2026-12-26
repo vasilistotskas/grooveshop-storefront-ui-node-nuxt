@@ -11,7 +11,7 @@ const props = defineProps<{
   subheading?: string
   align?: 'center' | 'end'
   width?: 'narrow' | 'medium'
-  surface?: BandGround
+  surface?: Exclude<BandGround, 'primary' | 'soft'>
   elements?: ElementItem[]
 }>()
 

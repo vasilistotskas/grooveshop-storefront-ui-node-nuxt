@@ -1,5 +1,5 @@
 {
-  "hash": "b819d46b2b5a61f8",
+  "hash": "216c36adb5f3b74f",
   "blocks": [
     {
       "type": "about_content",
@@ -3036,8 +3036,6 @@
             "enum": [
               "default",
               "muted",
-              "soft",
-              "primary",
               "ink"
             ]
           }

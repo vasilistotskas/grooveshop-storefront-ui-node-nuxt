@@ -108,8 +108,8 @@ export const DRESSED: Record<string, { type: string, settings: Record<string, un
   // Slides that are pictures alone, which a design may draw its own way.
   hero_carousel_pictures: { type: 'hero_carousel', settings: {}, bare: ['hero_slide', 'button'] },
   // Every element on the grounds a free section can stand on.
-  free_section_ink: { type: 'free_section', settings: { surface: 'ink', align: 'center', width: 'medium' } },
-  free_section_primary: { type: 'free_section', settings: { surface: 'primary' } },
+  free_section_ink: { type: 'free_section', settings: { surface: 'ink', align: 'center', width: 'medium' }, parts: { avatar: { src: undefined, text: 'ΑΒ' } } },
+  free_section_muted: { type: 'free_section', settings: { surface: 'muted' }, parts: { avatar: { src: undefined, text: 'ΑΒ' } } },
   features_grid_tiles: { type: 'features_grid', settings: { decor: 'gradient_tiles' }, parts: { feature_item: { icon: 'i-lucide-shield-check' } } },
   features_grid_marked: { type: 'features_grid', settings: { marker: 'letter', phoneLayout: 'row', surface: 'primary' } },
   features_grid_magazine: { type: 'features_grid', settings: { look: 'magazine', marker: 'letter', phoneLayout: 'row', surface: 'muted' } },
@@ -142,10 +142,11 @@ export const DRESSED: Record<string, { type: string, settings: Record<string, un
   blog_posts_list_magazine: { type: 'blog_posts_list', settings: { look: 'magazine', loadMore: true } },
 }
 
-/** Every text a block has and its preset leaves empty, filled in with `words`. */
+/** Every text a block has and its preset leaves empty, filled in with `words`; not the initials of the picture an element can stand beside its words (a button's `avatar`). */
 function filledTexts(definition: BlockDefinition, node: BuilderNode, words: () => string): Record<string, unknown> {
   const settings = structuredClone(node.settings)
   for (const pointer of definition.translatable) {
+    if (pointer.startsWith('/avatar/')) continue
     const segments = parsePointer(pointer)
     const last = segments.pop()!
     let holder = settings
