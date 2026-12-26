@@ -19,6 +19,7 @@ const ANSWER: BuilderPreviewResponse = { pages: { 'template:home': { sections: [
 let parent: MessagePort
 let tells: ReturnType<typeof vi.fn<MessagePort['postMessage']>>
 let preview: Ref<BuilderPreviewResponse | null>
+let selection: Ref<string | null>
 let stop: () => void
 
 beforeEach(() => {
@@ -29,7 +30,8 @@ beforeEach(() => {
   Object.defineProperty(window, 'parent', { value: parent, configurable: true })
   api.routes({ '/api/builder/preview': ANSWER })
   preview = ref(null)
-  stop = startBuilderCanvas(useNuxtApp(), preview, 'volt')
+  selection = ref(null)
+  stop = startBuilderCanvas(useNuxtApp(), preview, selection, 'volt')
 })
 
 afterEach(() => {
@@ -72,7 +74,7 @@ describe('the canvas bridge', () => {
     send({ channel: BUILDER_CANVAS_CHANNEL, type: 'theme', settings: themeDefaultsFor('volt') })
     stop()
     expect(document.head.querySelector('style[data-builder-theme]')).toBeNull()
-    stop = startBuilderCanvas(useNuxtApp(), preview, 'volt')
+    stop = startBuilderCanvas(useNuxtApp(), preview, selection, 'volt')
   })
 
   it('tells its parent it listens, on its own origin', () => {
@@ -275,6 +277,13 @@ describe('the canvas bridge', () => {
       await vi.waitFor(() => expect(boxesTold().at(-1)).toMatchObject({ changed: [] }))
     })
 
+    it('keeps which node is picked, for what opens the one of its parts that holds it', () => {
+      send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'tab-2' })
+      expect(selection.value).toBe('tab-2')
+      send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: null })
+      expect(selection.value).toBeNull()
+    })
+
     it('says where the section under the pointer is, apart from the selected one', async () => {
       drawSections({ hero: new DOMRect(0, 0, 800, 400), grid: new DOMRect(0, 400, 800, 300) })
       send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'grid' })
@@ -300,36 +309,40 @@ describe('the canvas bridge', () => {
         const scrolled = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
 
         send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'faq' })
+        await nextTick()
 
         expect(scrolled).toHaveBeenCalledWith({ top: window.scrollY + 2400 - 96, behavior: 'smooth' })
       })
 
-      it('counts a section hidden under the pinned header as out of view', () => {
+      it('counts a section hidden under the pinned header as out of view', async () => {
         drawSections({ faq: new DOMRect(0, 10, 800, 60) })
         pinHeader(96)
         const scrolled = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
 
         send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'faq' })
+        await nextTick()
 
         expect(scrolled).toHaveBeenCalledWith({ top: window.scrollY + 10 - 96, behavior: 'smooth' })
       })
 
-      it('leaves the canvas where it is when some of the section shows below the header', () => {
+      it('leaves the canvas where it is when some of the section shows below the header', async () => {
         drawSections({ faq: new DOMRect(0, 40, 800, 600) })
         pinHeader(96)
         const scrolled = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
 
         send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'faq' })
+        await nextTick()
 
         expect(scrolled).not.toHaveBeenCalled()
       })
 
-      it('takes nothing that reaches past half the viewport for a header', () => {
+      it('takes nothing that reaches past half the viewport for a header', async () => {
         drawSections({ faq: new DOMRect(0, 2400, 800, 300) })
         pinHeader(window.innerHeight)
         const scrolled = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
 
         send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'faq' })
+        await nextTick()
 
         expect(scrolled).toHaveBeenCalledWith({ top: window.scrollY + 2400, behavior: 'smooth' })
       })

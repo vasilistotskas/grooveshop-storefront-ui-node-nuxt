@@ -480,6 +480,117 @@
     },
     "withdrawal_form": {
       "label": "Withdrawal form"
+    },
+    "accordion": {
+      "label": "Accordion",
+      "settings": {
+        "type": {
+          "label": "How many open together",
+          "help": "Default: one. When another opens, the last one closes."
+        },
+        "defaultValue": {
+          "label": "Which one is open at first",
+          "help": "1 for the first. Empty: none."
+        },
+        "disabled": {
+          "help": "No title opens or closes."
+        },
+        "trailingIcon": {
+          "help": "At the end of each title. It turns over when the title opens. Empty: an arrow."
+        }
+      }
+    },
+    "accordion_item": {
+      "label": "Title that opens",
+      "settings": {
+        "label": {
+          "label": "Title"
+        },
+        "content": {
+          "label": "Text",
+          "help": "You can add elements under it too, in \"What it holds\"."
+        },
+        "disabled": {
+          "help": "It neither opens nor closes."
+        },
+        "trailingIcon": {
+          "help": "On this title alone, in place of the arrow."
+        }
+      }
+    },
+    "stepper": {
+      "label": "Steps",
+      "settings": {
+        "defaultValue": {
+          "label": "Which step it is at",
+          "help": "That one and the ones before it are in colour. Empty: the first."
+        },
+        "disabled": {
+          "help": "The steps are shown, but cannot be pressed."
+        }
+      }
+    },
+    "stepper_item": {
+      "label": "Step",
+      "settings": {
+        "icon": {
+          "help": "In place of the number."
+        },
+        "content": {
+          "label": "Text that opens",
+          "help": "Shown under the steps when a shopper presses this one. You can add elements too, in \"What it holds\"."
+        }
+      }
+    },
+    "tabs": {
+      "label": "Tabs",
+      "settings": {
+        "defaultValue": {
+          "label": "Which one is open at first",
+          "help": "1 for the first. Empty: the first."
+        }
+      }
+    },
+    "tabs_item": {
+      "label": "Tab",
+      "settings": {
+        "label": {
+          "label": "Name of the tab"
+        },
+        "icon": {
+          "help": "Before the name."
+        },
+        "content": {
+          "label": "Text",
+          "help": "You can add elements under it too, in \"What it holds\"."
+        },
+        "disabled": {
+          "help": "Drawn faded, and does not open."
+        }
+      }
+    },
+    "timeline": {
+      "label": "Timeline",
+      "settings": {
+        "defaultValue": {
+          "label": "Which moment it is at",
+          "help": "1 for the first from the top. That one and the ones that have passed are in colour. Empty: none."
+        }
+      }
+    },
+    "timeline_item": {
+      "label": "Moment",
+      "settings": {
+        "date": {
+          "help": "As you want it read, such as \"March 2026\" or \"Day 2\"."
+        },
+        "icon": {
+          "help": "On the line."
+        },
+        "avatar": {
+          "help": "On the line, in place of the icon."
+        }
+      }
     }
   },
   "documents": {
@@ -884,6 +995,29 @@
     },
     "dark": {
       "label": "For dark pages"
+    },
+    "activationMode": {
+      "label": "How it opens from the keyboard",
+      "help": "Default: as soon as the arrow key reaches it."
+    },
+    "badge": {
+      "label": "Small label beside it",
+      "help": "A few words or a number, such as \"New\"."
+    },
+    "collapsible": {
+      "label": "Closes again when pressed",
+      "help": "Default: on."
+    },
+    "defaultValue": {
+      "label": "Which one is open at first"
+    },
+    "linear": {
+      "label": "Open only in order",
+      "help": "Default: off, a shopper presses any of them."
+    },
+    "reverse": {
+      "label": "From the newest to the oldest",
+      "help": "The moments under the current one are in colour, not the ones over it. The order is yours to set."
     }
   },
   "documentSettings": {
@@ -932,7 +1066,8 @@
     "type": {
       "solid": "Solid",
       "dashed": "Dashed",
-      "dotted": "Dotted"
+      "dotted": "Dotted",
+      "multiple": "As many as the shopper likes"
     },
     "variant": {
       "thread": "Woven strip",
@@ -1072,6 +1207,9 @@
     "side": {
       "right": "Right",
       "left": "Left"
+    },
+    "activationMode": {
+      "manual": "With Enter or Space"
     }
   },
   "routes": {
@@ -1213,6 +1351,31 @@
         "description": "What they do in the store",
         "avatar.text": "NA"
       }
+    },
+    "accordion_item": {
+      "default": {
+        "label": "Title",
+        "content": "Write here the text shown when the title opens."
+      }
+    },
+    "stepper_item": {
+      "default": {
+        "title": "Title of the step",
+        "description": "One line about this step."
+      }
+    },
+    "tabs_item": {
+      "default": {
+        "label": "Tab",
+        "content": "Write here the text shown in this tab."
+      }
+    },
+    "timeline_item": {
+      "default": {
+        "date": "Date",
+        "title": "Title",
+        "description": "Write here what happened or will happen."
+      }
     }
   },
   "pageDesigns": {
@@ -1311,7 +1474,15 @@
     "logos": "The row of logos",
     "logo": "Each logo",
     "border": "The line",
-    "name": "Name"
+    "name": "Name",
+    "content": "What opens",
+    "date": "Date",
+    "indicator": "The circle on the line",
+    "item": "Each one",
+    "list": "The row of names",
+    "separator": "The line between",
+    "trailingBadge": "Small label",
+    "trigger": "What is pressed"
   },
   "styleScales": {
     "padding": {

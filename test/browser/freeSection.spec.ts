@@ -51,4 +51,46 @@ describe.concurrent.each(DESIGNS)('a free section in the editor, in the design %
 
     await visitor.close()
   })
+
+  it('opens on the preview the tab that is being filled, and takes an element in it', async () => {
+    const saved = editedPage(design, 'offers')
+    const visitor = await storefront.browser.newContext({ locale: 'el-GR', viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
+    const page = await visitor.newPage()
+    page.setDefaultTimeout(15000)
+    await page.goto(storefront.url(design, '/_builder?ticket=once&doc=template:offers'))
+    const preview = page.frameLocator('iframe').locator('#main-content').first()
+    const library = page.getByRole('dialog')
+    const holds = page.getByRole('region', { name: 'Τι περιέχει' })
+    const openTab = () => preview.getByRole('tab').evaluateAll(tabs => tabs.map(tab => tab.getAttribute('aria-selected')))
+
+    await page.getByRole('button', { name: 'Προσθήκη ενότητας: Αυτή η σελίδα' }).click()
+    await library.getByRole('button', { name: /^Ελεύθερη ενότητα/ }).click()
+    await library.waitFor({ state: 'detached' })
+    await page.getByRole('button', { name: 'Προσθήκη στοιχείου' }).click()
+    await library.getByRole('button', { name: /^Καρτέλες/ }).click()
+    await library.waitFor({ state: 'detached' })
+    await preview.getByRole('tab').first().waitFor()
+    expect(await openTab()).toEqual(['true', 'false'])
+
+    await holds.getByRole('button', { name: 'Καρτέλα', exact: true }).nth(1).click()
+    await vi.waitFor(async () => expect(await openTab()).toEqual(['false', 'true']), { timeout: 15000 })
+    // Pressing the name of a tab on the preview picks it. While one is picked, the bar of its actions stands at its own name and leaves the other free; an element inside would bring the bar over the names.
+    await preview.getByRole('tab').first().click()
+    await vi.waitFor(async () => expect(await openTab()).toEqual(['true', 'false']), { timeout: 15000 })
+    await preview.getByRole('tab').nth(1).click()
+    await vi.waitFor(async () => expect(await openTab()).toEqual(['false', 'true']), { timeout: 15000 })
+
+    await holds.getByRole('button', { name: 'Προσθήκη στοιχείου' }).click()
+    await library.getByRole('button', { name: /^Badge/ }).click()
+    await library.waitFor({ state: 'detached' })
+    await preview.getByRole('tabpanel').getByText('Νέο', { exact: true }).waitFor()
+    expect(await openTab()).toEqual(['false', 'true'])
+
+    await vi.waitFor(() => {
+      const { sections, order } = saved.draft!
+      const tabs = Object.values(sections[order.at(-1)!]!.blocks!).find(({ type }) => type === 'tabs@1')!
+      expect(tabs.blockOrder!.map(id => Object.values(tabs.blocks![id]!.blocks ?? {}).map(({ type }) => type))).toEqual([[], ['badge@1']])
+    }, { timeout: 15000 })
+    await visitor.close()
+  })
 })

@@ -140,6 +140,10 @@ export const BUILDER_SCHEMATICS: Readonly<Record<string, readonly BuilderSchemat
   user: [shape('accent', 14, 26, 28, 28, true), text(50, 30, 48, 6), text(50, 43, 34)],
   color_mode_avatar: [shape('frame', 18, 22, 36, 36, true), shape('accent', 66, 22, 36, 36, true)],
   color_mode_image: [frame(8, 14, 50, 52), shape('accent', 62, 14, 50, 52)],
+  accordion: [frame(10, 8, 100, 30), text(16, 13, 56), text(16, 23, 80), text(16, 30, 60), ...[44, 58].flatMap(y => [frame(10, y, 100, 10), text(16, y + 3, 50), shape('text', 100, y + 3, 4, 4, true)])],
+  stepper: [frame(24, 23, 72, 2), ...[0, 1, 2].flatMap(step => [shape(step ? 'text' : 'accent', 16 + step * 36, 16, 16, 16, true), text(10 + step * 36, 40, 28), text(12 + step * 36, 49, 24)])],
+  tabs: [frame(10, 10, 100, 14), accent(12, 12, 32, 10), text(54, 15, 20), text(84, 15, 20), ...copy(14, 34, 92, 4)],
+  timeline: [frame(19, 14, 2, 56), ...[10, 32, 54].flatMap((y, at) => [shape(at ? 'text' : 'accent', 15, y, 10, 10, true), text(34, y, 44, 5), text(34, y + 9, 64)])],
   separator: [frame(8, 39, 40, 2), shape('text', 54, 36, 12, 8, true), frame(72, 39, 40, 2)],
 
   // Blocks inside a section
@@ -148,12 +152,16 @@ export const BUILDER_SCHEMATICS: Readonly<Record<string, readonly BuilderSchemat
   feature_item: [shape('accent', 50, 14, 20, 20, true), text(36, 42, 48, 6), text(30, 54, 60)],
   footer_column: [text(30, 14, 40, 6), text(30, 28, 50), text(30, 38, 44), text(30, 48, 52)],
   nav_link: [text(30, 34, 46, 6), shape('text', 82, 34, 8, 6, true)],
+  accordion_item: [frame(10, 14, 100, 50), text(16, 22, 60), shape('text', 98, 22, 6, 4, true), text(16, 38, 84), text(16, 48, 66)],
   page_logo: [frame(34, 24, 52, 32)],
   partner: [frame(30, 22, 60, 36)],
   spec_card: [frame(20, 8, 80, 64), text(28, 16, 40, 6), ...[30, 42, 54].flatMap(y => [text(28, y, 24), text(64, y, 28)])],
   spec_row: [text(14, 36, 40), text(70, 36, 36)],
+  stepper_item: [shape('accent', 50, 14, 20, 20, true), text(36, 42, 48, 6), text(30, 54, 60)],
   stat: [text(38, 26, 44, 12), text(30, 46, 60)],
+  tabs_item: [accent(12, 10, 40, 12), frame(10, 24, 100, 46), ...copy(18, 32, 80, 2)],
   testimonial: [frame(14, 10, 92, 60), text(22, 20, 72), text(22, 30, 64), shape('accent', 22, 52, 10, 10, true), text(38, 54, 36)],
+  timeline_item: [frame(22, 8, 2, 64), shape('accent', 18, 26, 10, 10, true), text(36, 24, 30), text(36, 34, 56, 6), text(36, 46, 64)],
   timeline_entry: [shape('accent', 18, 34, 10, 10, true), text(36, 32, 56, 6), text(36, 44, 46)],
   trust_badge: [shape('accent', 34, 34, 12, 12, true), text(52, 38, 34)],
 }

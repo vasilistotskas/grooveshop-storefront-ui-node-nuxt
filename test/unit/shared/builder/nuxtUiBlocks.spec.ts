@@ -38,7 +38,9 @@ describe.each(Object.entries(OFFERED))('the element of %s', (name, offered) => {
   })
 
   it.each(settings.filter(setting => !own.includes(setting)))('takes %s as the table says', (setting) => {
-    const { decision, values } = set.get(setting)!
+    const { decision, values: all, facts } = set.get(setting)!
+    // Left out, it draws its default, which the form offers as "Default": as a value too it would be the same look twice.
+    const values = offered.offersDefaults ? all : all?.filter(value => value !== facts.default)
     const schema = unwrapped(definition.schema.shape[setting] as ZodType)
     const options = schema.def.type === 'enum' ? (schema as unknown as { options: string[] }).options : undefined
     const found = {
@@ -60,8 +62,32 @@ describe.each(Object.entries(OFFERED))('the element of %s', (name, offered) => {
     const needs = offered.needs === 'always' ? [] : offered.needs ?? []
     const taken = [...settings, ...Object.values(definition.childList)]
     expect(needs.filter(need => !taken.includes(need))).toEqual([])
-    expect([...offered.only ?? [], ...offered.arrivesWith ?? []].filter(type => !ELEMENT_TYPES.includes(type))).toEqual([])
+    expect((offered.only ?? []).filter(type => !ELEMENT_TYPES.includes(type))).toEqual([])
     expect((offered.arrivesWith ?? []).filter(type => !definition.children.allowed.includes(type))).toEqual([])
+  })
+})
+
+/** Each item of a list, with the component it belongs to and what is said of it. */
+const ITEMS = Object.entries(OFFERED).flatMap(([name, { items = {} }]) => Object.entries(items).map(([type, offered]) => [type, name, offered] as const))
+
+describe.each(ITEMS)('the item %s of %s', (type, name, offered) => {
+  const definition = byType.get(type)!
+  const set = table.get(name)!.props.filter(({ item }) => item && typeOf(item) === type)
+
+  // The platform's own (a logo) has no properties of the package to be held to.
+  it.runIf(set.length > 0)('has every setting the table gives it', () => {
+    expect(Object.keys(definition.schema.shape).toSorted()).toEqual(set.filter(({ decision }) => !['out', 'look', 'items', 'action'].includes(decision.as)).map(prop => prop.name).toSorted())
+  })
+
+  it('needs settings it has, and holds any element where the component has a place for them', () => {
+    const settings = Object.keys(definition.schema.shape)
+    expect([...offered.needs === 'always' ? [] : offered.needs ?? [], ...offered.requires ?? []].filter(need => !settings.includes(need))).toEqual([])
+    expect(definition.children.allowed).toEqual(offered.main ? ELEMENT_TYPES : [])
+    expect(offered.main === undefined || table.get(name)!.slots.some(slot => slot.name === offered.main && slot.decision.as === 'items')).toBe(true)
+  })
+
+  it('stands in its own element alone', () => {
+    expect([...byType.values()].filter(({ children }) => children.allowed.includes(type)).map(block => block.type)).toEqual([typeOf(name)])
   })
 })
 

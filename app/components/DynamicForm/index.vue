@@ -239,7 +239,7 @@ function getSelectOptions(field: DynamicFormSchemaField): SelectOption[] {
 
 <template>
   <div v-if="schema.steps && schema.steps.length > 0" class="space-y-6" v-bind="$attrs">
-    <UStepper
+    <Steps
       ref="stepper"
       v-model="currentStepIndex"
       :items="stepperItems"
@@ -412,7 +412,7 @@ function getSelectOptions(field: DynamicFormSchemaField): SelectOption[] {
           </div>
         </UForm>
       </template>
-    </UStepper>
+    </Steps>
   </div>
 
   <!-- Non-stepper form (single step with fields) -->
