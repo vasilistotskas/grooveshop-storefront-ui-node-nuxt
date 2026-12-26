@@ -133,7 +133,11 @@ describe.concurrent.each(DESIGNS)('a free section in the editor, in the design %
     await page.goto(storefront.url(design, '/_builder?ticket=once&doc=template:withdrawal'))
     const library = page.getByRole('dialog')
     const holds = page.getByRole('region', { name: 'Τι περιέχει' })
-    const back = page.getByRole('treeitem', { name: /^Πίνακας/ }).first()
+    /** From a column back to its table: the section in the outline, then the table in what it holds. */
+    const back = async () => {
+      await page.getByRole('treeitem', { name: /^Ελεύθερη ενότητα/ }).click()
+      await holds.getByRole('button', { name: 'Πίνακας', exact: true }).click()
+    }
 
     await page.getByRole('button', { name: 'Προσθήκη ενότητας: Αυτή η σελίδα' }).click()
     await library.getByRole('button', { name: /^Ελεύθερη ενότητα/ }).click()
@@ -145,8 +149,7 @@ describe.concurrent.each(DESIGNS)('a free section in the editor, in the design %
       await holds.getByRole('button', { name: 'Προσθήκη στοιχείου' }).click()
       await library.getByRole('button', { name: /^Στήλη/ }).click()
       await library.waitFor({ state: 'detached' })
-      await back.click()
-      await holds.waitFor()
+      await back()
     }
     await holds.getByRole('button', { name: 'Προσθήκη στοιχείου' }).click()
     const ninth = library.getByRole('button', { name: /^Στήλη/ })
