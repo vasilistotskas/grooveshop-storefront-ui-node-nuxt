@@ -71,6 +71,11 @@ export type AcsAddressValidationResponse = {
   addressId?: string
 }
 
+export type AcsCancelResponse = {
+  status: string
+  voucherNo: string
+}
+
 /**
  * * `1` - Προπληρωμένο
  * * `2` - Αντικαταβολή
@@ -458,6 +463,7 @@ export type AgentFavourite = {
   readonly priorPrice: number | null
   readonly announcedDiscountPercent: number | null
   readonly reductionStartedAt: string | null
+  pricePerUnit?: PricePerUnit | null
   /**
      * ID προϊόντος
      */
@@ -843,6 +849,10 @@ export type B2bPrice = {
      * Πραγματικό ποσοστό έκπτωσης επί της τελικής λιανικής τιμής
      */
   discountPercent: number
+  /**
+     * Η τιμή finalPrice ανά κιλό ή λίτρο.
+     */
+  pricePerUnit?: PricePerUnit | null
 }
 
 /**
@@ -1928,6 +1938,11 @@ export type BlogTagWriteRequest = {
      * Ενεργή
      */
   active?: boolean
+}
+
+export type BoxNowCancelResponse = {
+  status: string
+  parcelId: string
 }
 
 /**
@@ -3165,6 +3180,7 @@ export type CartItem = {
   }
   readonly price: number
   readonly finalPrice: number
+  pricePerUnit?: PricePerUnit | null
   readonly discountValue: number
   readonly priceSavePercent: number
   readonly discountPercent: number
@@ -3223,6 +3239,7 @@ export type CartItemMutationResponse = {
   }
   readonly price: number
   readonly finalPrice: number
+  pricePerUnit?: PricePerUnit | null
   readonly discountValue: number
   readonly priceSavePercent: number
   readonly discountPercent: number
@@ -3622,6 +3639,13 @@ export type ConfirmProductAlertResponse = {
 export type ConfirmResponse = {
   status: string
   topic?: string
+}
+
+export type ConfirmUserSubscriptionRequest = {
+  /**
+     * Το token από τον σύνδεσμο του email επιβεβαίωσης.
+     */
+  token?: string
 }
 
 /**
@@ -4485,9 +4509,13 @@ export type GiftCard = {
      */
   status: GiftCardStatusEnum
   /**
+     * Η πληρωμή με την οποία αγοράστηκε η κάρτα είναι σε αμφισβήτηση, οπότε η κάρτα δεν μπορεί να πληρώσει μέχρι να κερδηθεί η αμφισβήτηση. Το υπόλοιπό της διατηρείται.
+     */
+  onHold?: boolean
+  /**
      * Λήγει στις
      *
-     * Προεπιλογή: GIFT_CARD_VALIDITY_DAYS μετά την έκδοση (ελληνική νομοθεσία: 5 έτη)· κενό σημαίνει ότι δεν λήγει ποτέ
+     * Αν μείνει κενό κατά την έκδοση, ορίζεται από τη ρύθμιση «Διάρκεια δωροκάρτας». Κενό σε κάρτα που έχει εκδοθεί σημαίνει ότι δεν λήγει ποτέ.
      */
   readonly expiresAt: string | null
   readonly recipientEmail: string | null
@@ -4527,6 +4555,14 @@ export type GiftCardCheckResponse = {
   currency: string
   expiresAt: string | null
   isRedeemable: boolean
+  /**
+     * Γιατί η κάρτα δεν μπορεί να πληρώσει, μόνο όταν το isRedeemable είναι false: gift_card_on_hold (η πληρωμή με την οποία αγοράστηκε είναι σε αμφισβήτηση· το υπόλοιπο διατηρείται) ή gift_card_not_redeemable. Το ταμείο αρνείται την κάρτα με την ίδια τιμή.
+     */
+  reason?: string
+  /**
+     * Ο λόγος ως πρόταση για εμφάνιση στον πελάτη.
+     */
+  detail?: string
 }
 
 export type GiftCardErrorResponse = {
@@ -4838,7 +4874,7 @@ export type InvoiceDownloadResponse = {
  * * `blogCategory` - Κατηγορία Blog
  * * `page` - Σελίδα
  * * `contentPage` - Σελίδα περιεχομένου
- * * `topic` - Θέμα Συνδρομής
+ * * `topic` - Θεματική συνδρομής
  */
 export type LinkKindEnum = 'product' | 'category' | 'blogPost' | 'blogCategory' | 'page' | 'contentPage' | 'topic'
 
@@ -5008,6 +5044,20 @@ export type MerchantLegalIdentity = {
   readonly missingFields: Array<string>
   readonly isComplete: boolean
 }
+
+/**
+ * * `g` - Γραμμάριο (g)
+ * * `kg` - Κιλό (kg)
+ * * `ml` - Χιλιοστόλιτρο (ml)
+ * * `l` - Λίτρο (L)
+ * * `m` - Μέτρο (m)
+ * * `m2` - Τετραγωνικό μέτρο (m²)
+ * * `m3` - Κυβικό μέτρο (m³)
+ * * `wash` - Πλύση
+ * * `dose` - Δόση
+ * * `piece` - Τεμάχιο
+ */
+export type NetQuantityUnitEnum = 'g' | 'kg' | 'ml' | 'l' | 'm' | 'm2' | 'm3' | 'wash' | 'dose' | 'piece'
 
 export type NewsletterAvailability = {
   /**
@@ -7662,6 +7712,29 @@ export type PatchedProductWriteRequest = {
     value?: number
   } | null
   /**
+     * Καθαρή ποσότητα
+     *
+     * Η ποσότητα που γράφει η συσκευασία, χωρίς το βάρος της συσκευασίας: 750 για ένα μπουκάλι 750 ml. Δεν είναι το βάρος για την αποστολή. Για τρόφιμα σε υγρό γράψτε το στραγγισμένο βάρος. Αφήστε το κενό για ένα μεμονωμένο είδος, όπως μια κούπα.
+     */
+  netQuantity?: number | null
+  /**
+     * Μονάδα της καθαρής ποσότητας
+     *
+     * Τα γραμμάρια και τα κιλά δίνουν τιμή ανά κιλό, τα χιλιοστόλιτρα και τα λίτρα τιμή ανά λίτρο.
+     *
+     * * `g` - Γραμμάριο (g)
+     * * `kg` - Κιλό (kg)
+     * * `ml` - Χιλιοστόλιτρο (ml)
+     * * `l` - Λίτρο (L)
+     * * `m` - Μέτρο (m)
+     * * `m2` - Τετραγωνικό μέτρο (m²)
+     * * `m3` - Κυβικό μέτρο (m³)
+     * * `wash` - Πλύση
+     * * `dose` - Δόση
+     * * `piece` - Τεμάχιο
+     */
+  netQuantityUnit?: NetQuantityUnitEnum | BlankEnum
+  /**
      * Ποσοστό Έκπτωσης
      */
   discountPercent?: number
@@ -7712,13 +7785,13 @@ export type PatchedSubscriptionTopicWriteRequest = {
     }
   }
   /**
-     * Μοναδικό αναγνωριστικό για το θέμα (π.χ. 'weekly-newsletter')
+     * Μοναδικό αναγνωριστικό για τη θεματική (π.χ. 'weekly-newsletter')
      */
   slug?: string
   /**
      * Κατηγορία
      *
-     * Κατηγορία του θέματος εγγραφής
+     * Κατηγορία της θεματικής συνδρομής
      *
      * * `MARKETING` - Καμπάνιες marketing
      * * `PRODUCT` - Ενημερώσεις προϊόντων
@@ -7732,19 +7805,19 @@ export type PatchedSubscriptionTopicWriteRequest = {
   /**
      * Ενεργή
      *
-     * Αν αυτό το θέμα είναι επί του παρόντος διαθέσιμο για εγγραφή
+     * Αν αυτή η θεματική είναι τώρα διαθέσιμη για εγγραφή
      */
   isActive?: boolean
   /**
      * Προεπιλεγμένη συνδρομή
      *
-     * Θέματα λογαριασμού και συστήματος: οι νέοι χρήστες εγγράφονται αυτόματα. Θέμα newsletter: αυτό στο οποίο εγγράφει τους επισκέπτες η φόρμα newsletter του καταστήματος (το πολύ ένα ενεργό). Θέματα κάθε άλλης κατηγορίας δεν εγγράφουν ποτέ αυτόματα — απαιτούν τη συγκατάθεση του παραλήπτη.
+     * Θεματικές λογαριασμού και συστήματος: οι νέοι χρήστες εγγράφονται αυτόματα. Θεματική newsletter: αυτή στην οποία εγγράφει τους επισκέπτες η φόρμα newsletter του καταστήματος (το πολύ μία ενεργή). Θεματικές κάθε άλλης κατηγορίας δεν εγγράφουν ποτέ αυτόματα — απαιτούν τη συγκατάθεση του παραλήπτη.
      */
   isDefault?: boolean
   /**
      * Απαιτείται Επιβεβαίωση
      *
-     * Αν η εγγραφή σε αυτό το θέμα απαιτεί επιβεβαίωση email
+     * Αν η εγγραφή σε αυτή τη θεματική απαιτεί επιβεβαίωση email
      */
   requiresConfirmation?: boolean
 }
@@ -8319,6 +8392,22 @@ export type PreviewResolveRequest = {
 }
 
 /**
+ * The price of one kilogram, litre, metre, wash, dose or piece, with VAT, for
+ * the price it stands beside (Directive 98/6/EC).
+ *
+ * ``priorAmount`` is the same for ``priorPrice`` and null without one:
+ * a reduction shows both. ``quantity`` and ``unit`` are the net quantity
+ * of the pack.
+ */
+export type PricePerUnit = {
+  amount: number
+  priorAmount: number | null
+  per: ReferenceUnitEnum
+  quantity: number
+  unit: NetQuantityUnitEnum
+}
+
+/**
  * * `LOW` - Χαμηλή προτεραιότητα
  * * `NORMAL` - Κανονική προτεραιότητα
  * * `HIGH` - Υψηλή προτεραιότητα
@@ -8409,6 +8498,7 @@ export type Product = {
   readonly priorPrice: number | null
   readonly announcedDiscountPercent: number | null
   readonly reductionStartedAt: string | null
+  pricePerUnit?: PricePerUnit | null
   readonly potentialPoints: number
   readonly mainImagePath: string
   readonly mainImageWidth: number | null
@@ -8576,6 +8666,7 @@ export type ProductCard = {
   readonly effectivePrice: number | null
   readonly priorPrice: number | null
   readonly announcedDiscountPercent: number | null
+  pricePerUnit?: PricePerUnit | null
   readonly potentialPoints: number
   readonly mainImagePath: string
   readonly mainImageWidth: number | null
@@ -8938,6 +9029,7 @@ export type ProductDetail = {
   readonly priorPrice: number | null
   readonly announcedDiscountPercent: number | null
   readonly reductionStartedAt: string | null
+  pricePerUnit?: PricePerUnit | null
   readonly potentialPoints: number
   readonly mainImagePath: string
   readonly mainImageWidth: number | null
@@ -9057,6 +9149,7 @@ export type ProductDetailResponse = {
   readonly priorPrice: number | null
   readonly announcedDiscountPercent: number | null
   readonly reductionStartedAt: string | null
+  pricePerUnit?: PricePerUnit | null
   readonly potentialPoints: number
   readonly mainImagePath: string
   readonly mainImageWidth: number | null
@@ -9232,6 +9325,7 @@ export type ProductFeed = {
   readonly priorPrice: number | null
   readonly announcedDiscountPercent: number | null
   readonly reductionStartedAt: string | null
+  pricePerUnit?: PricePerUnit | null
   readonly potentialPoints: number
   readonly mainImagePath: string
   readonly mainImageWidth: number | null
@@ -9439,6 +9533,7 @@ export type ProductMeiliSearchResult = {
   effectivePrice: number | null
   priorPrice: number | null
   announcedDiscountPercent: number | null
+  pricePerUnit?: PricePerUnit | null
   offerKind?: OfferKindEnum | NullEnum | null
   stock: number
   likesCount: number
@@ -9471,8 +9566,9 @@ export type ProductPoints = {
 }
 
 /**
- * Payload for ``GET /product/{id}/price-history``: every spell,
- * oldest first, so a client filters its own ranges.
+ * Payload for ``GET /product/{id}/price-history``: every spell the
+ * product was on sale, oldest first, so a client filters its own ranges.
+ * Time off sale is a gap between two spells.
  */
 export type ProductPriceHistory = {
   readonly currency: string
@@ -9526,7 +9622,7 @@ export type ProductPromotion = {
   /**
      * Τιμή οφέλους
      *
-     * Ποσοστό (0-100) για ποσοστιαία οφέλη, ποσό σε EUR για οφέλη σταθερού ποσού· αγνοείται για δωρεάν μεταφορικά
+     * Ποσοστό (0-100) για ποσοστιαία οφέλη, ποσό σε EUR για οφέλη σταθερού ποσού, που δίνεται μία φορά ανά παραγγελία· αγνοείται για δωρεάν μεταφορικά
      */
   readonly benefitValue: number
   /**
@@ -9584,7 +9680,7 @@ export type ProductPromotion = {
   /**
      * Συνδυάσιμη
      *
-     * Οι συνδυάσιμες προσφορές συνδυάζονται μεταξύ τους· μια μη συνδυάσιμη προσφορά εφαρμόζεται μόνη της και μόνο όταν υπερβαίνει τη συνδυασμένη έκπτωση των συνδυάσιμων. Αγνοείται για δωρεάν μεταφορικά, τα οποία συνδυάζονται πάντα.
+     * Οι συνδυάσιμες προσφορές συνδυάζονται μεταξύ τους στο ίδιο προϊόν. Μια μη συνδυάσιμη μένει μόνη της στο προϊόν: κάθε προϊόν του καλαθιού παίρνει αυτή που συμφέρει περισσότερο τον πελάτη, και άλλα προϊόντα μπορούν να πάρουν άλλη προσφορά. Από τα μη συνδυάσιμα ποσά σε όλη την παραγγελία, μια παραγγελία παίρνει ένα. Αγνοείται για δωρεάν μεταφορικά και δώρα, που συνδυάζονται πάντα.
      */
   readonly stackable: boolean
   /**
@@ -9692,6 +9788,7 @@ export type ProductRetrieve = {
   readonly priorPrice: number | null
   readonly announcedDiscountPercent: number | null
   readonly reductionStartedAt: string | null
+  pricePerUnit?: PricePerUnit | null
   readonly potentialPoints: number
   readonly mainImagePath: string
   readonly mainImageWidth: number | null
@@ -9968,6 +10065,7 @@ export type ProductVariant = {
   readonly priorPrice: number | null
   readonly announcedDiscountPercent: number | null
   readonly reductionStartedAt: string | null
+  pricePerUnit?: PricePerUnit | null
   readonly mainImagePath: string
   readonly attributeValues: Array<ProductAttribute>
 }
@@ -10025,6 +10123,29 @@ export type ProductWriteRequest = {
     value?: number
   } | null
   /**
+     * Καθαρή ποσότητα
+     *
+     * Η ποσότητα που γράφει η συσκευασία, χωρίς το βάρος της συσκευασίας: 750 για ένα μπουκάλι 750 ml. Δεν είναι το βάρος για την αποστολή. Για τρόφιμα σε υγρό γράψτε το στραγγισμένο βάρος. Αφήστε το κενό για ένα μεμονωμένο είδος, όπως μια κούπα.
+     */
+  netQuantity?: number | null
+  /**
+     * Μονάδα της καθαρής ποσότητας
+     *
+     * Τα γραμμάρια και τα κιλά δίνουν τιμή ανά κιλό, τα χιλιοστόλιτρα και τα λίτρα τιμή ανά λίτρο.
+     *
+     * * `g` - Γραμμάριο (g)
+     * * `kg` - Κιλό (kg)
+     * * `ml` - Χιλιοστόλιτρο (ml)
+     * * `l` - Λίτρο (L)
+     * * `m` - Μέτρο (m)
+     * * `m2` - Τετραγωνικό μέτρο (m²)
+     * * `m3` - Κυβικό μέτρο (m³)
+     * * `wash` - Πλύση
+     * * `dose` - Δόση
+     * * `piece` - Τεμάχιο
+     */
+  netQuantityUnit?: NetQuantityUnitEnum | BlankEnum
+  /**
      * Ποσοστό Έκπτωσης
      */
   discountPercent?: number
@@ -10076,7 +10197,7 @@ export type PublicPromotion = {
   /**
      * Τιμή οφέλους
      *
-     * Ποσοστό (0-100) για ποσοστιαία οφέλη, ποσό σε EUR για οφέλη σταθερού ποσού· αγνοείται για δωρεάν μεταφορικά
+     * Ποσοστό (0-100) για ποσοστιαία οφέλη, ποσό σε EUR για οφέλη σταθερού ποσού, που δίνεται μία φορά ανά παραγγελία· αγνοείται για δωρεάν μεταφορικά
      */
   readonly benefitValue: number
   /**
@@ -10134,7 +10255,7 @@ export type PublicPromotion = {
   /**
      * Συνδυάσιμη
      *
-     * Οι συνδυάσιμες προσφορές συνδυάζονται μεταξύ τους· μια μη συνδυάσιμη προσφορά εφαρμόζεται μόνη της και μόνο όταν υπερβαίνει τη συνδυασμένη έκπτωση των συνδυάσιμων. Αγνοείται για δωρεάν μεταφορικά, τα οποία συνδυάζονται πάντα.
+     * Οι συνδυάσιμες προσφορές συνδυάζονται μεταξύ τους στο ίδιο προϊόν. Μια μη συνδυάσιμη μένει μόνη της στο προϊόν: κάθε προϊόν του καλαθιού παίρνει αυτή που συμφέρει περισσότερο τον πελάτη, και άλλα προϊόντα μπορούν να πάρουν άλλη προσφορά. Από τα μη συνδυάσιμα ποσά σε όλη την παραγγελία, μια παραγγελία παίρνει ένα. Αγνοείται για δωρεάν μεταφορικά και δώρα, που συνδυάζονται πάντα.
      */
   readonly stackable: boolean
   /**
@@ -10560,6 +10681,18 @@ export type RedeemPointsResponse = {
      */
   readonly remainingBalance: number
 }
+
+/**
+ * * `kg` - Κιλό (kg)
+ * * `l` - Λίτρο (L)
+ * * `m` - Μέτρο (m)
+ * * `m2` - Τετραγωνικό μέτρο (m²)
+ * * `m3` - Κυβικό μέτρο (m³)
+ * * `wash` - Πλύση
+ * * `dose` - Δόση
+ * * `piece` - Τεμάχιο
+ */
+export type ReferenceUnitEnum = 'kg' | 'l' | 'm' | 'm2' | 'm3' | 'wash' | 'dose' | 'piece'
 
 /**
  * The signed-in shopper's referral code and what it has earned.
@@ -11803,13 +11936,13 @@ export type SubscriptionTopic = {
   readonly id: number
   readonly uuid: string
   /**
-     * Μοναδικό αναγνωριστικό για το θέμα (π.χ. 'weekly-newsletter')
+     * Μοναδικό αναγνωριστικό για τη θεματική (π.χ. 'weekly-newsletter')
      */
   slug: string
   /**
      * Κατηγορία
      *
-     * Κατηγορία του θέματος εγγραφής
+     * Κατηγορία της θεματικής συνδρομής
      *
      * * `MARKETING` - Καμπάνιες marketing
      * * `PRODUCT` - Ενημερώσεις προϊόντων
@@ -11823,19 +11956,19 @@ export type SubscriptionTopic = {
   /**
      * Ενεργή
      *
-     * Αν αυτό το θέμα είναι επί του παρόντος διαθέσιμο για εγγραφή
+     * Αν αυτή η θεματική είναι τώρα διαθέσιμη για εγγραφή
      */
   isActive?: boolean
   /**
      * Προεπιλεγμένη συνδρομή
      *
-     * Θέματα λογαριασμού και συστήματος: οι νέοι χρήστες εγγράφονται αυτόματα. Θέμα newsletter: αυτό στο οποίο εγγράφει τους επισκέπτες η φόρμα newsletter του καταστήματος (το πολύ ένα ενεργό). Θέματα κάθε άλλης κατηγορίας δεν εγγράφουν ποτέ αυτόματα — απαιτούν τη συγκατάθεση του παραλήπτη.
+     * Θεματικές λογαριασμού και συστήματος: οι νέοι χρήστες εγγράφονται αυτόματα. Θεματική newsletter: αυτή στην οποία εγγράφει τους επισκέπτες η φόρμα newsletter του καταστήματος (το πολύ μία ενεργή). Θεματικές κάθε άλλης κατηγορίας δεν εγγράφουν ποτέ αυτόματα — απαιτούν τη συγκατάθεση του παραλήπτη.
      */
   isDefault?: boolean
   /**
      * Απαιτείται Επιβεβαίωση
      *
-     * Αν η εγγραφή σε αυτό το θέμα απαιτεί επιβεβαίωση email
+     * Αν η εγγραφή σε αυτή τη θεματική απαιτεί επιβεβαίωση email
      */
   requiresConfirmation?: boolean
   readonly subscriberCount: number
@@ -11858,13 +11991,13 @@ export type SubscriptionTopicDetail = {
   readonly id: number
   readonly uuid: string
   /**
-     * Μοναδικό αναγνωριστικό για το θέμα (π.χ. 'weekly-newsletter')
+     * Μοναδικό αναγνωριστικό για τη θεματική (π.χ. 'weekly-newsletter')
      */
   slug: string
   /**
      * Κατηγορία
      *
-     * Κατηγορία του θέματος εγγραφής
+     * Κατηγορία της θεματικής συνδρομής
      *
      * * `MARKETING` - Καμπάνιες marketing
      * * `PRODUCT` - Ενημερώσεις προϊόντων
@@ -11878,19 +12011,19 @@ export type SubscriptionTopicDetail = {
   /**
      * Ενεργή
      *
-     * Αν αυτό το θέμα είναι επί του παρόντος διαθέσιμο για εγγραφή
+     * Αν αυτή η θεματική είναι τώρα διαθέσιμη για εγγραφή
      */
   isActive?: boolean
   /**
      * Προεπιλεγμένη συνδρομή
      *
-     * Θέματα λογαριασμού και συστήματος: οι νέοι χρήστες εγγράφονται αυτόματα. Θέμα newsletter: αυτό στο οποίο εγγράφει τους επισκέπτες η φόρμα newsletter του καταστήματος (το πολύ ένα ενεργό). Θέματα κάθε άλλης κατηγορίας δεν εγγράφουν ποτέ αυτόματα — απαιτούν τη συγκατάθεση του παραλήπτη.
+     * Θεματικές λογαριασμού και συστήματος: οι νέοι χρήστες εγγράφονται αυτόματα. Θεματική newsletter: αυτή στην οποία εγγράφει τους επισκέπτες η φόρμα newsletter του καταστήματος (το πολύ μία ενεργή). Θεματικές κάθε άλλης κατηγορίας δεν εγγράφουν ποτέ αυτόματα — απαιτούν τη συγκατάθεση του παραλήπτη.
      */
   isDefault?: boolean
   /**
      * Απαιτείται Επιβεβαίωση
      *
-     * Αν η εγγραφή σε αυτό το θέμα απαιτεί επιβεβαίωση email
+     * Αν η εγγραφή σε αυτή τη θεματική απαιτεί επιβεβαίωση email
      */
   requiresConfirmation?: boolean
   readonly subscriberCount: number
@@ -11919,13 +12052,13 @@ export type SubscriptionTopicWriteRequest = {
     }
   }
   /**
-     * Μοναδικό αναγνωριστικό για το θέμα (π.χ. 'weekly-newsletter')
+     * Μοναδικό αναγνωριστικό για τη θεματική (π.χ. 'weekly-newsletter')
      */
   slug: string
   /**
      * Κατηγορία
      *
-     * Κατηγορία του θέματος εγγραφής
+     * Κατηγορία της θεματικής συνδρομής
      *
      * * `MARKETING` - Καμπάνιες marketing
      * * `PRODUCT` - Ενημερώσεις προϊόντων
@@ -11939,19 +12072,19 @@ export type SubscriptionTopicWriteRequest = {
   /**
      * Ενεργή
      *
-     * Αν αυτό το θέμα είναι επί του παρόντος διαθέσιμο για εγγραφή
+     * Αν αυτή η θεματική είναι τώρα διαθέσιμη για εγγραφή
      */
   isActive?: boolean
   /**
      * Προεπιλεγμένη συνδρομή
      *
-     * Θέματα λογαριασμού και συστήματος: οι νέοι χρήστες εγγράφονται αυτόματα. Θέμα newsletter: αυτό στο οποίο εγγράφει τους επισκέπτες η φόρμα newsletter του καταστήματος (το πολύ ένα ενεργό). Θέματα κάθε άλλης κατηγορίας δεν εγγράφουν ποτέ αυτόματα — απαιτούν τη συγκατάθεση του παραλήπτη.
+     * Θεματικές λογαριασμού και συστήματος: οι νέοι χρήστες εγγράφονται αυτόματα. Θεματική newsletter: αυτή στην οποία εγγράφει τους επισκέπτες η φόρμα newsletter του καταστήματος (το πολύ μία ενεργή). Θεματικές κάθε άλλης κατηγορίας δεν εγγράφουν ποτέ αυτόματα — απαιτούν τη συγκατάθεση του παραλήπτη.
      */
   isDefault?: boolean
   /**
      * Απαιτείται Επιβεβαίωση
      *
-     * Αν η εγγραφή σε αυτό το θέμα απαιτεί επιβεβαίωση email
+     * Αν η εγγραφή σε αυτή τη θεματική απαιτεί επιβεβαίωση email
      */
   requiresConfirmation?: boolean
 }
@@ -13136,6 +13269,7 @@ export type ApiValidationError = {
  * than a tool result should carry.
  */
 export type AgentFavouriteWritable = {
+  pricePerUnit?: PricePerUnit | null
   /**
      * ID προϊόντος
      */
@@ -13521,6 +13655,7 @@ export type CartItemWritable = {
      * Ποσότητα
      */
   quantity?: number
+  pricePerUnit?: PricePerUnit | null
 }
 
 export type CartItemCreateRequestWritable = {
@@ -13551,6 +13686,7 @@ export type CartItemMutationResponseWritable = {
      * Ποσότητα
      */
   quantity?: number
+  pricePerUnit?: PricePerUnit | null
 }
 
 /**
@@ -13888,6 +14024,13 @@ export type FeedbackWriteWritable = {
   message: string
 }
 
+export type GiftCardWritable = {
+  /**
+     * Η πληρωμή με την οποία αγοράστηκε η κάρτα είναι σε αμφισβήτηση, οπότε η κάρτα δεν μπορεί να πληρώσει μέχρι να κερδηθεί η αμφισβήτηση. Το υπόλοιπό της διατηρείται.
+     */
+  onHold?: boolean
+}
+
 /**
  * A gift card to buy, and the legal texts its buyer was shown.
  */
@@ -13895,7 +14038,7 @@ export type GiftCardPurchaseRequestRequestWritable = {
   /**
      * Η έκδοση των όρων χρήσης και της πολιτικής απορρήτου που είδε ο αγοραστής, από μία φορά η καθεμία. Αν μια έκδοση δεν ισχύει πλέον, η αγορά απορρίπτεται με 409 legal_document_changed. Η αγορά καταγράφει τους όρους.
      */
-  legalDocuments?: Array<ShownLegalDocumentRequest>
+  legalDocuments: Array<ShownLegalDocumentRequest>
   /**
      * Αξία κάρτας σε EUR — εντός των ορίων GIFT_CARD_MIN_AMOUNT / GIFT_CARD_MAX_AMOUNT
      */
@@ -14758,7 +14901,7 @@ export type PaginatedGiftCardListWritable = {
   pageSize?: number
   pageTotalResults?: number
   page?: number
-  results: Array<unknown>
+  results: Array<GiftCardWritable>
 }
 
 export type PaginatedNotificationUserDetailListWritable = {
@@ -15205,6 +15348,7 @@ export type ProductWritable = {
     unit?: string
     value?: number
   } | null
+  pricePerUnit?: PricePerUnit | null
   offerKind?: OfferKindEnum | NullEnum | null
 }
 
@@ -15255,6 +15399,7 @@ export type ProductCardWritable = {
       description?: string
     }
   }
+  pricePerUnit?: PricePerUnit | null
 }
 
 /**
@@ -15406,6 +15551,7 @@ export type ProductDetailWritable = {
     unit?: string
     value?: number
   } | null
+  pricePerUnit?: PricePerUnit | null
   offerKind?: OfferKindEnum | NullEnum | null
 }
 
@@ -15438,6 +15584,7 @@ export type ProductDetailResponseWritable = {
     unit?: string
     value?: number
   } | null
+  pricePerUnit?: PricePerUnit | null
   offerKind?: OfferKindEnum | NullEnum | null
 }
 
@@ -15486,6 +15633,7 @@ export type ProductFeedWritable = {
     unit?: string
     value?: number
   } | null
+  pricePerUnit?: PricePerUnit | null
   offerKind?: OfferKindEnum | NullEnum | null
 }
 
@@ -15566,6 +15714,7 @@ export type ProductRetrieveWritable = {
     unit?: string
     value?: number
   } | null
+  pricePerUnit?: PricePerUnit | null
   offerKind?: OfferKindEnum | NullEnum | null
 }
 
@@ -15670,6 +15819,7 @@ export type ProductVariantWritable = {
       feedTitle?: string
     }
   }
+  pricePerUnit?: PricePerUnit | null
 }
 
 /**
@@ -15849,13 +15999,13 @@ export type SubscriptionTopicWritable = {
     }
   }
   /**
-     * Μοναδικό αναγνωριστικό για το θέμα (π.χ. 'weekly-newsletter')
+     * Μοναδικό αναγνωριστικό για τη θεματική (π.χ. 'weekly-newsletter')
      */
   slug: string
   /**
      * Κατηγορία
      *
-     * Κατηγορία του θέματος εγγραφής
+     * Κατηγορία της θεματικής συνδρομής
      *
      * * `MARKETING` - Καμπάνιες marketing
      * * `PRODUCT` - Ενημερώσεις προϊόντων
@@ -15869,19 +16019,19 @@ export type SubscriptionTopicWritable = {
   /**
      * Ενεργή
      *
-     * Αν αυτό το θέμα είναι επί του παρόντος διαθέσιμο για εγγραφή
+     * Αν αυτή η θεματική είναι τώρα διαθέσιμη για εγγραφή
      */
   isActive?: boolean
   /**
      * Προεπιλεγμένη συνδρομή
      *
-     * Θέματα λογαριασμού και συστήματος: οι νέοι χρήστες εγγράφονται αυτόματα. Θέμα newsletter: αυτό στο οποίο εγγράφει τους επισκέπτες η φόρμα newsletter του καταστήματος (το πολύ ένα ενεργό). Θέματα κάθε άλλης κατηγορίας δεν εγγράφουν ποτέ αυτόματα — απαιτούν τη συγκατάθεση του παραλήπτη.
+     * Θεματικές λογαριασμού και συστήματος: οι νέοι χρήστες εγγράφονται αυτόματα. Θεματική newsletter: αυτή στην οποία εγγράφει τους επισκέπτες η φόρμα newsletter του καταστήματος (το πολύ μία ενεργή). Θεματικές κάθε άλλης κατηγορίας δεν εγγράφουν ποτέ αυτόματα — απαιτούν τη συγκατάθεση του παραλήπτη.
      */
   isDefault?: boolean
   /**
      * Απαιτείται Επιβεβαίωση
      *
-     * Αν η εγγραφή σε αυτό το θέμα απαιτεί επιβεβαίωση email
+     * Αν η εγγραφή σε αυτή τη θεματική απαιτεί επιβεβαίωση email
      */
   requiresConfirmation?: boolean
 }
@@ -15901,13 +16051,13 @@ export type SubscriptionTopicDetailWritable = {
     }
   }
   /**
-     * Μοναδικό αναγνωριστικό για το θέμα (π.χ. 'weekly-newsletter')
+     * Μοναδικό αναγνωριστικό για τη θεματική (π.χ. 'weekly-newsletter')
      */
   slug: string
   /**
      * Κατηγορία
      *
-     * Κατηγορία του θέματος εγγραφής
+     * Κατηγορία της θεματικής συνδρομής
      *
      * * `MARKETING` - Καμπάνιες marketing
      * * `PRODUCT` - Ενημερώσεις προϊόντων
@@ -15921,19 +16071,19 @@ export type SubscriptionTopicDetailWritable = {
   /**
      * Ενεργή
      *
-     * Αν αυτό το θέμα είναι επί του παρόντος διαθέσιμο για εγγραφή
+     * Αν αυτή η θεματική είναι τώρα διαθέσιμη για εγγραφή
      */
   isActive?: boolean
   /**
      * Προεπιλεγμένη συνδρομή
      *
-     * Θέματα λογαριασμού και συστήματος: οι νέοι χρήστες εγγράφονται αυτόματα. Θέμα newsletter: αυτό στο οποίο εγγράφει τους επισκέπτες η φόρμα newsletter του καταστήματος (το πολύ ένα ενεργό). Θέματα κάθε άλλης κατηγορίας δεν εγγράφουν ποτέ αυτόματα — απαιτούν τη συγκατάθεση του παραλήπτη.
+     * Θεματικές λογαριασμού και συστήματος: οι νέοι χρήστες εγγράφονται αυτόματα. Θεματική newsletter: αυτή στην οποία εγγράφει τους επισκέπτες η φόρμα newsletter του καταστήματος (το πολύ μία ενεργή). Θεματικές κάθε άλλης κατηγορίας δεν εγγράφουν ποτέ αυτόματα — απαιτούν τη συγκατάθεση του παραλήπτη.
      */
   isDefault?: boolean
   /**
      * Απαιτείται Επιβεβαίωση
      *
-     * Αν η εγγραφή σε αυτό το θέμα απαιτεί επιβεβαίωση email
+     * Αν η εγγραφή σε αυτή τη θεματική απαιτεί επιβεβαίωση email
      */
   requiresConfirmation?: boolean
 }
@@ -24143,6 +24293,13 @@ export type GetNotificationsByIdsData = {
   url: '/api/v1/notification/ids'
 }
 
+export type GetNotificationsByIdsErrors = {
+  400: ApiValidationError | ApiError
+  404: ErrorResponse
+}
+
+export type GetNotificationsByIdsError = GetNotificationsByIdsErrors[keyof GetNotificationsByIdsErrors]
+
 export type GetNotificationsByIdsResponses = {
   200: Array<Notification>
 }
@@ -26732,6 +26889,10 @@ export type ListProductData = {
          */
     minWeight?: string | number
     /**
+         * Filter products on offer: carrying a markdown, or covered by a live automatic promotion on products or categories. Free shipping, or a promotion on the whole order, does not count
+         */
+    onOffer?: 'true' | 'false' | '1' | '0' | boolean
+    /**
          * Which field(s) to use when ordering the results. Multiple fields can be combined with commas (e.g. ``-isMain,-createdAt``). Available fields: price, -price, effectivePrice, -effectivePrice, createdAt, -createdAt, active, -active, availabilityPriority, -availabilityPriority, viewCount, -viewCount, stock, -stock, likesCount, -likesCount, reviewAverage, -reviewAverage, discountPercent, -discountPercent, announcedDiscountPercent, -announcedDiscountPercent
          */
     ordering?: string
@@ -29057,6 +29218,10 @@ export type ListProductFeedData = {
          */
     minWeight?: string | number
     /**
+         * Filter products on offer: carrying a markdown, or covered by a live automatic promotion on products or categories. Free shipping, or a promotion on the whole order, does not count
+         */
+    onOffer?: 'true' | 'false' | '1' | '0' | boolean
+    /**
          * Which field(s) to use when ordering the results. Multiple fields can be combined with commas (e.g. ``-isMain,-createdAt``). Available fields: price, -price, effectivePrice, -effectivePrice, createdAt, -createdAt, active, -active, availabilityPriority, -availabilityPriority, viewCount, -viewCount, stock, -stock, likesCount, -likesCount, reviewAverage, -reviewAverage, discountPercent, -discountPercent, announcedDiscountPercent, -announcedDiscountPercent
          */
     ordering?: string
@@ -30521,7 +30686,7 @@ export type IssueAcsPickupListResponses = {
 export type IssueAcsPickupListResponse = IssueAcsPickupListResponses[keyof IssueAcsPickupListResponses]
 
 export type CancelAcsShipmentData = {
-  body?: never
+  body?: ShipmentCancelRequestRequest
   path: {
     voucher_no: string
   }
@@ -30530,10 +30695,7 @@ export type CancelAcsShipmentData = {
 }
 
 export type CancelAcsShipmentErrors = {
-  /**
-     * No response body
-     */
-  400: unknown
+  400: ApiValidationError | ApiError
   /**
      * No response body
      */
@@ -30552,12 +30714,13 @@ export type CancelAcsShipmentErrors = {
   503: unknown
 }
 
+export type CancelAcsShipmentError = CancelAcsShipmentErrors[keyof CancelAcsShipmentErrors]
+
 export type CancelAcsShipmentResponses = {
-  /**
-     * No response body
-     */
-  200: unknown
+  200: AcsCancelResponse
 }
+
+export type CancelAcsShipmentResponse = CancelAcsShipmentResponses[keyof CancelAcsShipmentResponses]
 
 export type GetAcsLabelData = {
   body?: never
@@ -30826,7 +30989,7 @@ export type NearestBoxNowLockerResponses = {
 export type NearestBoxNowLockerResponse = NearestBoxNowLockerResponses[keyof NearestBoxNowLockerResponses]
 
 export type CancelBoxNowShipmentData = {
-  body?: never
+  body?: ShipmentCancelRequestRequest
   path: {
     parcel_id: string
   }
@@ -30835,10 +30998,7 @@ export type CancelBoxNowShipmentData = {
 }
 
 export type CancelBoxNowShipmentErrors = {
-  /**
-     * No response body
-     */
-  400: unknown
+  400: ApiValidationError | ApiError
   /**
      * No response body
      */
@@ -30857,12 +31017,13 @@ export type CancelBoxNowShipmentErrors = {
   503: unknown
 }
 
+export type CancelBoxNowShipmentError = CancelBoxNowShipmentErrors[keyof CancelBoxNowShipmentErrors]
+
 export type CancelBoxNowShipmentResponses = {
-  /**
-     * No response body
-     */
-  200: unknown
+  200: BoxNowCancelResponse
 }
+
+export type CancelBoxNowShipmentResponse = CancelBoxNowShipmentResponses[keyof CancelBoxNowShipmentResponses]
 
 export type GetBoxNowLabelData = {
   body?: never
@@ -33050,7 +33211,7 @@ export type UpdateUserSubscriptionResponses = {
 export type UpdateUserSubscriptionResponse = UpdateUserSubscriptionResponses[keyof UpdateUserSubscriptionResponses]
 
 export type ConfirmUserSubscriptionData = {
-  body?: never
+  body?: ConfirmUserSubscriptionRequest
   path: {
     id: string | number
   }
