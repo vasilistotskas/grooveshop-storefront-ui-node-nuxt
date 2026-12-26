@@ -5,7 +5,7 @@ import * as z from 'zod'
  * (`POST /api/v1/forms/answers`, `docs/builder/forms.md` there). Written by
  * hand until Django's schema has the call: `pnpm generate:schema && pnpm
  * openapi-ts && pnpm sync:schema` then gives `zCreateFormAnswerBody` and
- * `zCreateFormAnswerResponse`, and this file goes.
+ * `zCreateFormAnswerResponse`; then only `ZodFormAnswersFull` stays.
  *
  * The shape alone: whether an answer fits its field is Django's to say, field by
  * field, so nothing here is stricter than it.
@@ -25,5 +25,8 @@ export const ZodFormAnswerBody = z.object({
 })
 
 export const ZodFormAnswerTaken = z.object({ answerId: z.uuid() })
+
+/** The one 5xx of the call that is an answer: its body reaches the page, any other's does not. */
+export const ZodFormAnswersFull = z.object({ detail: z.string(), code: z.literal('form_answers_full') })
 
 export type FormAnswerBody = z.infer<typeof ZodFormAnswerBody>

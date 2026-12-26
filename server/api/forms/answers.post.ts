@@ -1,6 +1,6 @@
 import { FetchError } from 'ofetch'
 import { defineEventHandler, readValidatedBody, useRuntimeConfig } from 'nuxt/server'
-import { ZodFormAnswerBody, ZodFormAnswerTaken } from '~~/shared/schemas/body/formAnswer'
+import { ZodFormAnswerBody, ZodFormAnswersFull, ZodFormAnswerTaken } from '~~/shared/schemas/body/formAnswer'
 
 /**
  * What a visitor sends with a form of a page (`PageSection/Element/Form`), to
@@ -25,6 +25,7 @@ export default defineEventHandler(async (event) => {
     return await parseDataAs(response, ZodFormAnswerTaken)
   }
   catch (error) {
-    return handleError(event, error)
+    // The store keeps as many answers as it may: the visitor is told so, and shown the contact page.
+    return forwardUpstreamDocumentedError(event, error, ZodFormAnswersFull)
   }
 })

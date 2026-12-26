@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import type { FormErrorEvent } from '@nuxt/ui'
+
 /**
  * The `form` element: a form the store made. Its fields and the small texts
  * between them stand in the order given, a field of half the width beside the
@@ -19,7 +21,7 @@ const { t } = useStoreI18n('components/PageSection/Element/Form')
 const localePath = useLocalePath()
 const mark = useBuilderMark()
 const { holdWhile } = useRecordingHold()
-const { questions, values, trap, sending, sent, failure, check, send } = useStoreForm(() => props.part)
+const { questions, values, trap, sending, sent, failure, check, send } = useStoreForm(() => props.part, { t })
 
 const live = ref(false)
 const today = ref<string>()
@@ -37,12 +39,16 @@ const button = computed(() => props.part?.submitButton as UiPart | undefined)
 /** What the store chose of the button's look, over the form's. */
 const look = computed(() => {
   const { color, variant, size, icon, trailingIcon, block } = (button.value ?? {}) as ButtonElementProps & { trailingIcon?: string, block?: boolean }
-  return { color: color ?? 'primary', variant: variant ?? 'solid', size: size ?? 'lg', icon, trailingIcon, block }
+  return { color: color ?? FREE_LOOKS.button.color, variant: variant ?? FREE_LOOKS.button.variant, size: size ?? FREE_LOOKS.button.size, icon, trailingIcon, block }
 })
 
 const form = useTemplateRef<ApiErrorForm>('form')
 const alert = useTemplateRef<HTMLElement>('alert')
 const thanks = useTemplateRef<HTMLElement>('thanks')
+
+/** Nuxt UI knows no element for a question with its answers in sight: the field it is drawn in is it. */
+const goToFirst = ({ errors }: Pick<FormErrorEvent, 'errors'>) =>
+  scrollToFirstFormError({ errors: errors.map(error => ({ ...error, id: error.id ?? storeFormFieldId(error.name ?? '') })) })
 
 async function submit() {
   const refused = await send()
@@ -51,7 +57,7 @@ async function submit() {
   else if (refused.length > 0 && form.value) {
     form.value.setErrors(refused)
     await nextTick()
-    scrollToFirstFormError({ errors: form.value.getErrors?.() ?? [] })
+    goToFirst({ errors: form.value.getErrors?.() ?? [] })
   }
   else if (failure.value) alert.value?.focus()
 }
@@ -62,7 +68,7 @@ const HALF = '@md:col-span-1'
 <template>
   <div
     v-if="part"
-    class="@container w-full"
+    class="@container w-full max-w-3xl"
     data-clarity-mask="true"
     v-bind="mark(part)"
     @focusin="touched = true"
@@ -96,7 +102,7 @@ const HALF = '@md:col-span-1'
         @md:grid-cols-2
       "
       @submit="submit"
-      @error="scrollToFirstFormError"
+      @error="goToFirst"
     >
       <template
         v-for="{ type, part: field } in part.elements"

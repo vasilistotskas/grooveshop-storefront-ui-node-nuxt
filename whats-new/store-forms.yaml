@@ -1,0 +1,11 @@
+kind: new
+area: content
+audience: admin
+feature: null
+guide: /admin/content/free-section
+el:
+  title: Δικές σας φόρμες στον Page Builder
+  body: Στην «Ελεύθερη ενότητα» προσθέτετε φόρμα με όποια πεδία θέλετε ή μια έτοιμη, για ζήτηση προσφοράς ή για ραντεβού. Οι απαντήσεις φυλάσσονται στη διαχείριση και σας έρχονται με email. Δίπλα στην αποστολή φαίνεται πάντα γιατί ζητάτε τα στοιχεία και η πολιτική απορρήτου.
+en:
+  title: Your own forms in the Page Builder
+  body: To a "Free section" you can add a form with any fields you want, or a ready one for asking for an offer or booking an appointment. The answers are kept in the admin and reach you by email. Beside the button visitors always see why you ask and the way to your privacy policy.

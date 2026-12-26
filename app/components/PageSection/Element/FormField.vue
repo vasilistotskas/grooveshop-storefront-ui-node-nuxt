@@ -45,6 +45,19 @@ const autocomplete = computed(() => (props.part.autocomplete ?? props.part.type)
 const longest = computed(() => longestAnswer(props))
 const bounds = computed(() => storeFormBounds(props.part, props.today))
 
+/** What the design gives a line of text, for the fields its theme leaves out: a form's stand side by side, as tall and as round as each other. */
+const design = (useAppConfig().ui as { input?: { slots?: { base?: string }, variants?: { size?: { md?: { base?: string } } } } }).input
+const LIKE_AN_INPUT = [design?.slots?.base, design?.variants?.size?.md?.base]
+const SELECT = { base: LIKE_AN_INPUT }
+const TEXTAREA = { base: [LIKE_AN_INPUT, 'h-auto'] }
+/** The browser's own parts of it: dark on a dark ground, a band's too, and no taller than a line of text. */
+const PICKED = { base: 'dark:scheme-dark [&::-webkit-calendar-picker-indicator]:p-0 [&::-webkit-datetime-edit]:leading-5' }
+/** Its two buttons stand in it, one at each end. */
+const NUMBER = { base: [LIKE_AN_INPUT, 'px-11'] }
+
+/** That it must be answered is a word here, not a star. */
+const LEGEND = { legend: 'mb-2 after:hidden', label: 'wrap-anywhere', description: 'whitespace-pre-line text-toned' }
+
 /** An answer that need not be given can be taken back: none is a choice of its own in a list. */
 const NONE = '@none'
 const options = computed(() => storeFormOptions(props.part).map(({ nodeId, label, description, disabled }) => ({ value: nodeId!, label: label as string, description: description as string | undefined, disabled: disabled === true })))
@@ -54,6 +67,7 @@ const picked = computed({ get: () => text.value, set: next => text.value = next 
 
 <template>
   <UFormField
+    :id="storeFormFieldId(name)"
     :name="name"
     :label="named ? label : undefined"
     :description="named ? description : undefined"
@@ -94,6 +108,7 @@ const picked = computed({ get: () => text.value, set: next => text.value = next 
       :required="required"
       :disabled="disabled"
       autoresize
+      :ui="TEXTAREA"
       class="w-full"
     />
     <UInput
@@ -104,6 +119,7 @@ const picked = computed({ get: () => text.value, set: next => text.value = next 
       :max="bounds.max"
       :required="required"
       :disabled="disabled"
+      :ui="PICKED"
       class="w-full"
     />
     <!-- What is typed stays as typed and is told what is wrong with it: the field would put the nearest number it takes in its place. -->
@@ -118,6 +134,7 @@ const picked = computed({ get: () => text.value, set: next => text.value = next 
       disable-wheel-change
       :required="required"
       :disabled="disabled"
+      :ui="NUMBER"
       class="w-full"
     />
     <LazyUSelect
@@ -127,8 +144,8 @@ const picked = computed({ get: () => text.value, set: next => text.value = next 
       :items="listed"
       :placeholder="(part.placeholder as string | undefined) || t('choose')"
       :required="required"
-      :aria-required="required || undefined"
       :disabled="disabled"
+      :ui="SELECT"
       class="w-full"
     />
     <LazyUInputRating
@@ -141,6 +158,7 @@ const picked = computed({ get: () => text.value, set: next => text.value = next 
       :disabled="disabled"
       :aria-labelledby="labelId"
       size="xl"
+      :ui="{ root: 'max-w-full flex-wrap' }"
     />
     <template v-else-if="type === 'radio_group'">
       <LazyURadioGroup
@@ -149,6 +167,7 @@ const picked = computed({ get: () => text.value, set: next => text.value = next 
         :items="options"
         :required="required"
         :disabled="disabled"
+        :ui="LEGEND"
       >
         <template #legend>
           <PageSectionElementFormLegend
@@ -175,6 +194,7 @@ const picked = computed({ get: () => text.value, set: next => text.value = next 
       name=""
       :items="options"
       :disabled="disabled"
+      :ui="LEGEND"
     >
       <template #legend>
         <PageSectionElementFormLegend

@@ -1,0 +1,309 @@
+import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+import { flushPromises } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { computed, defineComponent, h, nextTick, shallowRef } from 'vue'
+import StoreForm from '~/components/PageSection/Element/Form.vue'
+import { failWith } from '~~/test/helpers/api'
+import { fillBeforeHydration } from '~~/test/helpers/hydration'
+import { setTenant } from '~~/test/helpers/tenant'
+
+/**
+ * A form a store made, as a visitor meets it and sends it (`docs/builder/forms.md`
+ * in Django): what is said, what is sent, and that nothing typed is lost,
+ * whatever comes back.
+ */
+const surface = vi.hoisted(() => ({ current: null as 'canvas' | 'share' | null }))
+mockNuxtImport('useBuilderSurface', () => () => surface.current)
+const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
+mockNuxtImport('$api', () => api)
+const { trackLead, refreshNuxtData, holds } = vi.hoisted(() => ({ trackLead: vi.fn(), refreshNuxtData: vi.fn(() => Promise.resolve()), holds: [] as (() => boolean)[] }))
+mockNuxtImport('useGA4', () => () => ({ trackLead }))
+mockNuxtImport('refreshNuxtData', () => refreshNuxtData)
+mockNuxtImport('useRecordingHold', () => () => ({ held: { value: false }, holdWhile: (active: () => boolean) => holds.push(active) }))
+
+const URL = '/api/forms/answers'
+const field = (type: string, nodeId: string, part: Partial<UiPart> = {}): ElementItem => ({ type, part: { nodeId, label: nodeId, ...part } })
+const items = (...labels: string[]) => labels.map(label => ({ nodeId: `id-${label}`, label }))
+const FIELDS = [
+  field('input', 'name', { label: 'Το όνομά σας', required: true, autocomplete: 'name' }),
+  field('input', 'email', { label: 'Email', type: 'email' }),
+  field('checkbox', 'news', { label: 'Να με καλέσετε' }),
+]
+const PART: UiPart = { nodeId: 'form_1', name: 'Μέσα στο κατάστημα', purpose: 'Για να σας απαντήσουμε.', elements: FIELDS, submitButton: { nodeId: 'form_1-submitButton', label: 'Στείλτε το' } }
+const SOURCE = { document: 'page:quote', version: 7 }
+
+/** The form of a page, which can be published anew under it (`shown`). */
+async function mountForm(part: Partial<UiPart> = {}, source: typeof SOURCE | null = SOURCE) {
+  const shown = shallowRef<{ part: UiPart, source: typeof SOURCE | null }>({ part: { ...PART, ...part }, source })
+  const wrapper = await mountSuspended(defineComponent({
+    setup() {
+      provideFormSource(() => shown.value.source ?? undefined)
+      const drawn = computed(() => shown.value.part)
+      return () => h(StoreForm, { part: drawn.value })
+    },
+  }), { route: '/quote?key=secret', attachTo: document.body })
+  await flushPromises()
+  return Object.assign(wrapper, { shown })
+}
+type Mounted = Awaited<ReturnType<typeof mountForm>>
+
+const input = (wrapper: Mounted, name: string) => wrapper.find<HTMLInputElement>(`[name="${name}"]`)
+const press = async (wrapper: Mounted) => {
+  await wrapper.find('form').trigger('submit')
+  await flushPromises()
+  await flushPromises()
+}
+const sent = () => api.callsTo(URL).map(({ options }) => options.body)
+const alert = (wrapper: Mounted) => wrapper.find('[role="alert"]').exists() ? wrapper.find('[role="alert"]').text() : undefined
+const wrong = (wrapper: Mounted) => wrapper.findAll('[data-slot="error"]').map(node => node.text())
+let mounted: Mounted | undefined
+const form = async (...given: Parameters<typeof mountForm>) => mounted = await mountForm(...given)
+
+beforeEach(() => {
+  setTenant({ schemaName: 'test', assetsDomain: '' })
+  surface.current = null
+  holds.length = 0
+  useState('store-forms-unsent').value = {}
+  api.routes({ [URL]: (_url: string, { body }: { body: { answerId: string } }) => ({ answerId: body.answerId }) })
+})
+afterEach(() => {
+  mounted?.unmount()
+  mounted = undefined
+})
+
+describe('what a visitor is told', () => {
+  it('the words of each field, that it is required, what the answers are for and where the privacy policy is; never the form\'s own name', async () => {
+    const wrapper = await form()
+    expect(wrapper.findAll('label').map(label => label.text().replaceAll(/\s+/g, ' '))).toEqual(['Το όνομά σας (υποχρεωτικό)', 'Email', 'Να με καλέσετε'])
+    expect(input(wrapper, 'name').attributes()).toMatchObject({ autocomplete: 'name', required: '', type: 'text', maxlength: '500' })
+    expect(input(wrapper, 'email').attributes()).toMatchObject({ autocomplete: 'email', type: 'email' })
+    expect(wrapper.text()).toContain('Για να σας απαντήσουμε.')
+    expect(wrapper.find('a').attributes('href')).toBe('/privacy-policy')
+    expect(wrapper.find('button[type="submit"]').text()).toBe('Στείλτε το')
+    expect(wrapper.html()).not.toContain('Μέσα στο κατάστημα')
+  })
+
+  it('a question with its answers in sight is a group named by it, and an answer that need not be given can be taken back', async () => {
+    const wrapper = await form({ elements: [
+      field('radio_group', 'topic', { label: 'Τι αφορά;', description: 'Μία απάντηση', items: items('Στέγη', 'Επισκευή') }),
+      field('checkbox_group', 'extras', { label: 'Τι άλλο;', required: true, items: items('Α', 'Β') }),
+    ] })
+    await vi.waitFor(() => expect(wrapper.findAll('[role="radio"]')).toHaveLength(2))
+    await vi.waitFor(() => expect(wrapper.findAll('legend')).toHaveLength(2))
+    expect(wrapper.findAll('legend').map(legend => legend.text().replaceAll(/\s+/g, ' '))).toEqual(['Τι αφορά;Μία απάντηση', 'Τι άλλο; (υποχρεωτικό)'])
+
+    await wrapper.findAll('[role="radio"]')[1]!.trigger('click')
+    await wrapper.findAll('[role="checkbox"]')[0]!.trigger('click')
+    await press(wrapper)
+    expect(sent()[0].values).toEqual({ topic: 'id-Επισκευή', extras: ['id-Α'] })
+  })
+
+  it('an answer can be taken back before it is sent', async () => {
+    const wrapper = await form({ elements: [field('radio_group', 'topic', { items: items('Στέγη') })] })
+    await vi.waitFor(() => expect(wrapper.findAll('[role="radio"]')).toHaveLength(1))
+    await wrapper.find('[role="radio"]').trigger('click')
+    await wrapper.findAll('button').find(button => button.text() === 'Καθαρισμός')!.trigger('click')
+    await press(wrapper)
+    expect(sent()[0].values).toEqual({})
+  })
+
+  it('a day from today on, once the page is live, in the browser\'s own calendar', async () => {
+    vi.setSystemTime(new Date('2026-12-26T21:59:00Z'))
+    const wrapper = await form({ elements: [field('input_date', 'day', { fromToday: true, maxValue: '2027-12-31' }), field('input_time', 'hour', { minValue: '09:00' })] })
+    expect(input(wrapper, 'day').attributes()).toMatchObject({ type: 'date', min: '2026-12-26', max: '2027-12-31' })
+    expect(input(wrapper, 'hour').attributes()).toMatchObject({ type: 'time', min: '09:00' })
+    await input(wrapper, 'day').setValue('2026-12-25')
+    await press(wrapper)
+    expect(wrong(wrapper)).toEqual(['Διάλεξε από 26 Δεκεμβρίου 2026 και μετά.'])
+    vi.useRealTimers()
+  })
+
+  it('a form the store closed shows, and takes nothing', async () => {
+    const wrapper = await form({ disabled: true })
+    expect(wrapper.text()).toContain('Η φόρμα δεν δέχεται απαντήσεις αυτή τη στιγμή.')
+    expect(input(wrapper, 'name').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('button[type="submit"]').attributes('disabled')).toBeDefined()
+  })
+})
+
+describe('sending', () => {
+  it('names the published document, the page without its query, and each answer by its field; then thanks, with the focus on it', async () => {
+    const wrapper = await form({ thanks: 'Θα σας πάρουμε αύριο.' })
+    await input(wrapper, 'name').setValue(' Μαρία ')
+    await wrapper.find('[role="checkbox"]').trigger('click')
+    await press(wrapper)
+
+    expect(sent()).toEqual([{ ...SOURCE, answerId: expect.stringMatching(/^[\da-f-]{36}$/), form: 'form_1', locale: 'el', path: '/quote', values: { name: ' Μαρία ', news: true }, trap: '' }])
+    expect(wrapper.find('form').exists()).toBe(false)
+    expect(wrapper.find('[role="status"]').text()).toBe('Θα σας πάρουμε αύριο.')
+    expect(document.activeElement).toBe(wrapper.find('[role="status"]').element)
+  })
+
+  it('says what is wrong under its field and goes to it, and sends nothing', async () => {
+    const wrapper = await form()
+    await input(wrapper, 'email').setValue('maria')
+    await press(wrapper)
+    expect(wrong(wrapper)).toEqual(['Συμπλήρωσε αυτό το πεδίο.', 'Γράψε ένα έγκυρο email.'])
+    expect(input(wrapper, 'name').attributes('aria-invalid')).toBe('true')
+    expect(document.getElementById(input(wrapper, 'name').attributes('aria-describedby')!)!.textContent).toContain('Συμπλήρωσε')
+    expect(document.activeElement).toBe(input(wrapper, 'name').element)
+    expect(sent()).toEqual([])
+  })
+
+  it.each([['radio_group', '[role="radio"]'], ['checkbox_group', '[role="checkbox"]'], ['input_rating', '[role="radio"], button']])('goes to the first answer of a %s that must be answered', async (type, answer) => {
+    const wrapper = await form({ elements: [field(type, 'topic', { required: true, ...(type !== 'input_rating' && { items: items('Στέγη', 'Επισκευή') }) })] })
+    await vi.waitFor(() => expect(wrapper.findAll(answer).length).toBeGreaterThan(1))
+    await press(wrapper)
+    expect(document.activeElement).toBe(wrapper.find(answer).element)
+  })
+
+  it('is one however often it is pressed', async () => {
+    let done!: (answer: unknown) => void
+    api.routes({ [URL]: () => new Promise(resolve => done = resolve) })
+    const wrapper = await form()
+    await input(wrapper, 'name').setValue('Μαρία')
+    await press(wrapper)
+    await press(wrapper)
+    expect(wrapper.find('button[type="submit"]').text()).toBe('Αποστολή…')
+    done({})
+    await flushPromises()
+    expect(sent()).toHaveLength(1)
+  })
+
+  it('hands on what a program wrote in the field nobody meets, which no keyboard and no screen reader reaches', async () => {
+    const wrapper = await form()
+    const trap = wrapper.find<HTMLInputElement>('input[name="fax_extension"]')
+    expect(trap.element.closest('[inert][aria-hidden="true"]')).not.toBeNull()
+    expect(trap.attributes()).toMatchObject({ tabindex: '-1', autocomplete: 'off' })
+    await trap.setValue('spam')
+    await input(wrapper, 'name').setValue('Μαρία')
+    await press(wrapper)
+    expect(sent()[0].trap).toBe('spam')
+  })
+
+  it.each(['canvas', 'share'] as const)('sends nothing from a preview (%s), and says so', async (on) => {
+    surface.current = on
+    const wrapper = await form({}, null)
+    await input(wrapper, 'name').setValue('Μαρία')
+    await press(wrapper)
+    expect(alert(wrapper)).toBe('Αυτή είναι προεπισκόπηση. Η φόρμα στέλνει μόνο από τη δημοσιευμένη σελίδα.')
+    expect(sent()).toEqual([])
+  })
+})
+
+describe('when Django does not take it', () => {
+  const refused = async (status: number, data?: unknown, part: Partial<UiPart> = {}) => {
+    api.routes({ [URL]: failWith(status, data) })
+    const wrapper = await form(part)
+    await input(wrapper, 'name').setValue('Μαρία')
+    await press(wrapper)
+    return wrapper
+  }
+  const DETAIL = 'Τα λόγια του Django.'
+
+  it('puts what a field is refused for under it, and goes there', async () => {
+    const wrapper = await refused(400, { values: { email: [DETAIL] }, code: 'invalid', fields: { values: { email: [{ message: DETAIL, code: 'invalid' }] } } })
+    expect(wrong(wrapper)).toEqual([DETAIL])
+    expect(document.activeElement).toBe(input(wrapper, 'email').element)
+    expect(alert(wrapper)).toBeUndefined()
+    expect(input(wrapper, 'name').element.value).toBe('Μαρία')
+  })
+
+  it.each([
+    [400, 'unknown_field', { code: 'unknown_field', fields: { values: { gone: [{ message: DETAIL, code: 'unknown_field' }] } } }],
+    [404, 'form_not_found', { detail: DETAIL, code: 'form_not_found' }],
+    [409, 'form_closed', { detail: DETAIL, code: 'form_closed' }],
+    [413, 'answer_too_large', { detail: DETAIL, code: 'answer_too_large' }],
+    [429, 'throttled', { detail: DETAIL, code: 'throttled' }],
+  ])('says so above the button at %i %s, with the focus on it, and keeps what was typed', async (status, _, data) => {
+    const wrapper = await refused(status, data)
+    expect(alert(wrapper)).toBe(`Η φόρμα δεν στάλθηκε${DETAIL}`)
+    expect(document.activeElement).toBe(wrapper.find('[role="alert"]').element)
+    expect(input(wrapper, 'name').element.value).toBe('Μαρία')
+    expect(trackLead).not.toHaveBeenCalled()
+  })
+
+  it('leads to the contact page when the store can keep no more', async () => {
+    const wrapper = await refused(503, { detail: DETAIL, code: 'form_answers_full' })
+    expect(wrapper.find('[role="alert"] a').attributes('href')).toBe('/contact')
+  })
+
+  it('reads a form that changed again in place, and keeps what was typed for the one it became', async () => {
+    refreshNuxtData.mockImplementation(async () => {
+      const [first, second] = FIELDS
+      mounted!.shown.value = { part: { ...PART, elements: [first!, { ...second!, part: { ...second!.part, nodeId: 'mail2' } }] }, source: { ...SOURCE, version: 8 } }
+      await nextTick()
+    })
+    const wrapper = await form()
+    await input(wrapper, 'name').setValue('Μαρία')
+    api.routes({ [URL]: failWith(409, { detail: DETAIL, code: 'form_changed' }) })
+    await press(wrapper)
+    expect(alert(wrapper)).toContain('Η φόρμα άλλαξε όσο τη συμπλήρωνες')
+    expect(refreshNuxtData).toHaveBeenCalledTimes(1)
+    expect(input(wrapper, 'name').element.value).toBe('Μαρία')
+
+    api.routes({})
+    await press(wrapper)
+    expect(sent()).toHaveLength(2)
+    expect(sent()[1]).toMatchObject({ version: 8, values: { name: 'Μαρία' } })
+  })
+
+  it('does not call an answer that never came a failure: the same goes again under the same id, what was changed under its own', async () => {
+    const slow = () => {
+      throw Object.assign(new Error('Gateway Timeout'), { status: 504, request: URL, options: { method: 'POST' } })
+    }
+    api.routes({ [URL]: slow })
+    const wrapper = await form()
+    await input(wrapper, 'name').setValue('Μαρία')
+    await press(wrapper)
+    expect(alert(wrapper)).toContain('Το ελέγχουμε ακόμα')
+    expect(alert(wrapper)).toContain('δεν θα καταχωριστεί δεύτερη φορά')
+    await press(wrapper)
+    await input(wrapper, 'name').setValue('Μαρία Π.')
+    await press(wrapper)
+    const [first, again, changed] = sent().map(({ answerId }) => answerId)
+    expect(again).toBe(first)
+    expect(changed).not.toBe(first)
+  })
+})
+
+describe('what was typed', () => {
+  it('before the page was live is there, a day with it', async () => {
+    const elements = [field('input', 'name'), field('textarea', 'message'), field('input_date', 'day')]
+    const typed = { name: 'Μαρία', message: 'Θέλω\nστέγη', day: '2027-03-04' }
+    expect(await fillBeforeHydration(StoreForm, typed, { part: { ...PART, elements } })).toEqual(typed)
+  })
+
+  it('is there when the form comes back in the same visit, and gone once it was sent', async () => {
+    const first = await mountForm()
+    await input(first, 'name').setValue('Μαρία')
+    first.unmount()
+    const second = await mountForm()
+    expect(input(second, 'name').element.value).toBe('Μαρία')
+    await press(second)
+    second.unmount()
+    expect(input(await form(), 'name').element.value).toBe('')
+  })
+
+  it('leaves for no tracker: a recording reads none of it and stops at the first touch, and GA4 hears only that a form was sent', async () => {
+    const wrapper = await form()
+    expect(wrapper.find('form').element.closest('[data-clarity-mask="true"]')).not.toBeNull()
+    expect(holds.map(active => active())).toEqual([false])
+    await input(wrapper, 'name').trigger('focusin')
+    expect(holds.map(active => active())).toEqual([true])
+    await input(wrapper, 'name').setValue('Μαρία')
+    await press(wrapper)
+    expect(holds.map(active => active())).toEqual([false])
+    expect(trackLead.mock.calls).toEqual([[]])
+  })
+
+  it('is kept by Django whatever a tag does', async () => {
+    trackLead.mockImplementation(() => {
+      throw new Error('blocked')
+    })
+    const wrapper = await form()
+    await input(wrapper, 'name').setValue('Μαρία')
+    await press(wrapper)
+    expect(wrapper.find('[role="status"]').exists()).toBe(true)
+  })
+})

@@ -1,3 +1,6 @@
+/** The id of the element a field of a form is drawn in. */
+export const storeFormFieldId = (field: string): string => `form-field-${field}`
+
 /** What a visitor gave to a field: an option by its id, several by theirs; nothing while it is empty. */
 export type StoreFormValue = string | number | boolean | string[] | undefined | null
 

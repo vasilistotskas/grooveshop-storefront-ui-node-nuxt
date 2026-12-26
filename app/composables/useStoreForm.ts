@@ -32,8 +32,7 @@ const CHANGED = 'form_changed'
  * typed, and what stands in a window or a page that closed is there when it opens
  * again in the same visit. It is kept in memory, never in the browser's storage.
  */
-export function useStoreForm(form: () => UiPart | undefined) {
-  const { t } = useStoreI18n('components/PageSection/Element/Form')
+export function useStoreForm(form: () => UiPart | undefined, { t }: { t: ReturnType<typeof useI18n>['t'] }) {
   const { locale } = useI18n({ useScope: 'global' })
   const { describe } = useApiError()
   const { trackLead } = useGA4()
