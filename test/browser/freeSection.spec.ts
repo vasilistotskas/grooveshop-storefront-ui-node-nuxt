@@ -109,10 +109,10 @@ describe.concurrent.each(DESIGNS)('a free section in the editor, in the design %
     const library = page.getByRole('dialog')
 
     await page.getByRole('button', { name: 'Προσθήκη ενότητας: Αυτή η σελίδα' }).click()
-    await library.getByRole('button', { name: /^Ελεύθερη ενότητα/ }).click()
+    await library.getByRole('option', { name: /^Ελεύθερη ενότητα/ }).click()
     await library.waitFor({ state: 'detached' })
     await page.getByRole('button', { name: 'Προσθήκη στοιχείου' }).click()
-    await library.getByRole('button', { name: 'Φόρμα: ζήτηση προσφοράς' }).click()
+    await library.getByRole('option', { name: /^Φόρμα: ζήτηση προσφοράς/ }).click()
     await library.waitFor({ state: 'detached' })
     await preview.getByLabel('Τι χρειάζεστε;').waitFor()
     await preview.getByRole('button', { name: 'Ζητήστε προσφορά' }).click()
