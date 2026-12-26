@@ -60,12 +60,12 @@ if (props.type !== 'collapsible') {
 
 /** Over the page it is a step of the section, as its other buttons are; what opens where it stands is quieter. */
 const LOOKS = { window: FREE_LOOKS.button, place: { color: 'neutral', variant: 'outline', size: 'lg' } } as const satisfies Record<string, ButtonElementLook>
-/** On the editor's preview it opens by being picked, so a press on it picks what it opens (a menu has no other place to carry the mark), and it says so while a visitor sees nothing of it yet. */
+/** On the editor's preview it opens by being picked, so a press on it picks what it opens, which has the mark while it is open, and it says so while a visitor sees nothing of it yet. */
 function calledOnPreview(own: ButtonElementProps): ButtonElement | undefined {
   const name = own.label || props.part.title as string | undefined || t('builder_canvas.unnamed')
   const label = draws({ type: props.type, part: props.part }) ? name : `${name}: ${t('builder_canvas.unfinished')}`
   const drawn = read({ ...own, label }, LOOKS[binding.value.opens!], { opens: true })
-  return drawn && { ...drawn, mark: filled.value && props.type !== 'dropdown_menu' ? {} : mark(props.part) }
+  return drawn && { ...drawn, mark: filled.value ? {} : mark(props.part) }
 }
 const button = computed(() => {
   const own = trigger.value && { ...trigger.value, to: undefined, action: undefined }
@@ -126,7 +126,7 @@ function placed(): VNode {
     case 'dropdown_menu':
       return h(component, { ...state, ...place, size, items: links.value, modal: false }, {
         default: drawnButton,
-        ...(onCanvas && { 'item-label': ({ item }: { item: { source: UiPart, label: string } }) => h('span', mark(item.source), item.label) }),
+        ...(onCanvas && { 'content-top': () => h('span', { ...mark(props.part), class: 'pointer-events-none absolute inset-0' }), 'item-label': ({ item }: { item: { source: UiPart, label: string } }) => h('span', mark(item.source), item.label) }),
       })
     case 'popover':
       return h(component, { ...state, ...place, content: { onOpenAutoFocus: focusBox, ...place.content } }, {

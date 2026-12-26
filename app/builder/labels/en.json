@@ -741,7 +741,7 @@
       "label": "Window",
       "settings": {
         "title": {
-          "help": "Always there: it is what people who cannot see the page call it, and how you pick it for a button."
+          "help": "Without a title it does not show on the page. People who cannot see the page hear it, and it is how you pick it for a button."
         },
         "description": {
           "help": "A line under the title."
@@ -752,7 +752,7 @@
       "label": "Side panel",
       "settings": {
         "title": {
-          "help": "Always there: it is what people who cannot see the page call it, and how you pick it for a button."
+          "help": "Without a title it does not show on the page. People who cannot see the page hear it, and it is how you pick it for a button."
         },
         "description": {
           "help": "A line under the title."
