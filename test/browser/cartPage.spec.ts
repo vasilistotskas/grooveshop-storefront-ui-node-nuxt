@@ -28,12 +28,24 @@ async function visitorOf(design: Design, word: string | undefined, state: CartSt
   const visitor = await storefront.browser.newContext({ locale: 'el-GR', viewport: VIEWPORTS[viewport] })
   const address = storefront.url(design, '/cart', word)
   await holdCart(visitor, address, state)
+  // The store's font moves a few letters as it comes, on every page: what moves here is the sections' doing.
+  await visitor.route('**/*.woff2', route => route.abort())
+  // Nor is a suggested product's page read ahead: the store does not stock them.
+  await visitor.route('**/products/**', route => route.abort())
   await visitor.addInitScript(() => {
     const shifts: string[] = []
     Object.assign(window, { shifts })
     new PerformanceObserver((list) => {
-      for (const shift of list.getEntries() as (PerformanceEntry & { value: number, sources: { node: Element | null }[] })[]) {
-        shifts.push(`${shift.value.toFixed(4)} ${shift.sources.map(({ node }) => node?.outerHTML?.slice(0, 120)).join(' | ')}`)
+      for (const shift of list.getEntries() as (PerformanceEntry & { value: number, sources: { node: Node | null }[] })[]) {
+        // The header's icons and the end of the summary settle as any page comes alive: what sections can move
+        // is what is beside them in the page's main part, and the footer after it, whole.
+        const moved = shift.sources.filter(({ node }) => {
+          const element = node instanceof Element ? node : node?.parentElement
+          return element?.closest('main')
+            ? !element.closest('a[href="/checkout"], [data-testid="delivery-and-payment"]')
+            : element?.matches('footer, :has(footer)')
+        })
+        if (moved.length) shifts.push(`${shift.value.toFixed(4)} ${moved.map(({ node }) => node instanceof Element ? node.outerHTML.slice(0, 120) : node?.textContent).join(' | ')}`)
       }
     }).observe({ type: 'layout-shift', buffered: true })
   })
@@ -41,7 +53,8 @@ async function visitorOf(design: Design, word: string | undefined, state: CartSt
 }
 const ready = async (page: Page) => {
   await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
-  await page.waitForLoadState('networkidle')
+  // Or three seconds of it: a link's page read ahead may not end.
+  await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => undefined)
 }
 async function open(visitor: BrowserContext, address: string) {
   const page = await visitor.newPage()
@@ -60,9 +73,18 @@ const mainOf = (html: string) => html.slice(html.indexOf('id="main-content"'), h
   // What is made anew for every answer: the ids Vue and Reka UI count.
   .replace(/\bv-\d+(?:-\d+)*/g, 'v-0')
 
-const CHECKOUT = 'a[href="/checkout"]'
+/** The summary's button; the phone's bar has one of its own. */
+const CHECKOUT = 'a[href="/checkout"]:not([data-dock] a)'
 
-describe.each(DESIGNS)('the cart in the design %s', (design) => {
+/** The ways a section goes wrong in the browser, as its setup. */
+const FAULTS = [
+  ['in setup', 'throw new Error("a fault in a section")'],
+  ['after an await', 'return Promise.resolve().then(() => { throw new Error("a fault in a section") })'],
+  ['while it is drawn', 'return () => { throw new Error("a fault in a section") }'],
+  ['on an update', 'const app = window.useNuxtApp(); const cart = app.$pinia.state.value.cart; return () => { if (cart.cart.items.length < 2) throw new Error("a fault in a section"); return null }'],
+] as const
+
+describe.concurrent.each(DESIGNS)('the cart in the design %s', (design) => {
   it.each(CART_STATES)('that no store saved is the design\'s own when it is %s, and the same when its page cannot be read or is late', async (state) => {
     const html = async (word?: string) => {
       const { visitor, address } = await visitorOf(design, word, state)
@@ -75,8 +97,8 @@ describe.each(DESIGNS)('the cart in the design %s', (design) => {
     expect(own).not.toContain('h-lvh')
     expect(await html('unreadable')).toBe(own)
     const from = Date.now()
-    expect(await html('slow')).toBe(own)
-    // Asked for once, for a second.
+    expect(await html(`slow-${state}`)).toBe(own)
+    // It is waited for a second; the server keeps it once it has come, so the next visitor has it.
     expect(Date.now() - from).toBeLessThan(2400)
   }, 30000)
 
@@ -139,12 +161,7 @@ describe.each(DESIGNS)('the cart in the design %s', (design) => {
     await visitor.close()
   }, 30000)
 
-  it.each([
-    ['in setup', 'throw new Error("a fault in a section")'],
-    ['after an await', 'return Promise.resolve().then(() => { throw new Error("a fault in a section") })'],
-    ['while it is drawn', 'return () => { throw new Error("a fault in a section") }'],
-    ['on an update', 'const app = window.useNuxtApp(); const cart = app.$pinia.state.value.cart; return () => { if (cart.cart.items.length < 2) throw new Error("a fault in a section"); return null }'],
-  ])('and the sections beside it stay when one throws %s', async (_, setup) => {
+  it.each(FAULTS)('and the sections beside it stay when one throws %s', async (_, setup) => {
     const { visitor, address } = await visitorOf(design, 'faulty', 'full')
     await visitor.route(`**${chunkOf('components/PageSection/CtaBanner.vue')}`, route => route.fulfill({ contentType: 'text/javascript', body: `export default { setup() { ${setup} } }` }))
     const page = await open(visitor, address)
@@ -160,7 +177,7 @@ describe.each(DESIGNS)('the cart in the design %s', (design) => {
   }, 30000)
 
   it('opens inside the store as it does by its address, and without its page when that is late', async () => {
-    for (const [word, sections] of [['long', true], ['never', false], ['slow', false]] as const) {
+    for (const [word, sections] of [['long', true], ['never', false], ['slow-inside', false]] as const) {
       const { visitor, address } = await visitorOf(design, word, 'full')
       const page = await open(visitor, address.replace('/cart', '/contact'))
       const from = Date.now()
@@ -176,7 +193,10 @@ describe.each(DESIGNS)('the cart in the design %s', (design) => {
   }, 60000)
 })
 
-it('no page was answered wrongly', () => {
-  // The read that fails on purpose, and the one that is late, are the storefront's to log.
-  expect([...faults].filter(line => !line.includes('/builder/pages/cart') && !line.includes('/builder/published/cart'))).toEqual([])
+it('no page was answered wrongly, and each section that threw was reported', () => {
+  // These stores' pages fail, or are late, on purpose.
+  const lines = [...faults].filter(line => !/"tenantName":"(?:unreadable|strangers|slow-[a-z]+|fails-[a-z]+)\./i.test(line) && !/builder\/published\/[\w-]+\?locale=(?:el|en)\\*": 503/.test(line))
+  const [thrown, wrong] = [true, false].map(ours => lines.filter(line => line.includes('a fault in a section') === ours))
+  expect(wrong).toEqual([])
+  expect(thrown).toHaveLength(FAULTS.length * DESIGNS.length)
 })

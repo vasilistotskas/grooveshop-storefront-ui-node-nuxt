@@ -209,7 +209,7 @@ describe('the canvas of a private page', () => {
     }), { route: '/_builder' })
     const src = () => wrapper.get('iframe').attributes('src')
     const picker = wrapper.getComponent(USelect)
-    expect(picker.props('items')).toEqual([{ value: 'full', label: 'Με προϊόντα' }, { value: 'empty', label: 'Άδειο' }, { value: 'sold-out', label: 'Με εξαντλημένα' }])
+    expect((picker.props() as { items: unknown }).items).toEqual([{ value: 'full', label: 'Με προϊόντα' }, { value: 'empty', label: 'Άδειο' }, { value: 'sold-out', label: 'Με εξαντλημένα' }])
 
     picker.vm.$emit('update:modelValue', 'sold-out')
     await flushPromises()

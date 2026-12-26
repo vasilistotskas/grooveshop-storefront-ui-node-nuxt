@@ -31,8 +31,8 @@ const text = (content: string): BuilderNode => ({ type: 'rich_text@1', settings:
 const anchor = (version = 1): BuilderNode => ({ type: `cart_main@${version}`, settings: {} })
 const withBadge: BuilderNode = {
   ...anchor(),
-  blocks: { extras: { type: 'element_group@1', settings: {}, blocks: { badge: { type: 'badge@1', settings: { label: WORDS.badge } } }, blockOrder: ['badge'] } },
-  blockOrder: ['extras'],
+  blocks: { 'cart-extras': { type: 'element_group@1', settings: {}, blocks: { badge: { type: 'badge@1', settings: { label: WORDS.badge } } }, blockOrder: ['badge'] } },
+  blockOrder: ['cart-extras'],
 }
 const suggestions: BuilderNode = { type: 'product_suggestions@1', settings: {} }
 const banner: BuilderNode = { type: 'cta_banner@1', settings: { title: 'Ένα πανό' } }
@@ -47,7 +47,7 @@ const PAGES: Record<string, Record<string, BuilderNode> | number> = {
   short: { cart: anchor(), last },
   /** A section between two others, whose script the test replaces. */
   faulty: { cart: anchor(), below, banner, last },
-  /** The document takes longer than the page waits for it. */
+  /** The document takes longer than the page waits for it, in each store whose word begins so: the server keeps it once it came. */
   slow: { cart: anchor(), below },
   /** The suggestions do. */
   waits: { cart: anchor(), below, suggestions, last },
@@ -64,9 +64,9 @@ export function cartStoreUpstream(req: IncomingMessage, res: ServerResponse, url
   }
   if (path === '/recommendations/events') return sendJson(res, { detail: 'ok', impressionId: fixtureUuid(8, 1) })
   const answer = path === '/builder/published/cart'
-    ? () => sendSavedPage(res, 'cart', PAGES[word] ?? 404)
+    ? () => sendSavedPage(res, 'cart', PAGES[word.replace(/^slow-.*/, 'slow')] ?? 404)
     : () => accountStoreUpstream(req, res, url)
-  const late = (word === 'slow' && path === '/builder/published/cart') || (word === 'waits' && path === '/recommendations')
+  const late = (word.startsWith('slow-') && path === '/builder/published/cart') || (word === 'waits' && path === '/recommendations')
   if (late) setTimeout(answer, LATE_MS)
   else answer()
 }

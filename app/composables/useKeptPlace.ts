@@ -4,8 +4,8 @@
  * comes: `attrs` for the box around it, `fill` for when it is drawn.
  *
  * The box is a window high, so what follows it (the footer) starts below the
- * fold. Once filled it is as high as what it holds, but never lets what follows
- * up into the window it was not in; and a visitor already scrolled to where the
+ * fold. Once filled it is as high as what it holds, and at least what of it was
+ * in the window, so that what follows does not come up into it; and a visitor already scrolled to where the
  * box ends keeps it as it is until its end is out of their sight.
  *
  * The editor's preview keeps none: what it draws changes with every edit.
@@ -22,7 +22,7 @@ export function useKeptPlace(box: Readonly<Ref<HTMLElement | null>>) {
     const room = window.innerHeight - top
     if (room > height) return
     kept.value = false
-    if (room > box.value.scrollHeight) minHeight.value = `${room}px`
+    if (room > 0) minHeight.value = `${room}px`
   }
   useEventListener('scroll', letGo, { passive: true })
 
