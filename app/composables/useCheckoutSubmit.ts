@@ -389,7 +389,8 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
       city: formState.city,
       zipcode: normalizePostcode(formState.zipcode),
       country: formState.country,
-      region: formState.region,
+      // None for a country without regions: an empty one is refused.
+      region: formState.region || null,
     }
 
     $api('/api/user/addresses', {
@@ -1144,8 +1145,8 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
       stepErrors.value = unanswered
       currentStep.value++
 
-      // GA4: add_shipping_info fires once when leaving the delivery step
-      // with a method chosen, carrying the label the shopper saw.
+      // GA4: add_shipping_info fires once when leaving the delivery step,
+      // carrying the label the shopper saw.
       if (leavingStep === CHECKOUT_STEP.delivery && !shippingInfoTracked) {
         try {
           ga4.trackAddShippingInfo({

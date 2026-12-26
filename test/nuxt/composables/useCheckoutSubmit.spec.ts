@@ -20,6 +20,7 @@ import type { VueWrapper } from '@vue/test-utils'
 import { setActivePinia, createPinia, getActivePinia, piniaSymbol } from 'pinia'
 import { computed, defineComponent, nextTick, reactive } from 'vue'
 import { useCartStore } from '~/stores/cart'
+import { zCreateUserAddressBody } from '~~/shared/openapi/zod.gen'
 import { makeBoxNowPickedLocker } from '~~/test/fixtures/boxnow'
 import { makeCheckoutForm } from '~~/test/fixtures/checkoutForm'
 import { makeCart } from '~~/test/fixtures/cart'
@@ -679,6 +680,19 @@ describe('useCheckoutSubmit', () => {
           region: 'ATT',
         },
       })
+    })
+
+    it('saves an address of a country without regions, as the proxy takes it', async () => {
+      api.routes({
+        '/api/orders': orderCreated(),
+        '/api/user/addresses': (_url, options) => zCreateUserAddressBody.parse(options?.body),
+      })
+      const formState = Object.assign(saving('Home'), { country: 'MC', region: '', zipcode: '98000' })
+
+      await setup(COD, { formState, selectedCountry: makeCountry({ alpha2: 'MC', hasRegions: false }) }).onSubmit()
+
+      await vi.waitFor(() => expect(m.toastAdd).toHaveBeenCalledWith(expect.objectContaining({ title: t('form.submit.address_saved_title') })))
+      expect(api.callsTo('/api/user/addresses').map(({ options }) => options.body)).toEqual([expect.objectContaining({ country: 'MC', region: null })])
     })
 
     // #767: a pickup order is delivered to the point and has none of the
