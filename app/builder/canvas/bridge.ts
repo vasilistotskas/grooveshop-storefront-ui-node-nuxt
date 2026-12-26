@@ -17,6 +17,9 @@ import type { NuxtApp } from '#app'
  *   a section selects it in the editor, a link outside the sections asks the
  *   editor to open where it leads (the canvas stays put), and a form is
  *   never sent.
+ * - On a private page's preview (`PRIVATE_PAGES`) the editor asks for that answer
+ *   and sends it (`preview` command): nothing in there holds a session. No
+ *   button of it does anything.
  * - It says where the section under the pointer and the selected one are
  *   drawn (`boxes`), whenever that changes: the pointer moves to another
  *   section, the selection changes, the page scrolls, resizes or is redrawn.
@@ -157,6 +160,15 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
     void nextTick(showSelected)
   }
 
+  async function show(answer: BuilderPreviewResponse): Promise<void> {
+    keepIconDrawings(nuxtApp, ...previewIconDrawings(answer))
+    preview.value = answer
+    await nextTick()
+    tell({ channel: BUILDER_CANVAS_CHANNEL, type: 'drawn' })
+    // A move or a duplicate redraws the page: the selection stays in view.
+    showSelected()
+  }
+
   async function draw(documents: BuilderCanvasDocuments): Promise<void> {
     const request = ++latest
     try {
@@ -164,13 +176,7 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
         method: 'POST',
         body: { documents },
       }))
-      if (request !== latest) return
-      keepIconDrawings(nuxtApp, ...previewIconDrawings(answer))
-      preview.value = answer
-      await nextTick()
-      tell({ channel: BUILDER_CANVAS_CHANNEL, type: 'drawn' })
-      // A move or a duplicate redraws the page: the selection stays in view.
-      showSelected()
+      if (request === latest) await show(answer)
     }
     catch {
       // The route logs its own failure; the canvas keeps what it last drew.
@@ -203,6 +209,10 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
       measure()
       return
     }
+    if (command.data.type === 'preview') {
+      void show(command.data.preview)
+      return
+    }
     const { documents } = command.data
     clearTimeout(pending)
     pending = setTimeout(() => draw(documents), BUILDER_CANVAS_PREVIEW_DELAY_MS)
@@ -230,6 +240,11 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
       event.stopPropagation()
       tell({ channel: BUILDER_CANVAS_CHANNEL, type: 'pick', node })
       return
+    }
+    // A private page is a picture whole: its buttons would empty a cart that is not there (`PRIVATE_PAGES`).
+    if (nuxtApp.$privatePreview) {
+      event.preventDefault()
+      event.stopPropagation()
     }
     const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null
     if (!link) return

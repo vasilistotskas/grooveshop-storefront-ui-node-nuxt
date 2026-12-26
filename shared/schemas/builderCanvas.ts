@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { BUILDER_NODE_ID_PATTERN } from '../constants/builder'
 import { BUILDER_CANVAS_CHANNEL } from '../constants/builderEditor'
 import { zThemeSettings } from '../theme/settings'
+import type { BuilderPreviewResponse } from '../types/builderEditor'
 import { ZodBuilderPreviewRequest } from './builderEditor'
 
 /**
@@ -28,6 +29,8 @@ const zBox = z.object({
 /** What the editor tells the canvas: the working copies to draw, by document key. */
 export const ZodBuilderCanvasCommand = z.discriminatedUnion('type', [
   message({ type: z.literal('documents'), documents: ZodBuilderPreviewRequest.shape.documents }),
+  /** The page and the menus to draw, as `POST /api/builder/preview` answered the editor: for a private page's preview, which holds no session to ask with (`PRIVATE_PAGES`). */
+  message({ type: z.literal('preview'), preview: z.custom<BuilderPreviewResponse>(value => typeof value === 'object' && value !== null && 'pages' in value && 'navigation' in value) }),
   /** The section selected in the editor, or none: the canvas brings it into view and says where it is. */
   message({ type: z.literal('select'), node: zNodeId.nullable() }),
   /** The sections the assistant changed in the copies it was sent, or none: the canvas says where each is drawn. */
@@ -52,6 +55,8 @@ export const ZodBuilderCanvasEvent = z.discriminatedUnion('type', [
   message({ type: z.literal('boxes'), hover: zBox.nullable(), selected: zBox.nullable(), changed: z.array(zBox) }),
   /** The assistant's shortcut (Ctrl+K / Cmd+K) was pressed inside the canvas, where the store's own search does not answer it. */
   message({ type: z.literal('assistant') }),
+  /** A private page's preview asked for something its samples do not answer (`app/private-preview/requests.ts`), and went on without it: the editor names it. */
+  message({ type: z.literal('refused'), request: z.string().min(1).max(500) }),
 ])
 
 export type BuilderCanvasCommand = z.infer<typeof ZodBuilderCanvasCommand>
