@@ -83,7 +83,11 @@ in the layouts (`account_shell` is the signed-in account pages' frame: banner +
 sidebar; `auth_frame` is what `layouts/default.vue` draws around the sign-in,
 sign-up and re-authentication pages of a store that keeps the default layout:
 nothing on the platform, whose Volt sign-in frame is the `auth-split` layout,
-and webside's `AUTH_PANEL` photo beside the page). Never put `definePageMeta`/`defineRouteRules` in a body (they are
+and webside's `AUTH_PANEL` photo beside the page). Optional chrome that only
+some designs offer (`accessibility_toolbar` for `ekfyseosfyteias`) resolves
+through `resolveOptionalChrome` in `app.vue` (and `ErrorScreen.vue` for error
+pages), so every layout keeps it without other designs downloading its chunk or
+stylesheet. Never put `definePageMeta`/`defineRouteRules` in a body (they are
 inert outside `pages/`), and never put visitor-facing markup in a shell.
 ESLint enforces both across bodies and pages (`eslint.config.mjs`: page macros are banned under `app/components/**`, and a `useBuilderPage` or `useBuilderSections` anywhere in `app/**` that is awaited neither by itself nor in a `Promise.all`).
 

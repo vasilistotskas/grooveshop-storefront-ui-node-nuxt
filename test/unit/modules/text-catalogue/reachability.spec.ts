@@ -117,6 +117,10 @@ describe('what a store renders, over the real tree', () => {
     expect(reaches('ekfyseosfyteias', 'components/Chrome/Footer.vue')).toBe(false)
     expect(reaches('default', 'components/Chrome/variants/ekfyseosfyteias/Footer.vue')).toBe(false)
     expect(reaches('webside', 'components/Chrome/variants/ekfyseosfyteias/Footer.vue')).toBe(false)
+    // Optional chrome: only designs that offer the accessibility toolbar reach it.
+    expect(reaches('ekfyseosfyteias', 'components/Chrome/AccessibilityToolbar.vue')).toBe(true)
+    expect(reaches('default', 'components/Chrome/AccessibilityToolbar.vue')).toBe(false)
+    expect(reaches('webside', 'components/Chrome/AccessibilityToolbar.vue')).toBe(false)
     // A section type with a webside variant only (no base entry) is not the default store's.
     expect(reaches('webside', 'components/variants/webside/PageSection/AboutContent.vue')).toBe(true)
     expect(reaches('default', 'components/variants/webside/PageSection/AboutContent.vue')).toBe(false)
@@ -212,6 +216,15 @@ describe('what the walk cannot place', () => {
     })
 
     expect(() => reachableFiles(source)).toThrow('overrides a page with no default')
+  })
+
+  it('fails on an optional chrome key that is not <key>@<schema>', () => {
+    const registry = fixtureFile('utils/variantRegistry.ts')
+    const source = appWith({
+      'utils/variantRegistry.ts': `${registry}\nconst optionalChrome = { toolbar: () => import('~/components/Chrome/Footer.vue') }\n`,
+    })
+
+    expect(() => reachableFiles(source)).toThrow('optional chrome key \'toolbar\' is not <key>@<schema>')
   })
 
   it('does not let a local camelCase variable shadow the PascalCase component of the same name', () => {

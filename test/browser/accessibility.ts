@@ -227,9 +227,6 @@ const undecidedContrast = (checked: Checked[]) => checked.map(({ state, undecide
 /** What a signed-in shopper has: the cart, the checkout and the account's pages, which no section draws. */
 const SHOPPER_PAGES = ['/cart', '/checkout', '/account', '/account/orders', '/account/addresses', '/account/addresses/new', '/account/favourites/products', '/account/favourites/posts', '/account/reviews', '/account/email']
 
-/** The pages with a header of their own, which has no accessibility toolbar: nothing there to ask for high contrast with. */
-const WITHOUT_TOOLBAR = ['/checkout', '/account/login']
-
 /**
  * The whole check of one design. Each design has a spec file of its own
  * (`accessibility.<design>.spec.ts`): the files are what CI spreads over its
@@ -378,7 +375,7 @@ export function describeAccessibility(design: Design): void {
           checked.push(await check(page, `${device} ${scheme}`, '#main-content'))
         }
       }
-      if (!WITHOUT_TOOLBAR.includes(path)) checked.push(...await checkHighContrast(page, design, '#main-content'))
+      checked.push(...await checkHighContrast(page, design, '#main-content'))
       await page.close()
       return checked.flatMap(({ state, findings }) => findings.map(({ detail }) => `${path}, ${state}: ${detail}`))
     }
@@ -401,6 +398,43 @@ export function describeAccessibility(design: Design): void {
       await guest.close()
 
       expect(wrong).toEqual([])
+    })
+
+    it('keeps saved accessibility preferences and the toolbar on checkout and sign-in', async () => {
+      const hasToolbar = WITH_HIGH_CONTRAST.includes(design)
+      const inspect = async (context: BrowserContext, path: string) => {
+        const page = await open(context, storefront.url(design, path))
+        const classes = await page.evaluate(() =>
+          [...document.documentElement.classList].filter(name => name.startsWith('a11y-')).sort(),
+        )
+        const bg = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--ui-bg').trim())
+        const button = await page.getByRole('button', { name: 'Εργαλεία προσβασιμότητας', exact: true }).isVisible()
+        await page.close()
+        return { classes, bg, button }
+      }
+
+      const seed = () => localStorage.setItem('a11y-preferences', JSON.stringify({ contrast: true, textScale: 1 }))
+
+      const shopper = await storefront.browser.newContext({ locale: 'el-GR', timezoneId: 'Europe/Athens', reducedMotion: 'reduce' })
+      await shopper.addInitScript(savesData)
+      await shopper.addInitScript(seed)
+      await signIn(shopper, storefront.url(design, '/'))
+      const checkout = await inspect(shopper, '/checkout')
+      await shopper.close()
+
+      const guest = await storefront.browser.newContext({ locale: 'el-GR', timezoneId: 'Europe/Athens', reducedMotion: 'reduce' })
+      await guest.addInitScript(savesData)
+      await guest.addInitScript(seed)
+      const login = await inspect(guest, '/account/login')
+      await guest.close()
+
+      const expected = hasToolbar
+        ? { classes: ['a11y-contrast', 'a11y-text-1'], bg: '#000', button: true }
+        : { classes: [], button: false }
+
+      for (const result of [checkout, login]) {
+        expect(result).toMatchObject(expected)
+      }
     })
   })
 
