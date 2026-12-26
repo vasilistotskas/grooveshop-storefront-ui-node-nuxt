@@ -28,6 +28,8 @@ useHtmlLanguage()
 // before showing the store's 404, and let it answer the address when it does.
 const nuxtApp = useNuxtApp()
 const checkRedirect = import.meta.client && !nuxtApp.isHydrating && props.error?.status === 404
+/** How long the store's 404 waits for that answer: a server that hangs must not leave the page blank. */
+const REDIRECT_CHECK_MS = 4000
 const checkingRedirect = ref(checkRedirect)
 let redirectCheck: AbortController | undefined
 
@@ -62,7 +64,7 @@ onMounted(() => {
       const response = await fetch(window.location.href, {
         method: 'HEAD',
         redirect: 'manual',
-        signal: controller.signal,
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(REDIRECT_CHECK_MS)]),
       })
       if (controller.signal.aborted) return
       if (response.type === 'opaqueredirect' || (response.status >= 300 && response.status < 400)) {
@@ -71,7 +73,7 @@ onMounted(() => {
       }
     }
     catch {
-      // Network failure or abort: settle on the store's 404 below.
+      // Network failure, no answer in time, or abort: settle on the store's 404 below.
     }
     if (!controller.signal.aborted) checkingRedirect.value = false
   })()

@@ -112,6 +112,27 @@ describe('error.vue', () => {
     expect(wrapper.find('[data-error-body]').exists()).toBe(true)
   })
 
+  it('shows the store 404 when the server does not answer in time', async () => {
+    const limit = new AbortController()
+    vi.spyOn(AbortSignal, 'timeout').mockReturnValue(limit.signal)
+    fetchMock.mockImplementationOnce((_url: string, init?: RequestInit) => new Promise<Response>((_, reject) => {
+      init!.signal!.addEventListener('abort', () => reject(new DOMException('Timed out', 'TimeoutError')))
+    }))
+
+    const wrapper = await mountSuspended(ErrorShell, {
+      route: false,
+      props: { error: createError({ status: 404, statusText: 'Page not found' }) },
+    })
+    await flushPromises()
+    expect(wrapper.find('[data-error-body]').exists()).toBe(false)
+
+    limit.abort()
+    await flushPromises()
+
+    expect(reloadMock).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-error-body]').exists()).toBe(true)
+  })
+
   it('aborts an in-flight redirect check and does not reload if unmounted', async () => {
     let resolveFetch!: (response: Response) => void
     let capturedSignal: AbortSignal | undefined
