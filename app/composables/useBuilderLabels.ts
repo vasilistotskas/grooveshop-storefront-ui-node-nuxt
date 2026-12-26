@@ -112,10 +112,10 @@ export function useBuilderLabels() {
     /** What a scale of the style is called, and each of its steps (`STYLE_CLASSES`). */
     styleScaleLabel: (scale: string) => read(`styleScales.${scale}.label`),
     styleStepLabel: (scale: string, step: string) => read(`styleScales.${scale}.steps.${step}`),
-    /** What a choice of a setting is called in the form of a block of `type`: the block's own name for it, else the one every setting of that name shares (the last part of its path). */
+    /** What a choice of a setting is called in the form of a block of `type`: the block's own word for it, else the one every block shares, by the setting's own name (the last part of its path). */
     optionLabel: (type: string, path: string, value: string) => {
-      const own = `blocks.${type}.settings.${path}.options.${value}`
-      return read(labels.te(own, DEFAULT_LOCALE) ? own : `options.${path.split('.').at(-1)}.${value}`)
+      const key = `options.${path.split('.').at(-1)}.${value}`
+      return read(labels.te(`blocks.${type}.${key}`, DEFAULT_LOCALE) ? `blocks.${type}.${key}` : key)
     },
     /** What an icon is called, whichever setting holds it: the editor's name for one the stores use most (`builderIconKey`), else its own in its set, which is English. */
     iconLabel: (icon: string): { label: string, lang?: string } => {

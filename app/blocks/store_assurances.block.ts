@@ -21,7 +21,9 @@ export default defineBlock({
      */
     layout: z.enum(['card']).optional(),
   }),
-  upgrade: { 1: upgradeLeavingOutDefaults({ '/surface': 'default' }) },
+  upgrade: {
+    1: [{ do: 'map', at: '/surface', values: { default: null } }],
+  },
   translatable: ['/heading'],
   presets: [{ id: BUILDER_DEFAULT_PRESET }],
   editor: { title: ['heading'], category: 'trust' },

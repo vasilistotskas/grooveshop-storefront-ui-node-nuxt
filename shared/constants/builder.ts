@@ -106,6 +106,7 @@ export const BUILDER_ACTION_TARGETS = {
   addToCart: 'product',
   addToFavourites: 'product',
   copyCode: 'promotion',
+  openWindow: 'window',
 } as const
 
 /** The store features an action needs, its target's included: with one off it is taken out before anything is read for it, and the editor does not offer it. */
@@ -113,10 +114,17 @@ export const BUILDER_ACTION_FEATURES = {
   addToCart: ['cart', 'catalogue'],
   addToFavourites: ['favourites', 'catalogue'],
   copyCode: ['promotions'],
+  openWindow: [],
 } as const satisfies Record<keyof typeof BUILDER_ACTION_TARGETS, readonly StoreFeatureName[]>
 
 /** The JSON Schema keyword that marks an action setting (`builderField.action`) in a block's schema; `defineBlock` lists the marked ones as `actions`. */
 export const ACTION_SCHEMA_MARKER = 'x-builder-action'
+
+/**
+ * The JSON Schema keyword that marks a setting that names another node of the
+ * same document by its id. Its value lists the block types that node may be.
+ */
+export const NODE_SCHEMA_MARKER = 'x-builder-node'
 
 /**
  * The JSON Schema keyword that marks a data setting (`builderField.ref`,

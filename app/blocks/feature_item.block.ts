@@ -20,7 +20,9 @@ export default defineBlock({
     imageDecorative: builderField.boolean().optional(),
     to: builderField.link().optional(),
   }),
-  upgrade: { 1: upgradeIconSetting },
+  upgrade: {
+    1: [{ do: 'icon' }],
+  },
   translatable: ['/title', '/text'],
   // No `image`: the card's picture is a setting, above its title.
   children: { allowed: ['badge', 'button', 'separator', 'alert', 'avatar'] },

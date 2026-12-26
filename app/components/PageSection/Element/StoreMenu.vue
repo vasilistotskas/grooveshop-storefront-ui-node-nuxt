@@ -76,6 +76,7 @@ const addressOf = ({ to, href }: NavLink) => href ?? (to ? linkTo(to) : undefine
   <LazyPageSectionElementEmptyNote
     v-else-if="part && onCanvas"
     v-bind="mark(part)"
-    :text="t('builder_canvas.no_store_menu')"
-  />
+  >
+    {{ t('builder_canvas.no_store_menu') }}
+  </LazyPageSectionElementEmptyNote>
 </template>

@@ -11,7 +11,10 @@ export default defineBlock({
     heading: builderField.text(200).optional(),
   }),
   translatable: ['/heading'],
-  upgrade: { 1: upgradeTitleIntoHeading, 2: upgradeLeavingOutDefaults({ '/surface': 'default' }) },
+  upgrade: {
+    1: [{ do: 'rename', at: '/title', to: '/heading' }],
+    2: [{ do: 'map', at: '/surface', values: { default: null } }],
+  },
   limits: { maxBlocks: 20 },
   children: { allowed: ['testimonial'], maxDepth: 1 },
   childList: { testimonial: 'items' },

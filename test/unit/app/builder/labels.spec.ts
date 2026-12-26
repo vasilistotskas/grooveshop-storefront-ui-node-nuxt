@@ -153,15 +153,21 @@ describe.each(SUPPORTED_LOCALES)('the editor labels in %s', (locale) => {
   // A line true of one block only is written under that block
   // (`blocks.<type>.settings.<path>.help`, `builderSettingTextKey`), where no
   // other block with the setting reads it.
-  it('name and explain a block\u2019s own setting and its choices only under a setting that block has', () => {
+  it('name and explain a block\u2019s own setting only under a setting that block has', () => {
     const own = Object.entries(labels.blocks).flatMap(([type, block]) => 'settings' in block ? keysOf(block.settings).map(key => ({ type, key })) : [])
-    const stray = own.filter(({ type, key }) => {
-      const [, path, value] = /^(.+?)\.(?:help|label|options\.([\w-]+))$/.exec(key) ?? []
-      return !path || !blocksWith(path).includes(type) || (value !== undefined && !offers(type, path, value))
-    })
+    const stray = own.filter(({ type, key }) => !/\.(?:help|label)$/.test(key) || !blocksWith(key.replace(/\.\w+$/, '')).includes(type))
 
     expect(own.length).toBeGreaterThan(0)
     expect(stray).toEqual([])
+  })
+
+  // A word true of one block's choice only (where a box starts beside its button) is written under that block, for all its choices or none.
+  it('name in a block\u2019s own words only the choices that block has, all of them', () => {
+    const own = Object.entries(labels.blocks).flatMap(([type, block]) => 'options' in block ? Object.entries(block.options).map(([path, words]) => ({ type, path, values: Object.keys(words) })) : [])
+    const wrong = own.filter(({ type, path, values }) => fieldsOf.get(type)!.find(field => field.path === path && field.kind === 'choice' && field.options.toSorted().join() === values.toSorted().join()) === undefined)
+
+    expect(own.map(({ type, path }) => `${type}.${path}`).sort()).toEqual(['dropdown_menu.align', 'page_feature.orientation', 'popover.align', 'pricing_plans.orientation'])
+    expect(wrong).toEqual([])
   })
 
   // A shared help line shows on every block with the setting, so it may not

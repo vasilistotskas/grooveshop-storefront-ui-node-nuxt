@@ -1,26 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { upgradeIconSetting } from '~~/shared/builder/iconUpgrades'
 import trustBadge from '~~/app/blocks/trust_badge.block'
 import { upgradeNode } from '~~/shared/builder/upgrade'
-
-/**
- * The step that brought each icon setting onto the builder's list
- * (`BUILDER_ICONS`): the cases Django's port is held to are in
- * `test/fixtures/builder/upgrade-cases.json`; these are the step alone.
- */
-describe('upgradeIconSetting', () => {
-  it('writes a saved icon as its entry, and keeps the other settings', () => {
-    expect(upgradeIconSetting({ settings: { label: 'Βοήθεια', icon: 'i-lucide:shield' } })).toEqual({ settings: { label: 'Βοήθεια', icon: 'i-lucide-shield' } })
-  })
-
-  it('leaves out an icon the list does not hold', () => {
-    expect(upgradeIconSetting({ settings: { label: 'Βοήθεια', icon: 'i-lucide-star' } })).toEqual({ settings: { label: 'Βοήθεια' } })
-  })
-
-  it('leaves a node without an icon as it is', () => {
-    expect(upgradeIconSetting({ settings: { label: 'Βοήθεια' } })).toEqual({ settings: { label: 'Βοήθεια' } })
-  })
-})
 
 /**
  * A trust badge needs a mark (an image or an icon): when an upgrade leaves it
@@ -28,7 +8,7 @@ describe('upgradeIconSetting', () => {
  * and the badge still passes its block's rule rather than being left off the
  * page (PR 475 review).
  */
-describe('the trust badge’s icon upgrade', () => {
+describe('the trust badge’s upgrades', () => {
   const upgrade = ({ settings }: { settings: Record<string, unknown> }) => upgradeNode({ type: 'trust_badge@1', settings }, trustBadge, 'node')
 
   it('gives a badge whose only mark was an icon off the list its preset icon, and the badge passes its rule', () => {

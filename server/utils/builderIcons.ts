@@ -46,7 +46,7 @@ function presetIcons({ icons, presets }: BlockDefinition): Record<string, unknow
  * out of its node, with a warning, so the section draws as one without an icon
  * and no browser asks for a drawing that does not exist. A block whose schema
  * then refuses it (a trust badge with no other mark) gets the icon of its own
- * preset, as its upgrades give it (`keepingAMark`).
+ * preset, as its upgrades give it (the `mark` step).
  *
  * It reads settings as they are stored, so it runs before a page's data and
  * links are resolved.

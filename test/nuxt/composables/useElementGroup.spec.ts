@@ -13,6 +13,7 @@ import { elementReader } from '~~/test/helpers/elementReader'
 const PICTURE = makeResolvedImage('media/shop_a/uploads/shop.jpg', 'Η βιτρίνα')
 const BADGE: ElementItem = { type: 'badge', part: { nodeId: 'in', label: 'Νέο' } }
 const EMPTY_BADGE: ElementItem = { type: 'badge', part: { nodeId: 'in' } }
+const TRIGGER = { trigger: { nodeId: 'e1-trigger', label: 'Περισσότερα' } }
 const HOLDS = { finished: { elements: [BADGE] }, unfinished: { elements: [EMPTY_BADGE] } }
 /** A separator is a plain line with no setting: it has no unfinished state. */
 const PARTS: Record<string, { finished: UiPart, unfinished: UiPart }> = {
@@ -35,7 +36,11 @@ const PARTS: Record<string, { finished: UiPart, unfinished: UiPart }> = {
   chip: { finished: { elements: [BADGE] }, unfinished: { text: '3' } },
   color_mode_avatar: { finished: { light: PICTURE }, unfinished: { alt: 'Λογότυπο' } },
   color_mode_image: { finished: { dark: PICTURE }, unfinished: { light: { status: 'missing' } } },
+  // Something in it, and a button with words to open it.
+  collapsible: { finished: { ...HOLDS.finished, ...TRIGGER }, unfinished: { ...HOLDS.finished, trigger: { nodeId: 'e1-trigger' } } },
   container: HOLDS,
+  // A link needs somewhere to lead.
+  dropdown_menu: { finished: { items: [{ nodeId: 'l', label: 'Οδηγός', to: '/products' }], ...TRIGGER }, unfinished: { items: [{ nodeId: 'l', label: 'Οδηγός' }], ...TRIGGER } },
   empty: { finished: { title: 'Σύντομα' }, unfinished: { size: 'lg' } },
   field_group: HOLDS,
   icon: { finished: { name: 'i-lucide-info' }, unfinished: { size: 32 } },
@@ -43,13 +48,18 @@ const PARTS: Record<string, { finished: UiPart, unfinished: UiPart }> = {
   kbd: { finished: { value: 'Enter' }, unfinished: { value: ' ' } },
   link: { finished: { label: 'Περισσότερα', to: '/products' }, unfinished: { to: '/products' } },
   marquee: HOLDS,
+  // Its button may do without words, which are then its title; without a title it has no name, whatever is in its foot.
+  modal: { finished: { ...HOLDS.finished, title: 'Μεγέθη', trigger: { nodeId: 'e1-trigger' } }, unfinished: { ...TRIGGER, footer: { nodeId: 'f', elements: [BADGE] } } },
   page_columns: HOLDS,
   page_grid: HOLDS,
   page_list: HOLDS,
   page_feature: { finished: { title: 'Αποστολή' }, unfinished: { icon: 'i-lucide-truck', description: 'Από 40 €', to: '/products' } },
   page_logos: { finished: { items: [{ nodeId: 'l', src: PICTURE }] }, unfinished: { title: 'Μάρκες', items: [{ nodeId: 'l', alt: 'Acme' }, { nodeId: 'k', src: { status: 'missing' }, alt: 'Χαμένο' }] } },
+  popover: { finished: { ...HOLDS.finished, ...TRIGGER }, unfinished: { ...HOLDS.unfinished, ...TRIGGER } },
   progress: { finished: { label: 'Πρόοδος', modelValue: 0 }, unfinished: { modelValue: 60 } },
   progress_group: { finished: { items: [{ nodeId: 'i', label: 'Βαμβάκι', value: 80 }] }, unfinished: { max: 100, items: [{ nodeId: 'i', label: 'Βαμβάκι' }] } },
+  // One whose own button is hidden stands nowhere on the page.
+  slideover: { finished: { title: 'Παράδοση', description: 'Σε δύο ημέρες', ...TRIGGER }, unfinished: { title: 'Παράδοση', description: 'Σε δύο ημέρες' } },
   stepper: { finished: { items: [{ nodeId: 's', title: 'Διαλέγετε' }] }, unfinished: { items: [{ nodeId: 's', description: 'Από όλα', content: 'Κείμενο' }] } },
   page_section: { finished: { description: 'Σε δύο μέρες.' }, unfinished: { icon: 'i-lucide-info', body: { nodeId: 'b' }, elements: [{ type: 'badge', part: { nodeId: 'x' } }] } },
   pricing_plans: { finished: { plans: [{ nodeId: 'p', title: 'Βασικό', price: '45 €' }] }, unfinished: { plans: [{ nodeId: 'p', title: 'Βασικό' }, { nodeId: 'q', price: '45 €' }] } },
