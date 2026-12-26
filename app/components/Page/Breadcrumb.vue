@@ -21,6 +21,8 @@ export interface BreadcrumbTrailItem {
 const props = defineProps<{
   /** The crumbs after Home, the current page last. */
   items?: BreadcrumbTrailItem[]
+  /** The word for Home, of a page that has its own (a store may have edited it). */
+  home?: string
   /** Override the route base name used to look the label up. */
   routeName?: string
 }>()
@@ -59,7 +61,7 @@ const crumbs = computed(() => {
   if (!trail.value.length) return []
   const last = trail.value.length - 1
   return [
-    { label: t('breadcrumb.items.index.label'), to: localePath('index') },
+    { label: props.home ?? t('breadcrumb.items.index.label'), to: localePath('index') },
     ...trail.value.map((item, index) => index === last
       ? { label: item.label, to: route.path, current: true }
       : { label: item.label, to: item.to ? localePath(pathLocation(item.to)) : undefined }),

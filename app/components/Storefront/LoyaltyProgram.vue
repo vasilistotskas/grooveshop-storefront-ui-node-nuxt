@@ -142,7 +142,7 @@ const breadcrumb = computed(() => [
   { label: t('title'), to: localePath('loyalty-program') },
 ])
 // It stands on the hero, in its ink and inside its drawing: a section that holds it has the platform's.
-trail.crumbs.value = () => h(PageBreadcrumb, { items: [{ label: t('title') }] })
+trail.crumbs.value = () => h(PageBreadcrumb, { home: t('breadcrumb.home'), items: [{ label: t('title') }] })
 
 useSeoMeta({
   titleTemplate: '%s',
