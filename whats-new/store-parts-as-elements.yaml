@@ -1,0 +1,11 @@
+kind: new
+area: content
+audience: admin
+feature: null
+guide: /admin/content/free-section
+el:
+  title: Άρθρα, μενού και περιεχόμενα σελίδας ως στοιχεία στον Page Builder
+  body: Στην «Ελεύθερη ενότητα» προσθέτετε άρθρα Blog, το μενού κεφαλίδας ή υποσέλιδου, συνδέσμους προς τις ενότητες της σελίδας, την επιλογή γλώσσας και την αναζήτηση. Δείχνουν ό,τι έχει ήδη το κατάστημα και αλλάζουν μαζί του.
+en:
+  title: Posts, menus and page contents as elements in the Page Builder
+  body: To a "Free section" you can add blog posts, the header or footer menu, links to the sections of the page, the choice of language and the search. They show what the store has already and change with it.

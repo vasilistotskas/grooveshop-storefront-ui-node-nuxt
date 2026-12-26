@@ -12,6 +12,7 @@ import labels from '~~/app/builder/labels/el.json'
 import postsGrid from '~/blocks/blog_posts_grid.block'
 import navLink from '~/blocks/nav_link.block'
 import newsletterSignup from '~/blocks/newsletter_signup.block'
+import { realBlocks } from '~~/test/helpers/realBlocks'
 import type { BlockDefinition } from '~~/shared/types/builder'
 import { makeAsset } from '~~/test/fixtures/media'
 
@@ -170,5 +171,16 @@ describe('BuilderSettingField, a newsletter band\'s newsletter', () => {
     finally {
       vi.useRealTimers()
     }
+  })
+})
+
+describe('BuilderSettingField, a choice a block has its own name for', () => {
+  it.each([
+    ['page_feature', 'Πάνω από το κείμενο'],
+    ['pricing_plans', 'Το ένα κάτω από το άλλο'],
+  ])('calls the vertical %s what that block does with it', async (type, name) => {
+    const { wrapper } = await mount({}, realBlocks.find(block => block.type === type)!, 'orientation')
+
+    expect(wrapper.findAll('[data-slot="item"]').map(item => item.text())).toEqual(['Προεπιλογή', name])
   })
 })

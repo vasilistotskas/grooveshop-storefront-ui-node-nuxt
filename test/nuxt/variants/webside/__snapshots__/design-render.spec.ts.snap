@@ -1153,7 +1153,7 @@ exports[`webside design render > section blog_posts_list 1`] = `
   <div class="w-full max-w-(--ui-container) mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-5 lg:gap-7">
     <div class="flex justify-between gap-4 flex-col items-start
               sm:flex-row sm:items-end">
-      <div class="flex min-w-0 flex-col gap-1.5">
+      <div class="flex max-w-full min-w-0 flex-col gap-1.5">
         <!--v-if-->
         <h2 class="font-display font-bold tracking-[-0.02em] text-balance wrap-break-word text-highlighted text-[1.625rem]/[1.1]
                     lg:text-4xl/[1.1]">Από το blog</h2>
@@ -1202,7 +1202,7 @@ exports[`webside design render > section products_grid 1`] = `
   <div class="w-full max-w-(--ui-container) mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-5 lg:gap-7">
     <div class="flex justify-between gap-4 flex-col items-start
               sm:flex-row sm:items-end">
-      <div class="flex min-w-0 flex-col gap-1.5">
+      <div class="flex max-w-full min-w-0 flex-col gap-1.5">
         <!--v-if-->
         <h2 class="font-display font-bold tracking-[-0.02em] text-balance wrap-break-word text-highlighted text-[1.625rem]/[1.1]
                     lg:text-4xl/[1.1]">Νέες αφίξεις</h2>
@@ -1252,7 +1252,7 @@ exports[`webside design render > section products_slider 1`] = `
   <div class="w-full max-w-(--ui-container) mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-5 lg:gap-7">
     <div class="flex justify-between gap-4 flex-col items-start
               sm:flex-row sm:items-end">
-      <div class="flex min-w-0 flex-col gap-1.5">
+      <div class="flex max-w-full min-w-0 flex-col gap-1.5">
         <!--v-if-->
         <h2 class="font-display font-bold tracking-[-0.02em] text-balance wrap-break-word text-highlighted text-[1.625rem]/[1.1]
                     lg:text-4xl/[1.1]">Νέες αφίξεις</h2>

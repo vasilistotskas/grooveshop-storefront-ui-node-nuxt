@@ -173,6 +173,14 @@ describe.each(['test', 'webside', 'ekfyseosfyteias'])('in the design of %s', (sc
     const placed = wrapper.findAllComponents({ name: 'PageSectionRenderer' }).map(section => [section.props('section').id, section.props('placement')])
     expect(placed).toEqual([['a', 'top'], ['m', 'below-content'], ['b', 'below-content']])
   })
+
+  it('gives the contents of a post its sections, above, inside its text and below, in their order', async () => {
+    const held = (id: string, heading: string, type = 'badge') => makeBuilderSection({ id, componentType: 'free_section', props: { heading, elements: [{ type, part: { nodeId: `${id}-part`, label: 'Ν' } }] } })
+    const { wrapper } = await draw('blog-post', [held('top', 'Αρχή', 'page_contents'), held('a', 'Από πάνω'), anchorOf('blog-post'), held('b', 'Από κάτω')], [held('m', 'Ανάμεσα')])
+
+    await vi.waitFor(() => expect(wrapper.findAll('nav[aria-label="Σε αυτή τη σελίδα"] a').map(link => [link.text(), link.attributes('href')]))
+      .toEqual([['Από πάνω', '#section-a'], ['Ανάμεσα', '#section-m'], ['Από κάτω', '#section-b']]))
+  })
 })
 
 describe('the working part of a page', () => {

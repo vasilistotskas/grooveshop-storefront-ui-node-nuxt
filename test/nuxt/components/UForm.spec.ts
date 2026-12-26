@@ -15,7 +15,7 @@ const mountForm = async (props: Record<string, unknown> = {}) => {
     const state = reactive({ email: '' })
     const validate = (value: typeof state) => value.email.includes('@') ? [] : [{ name: 'email', message: WRONG }]
     return () => h(UForm, { state, validate, ref: form, id: 'a-form', class: 'a-class', onSubmit: submitted, onError: refused, ...props }, () =>
-      h(UFormField, { name: 'email', label: 'Email' }, () => h(UInput, { 'modelValue': state.email, 'onUpdate:modelValue': (value: string) => { state.email = value } })))
+      h(UFormField, { name: 'email', label: 'Email' }, () => h(UInput<string>, { 'modelValue': state.email, 'onUpdate:modelValue': (value: string) => { state.email = value } })))
   })
   const wrapper = await mountSuspended(Host, { route: false })
   const field = wrapper.get('input')

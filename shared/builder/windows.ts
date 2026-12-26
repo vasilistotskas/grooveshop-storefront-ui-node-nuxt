@@ -23,8 +23,15 @@ const given = (value: unknown): boolean => typeof value === 'string'
 
 const NEEDS = Object.fromEntries(Object.entries(elements.elements as unknown as Record<string, UiElementData>)
   .flatMap(([type, element]) => [[type, element.needs], ...Object.entries(element.items ?? {}).map(([item, { needs }]) => [item, needs])])) as Readonly<Record<string, UiElementData['needs'] | undefined>>
-/** What the platform's own elements are drawn from. */
-const OWN_NEEDS: Readonly<Record<string, readonly string[]>> = { image: ['image', 'mobileImage'] }
+/** What the platform's own elements are drawn from. The store fills the last five, so only the page knows whether there is something: a menu, posts, a second language. */
+const OWN_NEEDS: Readonly<Record<string, UiElementData['needs']>> = {
+  image: ['image', 'mobileImage'],
+  blog_posts: 'always',
+  language_select: 'always',
+  page_contents: 'always',
+  search: 'always',
+  store_menu: 'always',
+}
 
 /** A draft holds record ids, a rendered page the result of reading them. */
 function buttonSays({ label, to, action }: BuilderNode['settings'], opens: (id: string) => boolean): boolean {

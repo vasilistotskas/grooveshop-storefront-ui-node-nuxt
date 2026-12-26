@@ -7,8 +7,9 @@ const FROM_NUMBERS: ReadonlySet<string> = new Set(['chart', 'progress_group'])
  * device's shows (`imagePartShown`), a card with no words and nothing in it
  * that draws, a list with no item that draws (`item`; a table needs both a
  * column and a row), a ring none of whose numbers is more than zero, an
- * element its visitor closed, a button that opens nothing, and what opens at a
- * press without a button to press, draw nothing. A place whose only element is such a one is no
+ * element its visitor closed, a search in a store with no catalogue, a menu
+ * the store has no link of, a choice among one language, a button that opens
+ * nothing, and what opens at a press without a button to press, draw nothing. A place whose only element is such a one is no
  * place, so a section that offers a slot is the page it was until an element
  * is given something to show. On the editor's preview one that holds others is
  * drawn all the same (`stands`), so what is not filled in yet is seen in its
@@ -20,6 +21,14 @@ export function useElementDraws({ isClosed } = useClosedElements(), canOpen?: (i
   const button = useButtonElement()
   const image = useImageElement()
   const { isMobileOrTablet } = useDevice()
+  const tenantStore = useTenantStore()
+  const catalogue = useStoreFeature('catalogue')
+  const contents = usePageContents()
+  const section = useTrackingSection()
+  // The menus are asked for only on a page that holds one, and the server waits for the answer as for the header's.
+  // The page's, not the section's: a button opens a window that stands in another section (`usePageWindows`).
+  const page = inject(PAGE_SECTIONS, [])
+  const menuGroups = !onCanvas && (!section || page.some(sections => holdsType(sections(), 'store_menu'))) ? useStoreMenuGroups() : undefined
 
   /** Whether an element or an item of its list has all it cannot be drawn without, and something to show. */
   const lacks = ({ requires }: Pick<UiListBinding, 'requires'>, part: UiPart): boolean => !!requires?.some(name => !hasContent(part[name]))
@@ -37,6 +46,12 @@ export function useElementDraws({ isClosed } = useClosedElements(), canOpen?: (i
         return !!drawn
       }
       case 'image': return !!imagePartShown(image(part), isMobileOrTablet.value)
+      case 'blog_posts': return ((part.posts as ResolvedQuery<BlogPost> | undefined)?.items.length ?? 0) > 0
+      case 'language_select': return tenantStore.availableLocales.length > 1
+      case 'page_contents': return contents.value.length > 1
+      case 'search': return catalogue.value
+      // The editor's preview says what a store with no such menu lacks (`Element/StoreMenu`).
+      case 'store_menu': return onCanvas || (menuGroups?.(part).length ?? 0) > 0
       case 'text': return hasVisibleContent(part.content as string | undefined)
       default: {
         const binding = UI_BINDINGS[type]
