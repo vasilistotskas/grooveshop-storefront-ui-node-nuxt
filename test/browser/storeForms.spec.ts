@@ -198,6 +198,25 @@ describe.concurrent.each(DESIGNS)('a form of the store in the design %s', (desig
     })
   })
 
+  it('is live only when each of its fields is, so what is typed in one whose script comes late is sent', async () => {
+    const name = `late-${design}`
+    await onPage(design, 'number', { width: 1280 }, async (page) => {
+      await page.route('**/_nuxt/*.js', async (route) => {
+        const response = await route.fetch()
+        const body = await response.text()
+        // The script that draws a number field, in whichever file the build put it.
+        if (body.includes('inputNumber.decrement')) await new Promise(resolve => setTimeout(resolve, 1000))
+        await route.fulfill({ response, body })
+      })
+      await page.reload({ waitUntil: 'commit' })
+      await live(page)
+      await form(page).getByLabel('Ονοματεπώνυμο').fill(name)
+      await form(page).getByRole('spinbutton').fill('5')
+      await send(page).click()
+      await until(() => expect(from(name).map(({ values }) => Object.values(values as object))).toEqual([[name, 5]]))
+    })
+  })
+
   it('is filled in with the keyboard alone and sent once, and says so where the reader is', async () => {
     const name = `keyboard-${design}`
     const read = await onPage(design, 'every', { width: 1280 }, async (page) => {
