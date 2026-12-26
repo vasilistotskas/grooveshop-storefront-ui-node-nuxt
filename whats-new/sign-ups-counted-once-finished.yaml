@@ -2,6 +2,8 @@ kind: fixed
 area: customers
 audience: staff
 feature: null
+requires:
+  - grooveshop-django-api#1440
 el:
   title: Το Meta και το TikTok μετρούν μόνο εγγραφές που ολοκληρώθηκαν
   body: Η εγγραφή μετρά όταν ο πελάτης γράψει τον κωδικό που του στέλνουμε, όχι όταν στείλει τη φόρμα. Μετρούν πια και οι εγγραφές με Google ή με passkey. Οι αριθμοί στις διαφημίσεις σας μπορεί να αλλάξουν.
