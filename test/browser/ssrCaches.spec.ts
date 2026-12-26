@@ -1,3 +1,4 @@
+import { Window } from 'happy-dom'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { sendJson } from '../helpers/e2e'
 import { DESIGNS, browserStoreUpstream, designOf, faults, sectionPath } from './store'
@@ -34,6 +35,13 @@ const expectedSkipText = (design: Design, locale: 'el' | 'en') =>
 const ALL_OVERRIDE_TEXTS = Object.values(OVERRIDES)
   .filter((entry): entry is { el: string, en: string } => entry !== null)
   .flatMap(entry => [entry.el, entry.en])
+
+/** The skip link as the server drew it: the store's texts are in the answer a second time, for the browser. */
+function skipLinkOf(html: string): string | undefined {
+  const { document } = new Window({ settings: { disableJavaScriptEvaluation: true, disableCSSFileLoading: true } })
+  document.write(html)
+  return document.querySelector('a[href="#main-content"]')?.textContent.trim()
+}
 
 let storefront: Storefront
 
@@ -72,8 +80,7 @@ describe('i18n server cache and icon sets on the production build', () => {
       for (const { design, locale, response } of results) {
         expect(response.statusCode, `wave ${wave + 1} ${design} ${locale}`).toBe(200)
         const expected = expectedSkipText(design, locale)
-        expect(response.body, `wave ${wave + 1} ${design} ${locale}`).toContain(expected)
-        expect(response.body, `wave ${wave + 1} ${design} ${locale} raw key`).not.toContain('>a11y.skip_to_content<')
+        expect(skipLinkOf(response.body), `wave ${wave + 1} ${design} ${locale}`).toBe(expected)
         for (const other of ALL_OVERRIDE_TEXTS.filter(text => text !== expected)) {
           expect(response.body, `wave ${wave + 1} ${design} ${locale} leaked "${other}"`).not.toContain(other)
         }
@@ -90,7 +97,7 @@ describe('i18n server cache and icon sets on the production build', () => {
     )
     for (const { design, locale, response } of pageResults) {
       expect(response.statusCode, `page ${design} ${locale}`).toBe(200)
-      expect(response.body, `page ${design} ${locale}`).toContain(expectedSkipText(design, locale))
+      expect(skipLinkOf(response.body), `page ${design} ${locale}`).toBe(expectedSkipText(design, locale))
     }
 
     expect([...faults]).toEqual([])
