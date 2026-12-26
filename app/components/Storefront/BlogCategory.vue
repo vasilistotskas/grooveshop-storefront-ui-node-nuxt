@@ -35,7 +35,7 @@ const breadcrumb = computed(() => [
   { label: categoryTitle.value || '' },
 ])
 
-// The trail the page shows, Home first as PageBreadcrumb draws it.
+// Where the page stands, for search engines, Home first as PageBreadcrumb draws it: said whether the store shows the trail or not.
 useSchemaOrg([
   defineBreadcrumb(computed(() => ({
     itemListElement: [
@@ -56,9 +56,12 @@ useSchemaOrg([
     :sections="sections"
   >
     <template #trail>
-      <UContainer class="pt-6">
+      <PageTrail
+        contained
+        class="pt-6"
+      >
         <PageBreadcrumb :items="breadcrumb" />
-      </UContainer>
+      </PageTrail>
     </template>
 
     <template #default>

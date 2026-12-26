@@ -24,7 +24,7 @@ import { acsHomeDeliveryOption } from '../fixtures/shippingOptions'
 import { makeShippingPolicyRow } from '../fixtures/shippingPolicy'
 import { storeWithFeatures } from '../fixtures/tenantConfig'
 import { sendJson } from '../helpers/e2e'
-import { filledSection } from '../helpers/filledNode'
+import { filledSections } from '../helpers/filledNode'
 import { realBlocks } from '../helpers/realBlocks'
 
 /**
@@ -162,7 +162,7 @@ function filledTexts(definition: BlockDefinition, node: BuilderNode, words: () =
 }
 
 /**
- * A document of one filled section, held to the rules the server reads it by:
+ * A document of one filled section, or of as many as it takes to hold one of every element, held to the rules the server reads it by:
  * a node the server would leave out fails here, naming why, instead of
  * leaving a page without what the test means to draw.
  */
@@ -170,14 +170,14 @@ export function documentOf(type: string, kind: 'page' | 'group', { settings: cho
   // Numbered, as a store's words differ: a list keyed by its labels must not get one twice. Ten letters at most, which is all the initials of a picture take.
   let texts = 0
   const words = () => ++texts < 100 ? `Κείμενο ${texts}` : `Κείμ. ${texts}`
-  const section = filledSection(blocks.get(type)!, 'section', {
+  const sections = filledSections(blocks.get(type)!, 'section', {
     blocks,
     presetText,
     settings: (definition, node) => bare.includes(definition.type)
       ? node.settings
       : { ...filledTexts(definition, node, words), ...FILL[definition.type], ...parts[definition.type], ...(definition.type === type && chosen) },
   })
-  const document = { sections: { section }, order: ['section'] }
+  const document = { sections, order: Object.keys(sections) }
   parseDocument(document, kind, blocks, {
     featureOn: () => true,
     onSkip: ({ path, reason, detail }) => {
@@ -233,7 +233,7 @@ const HOURS = { opens: '09:00', closes: '21:00' }
 const COUNTRY = makeCountry({ hasRegions: false })
 
 /** The menus of the store, one filled section each, and no theme of its own: every design is drawn in its default colours. */
-const RELEASE = { release: 1, locale: 'el', embeddedVideos: [], theme: null }
+export const RELEASE = { release: 1, locale: 'el', embeddedVideos: [], theme: null }
 const menus = () => Object.fromEntries(['header', 'mobile', 'footer'].map(group =>
   [group, { key: `group:${group}`, version: 1, ...documentOf(`${group}_menu`, 'group') }]))
 

@@ -22,7 +22,7 @@ export async function builderPreviewOf(
 ): Promise<BuilderPreviewResponse> {
   const resolved = await resolving
   const [page, navigation] = await Promise.all([
-    builderPageOf(event, resolved, options),
+    builderPageOf(event, parseBuilderDocumentKey(documentKey).name, resolved, options),
     builderNavigationOf(event, resolved.groups, resolved.embeddedVideos, options),
   ])
   return { pages: { [documentKey]: page }, navigation }
