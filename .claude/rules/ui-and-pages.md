@@ -403,7 +403,8 @@ Wherever a product's price is offered, what a kilogram, a litre, a metre and so 
 - **In bold and as large as the price**: the caller gives it the price's own classes. A struck-through price has its own per unit beside it (`prior-amount`, `prior-class`): the prior price's, or the retail one above a wholesale price. A place that strikes no price passes none.
 - **It may break after the slash and is never cut.** A box of fixed height (the bars that follow the shopper) makes room for it only while there is one.
 - A variant's card shows the one of the pack its price is for, which need not be the lowest per unit.
-- The structured data states what the pack holds as Google has unit pricing (`referenceQuantity`), for the units Google knows: not for a wash or a dose.
+- The structured data states the price once, in a `UnitPriceSpecification` with what the pack holds (`referenceQuantity`) and the day a sale began, and no `offers.price`: beside one Google ignores the specification. Only for the units Google knows, not for a wash or a dose, and in a unit that its two decimals keep right (0.018 m³ is 18 litres).
+- The RSS feed gives it too, beside its price (`product:pricePerUnit`).
 - An order, its emails and the price history show none: they offer nothing. The checkout's offer shows none yet, because the quote does not carry it.
 
 `test/unit/source-rules/prices-show-their-unit-price.spec.ts` fails for a file that prints a product's price without it, and `test/browser/pricePerUnit.spec.ts` measures it in every design from 320 to 1280 px: a new place is added to its list.

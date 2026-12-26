@@ -6,8 +6,11 @@ import WebsideCartItemCard from '~/components/variants/webside/Cart/ItemCard.vue
 import { useCartStore } from '~/stores/cart'
 import { makeCart, makeCartItem } from '~~/test/fixtures/cart'
 import type { CartItemOverrides } from '~~/test/fixtures/cart'
+import { makePricePerUnit } from '~~/test/fixtures/product'
 import { failWith } from '~~/test/helpers/api'
+import { pricesPerUnit } from '~~/test/helpers/pricePerUnit'
 import { setTenant } from '~~/test/helpers/tenant'
+import { trees } from '~~/test/helpers/trees'
 
 /**
  * A cart line: its prices, a stepper capped at the stock, and removal
@@ -339,5 +342,26 @@ describe('Cart/ItemCard (webside)', () => {
       color: 'error',
       actions: undefined,
     })
+  })
+})
+
+describe.each(trees(CartItemCard, WebsideCartItemCard))('$tree cart line, the price per unit', ({ C }) => {
+  const mount = (overrides: CartItemOverrides) =>
+    mountSuspended(C, { route: false, props: { cartItem: makeCartItem(overrides) } })
+
+  beforeEach(() => {
+    setTenant()
+    useCartStore().cart = makeCart({ items: [LINE] })
+  })
+
+  it('is the line\'s own, whatever the quantity, not its product\'s', async () => {
+    // A bottle of 6 € that this cart is charged 4,50 € for.
+    const wrapper = await mount({ quantity: 3, finalPrice: 4.5, product: { finalPrice: 6, pricePerUnit: makePricePerUnit(6) } })
+
+    expect(pricesPerUnit(wrapper)).toEqual(['6,00 ευρώ ανά λίτρο'])
+  })
+
+  it('is absent for a product without a quantity', async () => {
+    expect(pricesPerUnit(await mount({}))).toEqual([])
   })
 })

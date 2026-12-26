@@ -1,6 +1,6 @@
 import type { Cart, CartItem } from '~~/shared/openapi/types.gen'
 import type { ProductOverrides } from './product'
-import { cents, FIXTURE_TIMESTAMP, fixtureUuid, makeProduct } from './product'
+import { cents, FIXTURE_TIMESTAMP, fixtureUuid, makePricePerUnit, makeProduct } from './product'
 
 /** A cart line's overrides; `product` is itself a `makeProduct` override. */
 export type CartItemOverrides = Partial<Omit<CartItem, 'product'>> & {
@@ -57,8 +57,9 @@ export function makeCartItem(overrides: CartItemOverrides = {}): CartItem {
     createdAt: FIXTURE_TIMESTAMP,
     updatedAt: FIXTURE_TIMESTAMP,
     uuid: fixtureUuid(3, id),
-    // The line strikes no price, so it has none per unit from before.
-    ...(product.pricePerUnit && { pricePerUnit: { ...product.pricePerUnit, priorAmount: null } }),
+    // The line's own price for one unit, which a wholesale price or a promotion
+    // parts from its product's. It strikes no price, so it has none from before.
+    ...(product.pricePerUnit && { pricePerUnit: makePricePerUnit(rest.finalPrice ?? product.finalPrice, product.pricePerUnit) }),
     ...rest,
   }
 }

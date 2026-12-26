@@ -3,8 +3,9 @@ import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import type { Product } from '~~/shared/openapi/types.gen'
 import ProductCard from '~/components/Product/Card.vue'
 import type { ProductOverrides } from '~~/test/fixtures/product'
-import { makeProduct } from '~~/test/fixtures/product'
+import { makePricePerUnit, makeProduct } from '~~/test/fixtures/product'
 import { makeProductSearchHit } from '~~/test/fixtures/productFilters'
+import { pricesPerUnit } from '~~/test/helpers/pricePerUnit'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 import { wholesalePricing } from '~~/test/helpers/wholesale'
 
@@ -294,5 +295,19 @@ describe('Product/Card', () => {
     const hit = makeProductSearchHit({ createdAt: null, offerKind: 'MARKDOWN' })
 
     expect(await badgeOf(hit as unknown as Product)).toBeUndefined()
+  })
+})
+
+describe('Product/Card, the price per unit', () => {
+  it('says what a litre costs, before and after the announced reduction', async () => {
+    const product = makeProduct({ finalPrice: 6, effectivePrice: 6, priorPrice: 7.5, announcedDiscountPercent: 20, pricePerUnit: makePricePerUnit(6, { priorPrice: 7.5 }) })
+
+    expect(pricesPerUnit(await mountCard(product))).toEqual(['8,00 ευρώ ανά λίτρο', 'αντί για 10,00 ευρώ ανά λίτρο'])
+  })
+
+  it('says nothing of it for a product without a quantity', async () => {
+    const product = makeProduct()
+
+    expect(pricesPerUnit(await mountCard(product))).toEqual([])
   })
 })

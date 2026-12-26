@@ -40,43 +40,86 @@ describe('productSchemaOrg', () => {
     expect(plain.offers.priceSpecification).toBeUndefined()
   })
 
+  // Google ignores the specification, and the quantity in it, beside an `offers.price`.
   it.each([
     ['ml', 'MLT', 'LTR'],
     ['g', 'GRM', 'KGM'],
     ['m2', 'MTK', 'MTK'],
     ['piece', 'ct', 'ct'],
-  ] as const)('states what a pack in %s holds, and the unit it is compared by', (unit, unitCode, baseCode) => {
+  ] as const)('states the price once, with what a pack in %s holds and the unit it is compared by', (unit, unitCode, baseCode) => {
     const product = makeProduct({ finalPrice: 6, effectivePrice: 6, pricePerUnit: makePricePerUnit(6, { quantity: 750, unit }) })
+    const { offers } = productSchemaOrg({ ...base, product })
 
+    expect(offers.price).toBeUndefined()
+    expect(offers.priceCurrency).toBeUndefined()
     // The price is the pack's, as Google has it: never the amount per unit.
-    expect(productSchemaOrg({ ...base, product }).offers).toMatchObject({
-      price: '6.00',
-      priceSpecification: [{
-        '@type': 'UnitPriceSpecification',
-        'price': '6.00',
-        'priceCurrency': 'EUR',
-        'referenceQuantity': {
-          '@type': 'QuantitativeValue',
-          'value': '750',
-          unitCode,
-          'valueReference': { '@type': 'QuantitativeValue', 'value': '1', 'unitCode': baseCode },
-        },
-      }],
+    expect(offers.priceSpecification).toEqual([{
+      '@type': 'UnitPriceSpecification',
+      'price': '6.00',
+      'priceCurrency': 'EUR',
+      'validFrom': undefined,
+      'referenceQuantity': {
+        '@type': 'QuantitativeValue',
+        'value': '750',
+        unitCode,
+        'valueReference': { '@type': 'QuantitativeValue', 'value': '1', 'unitCode': baseCode },
+      },
+    }])
+  })
+
+  it('puts the earlier price of a sale beside it, and the day the sale began on the price it holds for', () => {
+    const startedAt = '2026-09-21T18:20:28+03:00'
+    const product = makeProduct({ priorPrice: 80, announcedDiscountPercent: 22, reductionStartedAt: startedAt, pricePerUnit: makePricePerUnit(62, { priorPrice: 80 }) })
+    const { offers } = productSchemaOrg({ ...base, product })
+
+    expect(offers.price).toBeUndefined()
+    expect(offers.validFrom).toBeUndefined()
+    expect(offers.priceSpecification).toMatchObject([
+      { price: '62.00', validFrom: startedAt, referenceQuantity: { value: '750' } },
+      { priceType: 'https://schema.org/StrikethroughPrice', price: '80.00' },
+    ])
+    expect(offers.priceSpecification![0]).not.toHaveProperty('priceType')
+    expect(offers.priceSpecification![1]).not.toHaveProperty('validFrom')
+  })
+
+  // It rounds a quantity to two decimals.
+  it.each([
+    [0.018, 'm3', '18', 'LTR', 'MTQ'],
+    [0.755, 'kg', '755', 'GRM', 'KGM'],
+    [1.005, 'l', '1005', 'MLT', 'LTR'],
+    [1.234, 'm', '123.4', 'CMT', 'MTR'],
+    [0.75, 'l', '0.75', 'LTR', 'LTR'],
+    // No smaller metric unit of area is in Google's list: 1.49 is what it shows.
+    [1.488, 'm2', '1.488', 'MTK', 'MTK'],
+  ] as const)('says %d %s in a unit that two decimals keep right', (quantity, unit, value, unitCode, baseCode) => {
+    const product = makeProduct({ pricePerUnit: makePricePerUnit(62, { quantity, unit }) })
+
+    expect(productSchemaOrg({ ...base, product }).offers.priceSpecification![0]).toMatchObject({
+      referenceQuantity: { value, unitCode, valueReference: { value: '1', unitCode: baseCode } },
     })
   })
 
-  it.each(['wash', 'dose'] as const)('leaves out a price per %s, a unit Google does not know', (unit) => {
-    const product = makeProduct({ pricePerUnit: makePricePerUnit(62, { quantity: 40, unit }) })
+  /** An offer with no unit pricing, as it always was. */
+  const plainOffer = { price: '62.00', priceCurrency: 'EUR', priceSpecification: undefined }
 
-    expect(productSchemaOrg({ ...base, product }).offers.priceSpecification).toBeUndefined()
+  it.each([
+    ['wash, a unit Google does not know', { quantity: 40, unit: 'wash' }],
+    ['dose, a unit Google does not know', { quantity: 40, unit: 'dose' }],
+    ['square metre, of an area Google would round to nothing', { quantity: 0.004, unit: 'm2' }],
+  ] as const)('leaves out a price per %s', (_case, pack) => {
+    const product = makeProduct({ pricePerUnit: makePricePerUnit(62, pack) })
+
+    expect(productSchemaOrg({ ...base, product }).offers).toMatchObject(plainOffer)
   })
 
-  it('keeps the struck-through price beside the unit pricing', () => {
-    const product = makeProduct({ priorPrice: 80, announcedDiscountPercent: 22, pricePerUnit: makePricePerUnit(62, { priorPrice: 80 }) })
-    const [unitPricing, struck] = productSchemaOrg({ ...base, product }).offers.priceSpecification!
+  it('keeps the offer of a product without a quantity byte for byte', () => {
+    const startedAt = '2026-09-21T18:20:28+03:00'
+    const offer = (overrides: Parameters<typeof makeProduct>[0]) => JSON.stringify(productSchemaOrg({ ...base, product: makeProduct(overrides) }).offers)
+    const rest = '"availability":"https://schema.org/InStock","itemCondition":"https://schema.org/NewCondition","url":"https://store.test/products/7/powerbank","seller":{"@type":"Organization","name":"Store"}}'
 
-    expect(unitPricing).toMatchObject({ price: '62.00', referenceQuantity: { value: '750' } })
-    expect(struck).toEqual({ '@type': 'UnitPriceSpecification', 'priceType': 'https://schema.org/StrikethroughPrice', 'price': '80.00', 'priceCurrency': 'EUR' })
+    expect(offer({ pricePerUnit: null })).toBe(`{"@type":"Offer","price":"62.00","priceCurrency":"EUR",${rest}`)
+    expect(offer({ priorPrice: 80, announcedDiscountPercent: 22, reductionStartedAt: startedAt })).toBe(
+      `{"@type":"Offer","price":"62.00","priceCurrency":"EUR","priceSpecification":[{"@type":"UnitPriceSpecification","priceType":"https://schema.org/StrikethroughPrice","price":"80.00","priceCurrency":"EUR"}],"validFrom":"${startedAt}",${rest}`)
   })
 
   it('dates an announced sale price from when the reduction started', () => {

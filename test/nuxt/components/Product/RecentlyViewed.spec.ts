@@ -5,6 +5,7 @@ import RecentlyViewed from '~/components/Product/RecentlyViewed.vue'
 import WebsideRecentlyViewed from '~/components/variants/webside/Product/RecentlyViewed.vue'
 import type { PricePerUnit } from '~~/shared/openapi/types.gen'
 import { makePricePerUnit } from '~~/test/fixtures/product'
+import { pricesPerUnit } from '~~/test/helpers/pricePerUnit'
 import { trees } from '~~/test/helpers/trees'
 import { wholesalePricing } from '~~/test/helpers/wholesale'
 
@@ -71,7 +72,7 @@ describe.each(trees(RecentlyViewed, WebsideRecentlyViewed))('$tree recently view
   const perUnit = async () => {
     const wrapper = await mountSuspended(C, { route: false, global: { stubs: { ImgWithFallback: true } } })
     await vi.waitFor(() => expect(wrapper.text()).toContain('Προϊόν 2'))
-    return wrapper.findAll('[data-slot="price-per-unit"] .sr-only').map(said => said.text().replaceAll('\u00A0', ' '))
+    return pricesPerUnit(wrapper)
   }
 
   beforeEach(() => {

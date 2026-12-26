@@ -69,6 +69,30 @@ const QUANTITY_UNIT_CODES: Partial<Record<NetQuantityUnitEnum, string>> = {
   piece: 'ct',
 }
 
+/**
+ * The smaller unit of the same list, and how many of it make one. Google
+ * rounds a quantity to two decimals, and 0.018 m³ is not 0.02: said as 18
+ * litres it stays right. It knows no smaller metric unit of area.
+ */
+const SMALLER_UNITS: Partial<Record<NetQuantityUnitEnum, [unitCode: string, count: number]>> = {
+  kg: ['GRM', 1000],
+  l: ['MLT', 1000],
+  m: ['CMT', 100],
+  m3: ['LTR', 1000],
+}
+
+/** What the pack holds, in the unit that Google's two decimals keep right; nothing where they would leave zero. */
+function quantityOf({ quantity, unit }: PricePerUnit): { value: string, unitCode: string } | undefined {
+  const smaller = SMALLER_UNITS[unit]
+  if (smaller && Number(quantity.toFixed(2)) !== quantity) {
+    const [unitCode, count] = smaller
+    // A quantity has three decimals at most: the product is cleaned of what binary fractions add.
+    return { value: String(Number((quantity * count).toFixed(1))), unitCode }
+  }
+  const unitCode = QUANTITY_UNIT_CODES[unit]
+  return unitCode && Number(quantity.toFixed(2)) > 0 ? { value: String(quantity), unitCode } : undefined
+}
+
 function partition<T>(items: readonly T[], test: (item: T) => boolean): [T[], T[]] {
   return [items.filter(test), items.filter(item => !test(item))]
 }
@@ -108,25 +132,19 @@ function storeAnswer(answer: ReviewAnswer) {
 }
 
 /**
- * The price with what the pack holds and the unit it is compared by, as
- * Google has unit pricing: the price of the pack, and how many of the unit
- * that is (`referenceQuantity`), never the amount per unit.
+ * What the pack holds and the unit its price is compared by, as Google has
+ * unit pricing: how many of the unit the price is for, never the amount per
+ * unit.
  */
-function unitPricing(price: string, currency: string, perUnit: SchemaProduct['pricePerUnit']) {
-  const unitCode = perUnit && QUANTITY_UNIT_CODES[perUnit.unit]
+function referenceQuantity(perUnit: SchemaProduct['pricePerUnit']) {
+  const held = perUnit && quantityOf(perUnit)
   const baseCode = perUnit && QUANTITY_UNIT_CODES[perUnit.per]
-  if (!unitCode || !baseCode) return []
-  return [{
-    '@type': 'UnitPriceSpecification' as const,
-    'price': price,
-    'priceCurrency': currency,
-    'referenceQuantity': {
-      '@type': 'QuantitativeValue' as const,
-      'value': String(perUnit.quantity),
-      unitCode,
-      'valueReference': { '@type': 'QuantitativeValue' as const, 'value': '1', 'unitCode': baseCode },
-    },
-  }]
+  if (!held || !baseCode) return undefined
+  return {
+    '@type': 'QuantitativeValue' as const,
+    ...held,
+    'valueReference': { '@type': 'QuantitativeValue' as const, 'value': '1', 'unitCode': baseCode },
+  }
 }
 
 function availability(stock: number): string {
@@ -156,19 +174,31 @@ export function productSchemaOrg(input: ProductSchemaInput) {
   )
 
   const price = productCurrentPrice(product).toFixed(2)
-  const priceSpecification = [
-    ...unitPricing(price, input.currency, product.pricePerUnit),
-    // A strikethrough price is an announcement: only the prior price
-    // of a reduction that may be announced.
-    ...(announcement
-      ? [{
-          '@type': 'UnitPriceSpecification' as const,
-          'priceType': 'https://schema.org/StrikethroughPrice',
-          'price': announcement.priorPrice.toFixed(2),
-          'priceCurrency': input.currency,
-        }]
-      : []),
-  ]
+  // The sale price holds from when the reduction started: never an
+  // invented end date (the schema.org module adds one, which
+  // `dropInventedPriceEndDate` takes out), and nothing for a price that
+  // is not a sale.
+  const validFrom = announcement ? product.reductionStartedAt ?? undefined : undefined
+  const holds = referenceQuantity(product.pricePerUnit)
+  // With unit pricing the price is stated once, in its specification, and so
+  // is the day it holds from: beside an `offers.price` Google ignores the
+  // specification, the quantity with it (merchant listing, "Active price").
+  const unitPriced = holds && {
+    '@type': 'UnitPriceSpecification' as const,
+    price,
+    'priceCurrency': input.currency,
+    validFrom,
+    'referenceQuantity': holds,
+  }
+  // A strikethrough price is an announcement: only the prior price
+  // of a reduction that may be announced.
+  const struck = announcement && {
+    '@type': 'UnitPriceSpecification' as const,
+    'priceType': 'https://schema.org/StrikethroughPrice',
+    'price': announcement.priorPrice.toFixed(2),
+    'priceCurrency': input.currency,
+  }
+  const priceSpecification = [unitPriced, struck].filter(specification => specification !== undefined)
 
   return {
     name: input.name,
@@ -199,14 +229,10 @@ export function productSchemaOrg(input: ProductSchemaInput) {
       : undefined,
     offers: {
       '@type': 'Offer' as const,
-      'price': price,
-      'priceCurrency': input.currency,
+      'price': unitPriced ? undefined : price,
+      'priceCurrency': unitPriced ? undefined : input.currency,
       'priceSpecification': priceSpecification.length > 0 ? priceSpecification : undefined,
-      // The sale price holds from when the reduction started: never an
-      // invented end date (the schema.org module adds one, which
-      // `dropInventedPriceEndDate` takes out), and nothing for a price that
-      // is not a sale.
-      'validFrom': announcement ? product.reductionStartedAt ?? undefined : undefined,
+      'validFrom': unitPriced ? undefined : validFrom,
       'availability': availability(product.stock ?? 0),
       'itemCondition': 'https://schema.org/NewCondition',
       'url': input.url,
