@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { localizedPath } from '~~/shared/i18n/localeFromPath'
+
 const props = defineProps<{
   /** The page document the preview draws. */
   documentKey: string
@@ -45,6 +47,13 @@ watch(recordKind, () => {
 })
 
 /**
+ * A private page (the cart, the checkout, the account, the sign-in) is drawn
+ * on sample data, by a frame that holds nobody's session (`PRIVATE_PAGES`): the
+ * editor asks for the preview itself and sends the answer.
+ */
+const isPrivate = computed(() => builderDocumentPrivate(props.documentKey))
+
+/**
  * The store page that draws the document, asked for as the preview
  * (`BUILDER_CANVAS_QUERY`), in the language being edited: the page then
  * asks for the preview in it (`X-Language`), and draws its own texts in it.
@@ -54,6 +63,9 @@ const src = computed(() => {
     ? followedRecord.value ?? newestRecord.value?.path
     : builderDocumentPath(props.documentKey) ?? builderDocumentOutlet(props.documentKey)
   if (!path || findingWord.value) return undefined
+  // As it is written: `localePath` knows the page by its name, and would open a
+  // private page at its own address, with the person's own data.
+  if (isPrivate.value) return `${localizedPath(locale.value, path)}?${BUILDER_CANVAS_QUERY}`
   const search = searches.value && newestRecord.value?.name ? `${new URLSearchParams({ query: builderPreviewWord(newestRecord.value.name) })}&` : ''
   return `${localePath(pathLocation(path), locale.value)}?${search}${BUILDER_CANVAS_QUERY}`
 })
@@ -114,9 +126,40 @@ function tellChanged(): void {
 }
 watch(changedNodes, tellChanged)
 
+/** What that frame asked for and its samples do not answer: a part of the page may be missing, and this names it. */
+const refusedRequests = ref<string[]>([])
+watch(src, () => {
+  refusedRequests.value = []
+})
+
+let latestPreview = 0
+async function sendPreview(): Promise<void> {
+  const request = ++latestPreview
+  try {
+    const preview = await $api<BuilderPreviewResponse>('/api/builder/preview', {
+      method: 'POST',
+      // The language being edited, not the editor's own.
+      headers: { 'X-Language': locale.value },
+      body: { documents: documents.value },
+    })
+    if (request !== latestPreview) return
+    const command: BuilderCanvasCommand = { channel: BUILDER_CANVAS_CHANNEL, type: 'preview', preview }
+    frame.value?.contentWindow?.postMessage(command, window.location.origin)
+  }
+  catch {
+    // The route logs its own failure; the canvas keeps what it last drew.
+    if (request === latestPreview) state.value = 'failed'
+  }
+}
+const sendPreviewSoon = useDebounceFn(sendPreview, BUILDER_CANVAS_PREVIEW_DELAY_MS)
+
 function send(): void {
   const target = frame.value?.contentWindow
   if (!target) return
+  if (isPrivate.value) {
+    void sendPreviewSoon()
+    return
+  }
   // A plain copy: the store's reactive copies cannot cross windows.
   const command: BuilderCanvasCommand = { channel: BUILDER_CANVAS_CHANNEL, type: 'documents', documents: JSON.parse(JSON.stringify(documents.value)) }
   target.postMessage(command, window.location.origin)
@@ -175,6 +218,9 @@ useEventListener(window, 'message', (event: MessageEvent) => {
       break
     case 'failed':
       state.value = 'failed'
+      break
+    case 'refused':
+      if (!refusedRequests.value.includes(message.data.request)) refusedRequests.value.push(message.data.request)
       break
     case 'navigate':
       void follow(message.data.path)
@@ -352,9 +398,18 @@ const notDrawn = computed(() => props.preview !== undefined && state.value !== '
         border-default px-3
       "
     >
-      <p class="min-w-0 truncate text-sm text-muted">
-        {{ pageName }}
-      </p>
+      <div class="flex min-w-0 items-center gap-2">
+        <p class="min-w-0 truncate text-sm text-muted">
+          {{ pageName }}
+        </p>
+        <UBadge
+          v-if="isPrivate"
+          :label="t('sample')"
+          color="neutral"
+          variant="subtle"
+          class="shrink-0"
+        />
+      </div>
       <UFieldGroup
         role="group"
         :aria-label="t('devices.label')"
@@ -407,6 +462,27 @@ const notDrawn = computed(() => props.preview !== undefined && state.value !== '
       :actions="[{ label: t('failed.retry'), color: 'warning', variant: 'outline', onClick: send }]"
       class="m-3 shrink-0"
     />
+
+    <UAlert
+      v-if="refusedRequests.length"
+      color="warning"
+      variant="subtle"
+      icon="i-lucide-triangle-alert"
+      :title="t('unanswered.title')"
+      class="m-3 mb-0 shrink-0"
+    >
+      <template #description>
+        <p>{{ t('unanswered.description') }}</p>
+        <ul class="font-mono text-xs">
+          <li
+            v-for="request in refusedRequests"
+            :key="request"
+          >
+            {{ request }}
+          </li>
+        </ul>
+      </template>
+    </UAlert>
 
     <div
       ref="pane"
@@ -559,6 +635,10 @@ el:
     preview:
       title: Η προεπισκόπηση δεν σχεδιάστηκε
       description: Δεν άλλαξε τίποτα στο κατάστημά σας.
+  sample: Δεδομένα δείγματος
+  unanswered:
+    title: Κάτι λείπει από την προεπισκόπηση
+    description: "Η σελίδα ζήτησε στοιχεία που τα δείγματα δεν έχουν. Στο κατάστημα εμφανίζεται κανονικά. Αν μας γράψετε, στείλτε και αυτό:"
   refused:
     title: Η σελίδα δεν αποθηκεύτηκε
     codes:
@@ -634,6 +714,10 @@ en:
     preview:
       title: The preview could not be drawn
       description: Nothing has changed in your store.
+  sample: Sample data
+  unanswered:
+    title: Something is missing from the preview
+    description: "The page asked for data the samples don't have. Your store shows it as usual. If you write to us, include this:"
   refused:
     title: The page was not saved
     codes:

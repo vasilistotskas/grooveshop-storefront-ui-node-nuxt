@@ -20,6 +20,7 @@ const NOT_A_SHOPPERS_PRICE: Record<string, string> = {
   'composables/useProductDetail.ts': 'the view the pixels report, and the retail prices the recently-viewed list stores',
   'composables/useProductSearchData.ts': 'the price range of the whole listing, which filters on the retail price',
   'composables/useReorder.ts': 'analytics',
+  'private-preview/samples.ts': 'the made-up cart and order of a private page\'s preview, which nobody shops',
   'stores/cart.ts': 'analytics',
   'utils/checkoutAnalytics.ts': 'analytics',
   'utils/productSchemaOrg.ts': 'structured data: public and cached, the consumer price',

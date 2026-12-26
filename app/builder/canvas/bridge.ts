@@ -17,6 +17,9 @@ import type { NuxtApp } from '#app'
  *   a section selects it in the editor, a link outside the sections asks the
  *   editor to open where it leads (the canvas stays put), and a form is
  *   never sent.
+ * - On a private page's preview (`PRIVATE_PAGES`) the editor asks for that answer
+ *   and sends it (`preview` command): nothing in there holds a session. Its
+ *   guard stops every press and key at the document, where this listens too.
  * - It says where the section under the pointer and the selected one are
  *   drawn (`boxes`), whenever that changes: the pointer moves to another
  *   section, the selection changes, the page scrolls, resizes or is redrawn.
@@ -157,6 +160,15 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
     void nextTick(showSelected)
   }
 
+  async function show(answer: BuilderPreviewResponse): Promise<void> {
+    keepIconDrawings(nuxtApp, ...previewIconDrawings(answer))
+    preview.value = answer
+    await nextTick()
+    tell({ channel: BUILDER_CANVAS_CHANNEL, type: 'drawn' })
+    // A move or a duplicate redraws the page: the selection stays in view.
+    showSelected()
+  }
+
   async function draw(documents: BuilderCanvasDocuments): Promise<void> {
     const request = ++latest
     try {
@@ -164,13 +176,7 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
         method: 'POST',
         body: { documents },
       }))
-      if (request !== latest) return
-      keepIconDrawings(nuxtApp, ...previewIconDrawings(answer))
-      preview.value = answer
-      await nextTick()
-      tell({ channel: BUILDER_CANVAS_CHANNEL, type: 'drawn' })
-      // A move or a duplicate redraws the page: the selection stays in view.
-      showSelected()
+      if (request === latest) await show(answer)
     }
     catch {
       // The route logs its own failure; the canvas keeps what it last drew.
@@ -201,6 +207,10 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
       // Last in the head: same specificity as the store's own theme block, so it wins.
       document.head.append(themeStyle)
       measure()
+      return
+    }
+    if (command.data.type === 'preview') {
+      void show(command.data.preview)
       return
     }
     const { documents } = command.data
@@ -244,7 +254,7 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
     if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'k') return
     event.preventDefault()
     tell({ channel: BUILDER_CANVAS_CHANNEL, type: 'assistant' })
-  }, { signal })
+  }, { capture: true, signal })
 
   document.addEventListener('submit', event => event.preventDefault(), { capture: true, signal })
 

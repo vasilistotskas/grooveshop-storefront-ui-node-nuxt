@@ -1,5 +1,6 @@
 import { splitLocale } from '~~/shared/i18n/localeFromPath'
 import { isRecordPath } from './entityPaths'
+import { privatePreviewOf, privatePreviewPath } from './privatePreview'
 import { groupAnchor } from './sectionGroups'
 import { PAGE_ANCHORS, isStaticLayoutPageType, layoutAnswersSearch, layoutOutletPreview, layoutRecordKind, staticLayoutPath } from './staticLayoutRoutes'
 import type { LayoutRecordKind } from './staticLayoutRoutes'
@@ -83,12 +84,19 @@ export function builderDocumentRecord(key: string): LayoutRecordKind | undefined
 
 /**
  * The address the editor previews a template at whose pages no link can name
- * (`OutletLayoutTemplate`: a message, an address nobody serves), or `undefined`
- * for any other document.
+ * (`OutletLayoutTemplate`: a message, an address nobody serves), or whose page
+ * is private (`PRIVATE_PAGES`: drawn on sample data, never at the page's own
+ * address); `undefined` for any other document.
  */
 export function builderDocumentOutlet(key: string): string | undefined {
   const { kind, name } = parseBuilderDocumentKey(key)
-  return kind === 'template' && name !== undefined ? layoutOutletPreview(name) : undefined
+  return kind === 'template' && name !== undefined ? privatePreviewPath(name) ?? layoutOutletPreview(name) : undefined
+}
+
+/** Whether a document's page is private, previewed on sample data with nobody behind it (`PRIVATE_PAGES`). */
+export function builderDocumentPrivate(key: string): boolean {
+  const { kind, name } = parseBuilderDocumentKey(key)
+  return kind === 'template' && name !== undefined && privatePreviewPath(name) !== undefined
 }
 
 /** Whether a document is the template of the page that answers a search (`StaticLayoutRoute.answersSearch`). */
@@ -138,7 +146,7 @@ export function builderRecordAt(path: string, kind: LayoutRecordKind): string | 
 export function builderSurfaceOf(path: string): BuilderSurface | null {
   if (isBuilderEditorPath(path)) return 'editor'
   if (isBuilderSharePath(path)) return 'share'
-  return hasBuilderCanvasMarker(path) ? 'canvas' : null
+  return hasBuilderCanvasMarker(path) || privatePreviewOf(path) ? 'canvas' : null
 }
 
 /** Whether a request path (with its query) asks for a store page as the editor's preview (`BUILDER_CANVAS_QUERY`). */

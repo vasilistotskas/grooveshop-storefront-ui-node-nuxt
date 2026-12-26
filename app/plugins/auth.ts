@@ -23,6 +23,8 @@ export default defineNuxtPlugin({
     if (import.meta.prerender) {
       return
     }
+    // Nobody signs in or out on a private page's preview (`PRIVATE_PAGES`).
+    if (usePrivatePreview()) return
 
     const { fetch, clear, user, loggedIn } = useUserSession()
     const authStore = useAuthStore()

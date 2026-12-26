@@ -17,6 +17,12 @@ function withApiHooks(nuxtApp: NuxtApp, callerHooks: unknown) {
   ]
 }
 
+/** The fetcher that answers a private page's preview from its samples while the server draws it (`app/plugins/api.ts`), in place of the visitor's own request; nothing on any other page. */
+function sampleFetcher(nuxtApp: NuxtApp): { $fetch?: $Fetch } {
+  const { $privatePreviewFetch } = nuxtApp
+  return $privatePreviewFetch ? { $fetch: $privatePreviewFetch } : {}
+}
+
 /**
  * `useFetch` for the storefront's own `/api`, stating the page's locale
  * (see `apiRequestHooks` in app/utils/api.ts). On the server a key is
@@ -34,6 +40,7 @@ function withApiHooks(nuxtApp: NuxtApp, callerHooks: unknown) {
  */
 export const useApi = createUseFetch(callerOptions => ({
   ...serverRenderCachedData(callerOptions),
+  ...sampleFetcher(useNuxtApp()),
   onRequest: withApiHooks(useNuxtApp(), callerOptions.onRequest),
 }))
 
@@ -41,6 +48,7 @@ export const useApi = createUseFetch(callerOptions => ({
 export const useLazyApi = createUseFetch(callerOptions => ({
   ...serverRenderCachedData(callerOptions),
   lazy: true,
+  ...sampleFetcher(useNuxtApp()),
   onRequest: withApiHooks(useNuxtApp(), callerOptions.onRequest),
 }))
 
@@ -53,8 +61,8 @@ export const useLazyApi = createUseFetch(callerOptions => ({
  * route. Call it in setup scope, like `useRequestFetch`.
  */
 export function useRequestApi(): $Fetch {
-  const requestFetch = useRequestFetch()
   const nuxtApp = useNuxtApp()
+  const requestFetch = nuxtApp.$privatePreviewFetch ?? useRequestFetch()
   return ((...[request, options]: Parameters<$Fetch>) =>
     requestFetch(request, {
       ...options,

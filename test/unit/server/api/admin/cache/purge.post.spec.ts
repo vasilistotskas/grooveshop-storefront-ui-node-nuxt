@@ -493,7 +493,7 @@ describe('POST /api/admin/cache/purge, builderDocuments', () => {
     expect((await purgedBy(['template:content-page'])).purged).toEqual(texts.sort())
   })
 
-  it.each(['template:message', 'template:not-found'])('purges no page for %s, which no cache holds', async (document) => {
+  it.each(['template:message', 'template:not-found', 'template:cart'])('purges no page for %s, which no cache holds', async (document) => {
     expect((await purgedBy([document])).purged).toEqual([])
   })
 

@@ -67,6 +67,13 @@ export const BUILDER_SHARE_ROUTE = '/_builder/preview'
 /** The query parameter of a share link that names the page of the link to draw (a slug); opened, the link moves it into its path. */
 export const BUILDER_SHARE_PAGE_QUERY = 'page'
 
+/**
+ * Where the editor previews the private pages (`PRIVATE_PAGES`), without a
+ * locale prefix, followed by the page's key: each is an `alias` of the real
+ * page's file (`app/pages/cart/index.vue`).
+ */
+export const BUILDER_PRIVATE_ROUTE = '/_builder/template'
+
 /** The editor's route, without a locale prefix (`app/pages/_builder.vue`; Django's admin sends staff here). */
 export const BUILDER_EDITOR_ROUTE = '/_builder'
 
