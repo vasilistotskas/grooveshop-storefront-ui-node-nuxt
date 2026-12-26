@@ -27,12 +27,13 @@ const props = defineProps<{ part: UiPart | undefined }>()
 
 const { t } = useStoreI18n('components/PageSection/Element/Form')
 const localePath = useLocalePath()
+const route = useRoute()
 const mark = useBuilderMark()
 const { holdWhile } = useRecordingHold()
 /** A date or a time with a part missing, or a day no month has, is empty to a script: only the browser tells it from one left alone. */
 const root = useTemplateRef<HTMLElement>('root')
 const unread = () => [...root.value?.querySelectorAll<HTMLInputElement>('input[type="date"], input[type="time"]') ?? []].filter(({ validity }) => validity.badInput).map(({ name }) => name)
-const { questions, values, filled, trap, sending, sent, failure, check, refused, send } = useStoreForm(() => props.part, { t, unread })
+const { key, questions, values, filled, trap, sending, sent, failure, check, refused, send } = useStoreForm(() => props.part, { t, unread })
 
 const live = ref(false)
 const today = ref<string>()
@@ -87,10 +88,18 @@ onMounted(sayRefused)
 watch(sending, (now) => {
   if (!now) sayRefused()
 }, { flush: 'post' })
+// Another page's form in the same place starts as it was left there, and not with what this one was refused for.
+watch(key, () => {
+  refusedOnce.value = false
+  nextTick(sayRefused)
+})
 
 async function submit() {
+  const { path } = route
   await send()
   await nextTick()
+  // A visitor who has gone on to another page is not taken back from it to a form at its foot.
+  if (route.path !== path) return
   if (sent.value) thanks.value?.focus()
   else if (sayRefused() && form.value) {
     await nextTick()
@@ -131,6 +140,7 @@ const HALF = '@md:col-span-1 @md:row-span-2 @md:grid @md:grid-cols-1 @md:grid-ro
     </p>
     <UForm
       v-else
+      :key="key"
       ref="form"
       :state="values"
       :validate="check"

@@ -1,4 +1,5 @@
 import type { ContrastColour, ContrastLiteral, ContrastRule, ContrastSide } from '../types/builder'
+import { mixToward } from '../theme/compile'
 import { HEX_COLOR_RE } from '../theme/constants'
 import { contrastRatio } from '../utils/contrast'
 import { mixOklab } from '../utils/oklch'
@@ -27,7 +28,7 @@ function valueAt(settings: unknown, pointer: string): unknown {
  * The colour one side of a rule names: a literal `#RRGGBB`, the `#RRGGBB`
  * at its pointer, the design's own where the document may leave it unset and
  * does (`ContrastOptional`), or a mix of two of those as the page draws it
- * (`mixOklab`). Throws for a pointer that holds no colour: the theme's
+ * (`mixOklab`, or `mixToward` in sRGB). Throws for a pointer that holds no colour: the theme's
  * schema requires every other colour a rule names, so that is a catalogue that
  * contradicts itself, never a theme to pass.
  */
@@ -35,7 +36,10 @@ export function contrastSideColor(settings: unknown, side: ContrastSide): string
   if (typeof side === 'object' && 'pointer' in side) {
     return contrastSideColor(settings, valueAt(settings, side.pointer) === undefined ? side.fallback : side.pointer)
   }
-  if (typeof side !== 'string') return mixOklab(contrastSideColor(settings, side.mix), contrastSideColor(settings, side.toward), side.percent)
+  if (typeof side !== 'string') {
+    const mixer = side.space === 'srgb' ? mixToward : mixOklab
+    return mixer(contrastSideColor(settings, side.mix), contrastSideColor(settings, side.toward), side.percent)
+  }
   const value = side.startsWith('#') ? side : valueAt(settings, side)
   if (typeof value !== 'string' || !HEX_COLOR_RE.test(value)) {
     throw new Error(`The contrast side "${side}" is not a #RRGGBB colour`)

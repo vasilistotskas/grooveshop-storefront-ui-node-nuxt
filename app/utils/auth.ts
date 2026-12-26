@@ -334,15 +334,12 @@ export async function tryAdvanceToPendingFlow(
   return true
 }
 
-// A stand-in origin no real link can carry (`.invalid` is reserved).
-const SAME_SITE = 'https://same-site.invalid'
-
 /**
  * `value` as a path on this site, normalised the way the browser will
  * follow it, or undefined when it would leave the site — the open
  * redirect guard for `?next=`.
  *
- * Parsed with the WHATWG URL parser, not matched by prefix: the browser
+ * Parsed with the WHATWG URL parser (`siteUrl`), not matched by prefix: the browser
  * drops tabs and newlines and reads `\` as `/` before it finds the host,
  * so `/\t/evil.com` passed a prefix check and still went to evil.com.
  * Only a root-relative path qualifies — `account` would resolve against
@@ -353,14 +350,8 @@ const SAME_SITE = 'https://same-site.invalid'
  */
 export function safeRelativePath(value: string | undefined): string | undefined {
   if (!value?.trimStart().startsWith('/')) return undefined
-  let url: URL
-  try {
-    url = new URL(value, SAME_SITE)
-  }
-  catch {
-    return undefined
-  }
-  if (url.origin !== SAME_SITE || url.pathname.startsWith('//')) return undefined
+  const url = siteUrl(value)
+  if (!url || url.origin !== SAME_SITE || url.pathname.startsWith('//')) return undefined
   return `${url.pathname}${url.search}${url.hash}`
 }
 

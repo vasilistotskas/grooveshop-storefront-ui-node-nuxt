@@ -225,7 +225,7 @@ describe.concurrent.each(DESIGNS)('a free section in the editor, in the design %
     await add(/^Παράθυρο/)
     await window.waitFor()
     // Nothing is made up: it says what is missing, and that nobody sees it yet.
-    await preview.getByRole('button', { name: 'Δείτε περισσότερα: δεν φαίνεται ακόμη στη σελίδα, συμπλήρωσέ το' }).waitFor()
+    await preview.getByRole('button', { name: 'Δείτε περισσότερα: δεν φαίνεται ακόμη στη σελίδα, συμπληρώστε το' }).waitFor()
     const title = page.getByRole('textbox', { name: /^Τίτλος/ }).first()
     await title.click()
     await title.pressSequentially('Οδηγός μεγεθών')

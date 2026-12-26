@@ -198,7 +198,7 @@ const promotion = usePromotionTracking(() => [props.heading, props.headingAccent
           ]"
           :ui="{ trailingIcon: 'max-sm:hidden' }"
         >
-          <span class="text-center text-balance wrap-break-word">{{ label }}</span>
+          <span class="text-center text-balance">{{ label }}</span>
         </PageSectionButton>
       </div>
 

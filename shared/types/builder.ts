@@ -472,15 +472,16 @@ export interface ContrastOptional {
 export type ContrastColour = ContrastLiteral | ContrastOptional
 
 /**
- * A colour as a stylesheet draws it mixed: `color-mix(in oklab, <mix>,
- * <toward> <percent>%)`, the result clipped to sRGB and rounded to 8 bits
- * (`mixOklab`). Django computes the same (`builder.contrast`), held to the
+ * A colour as a stylesheet draws it mixed: `color-mix(in <space>, <mix>,
+ * <toward> <percent>%)`, in OKLab unless it says sRGB, the result clipped to
+ * sRGB and rounded to 8 bits (`mixOklab`, `mixToward`). Django computes the same (`builder.contrast`), held to the
  * same vectors (`test/fixtures/builder/contrast-cases.json`, `mixes`).
  */
 export interface ContrastMix {
   mix: ContrastColour
   toward: ContrastColour
   percent: number
+  space?: 'oklab' | 'srgb'
 }
 
 /** One side of a contrast rule: a colour, or a colour mixed as the page draws it. */
