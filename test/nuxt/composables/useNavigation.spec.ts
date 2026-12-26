@@ -129,6 +129,17 @@ describe('useNavigation — the published menus', () => {
     expect(without.texts('#phone')).toEqual(['/products', '/offers', '/contact'])
   })
 
+  it('leaves the phone menu of a design that has its own to that design, whatever the header holds', async () => {
+    withMobileSlot = false
+    setTenant({ schemaName: 'webside' })
+    const { wrapper, texts } = await render()
+    expect(texts('#header')).toEqual(['/products', '/offers', '/contact'])
+    expect(wrapper.find('#phone').attributes('data-configured')).toBe('false')
+
+    withMobileSlot = true
+    expect((await render()).texts('#phone')).toEqual(['/', '/en/loyalty-program', '/account/login'])
+  })
+
   it('draws every column with its links, an external one by its address', async () => {
     const { wrapper } = await render()
 
@@ -150,23 +161,16 @@ describe('useNavigation — a menu read that fails', () => {
     failing = false
   })
 
-  it('leaves the chrome with no navigation links, not with the built-in menus of someone else', async () => {
-    // The built-in menus are for a slot the store never configured, which the
-    // route answers by leaving the key out. A read that FAILED is different:
-    // generic menus in place of the store's own would be wrong content.
+  it('leaves the header and the footer to the standard ones, whose links lead only where every store has a page', async () => {
     failing = true
     mounted?.unmount()
     clearNuxtData([NAVIGATION_KEY])
     const wrapper = await mountSuspended(Probe, { route: false })
     mounted = wrapper
-    await vi.waitFor(() => expect(wrapper.find('#header').attributes('data-configured')).toBe('true'), { interval: 1 })
+    await vi.waitFor(() => expect(useNuxtData(NAVIGATION_KEY).data.value).toBeFalsy(), { interval: 1 })
+    await vi.waitFor(() => expect(wrapper.find('#header').attributes('data-configured')).toBe('false'), { interval: 1 })
 
-    for (const slot of ['#header', '#phone']) {
-      expect(wrapper.find(slot).attributes('data-configured'), slot).toBe('true')
-      expect(wrapper.findAll(`${slot} > li`), slot).toHaveLength(0)
-    }
-    // The footer is left to its standard links: they lead only where every store has a page, and no page may be without the legal ones.
-    expect(wrapper.find('#footer').attributes('data-configured')).toBe('false')
+    for (const slot of ['#header', '#phone', '#footer']) expect(wrapper.find(slot).attributes('data-configured'), slot).toBe('false')
   })
 
   it('leaves a slot the store never configured to the built-in menu', async () => {
