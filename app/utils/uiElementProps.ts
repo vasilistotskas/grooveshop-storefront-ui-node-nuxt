@@ -158,6 +158,29 @@ const ADAPTED: Readonly<Record<string, (props: Record<string, unknown>, part: Ui
       content: [STILL, paused && PAUSED, pauseOnHover === true && 'group-hover:[animation-play-state:paused]!', chosen?.content],
     } }
   },
+  // Two sides while each has room to be read, and the words first where one goes under the other. It stands in a section: the space over and under it is the section's.
+  page_section: ({ ui, title }, { style }, { holds }) => {
+    const chosen = styleClasses(style)
+    return { orientation: 'horizontal', ui: {
+      ...(ui as object),
+      container: ['grid max-w-none items-center gap-8 px-0 py-0 sm:gap-8 sm:px-0 sm:py-0 lg:px-0 lg:py-0', holds ? 'grid-cols-2 stacked-many:grid-cols-1' : 'lg:grid-cols-1', chosen?.container],
+      wrapper: ['min-w-0 stacked-many:order-first', chosen?.wrapper],
+      leading: ['mb-4', chosen?.leading],
+      headline: ['wrap-anywhere', chosen?.headline],
+      title: ['text-2xl wrap-anywhere sm:text-3xl lg:text-3xl', chosen?.title],
+      description: ['whitespace-pre-line text-toned sm:text-base', title ? 'mt-3' : undefined, chosen?.description],
+      body: ['mt-6', chosen?.body],
+    } }
+  },
+  page_feature: ({ ui }, { style }) => {
+    const chosen = styleClasses(style)
+    return { ui: { ...(ui as object), wrapper: ['min-w-0', chosen?.wrapper], title: ['wrap-anywhere', chosen?.title], description: ['whitespace-pre-line text-toned wrap-anywhere', chosen?.description] } }
+  },
+  // As many beside each other as have room, each as tall as the tallest; one alone is no wider than a plan.
+  pricing_plans: ({ ui }, { style, orientation, plans }) => {
+    const alone = (plans as unknown[] | undefined)?.length === 1
+    return { ui: { ...(ui as object), base: ['gap-6', orientation !== 'vertical' && ['grid grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] lg:grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]', alone && 'max-w-md'], styleClasses(style)?.base] } }
+  },
   progress: ({ ui, orientation }, { style }) => {
     const chosen = styleClasses(style)
     return { ui: { ...(ui as object), root: [orientation === 'vertical' && 'h-48 flex-row', chosen?.root] } }

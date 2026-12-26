@@ -37,7 +37,7 @@ const PLACES = { cells: 8, values: 6 } as const
  * two bars. What is half filled is left out, and noted on the editor's preview;
  * a text of the store is always drawn as text, never as HTML.
  */
-export function useElementData(type: () => string, part: () => UiPart | undefined, { Scroll, Numbers, Icon, Link }: Record<'Scroll' | 'Numbers' | 'Icon' | 'Link', Drawer>) {
+export function useElementData(type: () => string, part: () => UiPart | undefined, { Scroll, Numbers, Icon, Link, Plan }: Record<'Scroll' | 'Numbers' | 'Icon' | 'Link' | 'Plan', Drawer>, level: () => number) {
   const { t, locale } = useI18n({ useScope: 'global' })
   const mark = useBuilderMark()
   const draws = useElementDraws()
@@ -178,6 +178,14 @@ export function useElementData(type: () => string, part: () => UiPart | undefine
         slots: {
           'item-wrapper': (row: TreeRow) => [rowOf(row), ...(row.item.children && !row.expanded ? [closed(row.item, row.ui)] : [])],
         },
+      }
+    },
+    pricing_plans: () => {
+      const across = part()?.orientation === 'vertical'
+      return {
+        props: { orientation: across ? 'vertical' : 'horizontal' },
+        slots: { default: () => listOf('plans').map(plan => h(Plan as ConcreteComponent, { key: plan.nodeId, plan, across, level: level() })) },
+        around: drawn => h('div', { class: '@container w-full' }, [drawn]),
       }
     },
     progress: () => {

@@ -38,8 +38,8 @@ const { t } = useI18n({ useScope: 'global' })
 const binding = computed(() => UI_BINDINGS[props.type]!)
 const list = useElementItems(() => props.type, () => props.part, { Elements, EmptyNote: resolveComponent('LazyPageSectionElementEmptyNote') })
 const data = useElementData(() => props.type, () => props.part, {
-  Scroll: resolveComponent('LazyPageSectionElementScroll'), Numbers: resolveComponent('LazyPageSectionElementNumbers'), Icon: resolveComponent('UIcon'), Link: resolveComponent('NuxtLink'),
-})
+  Scroll: resolveComponent('LazyPageSectionElementScroll'), Numbers: resolveComponent('LazyPageSectionElementNumbers'), Icon: resolveComponent('UIcon'), Link: resolveComponent('NuxtLink'), Plan: resolveComponent('LazyPageSectionElementPlan'),
+}, () => level.value)
 
 /** What moves by itself stands still once the visitor stops it, for who asked for less motion, and while it is edited. */
 const stopped = ref(onCanvas)
@@ -173,10 +173,14 @@ const Drawn = () => {
     ...(type === 'marquee' && { repeat: part.repeat ?? MARQUEE_COPIES }),
     ...items?.props,
     ...figures?.props,
+    // On the editor's preview its side is there to be filled in before it has a word.
+    ...(type === 'page_section' && onCanvas && ![part.title, part.headline, part.description].some(hasContent) && { title: t('builder_canvas.unnamed') }),
     ...(part.close === true && { 'onUpdate:open': onClose }),
     ...(binding.value.heading && { as: { title: `h${level.value}` } }),
   }, { ...filled, ...items?.slots, ...figures?.slots })
   if (figures?.around) return figures.around(drawn)
+  // Its two sides stand by the room they have, too.
+  if (type === 'page_section') return h('div', { class: '@container w-full' }, [drawn])
   const box = type === 'carousel' ? h('div', { class: '@container w-full' }, [drawn]) : drawn
   if (moves.value) return h(Moving, { 'paused': stopped.value, 'onUpdate:paused': onPaused }, { default: () => [box] })
   if (type === 'carousel') return box
