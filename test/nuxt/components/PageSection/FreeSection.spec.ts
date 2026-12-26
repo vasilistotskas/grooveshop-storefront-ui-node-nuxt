@@ -79,9 +79,9 @@ describe('PageSection/FreeSection', () => {
 
     const joined = wrapper.findAllComponents({ name: 'UButton' })
     expect(joined.map(link => [link.props('color'), link.props('variant'), link.props('size')])).toEqual([['primary', 'solid', 'xs'], ['primary', 'outline', 'xs']])
-    expect(new Set(joined.map(({ element }) => element.parentElement)).size).toBe(1)
+    expect(new Set(wrapper.findAll('a').map(({ element }) => element.parentElement)).size).toBe(1)
     // On a phone the labels are cut, never the page widened.
-    expect([...joined[0]!.element.parentElement!.classList]).toEqual(expect.arrayContaining(['max-w-full', '*:min-w-0']))
+    expect([...wrapper.get('a').element.parentElement!.classList]).toEqual(expect.arrayContaining(['max-w-full', '*:min-w-0']))
   })
 
   it('stands the heading row where the elements stand', async () => {
@@ -196,6 +196,18 @@ describe('PageSection/FreeSection', () => {
 
     await vi.waitFor(() => expect(wrapper.findAll(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`).map(node => node.attributes(BUILDER_CANVAS_NODE_ATTRIBUTE))).toEqual(['a', 'c', 'b']))
     expect(wrapper.text()).toContain('Κενό στοιχείο')
+  })
+
+  it('marks a card\'s places and a logo without a picture on the editor\'s preview, to be picked', async () => {
+    const markOf = (node: Element) => node.closest(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`)?.getAttribute(BUILDER_CANVAS_NODE_ATTRIBUTE)
+    const wrapper = await mountSection([
+      { type: 'card', part: { nodeId: 'c', footer: { nodeId: 'c-footer', elements: [badge('πόδι')] } } },
+      { type: 'page_logos', part: { nodeId: 'p', items: [{ nodeId: 'l1', src: picture('Acme') }, { nodeId: 'l2' }] } },
+    ], {}, true)
+    await vi.waitFor(() => expect(wrapper.text()).toContain('Κενό στοιχείο'))
+
+    expect(markOf(wrapper.get(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}="πόδι"]`).element.parentElement!)).toBe('c-footer')
+    expect(wrapper.findAll(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}^="l"]`).map(node => [node.attributes(BUILDER_CANVAS_NODE_ATTRIBUTE), node.element.tagName])).toEqual([['l1', 'IMG'], ['l2', 'SPAN']])
   })
 
   it('shows on the editor\'s preview a section with nothing in it', async () => {

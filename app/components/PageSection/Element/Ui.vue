@@ -49,13 +49,13 @@ function lookOf(type: string): ElementLook | undefined {
 const LIST_ITEM = 'relative py-3 first:pt-0 last:pb-0'
 
 type Slot = () => VNode[]
-/** What it holds, for the slot that takes it. */
-function held(elements: readonly ElementItem[], holds: UiBinding['holds']): Slot {
+/** What it holds, for the slot that takes it; `place` is the part of it these stand in (a card's foot), to be picked on the editor's preview. */
+function held(elements: readonly ElementItem[], holds: UiBinding['holds'], place?: UiPart): Slot {
   const bare = () => elements.filter(item => onCanvas || draws(item)).map(item => h(Element, { key: item.part.nodeId, ...item, look: lookOf(item.type), noted: true }))
   switch (holds) {
     case 'cells': return bare
     case 'list': return () => bare().map(node => h('div', { key: node.key ?? undefined, role: 'listitem', class: LIST_ITEM }, [node]))
-    default: return () => [h(Elements, { elements })]
+    default: return () => [h(Elements, { elements, ...mark(place) })]
   }
 }
 
@@ -69,8 +69,9 @@ function slotsOf(part: UiPart): Record<string, Slot> {
   return {
     ...(main && own && { [main]: held(own, holds) }),
     ...Object.fromEntries(Object.entries(slots).flatMap(([name, slot]) => {
-      const elements = taken((part[name] as UiPart | undefined)?.elements)
-      return elements ? [[slot, held(elements, undefined)]] : []
+      const place = part[name] as UiPart | undefined
+      const elements = taken(place?.elements)
+      return elements ? [[slot, held(elements, undefined, place)]] : []
     })),
   }
 }
@@ -86,13 +87,16 @@ const Drawn = () => {
   const component = UI_COMPONENTS[type]
   if (closed.value || !component || !part || !draws({ type, part })) return undefined
   const slots = new Set(Object.keys(binding.value.slots ?? {}))
-  return h(component, {
-    ...mark(part),
+  // Nuxt UI puts a chip's attributes on what it holds, which has a mark of its own: on the editor's preview the chip gets a box to carry its mark.
+  const boxed = type === 'chip' && onCanvas
+  const drawn = h(component, {
+    ...(!boxed && mark(part)),
     ...look,
     ...uiElementProps(type, part, { linkTo, pictureUrl, avatarPicture, slots }),
     ...(part.close === true && { 'onUpdate:open': onClose }),
     ...(binding.value.heading && { as: { title: `h${level}` } }),
   }, slotsOf(part))
+  return boxed ? h('span', { ...mark(part), class: 'inline-flex' }, [drawn]) : drawn
 }
 </script>
 

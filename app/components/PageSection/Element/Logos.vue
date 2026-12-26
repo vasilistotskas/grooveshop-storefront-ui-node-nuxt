@@ -1,7 +1,8 @@
 <script lang="ts" setup>
 /**
  * The logos of a `page_logos` element, each at the same height and its own
- * width: Nuxt UI draws one as an avatar, a circle that cuts a wide logo.
+ * width: Nuxt UI draws one as an avatar, a circle that cuts a wide logo. One
+ * with no picture yet is a note on the editor's preview.
  */
 defineProps<{
   logos: readonly UiPart[]
@@ -9,6 +10,7 @@ defineProps<{
 }>()
 
 const mark = useBuilderMark()
+const onCanvas = useBuilderSurface() === 'canvas'
 const pictureOf = (logo: UiPart) => readyImage(logo.src as ResolvedImage | undefined)
 </script>
 
@@ -33,6 +35,10 @@ const pictureOf = (logo: UiPart) => readyImage(logo.src as ResolvedImage | undef
       v-bind="mark(logo)"
       :name="(logo.icon as string)"
       :class="['size-10 shrink-0', logoClass]"
+    />
+    <LazyPageSectionElementEmptyNote
+      v-else-if="onCanvas"
+      v-bind="mark(logo)"
     />
   </template>
 </template>
