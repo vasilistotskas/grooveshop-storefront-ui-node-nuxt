@@ -1,7 +1,5 @@
-import { DEFAULT_LOCALE, type SupportedLocale } from '~~/i18n/locales'
-import { localizedPath } from '~~/shared/i18n/localeFromPath'
-import { tenantAllowedLocales } from '~~/shared/i18n/tenantLocales'
-import { translatedLocales } from '~~/shared/utils/translations'
+import { DEFAULT_LOCALE, LOCALE_PROPERTIES, SUPPORTED_LOCALES } from '~~/i18n/locales'
+import type { SupportedLocale } from '~~/i18n/locales'
 import { useRuntimeConfig } from 'nuxt/server'
 import type { RequestEvent } from 'nuxt/server'
 
@@ -68,6 +66,8 @@ export interface StoreSitemapUrls {
   complete: boolean
 }
 
+type StoreSitemapEntry = Exclude<Parameters<typeof asSitemapUrl>[0], string>
+
 export async function storeSitemapUrls(event: RequestEvent): Promise<StoreSitemapUrls> {
   const config = useRuntimeConfig()
   const host = requestTenantHost(event)
@@ -91,6 +91,9 @@ export async function storeSitemapUrls(event: RequestEvent): Promise<StoreSitema
   // build/SWR case this route is normally hit in). Mirrors the RSS feed and
   // useMediaStreamBaseUrl() resolution.
   const mediaStreamBase = mediaStreamBaseUrl(tenant?.assetsDomain, config.public.mediaStreamPath as string | undefined)
+
+  const allowed = tenantAllowedLocales(tenant)
+  const served = SUPPORTED_LOCALES.filter(code => allowed.includes(code))
 
   const blogEnabled = storeFeatureOn(tenant, 'blog')
   // A store can hold a product model and serve no shop (an engineering
@@ -126,7 +129,8 @@ export async function storeSitemapUrls(event: RequestEvent): Promise<StoreSitema
     publishedPages,
   ] = await Promise.all([
     blogEnabled
-      ? settled(cachedBlogPosts(host, locale, `${apiBaseUrl}/blog/post?languageCode=${locale}`))
+      ? settled(cachedBlogPosts(host, locale, `${apiBaseUrl}/blog/post?languageCode=${locale}`)
+          .then(posts => blogPostsWithLocales(host, posts, served)))
       : Promise.resolve([]),
     blogEnabled
       ? settled(cachedBlogCategories(host, locale, `${apiBaseUrl}/blog/category?languageCode=${locale}`))
@@ -152,74 +156,63 @@ export async function storeSitemapUrls(event: RequestEvent): Promise<StoreSitema
   ])
   if (tenant && publishedPages === null) complete = false
 
-  const servedLocales = tenantAllowedLocales(tenant)
-
-  type SitemapUrlInput = Exclude<Parameters<typeof asSitemapUrl>[0], string>
-
-  // List each record in every language the store serves AND the record is
-  // written in, with hreflang alternates when there are two or more. A
-  // language the record has no text in is never advertised (its page
-  // canonicalises to the written language), and a lone language carries no
-  // self-referential alternates.
-  const localizedEntries = (
+  /**
+   * A record's entry in each language the store serves and the record is
+   * written in, with its alternates where there is more than one, as the
+   * module writes them for the static pages (`resolveSitemapEntries`): the
+   * languages by their tag, then `x-default`. A page in another language
+   * names one of these as its canonical. A record written in none of them
+   * is served in the default one, whose page names itself.
+   */
+  const entriesOf = (
     path: string,
     written: readonly string[],
-    base: Omit<SitemapUrlInput, 'loc' | 'alternatives'>,
-    extra?: (entryLocale: SupportedLocale) => Partial<SitemapUrlInput>,
+    entry: (locale: SupportedLocale) => Omit<StoreSitemapEntry, 'loc' | 'alternatives'>,
   ) => {
-    const entryLocales = servedLocales.filter(code => written.includes(code))
-    if (!entryLocales.length) return []
-
-    const alternatives = entryLocales.length > 1
-      ? [
-          ...(entryLocales.includes(DEFAULT_LOCALE)
-            ? [{ hreflang: 'x-default', href: baseUrl + localizedPath(DEFAULT_LOCALE, path) }]
-            : []),
-          ...entryLocales.map(code => ({
-            hreflang: code,
-            href: baseUrl + localizedPath(code, path),
-          })),
-        ]
-      : undefined
-
-    return entryLocales.map(code => asSitemapUrl({
-      ...base,
-      ...extra?.(code),
-      loc: baseUrl + localizedPath(code, path),
-      ...(alternatives ? { alternatives } : {}),
+    const found = served.filter(locale => written.includes(locale))
+    const locales = found.length ? found : [DEFAULT_LOCALE]
+    const addressIn = (locale: SupportedLocale) => baseUrl + localizedPath(locale, path)
+    const alternatives = [
+      ...locales.map(locale => ({ hreflang: LOCALE_PROPERTIES[locale].language, href: addressIn(locale) })),
+      ...(locales.includes(DEFAULT_LOCALE) ? [{ hreflang: 'x-default', href: addressIn(DEFAULT_LOCALE) }] : []),
+    ]
+    return locales.map(locale => asSitemapUrl({
+      loc: addressIn(locale),
+      ...entry(locale),
+      ...(locales.length > 1 && { alternatives }),
     }))
   }
 
   const urls = [
     // Blog categories — omitted when blog is disabled for this tenant
-    ...allBlogCategories.flatMap(category => localizedEntries(
-      `/blog/category/${category.id}/${category.slug}`,
+    ...allBlogCategories.flatMap(category => entriesOf(
+      blogCategoryPath(category.id, category.slug),
       translatedLocales(category.translations, 'name'),
-      {
+      () => ({
         changefreq: 'weekly',
         priority: 0.5,
         lastmod: new Date(category.updatedAt),
-      },
+      }),
     )),
     // Blog posts — omitted when blog is disabled for this tenant
-    ...allPosts.flatMap(post => localizedEntries(
-      `/blog/post/${post.id}/${post.slug}`,
-      translatedLocales(post.translations, 'title'),
-      {
+    ...allPosts.flatMap(({ post, locales }) => entriesOf(
+      blogPostPath(post.id, post.slug),
+      locales,
+      () => ({
         changefreq: 'daily',
         priority: 0.8,
         lastmod: new Date(post.updatedAt),
-      },
+      }),
     )),
     // Product categories (lower priority than products)
-    ...allProductCategories.flatMap(category => localizedEntries(
-      `/products/category/${category.id}/${category.slug}`,
+    ...allProductCategories.flatMap(category => entriesOf(
+      categoryPath(category.id, category.slug),
       translatedLocales(category.translations, 'name'),
-      {
+      () => ({
         changefreq: 'weekly',
         priority: 0.6,
         lastmod: new Date(category.updatedAt),
-      },
+      }),
     )),
     // Content pages, minus the ones a dedicated legal route already
     // serves. `/info/terms` and `/terms-of-use` render the same
@@ -234,14 +227,14 @@ export async function storeSitemapUrls(event: RequestEvent): Promise<StoreSitema
     // here as well would hand the module two entries for one `loc`.
     ...allContentPages
       .filter(page => !LEGAL_ROUTE_BY_SLUG.has(page.slug))
-      .flatMap(page => localizedEntries(
-        `/info/${page.slug}`,
+      .flatMap(page => entriesOf(
+        contentPagePath(page.slug),
         page.translatedLocales,
-        {
+        () => ({
           changefreq: 'monthly',
           priority: 0.4,
           lastmod: new Date(page.updatedAt),
-        },
+        }),
       )),
     // Custom pages: every published page no static route renders, at
     // `/<key>` where the catch-all serves it. They were in no
@@ -259,25 +252,27 @@ export async function storeSitemapUrls(event: RequestEvent): Promise<StoreSitema
         _i18nTransform: true,
       })),
     // Products (highest priority for e-commerce)
-    ...allProducts.flatMap(product => localizedEntries(
-      `/products/${product.id}/${product.slug}`,
+    ...allProducts.flatMap(product => entriesOf(
+      productPath(product.id, product.slug),
       translatedLocales(product.translations, 'name'),
-      {
+      entryLocale => ({
         changefreq: 'daily',
         priority: 0.9,
         lastmod: new Date(product.updatedAt),
-      },
-      entryLocale => product.mainImagePath
-        ? {
-            images: [{
+        images: product.mainImagePath
+          ? [{
               loc: buildMediaStreamImageUrl(mediaStreamBase, product.mainImagePath, SEARCH_IMAGE_VARIANT),
-              title: product.translations?.[entryLocale]?.name || undefined,
+              // The entry's own language; any other's name for a product
+              // written in none the store serves, so the field is never empty.
+              title: product.translations?.[entryLocale]?.name
+                || Object.values(product.translations ?? {}).find(t => t?.name)?.name
+                || undefined,
               // The description's readable text as the caption, cut at 160
               // characters to keep the sitemap lean; the module XML-escapes it.
               caption: htmlToPlainText(product.translations?.[entryLocale]?.description ?? '').slice(0, 160) || undefined,
-            }],
-          }
-        : {},
+            }]
+          : undefined,
+      }),
     )),
   ]
   return { urls, complete }

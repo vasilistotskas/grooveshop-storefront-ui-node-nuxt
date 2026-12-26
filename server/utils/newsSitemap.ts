@@ -1,5 +1,4 @@
 import type { RequestEvent } from 'nuxt/server'
-import type { SupportedLocale } from '~~/i18n/locales'
 import { useRuntimeConfig } from 'nuxt/server'
 
 /**
@@ -25,13 +24,6 @@ const POSTS_PER_READ = 100
 const NOT_XML = /[^\t\n\r\u{20}-\u{D7FF}\u{E000}-\u{FFFD}\u{10000}-\u{10FFFF}]/gu
 
 const xmlText = (text: string): string => escapeHtmlAttribute(text.replace(NOT_XML, ''))
-
-/** The languages of the store the post is written in: a body, as the post page's own canonical is decided, and the title Google requires. */
-function writtenLocales(post: Pick<BlogPostDetail, 'translations'>, served: readonly SupportedLocale[]): SupportedLocale[] {
-  const withBody = translatedLocales(post.translations, 'body')
-  const withTitle = translatedLocales(post.translations, 'title')
-  return served.filter(locale => withBody.includes(locale) && withTitle.includes(locale))
-}
 
 /**
  * The document: one entry per article live now and first published in the
@@ -65,7 +57,7 @@ export async function newsSitemapXml(event: RequestEvent, tenant: TenantConfig):
     ))
 
     for (const post of posts) {
-      for (const locale of writtenLocales(post, served)) {
+      for (const locale of blogPostLocales(post, served)) {
         entries.push(`  <url>
     <loc>${xmlText(siteUrl + localizedPath(locale, blogPostPath(post.id, post.slug)))}</loc>
     <news:news>
