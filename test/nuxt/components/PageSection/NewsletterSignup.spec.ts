@@ -127,6 +127,22 @@ describe('NewsletterSignup', () => {
     expect(label.textContent).toBe(newsletterConsentText('el'))
   })
 
+  // The class is the contract: the action colour's text shade (`--ui-primary-text`),
+  // never the fill token (`text-primary`), so the link stays AA on any store ground
+  // or light action colour.
+  it.each([undefined, 'bold'] as const)('paints the privacy and manage links in --ui-primary-text (look %s)', async (look) => {
+    const wrapper = await mountBand({ look })
+    const privacy = wrapper.get('form a[href*="privacy-policy"]')
+    expect(privacy.classes()).toContain('text-(--ui-primary-text)')
+    expect(privacy.classes()).not.toContain('text-primary')
+
+    api.routes({ [NEWSLETTER_URL]: ALREADY })
+    await fillAndSubmit(wrapper)
+    const manage = wrapper.get('[role="status"] a[href*="subscriptions"]')
+    expect(manage.classes()).toContain('text-(--ui-primary-text)')
+    expect(manage.classes()).not.toContain('text-primary')
+  })
+
   it('uses the operator placeholder and button text', async () => {
     const wrapper = await mountBand({ placeholder: 'you@shop', buttonText: 'Join us' })
 

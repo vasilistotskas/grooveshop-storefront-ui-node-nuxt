@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { contrastSideColor, evaluateContrastRules } from '~~/shared/builder/contrastRules'
 import { themeContrastRulesFor } from '~~/shared/builder/documentRoots'
-import { VISIBLE_HOVER_CONTRAST, accentPair, actionPair, invertedTextOf, ownAccentTextOf, ownDesignTextGrounds, surfaceOf, themeCss } from '~~/shared/theme/compile'
+import { VISIBLE_HOVER_CONTRAST, accentPair, actionPair, actionTextOn, invertedTextOf, ownAccentTextOf, ownDesignTextGrounds, surfaceOf, textGroundsOf, themeCss } from '~~/shared/theme/compile'
 import { CONTAINER_MAP, fontStackValue } from '~~/shared/theme/constants'
 import { themeDefaultsFor } from '~~/shared/theme/defaults'
 import { resolveDesign } from '~~/shared/theme/design'
@@ -323,5 +323,72 @@ describe('a dot or a thumb on a solid colour', () => {
     for (const scheme of ['light', 'dark'] as const) {
       expect(computedTokens(pageRules(themeCss(settings, design)), [htmlElement(scheme, design === 'volt')])['--ui-bg']).toBe(surfaceOf(settings, design, scheme))
     }
+  })
+})
+
+/**
+ * The action colour as small text (`--ui-primary-text`, e.g. the newsletter
+ * band's links): unchanged wherever it already reads at 4.5:1 on every ground
+ * of its scheme, else moved toward black (light) or white (dark) until it does.
+ */
+describe('the action colour as text', () => {
+  const SELECTORS = { light: 'html:root', dark: 'html.dark' } as const
+  const DESIGNS = [['webside', null], ['Groove Volt', 'volt']] as const
+  const SCHEMES = ['light', 'dark'] as const
+  const primaryText = (css: string, scheme: 'light' | 'dark') => declarations(css, SELECTORS[scheme])['--ui-primary-text']!
+
+  it.each(Object.entries(published))('keeps the action colour unchanged in the production store %s', (schema, document) => {
+    const settings = zThemeSettings.parse(document)
+    const design = resolveDesign(schema)
+    const css = themeCss(settings, design)
+
+    for (const scheme of SCHEMES) {
+      expect(primaryText(css, scheme)).toBe(settings.colors[scheme].action)
+    }
+  })
+
+  it('darkens webside’s default #737373 just enough to read on a warm near-white store ground (#fdf8ee)', () => {
+    const base = themeDefaultsFor(null)
+    const withGround = { ...base, colors: { ...base.colors, light: { ...base.colors.light, ground: '#fdf8ee' } } }
+    const colour = primaryText(themeCss(withGround, null), 'light')
+
+    expect(contrastRatio('#737373', '#fdf8ee')).toBeLessThan(4.5)
+    expect(colour).not.toBe('#737373')
+    for (const ground of textGroundsOf(withGround, null, 'light')) {
+      expect(contrastRatio(colour, ground), `${colour} on ${ground}`).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
+  it.each(DESIGNS.flatMap(([name, design]) => SCHEMES.map(scheme => [name, scheme, design] as const)))('reads at 4.5:1 or more on every ground for every colour in %s, %s', (_name, scheme, design) => {
+    const settings = themeDefaultsFor(design)
+    const withGround = {
+      ...settings,
+      colors: {
+        ...settings.colors,
+        [scheme]: { ...settings.colors[scheme], ground: scheme === 'light' ? '#fdf8ee' : '#241c12' },
+      },
+    }
+    const grounds = textGroundsOf(withGround, design, scheme)
+    const toward = scheme === 'light' ? '#000000' : '#ffffff'
+    const steps = Array.from({ length: 18 }, (_, step) => (step * 15).toString(16).padStart(2, '0'))
+    const failing = steps.flatMap(r => steps.flatMap(g => steps.map(b => `#${r}${g}${b}`))).filter((action) => {
+      const text = actionTextOn(action, grounds, toward)
+      return grounds.some(ground => contrastRatio(text, ground) < 4.5)
+    })
+
+    expect(failing).toEqual([])
+  })
+
+  it.each(DESIGNS)('takes %s’s base grounds from its stylesheet', (_name, design) => {
+    const settings = themeDefaultsFor(design)
+    for (const scheme of SCHEMES) {
+      const page = computedTokens(pageRules(themeCss(settings, design)), [htmlElement(scheme, design === 'volt')])
+      expect(textGroundsOf(settings, design, scheme)).toEqual([page['--ui-bg'], page['--ui-bg-muted']])
+    }
+  })
+
+  it('falls back, without a theme, to the action colour in both schemes', () => {
+    expect([declarations(MAIN_CSS, ':root')['--ui-primary-text'], declarations(MAIN_CSS, '.dark')['--ui-primary-text']])
+      .toEqual(['var(--ui-primary)', 'var(--ui-primary)'])
   })
 })

@@ -360,7 +360,7 @@ const { page, sections } = await useBuilderPage('gift-cards')
                    would unmount the card field Stripe mounted. -->
               <!-- The board's compact strip: each step's number beside its
                    title, a short rule between steps, the current one in ink. -->
-              <UStepper
+              <Steps
                 :model-value="wizard"
                 :items="steps"
                 color="neutral"
@@ -386,7 +386,7 @@ const { page, sections } = await useBuilderPage('gift-cards')
                 <template #title="{ item }">
                   <span class="sr-only">{{ `${item.number}. ` }}</span>{{ item.title }}
                 </template>
-              </UStepper>
+              </Steps>
 
               <UForm
                 ref="formRef"

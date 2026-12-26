@@ -13,7 +13,7 @@ export interface ButtonElementProps {
   variant?: ButtonProps['variant']
   size?: ButtonProps['size']
   icon?: string
-  /** The rest of what a merchant sets of a `UButton` (`shared/builder/nuxt-ui`), as `uiElementProps` reads it. */
+  /** The rest of what a merchant sets of a `UButton` (`shared/builder/nuxt-ui`), as `settingProps` reads it. */
   style?: ElementStyle
   [setting: string]: unknown
 }

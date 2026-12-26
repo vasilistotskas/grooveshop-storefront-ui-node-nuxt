@@ -2,16 +2,21 @@
  * Whether an element has something to draw: a badge with neither label nor
  * icon, a button or a link without both its label and where it leads, a picture none of this
  * device's shows (`imagePartShown`), a card with no words and nothing in it
- * that draws, a row of logos with neither a picture nor an icon in any, an
+ * that draws, a list with no item that draws (`item`), an
  * element its visitor closed, draw nothing. A place whose only element is such a one is no
  * place, so a section that offers a slot is the page it was until an element
  * is given something to show.
  */
-export function useElementDraws(): (item: ElementItem) => boolean {
+export function useElementDraws() {
   const button = useButtonElement()
   const image = useImageElement()
   const { isMobileOrTablet } = useDevice()
   const { isClosed } = useClosedElements()
+
+  /** Whether an element or an item of its list has all it cannot be drawn without, and something to show. */
+  const holds = ({ needs, requires }: Pick<UiListBinding, 'needs' | 'requires'>, part: UiPart): boolean =>
+    !requires?.some(name => !hasContent(part[name]))
+    && (needs === 'always' || needs.some(name => hasContent(part[name])) || (part.elements ?? []).some(draws))
 
   const draws = ({ type, part }: ElementItem): boolean => {
     if (isClosed(part)) return false
@@ -19,16 +24,14 @@ export function useElementDraws(): (item: ElementItem) => boolean {
       case 'button': return !!button(part, ELEMENT_GROUP_LOOKS.button)
       case 'image': return !!imagePartShown(image(part), isMobileOrTablet.value)
       case 'text': return hasVisibleContent(part.content as string | undefined)
-      case 'page_logos': return (part.items as UiPart[] | undefined ?? []).some(logoDraws)
       default: {
         const binding = UI_BINDINGS[type]
-        if (!binding || binding.requires?.some(name => !hasContent(part[name]))) return false
-        return binding.needs === 'always'
-          || binding.needs.some(name => hasContent(part[name]))
-          || (part.elements ?? []).some(draws)
+        if (!binding) return false
+        return holds(binding, part)
+          || (binding.lists ?? []).some(list => (part[list.prop] as UiPart[] | undefined ?? []).some(item => holds(list, item)))
           || Object.keys(binding.slots ?? {}).some(slot => ((part[slot] as UiPart | undefined)?.elements ?? []).some(draws))
       }
     }
   }
-  return draws
+  return Object.assign(draws, { item: holds })
 }

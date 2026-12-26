@@ -33,6 +33,7 @@ const avatarPicture = { img: resolveComponent('ImgWithFallback') }
 const pictureUrl = (picture: ResolvedAsset, width: number) => image(picture.path, { width, format: 'webp' }, { provider: 'mediaStream' })
 
 const binding = computed(() => UI_BINDINGS[props.type]!)
+const list = useElementItems(() => props.type, () => props.part, { Elements, EmptyNote: resolveComponent('LazyPageSectionElementEmptyNote') })
 /** Its title's level: one under the heading it stands below, and what it holds one under its own. */
 const level = useElementHeading(() => binding.value.heading === true && hasContent(props.part?.title))
 
@@ -86,17 +87,22 @@ const Drawn = () => {
   const { type, part, look } = props
   const component = UI_COMPONENTS[type]
   if (!component || !part || !draws({ type, part })) return undefined
-  const slots = new Set(Object.keys(binding.value.slots ?? {}))
+  const slots = new Set([...Object.keys(binding.value.slots ?? {}), ...(binding.value.lists ?? []).map(({ prop }) => prop)])
+  const context = { linkTo, pictureUrl, avatarPicture, slots }
   const filled = slotsOf(part)
+  const items = list.list.value && list.drawn(item => settingProps(type, item, context))
   // Nuxt UI puts a chip's attributes on what it holds, which has a mark of its own: on the editor's preview the chip gets a box to carry its mark.
   const boxed = type === 'chip' && onCanvas
   const drawn = h(component, {
     ...(!boxed && mark(part)),
     ...look,
-    ...uiElementProps(type, part, { linkTo, pictureUrl, avatarPicture, slots, holds: binding.value.main !== undefined && binding.value.main in filled }),
+    ...uiElementProps(type, part, context, { holds: binding.value.main !== undefined && binding.value.main in filled, count: list.count.value }),
+    ...items?.props,
     ...(part.close === true && { 'onUpdate:open': onClose }),
     ...(binding.value.heading && { as: { title: `h${level.value}` } }),
-  }, filled)
+  }, { ...filled, ...items?.slots })
+  // What stands across changes with the room it has, not with the screen: a row of steps in a narrow card is a column.
+  if (items) return h('div', { class: '@container' }, [drawn, ...(items.status ? [h('p', { role: 'status', class: 'sr-only' }, items.status)] : [])])
   return boxed ? h('span', { ...mark(part), class: 'inline-flex' }, [drawn]) : drawn
 }
 </script>

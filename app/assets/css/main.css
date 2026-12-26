@@ -14,6 +14,12 @@
    `short:` tightens the cookie banners there, so the text keeps a window. */
 @custom-variant short (@media (max-height: 30rem));
 
+/* Things across (steps, a timeline) in a box too narrow for them: they go one
+   under the other. The box is the `@container` around them, so a narrow card on
+   a desk does as a phone does; `stacked-many` is for more than four of them. */
+@custom-variant stacked (@container (width < 36rem));
+@custom-variant stacked-many (@container (width < 56rem));
+
 /* High contrast (`accessibility.css`) is white on black in either colour mode,
    so a page in it takes the `dark:` side of every class: a fixed light shade
    (`text-primary-950`) would be black on black. Replaces Nuxt UI's variant. */
@@ -179,6 +185,13 @@
      store's theme writes it too, in its design's own way wherever the label
      reads on it. */
   --ui-primary-hover: color-mix(in srgb, var(--ui-primary) 85%, black);
+  /* The action colour used AS SMALL TEXT (e.g. newsletter band links). A
+     store's theme computes it per scheme so it reads at 4.5:1 on the page and
+     on the muted ground (`actionTextOn`, `shared/theme/compile.ts`), not on
+     a tint or a band of the action or the accent colour,
+     keeping the action colour unchanged wherever it already reads; this
+     fallback draws the page editor and a page with no store. */
+  --ui-primary-text: var(--ui-primary);
   --ui-success: var(--ui-color-success-600);
   --ui-info: var(--ui-color-info-600);
   --ui-warning: var(--ui-color-warning-600);
@@ -352,6 +365,7 @@
   --ui-on-primary-500: #ffffff;
   /* Nuxt UI's own fade: a near-white fill under a dark label keeps 9:1. */
   --ui-primary-hover: color-mix(in oklab, var(--ui-primary) 75%, transparent);
+  --ui-primary-text: var(--ui-primary);
   --ui-success: var(--ui-color-success-400);
   --ui-info: var(--ui-color-info-400);
   --ui-warning: var(--ui-color-warning-400);

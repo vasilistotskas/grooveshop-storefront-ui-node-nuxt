@@ -574,6 +574,29 @@ export function describeAccessibility(design: Design): void {
       expect([...checked, ...contrast].flatMap(({ findings }) => findings.map(({ detail }) => detail))).toEqual([])
       expect(black).toBe('#000000')
     })
+
+    // #910: the newsletter privacy link reads on a warm near-white ground (#fdf8ee,
+    // where webside's default #737373 reads at 4.47:1) and with a light/dark action
+    // colour on the design's own ground.
+    it('keeps the newsletter link readable on a warm ground and with a light or dark action colour', async () => {
+      const page = await open(visitor, storefront.url(design, sectionPath('newsletter_signup')))
+      await page.evaluate(AXE)
+      const checked: Checked[] = []
+      for (const [label, light, dark] of [
+        ['warm ground', { ground: '#fdf8ee' }, { ground: '#241c12' }],
+        ['picked action', { action: '#facc15' }, { action: '#1d4ed8' }],
+      ] as const) {
+        const style = await page.addStyleTag({ content: themeWith(design, light, dark) })
+        for (const scheme of SCHEMES) {
+          await show(page, DEVICES[0][1], scheme)
+          checked.push(await check(page, `${label} ${scheme}`, '#main-content'))
+        }
+        await style.evaluate(node => node.parentNode?.removeChild(node))
+      }
+      await page.close()
+
+      expect(checked.flatMap(({ findings }) => findings.map(({ detail }) => detail))).toEqual([])
+    })
   })
 
   /** The assistant's button is an icon alone, on the store's accent or its ink: read at rest, in high contrast too. */

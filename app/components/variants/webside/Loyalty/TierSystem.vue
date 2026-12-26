@@ -185,7 +185,7 @@ const ready = computed(() => !loading.value && !error.value && tiers.value && ti
             </h4>
           </div>
 
-          <UStepper
+          <Steps
             v-if="tierStepperItems.length > 0"
             :items="tierStepperItems"
             :model-value="currentTierIndex"
