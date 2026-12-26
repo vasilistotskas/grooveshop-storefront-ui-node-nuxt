@@ -75,6 +75,9 @@ type ThemeDesign = StorefrontDesign | null
  *   that a refusal leads to and that a Fix moves; the secondary text moves only
  *   where the ground has no room (`fixContrast`). Text on ink is the dark scheme's on either page. The accent's rules
  *   on the muted ground read the store's ground too.
+ * - **Both**: the soft tint of a band (`GROUNDS.soft` in `app/utils/bandGround.ts`),
+ *   the store's muted ground washed with its primary in sRGB, under the text:
+ *   4.5:1, a warning. A Fix moves the ground, as for the text on the ground itself.
  * - **No rule** for the bold look's accent heading (`--ds-accent-heading`)
  *   on a store with its own design: the theme computes it per scheme at
  *   4.5:1 or more on the page and the muted ground, the grounds below
@@ -107,6 +110,7 @@ export function themeContrastRulesFor(design: ThemeDesign): readonly ContrastRul
     ...(['light', 'dark'] as const).flatMap(scheme => [
       rule('ground-text', scheme, ground[scheme], text[scheme], 4.5, 'error'),
       rule('ground-muted-text', scheme, ground[scheme], muted[scheme], 4.5, 'warning'),
+      rule('soft-text', scheme, softTintSide(ground[scheme], scheme), text[scheme], 4.5, 'warning'),
     ]),
     ...(['light', 'dark'] as const).flatMap(scheme => [
       rule('ink-text', scheme, ink[scheme], text.dark, 4.5, 'error'),
@@ -142,6 +146,13 @@ export function themeBandSides(design: ThemeDesign): Record<ThemeBandColour, Rec
     ink: { light: { pointer: '/colors/light/ink', fallback: dark }, dark: { pointer: '/colors/dark/ink', fallback: dark } },
   }
 }
+
+/** How much of the primary 400 the soft tint has, per scheme, held to `GROUNDS.soft` by `documentRoots.spec.ts`. */
+export const SOFT_TINT_PERCENT = { light: 30, dark: 12 } as const
+
+/** The soft tint as the page mixes it over a muted `ground`, whose colour it is reported and fixed at. */
+const softTintSide = (ground: ContrastOptional, scheme: RuleScheme): ContrastMix =>
+  ({ mix: ground, toward: `/colors/${scheme}/primary/scale/400`, percent: SOFT_TINT_PERCENT[scheme], space: 'srgb' })
 
 /** The scheme a rule judges, as its id ends and its name says it. */
 type RuleScheme = 'light' | 'dark'
@@ -183,6 +194,10 @@ const RULE_TEXTS = {
   'ground-muted-text': {
     label: { el: 'Δευτερεύον κείμενο στο απαλό φόντο', en: 'Secondary text on the muted ground' },
     fix: { el: 'Αλλάζει το απαλό φόντο όσο χρειάζεται για να διαβάζεται το δευτερεύον κείμενο πάνω του. Αν το φόντο δεν έχει περιθώριο, αλλάζει το δευτερεύον κείμενο.', en: 'Changes the muted ground just enough for the secondary text on it to read. If the ground has no room, it changes the secondary text.' },
+  },
+  'soft-text': {
+    label: { el: 'Κείμενο στην απαλή απόχρωση', en: 'Text on the soft tint' },
+    fix: { el: 'Αλλάζει το απαλό φόντο όσο χρειάζεται για να διαβάζεται το κείμενο και στην απαλή απόχρωση, που είναι το ίδιο φόντο με λίγο από το κύριο χρώμα.', en: 'Changes the muted ground just enough for text to read on the soft tint too, which is that ground with some of the primary colour.' },
   },
   'ink-text': {
     label: { el: 'Κείμενο στο σκούρο φόντο', en: 'Text on the dark ground' },
