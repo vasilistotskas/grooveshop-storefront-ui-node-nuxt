@@ -11,6 +11,18 @@ export default defineNuxtPlugin({
       return
     }
 
+    // A private page the editor previews has no visitor: the server seats the
+    // sample one (`PRIVATE_PAGES`), who travels in the payload, and the
+    // browser restores nobody.
+    const previewed = usePrivatePreview()
+    if (previewed) {
+      if (import.meta.server) {
+        const { seatSampleVisitor } = await import('~/private-preview/server')
+        await nuxtApp.runWithContext(() => seatSampleVisitor(previewed))
+      }
+      return
+    }
+
     // Cached SSR renders (Nitro swr route rules — the routes in
     // shared/constants/prerender.ts) MUST stay anonymous: the payload of
     // this render is replayed to every visitor for the cache lifetime,

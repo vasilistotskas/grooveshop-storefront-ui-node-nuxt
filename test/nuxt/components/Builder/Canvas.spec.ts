@@ -147,3 +147,64 @@ describe('the canvas of the search page', () => {
     expect(await src()).toBe(`/search?${BUILDER_CANVAS_QUERY}`)
   })
 })
+
+describe('the canvas of a private page', () => {
+  const PREVIEW = { pages: { 'template:cart': { sections: [] } }, navigation: {} }
+
+  async function open() {
+    const wrapper = await mountSuspended(defineComponent({
+      setup: () => () => h(UApp, null, { default: () => h(BuilderCanvas, { documentKey: 'template:cart' }) }),
+    }), { route: '/_builder', attachTo: document.body })
+    await flushPromises()
+    const frame = wrapper.get<HTMLIFrameElement>('iframe').element
+    // The frame loads nothing here, so it has no window: a port stands in, a real source a message can name.
+    const port = new MessageChannel().port1
+    const sent = vi.spyOn(port, 'postMessage').mockImplementation(() => {})
+    Object.defineProperty(frame, 'contentWindow', { value: port })
+    const tell = async (event: object, source: MessageEventSource = port) => {
+      window.dispatchEvent(new MessageEvent('message', { data: { channel: BUILDER_CANVAS_CHANNEL, ...event }, origin: window.location.origin, source }))
+      await flushPromises()
+    }
+    return { wrapper, sent, tell }
+  }
+
+  it('is at an address of its own, says that it is sample data, and gets its preview from the editor', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    api.routes({ '/api/builder/preview': PREVIEW })
+    const { wrapper, sent, tell } = await open()
+    expect(wrapper.get('iframe').attributes('src')).toBe(`/_builder/template/cart?${BUILDER_CANVAS_QUERY}`)
+    expect(wrapper.text()).toContain('Δεδομένα δείγματος')
+
+    await tell({ type: 'ready' })
+    await vi.advanceTimersByTimeAsync(BUILDER_CANVAS_PREVIEW_DELAY_MS)
+    await flushPromises()
+    expect(api.callsTo('/api/builder/preview').map(({ options }) => [options.method, options.headers])).toEqual([['POST', { 'X-Language': 'el' }]])
+    const types = sent.mock.calls.map(([message]) => (message as { type: string }).type)
+    expect(types).not.toContain('documents')
+    expect(sent.mock.calls.find(([message]) => (message as { type: string }).type === 'preview')?.[0]).toEqual({ channel: BUILDER_CANVAS_CHANNEL, type: 'preview', preview: PREVIEW })
+    wrapper.unmount()
+    vi.useRealTimers()
+  })
+
+  it('names what the samples have no answer for, each once, and only what its own frame says', async () => {
+    api.routes({ '/api/builder/preview': PREVIEW })
+    const { wrapper, tell } = await open()
+    expect(wrapper.text()).not.toContain('Κάτι λείπει από την προεπισκόπηση')
+
+    await tell({ type: 'refused', request: 'GET /api/elsewhere' }, window)
+    expect(wrapper.text()).not.toContain('/api/elsewhere')
+    await tell({ type: 'refused', request: 'GET /api/user/addresses' })
+    await tell({ type: 'refused', request: 'GET /api/user/addresses' })
+    await tell({ type: 'refused', request: 'GET /api/loyalty/summary' })
+    expect(wrapper.text()).toContain('Κάτι λείπει από την προεπισκόπηση')
+    expect(wrapper.findAll('li').map(row => row.text())).toEqual(['GET /api/user/addresses', 'GET /api/loyalty/summary'])
+    wrapper.unmount()
+  })
+
+  it('is no other page: that one draws its own copies and is no sample', async () => {
+    api.routes({})
+    const wrapper = await mount('template:contact')
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('Δεδομένα δείγματος')
+  })
+})

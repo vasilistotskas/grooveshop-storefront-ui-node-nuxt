@@ -59,7 +59,8 @@ describe('isCachedSsrRoute', () => {
     // would leave `/blog` uncached while every child was cached.
     // `/info` has no index page — only `/info/<slug>` — and a rule for it
     // would put a 404 into the sitemap, which lists route-rule paths.
-    const familiesWithoutIndex = new Set(['/info/**'])
+    // Nor has the private pages' preview.
+    const familiesWithoutIndex = new Set(['/info/**', '/_builder/template/**'])
     for (const pattern of Object.keys(SWR_ROUTE_PATTERN_RULES)) {
       if (!pattern.endsWith('/**') || familiesWithoutIndex.has(pattern)) continue
       const bare = pattern.slice(0, -'/**'.length)

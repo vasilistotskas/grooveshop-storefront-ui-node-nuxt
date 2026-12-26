@@ -198,6 +198,9 @@ export const DATA_MEDIA_MAX_IDS = 100
 /** How long a page's data (a list or a set of records) is served from the server's cache. Short on purpose: it holds prices. */
 export const DATA_CACHE_SECONDS = 60
 
+/** How long a private page waits for the store's sections below its working part, in milliseconds: past it, it stays without them. */
+export const PRIVATE_SECTIONS_WITHIN_MS = 1000
+
 /** What the keys of a page's sections begin with in the app's data (`useBuilderSections`): a form that changed while it was filled in reads them again. */
 export const BUILDER_PAGE_DATA = 'builder-page-'
 

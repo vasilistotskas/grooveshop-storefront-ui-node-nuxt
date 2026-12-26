@@ -187,6 +187,8 @@ describe('server/plugins/edge-cache', () => {
     it('is never stored at the edge, though Nitro cached its render', async () => {
       expect(await respond('/?builder-canvas')).toEqual(PRIVATE)
       expect(await respond('/en/products?builder-canvas=1')).toEqual(PRIVATE)
+      expect(await respond('/_builder/template/cart')).toEqual(PRIVATE)
+      expect(await respond('/en/_builder/template/cart/_payload.json')).toEqual(PRIVATE)
     })
 
     it('stays private on a revalidation', async () => {
