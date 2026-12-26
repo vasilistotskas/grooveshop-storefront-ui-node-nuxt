@@ -13,6 +13,8 @@ provideTrackingSection(() => props)
 provideClosedElements()
 
 const tenantStore = useTenantStore()
+const Body = resolveComponent('PageSectionBody')
+const Boundary = resolveComponent('PageSectionBoundary')
 
 const component = computed(() =>
   resolveSectionComponent(props.section.componentType, tenantStore.schemaName),
@@ -35,6 +37,18 @@ if (onCanvas) provideBuilderMark()
  * which only a broken document holds, is a section like any other.
  */
 const anchor = useIsPageAnchor(() => props.section)
+
+/**
+ * Where a link of the page's contents leads (`page_contents`): the section
+ * stands in a box with that id, on a page that holds one alone. A box that
+ * shows nothing is no place to lead to, and no gap of the page's grid.
+ */
+const places = usePagePlaces()
+const target = computed(() => places.value.find(({ id }) => id === `section-${props.section.id}`)?.id)
+const blank = useBlankPlaces()
+useResizeObserver(useTemplateRef<HTMLElement>('box'), ([entry]) => {
+  if (target.value) blank.value[target.value] = entry!.contentRect.height === 0
+})
 
 // Any other section that fails takes only itself away (`PageSectionBoundary`).
 // The editor's preview keeps one that failed in its place, the anchor too, to
@@ -70,6 +84,21 @@ const anchor = useIsPageAnchor(() => props.section)
         <PageSectionFailedNote />
       </template>
     </PageSectionBoundary>
+  </div>
+  <div
+    v-else-if="component && target"
+    :id="target"
+    ref="box"
+    class="
+      scroll-mt-24
+      empty:hidden
+    "
+  >
+    <component
+      :is="anchor ? Body : Boundary"
+      :component="component"
+      :section="section"
+    />
   </div>
   <PageSectionBody
     v-else-if="component && anchor"

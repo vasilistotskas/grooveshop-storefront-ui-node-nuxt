@@ -420,6 +420,7 @@ interface DesignPartInputs {
   picture_carousel: HeroSlidesInput
   product_add_to_cart: DesignPartInput
   product_restock_alert: DesignPartInput
+  language_switcher: Record<never, never>
   search_field: SearchFieldPartInput
   sign_in: Record<never, never>
 }
@@ -445,6 +446,10 @@ const partDefaults: DesignParts = {
   product_restock_alert: {
     component: lazy(() => import('~/components/Product/RestockAlert.vue')),
     props: ({ product, name }) => ({ productId: product.id, productName: name, productImage: product.mainImagePath }),
+  },
+  language_switcher: {
+    component: lazy(() => import('~/components/Language/Switcher.vue')),
+    props: () => ({}),
   },
   search_field: {
     component: lazy(() => import('~/components/Search/Input.vue')),
@@ -496,6 +501,14 @@ const partVariants: PartVariants = {
   'part:search_field@webside': {
     component: lazy(() => import('~/components/variants/webside/Search/Input.vue')),
     props: ({ placeholder, size }) => ({ placeholder, size }),
+  },
+  'part:language_switcher@webside': {
+    component: lazy(() => import('~/components/variants/webside/Language/Switcher.vue')),
+    props: () => ({}),
+  },
+  'part:language_switcher@ekfyseosfyteias': {
+    component: lazy(() => import('~/components/Chrome/variants/ekfyseosfyteias/LanguageSwitch.vue')),
+    props: () => ({}),
   },
   'part:sign_in@webside': {
     component: lazy(() => import('~/components/variants/webside/Account/Login/FormModal.vue')),

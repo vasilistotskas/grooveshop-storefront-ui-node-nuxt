@@ -142,6 +142,11 @@ export const elementRegistry: Record<string, Component> & { ui: Component } = {
   form: defineAsyncComponent(() => import('~/components/PageSection/Element/Form.vue')),
   image: defineAsyncComponent(() => import('~/components/PageSection/Element/Image.vue')),
   text: defineAsyncComponent(() => import('~/components/PageSection/Element/Text.vue')),
+  blog_posts: defineAsyncComponent(() => import('~/components/PageSection/Element/BlogPosts.vue')),
+  language_select: defineAsyncComponent(() => import('~/components/PageSection/Element/LanguageSelect.vue')),
+  page_contents: defineAsyncComponent(() => import('~/components/PageSection/Element/PageContents.vue')),
+  search: defineAsyncComponent(() => import('~/components/PageSection/Element/Search.vue')),
+  store_menu: defineAsyncComponent(() => import('~/components/PageSection/Element/StoreMenu.vue')),
 }
 
 /**

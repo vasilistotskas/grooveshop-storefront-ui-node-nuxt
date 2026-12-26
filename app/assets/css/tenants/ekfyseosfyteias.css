@@ -9,12 +9,14 @@
  * Light values come from the co-op's logo: the sage disc (#b1bd99), the
  * black φ, the apricot berries (#d09870). Every text/ground pair below is
  * WCAG AA (≥ 4.5:1), measured: the site is checked with AChecker and WAVE
- * as part of its EU-funding (ΕΣΠΑ) compliance evidence.
+ * as part of its EU-funding (ΕΣΠΑ) compliance evidence. A part of a page in the
+ * other scheme (`.light` / `.dark`, a dark band) takes that scheme's.
  *
  * The page builder's sections are the shared ones: what this design gives them
  * is the bands' own tokens at the end (`app/utils/bandGround.ts`).
  */
-html {
+html,
+html .light {
   --fy-ground: #f2f3ec;
   --fy-raised: #e4e8d8;
   --fy-surface: #ffffff;
@@ -34,7 +36,8 @@ html {
   --fy-focus: #1d4f91;
 }
 
-html.dark {
+html.dark,
+html .dark {
   --fy-ground: #1d201a;
   --fy-raised: #262a22;
   --fy-surface: #2c3027;

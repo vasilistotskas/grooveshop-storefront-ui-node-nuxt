@@ -190,7 +190,7 @@ describe.each(SUPPORTED_LOCALES)('the editor labels in %s', (locale) => {
     const own = Object.entries(labels.blocks).flatMap(([type, block]) => 'options' in block ? Object.entries(block.options).map(([path, words]) => ({ type, path, values: Object.keys(words) })) : [])
     const wrong = own.filter(({ type, path, values }) => fieldsOf.get(type)!.find(field => field.path === path && field.kind === 'choice' && field.options.toSorted().join() === values.toSorted().join()) === undefined)
 
-    expect(own.map(({ type, path }) => `${type}.${path}`).sort()).toEqual(['dropdown_menu.align', 'popover.align'])
+    expect(own.map(({ type, path }) => `${type}.${path}`).sort()).toEqual(['dropdown_menu.align', 'page_feature.orientation', 'popover.align', 'pricing_plans.orientation'])
     expect(wrong).toEqual([])
   })
 

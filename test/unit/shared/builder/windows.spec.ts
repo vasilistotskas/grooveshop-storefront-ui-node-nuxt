@@ -25,6 +25,9 @@ describe('withoutLostWindows', () => {
     ['with a number alone', { w: node('modal', { title: 'Μεγέθη' }, { p: node('progress', { label: 'Πρόοδος', modelValue: 0 }) }) }],
     ['with one tab filled in', { w: node('modal', { title: 'Μεγέθη' }, { t: node('tabs', {}, { a: node('tabs_item', { label: 'Υλικά', content: 'Βαμβάκι' }) }) }) }],
     ['with a picture', { w: node('modal', { title: '<b>' }, { i: node('image', { image: { status: 'ok', value: { path: 'a.jpg' } } }) }) }],
+    ...['blog_posts', 'language_select', 'page_contents', 'search', 'store_menu'].map(type => [`with ${type} alone, which the store fills`, { w: node('modal', { title: 'Μενού' }, { s: node(type) }) }] as [string, Record<string, BuilderNode>]),
+    ['with a form alone', { w: node('modal', { title: 'Ζητήστε προσφορά' }, { f: node('form', { purpose: 'Για να απαντήσουμε.' }, { e: node('input', { label: 'Email' }), [staticChildId('f', 'submitButton')]: node('button', { label: 'Αποστολή' }) }) }) }],
+    ['with a form of one choice', { w: node('modal', { title: 'Ραντεβού' }, { f: node('form', {}, { h: node('select', { label: 'Ώρα' }, { a: node('select_item', { label: 'Πρωί' }) }) }) }) }],
     ['whose own button is hidden', { w: node('modal', { title: 'Μεγέθη' }, { [staticChildId('w', 'trigger')]: { ...node('button'), disabled: true }, t: words }) }],
   ])('keeps a window %s', (_, second) => {
     const document = page({ go: opener() }, second)
@@ -41,6 +44,7 @@ describe('withoutLostWindows', () => {
     ['with nothing in it but its own button', { w: node('modal', { title: 'Μεγέθη' }, { [staticChildId('w', 'trigger')]: node('button', { label: 'Δείτε περισσότερα' }), [staticChildId('w', 'footer')]: node('element_slot') }) }],
     ['with a text nobody has written', { w: node('modal', { title: 'Μεγέθη' }, { t: node('text'), u: node('text', { content: '<p> </p>' }), c: node('card', {}, { t2: node('text') }) }) }],
     ['with a picture that is gone', { w: node('modal', { title: 'Μεγέθη' }, { i: node('image', { image: { status: 'missing' } }) }) }],
+    ['with a form that asks nothing yet', { w: node('modal', { title: 'Φόρμα' }, { f: node('form', { purpose: 'Για να απαντήσουμε.' }, { e: node('input'), n: node('input', { placeholder: 'π.χ. Μαρία' }), h: node('select', { label: 'Ώρα' }, { a: node('select_item') }), t: words, [staticChildId('f', 'submitButton')]: node('button', { label: 'Αποστολή' }) }) }) }],
     ['that is no window', { w: node('card', { title: 'Μεγέθη' }, { t: words }) }],
   ])('leaves a button without a window %s, and leaves its action, so it falls back to no link', (_, second, extra) => {
     const { sections } = withoutLostWindows(page({ go: opener() }, second, extra), registry)

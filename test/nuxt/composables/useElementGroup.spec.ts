@@ -29,6 +29,7 @@ const PARTS: Record<string, { finished: UiPart, unfinished: UiPart }> = {
   // Its settings alone move nothing.
   carousel: { finished: { elements: [BADGE] }, unfinished: { label: 'Φωτογραφίες', autoplay: true, elements: [EMPTY_BADGE] } },
   // A name and a number for it, on both sides.
+  blog_posts: { finished: { posts: { status: 'ok', items: [{ id: 1 }], total: 1, descriptor: {} } }, unfinished: { posts: { status: 'empty', items: [], total: 0, descriptor: {} } } },
   chart: { finished: { categories: [{ nodeId: 's', label: 'Πωλήσεις' }], data: [{ nodeId: 'p', label: 'Ιαν', values: { v1: 0 } }] }, unfinished: { categories: [{ nodeId: 's', label: 'Πωλήσεις' }], data: [{ nodeId: 'p', label: 'Ιαν' }] } },
   chat_message: { finished: { parts: 'Πότε έρχεται;' }, unfinished: { icon: 'i-lucide-info' } },
   chat_shimmer: { finished: { text: 'Τώρα' }, unfinished: { duration: 3 } },
@@ -81,7 +82,9 @@ const group = (type: string, part: UiPart): ElementGroupProps =>
 
 describe('useElementGroup', () => {
   it('has a case for every type of element', () => {
-    expect([...types, 'separator'].sort()).toEqual(ELEMENT_TYPES)
+    // What the store has decides of these, no setting: `StoreParts.spec.ts`.
+    const byStore = ['language_select', 'page_contents', 'search', 'store_menu']
+    expect([...types, 'separator', ...byStore].sort()).toEqual(ELEMENT_TYPES)
   })
 
   it.each(types)('keeps a finished %s and leaves out an unfinished one', async (type) => {

@@ -467,6 +467,11 @@
     },
     "page_feature": {
       "label": "Icon with text",
+      "options": {
+        "orientation": {
+          "vertical": "Over the text"
+        }
+      },
       "description": "An icon with a title and a line of text.",
       "words": "feature benefit advantage service",
       "settings": {
@@ -475,18 +480,23 @@
         },
         "orientation": {
           "label": "Where the icon goes",
-          "help": "Default: beside the text. Vertical: over it."
+          "help": "Default: beside the text."
         }
       }
     },
     "pricing_plans": {
       "label": "Price plans",
+      "options": {
+        "orientation": {
+          "vertical": "One under the other"
+        }
+      },
       "description": "Plans with their prices, side by side.",
       "words": "pricing subscription cost compare",
       "settings": {
         "orientation": {
           "label": "How they stand",
-          "help": "Default: side by side, as many as fit. Vertical: one under the other, with the price beside the text."
+          "help": "Default: side by side, as many as fit. One under the other, each price stands beside its text."
         }
       }
     },
@@ -566,11 +576,51 @@
     },
     "search": {
       "label": "Search field",
+      "description": "A field for the customer to search the whole shop.",
+      "words": "find lookup magnifier",
       "settings": {
         "placeholder": {
           "help": "The question inside the field. Empty: “Search the shop”. Shown only when the store has a product catalogue."
         }
       }
+    },
+    "blog_posts": {
+      "label": "Blog posts",
+      "description": "A few posts among other elements, with their picture, date and title.",
+      "words": "news articles latest",
+      "settings": {
+        "orientation": {
+          "label": "How they stand",
+          "help": "Default: side by side, as many as fit. Vertical: one under the other, with the picture beside the title."
+        }
+      }
+    },
+    "store_menu": {
+      "label": "Store menu",
+      "description": "The links of the header menu or of the footer menu.",
+      "words": "navigation links header footer",
+      "settings": {
+        "orientation": {
+          "label": "How the links stand",
+          "help": "Default: in a row. Vertical: one under the other."
+        }
+      }
+    },
+    "page_contents": {
+      "label": "Contents of the page",
+      "description": "Links to the sections of the page, made from their headings.",
+      "words": "table of contents anchors jump toc",
+      "settings": {
+        "title": {
+          "label": "Title",
+          "help": "Empty: \"On this page\". The links make themselves from the headings of the sections. At least two are needed."
+        }
+      }
+    },
+    "language_select": {
+      "label": "Language choice",
+      "description": "Lets the customer change language from inside the page.",
+      "words": "greek english translation locale"
     },
     "search_bar": {
       "label": "Search",
@@ -1828,6 +1878,10 @@
         "label": "Series 6"
       }
     },
+    "menu": {
+      "label": "Which menu",
+      "help": "Default: the header menu. You change the links in the menu itself, and they change everywhere."
+    },
     "headline": {
       "label": "Eyebrow"
     },
@@ -1836,11 +1890,11 @@
       "help": "The final price, with VAT, as it should be read, such as \"€45\" or \"From €30\". Do not write an earlier price or a discount. A product's price belongs on the product itself: offers and the price per kilo or litre are worked out there."
     },
     "billingPeriod": {
-      "label": "Beside the price, above",
+      "label": "Small text beside the price, first line",
       "help": "Such as \"per person\"."
     },
     "billingCycle": {
-      "label": "Beside the price, below",
+      "label": "Small text beside the price, second line",
       "help": "Such as \"a month\"."
     },
     "features": {
@@ -2121,6 +2175,9 @@
       "monotone": "Curved",
       "step": "In steps"
     },
+    "menu": {
+      "footer": "Footer menu"
+    },
     "autocomplete": {
       "name": "Full name",
       "given-name": "First name",
@@ -2320,6 +2377,7 @@
     "reveal": "Lists and steps",
     "windows": "Windows and menus",
     "figures": "Numbers and tables",
+    "store_data": "From your store",
     "forms": "Forms and fields"
   },
   "features": {
