@@ -137,4 +137,16 @@ el:
   error:
     title: Μη έγκυρος κωδικός
     description: Ο κωδικός που εισαγάγατε δεν είναι έγκυρος ή έχει λήξει.
+en:
+  title: Check your email
+  description: Enter the code we sent to {address}. It expires in 5 minutes
+  code:
+    label: 6-digit code
+    hint: The code is 6 digits and can be found in our email
+  submit: Confirm
+  success: Reauthentication successful
+  start_over: The code has expired. Ask for a new one.
+  error:
+    title: That code is not valid
+    description: The code you entered is not valid or has expired.
 </i18n>

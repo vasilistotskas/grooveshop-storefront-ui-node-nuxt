@@ -4,7 +4,7 @@ import { defineBlock } from '~~/shared/builder/defineBlock'
 import { builderDocumentRootsFor, themeContrastRulesFor } from '~~/shared/builder/documentRoots'
 import { themeActionShadesFor, themeDefaultsFor } from '~~/shared/theme/defaults'
 import { builderField } from '~~/shared/builder/fields'
-import { builderBlocks, builderCatalogueDocument, buildBlockCatalogue } from '~~/server/utils/builderCatalogue'
+import { builderBlocks, builderCatalogueDocument, buildBlockCatalogue, buildDesignCatalogue } from '~~/server/utils/builderCatalogue'
 import { fixtureBlocks, promoBanner, promoItem } from '~~/test/fixtures/builder/blocks'
 import { builderIconSets } from '~~/server/utils/builderIcons'
 import { BUILDER_PAGE_HEADING_MAX_LENGTH } from '~~/shared/constants/builder'
@@ -142,7 +142,7 @@ describe('buildBlockCatalogue', () => {
     })
 
     it('is that of an empty catalogue when no block is defined', () => {
-      expect(buildBlockCatalogue([])).toEqual({ hash: expect.stringMatching(/^[0-9a-f]{16}$/), blocks: [], dataLimits: expect.any(Object), documentKinds: expect.any(Object), templates: expect.any(Array), templatesWithoutAddress: expect.any(Array), templateDefaults: {}, templatesAnchorFirst: [], templateAccepts: {}, reservedSegments: expect.any(Array), pageSlugPattern: expect.any(String), icons: expect.any(Array), iconSets: builderIconSets })
+      expect(buildBlockCatalogue([])).toEqual({ hash: expect.stringMatching(/^[0-9a-f]{16}$/), blocks: [], dataLimits: expect.any(Object), documentKinds: expect.any(Object), templates: expect.any(Array), templatesWithoutAddress: expect.any(Array), templateRoutes: expect.any(Object), templateDefaults: {}, templatesAnchorFirst: [], templateAccepts: {}, reservedSegments: expect.any(Array), pageSlugPattern: expect.any(String), icons: expect.any(Array), iconSets: builderIconSets })
     })
 
     it('states the segments no custom page can take, sorted, with the page types a static route renders', () => {
@@ -239,6 +239,39 @@ describe('buildBlockCatalogue', () => {
 
     it('names no templates without an address for a set that lists none of them', () => {
       expect(buildBlockCatalogue([], undefined, ['home', 'about']).templatesWithoutAddress).toEqual([])
+    })
+
+    it('states each addressed template route: path, Django snake_case features and whether it is indexed', () => {
+      const { templates, templatesWithoutAddress, templateRoutes } = buildBlockCatalogue([])
+
+      expect(Object.keys(templateRoutes)).toEqual(templates.filter(name => !templatesWithoutAddress.includes(name)))
+      expect(templateRoutes).toEqual({
+        'about': { path: '/about', features: [], indexed: true },
+        'blog': { path: '/blog', features: ['blog'], indexed: true },
+        'blog-categories': { path: '/blog/categories', features: ['blog'], indexed: true },
+        'contact': { path: '/contact', features: [], indexed: true },
+        'feedback': { path: '/feedback', features: ['feedback'], indexed: false },
+        'gift-cards': { path: '/gift-cards', features: ['catalogue', 'gift_cards'], indexed: false },
+        'home': { path: '/', features: [], indexed: true },
+        'loyalty-program': { path: '/loyalty-program', features: ['loyalty'], indexed: true },
+        'offers': { path: '/offers', features: ['promotions'], indexed: true },
+        'products': { path: '/products', features: ['catalogue'], indexed: true },
+        'search': { path: '/search', features: ['catalogue'], indexed: false },
+        'vision': { path: '/vision', features: [], indexed: true },
+        'what-is-microlearning': { path: '/what-is-microlearning', features: [], indexed: true },
+        'why-microlearning': { path: '/why-microlearning', features: [], indexed: true },
+        'withdrawal': { path: '/withdrawal', features: [], indexed: false },
+      })
+    })
+
+    it('scopes templateRoutes to the design', () => {
+      const defaultRoutes = buildDesignCatalogue([], 'default').templateRoutes
+      const websideRoutes = buildDesignCatalogue([], 'webside').templateRoutes
+
+      expect(defaultRoutes).not.toHaveProperty('what-is-microlearning')
+      expect(defaultRoutes).not.toHaveProperty('why-microlearning')
+      expect(websideRoutes['what-is-microlearning']).toEqual({ path: '/what-is-microlearning', features: [], indexed: true })
+      expect(websideRoutes['why-microlearning']).toEqual({ path: '/why-microlearning', features: [], indexed: true })
     })
 
     it('is a top-level field, and the template kind keeps only its root settings; it is part of the hash', () => {

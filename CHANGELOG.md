@@ -1,3 +1,9 @@
+# [3.431.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.430.0...v3.431.0) (2026-12-26)
+
+### Features
+
+* **checkout:** unit price in the checkout offer, the newsletter choice by purchases, and small finds ([#945](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/945)) ([a521663](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/a521663299ed44f9702227526f4a859b87871c95))
+
 # [3.430.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.429.0...v3.430.0) (2026-12-26)
 
 ### Features

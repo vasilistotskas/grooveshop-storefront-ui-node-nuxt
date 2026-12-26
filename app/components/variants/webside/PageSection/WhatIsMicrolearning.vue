@@ -39,19 +39,10 @@ useHead({
       <template #description>
         <div class="space-y-4">
           <p>
-            To «microlearning» είναι ένα μοντέλο μάθησης που περιλαμβάνει την παροχή περιεχομένου σε μικρές δόσεις
-            πληροφορίας (microcontent). Είναι σχεδιασμένο ώστε να είναι εύκολα καταναλώσιμο και διατηρήσιμο στη μνήμη
-            του χρήστη (memory retention), επιτρέποντας στους εκπαιδευόμενους να εστιάζουν σε μια συγκεκριμένη έννοια ή
-            δεξιότητα κάθε φορά. Αυτό μπορεί να γίνει μέσω διαφόρων μέσων, όπως βίντεο, διαδραστικά κουίζ και σύντομα
-            άρθρα.
+            {{ t('microlearning.intro.p1') }}
           </p>
           <p>
-            Χρησιμοποιείται συχνά ως συμπλήρωμα των παραδοσιακών μορφών μάθησης, προκειμένου να βελτιωθεί η διατήρηση
-            της πληροφορίας (memory retention) στη μνήμη του χρήστη. Το συγκεκριμένο μοντέλο είναι προσαρμοσμένο στις
-            ανάγκες πολυάσχολων χρηστών με μικρή διάρκεια προσοχής (attention span) και περιορισμένο διαθέσιμο χρόνο
-            για αποκόμιση πληροφορίας, με κύριο χαρακτηριστικό την ευελιξία χώρου και χρόνου που δίνεται στον χρήστη,
-            δίνοντάς του τη δυνατότητα να αποκομίσει την πληροφορία σε χρόνο και τόπο που ταιριάζει με ένα πολυάσχολο
-            πρόγραμμα.
+            {{ t('microlearning.intro.p2') }}
           </p>
         </div>
       </template>
@@ -90,23 +81,13 @@ useHead({
       <template #description>
         <div class="space-y-4">
           <p>
-            Το microlearning, βασίζεται στη θεωρία της «καμπύλης λήθης» (forgetting curve), η οποία σύμφωνα με τον
-            Hermann Ebbinghaus, είναι μια γραφική αναπαράσταση της μείωσης της διατήρησης της μνήμης με την πάροδο του
-            χρόνου. Η καμπύλη δείχνει ότι τείνουμε να ξεχνάμε γρήγορα τις νέες πληροφορίες αμέσως μετά την αποκόμισή
-            τους, εκτός αν επανεξετάζουμε και εξασκούμε ενεργά τις πληροφορίες αυτές.
+            {{ t('microlearning.section_curve.p1') }}
           </p>
           <p>
-            Ο ρυθμός της λήθης ποικίλλει ανάλογα με τον τύπο της πληροφορίας, αλλά γενικά διαπιστώνεται ότι τα
-            περισσότερα ξεχνιούνται τις πρώτες ημέρες μετά τη μάθηση και ο ρυθμός της λήθης επιβραδύνεται με την πάροδο
-            του χρόνου.
+            {{ t('microlearning.section_curve.p2') }}
           </p>
           <p>
-            Tο microlearning είναι ένας νέος ερευνητικός τομέας που αποσκοπεί στη διερεύνηση νέων τρόπων ανταπόκρισης
-            στην αυξανόμενη ανάγκη για δια βίου μάθηση ή μάθηση κατά παραγγελία των μελών της κοινωνίας, όπως οι
-            εργαζόμενοι, οι gamers, μαθητές κ.α. Βασίζεται στην ιδέα της ανάπτυξης μικρών τμημάτων μαθησιακού
-            περιεχομένου (microcontent) και ευέλικτων τεχνολογιών που μπορούν να επιτρέψουν στους εκπαιδευόμενους να
-            έχουν ευκολότερη πρόσβαση σε αυτά σε συγκεκριμένες στιγμές και συνθήκες της ημέρας, για παράδειγμα κατά τη
-            διάρκεια του χρόνου διαλείμματος ή εν κινήσει.
+            {{ t('microlearning.section_curve.p3') }}
           </p>
         </div>
       </template>
@@ -135,29 +116,16 @@ useHead({
       <template #description>
         <div class="space-y-4">
           <p>
-            Όπως αναφέρθηκε και παραπάνω, το microlearning βασίζεται στη διανομή μικρών δόσεων πληροφορίας και
-            περιεχομένου, γνωστών ως «microcontent». Το microcontent μπορεί να λάβει πολλές μορφές, όπως βίντεο μικρής
-            διάρκειας, εικόνες, GIF και αναρτήσεις στα μέσα κοινωνικής δικτύωσης. Ο στόχος του μικροπεριεχομένου είναι
-            να παρέχει μικρά, εστιασμένα κομμάτια πληροφοριών που είναι εύκολα καταναλώσιμα και κοινοποιήσιμα από τους
-            χρήστες.
+            {{ t('microlearning.section_content.p1') }}
           </p>
           <p>
-            Ένα από τα βασικά πλεονεκτήματα του μικροπεριεχομένου είναι η ικανότητά του να αιχμαλωτίζει και να διατηρεί
-            την προσοχή των εκπαιδευομένων. Καθώς η διάρκεια της προσοχής γίνεται όλο και μικρότερη (attention span),
-            οι εκπαιδευόμενοι μπορεί να είναι πιο πιθανό να ασχοληθούν με περιεχόμενο που είναι σύντομο και περιεκτικό.
-            Το μικροπεριεχόμενο μπορεί επίσης να κοινοποιηθεί εύκολα σε πλατφόρμες κοινωνικής δικτύωσης, επιτρέποντας
-            την ευρύτερη διάδοση και εμπλοκή σε αυτό.
+            {{ t('microlearning.section_content.p2') }}
           </p>
           <p>
-            Παραδείγματα μικροπεριεχομένου είναι τα, podcasts, τα blogposts, σελίδες wiki, μηνύματα κειμένου,
-            αναρτήσεις στα Social Media, ή άλλοι ψηφιακοί πόροι που αποτελούνται από σύνθετα ηχητικά, οπτικά και
-            λεκτικά στοιχεία, τα οποία συνήθως δημιουργούνται, δημοσιεύονται και διαμοιράζονται στο διαδίκτυο.
+            {{ t('microlearning.section_content.p3') }}
           </p>
           <p>
-            Τα παραπάνω παραδείγματα μικροπεριεχομένου είναι σχεδιασμένα έτσι ώστε να ανταποκρίνονται στις απαιτήσεις
-            του σύγχρονου χρήστη με μικρό εύρος προσοχής. Μέσω του microcontent, oι δημιουργοί περιεχομένου προσπαθούν
-            να καταφέρουν να κερδίσουν την προσοχή των χρηστών σε περίοδο χρόνου μικρότερη από ό,τι θα χρειαζόταν για
-            να διαβάσουν ένα μακροσκελές άρθρο ή να παρακολουθήσουν ένα βίντεο μεγάλης διάρκειας.
+            {{ t('microlearning.section_content.p4') }}
           </p>
         </div>
       </template>
@@ -192,8 +160,129 @@ el:
     what_alt_3: Παραδείγματα microcontent — βίντεο, εικόνες και άρθρα
     section_curve:
       title: Η θεωρία πίσω από το μοντέλο
+      p1: >-
+        Το microlearning, βασίζεται στη θεωρία της «καμπύλης λήθης» (forgetting curve),
+        η οποία σύμφωνα με τον Hermann Ebbinghaus, είναι μια γραφική αναπαράσταση της
+        μείωσης της διατήρησης της μνήμης με την πάροδο του χρόνου. Η καμπύλη δείχνει
+        ότι τείνουμε να ξεχνάμε γρήγορα τις νέες πληροφορίες αμέσως μετά την αποκόμισή
+        τους, εκτός αν επανεξετάζουμε και εξασκούμε ενεργά τις πληροφορίες αυτές.
+      p2: >-
+        Ο ρυθμός της λήθης ποικίλλει ανάλογα με τον τύπο της πληροφορίας, αλλά γενικά
+        διαπιστώνεται ότι τα περισσότερα ξεχνιούνται τις πρώτες ημέρες μετά τη μάθηση
+        και ο ρυθμός της λήθης επιβραδύνεται με την πάροδο του χρόνου.
+      p3: >-
+        Tο microlearning είναι ένας νέος ερευνητικός τομέας που αποσκοπεί στη διερεύνηση
+        νέων τρόπων ανταπόκρισης στην αυξανόμενη ανάγκη για δια βίου μάθηση ή μάθηση
+        κατά παραγγελία των μελών της κοινωνίας, όπως οι εργαζόμενοι, οι gamers, μαθητές
+        κ.α. Βασίζεται στην ιδέα της ανάπτυξης μικρών τμημάτων μαθησιακού περιεχομένου
+        (microcontent) και ευέλικτων τεχνολογιών που μπορούν να επιτρέψουν στους
+        εκπαιδευόμενους να έχουν ευκολότερη πρόσβαση σε αυτά σε συγκεκριμένες στιγμές
+        και συνθήκες της ημέρας, για παράδειγμα κατά τη διάρκεια του χρόνου διαλείμματος
+        ή εν κινήσει.
     section_content:
       title: Τι είναι το microcontent
+      p1: >-
+        Όπως αναφέρθηκε και παραπάνω, το microlearning βασίζεται στη διανομή μικρών
+        δόσεων πληροφορίας και περιεχομένου, γνωστών ως «microcontent». Το microcontent
+        μπορεί να λάβει πολλές μορφές, όπως βίντεο μικρής διάρκειας, εικόνες, GIF και
+        αναρτήσεις στα μέσα κοινωνικής δικτύωσης. Ο στόχος του μικροπεριεχομένου είναι
+        να παρέχει μικρά, εστιασμένα κομμάτια πληροφοριών που είναι εύκολα καταναλώσιμα
+        και κοινοποιήσιμα από τους χρήστες.
+      p2: >-
+        Ένα από τα βασικά πλεονεκτήματα του μικροπεριεχομένου είναι η ικανότητά του να
+        αιχμαλωτίζει και να διατηρεί την προσοχή των εκπαιδευομένων. Καθώς η διάρκεια
+        της προσοχής γίνεται όλο και μικρότερη (attention span), οι εκπαιδευόμενοι
+        μπορεί να είναι πιο πιθανό να ασχοληθούν με περιεχόμενο που είναι σύντομο και
+        περιεκτικό. Το μικροπεριεχόμενο μπορεί επίσης να κοινοποιηθεί εύκολα σε
+        πλατφόρμες κοινωνικής δικτύωσης, επιτρέποντας την ευρύτερη διάδοση και εμπλοκή
+        σε αυτό.
+      p3: >-
+        Παραδείγματα μικροπεριεχομένου είναι τα, podcasts, τα blogposts, σελίδες wiki,
+        μηνύματα κειμένου, αναρτήσεις στα Social Media, ή άλλοι ψηφιακοί πόροι που
+        αποτελούνται από σύνθετα ηχητικά, οπτικά και λεκτικά στοιχεία, τα οποία συνήθως
+        δημιουργούνται, δημοσιεύονται και διαμοιράζονται στο διαδίκτυο.
+      p4: >-
+        Τα παραπάνω παραδείγματα μικροπεριεχομένου είναι σχεδιασμένα έτσι ώστε να
+        ανταποκρίνονται στις απαιτήσεις του σύγχρονου χρήστη με μικρό εύρος προσοχής.
+        Μέσω του microcontent, oι δημιουργοί περιεχομένου προσπαθούν να καταφέρουν να
+        κερδίσουν την προσοχή των χρηστών σε περίοδο χρόνου μικρότερη από ό,τι θα
+        χρειαζόταν για να διαβάσουν ένα μακροσκελές άρθρο ή να παρακολουθήσουν ένα
+        βίντεο μεγάλης διάρκειας.
+    intro:
+      p1: >-
+        To «microlearning» είναι ένα μοντέλο μάθησης που περιλαμβάνει την παροχή
+        περιεχομένου σε μικρές δόσεις πληροφορίας (microcontent). Είναι σχεδιασμένο ώστε
+        να είναι εύκολα καταναλώσιμο και διατηρήσιμο στη μνήμη του χρήστη (memory
+        retention), επιτρέποντας στους εκπαιδευόμενους να εστιάζουν σε μια συγκεκριμένη
+        έννοια ή δεξιότητα κάθε φορά. Αυτό μπορεί να γίνει μέσω διαφόρων μέσων, όπως
+        βίντεο, διαδραστικά κουίζ και σύντομα άρθρα.
+      p2: >-
+        Χρησιμοποιείται συχνά ως συμπλήρωμα των παραδοσιακών μορφών μάθησης, προκειμένου
+        να βελτιωθεί η διατήρηση της πληροφορίας (memory retention) στη μνήμη του
+        χρήστη. Το συγκεκριμένο μοντέλο είναι προσαρμοσμένο στις ανάγκες πολυάσχολων
+        χρηστών με μικρή διάρκεια προσοχής (attention span) και περιορισμένο διαθέσιμο
+        χρόνο για αποκόμιση πληροφορίας, με κύριο χαρακτηριστικό την ευελιξία χώρου και
+        χρόνου που δίνεται στον χρήστη, δίνοντάς του τη δυνατότητα να αποκομίσει την
+        πληροφορία σε χρόνο και τόπο που ταιριάζει με ένα πολυάσχολο πρόγραμμα.
     cta:
       why: Γιατί Microlearning
+en:
+  microlearning:
+    title: Microlearning
+    seo_title: "What is Microlearning: The complete guide"
+    seo_description: "What microlearning is: learning in short modules, the forgetting curve theory behind it, and what microcontent is."
+    what: What is Microlearning
+    what_alt_1: Learner using microlearning on a mobile device
+    what_alt_2: Ebbinghaus's forgetting curve and microlearning
+    what_alt_3: Examples of microcontent — videos, images, and articles
+    section_curve:
+      title: The theory behind the model
+      p1: >-
+        Microlearning builds on the theory of the “forgetting curve”. Described by
+        Hermann Ebbinghaus, the curve is a graph of how memory fades over time. It shows
+        that we tend to forget new information soon after we learn it, unless we
+        actively review and practise it.
+      p2: >-
+        How fast we forget depends on the type of information, but in general most of it
+        is lost in the first few days after learning, and the rate of forgetting then
+        slows down over time.
+      p3: >-
+        Microlearning is a new field of research. It explores new ways to meet the
+        growing need for lifelong and on-demand learning among people such as employees,
+        gamers and students. The idea is to develop small pieces of learning content
+        (microcontent) and flexible technologies that make them easier to reach at
+        particular moments of the day, for example during a break or on the move.
+    section_content:
+      title: What is microcontent
+      p1: >-
+        As mentioned above, microlearning is based on sharing small doses of information
+        and content, known as “microcontent”. Microcontent comes in many forms, such as
+        short videos, images, GIFs and social media posts. Its aim is to offer small,
+        focused pieces of information that are easy to take in and to share.
+      p2: >-
+        One of the main advantages of microcontent is its ability to capture and hold
+        learners’ attention. As attention spans get shorter, learners may be more likely
+        to engage with content that is brief and to the point. Microcontent is also easy
+        to share on social media, so it can reach more people and draw them in.
+      p3: >-
+        Examples of microcontent include podcasts, blog posts, wiki pages, text
+        messages, social media posts and other digital resources that combine audio,
+        visual and verbal elements and are usually created, published and shared online.
+      p4: >-
+        All of these are designed for today’s users and their short attention spans.
+        With microcontent, creators try to win people’s attention in less time than it
+        would take to read a long article or watch a long video.
+    intro:
+      p1: >-
+        Microlearning is a way of learning that delivers content in small doses of
+        information, known as microcontent. It is designed to be easy to take in and
+        easy to remember, so that learners can focus on one idea or skill at a time. It
+        can use many formats, such as videos, interactive quizzes and short articles.
+      p2: >-
+        It is often used alongside traditional forms of learning to help people retain
+        what they learn. It suits busy people with a short attention span and little
+        time to spare. Its main strength is flexibility: you choose when and where to
+        learn, in a way that fits a full schedule.
+    cta:
+      why: Why Microlearning
 </i18n>

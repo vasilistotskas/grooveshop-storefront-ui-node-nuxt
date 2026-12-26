@@ -31,12 +31,12 @@ export function useCartAddedAnnouncement(options: {
   // Adds since the toast last opened, across every add-to-cart button.
   const addedWhileOpen = useState('cart-added-toast-count', () => 0)
 
-  function announce() {
+  function announce(opener: EventTarget | null) {
     const added = name.value ?? ''
     if (drawer.ready.value) {
       // The drawer is the confirmation: the "Adding…" toast has done its part.
       toast.remove(CART_ADD_TOAST_ID)
-      drawer.show(added)
+      drawer.show(opener, added)
       return
     }
     addedWhileOpen.value += 1

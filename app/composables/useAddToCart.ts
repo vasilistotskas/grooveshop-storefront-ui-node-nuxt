@@ -20,7 +20,7 @@ export function useAddToCart(options: {
   /** The product's name, shown under "Adding…". */
   name: Ref<string | undefined>
   /** Runs once the cart holds the line: the confirmation. */
-  onAdded: () => void
+  onAdded: (opener: EventTarget | null) => void
 }) {
   const { t, productId, quantity, name, onAdded } = options
   const cartStore = useCartStore()
@@ -29,7 +29,9 @@ export function useAddToCart(options: {
   const { notify } = useApiError()
   const loadingIcon = useAppConfig().ui.icons.loading
 
-  async function addToCart() {
+  async function addToCart(event: MouseEvent) {
+    // loading-auto disables the button and can blur it before the request finishes.
+    const opener = event.currentTarget
     showOrUpdateToast(toast, CART_ADD_TOAST_ID, pendingToastContent(loadingIcon, {
       title: t('toast.adding_title'),
       description: name.value,
@@ -63,7 +65,7 @@ export function useAddToCart(options: {
       return
     }
 
-    onAdded()
+    onAdded(opener)
   }
 
   return { addToCart }

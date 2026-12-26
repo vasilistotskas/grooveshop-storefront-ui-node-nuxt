@@ -153,4 +153,27 @@ el:
       account-2fa-authenticate-webauthn:
         label: Κλειδί
         icon: i-heroicons-lock-closed
+en:
+  description: Use your security key or biometric authentication
+  success:
+    title: You are signed in
+    description: Verification completed successfully!
+  error:
+    title: Verification failed
+    description: Could not verify with your security key. Please try again.
+  steps:
+    1: Click the button below
+    2: Follow the instructions on your device
+    3: Use your fingerprint or security key
+  use:
+    security:
+      key: Use your security key
+  breadcrumb:
+    items:
+      account-login:
+        label: Sign in
+        icon: i-heroicons-arrow-right-on-rectangle
+      account-2fa-authenticate-webauthn:
+        label: Key
+        icon: i-heroicons-lock-closed
 </i18n>

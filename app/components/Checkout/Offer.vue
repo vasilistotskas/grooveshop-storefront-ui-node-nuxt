@@ -7,7 +7,9 @@
  * Nothing is added or ticked beforehand: only the press adds it (Directive
  * 2011/83/EU art. 22). It is a tied offer, not a price reduction (Commission
  * notice 2021/C 526/02), so the line says its condition and what the other
- * price is, with no percentage and no struck-through price; that text and the
+ * price is, with no percentage and no struck-through price. Goods sold by
+ * weight or volume say beside each of the two what a unit costs
+ * (`pricePerUnit`, whose `priorAmount` is that of `price`); that text and the
  * line above it are locked (`shared/constants/lockedTexts.ts`). Both prices are Django's. The
  * offer's own name is the store's and may hold a "-50%", so it goes to the
  * events and is not shown.
@@ -37,6 +39,9 @@ const outcome = ref<{ text: string, failed: boolean } | null>(null)
 // The next quote takes the row away before the add is over: the live region
 // stays between the two, as one made with its text already in it is not read.
 const adding = ref(false)
+
+/** What a unit of it costs at each of the two prices; none for a product whose pack states no quantity. */
+const perUnit = computed(() => props.offer?.pricePerUnit ?? null)
 
 const price = (amount: number) => n(amount, { key: 'currency', currency: props.currency })
 
@@ -122,9 +127,34 @@ async function onAdd() {
         <p class="text-sm font-medium wrap-anywhere text-highlighted">
           {{ offer.product.name }}
         </p>
-        <p class="text-sm text-default">
-          {{ t('prices', { offerPrice: price(offer.offerPrice), price: price(offer.price) }) }}
-        </p>
+        <!-- Each price per unit right after its own price, both as words of the
+             sentence: neither is a reduction of the other, so none is struck through. -->
+        <i18n-t
+          keypath="prices"
+          tag="p"
+          class="text-sm text-default"
+        >
+          <template #offerPrice>
+            <span>{{ price(offer.offerPrice) }}</span><template v-if="perUnit">
+              <!-- The brackets stay with what they hold. -->
+              {{ ' ' }}<span class="inline-block">(<ProductPricePerUnit
+                :amount="perUnit.amount"
+                :per="perUnit.per"
+                class="inline!"
+              />)</span>
+            </template>
+          </template>
+          <template #price>
+            <span>{{ price(offer.price) }}</span><template v-if="perUnit && perUnit.priorAmount !== null">
+              <!-- The brackets stay with what they hold. -->
+              {{ ' ' }}<span class="inline-block">(<ProductPricePerUnit
+                :amount="perUnit.priorAmount"
+                :per="perUnit.per"
+                class="inline!"
+              />)</span>
+            </template>
+          </template>
+        </i18n-t>
         <UButton
           :label="t('add')"
           :aria-label="t('add_product', { name: offer.product.name })"

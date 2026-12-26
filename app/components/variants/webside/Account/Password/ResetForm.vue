@@ -94,4 +94,16 @@ el:
   footer:
     text: Θυμήθηκες τον κωδικό σου;
     link: Σύνδεση
+en:
+  email:
+    title: Email
+  reset: Send link
+  success:
+    description: Check your email for reset instructions.
+  error:
+    title: Sending failed
+    description: We could not send the link. Please try again.
+  footer:
+    text: Remembered your password?
+    link: Sign in
 </i18n>

@@ -1,5 +1,5 @@
 {
-  "hash": "53065f0955465afa",
+  "hash": "59240c89ef0bc539",
   "blocks": [
     {
       "type": "accordion",
@@ -12271,6 +12271,90 @@
     "product",
     "products-category"
   ],
+  "templateRoutes": {
+    "about": {
+      "path": "/about",
+      "features": [],
+      "indexed": true
+    },
+    "blog": {
+      "path": "/blog",
+      "features": [
+        "blog"
+      ],
+      "indexed": true
+    },
+    "blog-categories": {
+      "path": "/blog/categories",
+      "features": [
+        "blog"
+      ],
+      "indexed": true
+    },
+    "contact": {
+      "path": "/contact",
+      "features": [],
+      "indexed": true
+    },
+    "feedback": {
+      "path": "/feedback",
+      "features": [
+        "feedback"
+      ],
+      "indexed": false
+    },
+    "gift-cards": {
+      "path": "/gift-cards",
+      "features": [
+        "catalogue",
+        "gift_cards"
+      ],
+      "indexed": false
+    },
+    "home": {
+      "path": "/",
+      "features": [],
+      "indexed": true
+    },
+    "loyalty-program": {
+      "path": "/loyalty-program",
+      "features": [
+        "loyalty"
+      ],
+      "indexed": true
+    },
+    "offers": {
+      "path": "/offers",
+      "features": [
+        "promotions"
+      ],
+      "indexed": true
+    },
+    "products": {
+      "path": "/products",
+      "features": [
+        "catalogue"
+      ],
+      "indexed": true
+    },
+    "search": {
+      "path": "/search",
+      "features": [
+        "catalogue"
+      ],
+      "indexed": false
+    },
+    "vision": {
+      "path": "/vision",
+      "features": [],
+      "indexed": true
+    },
+    "withdrawal": {
+      "path": "/withdrawal",
+      "features": [],
+      "indexed": false
+    }
+  },
   "templateDefaults": {
     "blog": {
       "sections": {

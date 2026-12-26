@@ -67,7 +67,7 @@ beforeEach(() => {
   store.cart = makeCart({ items: [{ id: 1, quantity: 1, product: { id: 1, price: 40, vatPercent: 0 } }, { id: 2, quantity: 2, product: { id: 2, price: 10, vatPercent: 0 } }] })
   store.loaded = true
   api.routes({ ...NO_POLICY, '/api/recommendations': () => suggestions([makeProduct({ id: 7, price: 10, vatPercent: 0 }), makeProduct({ id: 8 })]) })
-  useCartDrawer().show()
+  useCartDrawer().show(null)
 })
 
 async function mountDrawer() {
@@ -108,7 +108,7 @@ describe('Cart/Drawer', () => {
     await flushPromises()
     const store = useCartStore()
     store.cart = makeCart({ items: [...store.cart!.items, { id: 3, quantity: 1, product: { id: 3, price: 5, vatPercent: 0 } }] })
-    useCartDrawer().show()
+    useCartDrawer().show(null)
     await flushPromises()
 
     expect(api.callsTo('/api/shipping/cart')).toHaveLength(2)
@@ -155,12 +155,12 @@ describe('Cart/Drawer', () => {
   })
 
   it('names the line an add just put in, and nothing when the header opened it', async () => {
-    useCartDrawer().show('Καλώδιο USB-C')
+    useCartDrawer().show(null, 'Καλώδιο USB-C')
     await mountDrawer()
 
     expect(text()).toContain('Προστέθηκε: Καλώδιο USB-C')
 
-    useCartDrawer().show()
+    useCartDrawer().show(null)
     await flushPromises()
     expect(text()).not.toContain('Προστέθηκε:')
   })
@@ -221,7 +221,7 @@ describe('Cart/Drawer', () => {
     await mountDrawer()
     expect(api.callsTo('/api/recommendations')).toHaveLength(0)
 
-    useCartDrawer().show()
+    useCartDrawer().show(null)
     await flushPromises()
 
     expect(api.callsTo('/api/recommendations')).toHaveLength(1)

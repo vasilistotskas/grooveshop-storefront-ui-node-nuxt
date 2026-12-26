@@ -411,8 +411,7 @@ describe.each(trees(VerifyEmail, WebsideVerifyEmail))('$tree Storefront/Auth/Ver
       useAddedEmail().value = 'new@example.com'
     })
 
-    // Webside's copy is Greek only, by design.
-    it.each(tree === 'default' ? ['el', 'en'] as const : ['el'] as const)('names the address and how long its code lasts (%s)', async (language) => {
+    it.each(['el', 'en'] as const)('names the address and how long its code lasts (%s)', async (language) => {
       const { setLocale } = useNuxtApp().$i18n
       await setLocale(language)
       try {

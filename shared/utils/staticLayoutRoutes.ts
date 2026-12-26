@@ -29,6 +29,13 @@ export interface StaticLayoutRoute {
    * store's newest product (`builderPreviewWord`), to have results to show.
    */
   readonly answersSearch?: true
+  /**
+   * Search engines are told not to index the page (`defineRouteRules({ robots: false })`
+   * on its page file): Django's IndexNow does not announce it either.
+   * `test/unit/source-rules/static-layout-routes.spec.ts` holds this flag
+   * to the page files, both ways.
+   */
+  readonly noindex?: true
 }
 
 /** The kinds of record a template can be drawn for: one page per product, product category, blog post, blog category, author or content page (`/info/<slug>` and the four legal pages). */
@@ -119,7 +126,8 @@ const RECORD_LISTS: Readonly<Record<Exclude<LayoutRecordKind, 'contentPage'>, `/
  * the pages: every page type a static page renders is here, under the
  * route that renders it, every one a record's page draws has that
  * record or preview, `requiresLayout` exactly for the pages whose body answers
- * 404 without one, and nothing else is.
+ * 404 without one, `noindex` exactly for the pages that set `robots: false`,
+ * and nothing else is.
  */
 export const STATIC_LAYOUT_ROUTES = {
   'home': { path: '/', requiresLayout: false },
@@ -133,7 +141,7 @@ export const STATIC_LAYOUT_ROUTES = {
     standard: ['product_main', 'product_reviews', 'product_suggestions'],
     standardIn: { webside: ['product_main', 'product_suggestions', 'product_reviews'] },
   },
-  'search': { path: '/search', requiresLayout: false, anchor: 'search_results', answersSearch: true },
+  'search': { path: '/search', requiresLayout: false, anchor: 'search_results', answersSearch: true, noindex: true },
   'blog': { path: '/blog', requiresLayout: false, anchor: 'blog_listing' },
   'blog-category': { record: 'blogCategory', requiresLayout: false, anchor: 'blog_listing' },
   'blog-categories': { path: '/blog/categories', requiresLayout: false, anchor: 'blog_category_list' },
@@ -142,7 +150,7 @@ export const STATIC_LAYOUT_ROUTES = {
   // Inside an article's text, where a section cannot be a neighbour of the anchor.
   'blog-post-middle': { record: 'blogPost', requiresLayout: false },
   'offers': { path: '/offers', requiresLayout: false, anchor: 'offers_listing' },
-  'gift-cards': { path: '/gift-cards', requiresLayout: false, anchor: 'gift_card_purchase' },
+  'gift-cards': { path: '/gift-cards', requiresLayout: false, anchor: 'gift_card_purchase', noindex: true },
   'loyalty-program': { path: '/loyalty-program', requiresLayout: false, anchor: 'loyalty_programme' },
   'content-page': { record: 'contentPage', requiresLayout: false, anchor: 'content_text', anchorFirst: true },
   'message': {
@@ -157,8 +165,8 @@ export const STATIC_LAYOUT_ROUTES = {
   },
   'not-found': { preview: '/not-found', requiresLayout: false, anchor: 'not_found', anchorFirst: true },
   'contact': { path: '/contact', requiresLayout: false, anchor: 'contact_form' },
-  'feedback': { path: '/feedback', requiresLayout: false, anchor: 'feedback_form' },
-  'withdrawal': { path: '/withdrawal', requiresLayout: false, anchor: 'withdrawal_form' },
+  'feedback': { path: '/feedback', requiresLayout: false, anchor: 'feedback_form', noindex: true },
+  'withdrawal': { path: '/withdrawal', requiresLayout: false, anchor: 'withdrawal_form', noindex: true },
   'about': { path: '/about', requiresLayout: true },
   'vision': { path: '/vision', requiresLayout: true },
   'what-is-microlearning': { path: '/what-is-microlearning', requiresLayout: true, designs: ['webside'] },
@@ -272,4 +280,10 @@ export function staticLayoutAddress(pageType: StaticLayoutPageType): `/${string}
 /** Whether a page answers a search (`StaticLayoutRoute.answersSearch`). */
 export function layoutAnswersSearch(pageType: string): boolean {
   return isStaticLayoutPageType(pageType) && 'answersSearch' in STATIC_LAYOUT_ROUTES[pageType]
+}
+
+/** Whether search engines may index the page type's static route (`StaticLayoutRoute.noindex`). */
+export function staticLayoutIndexed(pageType: StaticLayoutPageType): boolean {
+  const route: LayoutTemplate = STATIC_LAYOUT_ROUTES[pageType]
+  return 'path' in route && !route.noindex
 }
