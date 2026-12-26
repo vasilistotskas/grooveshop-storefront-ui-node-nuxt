@@ -1,0 +1,97 @@
+import { describe, expect, it } from 'vitest'
+import type { ZodType } from 'zod'
+import { OFFERED } from '~~/scripts/builder/nuxt-ui/offered'
+import { readNuxtUi } from '~~/scripts/builder/nuxt-ui/read'
+import { classify } from '~~/scripts/builder/nuxt-ui/table'
+import { ELEMENT_SLOT, ELEMENT_TYPES, nuxtUiBlocks } from '~~/shared/builder/nuxt-ui/blocks'
+import { parseDocument } from '~~/shared/builder/document'
+import { BUILDER_MAX_NODE_DEPTH } from '~~/shared/constants/builder'
+import type { BuilderNodeSkip } from '~~/shared/types/builder'
+import { realBlocks } from '~~/test/helpers/realBlocks'
+
+/** The blocks made of Nuxt UI's components: what the table decides of each is what a merchant sets. */
+const byType = new Map(realBlocks.map(block => [block.type, block]))
+const table = new Map(classify(readNuxtUi(process.cwd())).filter(({ facts }) => !facts.folder.startsWith('prose')).map(component => [component.facts.name, component]))
+const typeOf = (name: string) => name.replaceAll(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase()
+const unwrapped = (schema: ZodType): ZodType => schema.def.type === 'optional' ? (schema.def as unknown as { innerType: ZodType }).innerType : schema
+
+/** The settings that are no property of the component, by the element that has them. */
+const OWN: Record<string, readonly string[]> = {
+  // What it does instead of following a link (`builderField.action`).
+  Button: ['action'],
+  // Its words, which Nuxt UI takes as what is inside it.
+  Link: ['label'],
+  PageColumns: ['columns'],
+  PageGrid: ['columns'],
+}
+
+describe.each(Object.entries(OFFERED))('the element of %s', (name, offered) => {
+  const definition = byType.get(typeOf(name))!
+  const { props } = table.get(name)!
+  const set = new Map(props.filter(prop => !prop.item).map(prop => [prop.name, prop]))
+  const settings = Object.keys(definition.schema.shape).filter(setting => setting !== 'style')
+  const own = OWN[name] ?? []
+
+  it('has every setting the table gives its component, but the ones that wait, and its own', () => {
+    const given = [...set.values()].filter(({ decision }) => !['out', 'look', 'slot', 'items', 'action'].includes(decision.as)).map(prop => prop.name)
+    expect(settings.toSorted()).toEqual([...given.filter(prop => !offered.later?.includes(prop)), ...own].toSorted())
+  })
+
+  it.each(settings.filter(setting => !own.includes(setting)))('takes %s as the table says', (setting) => {
+    const { decision, values } = set.get(setting)!
+    const schema = unwrapped(definition.schema.shape[setting] as ZodType)
+    const options = schema.def.type === 'enum' ? (schema as unknown as { options: string[] }).options : undefined
+    const found = {
+      choice: options !== undefined && options.toSorted().join() === values?.toSorted().join(),
+      text: definition.translatable.includes(`/${setting}`),
+      link: definition.linkRefs.includes(`/${setting}`),
+      media: definition.data[`/${setting}`]?.field === 'ref',
+      icon: options?.every(option => option.startsWith('i-')) ?? false,
+      yesOrNo: schema.def.type === 'boolean',
+      // A picture is stored as the number of its record.
+      number: schema.def.type === 'number' && !definition.data[`/${setting}`],
+      group: schema.def.type === 'object',
+    }
+    const kind = ['boolean', 'newTab', 'paidLink'].includes(decision.as) ? 'yesOrNo' : decision.as
+    expect(Object.entries(found).filter(([, is]) => is).map(([is]) => is)).toEqual([kind])
+  })
+
+  it('needs settings and slots it has to draw something, and holds elements there are', () => {
+    const needs = offered.needs === 'always' ? [] : offered.needs ?? []
+    const taken = [...settings, ...Object.values(definition.childList)]
+    expect(needs.filter(need => !taken.includes(need))).toEqual([])
+    expect([...offered.only ?? [], ...offered.arrivesWith ?? []].filter(type => !ELEMENT_TYPES.includes(type))).toEqual([])
+    expect((offered.arrivesWith ?? []).filter(type => !definition.children.allowed.includes(type))).toEqual([])
+  })
+})
+
+describe('the blocks of the elements', () => {
+  it('are blocks inside a section, at version 1, each type once', () => {
+    expect(nuxtUiBlocks.filter(({ kinds, version }) => kinds.join() !== 'block' || version !== 1)).toEqual([])
+    expect(new Set(nuxtUiBlocks.map(({ type }) => type)).size).toBe(nuxtUiBlocks.length)
+  })
+
+  // A stored one holds no part: Django refuses a node without a part its block has.
+  it.each(['alert', 'avatar', 'badge', 'button', 'separator'])('give %s, which stores have saved, no fixed part and no required setting', (type) => {
+    const definition = byType.get(type)!
+    expect(definition.static).toEqual({})
+    expect(definition.schema.safeParse({}).success).toBe(true)
+  })
+
+  it('take a style by part and step, and nothing else', () => {
+    const { schema } = byType.get('card')!
+    expect(schema.safeParse({ style: { root: { padding: 'lg' }, title: { textSize: 'xl' } } }).success).toBe(true)
+    for (const style of [{ nowhere: { padding: 'lg' } }, { root: { padding: 'p-6' } }, { root: { position: 'fixed' } }, 'p-6']) expect(schema.safeParse({ style }).success, JSON.stringify(style)).toBe(false)
+  })
+
+  it('nest to the eighth level and no deeper', () => {
+    const nested = (depth: number): Record<string, unknown> => ({ type: 'container@1', settings: {}, ...(depth > 1 && { blocks: { [`c${depth}`]: nested(depth - 1) }, blockOrder: [`c${depth}`] }) })
+    const skipped: BuilderNodeSkip[] = []
+    parseDocument({ sections: { s: { type: 'free_section@1', settings: {}, blocks: { c: nested(BUILDER_MAX_NODE_DEPTH) }, blockOrder: ['c'] } }, order: ['s'] }, 'page', byType, { featureOn: () => true, onSkip: skip => skipped.push(skip) })
+    expect(skipped.map(({ path, reason }) => [path.split('/').length, reason])).toEqual([[BUILDER_MAX_NODE_DEPTH + 1, 'not_allowed']])
+  })
+
+  it('go in every place that takes elements', () => {
+    for (const type of ['free_section', ELEMENT_SLOT, 'card', 'container', 'page_grid']) expect(byType.get(type)!.children.allowed).toEqual(ELEMENT_TYPES)
+  })
+})

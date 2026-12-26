@@ -3,9 +3,9 @@ import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import el from '~/builder/labels/el.json'
 import Renderer from '~/components/PageSection/Renderer.vue'
 import { sectionProps } from '~~/shared/builder/props'
-import type { BlockDefinition } from '~~/shared/types/builder'
+import type { BlockDefinition, BuilderNode } from '~~/shared/types/builder'
 import { makeResolvedAsset } from '~~/test/fixtures/media'
-import { filledSection, nodeIds } from '~~/test/helpers/filledNode'
+import { filledSection, nodeIds, nodeType } from '~~/test/helpers/filledNode'
 import { setTenant } from '~~/test/helpers/tenant'
 
 const { surface } = vi.hoisted(() => ({ surface: vi.fn<() => BuilderSurface | null>(() => 'canvas') }))
@@ -26,10 +26,16 @@ const presetText = (type: string, preset: string) =>
 
 const picture = { status: 'ok', value: makeResolvedAsset() }
 
+/** The places of an element with nothing in them (a card's foot): they are filled from the outline and the form, and draw nothing until then. */
+const emptyPlaces = (node: BuilderNode): string[] => Object.entries(node.blocks ?? {}).flatMap(([id, child]) =>
+  nodeType(child) === 'element_slot' && !child.blockOrder?.length ? [id] : emptyPlaces(child))
+
 /** What a merchant adds to a preset for the block to show anything: a picture, a link, words. */
 const FILL: Record<string, Record<string, unknown>> = {
   button: { label: 'Αγορά', to: '/products' },
+  link: { to: '/products' },
   image: { image: picture },
+  page_logo: { src: picture },
   gallery_image: { image: picture, caption: 'Λεζάντα' },
   hero_slide: { heading: 'Τίτλος' },
   contact_panel: { heading: 'Επικοινωνία' },
@@ -78,7 +84,7 @@ describe('the canvas marks every node a section draws', () => {
       const wrapper = await mountSuspended(Renderer, { route: false, props: { section: { id: 'sec', componentType: type, props, embeddedVideos: [] } } })
       // The section's component is a lazy chunk: each attempt reads the marks drawn so far.
       // Large type alone is what that layout is: it draws no picture.
-      const left = chosen.layout === 'type' ? ['sec-image'] : []
+      const left = [...(chosen.layout === 'type' ? ['sec-image'] : []), ...emptyPlaces(node)]
       const missing = () => {
         const marked = wrapper.findAll(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`).map(mark => mark.attributes(BUILDER_CANVAS_NODE_ATTRIBUTE))
         const items = wrapper.findAll(`[${BUILDER_CANVAS_ITEMS_ATTRIBUTE}]`).flatMap(list => list.attributes(BUILDER_CANVAS_ITEMS_ATTRIBUTE)!.split(' '))

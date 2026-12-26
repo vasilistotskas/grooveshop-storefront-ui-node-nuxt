@@ -72,6 +72,16 @@ describe('the short form of the catalogue', () => {
     expect(short.childGroups).toEqual({ element: ['badge', 'card'] })
   })
 
+  it('refuses a group without members: every block would take all of it', () => {
+    expect(() => shortCatalogue(catalogueOf({ a: {} }), { none: [], some: ['a'] })).toThrow('A group of block types holds none: none')
+  })
+
+  it('names the elements of the real blocks once', () => {
+    const { childGroups, blocks } = servedCatalogue(realBlocks, 'default')
+    expect(Object.keys(childGroups)).toEqual(['element'])
+    expect(blocks.find(({ type }) => type === 'card')!.children.allowed).toEqual(['@element'])
+  })
+
   it('leaves the catalogue it is given as it was', () => {
     const catalogue = catalogueOf({ a: { properties: { colour: COLOURS }, allowed: ['a'] }, b: { properties: { colour: COLOURS } }, c: { properties: { colour: COLOURS } } })
     const before = structuredClone(catalogue)

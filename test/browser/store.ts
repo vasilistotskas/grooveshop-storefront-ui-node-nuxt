@@ -75,15 +75,23 @@ const PICTURE_ID = 1
 /** What a merchant adds to a block besides its texts (`filledTexts`), for it to show all it can. */
 const FILL: Record<string, Record<string, unknown>> = {
   avatar: { src: PICTURE_ID },
+  color_mode_avatar: { light: PICTURE_ID, dark: PICTURE_ID },
+  color_mode_image: { light: PICTURE_ID, dark: PICTURE_ID },
+  empty: { icon: 'i-lucide-shield-check' },
   button: { to: LINK },
   gallery_image: { image: PICTURE_ID },
   hero_showcase: { product: 1 },
   hero_slide: { product: 1 },
   image: { image: PICTURE_ID },
+  link: { to: LINK },
+  page_grid: { columns: 3 },
+  page_logo: { src: PICTURE_ID },
   partner: { href: LINK },
   rich_text: {
     content: '<h2>Υλικά</h2><p>Κείμενο με <strong>έμφαση</strong> και <a href="/products">σύνδεσμο</a>.</p><ul><li>Πρώτο</li><li>Δεύτερο</li></ul><blockquote><p>Παράθεμα</p></blockquote>',
   },
+  text: { content: '<h3>Υλικά</h3><p>Κείμενο με <strong>έμφαση</strong> και <a href="/products">σύνδεσμο</a>.</p>' },
+  user: { to: LINK, avatar: { src: PICTURE_ID } },
   testimonial: { avatarImage: PICTURE_ID, rating: 5 },
 }
 
@@ -99,6 +107,9 @@ const CARD = { icon: 'i-lucide-shield-check', image: PICTURE_ID, to: LINK }
 export const DRESSED: Record<string, { type: string, settings: Record<string, unknown>, parts?: Record<string, Record<string, unknown>>, bare?: readonly string[] }> = {
   // Slides that are pictures alone, which a design may draw its own way.
   hero_carousel_pictures: { type: 'hero_carousel', settings: {}, bare: ['hero_slide', 'button'] },
+  // Every element on the grounds a free section can stand on.
+  free_section_ink: { type: 'free_section', settings: { surface: 'ink', align: 'center', width: 'medium' }, parts: { avatar: { src: undefined, text: 'ΑΒ' } } },
+  free_section_muted: { type: 'free_section', settings: { surface: 'muted' }, parts: { avatar: { src: undefined, text: 'ΑΒ' } } },
   features_grid_tiles: { type: 'features_grid', settings: { decor: 'gradient_tiles' }, parts: { feature_item: { icon: 'i-lucide-shield-check' } } },
   features_grid_marked: { type: 'features_grid', settings: { marker: 'letter', phoneLayout: 'row', surface: 'primary' } },
   features_grid_magazine: { type: 'features_grid', settings: { look: 'magazine', marker: 'letter', phoneLayout: 'row', surface: 'muted' } },
@@ -131,10 +142,11 @@ export const DRESSED: Record<string, { type: string, settings: Record<string, un
   blog_posts_list_magazine: { type: 'blog_posts_list', settings: { look: 'magazine', loadMore: true } },
 }
 
-/** Every text a block has and its preset leaves empty, filled in with `words`. */
+/** Every text a block has and its preset leaves empty, filled in with `words`; not the initials of the picture an element can stand beside its words (a button's `avatar`). */
 function filledTexts(definition: BlockDefinition, node: BuilderNode, words: () => string): Record<string, unknown> {
   const settings = structuredClone(node.settings)
   for (const pointer of definition.translatable) {
+    if (pointer.startsWith('/avatar/')) continue
     const segments = parsePointer(pointer)
     const last = segments.pop()!
     let holder = settings
@@ -149,7 +161,7 @@ function filledTexts(definition: BlockDefinition, node: BuilderNode, words: () =
  * a node the server would leave out fails here, naming why, instead of
  * leaving a page without what the test means to draw.
  */
-function documentOf(type: string, kind: 'page' | 'group', { settings: chosen = {}, parts = {}, bare = [] }: Partial<(typeof DRESSED)[string]> = {}): BuilderDocument {
+export function documentOf(type: string, kind: 'page' | 'group', { settings: chosen = {}, parts = {}, bare = [] }: Partial<(typeof DRESSED)[string]> = {}): BuilderDocument {
   // Numbered, as a store's words differ: a list keyed by its labels must not get one twice.
   let texts = 0
   const words = () => `Κείμενο ${++texts}`

@@ -1,10 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import type { ZodType } from 'zod'
 import { readNuxtUi } from '~~/scripts/builder/nuxt-ui/read'
 import type { NuxtUiComponentFacts, NuxtUiPropFacts } from '~~/scripts/builder/nuxt-ui/read'
+import { writtenFiles } from '~~/scripts/builder/nuxt-ui/generate'
 import { classify, tableOf } from '~~/scripts/builder/nuxt-ui/table'
-import { realBlocks } from '~~/test/helpers/realBlocks'
 
 /**
  * Every component and property of the installed Nuxt UI has a decision
@@ -13,7 +12,6 @@ import { realBlocks } from '~~/test/helpers/realBlocks'
  * one fails here, until the table is written again and its diff reviewed.
  */
 const installed = readNuxtUi(process.cwd())
-const classified = classify(installed)
 const committed = readFileSync('scripts/builder/nuxt-ui/table.txt', 'utf8')
 
 const fact = (facts: Partial<NuxtUiPropFacts>): NuxtUiPropFacts => ({ shape: 'object', is: 'BrandNew', required: false, source: 'nuxt-ui', type: 'BrandNew', ...facts })
@@ -53,8 +51,10 @@ describe('what is read of the package', () => {
 })
 
 describe('the table of Nuxt UI', () => {
-  it('is what the installed package and the theme give', () => {
-    expect(inFixedOrder(tableOf(classified)), 'run `node scripts/builder/nuxt-ui/table.ts` and review the diff of table.txt').toBe(inFixedOrder(committed))
+  it.each(Object.entries(writtenFiles(installed)))('and what is made of it are what the installed package and the theme give: %s', (path, text) => {
+    const written = readFileSync(path, 'utf8')
+    const isTable = path.endsWith('table.txt')
+    expect(isTable ? inFixedOrder(text) : text, 'run `node scripts/builder/nuxt-ui/generate.ts` and review the diff').toBe(isTable ? inFixedOrder(written) : written)
   })
 
   it('is a line for each part, under its component', () => {
@@ -103,7 +103,7 @@ describe('the table of Nuxt UI', () => {
 
   // Decided by name, whatever their type: the type on the line is what shows the change.
   it.each([
-    ['Alert', 'title', 'object', '  title (Changed): text, up to 200'],
+    ['Alert', 'title', 'object', '  title (Changed): text, up to 100'],
     ['Alert', 'close', 'string', '  close (Changed): boolean'],
     ['Button', 'to', 'boolean', '  to (Changed): link'],
     ['Avatar', 'src', 'function', '  src (Changed): media'],
@@ -111,41 +111,5 @@ describe('the table of Nuxt UI', () => {
     ['Tabs', 'content', 'object', '  content (Changed): boolean'],
   ] as const)('shows that %s.%s has another type', (component, prop, shape, line) => {
     expect(added(withProp(component, prop, { shape, is: 'Changed' }))).toEqual([line])
-  })
-})
-
-/** The schema of a setting without its `.optional()`. */
-const unwrapped = (schema: ZodType): ZodType => (schema.def.type === 'optional' ? (schema.def as unknown as { innerType: ZodType }).innerType : schema)
-
-describe.each([
-  ['alert', 'Alert'],
-  ['avatar', 'Avatar'],
-  ['badge', 'Badge'],
-  // What it does instead of following a link is the platform's own (`builderField.action`).
-  ['button', 'Button', ['action']],
-  ['separator', 'Separator'],
-] as const)('the %s element', (type, component, own: readonly string[] = []) => {
-  const definition = realBlocks.find(block => block.type === type)!
-  const props = new Map(classified.find(({ facts }) => facts.name === component && !facts.folder)!.props.map(prop => [prop.name, prop]))
-  const settings = Object.keys(definition.schema.shape)
-
-  it('has settings of its component, and its own beside them', () => {
-    expect(settings.filter(name => !props.has(name))).toEqual(own)
-  })
-
-  it.each(settings.filter(name => !own.includes(name)))('keeps %s what the table says it is', (name) => {
-    const { decision, values } = props.get(name)!
-    const setting = unwrapped(definition.schema.shape[name] as ZodType)
-    const options = setting.def.type === 'enum' ? (setting as unknown as { options: string[] }).options : undefined
-    const found = {
-      // As a set: the block lists the values in the order a merchant reads them.
-      choice: options !== undefined && options.toSorted().join() === values?.toSorted().join(),
-      text: definition.translatable.includes(`/${name}`),
-      link: definition.linkRefs.includes(`/${name}`),
-      media: definition.data[`/${name}`]?.field === 'ref',
-      icon: options?.every(option => option.startsWith('i-')) ?? false,
-      boolean: setting.def.type === 'boolean',
-    }
-    expect(Object.entries(found).filter(([, is]) => is).map(([kind]) => kind)).toEqual([decision.as])
   })
 })

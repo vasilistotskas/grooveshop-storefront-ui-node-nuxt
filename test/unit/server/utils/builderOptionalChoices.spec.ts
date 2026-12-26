@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildBlockCatalogue } from '~~/server/utils/builderCatalogue'
+import { nuxtUiBlocks } from '~~/shared/builder/nuxt-ui/blocks'
 import { realBlocks } from '~~/test/helpers/realBlocks'
 
 /**
@@ -25,11 +26,14 @@ import { realBlocks } from '~~/test/helpers/realBlocks'
  */
 const definitions = realBlocks
 
+/**
+ * A Nuxt UI element draws a choice left out as the look its section gives it
+ * says, or as the design's Nuxt UI theme does, which sets defaults of its own:
+ * no value names either in every design.
+ */
+const NUXT_UI_TYPES = new Set(nuxtUiBlocks.map(({ type }) => type))
+
 const LEFT_OUT: Record<string, Record<string, string | readonly string[] | null>> = {
-  // As the button: an element left to the look it is given is drawn by that look, not by Nuxt UI's own default.
-  alert: { '/icon': null, '/color': null, '/variant': null },
-  avatar: { '/icon': null, '/color': null, '/size': null },
-  badge: { '/icon': null, '/color': null, '/variant': null, '/size': null },
   blog_categories: { '/layout': 'slider', '/look': null },
   blog_posts_carousel: { '/surface': 'default', '/colorScheme': null },
   blog_posts_grid: { '/surface': 'default', '/colorScheme': null, '/phoneLayout': 'row', '/layout': null, '/icon': null, '/look': null },
@@ -38,8 +42,6 @@ const LEFT_OUT: Record<string, Record<string, string | readonly string[] | null>
   contact_panel: { '/surface': 'primary' },
   // The check mark in the usual look, none in the magazine one.
   bullet: { '/icon': null },
-  // An element left to the section around it: its look draws it (a hero's main button solid, in an accent shade of its own).
-  button: { '/color': null, '/variant': null, '/size': null, '/icon': null },
   cta_banner: { '/surface': 'default', '/look': null },
   divider: { '/variant': 'line' },
   faq: { '/surface': 'default' },
@@ -47,6 +49,8 @@ const LEFT_OUT: Record<string, Record<string, string | readonly string[] | null>
   featured_products: { '/surface': 'default', '/colorScheme': null, '/products/stock': 'any' },
   // Left out, a cell shows its icon, and a phone stacks the cells.
   features_grid: { '/surface': 'default', '/decor': 'none', '/marker': null, '/phoneLayout': null, '/layout': 'grid', '/look': null },
+  // The page's own ground, which `default` is not: it adds the raised band's hairlines.
+  free_section: { '/align': 'start', '/width': 'full', '/surface': 'default' },
   hero_banner: { '/decor': 'none', '/align': 'center', '/theme': 'auto', '/layout': null },
   hero_carousel: { '/aspect': 'wide' },
   hero_showcase: { '/colorScheme': null, '/look': null },
@@ -63,7 +67,6 @@ const LEFT_OUT: Record<string, Record<string, string | readonly string[] | null>
   product_categories: { '/surface': 'default', '/layout': ['tiles', 'grid'] },
   products_grid: { '/surface': 'default', '/colorScheme': null, '/products/stock': 'any', '/look': null },
   products_slider: { '/surface': 'default', '/colorScheme': null, '/products/stock': 'any' },
-  separator: { '/icon': null, '/color': null, '/size': null, '/type': null, '/orientation': null, '/position': null },
   spacer: { '/height': 'md' },
   stats_strip: { '/surface': 'muted' },
   store_assurances: { '/surface': 'default', '/layout': null },
@@ -97,6 +100,7 @@ function optionalChoices(schema: JsonSchema, pointer = '', required = true): Rec
 }
 
 const choices = Object.fromEntries(buildBlockCatalogue(definitions).blocks
+  .filter(({ type }) => !NUXT_UI_TYPES.has(type))
   .map(block => [block.type, optionalChoices(block.schema as JsonSchema)] as const)
   .filter(([, found]) => Object.keys(found).length > 0))
 

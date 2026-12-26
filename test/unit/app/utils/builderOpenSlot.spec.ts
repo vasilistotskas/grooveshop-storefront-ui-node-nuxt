@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ELEMENT_GROUP_LOOKS } from '~/utils/elementTypes'
 import { elementRegistry } from '~/utils/componentRegistry'
+import { UI_BINDINGS } from '~/utils/uiComponents'
 import { builderPresetNode } from '~/utils/builderLibrary'
 import { builderOutline } from '~/utils/builderOutline'
 import { builderLibraryOffers, builderStaticSlot, canDuplicateNode, canMoveNode, insertNode, moveNode, removeNode } from '~/utils/builderWorkingCopy'
@@ -36,11 +37,11 @@ const offers = (copy: BuilderWorkingCopy) => builderLibraryOffers(copy, 'page:an
 const slotChildren = (copy: BuilderWorkingCopy) => copy.draft.sections.hero!.blocks![SLOT_ID]!.blockOrder
 
 describe('an open slot of a section', () => {
-  it('allows exactly the elements the renderer can draw, each with a look', () => {
+  it('allows elements the renderer can draw, each but the picture with a look', () => {
     const allowed = [...blocks.get('element_group')!.children.allowed].sort()
 
-    expect(Object.keys(elementRegistry).sort()).toEqual(allowed)
-    expect(Object.keys(ELEMENT_GROUP_LOOKS).sort()).toEqual(allowed)
+    expect(allowed.filter(type => !(type in elementRegistry) && !(type in UI_BINDINGS))).toEqual([])
+    expect([...Object.keys(ELEMENT_GROUP_LOOKS), 'image'].sort()).toEqual(allowed)
   })
 
   it('arrives empty with its section', () => {

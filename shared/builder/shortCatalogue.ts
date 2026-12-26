@@ -85,6 +85,8 @@ export function shortCatalogue(catalogue: BlockCatalogue, groups: Readonly<Recor
     $defs[name] = schema
     return { $ref: `#/$defs/${name}` }
   }
+  const empty = Object.keys(groups).filter(name => groups[name]!.length === 0)
+  if (empty.length > 0) throw new Error(`A group of block types holds none: ${empty.join(', ')}`)
   const childGroups: Record<string, readonly string[]> = {}
   const named = (allowed: readonly string[]) => Object.entries(groups).reduce<string[]>((list, [name, members]) => {
     if (!members.every(type => list.includes(type))) return list

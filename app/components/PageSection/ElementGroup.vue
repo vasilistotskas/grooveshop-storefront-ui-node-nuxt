@@ -26,7 +26,7 @@ const mark = useBuilderMark()
   <div
     v-if="elements.length"
     v-bind="mark(group)"
-    class="flex flex-wrap items-center gap-3"
+    :class="['flex flex-wrap items-center gap-3', ELEMENTS_FIT]"
   >
     <PageSectionElement
       v-for="item in elements"

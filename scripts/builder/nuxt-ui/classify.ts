@@ -182,6 +182,7 @@ const BY_NAME: Readonly<Record<string, PropDecision>> = {
   help: text(SHORT_TEXT), hint: text(SHORT_TEXT), tagline: text(SHORT_TEXT), terms: text(SHORT_TEXT), price: text(50), discount: text(50), billingCycle: text(50), billingPeriod: text(50), suffix: text(SHORT_TEXT), empty: text(SHORT_TEXT), xLabel: text(SHORT_TEXT), yLabel: text(SHORT_TEXT),
   ariaLabel: text(SHORT_TEXT), ariaDescription: text(LONG_TEXT),
   // Links
+  leading: out('an icon stands at the start by itself: `trailing` puts it at the end'), leadingIcon: out('`icon` is it'),
   to: { as: 'link' }, target: { as: 'newTab' }, href: out(WHY.replaced), rel: { as: 'paidLink' },
   // Pictures
   src: { as: 'media' }, image: { as: 'media' }, light: { as: 'media' }, dark: { as: 'media' },
@@ -221,9 +222,11 @@ const BY_NAME: Readonly<Record<string, PropDecision>> = {
 /** Decisions for one component's prop where its name means something else there. */
 const BY_COMPONENT: Readonly<Record<string, Readonly<Record<string, PropDecision>>>> = {
   Accordion: { defaultValue: number(1, 50), type: { as: 'choice' } },
-  Avatar: { color: { as: 'choice' } },
+  Alert: { title: text(100), description: text(500) },
+  Avatar: { alt: text(100), text: text(10), color: { as: 'choice' } },
   AvatarGroup: { max: number(1, 20) },
   Badge: { label: text(100) },
+  Button: { label: text(100), type: out('a form\'s own button sends it') },
   Breadcrumb: { items: { as: 'data' } },
   Carousel: { active: { as: 'boolean' }, align: { as: 'choice' }, slidesToScroll: number(1, 6), startIndex: number(0, 49), duration: number(10, 60) },
   ChangelogVersions: { indicator: { as: 'boolean' }, indicatorMotion: { as: 'boolean' } },
@@ -258,6 +261,7 @@ const BY_COMPONENT: Readonly<Record<string, Readonly<Record<string, PropDecision
   NavigationMenu: { items: { as: 'data' }, delayDuration: out(WHY.same), skipDelayDuration: out(WHY.same) },
   PageAnchors: { links: { as: 'data' } },
   PageLinks: { links: { as: 'items' } },
+  Separator: { label: text(100) },
   PageLogos: { marquee: { as: 'boolean' } },
   Pagination: { to: { as: 'data' }, defaultPage: out('the page\'s address says it'), siblingCount: number(0, 3) },
   PinInput: { length: number(3, 10), type: { as: 'choice' }, separator: { as: 'boolean' } },
@@ -351,7 +355,15 @@ const PROXIED: Readonly<Record<string, string>> = { PricingPlans: 'plan', Change
 /** Overlays and disclosures: their default slot is what opens them. */
 const TRIGGERED = new Set(['Modal', 'Slideover', 'Drawer', 'Popover', 'Tooltip', 'DropdownMenu', 'ContextMenu', 'Collapsible'])
 
+/** Slots that would take the place of what the settings say, or of another slot. */
+const REPLACING: Readonly<Record<string, readonly string[]>> = {
+  Card: ['header'],
+  ChatMessage: ['header', 'body'],
+  Empty: ['header', 'body'],
+}
+
 export function decideSlot(component: NuxtUiComponentFacts, decision: ComponentDecision, name: string): SlotDecision {
+  if (REPLACING[component.name]?.includes(name)) return { as: 'out', why: 'it would take the place of the texts and the buttons' }
   if (decision.class === 'field') return { as: 'out', why: 'the field\'s settings fill it' }
   if (name === 'default' && TRIGGERED.has(component.name)) return { as: 'trigger' }
   if (name === 'content') {

@@ -9,6 +9,7 @@ const props = withDefaults(defineProps<{
 providePageSectionPlacement(props.placement)
 provideSectionVideos(() => props.section.embeddedVideos)
 provideTrackingSection(() => props)
+provideClosedElements()
 
 const tenantStore = useTenantStore()
 

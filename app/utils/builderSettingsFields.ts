@@ -20,6 +20,7 @@
  *   storefront resolves when the page is read;
  * - `list`: a list of strings;
  * - `group`: an object, with fields of its own;
+ * - `style`: steps of the style scales for each part of an element (`styleSetting`);
  * - `richText`: HTML (`contentMediaType: text/html`).
  */
 export type BuilderSettingField
@@ -31,6 +32,7 @@ export type BuilderSettingField
     | { kind: 'action', path: string, pointer: SettingsPointer, required: boolean, link?: string }
     | { kind: 'query', path: string, pointer: SettingsPointer, required: boolean, source: DataSource, maxLimit: number }
     | { kind: 'list', path: string, pointer: SettingsPointer, required: boolean, maxItems?: number }
+    | { kind: 'style', path: string, pointer: SettingsPointer, required: boolean, parts: readonly string[], scales: Readonly<Record<string, readonly string[]>> }
     | { kind: 'group', path: string, pointer: SettingsPointer, required: boolean, fields: BuilderSettingField[] }
 
 export interface BuilderTextField {
@@ -94,6 +96,16 @@ function fieldOf(
     case 'array':
       return { ...base, kind: 'list', ...(numberOf(schema.maxItems) !== undefined && { maxItems: numberOf(schema.maxItems) }) }
     case 'object': {
+      // An object keyed by a closed list of names, each value of the same shape: the parts of an element and their steps.
+      if (isSchema(schema.propertyNames) && Array.isArray(schema.propertyNames.enum) && isSchema(schema.additionalProperties)) {
+        const scales = isSchema(schema.additionalProperties.properties) ? schema.additionalProperties.properties : {}
+        return {
+          ...base,
+          kind: 'style',
+          parts: schema.propertyNames.enum.map(String),
+          scales: Object.fromEntries(Object.entries(scales).flatMap(([scale, steps]) => isSchema(steps) && Array.isArray(steps.enum) ? [[scale, steps.enum.map(String)]] : [])),
+        }
+      }
       const properties = isSchema(schema.properties) ? schema.properties : {}
       const requiredKeys = new Set(Array.isArray(schema.required) ? schema.required : [])
       return {

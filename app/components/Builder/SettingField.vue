@@ -1,8 +1,9 @@
 <script lang="ts" setup>
 import type { SelectItem } from '@nuxt/ui'
+import type { ElementStyle } from '~~/shared/builder/nuxt-ui/style'
 
 const props = defineProps<{
-  /** The block whose setting this is: a setting's help may be the block's own (`builderSettingHelpKey`). */
+  /** The block whose setting this is: a setting's name and help may be the block's own (`builderSettingTextKey`). */
   blockType: string
   field: BuilderSettingField
   /** The node's settings, the field's value read from them by its path. */
@@ -23,7 +24,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useStoreI18n('components/Builder/SettingField')
-const { settingLabel, settingHelp, optionLabel } = useBuilderLabels()
+const { settingLabel, settingHelp, optionLabel, iconLabel } = useBuilderLabels()
 
 /** The value a choice offers for "leave it to the section": never one of a setting's own values. */
 const UNSET = '@unset'
@@ -40,7 +41,7 @@ const value = computed(() => props.translation && !translatable.value
 const locked = computed(() => props.disabled || !translatable.value)
 /** A translatable field with text in the draft and none in the language being edited. */
 const untranslated = computed(() => props.translation !== undefined && translatable.value && fallback.value !== undefined && fallback.value !== '' && (value.value === undefined || value.value === ''))
-const label = computed(() => settingLabel(props.field.path))
+const label = computed(() => settingLabel(props.blockType, props.field.path))
 const help = computed(() => settingHelp(props.blockType, props.field.path))
 /** The link an action field holds in place of an action, part of the same control. */
 const link = computed(() => props.field.kind === 'action' ? props.field.link : undefined)
@@ -79,7 +80,7 @@ const choiceItems = computed(() => {
   const field = props.field
   if (field.kind !== 'choice' && field.kind !== 'icon') return []
   const items = field.options.map(option => ({
-    label: optionLabel(field.path, option),
+    label: field.kind === 'icon' ? iconLabel(option) : optionLabel(field.path, option),
     value: option,
     ...(field.kind === 'icon' && { icon: option }),
   }))
@@ -152,6 +153,15 @@ function moveListItem(index: number, delta: -1 | 1): void {
       @update="(path, next) => emit('update', path, next)"
     />
   </fieldset>
+
+  <BuilderStyleField
+    v-else-if="field.kind === 'style'"
+    :label="label"
+    :field="field"
+    :value="(value as ElementStyle | undefined)"
+    :disabled="locked"
+    @update="set"
+  />
 
   <UFormField
     v-else
@@ -316,7 +326,7 @@ function moveListItem(index: number, delta: -1 | 1): void {
       :label="label"
       :value="value"
       :link="linkValue"
-      :link-label="link === undefined ? undefined : settingLabel(link)"
+      :link-label="link === undefined ? undefined : settingLabel(blockType, link)"
       :disabled="locked"
       @update="set"
       @update-link="(next: BuilderLink | undefined) => link !== undefined && emit('update', link, next)"

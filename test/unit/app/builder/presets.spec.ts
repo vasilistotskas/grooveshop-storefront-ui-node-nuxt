@@ -79,4 +79,12 @@ describe('the presets the library inserts', () => {
 
     expect(stray).toEqual([])
   })
+
+  it('start a button the merchant adds with words and a link, and leave a section\'s own to the section', () => {
+    const added = builderPresetNode(blocks.get('button')!, BUILDER_DEFAULT_PRESET, blocks, presetText, 'b', newId)
+    const hero = builderPresetNode(blocks.get('hero_showcase')!, BUILDER_DEFAULT_PRESET, blocks, presetText, 'h', newId)
+
+    expect(added.settings).toEqual({ label: el.presets.button.default.label, to: { route: '/products' } })
+    expect(hero.blocks![staticChildId('h', 'primaryButton')]!.settings).toEqual({})
+  })
 })

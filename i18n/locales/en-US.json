@@ -596,6 +596,7 @@
     "editor_unknown": "Only in the editor: we do not know yet whether this video is Made For Kids, so it opens on YouTube. YouTube is asked as soon as the page is saved. If it gives no answer for the video (for example, the video is private), it keeps opening on YouTube."
   },
   "builder_canvas": {
+    "empty_element": "Empty element: click it to fill it in",
     "section_failed": {
       "title": "This section cannot be shown",
       "description": "Only in the editor: on your store the page shows without it. Change its settings or remove it."

@@ -34,7 +34,7 @@ const blocksWith = (path: string) => [...fieldsOf].filter(([, own]) => own.some(
 const offers = (type: string, path: string, value: string) => (fieldsOf.get(type) ?? []).some(field =>
   field.path === path && (field.kind === 'choice' || field.kind === 'icon') && field.options.includes(value))
 /** The choices each setting name offers, across blocks: `options.<name>.<value>`. */
-const choices = fields.flatMap(field => field.kind === 'choice' || field.kind === 'icon' ? field.options.map(value => `${field.path.split('.').at(-1)}.${value}`) : [])
+const choices = fields.flatMap(field => field.kind === 'choice' || field.kind === 'icon' ? field.options.map(value => `${field.kind === 'icon' ? 'icon' : field.path.split('.').at(-1)}.${value}`) : [])
 const choiceKeys = [...new Set(choices)].sort()
 
 /** Whether `text` names `label` as a word of its own, not inside a longer one («Large» is not in «Larger»). */
@@ -95,12 +95,21 @@ describe.each(SUPPORTED_LOCALES)('the editor labels in %s', (locale) => {
     expect(keysOf(labels.options).sort()).toEqual(choiceKeys)
   })
 
+  it('name every part of an element a style goes on, every scale and each of its steps, and no other', () => {
+    const parts = [...new Set(fields.flatMap(field => field.kind === 'style' ? field.parts : []))].sort()
+    const steps = [...new Set(fields.flatMap(field => field.kind === 'style' ? Object.entries(field.scales).flatMap(([scale, values]) => [`${scale}.label`, ...values.map(value => `${scale}.steps.${value}`)]) : []))].sort()
+
+    expect(parts.length).toBeGreaterThan(0)
+    expect(Object.keys(labels.styleParts).sort()).toEqual(parts)
+    expect(keysOf(labels.styleScales).sort()).toEqual(steps)
+  })
+
   it('name every fixed route a link may name, and only those', () => {
     expect(Object.keys(labels.routes).sort()).toEqual(LINK_ROUTES.map(builderRouteLabelKey).sort())
   })
 
   it('leave no name blank', () => {
-    const blank = keysOf({ settings: labels.settings, options: labels.options, routes: labels.routes })
+    const blank = keysOf({ settings: labels.settings, options: labels.options, routes: labels.routes, styleParts: labels.styleParts, styleScales: labels.styleScales })
       .filter(key => String(key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown>)[part], labels)).trim() === '')
 
     expect(blank).toEqual([])
@@ -127,11 +136,11 @@ describe.each(SUPPORTED_LOCALES)('the editor labels in %s', (locale) => {
   })
 
   // A line true of one block only is written under that block
-  // (`blocks.<type>.settings.<path>.help`, `builderSettingHelpKey`), where no
+  // (`blocks.<type>.settings.<path>.help`, `builderSettingTextKey`), where no
   // other block with the setting reads it.
-  it('explain a block\u2019s own setting only under a setting that block has', () => {
+  it('name and explain a block\u2019s own setting only under a setting that block has', () => {
     const own = Object.entries(labels.blocks).flatMap(([type, block]) => 'settings' in block ? keysOf(block.settings).map(key => ({ type, key })) : [])
-    const stray = own.filter(({ type, key }) => !key.endsWith('.help') || !blocksWith(key.slice(0, -'.help'.length)).includes(type))
+    const stray = own.filter(({ type, key }) => !/\.(?:help|label)$/.test(key) || !blocksWith(key.replace(/\.\w+$/, '')).includes(type))
 
     expect(own.length).toBeGreaterThan(0)
     expect(stray).toEqual([])

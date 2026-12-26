@@ -33,9 +33,16 @@ interface OutlineItem {
   /** The assistant is working on this node. */
   assistant: boolean
   children?: OutlineItem[]
-  /** Folded away while a sibling is dragged. */
-  ui?: { item: string }
+  /** Folded away while a sibling is dragged, and how far a deep row stands in. */
+  ui?: { item?: string, link?: string }
 }
+
+/**
+ * How far in a row stands from the sixth level on: half a step more than the
+ * one above it, over the whole step (24 px) the tree takes itself, which would
+ * leave a name 47 px at the eighth. The levels above keep the tree's own.
+ */
+const DEEP_ROWS: Readonly<Record<number, string>> = { 5: 'ps-28.5!', 6: 'ps-30.5!', 7: 'ps-32.5!' }
 
 /** A section of the page, and a block inside one. */
 const SECTION_ICON = 'i-lucide-panel-top'
@@ -66,7 +73,7 @@ function toItem(node: BuilderOutlineNode, problems: ReadonlySet<string>, depth =
     problem: problems.has(node.nodeId),
     assistant: node.nodeId === assistantNode.value,
     ...(node.children.length > 0 && { children: node.children.map(child => toItem(child, problems, depth + 1)) }),
-    ...(drag.value?.folded.has(node.ref) && { ui: { item: 'hidden' } }),
+    ui: { ...(drag.value?.folded.has(node.ref) && { item: 'hidden' }), ...(DEEP_ROWS[depth] && { link: DEEP_ROWS[depth] }) },
   }
 }
 
@@ -213,6 +220,7 @@ watch(reducedMotion, () => option('animation', animation()))
       <template #item-label="{ item }">
         <span
           class="truncate"
+          :title="item.label"
           :class="item.hidden ? 'text-dimmed' : ''"
         >
           {{ item.label }}
