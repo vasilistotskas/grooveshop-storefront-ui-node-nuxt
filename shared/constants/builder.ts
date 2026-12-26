@@ -197,3 +197,6 @@ export const DATA_MEDIA_MAX_IDS = 100
 
 /** How long a page's data (a list or a set of records) is served from the server's cache. Short on purpose: it holds prices. */
 export const DATA_CACHE_SECONDS = 60
+
+/** How long a private page waits for the store's sections below its working part, in milliseconds: past it, it stays without them. */
+export const PRIVATE_SECTIONS_WITHIN_MS = 1000

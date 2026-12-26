@@ -21,8 +21,14 @@
  * `app/pages/**` does. `hold: false` is for the one page that must not wait
  * in the browser, the one that says an address is not there: it is drawn at
  * once and takes its sections when they come.
+ *
+ * `browserWithin` is for a page that is somebody's own (the cart, the
+ * checkout): its sections stand below its working part, which nothing of the
+ * store may hold up. The server does not ask for them; the browser does, once
+ * the page is there, and goes on without them when they have not come in that
+ * many milliseconds, so that none pushes in under a visitor who is reading.
  */
-export async function useBuilderSections(pageKey: string, { hold = true }: { hold?: boolean } = {}) {
+export async function useBuilderSections(pageKey: string, { hold = true, browserWithin }: { hold?: boolean, browserWithin?: number } = {}) {
   // The page's props are resolved per language by Django, so the language
   // has to travel with the request AND be part of the payload key, or /en
   // reuses the Greek copy cached under a language-less key. `useI18n()`, not
@@ -42,12 +48,13 @@ export async function useBuilderSections(pageKey: string, { hold = true }: { hol
         keepIconDrawings(nuxtApp, answer.page?.icons)
         return answer
       },
+      ...(browserWithin !== undefined && { server: false, timeout: browserWithin }),
     },
   )
   // Before the first `await`, where the page is still being set up.
   const drawn = shallowRef<() => readonly BuilderSection[]>(() => [])
   providePageSections(() => drawn.value())
-  const { data, status, error } = hold ? await request : request
+  const { data, status, error } = hold && browserWithin === undefined ? await request : request
   if (event && (error.value || data.value?.page?.readFailed)) markDegradedRender(event)
 
   // On the editor's preview, and on a share link, the page is the one being edited (or shared), once the
