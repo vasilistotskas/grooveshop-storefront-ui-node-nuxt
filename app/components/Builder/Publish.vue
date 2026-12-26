@@ -9,7 +9,10 @@ import type { SupportedLocale } from '~~/i18n/locales'
  * around it and the store's theme, which every page draws with, released
  * together (Django's `POST builder/publish`, through
  * `POST /api/builder/publish`). The staff member picks which of them go
- * live; each one with changes is picked to begin with. Their drafts are
+ * live; each one with changes is picked to begin with, but a page nobody has
+ * written yet (`blank`): a preview, a named version or a change undone saves it
+ * empty, and with a change of the header it would open an empty page to visitors.
+ * Picked by hand, the dialog says so. Their drafts are
  * saved first (`useBuilderAutosaveStore().settle`), since Django releases
  * what it holds. A refusal lists every problem by document, each with a way
  * to what it is about: the node, or the theme panel's contrast rule. A
@@ -72,6 +75,15 @@ function changed(key: string): boolean {
   return Boolean(document && (document.meta.hasUnpublishedChanges || !sameWorkingCopy(document.copy, document.saved)))
 }
 
+/** Whether publishing a document would open an empty page at an address that has none yet. */
+function blank(key: string): boolean {
+  const document = store.opened[key]
+  return Boolean(document && document.meta.publishedVersion === null && builderDocumentMakesPage(key)
+    && !document.copy.draft.order.some(id => document.copy.draft.sections[id]?.disabled !== true))
+}
+
+const blanks = computed(() => picked.value.filter(blank))
+
 const anyChanged = computed(() => keys.value.some(changed))
 
 /**
@@ -110,7 +122,7 @@ const noteLine = (note: (typeof notes.value)[number]) => note.language ? `${node
 const items = computed(() => keys.value.map(key => ({
   value: key,
   label: documentLabel(key),
-  description: changed(key) ? t('changed') : t('unchanged'),
+  description: blank(key) ? t('blank.item') : changed(key) ? t('changed') : t('unchanged'),
   disabled: !changed(key),
 })))
 
@@ -166,7 +178,7 @@ function begin(): void {
   atInvalid.value = false
   unsaved.value = []
   open.value = true
-  picked.value = keys.value.filter(changed)
+  picked.value = keys.value.filter(key => changed(key) && !blank(key))
   void check()
   void loadSchedules()
 }
@@ -434,6 +446,15 @@ async function show(problem: Pick<PublishProblem, 'document' | 'path' | 'params'
             </template>
           </UAlert>
           <UAlert
+            v-for="key in blanks"
+            :key="key"
+            color="warning"
+            variant="subtle"
+            icon="i-lucide-file-x-2"
+            :title="t('blank.title', { document: documentLabel(key) })"
+            :description="t('blank.description')"
+          />
+          <UAlert
             v-if="notes.length"
             color="warning"
             variant="subtle"
@@ -587,6 +608,10 @@ el:
   documents: Τι δημοσιεύεται
   changed: Έχει αλλαγές που δεν έχουν δημοσιευτεί
   unchanged: Χωρίς αλλαγές
+  blank:
+    item: Δεν έχει ενότητες ακόμη, γι' αυτό δεν επιλέχθηκε
+    title: "Η σελίδα «{document}» είναι κενή"
+    description: Δεν έχει ενότητες που να φαίνονται. Αν τη δημοσιεύσετε, οι πελάτες θα δουν στη διεύθυνσή της μια κενή σελίδα.
   note: Σημείωση
   noteHelp: Τι άλλαξε, για το ιστορικό. Προαιρετικό.
   unsaved:
@@ -635,6 +660,10 @@ en:
   documents: What to publish
   changed: Has changes that are not published
   unchanged: No changes
+  blank:
+    item: Has no sections yet, so it was not picked
+    title: "The page “{document}” is empty"
+    description: It has no section that shows. If you publish it, shoppers will see an empty page at its address.
   note: Note
   noteHelp: What changed, for the history. Optional.
   unsaved:

@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import {
-  builderDocumentAt,
   builderDocumentAnchor,
-  builderDocumentRecord,
-  builderRecordAt,
+  builderDocumentAt,
   builderDocumentKey,
+  builderDocumentMakesPage,
   builderDocumentOutlet,
   builderDocumentPath,
+  builderDocumentRecord,
   builderLinkingDocuments,
+  builderRecordAt,
   builderSharePath,
   builderSurfaceOf,
   hasBuilderCanvasMarker,
@@ -248,5 +249,15 @@ describe('builderLinkingDocuments', () => {
     ['a non-builder API body', { data: { detail: 'Bad request.', code: 'bad_request' } }],
   ])('returns undefined for a non-API or non-builder error (%s)', (_label, error) => {
     expect(builderLinkingDocuments(error)).toBeUndefined()
+  })
+})
+
+describe('builderDocumentMakesPage', () => {
+  it.each([
+    ['template:about', true], ['template:vision', true], ['page:lookbook', true], ['page:about', true],
+    ['template:home', false], ['template:contact', false], ['page:contact', false], ['template:blog-post-middle', false],
+    ['group:header', false], ['theme', false],
+  ])('%s: %s', (key, makes) => {
+    expect(builderDocumentMakesPage(key)).toBe(makes)
   })
 })

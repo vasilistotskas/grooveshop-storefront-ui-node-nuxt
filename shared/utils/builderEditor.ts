@@ -1,7 +1,7 @@
 import { splitLocale } from '~~/shared/i18n/localeFromPath'
 import { isRecordPath } from './entityPaths'
 import { groupAnchor } from './sectionGroups'
-import { PAGE_ANCHORS, isStaticLayoutPageType, layoutAnswersSearch, layoutOutletPreview, layoutRecordKind, staticLayoutPath } from './staticLayoutRoutes'
+import { PAGE_ANCHORS, STATIC_LAYOUT_ROUTES, isStaticLayoutPageType, layoutAnswersSearch, layoutOutletPreview, layoutRecordKind, staticLayoutPath } from './staticLayoutRoutes'
 import type { LayoutRecordKind } from './staticLayoutRoutes'
 import { BUILDER_CANVAS_QUERY, BUILDER_EDITOR_GROUPS, BUILDER_EDITOR_ROUTE, BUILDER_SHARE_PAGE_QUERY, BUILDER_SHARE_ROUTE } from '../constants/builderEditor'
 import type { BuilderDocumentKind } from '../types/builder'
@@ -48,6 +48,17 @@ export function isBuilderEditorGroup(name: string): name is BuilderEditorGroup {
 export function builderPageKind(key: string): boolean {
   const { kind } = parseBuilderDocumentKey(key)
   return kind === 'page' || kind === 'template'
+}
+
+/**
+ * Whether a document is a page that is there only once it is published: one the
+ * store made, or one whose route answers 404 without it (`requiresLayout`).
+ * Any other page is drawn without its document, its working part with it.
+ */
+export function builderDocumentMakesPage(key: string): boolean {
+  const { kind, name } = parseBuilderDocumentKey(key)
+  if (name === undefined || !builderPageKind(key)) return false
+  return isStaticLayoutPageType(name) ? STATIC_LAYOUT_ROUTES[name].requiresLayout : kind === 'page'
 }
 
 /** The key of a document of `kind` named `name`: `builderDocumentKey('group', 'header')` is `group:header`. */

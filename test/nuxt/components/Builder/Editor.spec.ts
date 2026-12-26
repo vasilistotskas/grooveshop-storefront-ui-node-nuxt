@@ -1040,6 +1040,42 @@ describe('editing the structure of a page', () => {
       await vi.waitFor(() => expect(document.body.textContent).toContain(componentTexts(publishSource, 'Publish.vue').t('done.description', { number: 7 })))
     })
 
+    it.each([
+      ['a page of the design with nothing without its sections', 'template:about', []],
+      ['a page the store made', 'page:lookbook', []],
+      ['one whose every section is hidden', 'template:vision', [{ type: 'rich_text@1', disabled: true, settings: {} }]],
+    ])('does not pick %s that nobody has written, says so where it is picked by hand, and publishes the header without it', async (_, key, held) => {
+      const sections = Object.fromEntries(held.map((node, at) => [`s${at}`, node]))
+      const never = { publishedVersion: null, hasUnpublishedChanges: true }
+      const texts = componentTexts(publishSource, 'Publish.vue')
+      api.routes({
+        ...BRAND_GUIDE_ROUTE,
+        '/api/builder/documents': [...LIST, { ...row(key, key.split(':')[0]!), ...never }],
+        [documentUrl(key)]: { ...detail(key, key.split(':')[0]!, { sections, order: Object.keys(sections) }), ...never },
+        [documentUrl('group:header')]: { ...HEADER, hasUnpublishedChanges: true },
+        [documentUrl('group:footer')]: FOOTER,
+        [CHECK_URL]: { ...CHECK_OK, changed: ['group:header'] },
+        '/api/builder/presence': NOBODY_ELSE,
+        [SCHEDULES_URL]: NO_SCHEDULES,
+        [PUBLISH_URL]: RELEASE,
+      })
+      const wrapper = await open(`/_builder?doc=${key}`)
+      await openPublish(wrapper)
+      const dialog = () => document.querySelector('[role="dialog"]')!.textContent!
+      const boxes = () => [...document.querySelectorAll<HTMLElement>('[role="dialog"] [role="checkbox"]')]
+      expect(boxes().map(box => box.getAttribute('aria-checked'))).toEqual(['false', 'true', 'false'])
+      expect(dialog()).toContain(texts.t('blank.item'))
+      expect(dialog()).not.toContain(texts.t('blank.description'))
+
+      boxes()[0]!.click()
+      await vi.waitFor(() => expect(dialog()).toContain(texts.t('blank.description')))
+      boxes()[0]!.click()
+      await vi.waitFor(() => expect(dialog()).not.toContain(texts.t('blank.description')))
+      dialogButton('Δημοσίευση τώρα').click()
+      await vi.waitFor(() => expect(api.callsTo(PUBLISH_URL)).toHaveLength(1))
+      expect(api.callsTo(PUBLISH_URL)[0]!.options.body.documents).toEqual(['group:header'])
+    })
+
     it('says before publishing what Django’s check finds, by document, each with a way to its node, and holds the publish', async () => {
       api.routes({
         ...BRAND_GUIDE_ROUTE,
