@@ -21,12 +21,13 @@ defineSlots<{
              anything else it is no reason to leave the breadcrumb out. The crumb
              needs a content frame of its own, because the stack under it is
              full-width bands that each carry theirs. -->
-        <UContainer
-          v-if="!sectionsProvideHeading(sections.slice(0, 1))"
+        <PageTrail
+          contained
+          :shown="!sectionsProvideHeading(sections.slice(0, 1))"
           class="pt-6"
         >
           <PageBreadcrumb />
-        </UContainer>
+        </PageTrail>
       </template>
     </template>
   </PageSectionsShell>

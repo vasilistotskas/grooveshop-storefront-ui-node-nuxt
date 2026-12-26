@@ -36,7 +36,7 @@ const TRIGGER_SETTINGS = Object.keys(ELEMENTS.button!.settings).filter(setting =
 const typesOf = (field: boolean) => Object.entries(ELEMENTS).filter(([, data]) => (data.field === true) === field).map(([type]) => type)
 
 /** The platform's own elements (`app/blocks/<type>.block.ts`): a form, a picture, prose, and the ones that draw what the store has already. */
-const PLATFORM_ELEMENTS = ['blog_posts', 'form', 'image', 'language_select', 'page_contents', 'search', 'store_menu', 'text']
+const PLATFORM_ELEMENTS = ['blog_posts', 'form', 'image', 'language_select', 'page_contents', 'page_trail', 'search', 'store_menu', 'text']
 
 /** Everything that goes where elements go: the group `element` of the catalogue (`childGroups`). */
 export const ELEMENT_TYPES: readonly string[] = [...typesOf(false), ...PLATFORM_ELEMENTS].toSorted()

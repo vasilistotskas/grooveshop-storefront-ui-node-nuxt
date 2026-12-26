@@ -5,6 +5,7 @@ import {
   builderPageSettingsHold,
   builderProblemPageSetting,
   setBuilderPageSetting,
+  setBuilderPageTrail,
 } from '~/utils/builderPageSettings'
 import { BUILDER_DOCUMENT_NODE_ID, BUILDER_PAGE_HEADING_MAX_LENGTH } from '~~/shared/constants/builder'
 import type { BuilderWorkingCopy } from '~~/shared/types/builderEditor'
@@ -51,29 +52,43 @@ describe('builderPageSettingFields', () => {
 
 describe('builderPageSettingsHold', () => {
   it.each([
-    ['template:home', true, false, false],
-    ['template:contact', true, true, false],
-    ['template:products', true, true, false],
-    ['template:product', false, true, false],
-    ['template:products-category', false, true, false],
-    ['template:search', false, true, false],
-    ['template:blog', true, true, false],
-    ['template:blog-author', false, true, false],
-    ['template:blog-post', false, true, false],
-    ['template:blog-post-middle', false, false, false],
-    ['template:offers', true, true, false],
-    ['template:gift-cards', true, true, false],
-    ['template:loyalty-program', true, true, false],
-    ['template:content-page', false, true, false],
-    ['template:message', false, true, false],
-    ['template:not-found', false, true, false],
-    ['page:summer-sale', true, false, true],
-    ['page:contact', true, true, true],
-    ['group:header', false, false, false],
-  ])('says what %s has: texts %s, a standard page %s, a deletion %s', (key, texts, standard, deletion) => {
-    expect(builderPageSettingsHold(key, true)).toEqual({ texts, standard, deletion })
-    // Who may only look can change none of them, and still reads the texts.
-    expect(builderPageSettingsHold(key, false)).toEqual({ texts, standard: false, deletion: false })
+    ['template:home', true, false, false, false],
+    ['template:contact', true, true, true, false],
+    ['template:products', true, true, true, false],
+    ['template:product', false, true, true, false],
+    ['template:products-category', false, true, true, false],
+    ['template:search', false, true, true, false],
+    ['template:blog', true, true, true, false],
+    ['template:blog-author', false, true, true, false],
+    ['template:blog-post', false, true, true, false],
+    ['template:blog-post-middle', false, false, false, false],
+    ['template:offers', true, true, true, false],
+    ['template:gift-cards', true, true, true, false],
+    ['template:loyalty-program', true, true, true, false],
+    ['template:content-page', false, true, true, false],
+    ['template:message', false, false, true, false],
+    ['template:not-found', false, false, true, false],
+    ['page:summer-sale', true, false, false, true],
+    // Drawn at the address of the contact page, with its trail.
+    ['page:contact', true, true, true, true],
+    ['group:header', false, false, false, false],
+  ])('says what %s has: texts %s, a trail %s, a standard page %s, a deletion %s', (key, texts, trail, standard, deletion) => {
+    expect(builderPageSettingsHold(key, true, 'default')).toEqual({ texts, trail, standard, deletion })
+    // Who may only look can change none of them, and still reads the texts and where the trail stands.
+    expect(builderPageSettingsHold(key, false, 'default')).toEqual({ texts, trail, standard: false, deletion: false })
+  })
+
+  it('has no trail to leave out where the store\'s design draws none', () => {
+    const trailOf = (design: string) => ['offers', 'gift-cards', 'search'].map(page => builderPageSettingsHold(`template:${page}`, true, design).trail)
+    expect([trailOf('webside'), trailOf('ekfyseosfyteias')]).toEqual([[false, false, true], [true, true, true]])
+  })
+})
+
+describe('setBuilderPageTrail', () => {
+  it('leaves the trail out of the draft\'s page and takes the choice back whole', () => {
+    const hidden = setBuilderPageTrail(home(), true)
+    expect(hidden).toEqual({ ...home(), draft: { ...home().draft, settings: { seoTitle: 'Webside: τεχνολογία', hideTrail: true } } })
+    expect(setBuilderPageTrail(hidden, false)).toEqual(home())
   })
 })
 

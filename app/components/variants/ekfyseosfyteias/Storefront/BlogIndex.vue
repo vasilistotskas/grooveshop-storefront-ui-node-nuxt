@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import BlogBreadcrumb from '~/components/variants/ekfyseosfyteias/Blog/Breadcrumb.vue'
 import '~/assets/css/tenants/ekfyseosfyteias.css'
 
 /**
@@ -39,7 +40,7 @@ const [{
   unfilteredTo,
   isFiltered,
   isFirstPage,
-}, { page, sections }] = await Promise.all([
+}, { page, sections, trail }] = await Promise.all([
   useBlogListing({
     paginationType: PaginationTypeEnum.PAGE_NUMBER,
     pageSize: PAGE_SIZE,
@@ -52,6 +53,8 @@ const breadcrumb = computed(() => [
   { label: t('breadcrumb.home'), to: 'index' as const },
   { label: t('title') },
 ])
+// It stands inside the list's own drawing, which a section above it is drawn before.
+trail.crumbs.value = () => h(BlogBreadcrumb, { items: breadcrumb.value })
 
 const cards = computed(() => (posts.value?.results ?? []).map(post => ({
   id: post.id,
@@ -103,7 +106,9 @@ const CHIP_OFF = `
             "
           >
             <div class="flex flex-col gap-4.5">
-              <VariantsEkfyseosfyteiasBlogBreadcrumb :items="breadcrumb" />
+              <PageTrail>
+                <BlogBreadcrumb :items="breadcrumb" />
+              </PageTrail>
               <component
                 :is="heading"
                 v-if="heading"
