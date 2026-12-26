@@ -257,9 +257,7 @@
       "words": "links menu"
     },
     "footer_menu": {
-      "label": "Store footer",
-      "description": "The links, the business details and the terms at the foot of every page.",
-      "words": "links bottom business details newsletter"
+      "label": "Store footer"
     },
     "free_section": {
       "label": "Free section",

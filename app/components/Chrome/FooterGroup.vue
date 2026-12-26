@@ -25,6 +25,8 @@ const footer = computed(() => resolveChrome('footer', tenantStore.schemaName))
 const takesSections = computed(() => !props.alone && route.meta.footerSections !== false && !isPrivateUrl(route.fullPath))
 const above = computed(() => takesSections.value ? footerAbove.value : [])
 const below = computed(() => takesSections.value ? footerBelow.value : [])
+// One document, over and under the footer: a button in one opens a window of another (`usePageWindows`), and a menu of the store is read for them.
+providePageSections(() => [...above.value, ...below.value])
 
 // On the editor's preview a click on the footer picks it; the sections beside it mark themselves.
 const preview = useBuilderCanvasPreview()

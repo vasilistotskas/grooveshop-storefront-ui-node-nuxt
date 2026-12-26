@@ -252,6 +252,8 @@ editor (`shared/utils/standardFooter.ts`, `useStandardFooter`, `builderStandardF
 - The sections travel with the menus (`footerAbove`, `footerBelow` of
   `/api/builder/navigation`), and only a store that has some gets the keys, the reads
   and the script. A read only they need that fails leaves them out, never the menus.
+  They are a page of their own to what they hold (`providePageSections`): a button over
+  the footer opens a window under it, never one of the page.
 - They are off every address that holds a secret (`isPrivateUrl`), off a page that
   says so itself (`footerSections: false` in its meta, for a message whose address
   holds none), and off every error page but the 404 (`FooterGroup`'s `alone`).
