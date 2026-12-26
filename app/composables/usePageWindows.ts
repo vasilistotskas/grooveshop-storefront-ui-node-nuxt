@@ -17,6 +17,10 @@ const isOpenedIn = (value: unknown, id: string): boolean => typeof value === 'ob
 export function usePageWindows() {
   const lists = inject(PAGE_SECTIONS, [])
   return {
+    /** The published document of the section that holds the window whose node is `id`, which a form in it is answered by, whichever section opens it. */
+    sourceOf(id: string): BuilderFormSource | undefined {
+      return lists.flatMap(list => list()).find(section => windowIn(section, id))?.formSource
+    },
     /** The window of the page whose node is `id`, wherever it stands: in another section, or in a tab that is closed. */
     windowOf(id: string): ElementItem | undefined {
       for (const list of lists) {

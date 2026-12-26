@@ -1,5 +1,5 @@
 /** The field types a visitor types text into. */
-const TYPED_FIELDS = new Set(['text', 'email', 'search', 'tel', 'url', 'number', 'password', 'textarea'])
+const TYPED_FIELDS = new Set(['text', 'email', 'search', 'tel', 'url', 'number', 'password', 'textarea', 'date', 'time'])
 
 /**
  * Keeps what a visitor typed into a server-rendered text field before the

@@ -97,6 +97,42 @@ describe.concurrent.each(DESIGNS)('a free section in the editor, in the design %
     await visitor.close()
   })
 
+  it('takes a ready form, which the preview shows and never sends', async () => {
+    const saved = editedPage(design, 'loyalty-program')
+    const visitor = await storefront.browser.newContext({ locale: 'el-GR', viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
+    const page = await visitor.newPage()
+    page.setDefaultTimeout(15000)
+    const sent: string[] = []
+    page.on('request', request => request.url().includes('/api/forms') && sent.push(request.url()))
+    await page.goto(storefront.url(design, '/_builder?ticket=once&doc=template:loyalty-program'))
+    const preview = page.frameLocator('iframe').locator('#main-content').first()
+    const library = page.getByRole('dialog')
+
+    await page.getByRole('button', { name: 'Προσθήκη ενότητας: Αυτή η σελίδα' }).click()
+    await library.getByRole('option', { name: /^Ελεύθερη ενότητα/ }).click()
+    await library.waitFor({ state: 'detached' })
+    await page.getByRole('button', { name: 'Προσθήκη στοιχείου' }).click()
+    await library.getByRole('option', { name: /^Φόρμα: ζήτηση προσφοράς/ }).click()
+    await library.waitFor({ state: 'detached' })
+    await preview.getByLabel('Τι χρειάζεστε;').waitFor()
+
+    const form = () => {
+      const { sections, order } = saved.draft!
+      return Object.values(sections[order.at(-1)!]!.blocks!).find(({ type }) => type === 'form@1')!
+    }
+    await vi.waitFor(() => expect(form().blockOrder!.map(id => form().blocks![id]!.type)).toEqual(['textarea@1', 'input_number@1', 'input_date@1', 'input@1', 'input@1', 'input@1', 'button@1']), { timeout: 15000 })
+    // Filled in, so that only its being a preview stops it.
+    await preview.getByLabel('Τι χρειάζεστε;').fill('Μια στέγη')
+    await preview.getByLabel('Ονοματεπώνυμο').fill('Μαρία Π.')
+    await preview.getByLabel('Email').fill('maria@example.com')
+    await preview.getByRole('button', { name: 'Ζητήστε προσφορά' }).click()
+    // A press on the preview picks what it is on, and its frame (`sandbox`) lets no form be submitted: without both, the form itself refuses.
+    await preview.locator('form').evaluate(form => form.dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true })))
+    await preview.getByText('Αυτή είναι προεπισκόπηση.').waitFor()
+    expect(sent).toEqual([])
+    await visitor.close()
+  })
+
   it('brings into view on the preview the slide that is picked', async () => {
     const visitor = await storefront.browser.newContext({ locale: 'el-GR', viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
     const page = await visitor.newPage()

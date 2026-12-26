@@ -43,6 +43,8 @@ const PARTS: Record<string, { finished: UiPart, unfinished: UiPart }> = {
   dropdown_menu: { finished: { items: [{ nodeId: 'l', label: 'Οδηγός', to: '/products' }], ...TRIGGER }, unfinished: { items: [{ nodeId: 'l', label: 'Οδηγός' }], ...TRIGGER } },
   empty: { finished: { title: 'Σύντομα' }, unfinished: { size: 'lg' } },
   field_group: HOLDS,
+  // One field with words is enough; a choice needs something to choose.
+  form: { finished: { elements: [{ type: 'input', part: { nodeId: 'i', label: 'Όνομα' } }] }, unfinished: { purpose: 'Για να απαντήσουμε', elements: [{ type: 'input', part: { nodeId: 'i' } }, { type: 'select', part: { nodeId: 's', label: 'Τι ώρα;' } }] } },
   icon: { finished: { name: 'i-lucide-info' }, unfinished: { size: 32 } },
   image: { finished: { image: PICTURE }, unfinished: { image: { status: 'missing' } } },
   kbd: { finished: { value: 'Enter' }, unfinished: { value: ' ' } },

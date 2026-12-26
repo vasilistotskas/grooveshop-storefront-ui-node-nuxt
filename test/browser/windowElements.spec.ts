@@ -108,8 +108,11 @@ describe.concurrent.each(DESIGNS)('what opens at a press, in the design %s', (de
       expect([await button.getAttribute('aria-haspopup'), await button.getAttribute('aria-expanded')]).toEqual(['dialog', 'false'])
 
       expect(asked).not.toContain(chunkOf('components/PageSection/Window.vue'))
-      await button.click()
-      await until(async () => expect(await shown(page)).toEqual(['Μεγέθη σε εκατοστά']))
+      // Its section may not be live yet: such a press does nothing, and a person presses again.
+      await until(async () => {
+        if ((await shown(page)).length === 0) await button.click()
+        await vi.waitFor(async () => expect(await shown(page)).toEqual(['Μεγέθη σε εκατοστά']), { timeout: 1000, interval: 50 })
+      })
       expect(asked).toContain(chunkOf('components/PageSection/Window.vue'))
       await until(async () => expect(await focused(page)).toBe('Κλείσιμο'))
       expect(await button.getAttribute('aria-expanded')).toBe('true')

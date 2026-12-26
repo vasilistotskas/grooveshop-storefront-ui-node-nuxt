@@ -9,7 +9,7 @@
  * - `choice`: one of an enum's values;
  * - `icon`: an icon by its name (`BUILDER_ICON_FORMAT`), picked from the builder's set;
  * - `number`, `boolean`;
- * - `color`, `url`: the shared formats (`BUILDER_FIELD_PATTERNS`);
+ * - `color`, `url`, `date`, `time`: the shared formats (`BUILDER_FIELD_PATTERNS`);
  * - `link`: a link setting (`linkRefs`), `{ href } | { route } | { ref }`;
  * - `record`: an id of another record (`refs`, or a `builderField.ref` data setting);
  * - `action`: what a button does (`builderField.action`), drawn together with the
@@ -27,7 +27,7 @@ export type BuilderSettingField
   = | BuilderTextField
     | { kind: 'choice', path: string, pointer: SettingsPointer, required: boolean, options: readonly string[] }
     | { kind: 'number', path: string, pointer: SettingsPointer, required: boolean, integer: boolean, min?: number, max?: number }
-    | { kind: 'boolean' | 'color' | 'url' | 'icon' | 'link' | 'richText' | 'media', path: string, pointer: SettingsPointer, required: boolean }
+    | { kind: 'boolean' | 'color' | 'url' | 'date' | 'time' | 'icon' | 'link' | 'richText' | 'media', path: string, pointer: SettingsPointer, required: boolean }
     | { kind: 'record', path: string, pointer: SettingsPointer, required: boolean, refKind: BlockRefKind }
     | { kind: 'action', path: string, pointer: SettingsPointer, required: boolean, link?: string }
     | { kind: 'query', path: string, pointer: SettingsPointer, required: boolean, source: DataSource, maxLimit: number }
@@ -50,9 +50,11 @@ const isSchema = (value: unknown): value is JsonSchema => typeof value === 'obje
 
 const numberOf = (value: unknown): number | undefined => typeof value === 'number' ? value : undefined
 
-const FORMAT_OF_PATTERN = new Map<string, 'color' | 'url'>([
+const FORMAT_OF_PATTERN = new Map<string, 'color' | 'url' | 'date' | 'time'>([
   [BUILDER_FIELD_PATTERNS.hexColor.source, 'color'],
   [BUILDER_FIELD_PATTERNS.httpsUrl.source, 'url'],
+  [BUILDER_FIELD_PATTERNS.date.source, 'date'],
+  [BUILDER_FIELD_PATTERNS.time.source, 'time'],
 ])
 
 function fieldOf(

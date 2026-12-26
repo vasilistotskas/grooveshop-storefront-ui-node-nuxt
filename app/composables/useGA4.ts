@@ -38,6 +38,7 @@ type GA4EventName
     | 'sign_up'
     | 'login'
     | 'newsletter_subscribe'
+    | 'generate_lead'
     | 'checkout_error'
 
 type GA4Payload = Record<string, unknown>
@@ -174,6 +175,9 @@ export function useGA4() {
   const trackNewsletterSubscribe = (data: GA4NewsletterSubscribeData) =>
     trackWithConsent('newsletter_subscribe', data)
 
+  /** A form of the store's own was sent. Nothing of it: neither what it asks nor what was answered. */
+  const trackLead = () => trackWithConsent('generate_lead', {})
+
   const trackCheckoutError = (data: GA4CheckoutErrorData) =>
     gtag('checkout_error', data)
 
@@ -198,6 +202,7 @@ export function useGA4() {
     trackSignUp,
     trackLogin,
     trackNewsletterSubscribe,
+    trackLead,
     trackCheckoutError,
   }
 }

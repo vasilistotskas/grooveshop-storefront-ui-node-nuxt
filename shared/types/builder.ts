@@ -571,6 +571,14 @@ export interface BuilderSection {
   props: Record<string, unknown>
   /** What Django knows of the videos the page's texts embed, for the rich text a section draws. */
   embeddedVideos: readonly EmbeddedVideo[]
+  /** For a section with a form, on a published page alone. */
+  formSource?: BuilderFormSource
+}
+
+/** The published document a form is drawn from: Django checks an answer against the form as this version has it. */
+export interface BuilderFormSource {
+  document: string
+  version: number
 }
 
 /** A published page, parsed and resolved for one language. */

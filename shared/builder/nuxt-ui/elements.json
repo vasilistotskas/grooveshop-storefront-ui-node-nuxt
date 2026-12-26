@@ -2631,6 +2631,509 @@
       "arrivesWith": [
         "text"
       ]
+    },
+    "input": {
+      "component": "Input",
+      "purpose": "A field of a form for one line: a name, an email, a phone number, a web address or any short text. Its type decides the keyboard of a phone and what it takes.",
+      "settings": {
+        "autocomplete": [
+          "choice",
+          "address-level2",
+          "address-line1",
+          "family-name",
+          "given-name",
+          "name",
+          "organization",
+          "postal-code"
+        ],
+        "description": [
+          "text",
+          500
+        ],
+        "disabled": [
+          "boolean"
+        ],
+        "label": [
+          "text",
+          200
+        ],
+        "maxlength": [
+          "number",
+          1,
+          500
+        ],
+        "minlength": [
+          "number",
+          1,
+          500
+        ],
+        "placeholder": [
+          "text",
+          200
+        ],
+        "required": [
+          "boolean"
+        ],
+        "type": [
+          "choice",
+          "email",
+          "tel",
+          "url"
+        ],
+        "width": [
+          "choice",
+          "half"
+        ]
+      },
+      "drawn": {
+        "autocomplete": "off",
+        "type": "text"
+      },
+      "parts": [],
+      "needs": [
+        "description",
+        "label",
+        "placeholder"
+      ],
+      "requires": [
+        "label"
+      ],
+      "presets": {
+        "name": {
+          "autocomplete": "name",
+          "required": true
+        },
+        "email": {
+          "type": "email",
+          "required": true
+        },
+        "phone": {
+          "type": "tel"
+        },
+        "address": {
+          "autocomplete": "address-line1"
+        }
+      },
+      "field": true
+    },
+    "textarea": {
+      "component": "Textarea",
+      "purpose": "A field of a form for a longer text of several lines, such as a message or what a visitor needs.",
+      "settings": {
+        "description": [
+          "text",
+          500
+        ],
+        "disabled": [
+          "boolean"
+        ],
+        "label": [
+          "text",
+          200
+        ],
+        "maxlength": [
+          "number",
+          1,
+          5000
+        ],
+        "minlength": [
+          "number",
+          1,
+          5000
+        ],
+        "placeholder": [
+          "text",
+          200
+        ],
+        "required": [
+          "boolean"
+        ],
+        "rows": [
+          "number",
+          2,
+          20
+        ]
+      },
+      "drawn": {
+        "rows": "3"
+      },
+      "parts": [],
+      "needs": [
+        "description",
+        "label",
+        "placeholder"
+      ],
+      "requires": [
+        "label"
+      ],
+      "field": true
+    },
+    "radio_group": {
+      "component": "RadioGroup",
+      "purpose": "A question of a form with one answer out of a few, all of them in sight. For more than about six, use a select.",
+      "settings": {
+        "description": [
+          "text",
+          500
+        ],
+        "disabled": [
+          "boolean"
+        ],
+        "label": [
+          "text",
+          200
+        ],
+        "required": [
+          "boolean"
+        ]
+      },
+      "drawn": {},
+      "parts": [],
+      "needs": [],
+      "requires": [
+        "label"
+      ],
+      "field": true,
+      "items": {
+        "radio_group_item": {
+          "prop": "items",
+          "purpose": "One answer a question of a form offers, with a line under it if you want one.",
+          "settings": {
+            "description": [
+              "text",
+              2000
+            ],
+            "disabled": [
+              "boolean"
+            ],
+            "label": [
+              "text",
+              200
+            ]
+          },
+          "drawn": {},
+          "needs": [
+            "label"
+          ],
+          "requires": [
+            "label"
+          ]
+        }
+      }
+    },
+    "select": {
+      "component": "Select",
+      "purpose": "A question of a form with one answer out of many, in a list that opens. For a few, use a radio_group, which shows them.",
+      "settings": {
+        "description": [
+          "text",
+          500
+        ],
+        "disabled": [
+          "boolean"
+        ],
+        "label": [
+          "text",
+          200
+        ],
+        "placeholder": [
+          "text",
+          200
+        ],
+        "required": [
+          "boolean"
+        ],
+        "width": [
+          "choice",
+          "half"
+        ]
+      },
+      "drawn": {},
+      "parts": [],
+      "needs": [],
+      "requires": [
+        "label"
+      ],
+      "field": true,
+      "items": {
+        "select_item": {
+          "prop": "items",
+          "purpose": "One answer of a list that opens in a form.",
+          "settings": {
+            "disabled": [
+              "boolean"
+            ],
+            "label": [
+              "text",
+              200
+            ]
+          },
+          "drawn": {},
+          "needs": [
+            "label"
+          ],
+          "requires": [
+            "label"
+          ]
+        }
+      }
+    },
+    "checkbox_group": {
+      "component": "CheckboxGroup",
+      "purpose": "A question of a form with several answers, all of them in sight, each ticked by itself.",
+      "settings": {
+        "description": [
+          "text",
+          500
+        ],
+        "disabled": [
+          "boolean"
+        ],
+        "label": [
+          "text",
+          200
+        ],
+        "max": [
+          "number",
+          1,
+          50
+        ],
+        "required": [
+          "boolean"
+        ]
+      },
+      "drawn": {},
+      "parts": [],
+      "needs": [],
+      "requires": [
+        "label"
+      ],
+      "field": true,
+      "items": {
+        "checkbox_group_item": {
+          "prop": "items",
+          "purpose": "One answer of a question of a form that takes several, with a line under it if you want one.",
+          "settings": {
+            "description": [
+              "text",
+              2000
+            ],
+            "disabled": [
+              "boolean"
+            ],
+            "label": [
+              "text",
+              200
+            ]
+          },
+          "drawn": {},
+          "needs": [
+            "label"
+          ],
+          "requires": [
+            "label"
+          ]
+        }
+      }
+    },
+    "checkbox": {
+      "component": "Checkbox",
+      "purpose": "One box of a form a visitor may tick, for a yes or no; required, it must be ticked to send, such as for terms. It starts unticked. A tick is an answer the store keeps and signs nobody up to a newsletter: newsletter_signup does.",
+      "settings": {
+        "description": [
+          "text",
+          2000
+        ],
+        "disabled": [
+          "boolean"
+        ],
+        "label": [
+          "text",
+          200
+        ],
+        "required": [
+          "boolean"
+        ]
+      },
+      "drawn": {},
+      "parts": [],
+      "needs": [
+        "description",
+        "label"
+      ],
+      "requires": [
+        "label"
+      ],
+      "field": true
+    },
+    "input_number": {
+      "component": "InputNumber",
+      "purpose": "A field of a form for a number, such as how many people or pieces, with buttons for one more and one less.",
+      "settings": {
+        "description": [
+          "text",
+          500
+        ],
+        "disabled": [
+          "boolean"
+        ],
+        "label": [
+          "text",
+          200
+        ],
+        "max": [
+          "number",
+          -1000000,
+          1000000
+        ],
+        "min": [
+          "number",
+          -1000000,
+          1000000
+        ],
+        "required": [
+          "boolean"
+        ],
+        "step": [
+          "decimal",
+          0.01,
+          1000000
+        ],
+        "width": [
+          "choice",
+          "half"
+        ]
+      },
+      "drawn": {},
+      "parts": [],
+      "needs": [
+        "description",
+        "label"
+      ],
+      "requires": [
+        "label"
+      ],
+      "field": true
+    },
+    "input_date": {
+      "component": "InputDate",
+      "purpose": "A field of a form for a day, which opens the calendar of the visitor's own device; it can take only days from today on, for a booking.",
+      "settings": {
+        "description": [
+          "text",
+          500
+        ],
+        "disabled": [
+          "boolean"
+        ],
+        "fromToday": [
+          "boolean"
+        ],
+        "label": [
+          "text",
+          200
+        ],
+        "maxValue": [
+          "date"
+        ],
+        "minValue": [
+          "date"
+        ],
+        "required": [
+          "boolean"
+        ],
+        "width": [
+          "choice",
+          "half"
+        ]
+      },
+      "drawn": {},
+      "parts": [],
+      "needs": [
+        "description",
+        "label"
+      ],
+      "requires": [
+        "label"
+      ],
+      "field": true
+    },
+    "input_time": {
+      "component": "InputTime",
+      "purpose": "A field of a form for a time of the day, in hours and minutes.",
+      "settings": {
+        "description": [
+          "text",
+          500
+        ],
+        "disabled": [
+          "boolean"
+        ],
+        "label": [
+          "text",
+          200
+        ],
+        "maxValue": [
+          "time"
+        ],
+        "minValue": [
+          "time"
+        ],
+        "required": [
+          "boolean"
+        ],
+        "width": [
+          "choice",
+          "half"
+        ]
+      },
+      "drawn": {},
+      "parts": [],
+      "needs": [
+        "description",
+        "label"
+      ],
+      "requires": [
+        "label"
+      ],
+      "field": true
+    },
+    "input_rating": {
+      "component": "InputRating",
+      "purpose": "A question of a form answered with stars, from one to five or as many as you set.",
+      "settings": {
+        "description": [
+          "text",
+          500
+        ],
+        "disabled": [
+          "boolean"
+        ],
+        "label": [
+          "text",
+          200
+        ],
+        "length": [
+          "number",
+          2,
+          10
+        ],
+        "required": [
+          "boolean"
+        ]
+      },
+      "drawn": {
+        "length": "5"
+      },
+      "parts": [],
+      "needs": [
+        "description",
+        "label"
+      ],
+      "requires": [
+        "label"
+      ],
+      "field": true
     }
   }
 }

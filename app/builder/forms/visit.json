@@ -1,0 +1,152 @@
+{
+  "node": {
+    "type": "form@1",
+    "settings": {
+      "name": "Ραντεβού ή επίσκεψη",
+      "purpose": "Χρησιμοποιούμε τα στοιχεία σας μόνο για να κανονίσουμε την επίσκεψή σας.",
+      "thanks": "Ευχαριστούμε. Θα σας επιβεβαιώσουμε την ημέρα και την ώρα."
+    },
+    "blocks": {
+      "day": {
+        "type": "input_date@1",
+        "settings": {
+          "label": "Ποια ημέρα σας βολεύει;",
+          "fromToday": true,
+          "required": true,
+          "width": "half"
+        }
+      },
+      "hour": {
+        "type": "select@1",
+        "settings": {
+          "label": "Τι ώρα;",
+          "required": true,
+          "width": "half"
+        },
+        "blocks": {
+          "morning": {
+            "type": "select_item@1",
+            "settings": {
+              "label": "Πρωί"
+            }
+          },
+          "noon": {
+            "type": "select_item@1",
+            "settings": {
+              "label": "Μεσημέρι"
+            }
+          },
+          "evening": {
+            "type": "select_item@1",
+            "settings": {
+              "label": "Απόγευμα"
+            }
+          }
+        },
+        "blockOrder": [
+          "morning",
+          "noon",
+          "evening"
+        ]
+      },
+      "people": {
+        "type": "input_number@1",
+        "settings": {
+          "label": "Πόσα άτομα θα είστε;",
+          "min": 1
+        }
+      },
+      "person": {
+        "type": "input@1",
+        "settings": {
+          "label": "Ονοματεπώνυμο",
+          "autocomplete": "name",
+          "required": true
+        }
+      },
+      "phone": {
+        "type": "input@1",
+        "settings": {
+          "label": "Τηλέφωνο",
+          "type": "tel",
+          "required": true,
+          "width": "half",
+          "description": "Για να επιβεβαιώσουμε το ραντεβού."
+        }
+      },
+      "email": {
+        "type": "input@1",
+        "settings": {
+          "label": "Email",
+          "type": "email",
+          "width": "half"
+        }
+      },
+      "note": {
+        "type": "textarea@1",
+        "settings": {
+          "label": "Κάτι που πρέπει να ξέρουμε;",
+          "rows": 3
+        }
+      },
+      "form-submitButton": {
+        "type": "button@1",
+        "settings": {
+          "label": "Ζητήστε ραντεβού"
+        }
+      }
+    },
+    "blockOrder": [
+      "day",
+      "hour",
+      "people",
+      "person",
+      "phone",
+      "email",
+      "note",
+      "form-submitButton"
+    ]
+  },
+  "i18n": {
+    "en": {
+      "form": {
+        "/purpose": "We use your details only to arrange your visit.",
+        "/thanks": "Thank you. We will confirm the day and the time."
+      },
+      "form-submitButton": {
+        "/label": "Ask for an appointment"
+      },
+      "day": {
+        "/label": "Which day suits you?"
+      },
+      "hour": {
+        "/label": "What time?"
+      },
+      "morning": {
+        "/label": "Morning"
+      },
+      "noon": {
+        "/label": "Midday"
+      },
+      "evening": {
+        "/label": "Afternoon"
+      },
+      "people": {
+        "/label": "How many people will you be?"
+      },
+      "person": {
+        "/label": "Full name"
+      },
+      "phone": {
+        "/label": "Phone",
+        "/description": "So that we can confirm the appointment."
+      },
+      "email": {
+        "/label": "Email"
+      },
+      "note": {
+        "/label": "Anything we should know?"
+      }
+    }
+  }
+}

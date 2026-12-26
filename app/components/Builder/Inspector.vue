@@ -8,6 +8,7 @@ const store = useBuilderEditorStore()
 const tenantStore = useTenantStore()
 const assistant = useBuilderAssistantStore()
 const autosave = useBuilderAutosaveStore()
+const publish = useBuilderPublishProblems()
 
 /**
  * The store feature the selected node needs when the store has it off: the
@@ -45,11 +46,11 @@ const featureActions = computed(() => {
   ]
 })
 
-/** Why Django refused the last save because of the selected node itself (hidden, there twice, not taken here): a setting's reason is shown at the setting. */
+/** Why Django refused the last save, or would refuse the publish, because of the selected node itself (hidden, there twice, not taken here, a form with no field): a setting's reason is shown at the setting. */
 const refusals = computed(() => {
   const current = selection.value
   if (!current) return []
-  return (autosave.saves[current.documentKey]?.problems ?? [])
+  return [...autosave.saves[current.documentKey]?.problems ?? [], ...publish.of(current.documentKey, current.nodeId)]
     .filter(({ path }) => builderNodeProblem(path, current.nodeId))
     .map(problemText)
 })

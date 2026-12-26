@@ -11,11 +11,11 @@ export const useBuilderLibraryStore = defineStore('builderLibrary', () => {
     target.value = { documentKey, ...at }
   }
 
-  /** The block types added since the editor opened, the last first: what the library lists on top. Kept nowhere else. */
+  /** What was added since the editor opened (a block by its type, a ready kind of it or a ready form by its own key), the last first: what the library lists on top. Kept nowhere else. */
   const used = ref<readonly string[]>([])
 
-  function remember(type: string): void {
-    used.value = [type, ...used.value.filter(other => other !== type)]
+  function remember(key: string): void {
+    used.value = [key, ...used.value.filter(other => other !== key)]
   }
 
   function close(): void {

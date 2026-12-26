@@ -167,9 +167,9 @@ function filledTexts(definition: BlockDefinition, node: BuilderNode, words: () =
  * leaving a page without what the test means to draw.
  */
 export function documentOf(type: string, kind: 'page' | 'group', { settings: chosen = {}, parts = {}, bare = [] }: Partial<(typeof DRESSED)[string]> = {}): BuilderDocument {
-  // Numbered, as a store's words differ: a list keyed by its labels must not get one twice.
+  // Numbered, as a store's words differ: a list keyed by its labels must not get one twice. Ten letters at most, which is all the initials of a picture take.
   let texts = 0
-  const words = () => `Κείμενο ${++texts}`
+  const words = () => ++texts < 100 ? `Κείμενο ${texts}` : `Κείμ. ${texts}`
   const section = filledSection(blocks.get(type)!, 'section', {
     blocks,
     presetText,

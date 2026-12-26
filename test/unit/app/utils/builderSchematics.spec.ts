@@ -24,7 +24,7 @@ const designs = ['default', ...new Set(realBlocks.flatMap(block => block.designs
 const documentKeys = ['theme', 'page:any', ...BUILDER_EDITOR_GROUPS.map(group => `group:${group}`), ...Object.keys(STATIC_LAYOUT_ROUTES).map(name => `template:${name}`)]
 const nodeOf = (type: string): BuilderNode => ({ type: `${type}@${blocks.get(type)!.version}`, settings: {} })
 const sections = realBlocks.filter(block => block.kinds.includes('section'))
-/** A copy holding a section with one child that has one child of its own, and the ids to insert at. */
+/** A copy holding a section with one child that has one child of its own, and the ids to insert at (an option goes in a field, which is in a form). */
 const nestings = sections.flatMap(section => section.children.allowed.flatMap((childType) => {
   const grandchildren = blocks.get(childType)!.children.allowed
   return (grandchildren.length > 0 ? grandchildren : [undefined]).map((grandchildType): BuilderWorkingCopy => {
@@ -42,7 +42,7 @@ const slots = sections.flatMap(section => Object.entries(section.static)
 const empty: BuilderWorkingCopy = { draft: { sections: {}, order: [] }, i18n: {} }
 const offered = [...new Set(designs.flatMap(design => [
   ...documentKeys.flatMap(key => builderLibraryOffers(empty, key, {}, blocks, () => true, design)),
-  ...nestings.flatMap(copy => ['s', 'c'].flatMap(parentId => builderLibraryOffers(copy, 'page:any', { parentId }, blocks, () => true, design))),
+  ...nestings.flatMap(copy => ['s', 'c', 'g'].flatMap(parentId => builderLibraryOffers(copy, 'page:any', { parentId }, blocks, () => true, design))),
   ...slots.flatMap(({ copy, partId }) => builderLibraryOffers(copy, 'page:any', { parentId: partId }, blocks, () => true, design)),
 ]).map(({ definition }) => definition.type))].sort()
 

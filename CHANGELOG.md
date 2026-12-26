@@ -1,3 +1,9 @@
+# [3.435.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.434.0...v3.435.0) (2026-12-26)
+
+### Features
+
+* **builder:** a store makes its own forms ([#948](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/948)) ([c60e2b1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/c60e2b1c385c434133d52f80979362d1459bf527)), closes [#897](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/897)
+
 # [3.434.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.433.0...v3.434.0) (2026-12-26)
 
 ### Features
