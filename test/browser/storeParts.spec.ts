@@ -70,6 +70,14 @@ describe.concurrent.each(DESIGNS)('the parts of the store in the design %s', (de
     expect(await onPage(design, name, { width: 1280, colorScheme }, findings)).toEqual([])
   })
 
+  // The link of a post lies over its words, which hides them from the check: without it they are judged too.
+  it.each((['light', 'dark'] as const).flatMap(scheme => ['parts', 'ink', 'muted'].map(name => [name, scheme] as const)))('have posts whose words read on their ground, %s on a %s page', async (name, colorScheme) => {
+    expect(await onPage(design, name, { width: 1280, colorScheme }, async (page) => {
+      await page.locator('#main-content article > a').evaluateAll(all => all.forEach(link => link.remove()))
+      return findings(page)
+    })).toEqual([])
+  })
+
   it('lead from the contents to a section, whose heading is in sight under the header', async () => {
     await onPage(design, 'parts', { width: 1280 }, async (page) => {
       await page.getByRole('navigation', { name: 'Σε αυτή τη σελίδα' }).getByRole('link', { name: 'Μεγέθη' }).click()
