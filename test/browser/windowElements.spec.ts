@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Locator, Page } from 'playwright-core'
 import type { BuilderNode } from '../../shared/types/builder'
+import { atRest } from './atRest'
 import { answering, elementPages, findings, misfits, node, opening, pageOpener, section, under, withoutScripts } from './elementPages'
 import { DESIGNS } from './store'
 import { chunkOf, startStorefront } from './storefront'
@@ -190,8 +191,7 @@ describe.concurrent.each(DESIGNS)('what opens at a press, in the design %s', (de
       const found = page.getByText(words)
       await until(async () => {
         await found.evaluate(words => words.closest('[hidden]')?.dispatchEvent(new Event('beforematch', { bubbles: true })))
-        await page.waitForTimeout(200)
-        expect(await found.isVisible()).toBe(true)
+        await found.waitFor({ timeout: 1000 })
       })
       expect(await press(page, `${answer} απάντηση`).getAttribute('aria-expanded')).toBe('true')
     })
@@ -210,8 +210,8 @@ describe.concurrent.each(DESIGNS)('what opens at a press, in the design %s', (de
         if (type === 'menu' && time === 2) break
         await until(async () => expect(await shown(page)).toEqual([]))
         await until(async () => expect(await page.evaluate(() => window.scrollY)).toBeLessThan(200))
-        // Longer than a window takes to leave, which is when the focus comes back.
-        await page.waitForTimeout(500)
+        // Once the window has left, which is when the focus comes back.
+        await atRest(page)
         expect(await page.evaluate(() => window.scrollY), `time ${time}`).toBeLessThan(200)
         if (type === 'menu') continue
         // The keyboard is where the link led, with nothing drawn around it.
@@ -232,7 +232,7 @@ describe.concurrent.each(DESIGNS)('what opens at a press, in the design %s', (de
         await until(async () => expect(await shown(page)).toEqual(['Έξω', 'Μέσα']))
         await page.getByText('Στην αρχή').press('Enter')
         await until(async () => expect(await shown(page), `time ${time}`).toEqual([]))
-        await page.waitForTimeout(500)
+        await atRest(page)
         expect(await page.evaluate(() => [window.scrollY < 200, document.activeElement!.id])).toEqual([true, 'main-content'])
         await page.keyboard.press('Tab')
         expect(await focused(page)).toBe('Πρώτο')
@@ -244,12 +244,17 @@ describe.concurrent.each(DESIGNS)('what opens at a press, in the design %s', (de
     await onPage(design, 'plain', { width: 1280 }, async (page) => {
       let loads = 0
       page.on('load', () => loads++)
-      await page.route(`**${chunkOf('components/PageSection/Window.vue')}`, route => route.abort())
+      let asked = 0
+      await page.route(`**${chunkOf('components/PageSection/Window.vue')}`, (route) => {
+        asked++
+        return route.abort()
+      })
       const button = press(page, 'Οδηγός μεγεθών')
+      await answering(page, button)
       await button.hover()
       await button.focus()
-      await page.waitForTimeout(500)
-      expect(loads).toBe(0)
+      await atRest(page)
+      expect([asked, loads]).toEqual([0, 0])
 
       // The page is loaded again once, as for any script that is gone; then it says so.
       await button.click()

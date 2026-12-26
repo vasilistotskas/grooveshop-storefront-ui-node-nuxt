@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { makeBlogPost } from '../fixtures/blog'
 import { makeAttribute, makeAttributeValue, makeBrand, makeCategory, makeProductSearchHit, makeProductSearchResponse } from '../fixtures/productFilters'
 import { sendJson } from '../helpers/e2e'
+import { atRest } from './atRest'
 import { DESIGNS, browserStoreUpstream, faults } from './store'
 import { startStorefront } from './storefront'
 import type { Storefront } from './storefront'
@@ -92,10 +93,19 @@ async function openTab(width = 1440): Promise<Page> {
 /** The page's own payload has the list in it already, so a list asks for itself only where that is not to be had. */
 const withoutPayloads = (page: Page) => page.route(/_payload\.json/, route => route.fulfill({ status: 404, json: {} }))
 /** The first item of the list on screen, or `none`. */
-const firstItem = (page: Page, item: string) => page.evaluate((pattern) => {
-  const links = document.querySelectorAll('#main-content a[href]')
-  return [...links].flatMap(link => link.getAttribute('href')!.match(new RegExp(pattern))?.[1] ?? [])[0] ?? 'none'
+/** Notes the first item of the list at every change of the page from now on, however short it stands (`seen`). */
+const firstItems = (page: Page, item: string) => page.evaluate((pattern) => {
+  const items = new Set<string>()
+  const look = () => {
+    const links = document.querySelectorAll('#main-content a[href]')
+    const first = [...links].flatMap(link => link.getAttribute('href')!.match(new RegExp(pattern))?.[1] ?? [])[0]
+    if (first) items.add(first)
+  }
+  look()
+  new MutationObserver(look).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['href'] })
+  Object.assign(window, { items })
 }, item)
+const seen = (page: Page) => page.evaluate(() => [...(window as unknown as { items: Set<string> }).items])
 const settles = (page: Page, item: string, id: string | undefined) => page.waitForFunction(([pattern, wanted]) => {
   const links = document.querySelectorAll('#main-content a[href]')
   return [...links].flatMap(link => link.getAttribute('href')!.match(new RegExp(pattern))?.[1] ?? [])[0] === wanted
@@ -127,24 +137,13 @@ describe.concurrent.each(DESIGNS)('%s', (design) => {
     await arrives(page, address)
     // Asked at once: page 2 is still not answered.
     await again
-    // Page 2's answer is in, or its request was cancelled: only then has nothing late been missed.
-    let over = false
-    const settled = asked.then(request => request.response()).then(response => response?.finished()).finally(() => {
-      over = true
-    })
+    await firstItems(page, item)
     release()
-
-    const seen = new Set<string>()
-    const look = async () => {
-      seen.add(await firstItem(page, item))
-      await page.waitForTimeout(20)
-    }
-    while (!over) await look()
-    await settled
-    for (const end = Date.now() + 1000; Date.now() < end;) await look()
-    seen.delete('none')
-    expect([...seen]).toEqual(['1'])
+    // Page 2's answer is in, or its request was cancelled: only then has nothing late been missed.
+    await asked.then(request => request.response()).then(response => response?.finished())
     await settles(page, item, '1')
+    await atRest(page)
+    expect(await seen(page)).toEqual(['1'])
     await page.context().close()
   })
 
@@ -158,7 +157,7 @@ describe.concurrent.each(DESIGNS)('%s', (design) => {
 
     await page.evaluate(path => void window.useNuxtApp!().$router.push(path), `${address}?page=2`)
     await settles(page, item, '13')
-    await page.waitForTimeout(500)
+    await atRest(page)
 
     expect(reads).toEqual([])
     await page.context().close()

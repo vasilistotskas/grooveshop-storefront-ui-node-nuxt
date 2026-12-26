@@ -126,7 +126,8 @@ async function open(visitor: BrowserContext, design: Design, address: string): P
 const scrollThrough = (page: Page) => page.evaluate(async () => {
   for (let y = 0; y < document.documentElement.scrollHeight; y += 600) {
     window.scrollTo(0, y)
-    await new Promise(resolve => setTimeout(resolve, 30))
+    // Seen in the first frame, drawn in the next.
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
   }
 })
 
