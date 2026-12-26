@@ -72,10 +72,6 @@ function setStock(next: unknown): void {
   if (typeof next === 'string') patch({ stock: next === UNSET ? undefined : next })
 }
 
-function setLimit(next: number | null | undefined): void {
-  patch({ limit: next ?? undefined })
-}
-
 /** A set of ids, taken out of the descriptor when it is empty: a filter that names nothing does not exist. */
 function setCategories(ids: number[]): void {
   patch({ categories: ids.length > 0 ? ids : undefined })
@@ -204,14 +200,14 @@ function setCategories(ids: number[]): void {
       :label="t('limit')"
       :help="t('limitHelp', { max: field.maxLimit })"
     >
-      <UInputNumber
-        :model-value="limit"
+      <BuilderNumberInput
+        :value="limit"
         :min="1"
         :max="field.maxLimit"
         :step="1"
+        integer
         :disabled="disabled"
-        class="w-full"
-        @update:model-value="setLimit"
+        @update="limit => patch({ limit })"
       />
     </UFormField>
   </div>

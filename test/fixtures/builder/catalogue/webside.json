@@ -1,5 +1,5 @@
 {
-  "hash": "a0af33220f6bfbab",
+  "hash": "1adc05225c30708a",
   "blocks": [
     {
       "type": "about_content",
@@ -1626,6 +1626,418 @@
               "type": "text"
             }
           ]
+        }
+      ]
+    },
+    {
+      "type": "carousel",
+      "version": 1,
+      "purpose": "Elements side by side, a few in sight and the rest a press or a swipe away, with arrows, dots or a movement of its own. Use it for pictures or cards there is no room for together; what every shopper must see does not belong in it.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "align": {
+            "type": "string",
+            "enum": [
+              "start",
+              "end"
+            ]
+          },
+          "columns": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4
+          },
+          "orientation": {
+            "type": "string",
+            "enum": [
+              "vertical"
+            ]
+          },
+          "arrows": {
+            "type": "boolean"
+          },
+          "autoHeight": {
+            "type": "boolean"
+          },
+          "autoScroll": {
+            "type": "boolean"
+          },
+          "autoplay": {
+            "type": "boolean"
+          },
+          "containScroll": {
+            "type": "string",
+            "enum": [
+              "keepSnaps"
+            ]
+          },
+          "dots": {
+            "type": "boolean"
+          },
+          "dragFree": {
+            "type": "boolean"
+          },
+          "duration": {
+            "type": "integer",
+            "minimum": 10,
+            "maximum": 60
+          },
+          "fade": {
+            "type": "boolean"
+          },
+          "loop": {
+            "type": "boolean"
+          },
+          "nextIcon": {
+            "$ref": "#/$defs/saa4fabf0"
+          },
+          "prevIcon": {
+            "$ref": "#/$defs/saa4fabf0"
+          },
+          "skipSnaps": {
+            "type": "boolean"
+          },
+          "slidesToScroll": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 6
+          },
+          "startIndex": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "wheelGestures": {
+            "type": "boolean"
+          },
+          "style": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "root",
+                "viewport",
+                "container",
+                "item",
+                "controls",
+                "prev",
+                "next",
+                "dots"
+              ]
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/s0b3b0e50"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/label"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxBlocks": 50
+      },
+      "children": {
+        "allowed": [
+          "@element"
+        ]
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {},
+          "blocks": [
+            {
+              "type": "card"
+            },
+            {
+              "type": "card"
+            },
+            {
+              "type": "card"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "chart",
+      "version": 1,
+      "purpose": "Numbers drawn as lines, bars, filled areas or a ring, with the same numbers as a table under it. Use it to show how something changed or how a whole is shared out; for one or two numbers, write them.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "ariaLabel": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "ariaDescription": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "area",
+              "bar",
+              "donut"
+            ]
+          },
+          "aspectRatio": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4
+          },
+          "curve": {
+            "type": "string",
+            "enum": [
+              "monotone",
+              "step"
+            ]
+          },
+          "grid": {
+            "type": "boolean"
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 800
+          },
+          "legend": {
+            "type": "boolean"
+          },
+          "points": {
+            "type": "boolean"
+          },
+          "stacked": {
+            "type": "boolean"
+          },
+          "thickness": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 80
+          },
+          "tooltip": {
+            "type": "boolean"
+          },
+          "transition": {
+            "type": "boolean"
+          },
+          "xAxis": {
+            "type": "boolean"
+          },
+          "xLabel": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "yAxis": {
+            "type": "boolean"
+          },
+          "yLabel": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "style": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "root",
+                "base",
+                "tooltip",
+                "tooltipTitle",
+                "tooltipRow",
+                "tooltipIndicator",
+                "tooltipLabel",
+                "tooltipValue"
+              ]
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/s0b3b0e50"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/ariaDescription",
+        "/ariaLabel",
+        "/xLabel",
+        "/yLabel"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxBlocks": 56
+      },
+      "children": {
+        "allowed": [
+          "chart_series",
+          "chart_point"
+        ]
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {},
+          "blocks": [
+            {
+              "type": "chart_series"
+            },
+            {
+              "type": "chart_point"
+            },
+            {
+              "type": "chart_point"
+            },
+            {
+              "type": "chart_point"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "chart_point",
+      "version": 1,
+      "purpose": "One point of a chart, such as a month: its name, and a number for each series in their order.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "values": {
+            "type": "object",
+            "properties": {
+              "v1": {
+                "type": "number",
+                "minimum": -1000000000,
+                "maximum": 1000000000
+              },
+              "v2": {
+                "type": "number",
+                "minimum": -1000000000,
+                "maximum": 1000000000
+              },
+              "v3": {
+                "type": "number",
+                "minimum": -1000000000,
+                "maximum": 1000000000
+              },
+              "v4": {
+                "type": "number",
+                "minimum": -1000000000,
+                "maximum": 1000000000
+              },
+              "v5": {
+                "type": "number",
+                "minimum": -1000000000,
+                "maximum": 1000000000
+              },
+              "v6": {
+                "type": "number",
+                "minimum": -1000000000,
+                "maximum": 1000000000
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/label"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {},
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
+        }
+      ]
+    },
+    {
+      "type": "chart_series",
+      "version": 1,
+      "purpose": "One line, one colour of bars, or the ring of a chart: its name and colour. The first takes the first number of every point, the second the second.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "secondary",
+              "success",
+              "info",
+              "warning",
+              "error",
+              "neutral"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/label"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {},
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
         }
       ]
     },
@@ -4075,6 +4487,95 @@
       ]
     },
     {
+      "type": "marquee",
+      "version": 1,
+      "purpose": "A row of small elements that moves by itself without an end, which a visitor can stop. Use it for logos, badges or a few words; not for what a shopper has to read or press.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "orientation": {
+            "type": "string",
+            "enum": [
+              "vertical"
+            ]
+          },
+          "overlay": {
+            "type": "boolean"
+          },
+          "pauseOnHover": {
+            "type": "boolean"
+          },
+          "repeat": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 10
+          },
+          "reverse": {
+            "type": "boolean"
+          },
+          "style": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "root",
+                "content"
+              ]
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/s0b3b0e50"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxBlocks": 50
+      },
+      "children": {
+        "allowed": [
+          "icon",
+          "badge",
+          "avatar",
+          "kbd",
+          "button",
+          "chip",
+          "color_mode_avatar",
+          "color_mode_image",
+          "image",
+          "link",
+          "user"
+        ]
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {},
+          "blocks": [
+            {
+              "type": "badge"
+            },
+            {
+              "type": "badge"
+            },
+            {
+              "type": "badge"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "type": "media_text",
       "version": 5,
       "purpose": "A picture beside a text with an eyebrow, a heading, a body, bullet points and a button, or a few, the picture on either side or under the text, cropped or whole, and comparison cards under the text. Use it to explain a product, a service or a story with a picture, or with a diagram shown whole.",
@@ -4789,6 +5290,9 @@
             "type": "string",
             "maxLength": 200
           },
+          "marquee": {
+            "type": "boolean"
+          },
           "style": {
             "type": "object",
             "propertyNames": {
@@ -5470,6 +5974,253 @@
               "limit": 8
             }
           }
+        }
+      ]
+    },
+    {
+      "type": "progress",
+      "version": 1,
+      "purpose": "A bar filled up to a percentage, with its name and the number over it. Use it for how far along something is, such as a collection of donations.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "modelValue": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "secondary",
+              "success",
+              "info",
+              "warning",
+              "error",
+              "neutral"
+            ]
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "2xs",
+              "xs",
+              "sm",
+              "lg",
+              "xl",
+              "2xl"
+            ]
+          },
+          "orientation": {
+            "type": "string",
+            "enum": [
+              "vertical"
+            ]
+          },
+          "inverted": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "boolean"
+          },
+          "style": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "root",
+                "base",
+                "indicator"
+              ]
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/s0b3b0e50"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/label"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {},
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
+        }
+      ]
+    },
+    {
+      "type": "progress_group",
+      "version": 1,
+      "purpose": "One bar shared out in colours, with a line under it for each part: its name and its share. Use it for what something is made of, such as the materials of a fabric.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "color": {
+            "type": "string",
+            "enum": [
+              "secondary",
+              "success",
+              "info",
+              "warning",
+              "error",
+              "neutral"
+            ]
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "2xs",
+              "xs",
+              "sm",
+              "lg",
+              "xl",
+              "2xl"
+            ]
+          },
+          "orientation": {
+            "type": "string",
+            "enum": [
+              "vertical"
+            ]
+          },
+          "max": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000
+          },
+          "status": {
+            "type": "boolean"
+          },
+          "style": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "root",
+                "base",
+                "segment",
+                "indicator",
+                "status",
+                "list",
+                "item",
+                "itemLeadingIcon",
+                "itemLeadingDot",
+                "itemLabel",
+                "itemTrailing"
+              ]
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/s0b3b0e50"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxBlocks": 50
+      },
+      "children": {
+        "allowed": [
+          "progress_group_item"
+        ]
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {},
+          "blocks": [
+            {
+              "type": "progress_group_item"
+            },
+            {
+              "type": "progress_group_item"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "progress_group_item",
+      "version": 1,
+      "purpose": "One part of a shared bar: its name, its size and its colour.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "value": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "icon": {
+            "$ref": "#/$defs/saa4fabf0"
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "secondary",
+              "success",
+              "info",
+              "warning",
+              "error",
+              "neutral"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/label"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {},
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
         }
       ]
     },
@@ -6366,6 +7117,204 @@
       ]
     },
     {
+      "type": "table",
+      "version": 1,
+      "purpose": "A table with a title, named columns and rows of short texts, which scrolls sideways in its own place on a phone. Use it for sizes, measurements or shipping costs.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "caption": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "style": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "root",
+                "base",
+                "caption",
+                "thead",
+                "tbody",
+                "tr",
+                "th",
+                "td",
+                "separator"
+              ]
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/s0b3b0e50"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/caption"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxBlocks": 58
+      },
+      "children": {
+        "allowed": [
+          "table_column",
+          "table_row"
+        ]
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {},
+          "blocks": [
+            {
+              "type": "table_column"
+            },
+            {
+              "type": "table_column"
+            },
+            {
+              "type": "table_row"
+            },
+            {
+              "type": "table_row"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table_column",
+      "version": 1,
+      "purpose": "One column of a table: its name, and on which side its texts stand. The first takes the first text of every row, the second the second.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "align": {
+            "type": "string",
+            "enum": [
+              "center",
+              "end"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/label"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {},
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
+        }
+      ]
+    },
+    {
+      "type": "table_row",
+      "version": 1,
+      "purpose": "One row of a table: a text for each column, in their order.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "cells": {
+            "type": "object",
+            "properties": {
+              "c1": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "c2": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "c3": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "c4": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "c5": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "c6": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "c7": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "c8": {
+                "type": "string",
+                "maxLength": 500
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/cells/c1",
+        "/cells/c2",
+        "/cells/c3",
+        "/cells/c4",
+        "/cells/c5",
+        "/cells/c6",
+        "/cells/c7",
+        "/cells/c8"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {},
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
+        }
+      ]
+    },
+    {
       "type": "tabs",
       "version": 1,
       "purpose": "A row of tabs with one panel under it, which shows the text and the elements of the tab that is pressed. Use it for two to five things a shopper chooses between, such as sizes, materials or shipping.",
@@ -6926,6 +7875,157 @@
       "children": {
         "allowed": [
           "@element"
+        ]
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
+        }
+      ]
+    },
+    {
+      "type": "tree",
+      "version": 1,
+      "purpose": "A list of names that open to more names under them, each level a step further in; one that holds no others can lead to a page. Use it for how things belong under each other, such as the parts of a guide.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "xs",
+              "sm",
+              "lg",
+              "xl"
+            ]
+          },
+          "collapsedIcon": {
+            "$ref": "#/$defs/saa4fabf0"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "expandedIcon": {
+            "$ref": "#/$defs/saa4fabf0"
+          },
+          "loop": {
+            "type": "boolean"
+          },
+          "trailingIcon": {
+            "$ref": "#/$defs/saa4fabf0"
+          },
+          "style": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "root",
+                "item",
+                "listWithChildren",
+                "itemWithChildren",
+                "link",
+                "linkLeadingIcon",
+                "linkLabel",
+                "linkTrailing",
+                "linkTrailingIcon"
+              ]
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/s0b3b0e50"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/label"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxBlocks": 50
+      },
+      "children": {
+        "allowed": [
+          "tree_item"
+        ]
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {},
+          "blocks": [
+            {
+              "type": "tree_item"
+            },
+            {
+              "type": "tree_item"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "tree_item",
+      "version": 1,
+      "purpose": "One name of a tree, with an icon. It holds other names, or it leads to a page.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "to": {
+            "$ref": "#/$defs/sd3286b7c"
+          },
+          "icon": {
+            "$ref": "#/$defs/saa4fabf0"
+          },
+          "defaultExpanded": {
+            "type": "boolean"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "trailingIcon": {
+            "$ref": "#/$defs/saa4fabf0"
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/label"
+      ],
+      "refs": {},
+      "linkRefs": [
+        "/to"
+      ],
+      "limits": {
+        "maxBlocks": 50
+      },
+      "children": {
+        "allowed": [
+          "tree_item"
         ]
       },
       "kinds": [
@@ -12354,6 +13454,8 @@
       "badge",
       "button",
       "card",
+      "carousel",
+      "chart",
       "chat_message",
       "chat_shimmer",
       "chip",
@@ -12366,15 +13468,20 @@
       "image",
       "kbd",
       "link",
+      "marquee",
       "page_columns",
       "page_grid",
       "page_list",
       "page_logos",
+      "progress",
+      "progress_group",
       "separator",
       "stepper",
+      "table",
       "tabs",
       "text",
       "timeline",
+      "tree",
       "user"
     ]
   }

@@ -73,7 +73,6 @@ const tierStepperItems = computed(() => {
     title: getTierName(lt),
     description: `${t('level_value', { level: lt.requiredLevel })}+`,
     icon: undefined,
-    disabled: !isTierUnlocked(lt),
     tier: lt,
   }))
 })
@@ -185,10 +184,12 @@ const ready = computed(() => !loading.value && !error.value && tiers.value && ti
             </h4>
           </div>
 
+          <!-- Where the shopper stands, which a press does not change: the tiers' details are the list under it. -->
           <Steps
             v-if="tierStepperItems.length > 0"
             :items="tierStepperItems"
             :model-value="currentTierIndex"
+            disabled
             orientation="vertical"
             color="secondary"
             size="lg"

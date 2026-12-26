@@ -25,6 +25,8 @@ interface UiDrawn {
   holds: boolean
   /** How many items of its list are drawn. */
   count: number
+  /** Whether what moves by itself stands still. */
+  paused: boolean
 }
 
 /**
@@ -32,7 +34,7 @@ interface UiDrawn {
  * (`settingProps`), and what fits the component to a page of a store. Apart
  * from what a button needs, since every page has buttons and few have elements.
  */
-export function uiElementProps(type: string, part: UiPart, context: UiPropsContext, { holds, count }: UiDrawn): Record<string, unknown> {
+export function uiElementProps(type: string, part: UiPart, context: UiPropsContext, drawn: UiDrawn): Record<string, unknown> {
   const props = settingProps(type, part, context)
   const ui = props.ui as Record<string, string> | undefined
   const base = [COLUMNS[type]?.[part.columns as number], ui?.base, type === 'page_columns' && FLOWING_GAPS[part.style?.base?.gap ?? '']]
@@ -40,7 +42,7 @@ export function uiElementProps(type: string, part: UiPart, context: UiPropsConte
   // Where the component itself places what it holds.
   const row = HOLDS_AT[type]
   if (row) props.ui = { ...props.ui as object, [row]: [ELEMENTS_FIT, (props.ui as Record<string, unknown> | undefined)?.[row]] }
-  return { ...props, ...ADAPTED[type]?.(props, part, { avatar: picture => avatarProps(picture, context.avatarPicture), holds, count }) }
+  return { ...props, ...ADAPTED[type]?.(props, part, { ...drawn, avatar: picture => avatarProps(picture, context.avatarPicture) }) }
 }
 
 /** The picture that speaks for a pair for the light and the dark pages: the light one, else the other. */
@@ -48,6 +50,22 @@ const modePicture = ({ light, dark }: UiPart) => readyImage(light as ResolvedIma
 
 /** Their addresses: one that is missing, or gone from the library, is the other's, so no page is left without a picture. */
 const inBothModes = ({ light, dark }: Record<string, unknown>) => ({ light: light ?? dark, dark: dark ?? light })
+
+/** How many slides are in sight, by the room there is: one on a phone. */
+const SLIDE_WIDTH: Readonly<Record<number, string>> = { 2: '@md:basis-1/2', 3: '@md:basis-1/2 @3xl:basis-1/3', 4: '@md:basis-1/2 @3xl:basis-1/4' }
+
+/** How many times a moving row draws what it holds, where the merchant chose no number: enough that a wide screen never shows its end. */
+export const MARQUEE_COPIES = 4
+/** Stopped by its button, and while something in it has the keyboard. The class of the movement sets the play state too, so these outrank it. */
+const PAUSED = '[animation-play-state:paused]!'
+/** While the keyboard is in a moving row it stands at its start, so what has the focus is where it can be seen (`Element/Moving`). */
+const STILL = 'group-focus-within:[animation-play-state:paused]! group-has-focus-visible:animate-none! **:scroll-m-2 motion-reduce:w-full motion-reduce:min-w-0 motion-reduce:flex-wrap motion-reduce:justify-start motion-reduce:not-first:hidden'
+/** The space between the things of a moving row, which its movement counts too. */
+const MOVING_GAPS: Readonly<Record<string, string>> = { none: '0px', sm: '0.5rem', md: '1rem', lg: '2rem', xl: '3rem' }
+const movingGap = (style: ElementStyle | undefined) => {
+  const step = style?.content?.gap ?? style?.logos?.gap ?? style?.root?.gap
+  return step && { '--gap': MOVING_GAPS[step] }
+}
 
 /** More items than this have no room side by side on any screen, so they stand one under the other. */
 const MOST_ACROSS = 8
@@ -98,6 +116,80 @@ const CURRENT = 'group-data-[state=active]:shadow-[0_0_0_2px_var(--ui-bg),0_0_0_
 
 /** The few components that take what a merchant sets in a shape of their own. */
 const ADAPTED: Readonly<Record<string, (props: Record<string, unknown>, part: UiPart, drawn: UiDrawn & { avatar: (picture: UiPart) => Record<string, unknown> }) => Record<string, unknown>>> = {
+  // The visitor is always given a way to move it that needs no dragging, under it and not over a picture.
+  carousel: ({ ui, arrows, dots, fade, orientation, startIndex, loop, autoScroll }, { columns, label, style }) => {
+    const chosen = styleClasses(style)
+    const upright = orientation === 'vertical'
+    return {
+      'label': undefined,
+      'aria-label': label,
+      'arrows': arrows !== false || dots !== true,
+      // What scrolls on and on has no end to stop at.
+      'loop': loop ?? autoScroll,
+      'startIndex': ((startIndex as number | undefined) ?? 1) - 1,
+      'ui': {
+        ...(ui as object),
+        root: ['w-full rounded-md outline-primary/25 focus-visible:outline-3', chosen?.root],
+        // The frame of a slide is drawn around it: at the edges it needs a little room.
+        viewport: ['p-0.5', chosen?.viewport],
+        container: [upright && 'h-80 items-stretch', chosen?.container],
+        item: [!fade && !upright && SLIDE_WIDTH[columns as number], chosen?.item],
+        // The dots come once it has started: their room is kept.
+        controls: ['mt-4 flex min-h-3 flex-wrap items-center justify-center gap-4', chosen?.controls],
+        arrows: 'flex gap-2',
+        prev: ['static translate-none sm:static', chosen?.prev],
+        next: ['static translate-none sm:static', chosen?.next],
+        dots: ['static w-auto', chosen?.dots],
+      },
+    }
+  },
+  // The library fades the texts of its axes until they are too faint to read, and no tool looks into a drawing.
+  chart: ({ ui }, { style }) => {
+    const chosen = styleClasses(style)
+    return { ui: { ...(ui as object), root: ['text-toned', chosen?.root], base: ['max-w-full overflow-hidden [&_text]:[fill-opacity:1]', chosen?.base] } }
+  },
+  // The edges fade by a mask, which shows on any ground; Nuxt UI paints them in the colour of the page's own. For who asked for less motion it is a plain row, each thing in it once.
+  marquee: ({ ui, orientation, overlay, pauseOnHover }, { style }, { paused }) => {
+    const chosen = styleClasses(style)
+    const upright = orientation === 'vertical'
+    return { overlay: false, style: movingGap(style), ui: {
+      ...(ui as object),
+      root: ['w-full has-focus-visible:mask-none motion-reduce:h-auto motion-reduce:mask-none', upright && 'h-80', overlay !== false && (upright ? 'mask-y-from-85%' : 'mask-x-from-85%'), chosen?.root],
+      content: [STILL, paused && PAUSED, pauseOnHover === true && 'group-hover:[animation-play-state:paused]!', chosen?.content],
+    } }
+  },
+  progress: ({ ui, orientation }, { style }) => {
+    const chosen = styleClasses(style)
+    return { ui: { ...(ui as object), root: [orientation === 'vertical' && 'h-48 flex-row', chosen?.root] } }
+  },
+  progress_group: ({ ui, orientation }, { style }) => {
+    const chosen = styleClasses(style)
+    return { ui: {
+      ...(ui as object),
+      root: [orientation === 'vertical' && 'h-48', chosen?.root],
+      status: ['whitespace-nowrap text-toned', chosen?.status],
+      list: ['w-full', chosen?.list],
+      item: ['items-start', chosen?.item],
+      itemLeadingDot: ['mt-1.5', chosen?.itemLeadingDot],
+      itemLabel: ['whitespace-normal wrap-anywhere', chosen?.itemLabel],
+      itemTrailing: ['text-toned tabular-nums', chosen?.itemTrailing],
+    } }
+  },
+  // Its own place scrolls (`Element/Scroll`); its texts take more lines before that, and its title is for everyone.
+  table: ({ ui }, { style }) => {
+    const chosen = styleClasses(style)
+    return { ui: {
+      ...(ui as object),
+      root: ['overflow-visible', chosen?.root],
+      caption: ['not-sr-only pb-3 text-start font-medium text-highlighted', chosen?.caption],
+      th: ['min-w-20 px-3 align-bottom', chosen?.th],
+      td: ['min-w-20 px-3 align-top whitespace-normal text-toned', chosen?.td],
+    } }
+  },
+  tree: ({ ui }, { style }) => {
+    const chosen = styleClasses(style)
+    return { ui: { ...(ui as object), root: ['w-full', chosen?.root], link: ['text-start', chosen?.link], linkLabel: ['whitespace-normal wrap-anywhere', chosen?.linkLabel] } }
+  },
   // The space between its titles, which stand in no row of their own; a title breaks where its place ends.
   accordion: ({ ui }, { style }) => {
     const chosen = styleClasses(style)
@@ -199,5 +291,10 @@ const ADAPTED: Readonly<Record<string, (props: Record<string, unknown>, part: Ui
     } }
   },
   // Its logos are drawn by `Element/Logos`; on a phone they take as many rows as they need.
-  page_logos: ({ ui }, { style }) => ({ ui: { ...(ui as object), logos: ['flex-wrap gap-y-8', styleClasses(style)?.logos] } }),
+  page_logos: ({ ui, marquee }, { style }, { paused }) => {
+    const chosen = styleClasses(style)
+    return marquee === true
+      ? { marquee: { repeat: MARQUEE_COPIES, overlay: false, style: movingGap(style), ui: { root: 'mask-x-from-85% has-focus-visible:mask-none motion-reduce:mask-none', content: [STILL, paused && PAUSED] } }, ui: { ...(ui as object), logos: [chosen?.logos] } }
+      : { ui: { ...(ui as object), logos: ['flex-wrap gap-y-8', chosen?.logos] } }
+  },
 }

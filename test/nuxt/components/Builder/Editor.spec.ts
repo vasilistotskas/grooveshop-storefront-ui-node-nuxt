@@ -466,6 +466,9 @@ describe('the preview', () => {
     await flushPromises()
 
     await vi.waitFor(() => expect(selections()).toEqual(['hero', 'grid']))
+    // Picked once more, since the preview may have closed what holds it.
+    await wrapper.findAll('[role="treeitem"]').find(item => item.text().startsWith('Πλέγμα προϊόντων'))!.trigger('click')
+    await vi.waitFor(() => expect(selections()).toEqual(['hero', 'grid', 'grid']))
   })
 
   it('tells the preview the node selected in a section group it draws around the page', async () => {

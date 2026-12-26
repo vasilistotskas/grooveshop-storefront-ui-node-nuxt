@@ -17,7 +17,7 @@ const { documentLabel, nodeLabel, problemText } = useBuilderLabels()
 const store = useBuilderEditorStore()
 const autosave = useBuilderAutosaveStore()
 const assistant = useBuilderAssistantStore()
-const { device, selected, locale, openDocument, select, setDevice } = useBuilderEditorView()
+const { device, selected, pickedAgain, locale, openDocument, select, setDevice } = useBuilderEditorView()
 const localePath = useLocalePath()
 const toast = useToast()
 
@@ -104,7 +104,7 @@ function tellSelection(): void {
   const command: BuilderCanvasCommand = { channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: selectedNode.value }
   frame.value?.contentWindow?.postMessage(command, window.location.origin)
 }
-watch(selectedNode, tellSelection)
+watch([selectedNode, pickedAgain], tellSelection)
 
 /** The sections of this page the assistant's result changes: the canvas says where they are, to be outlined. */
 const changedNodes = computed(() => proposed.value?.documentKey === props.documentKey ? proposed.value.sections : [])
@@ -280,13 +280,12 @@ const changedOutlines = computed(() => boxes.value.changed.flatMap((box) => {
 }))
 const pixels = (value: number) => `${value}px`
 
-/** The toolbar sits above the selected section, inside it when there is no room above, and never past the pane's edges. */
+/** The toolbar sits beside what is selected (`builderToolbarTop`), and never past the pane's edges. */
 const toolbarStyle = computed(() => {
   const outline = selectedOutline.value
   if (!outline) return undefined
-  const above = outline.top - BUILDER_CANVAS_TOOLBAR.height - BUILDER_CANVAS_TOOLBAR.gap
   return {
-    top: pixels(above >= 0 ? above : Math.max(outline.top, 0) + BUILDER_CANVAS_TOOLBAR.gap),
+    top: pixels(builderToolbarTop(outline, paneHeight.value)),
     left: pixels(Math.min(Math.max(outline.left, BUILDER_CANVAS_TOOLBAR.gap), paneWidth.value - BUILDER_CANVAS_TOOLBAR.width - BUILDER_CANVAS_TOOLBAR.gap)),
     width: pixels(BUILDER_CANVAS_TOOLBAR.width),
   }

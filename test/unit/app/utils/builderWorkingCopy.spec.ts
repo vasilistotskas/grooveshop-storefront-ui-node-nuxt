@@ -118,6 +118,21 @@ describe('removing a node', () => {
   })
 })
 
+describe('a kind of child there is a place for so many of', () => {
+  const real = new Map<string, BlockDefinition>(realBlocks.map(block => [block.type, block]))
+  const holding = (type: string, child: string, count: number): BuilderWorkingCopy => {
+    const held = Object.fromEntries(Array.from({ length: count }, (_, at) => [`c${at}`, { type: `${child}@1`, settings: {}, ...(at === 0 && { disabled: true }) }]))
+    return { draft: { sections: { s: node('free_section@1', {}, { t: node(`${type}@1`, {}, held) }) }, order: ['s'] }, i18n: {} }
+  }
+
+  it.each([['table', 'table_column', 'table_row', 8], ['chart', 'chart_series', 'chart_point', 6]])('is not offered nor copied past it in a %s, a hidden one counted, and the rest is', (type, child, other, most) => {
+    const offers = (count: number) => Object.fromEntries(builderLibraryOffers(holding(type, child, count), 'template:home', { parentId: 't' }, real, () => true, 'default').map(({ definition, refusal }) => [definition.type, refusal]))
+    expect(offers(most - 1)).toEqual({ [child]: undefined, [other]: undefined })
+    expect(offers(most)).toEqual({ [child]: 'most', [other]: undefined })
+    expect([canDuplicateNode(holding(type, child, most - 1), 'c1', real), canDuplicateNode(holding(type, child, most), 'c1', real)]).toEqual([true, false])
+  })
+})
+
 describe('duplicating a node', () => {
   const ids = () => {
     let next = 0

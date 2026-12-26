@@ -106,6 +106,16 @@ describe('BuilderQueryField', () => {
     expect(updates).toEqual([{ mode: 'filter', categories: [4], ordering: 'topRated', limit: 10 }])
   })
 
+  it('refuses a number of items that is not whole, and keeps the one before', async () => {
+    const { wrapper, updates } = await mount(productField, { mode: 'filter', ordering: 'newest', limit: 6 })
+    const input = wrapper.findComponent(UInputNumber).get<HTMLInputElement>('input')
+    await input.setValue('1.5')
+    await input.trigger('blur')
+
+    expect([updates, input.element.value]).toEqual([[], '6'])
+    expect(wrapper.get('[role="alert"]').text()).toContain('«1.5»')
+  })
+
   it('writes the stock choice into a product rule', async () => {
     const { wrapper, updates } = await mount(productField, { mode: 'filter', ordering: 'newest', limit: 6 })
 

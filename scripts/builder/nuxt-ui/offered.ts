@@ -15,6 +15,10 @@ export interface OfferedItem {
   requires?: OfferedComponent['requires']
   /** The slot of the component in which an item's own elements stand; left out, it holds none. */
   main?: string
+  /** As a component's. */
+  own?: OfferedComponent['own']
+  /** How many of them the element has a place for: a row's texts and a point's numbers are that many. */
+  most?: number
 }
 
 export interface OfferedComponent {
@@ -30,15 +34,15 @@ export interface OfferedComponent {
   max?: number
   /** The slot its own elements go in, when not the component's default one. */
   main?: string
-  /** It places what it holds itself (a grid's cells): `cells`, or `list` where each is an item of a list. */
-  holds?: 'cells' | 'list'
+  /** It places what it holds itself (a grid's cells): `cells`, `list` where each is an item of a list, `slides`, or `copies` where it draws them again and again. */
+  holds?: 'cells' | 'list' | 'copies' | 'slides'
   /** It takes the whole width of its place; any other is as wide as what it says. */
   wide?: true
   /** Its title is a heading, whose level follows from its place in the page. */
   heading?: true
   /** Parts of its theme that nothing a page draws has, or whose ground is the component's to choose, since what is written on it reads on no other. */
   undrawn?: readonly string[]
-  /** What one added from the library starts with beside its words (`presets` of the editor's labels): settings that are no text. */
+  /** What one added from the library starts with beside its words (`presets` of the editor's labels): settings that are no text. Nothing a shopper would take for the store's own word: no number, no name. */
   starts?: Readonly<Record<string, unknown>>
   /** The elements it arrives with, so there is something to fill in. */
   arrivesWith?: readonly string[]
@@ -46,11 +50,12 @@ export interface OfferedComponent {
   items?: Readonly<Record<string, OfferedItem>>
   /** Its choices hold the value it draws when one is left out, as the ones stores have in saved pages do. Never on a new one. */
   offersDefaults?: true
-  /** Settings that wait for a later stage. */
-  later?: readonly string[]
   /** Settings the platform gives it, for what Nuxt UI takes in no prop a merchant could set. */
   own?: Readonly<Record<string, { decision: PropDecision, values?: readonly string[] }>>
 }
+
+/** How many texts a row of a table has, and how many numbers a point of a chart: a column and a series each. */
+const PLACES = { cells: 8, values: 6 } as const
 
 const QUIET = ['icon', 'badge', 'avatar', 'kbd'] as const
 
@@ -174,8 +179,6 @@ export const OFFERED: Readonly<Record<string, OfferedComponent>> = {
   },
   PageLogos: {
     purpose: 'A title with a row of logos under it. Use it for the brands a store sells or works with.',
-    // With the marquee (#893): Nuxt UI's repeats what it holds without hiding the copies from a screen reader.
-    later: ['marquee'],
     items: {
       page_logo: { purpose: 'One logo of a row of logos, in the order it is given.', needs: ['src', 'icon'] },
     },
@@ -208,6 +211,52 @@ export const OFFERED: Readonly<Record<string, OfferedComponent>> = {
     },
     wide: true,
   },
+  Carousel: {
+    purpose: 'Elements side by side, a few in sight and the rest a press or a swipe away, with arrows, dots or a movement of its own. Use it for pictures or cards there is no room for together; what every shopper must see does not belong in it.',
+    needs: [],
+    holds: 'slides',
+    wide: true,
+    own: {
+      label: { decision: { as: 'text', max: 200 } },
+      columns: { decision: { as: 'number', min: 1, max: 4 } },
+    },
+    undrawn: ['arrows', 'dot'],
+    arrivesWith: ['card', 'card', 'card'],
+  },
+  Chart: {
+    purpose: 'Numbers drawn as lines, bars, filled areas or a ring, with the same numbers as a table under it. Use it to show how something changed or how a whole is shared out; for one or two numbers, write them.',
+    items: {
+      chart_series: { purpose: 'One line, one colour of bars, or the ring of a chart: its name and colour. The first takes the first number of every point, the second the second.', requires: ['label'], needs: ['label'], most: PLACES.values },
+      chart_point: { purpose: 'One point of a chart, such as a month: its name, and a number for each series in their order.', requires: ['label'], needs: ['values'] },
+    },
+    undrawn: ['center'],
+    wide: true,
+    arrivesWith: ['chart_series', 'chart_point', 'chart_point', 'chart_point'],
+    // Fifty points beside its series.
+    max: 50 + PLACES.values,
+  },
+  Marquee: {
+    purpose: 'A row of small elements that moves by itself without an end, which a visitor can stop. Use it for logos, badges or a few words; not for what a shopper has to read or press.',
+    only: [...QUIET, 'button', 'chip', 'color_mode_avatar', 'color_mode_image', 'image', 'link', 'user'],
+    holds: 'copies',
+    wide: true,
+    arrivesWith: ['badge', 'badge', 'badge'],
+  },
+  Progress: {
+    purpose: 'A bar filled up to a percentage, with its name and the number over it. Use it for how far along something is, such as a collection of donations.',
+    needs: ['label'],
+    requires: ['label', 'modelValue'],
+    own: { label: { decision: { as: 'text', max: 200 } } },
+    undrawn: ['status', 'step', 'steps'],
+    wide: true,
+  },
+  ProgressGroup: {
+    purpose: 'One bar shared out in colours, with a line under it for each part: its name and its share. Use it for what something is made of, such as the materials of a fabric.',
+    items: {
+      progress_group_item: { purpose: 'One part of a shared bar: its name, its size and its colour.', requires: ['label', 'value'], needs: ['label'] },
+    },
+    wide: true,
+  },
   Stepper: {
     purpose: 'Numbered steps in a row on a desk and one under the other on a phone, each with a title and a line of text; a step may hold more, which shows when it is pressed. Use it for how something is done, such as how to order or to return.',
     items: {
@@ -217,12 +266,31 @@ export const OFFERED: Readonly<Record<string, OfferedComponent>> = {
     wide: true,
     arrivesWith: ['stepper_item', 'stepper_item', 'stepper_item'],
   },
+  Table: {
+    purpose: 'A table with a title, named columns and rows of short texts, which scrolls sideways in its own place on a phone. Use it for sizes, measurements or shipping costs.',
+    items: {
+      table_column: { purpose: 'One column of a table: its name, and on which side its texts stand. The first takes the first text of every row, the second the second.', requires: ['label'], needs: ['label'], most: PLACES.cells },
+      table_row: { purpose: 'One row of a table: a text for each column, in their order.', needs: ['cells'] },
+    },
+    undrawn: ['empty', 'loading', 'tfoot'],
+    wide: true,
+    // Fifty rows beside its columns.
+    max: 50 + PLACES.cells,
+  },
   Tabs: {
     purpose: 'A row of tabs with one panel under it, which shows the text and the elements of the tab that is pressed. Use it for two to five things a shopper chooses between, such as sizes, materials or shipping.',
     items: {
       tabs_item: { purpose: 'One tab: its name, with an icon or a small label beside it if you want one, and the text and the elements of its panel.', requires: ['label'], needs: ['content'], main: 'content' },
     },
     undrawn: ['indicator'],
+    wide: true,
+  },
+  Tree: {
+    purpose: 'A list of names that open to more names under them, each level a step further in; one that holds no others can lead to a page. Use it for how things belong under each other, such as the parts of a guide.',
+    items: {
+      tree_item: { purpose: 'One name of a tree, with an icon. It holds other names, or it leads to a page.', requires: ['label'], needs: ['label'], own: { to: { decision: { as: 'link' } } } },
+    },
+    own: { label: { decision: { as: 'text', max: 200 } } },
     wide: true,
   },
   Timeline: {
@@ -237,6 +305,10 @@ export const OFFERED: Readonly<Record<string, OfferedComponent>> = {
 
 /** A small object a component takes, as the settings a merchant sets of it, together. One the table names and this does not joins with the first element that takes it. */
 export const GROUPS: Readonly<Record<string, Readonly<Record<string, PropDecision>>>> = {
+  // The words of a row, column by column: named places and no list, so each is translated by itself.
+  cells: Object.fromEntries(Array.from({ length: PLACES.cells }, (_, at) => [`c${at + 1}`, { as: 'text', max: 500 } as const])),
+  // The numbers of a point, series by series.
+  values: Object.fromEntries(Array.from({ length: PLACES.values }, (_, at) => [`v${at + 1}`, { as: 'number', min: -1_000_000_000, max: 1_000_000_000, decimal: true } as const])),
   avatar: { src: { as: 'media' }, alt: { as: 'text', max: 100 }, icon: { as: 'icon' }, text: { as: 'text', max: 10 } },
 }
 

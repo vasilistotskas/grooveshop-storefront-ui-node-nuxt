@@ -76,11 +76,11 @@ exports[`ekfyseosfyteias > features_grid_tiles > undecided contrast 1`] = `"desk
 
 exports[`ekfyseosfyteias > feedback_form > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
-exports[`ekfyseosfyteias > free_section > undecided contrast 1`] = `"desktop light 9, desktop dark 9, phone light 9, phone dark 9"`;
+exports[`ekfyseosfyteias > free_section > undecided contrast 1`] = `"desktop light 27, desktop dark 27, phone light 27, phone dark 27"`;
 
-exports[`ekfyseosfyteias > free_section_ink > undecided contrast 1`] = `"desktop light 9, desktop dark 9, phone light 9, phone dark 9"`;
+exports[`ekfyseosfyteias > free_section_ink > undecided contrast 1`] = `"desktop light 27, desktop dark 27, phone light 27, phone dark 27"`;
 
-exports[`ekfyseosfyteias > free_section_muted > undecided contrast 1`] = `"desktop light 9, desktop dark 9, phone light 9, phone dark 9"`;
+exports[`ekfyseosfyteias > free_section_muted > undecided contrast 1`] = `"desktop light 27, desktop dark 27, phone light 27, phone dark 27"`;
 
 exports[`ekfyseosfyteias > hero_banner > undecided contrast 1`] = `"desktop light 8, desktop dark 8, phone light 8, phone dark 8"`;
 

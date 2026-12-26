@@ -331,23 +331,23 @@ Card: container
   #footer: elements
 Carousel: container
   as (any, default div): out: the renderer chooses the tag, so headings keep their order
-  prev (Omit, default { size: 'md', color: 'neutral', variant: 'link' }): group of settings (button)
+  prev (Omit, default { size: 'md', color: 'neutral', variant: 'link' }): out: a button inside the component: its icon and switch are settings, its look follows the component
   prevIcon (icon, any, default appConfig.ui.icons.arrowLeft): icon
-  next (Omit, default { size: 'md', color: 'neutral', variant: 'link' }): group of settings (button)
+  next (Omit, default { size: 'md', color: 'neutral', variant: 'link' }): out: a button inside the component: its icon and switch are settings, its look follows the component
   nextIcon (icon, any, default appConfig.ui.icons.arrowRight): icon
   arrows (boolean, default false): boolean
   dots (boolean, default false): boolean
   orientation (choice, default horizontal): choice of horizontal, vertical
-  items (list of boolean/number/object/string): items
+  items (list of boolean/number/object/string): slot
   autoplay (Partial or boolean, default false): boolean
   autoScroll (Partial or boolean, default false): boolean
   autoHeight (Partial or boolean, default false): boolean
-  classNames (Partial or boolean, default false): boolean
+  classNames (Partial or boolean, default false): out: names for a program's own styles
   fade (Partial or boolean, default false): boolean
   wheelGestures (WheelGesturesPluginOptions or boolean, default false): boolean
   class (any): look
   ui (object): look
-  active (boolean, default true): boolean
+  active (boolean, default true): out: a carousel that is turned off is a row that is cut
   duration (number, default 25): number, 10 to 60
   loop (boolean, default false): boolean
   align (choice or function, default center): choice of center, end, start
@@ -357,16 +357,14 @@ Carousel: container
   dragThreshold (number, default 10): out: an internal of the carousel's engine
   inViewThreshold (list of number or number, default 0): out: an internal of the carousel's engine
   skipSnaps (boolean, default false): boolean
-  startIndex (number, default 0): number, 0 to 49
+  startIndex (number, default 0): number, 1 to 50
   watchDrag (boolean or function, default true): out: an internal of the carousel's engine
   watchResize (boolean or function, default true): out: an internal of the carousel's engine
   watchSlides (boolean or function, default true): out: an internal of the carousel's engine
   watchFocus (boolean or function, default true): out: an internal of the carousel's engine
   breakpoints (object, default () => ({})): out: an internal of the carousel's engine
-  CarouselItem.class (any): look
-  CarouselItem.ui (Partial): look
   parts a style can be set on: arrows, container, controls, dot, dots, item, next, prev, root, viewport
-  #default: items
+  #default: elements
   @select: out: something the component tells a program: a page has none
 ChangelogVersion: container
   as (any, default article): out: the renderer chooses the tag, so headings keep their order
@@ -2016,13 +2014,13 @@ PricingTable: element
   #feature-value: items
 Progress: element
   as (any, default div): out: the renderer chooses the tag, so headings keep their order
-  max (list of any or number): list of texts, up to 100 each
+  max (list of any or number): out: its steps are shown one at a time, as a program moves them on: `stepper` shows them all
   status (boolean): boolean
   inverted (boolean, default false): boolean
   size (choice, default md): choice of 2xl, 2xs, lg, md, sm, xl, xs
   color (choice or string, default primary): choice of error, info, neutral, primary, secondary, success, warning
   orientation (choice, default horizontal): choice of horizontal, vertical
-  animation (choice, default carousel): choice of carousel, carousel-inverse, elastic, swing
+  animation (choice, default carousel): out: for a bar whose end nobody knows: one on a page has its number
   class (any): look
   ui (object): look
   modelValue (number, default null): number, 0 to 100
@@ -2414,8 +2412,8 @@ Table: element
   caption (string): text, up to 200
   meta (TableMeta): out: an option of the table's program, not of what it shows
   virtualize (boolean or object, default false): out: for thousands of rows: a page holds at most 50 items
-  empty (string, default t('table.noData')): text, up to 200
-  sticky (boolean or choice, default false): choice of footer, header
+  empty (string, default t('table.noData')): out: a table with no rows is not drawn
+  sticky (boolean or choice, default false): out: a table of a page is shown whole: it has no height of its own to scroll in
   loading (boolean): out: shown by itself while its action runs
   loadingColor (choice, default primary): out: shown by itself while its action runs
   loadingAnimation (choice, default carousel): out: shown by itself while its action runs
@@ -2459,8 +2457,8 @@ Table: element
   #empty: out: the setting of the same name fills it
   #loading: out: the setting of the same name fills it
   #caption: out: the setting of the same name fills it
-  #body-top: elements
-  #body-bottom: elements
+  #body-top: out: between the rows of a table only rows may stand
+  #body-bottom: out: between the rows of a table only rows may stand
 Tabs: container
   as (any, default div): out: the renderer chooses the tag, so headings keep their order
   items (list of TabsItem): items
@@ -2687,7 +2685,7 @@ Tooltip: container
   @update:open: out: the component keeps its own state
 Tree: element
   as (any, default ul): out: the renderer chooses the tag, so headings keep their order
-  color (choice, default primary): choice of error, info, neutral, primary, secondary, success, warning
+  color (choice, default primary): out: nothing is chosen in the tree of a page: an item opens, or leads somewhere
   size (choice, default md): choice of lg, md, sm, xl, xs
   getKey (function): out: names the fields of a program's own objects: the builder's items have one shape
   labelKey (DotPathKeys or string, default label): out: names the fields of a program's own objects: the builder's items have one shape
@@ -2697,10 +2695,10 @@ Tree: element
   items (list of TreeItem): items
   modelValue (object): out: the component's own state while it is used
   defaultValue (object): out: the component's own state while it is used
-  multiple (boolean): boolean
-  nested (boolean, default true): boolean
+  multiple (boolean): out: nothing is chosen in the tree of a page: an item opens, or leads somewhere
+  nested (boolean, default true): out: two ways of writing the same list in the page
   virtualize (boolean or object, default false): out: for thousands of rows: a page holds at most 50 items
-  onSelect (function): action
+  onSelect (function): out: nothing is chosen in the tree of a page: an item opens, or leads somewhere
   onToggle (function): out: a function: a page holds data, never code
   class (any): look
   ui (object): look
@@ -2719,7 +2717,7 @@ Tree: element
   TreeItem.slot (string): out: names the fields of a program's own objects: the builder's items have one shape
   TreeItem.children (list of TreeItem): items
   TreeItem.onToggle (function): out: a function: a page holds data, never code
-  TreeItem.onSelect (function): action
+  TreeItem.onSelect (function): out: nothing is chosen in the tree of a page: an item opens, or leads somewhere
   TreeItem.class (any): look
   TreeItem.ui (Partial): look
   parts a style can be set on: item, itemWithChildren, link, linkLabel, linkLeadingIcon, linkTrailing, linkTrailingIcon, listWithChildren, root
