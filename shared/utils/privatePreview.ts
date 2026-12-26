@@ -1,6 +1,13 @@
 import { splitLocale } from '../i18n/localeFromPath'
 import { BUILDER_PRIVATE_ROUTE } from '../constants/builderEditor'
 
+interface PrivatePage {
+  /** The page's own address, without a locale prefix. What holds of that page by its path (the features it needs, that it is a sign-in page) holds of its preview. */
+  address: `/${string}`
+  /** Who the preview is drawn for. */
+  visitor: 'guest' | 'customer'
+}
+
 /**
  * The private pages of a store (the cart, the checkout, the account, the
  * sign-in) as the page editor shows them: at an address of their own,
@@ -30,11 +37,11 @@ import { BUILDER_PRIVATE_ROUTE } from '../constants/builderEditor'
  * `test/browser/privatePreview.spec.ts` opens each as a signed-in person.
  */
 export const PRIVATE_PAGES = {
-  'cart': { visitor: 'guest' },
-  'checkout': { visitor: 'guest' },
-  'account': { visitor: 'customer' },
-  'sign-in': { visitor: 'guest' },
-} as const satisfies Readonly<Record<string, { visitor: 'guest' | 'customer' }>>
+  'cart': { address: '/cart', visitor: 'guest' },
+  'checkout': { address: '/checkout', visitor: 'guest' },
+  'account': { address: '/account', visitor: 'customer' },
+  'sign-in': { address: '/account/login', visitor: 'guest' },
+} as const satisfies Readonly<Record<string, PrivatePage>>
 
 export type PrivatePageKey = keyof typeof PRIVATE_PAGES
 

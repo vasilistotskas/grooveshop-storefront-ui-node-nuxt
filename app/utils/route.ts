@@ -125,9 +125,10 @@ const AUTH_PAGE_PATHS: readonly RegExp[] = [
   /^\/account\/reauthenticate(?:\/code(?:\/confirm)?)?\/?$/,
 ]
 
-/** Whether `path` (any language, no query) is a sign-in, sign-up or re-authentication page. */
+/** Whether `path` (any language, no query) is a sign-in, sign-up or re-authentication page, or the preview of one (`PRIVATE_PAGES`). */
 export function isAuthPagePath(path: string): boolean {
-  const { route } = splitLocale(path)
+  const previewed = privatePreviewOf(path)
+  const route = previewed ? PRIVATE_PAGES[previewed].address : splitLocale(path).route
   return AUTH_PAGE_PATHS.some(pattern => pattern.test(route))
 }
 
