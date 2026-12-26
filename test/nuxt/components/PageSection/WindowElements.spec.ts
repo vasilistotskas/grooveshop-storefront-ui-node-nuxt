@@ -69,6 +69,30 @@ describe('a window on the page of a store', () => {
     await until(() => expect(buttons()).toEqual(['Ενεργό']))
   })
 
+  it('decides the windows of a long chain in one pass, though each has two buttons to the next and only the page knows that the last is empty', async () => {
+    let reads = 0
+    /** The title is what every look at a window reads: `ENOUGH` ends a run that would not end. */
+    const ENOUGH = 5000
+    const windows = (length: number) => Array.from({ length }, (_, at) => {
+      const part = { nodeId: `w${at}`, trigger: { nodeId: `w${at}-trigger`, label: `Άνοιγμα ${at}` }, elements: at === length - 1 ? [{ type: 'language_select', part: { nodeId: 'l' } }] : [opener(`w${at + 1}`), opener(`w${at + 1}`)] }
+      return { type: 'modal', part: Object.defineProperty(part, 'title', { enumerable: true, get: () => {
+        if (++reads > ENOUGH) throw new Error('The windows are looked at over and over')
+        return 'Μεγέθη'
+      } }) }
+    })
+    const readsOf = async (length: number) => {
+      reads = 0
+      await mountPage([...windows(length), modal({ nodeId: 'live' }, 'Ενεργό')])
+      await until(() => expect(buttons()).toEqual(['Ενεργό']))
+      return reads
+    }
+
+    setTenant({ schemaName: 'test', assetsDomain: '', availableLocales: ['el'] })
+    const short = await readsOf(12)
+    document.body.replaceChildren()
+    expect(await readsOf(24)).toBe(2 * short)
+  })
+
   it('removes the foot with its last notice and keeps the window open', async () => {
     const footer = { elements: [{ type: 'alert', part: { nodeId: 'n', title: 'Κλειστά', close: true } }] }
     const wrapper = await mountPage([modal({ footer })])

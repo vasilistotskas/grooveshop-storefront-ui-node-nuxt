@@ -7,6 +7,7 @@ import elements from './nuxt-ui/elements.json'
 import { parsePointer } from './pointers'
 import { TRIGGER_SLOT, staticChildId } from './staticParts'
 import { parseVersionedType } from './upgrade'
+import { windowsWithContent } from './windowContent'
 
 const WINDOWS: ReadonlySet<string> = new Set(BUILDER_WINDOW_TYPES)
 const typeOf = (node: BuilderNode) => parseVersionedType(node.type)?.type ?? ''
@@ -64,41 +65,25 @@ function says(id: string, node: BuilderNode, opens: (id: string) => boolean): bo
   return needs === 'always' || needs.some(name => given(node.settings[name])) || shown(node).some(([childId, child]) => says(childId, child, opens))
 }
 
-/**
- * Start with visible windows that have content of their own. Each makes
- * the buttons pointing at it count as content too. A cycle of buttons with
- * nothing else in it therefore never opens, in either the form or the shop.
- */
+/** The visible windows with something to show (`windowsWithContent`), for the form, the server and so the shop. A button that opens the window it stands in leads nowhere. */
 export function openableWindows(document: BuilderDocument): Set<string> {
-  const found = new Set<string>()
-  const waiting = new Map<string, string[]>()
+  const windows = new Map<string, { node: BuilderNode, inside: readonly string[] }>()
   const walk = (id: string, node: BuilderNode, around: readonly string[]) => {
     const window = WINDOWS.has(typeOf(node))
     const inside = window ? [...around, id] : around
-    const children = shown(node)
-    if (window && given(node.settings.title)) {
-      const opens = (target: string) => {
-        if (inside.includes(target)) return false
-        if (found.has(target)) return true
-        const ids = waiting.get(target) ?? []
-        ids.push(id)
-        waiting.set(target, ids)
-        return false
-      }
-      const trigger = staticChildId(id, TRIGGER_SLOT)
-      if (given(node.settings.description) || children.some(([key, child]) => key !== trigger && says(key, child, opens))) found.add(id)
-    }
-    for (const [childId, child] of children) walk(childId, child, inside)
+    if (window && given(node.settings.title)) windows.set(id, { node, inside })
+    for (const [childId, child] of shown(node)) walk(childId, child, inside)
   }
   for (const id of document.order) {
     const section = document.sections[id]
     if (section && !section.disabled) walk(id, section, [])
   }
-  // Set iteration visits each newly added window once.
-  for (const target of found) {
-    for (const id of waiting.get(target) ?? []) found.add(id)
-  }
-  return found
+  return windowsWithContent(windows.keys(), (id, opens) => {
+    const { node, inside } = windows.get(id)!
+    const trigger = staticChildId(id, TRIGGER_SLOT)
+    return given(node.settings.description)
+      || shown(node).some(([key, child]) => key !== trigger && says(key, child, target => !inside.includes(target) && opens(target)))
+  })
 }
 
 /** `settings` with the action at `segments` changed by `change`, which is given its settings. */

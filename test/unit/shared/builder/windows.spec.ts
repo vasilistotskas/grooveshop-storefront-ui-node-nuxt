@@ -57,6 +57,12 @@ describe('withoutLostWindows', () => {
     expect(sections.a!.blocks!.go!.settings).toEqual({ label: 'Μεγέθη', action: { kind: 'openWindow' } })
   })
 
+  it('keeps every button of a long chain of windows whose last has something, two to each window', () => {
+    const windows = Object.fromEntries(Array.from({ length: 24 }, (_, at) => [`w${at}`, node('modal', { title: 'Μεγέθη' }, at === 23 ? { t: words } : { [`a${at}`]: opener(`w${at + 1}`), [`b${at}`]: opener(`w${at + 1}`) })]))
+    const document = page({ go: opener('w0') }, windows)
+    expect(withoutLostWindows(document, registry)).toEqual(document)
+  })
+
   it('leaves a button in a window without that same window, but with another', () => {
     const document = page({ go: opener(), w: node('modal', { title: 'Μεγέθη' }, { again: opener('w'), other: opener('v') }) }, { v: node('modal', { title: 'Υλικά' }, { t: words }) })
     const inside = withoutLostWindows(document, registry).sections.a!.blocks!.w!.blocks!

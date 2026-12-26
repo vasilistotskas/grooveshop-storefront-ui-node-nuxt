@@ -17,7 +17,7 @@ const FROM_NUMBERS: ReadonlySet<string> = new Set(['chart', 'progress_group'])
  * place, each part a note to pick, as is one that opens at a press; not one drawn from numbers, which has no
  * shape without them, nor one as small as what it holds.
  */
-export function useElementDraws({ isClosed } = useClosedElements(), canOpen?: (id: string) => boolean) {
+export function useElementDraws({ isClosed }: Pick<ReturnType<typeof useClosedElements>, 'isClosed'> = useClosedElements(), canOpen?: (id: string) => boolean) {
   const onCanvas = useBuilderSurface() === 'canvas'
   const button = useButtonElement()
   const image = useImageElement()
