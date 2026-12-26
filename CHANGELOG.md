@@ -1,3 +1,9 @@
+# [3.427.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.426.0...v3.427.0) (2026-12-26)
+
+### Features
+
+* **builder:** every icon of the set can be chosen ([#932](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/932)) ([0a5f675](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/0a5f6754de68db9f41b3646a3f5c4ec229a6c1e5)), closes [#899](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/899)
+
 # [3.426.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.425.1...v3.426.0) (2026-12-26)
 
 ### Features
