@@ -4,9 +4,8 @@ import { failWith } from '~~/test/helpers/api'
 import { asProxiedError, makeBadResponse, makePendingFlowResponse } from '~~/test/fixtures/allauth'
 
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
-const { hooks, ga4, metaPixel, tiktokPixel, route, consent } = vi.hoisted(() => ({
+const { hooks, ga4, metaPixel, tiktokPixel, route } = vi.hoisted(() => ({
   route: { query: {} as Record<string, string> },
-  consent: { ids: [] as string[], given: true },
   hooks: {
     onResponse: vi.fn((..._args: unknown[]) => Promise.resolve()),
     onResponseError: vi.fn((..._args: unknown[]) => Promise.resolve()),
@@ -24,7 +23,6 @@ mockNuxtImport('useGA4', () => () => ga4)
 mockNuxtImport('useMetaPixel', () => () => metaPixel)
 mockNuxtImport('useTikTokPixel', () => () => tiktokPixel)
 mockNuxtImport('useRoute', () => () => route)
-mockNuxtImport('useCookieControl', () => () => ({ cookiesEnabledIds: ref(consent.ids), isConsentGiven: ref(consent.given) }))
 
 const AUTH = '/api/_allauth/app/v1/auth'
 const OK = { ok: true, status: 200, _data: { status: 200, meta: { is_authenticated: true } } }
@@ -223,13 +221,6 @@ describe('useAllAuthAuthentication', () => {
 
   describe('signup', () => {
     const credentials = { email: 'new@example.com', password: 'secret' }
-    const sentEventId = (path = '/signup') => (api.callsTo(`${AUTH}${path}`)[0]?.options.headers as Record<string, string>)['X-Meta-Event-Id']
-
-    beforeEach(() => {
-      consent.ids = []
-      consent.given = true
-      clearNuxtState(SIGNUP_META_EVENT_ID_STATE)
-    })
 
     it.each([
       ['an immediate 200', OK],
@@ -243,56 +234,6 @@ describe('useAllAuthAuthentication', () => {
       expect(metaPixel.trackCompleteRegistration).not.toHaveBeenCalled()
       expect(tiktokPixel.trackCompleteRegistration).not.toHaveBeenCalled()
       expect(ga4.trackSignUp).not.toHaveBeenCalled()
-    })
-
-    it.each<[string, string, (a: Authentication) => Promise<unknown>]>([
-      ['signup', '/signup', a => a.signup(credentials)],
-      ['providerSignup', '/provider/signup', a => a.providerSignup({ email: 'new@example.com' })],
-      ['providerToken (login)', '/provider/token', a => a.providerToken({ provider: 'google', process: 'login', token: { client_id: 'c', id_token: 't' } })],
-      ['signUpByPasskey', '/webauthn/signup', a => a.signUpByPasskey({ email: 'new@example.com' })],
-    ])('%s sends the Meta event id to Django and stores it for the auth plugin, with ad consent', async (_name, path, call) => {
-      consent.ids = ['necessary', 'ad_storage']
-      respondWith(VERIFY_EMAIL_PENDING)
-
-      await call(useAllAuthAuthentication())
-
-      expect(sentEventId(path)).toBe(metaPixel.newEventId())
-      expect(useState<string | null>(SIGNUP_META_EVENT_ID_STATE).value).toBe(metaPixel.newEventId())
-    })
-
-    it('sends no Meta event id when connecting a provider to an existing account', async () => {
-      consent.ids = ['necessary', 'ad_storage']
-      respondWith(OK)
-
-      await useAllAuthAuthentication().providerToken({
-        provider: 'google',
-        process: 'connect',
-        token: { client_id: 'c', access_token: 't' },
-      })
-
-      expect(api.callsTo(`${AUTH}/provider/token`)[0]?.options.headers).not.toHaveProperty('X-Meta-Event-Id')
-      expect(useState<string | null>(SIGNUP_META_EVENT_ID_STATE).value).toBeNull()
-    })
-
-    it('sends no event id to Django without ad consent', async () => {
-      consent.ids = ['necessary', 'analytics_storage']
-      respondWith(VERIFY_EMAIL_PENDING)
-
-      await useAllAuthAuthentication().signup(credentials)
-
-      expect(api.callsTo(`${AUTH}/signup`)[0]?.options.headers).not.toHaveProperty('X-Meta-Event-Id')
-    })
-
-    it('sends no event id to Django while the banner counts no decision', async () => {
-      // A decision saved under another category list: the plugin keeps its
-      // ids but counts nothing until the visitor answers again.
-      consent.ids = ['necessary', 'ad_storage']
-      consent.given = false
-      respondWith(VERIFY_EMAIL_PENDING)
-
-      await useAllAuthAuthentication().signup(credentials)
-
-      expect(api.callsTo(`${AUTH}/signup`)[0]?.options.headers).not.toHaveProperty('X-Meta-Event-Id')
     })
   })
 

@@ -123,6 +123,10 @@ export type AllAuthAuthenticationMeta = AllAuthBaseAuthenticationMeta & {
      * Present once, on the first signed-in answer of the session that created the account.
      */
   signed_up?: true
+  /**
+     * The id of the server's Meta CompleteRegistration event, for the browser's own to carry. Beside `signed_up`, only when the server reports the sign-up to Meta.
+     */
+  signed_up_event_id?: string
 }
 
 export type AllAuthAuthenticatedMeta = AllAuthBaseAuthenticationMeta & {
@@ -704,6 +708,23 @@ export type AllAuthTotpNotFoundResponse = {
  */
 export type AllAuthRateLimitResponse = {
   status: 429
+  errors?: Array<{
+    /**
+         * An error code.
+         *
+         */
+    code: string
+    /**
+         * The name of the input parameter that was incorrect.
+         *
+         */
+    param?: string
+    /**
+         * A human readable error message.
+         *
+         */
+    message: string
+  }>
   meta?: AllAuthBaseAuthenticationMeta
 }
 
@@ -1086,12 +1107,8 @@ export type PostAllauthAppV1AuthEmailVerifyResendErrors = {
   409: AllAuthConflictResponse
   /**
      * Too many requests.
-     *
      */
-  429: {
-    status: 429
-    meta?: AllAuthBaseAuthenticationMeta
-  }
+  429: AllAuthRateLimitResponse
   /**
      * Temporarily unavailable.
      */
@@ -1172,12 +1189,8 @@ export type PostAllauthAppV1AuthPhoneVerifyResendErrors = {
   409: AllAuthConflictResponse
   /**
      * Too many requests.
-     *
      */
-  429: {
-    status: 429
-    meta?: AllAuthBaseAuthenticationMeta
-  }
+  429: AllAuthRateLimitResponse
   /**
      * Temporarily unavailable.
      */
@@ -1267,12 +1280,8 @@ export type PostAllauthAppV1AuthReauthenticateCodeRequestErrors = {
   403: AllAuthForbiddenResponse
   /**
      * Too many requests.
-     *
      */
-  429: {
-    status: 429
-    meta?: AllAuthBaseAuthenticationMeta
-  }
+  429: AllAuthRateLimitResponse
   /**
      * Temporarily unavailable.
      */
@@ -1367,12 +1376,8 @@ export type PostAllauthAppV1AuthReauthenticateCodeResendErrors = {
   409: AllAuthConflictResponse
   /**
      * Too many requests.
-     *
      */
-  429: {
-    status: 429
-    meta?: AllAuthBaseAuthenticationMeta
-  }
+  429: AllAuthRateLimitResponse
   /**
      * Temporarily unavailable.
      */
@@ -2182,12 +2187,8 @@ export type PostAllauthAppV1AuthCodeResendErrors = {
   409: AllAuthConflictResponse
   /**
      * Too many requests.
-     *
      */
-  429: {
-    status: 429
-    meta?: AllAuthBaseAuthenticationMeta
-  }
+  429: AllAuthRateLimitResponse
   /**
      * Temporarily unavailable.
      */

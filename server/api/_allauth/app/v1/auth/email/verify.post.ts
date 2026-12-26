@@ -8,7 +8,7 @@ export default defineAllAuthHandler(async (event) => {
     const response = await useBackendFetch(event)(`${config.djangoUrl}/_allauth/app/v1/auth/email/verify`, {
       body: validatedBody,
       method: 'POST',
-      headers: { ...headers, ...referralHeaders(event) },
+      headers: { ...headers, ...adConsentHeaders(event), ...referralHeaders(event) },
     })
     const verifyEmailResponse = await parseDataAs(response, zPostAllauthAppV1AuthEmailVerifyResponse)
     await processAllAuthSession(event, verifyEmailResponse)

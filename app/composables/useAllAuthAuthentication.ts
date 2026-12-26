@@ -3,23 +3,7 @@ import { resolveURL, withQuery } from 'ufo'
 export default function () {
   const authChange = useAuthChange()
   const API_BASE_URL = ALLAUTH_AUTH_URL
-  const metaPixel = useMetaPixel()
-  // The decision rule every tracker gate uses: ids alone may outlive a
-  // decision the banner no longer counts.
-  const adConsent = useConsentGranted('ad_storage')
-  const signupMetaEventId = useState<string | null>(SIGNUP_META_EVENT_ID_STATE, () => null)
 
-  /**
-   * Mints the Meta CompleteRegistration event id for a request that may create
-   * an account, keeps it for the auth plugin to reuse when Django answers
-   * `meta.signed_up`, and sends it to Django when advertising consent is
-   * granted so the browser and server legs share one id.
-   */
-  function metaSignupHeaders(): Record<string, string> {
-    const eventId = metaPixel.newEventId()
-    signupMetaEventId.value = eventId
-    return adConsent.value ? { [META_EVENT_ID_HEADER]: eventId } : {}
-  }
   async function getSession() {
     return $api(`${API_BASE_URL}/session`, {
       method: 'GET',
@@ -70,13 +54,9 @@ export default function () {
   }
 
   async function signup(body: AllAuthRequestSignup) {
-    const metaHeaders = metaSignupHeaders()
     return asFreshSignIn(() => $api(`${API_BASE_URL}/signup`, {
       method: 'POST',
-      headers: {
-        ...useRequestHeaders(),
-        ...metaHeaders,
-      },
+      headers: useRequestHeaders(),
       body,
       ...authChange(),
     }))
@@ -146,10 +126,7 @@ export default function () {
   async function providerToken(body: AllAuthRequestProviderToken) {
     return $api(`${API_BASE_URL}/provider/token`, {
       method: 'POST',
-      headers: {
-        ...useRequestHeaders(),
-        ...(body.process === 'login' ? metaSignupHeaders() : {}),
-      },
+      headers: useRequestHeaders(),
       body,
       ...authChange(),
     })
@@ -158,10 +135,7 @@ export default function () {
   async function providerSignup(body: AllAuthRequestProviderSignup) {
     return $api(`${API_BASE_URL}/provider/signup`, {
       method: 'POST',
-      headers: {
-        ...useRequestHeaders(),
-        ...metaSignupHeaders(),
-      },
+      headers: useRequestHeaders(),
       body,
       ...authChange(),
     })
@@ -309,10 +283,7 @@ export default function () {
   async function signUpByPasskey(body: AllAuthRequestPasskeySignup) {
     return $api(`${API_BASE_URL}/webauthn/signup`, {
       method: 'POST',
-      headers: {
-        ...useRequestHeaders(),
-        ...metaSignupHeaders(),
-      },
+      headers: useRequestHeaders(),
       body,
       ...authChange(),
     })

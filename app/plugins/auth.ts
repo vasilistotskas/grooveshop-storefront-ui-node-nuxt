@@ -2,6 +2,16 @@ import { withQuery } from 'ufo'
 import type { Composer } from 'vue-i18n'
 import type { RouteMapI18n } from 'vue-router'
 
+interface AuthEvent {
+  signedUp: boolean
+  method: GA4SignUpData['method']
+  /**
+   * The id of Django's own Meta event for this sign-up, when it sends one: the
+   * pixel's goes out under it, so Meta counts the two once.
+   */
+  metaEventId?: string
+}
+
 export default defineNuxtPlugin({
   name: 'auth',
   parallel: true,
@@ -53,21 +63,19 @@ export default defineNuxtPlugin({
       if (id === undefined || previous === undefined || id === previous) return
       clearAccountState()
       clearNuxtState(ADDED_EMAIL_STATE)
-      clearNuxtState(SIGNUP_META_EVENT_ID_STATE)
       // The page stays, so what it shows is read again for the new shopper.
       clearNuxtData(ACCOUNT_DATA_KEYS)
       void refreshNuxtData(ACCOUNT_DATA_KEYS)
     })
 
     const reportedSignups = new WeakSet<object>()
-    const signupMetaEventId = useState<string | null>(SIGNUP_META_EVENT_ID_STATE, () => null)
     // An answer that arrives on a page whose address holds a secret (a
     // provider's callback) is reported once the visitor has left it: no
     // tracker runs there (`useTrackingAllowed`), and every hit carries the
     // address.
     const trackingAllowed = useTrackingAllowed()
-    let heldAuthEvent: { signedUp: boolean, method: GA4SignUpData['method'], metaEventId?: string } | null = null
-    async function reportAuthEvent(event: { signedUp: boolean, method: GA4SignUpData['method'], metaEventId?: string }) {
+    let heldAuthEvent: AuthEvent | null = null
+    async function reportAuthEvent(event: AuthEvent) {
       // The tenant store gets its tracker ids after plugin setup.
       await nuxtApp.runWithContext(() => {
         try {
@@ -80,11 +88,7 @@ export default defineNuxtPlugin({
         }
         if (!event.signedUp) return
         try {
-          const metaPixel = useMetaPixel()
-          metaPixel.trackCompleteRegistration(
-            { status: 'completed' },
-            { eventID: event.metaEventId ?? metaPixel.newEventId() },
-          )
+          useMetaPixel().trackCompleteRegistration({ status: 'completed' }, { eventID: event.metaEventId })
         }
         catch (pixelErr) {
           log.warn(
@@ -139,8 +143,7 @@ export default defineNuxtPlugin({
         const methods = 'data' in newAuthState && 'methods' in newAuthState.data
           ? newAuthState.data.methods
           : undefined
-        const metaEventId = signedUp ? (signupMetaEventId.value ?? undefined) : undefined
-        if (signedUp) signupMetaEventId.value = null
+        const metaEventId = signedUp ? newAuthState.meta.signed_up_event_id : undefined
         const event = { signedUp, method: authMethod(methods), metaEventId }
         if (trackingAllowed.value) await reportAuthEvent(event)
         else heldAuthEvent = event
@@ -205,7 +208,6 @@ export default defineNuxtPlugin({
         clearNuxtData(ACCOUNT_DATA_KEYS)
         clearNuxtState(MARKETING_OPT_OUT_STATE)
         clearNuxtState(ADDED_EMAIL_STATE)
-        clearNuxtState(SIGNUP_META_EVENT_ID_STATE)
         // No `loggedIn.value` guard — when this fires from a server-driven
         // 410, the session.delete.ts finally block has already cleared
         // the server cookie, but the client `loggedIn` ref may not have
@@ -245,7 +247,6 @@ export default defineNuxtPlugin({
       try {
         // Kept only for starting a sign-in again, which is now done.
         clearNuxtState(AUTH_ADDRESS_STATE)
-        clearNuxtState(SIGNUP_META_EVENT_ID_STATE)
         const router = useRouter()
         // `returnPath` drops a destination off the store and one that is
         // an auth page itself (no return to the sign-in form).

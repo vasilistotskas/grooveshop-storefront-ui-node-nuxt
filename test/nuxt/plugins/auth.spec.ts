@@ -7,7 +7,7 @@ import { setAnalyticsConsent } from '~~/test/helpers/consent'
 
 const { gtag, metaPixel, tiktokPixel } = vi.hoisted(() => ({
   gtag: vi.fn(),
-  metaPixel: { trackCompleteRegistration: vi.fn(), newEventId: vi.fn(() => 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6') },
+  metaPixel: { trackCompleteRegistration: vi.fn() },
   tiktokPixel: { trackCompleteRegistration: vi.fn() },
 }))
 mockNuxtImport('useGoogleTag', () => () => ({ gaId: 'G-TEST123456', gtag }))
@@ -121,7 +121,6 @@ describe('auth plugin', () => {
     signedInSession.value = false
     useState('auth-state').value = undefined
     useState('auth:userInitiatedLogout').value = false
-    clearNuxtState(SIGNUP_META_EVENT_ID_STATE)
     await visit('/')
   })
 
@@ -129,7 +128,7 @@ describe('auth plugin', () => {
     const google = {
       ...SIGNED_IN,
       data: { ...SIGNED_IN.data, methods: [{ method: 'socialaccount', at: 1, provider: 'google', uid: '123' }] },
-      meta: { ...SIGNED_IN.meta, signed_up: true },
+      meta: { ...SIGNED_IN.meta, signed_up: true, signed_up_event_id: 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6' },
     }
     // An e-mail sign-up: its answer is a pending verification without
     // `signed_up` (enumeration protection keeps it identical for a taken
@@ -143,9 +142,11 @@ describe('auth plugin', () => {
     beforeEach(() => setAnalyticsConsent(true))
 
     it.each([
+      // Reported to Meta by Django too, under the id it says.
       [google, 'sign_up', 'google', [[{ status: 'completed' }, { eventID: 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6' }]], [[]]],
       [SIGNED_IN, 'login', 'email', [], []],
-      [verified, 'sign_up', 'email', [[{ status: 'completed' }, { eventID: 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6' }]], [[]]],
+      // By the pixel alone, which gives its event an id of its own.
+      [verified, 'sign_up', 'email', [[{ status: 'completed' }, { eventID: undefined }]], [[]]],
     ] as const)('reports %j once as %s', async (answer, event, method, metaCalls, tiktokCalls) => {
       const change = await install()
       await change(answer)
@@ -153,31 +154,6 @@ describe('auth plugin', () => {
       expect(gtag.mock.calls).toEqual([['event', event, { method }]])
       expect(metaPixel.trackCompleteRegistration.mock.calls).toEqual(metaCalls)
       expect(tiktokPixel.trackCompleteRegistration.mock.calls).toEqual(tiktokCalls)
-    })
-
-    it('drops a leftover signup Meta event id when an existing account signs in or signs out', async () => {
-      const change = await install()
-      useState<string | null>(SIGNUP_META_EVENT_ID_STATE).value = '0b8e4c6a5f0d4a399d583f2b1c7a9e10'
-      await change(SIGNED_IN)
-      expect(useState<string | null>(SIGNUP_META_EVENT_ID_STATE).value).toBeFalsy()
-
-      useState<string | null>(SIGNUP_META_EVENT_ID_STATE).value = '0b8e4c6a5f0d4a399d583f2b1c7a9e10'
-      await change(SESSION_GONE, true)
-      expect(useState<string | null>(SIGNUP_META_EVENT_ID_STATE).value).toBeFalsy()
-    })
-
-    it('reuses the Meta event id minted at signup and clears it', async () => {
-      const eventId = '0b8e4c6a5f0d4a399d583f2b1c7a9e10'
-      useState<string | null>(SIGNUP_META_EVENT_ID_STATE).value = eventId
-      const change = await install()
-
-      await change(verified)
-
-      expect(metaPixel.trackCompleteRegistration).toHaveBeenCalledExactlyOnceWith(
-        { status: 'completed' },
-        { eventID: eventId },
-      )
-      expect(useState<string | null>(SIGNUP_META_EVENT_ID_STATE).value).toBeNull()
     })
 
     it('reports nothing on an answer that is not signed in, whatever its meta says', async () => {
@@ -201,8 +177,6 @@ describe('auth plugin', () => {
     })
 
     it('holds an answer that arrives on a private URL until the visitor has left it', async () => {
-      const eventId = '11223344556677889900aabbccddeeff'
-      useState<string | null>(SIGNUP_META_EVENT_ID_STATE).value = eventId
       const change = await install()
       await visit('/account/provider/callback')
       await change(google)
@@ -217,7 +191,7 @@ describe('auth plugin', () => {
       expect(gtag.mock.calls).toEqual([['event', 'sign_up', { method: 'google' }]])
       expect(metaPixel.trackCompleteRegistration).toHaveBeenCalledExactlyOnceWith(
         { status: 'completed' },
-        { eventID: eventId },
+        { eventID: google.meta.signed_up_event_id },
       )
       expect(tiktokPixel.trackCompleteRegistration).toHaveBeenCalledOnce()
       await visit('/')
