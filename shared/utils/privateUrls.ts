@@ -34,15 +34,15 @@ const NEXT_ADDRESS_PARAMS: readonly string[] = ['next', 'redirect']
  */
 const MAX_DEPTH = 5
 
-/** The address with its encoding taken off once; as it is where it is no encoded text. */
-function decodedOnce(address: string): string {
+/** The address with its encoding taken off once: each run of `%XX` on its own, so one that is no text stays as it is and hides nothing beside it. */
+const decodedOnce = (address: string): string => address.replace(/(?:%[\da-f]{2})+/gi, (run) => {
   try {
-    return decodeURIComponent(address)
+    return decodeURIComponent(run)
   }
   catch {
-    return address
+    return run
   }
-}
+})
 
 /**
  * Whether this address (any locale, with or without its query and its
