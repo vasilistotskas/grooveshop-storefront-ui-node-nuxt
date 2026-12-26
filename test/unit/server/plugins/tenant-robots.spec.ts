@@ -2,9 +2,9 @@
  * Regression guard: the plugin once consumed getTenantConfig's result
  * with the WRONG union shape, so every host — including each tenant's
  * own primary domain — served a blanket `Disallow: /`. Primary hosts
- * keep the module policy with a tenant-origin Sitemap line;
- * alias/unknown/error hosts get the full disallow. The tenant lookup is
- * real and the backend answers it.
+ * keep the module policy with a tenant-origin Sitemap line; alias and
+ * unknown hosts get the full disallow; a failed lookup answers 503. The
+ * tenant lookup is real and the backend answers it.
  */
 import { beforeEach, describe, expect, it } from 'vitest'
 import plugin from '~~/server/plugins/tenant-robots'
@@ -21,7 +21,7 @@ let nitroApp: TestNitroApp
 async function answer(req: TestRequest) {
   const ctx = { e: createRequestEvent({ url: '/robots.txt', ...req }), robotsTxt: PLATFORM_POLICY }
   await nitroApp.hooks.callHook('robots:robots-txt', ctx)
-  return { robotsTxt: ctx.robotsTxt, headers: ctx.e.res.headers }
+  return { robotsTxt: ctx.robotsTxt, status: ctx.e.res.status, headers: ctx.e.res.headers }
 }
 
 const robotsTxt = async (req: TestRequest) => (await answer(req)).robotsTxt
@@ -71,13 +71,23 @@ describe('server/plugins/tenant-robots', () => {
     expect(backend.lastRequest.query).toEqual({ domain: 'alias.example' })
   })
 
-  it.each([
-    ['unknown hosts', jsonResponse({ detail: 'Not found.' }, 404)],
-    ['transient resolution errors', jsonResponse({ detail: 'down' }, 503)],
-  ])('disallows everything on %s', async (_label, reply) => {
-    backend.reply(reply)
+  it('disallows everything on unknown hosts', async () => {
+    backend.reply(jsonResponse({ detail: 'Not found.' }, 404))
 
     expect(await robotsTxt({ host: 'acme.example' })).toBe(DISALLOW_ALL)
+  })
+
+  it.each([
+    ['Django fails', jsonResponse({ detail: 'down' }, 503)],
+    ['Django answers what this build cannot read', { primaryDomain: 'acme.example' }],
+  ])('never closes a store when %s: 503, kept by no cache, to be asked again', async (_label, reply) => {
+    backend.reply(reply)
+
+    const { robotsTxt, status, headers } = await answer({ host: 'acme.example' })
+
+    expect({ robotsTxt, status }).toEqual({ robotsTxt: '', status: 503 })
+    expect(headers.get('cache-control')).toBe('private, no-store')
+    expect(headers.get('retry-after')).toBe('300')
   })
 
   it('treats an empty primaryDomain as primary and uses the request host', async () => {

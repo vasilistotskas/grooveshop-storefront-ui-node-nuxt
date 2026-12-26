@@ -339,6 +339,31 @@ export function describeAccessibility(design: Design): void {
     })
   })
 
+  /** The product's picture viewer, which the product page's check looks at closed: light and dark, on a desktop and a phone. */
+  describe.concurrent.each([design])('the picture viewer of %s, open', (design) => {
+    it('has no finding', async () => {
+      const page = await open(visitor, storefront.url(design, productAddress('offered')))
+      await page.evaluate(AXE)
+      await show(page, DEVICES[0][1], 'light')
+      await page.locator('#main-content').getByRole('button', { name: /Μεγέθυνση εικόνας|Προβολή σε πλήρη οθόνη/ }).first().click()
+      await page.getByRole('dialog').waitFor()
+      const checked: Checked[] = []
+      for (const [device, viewport] of DEVICES) {
+        for (const scheme of SCHEMES) {
+          await show(page, viewport, scheme)
+          checked.push(await check(page, `${device} ${scheme}`, '[role=dialog]'))
+        }
+      }
+      checked.push(...await checkHighContrast(page, design, '[role=dialog]'))
+      await page.close()
+
+      expect([
+        ...checked.flatMap(({ state, findings }) => findings.map(({ detail }) => `${state}: ${detail}`)),
+        ...checked.filter(({ state, undecided }) => state.startsWith('phone ') && undecided > 0).map(({ state, undecided }) => `${state}: ${undecided} undecided`),
+      ]).toEqual([])
+    })
+  })
+
   describe.concurrent.each([design])('the pages of a shopper of %s', (design) => {
     /** Every state of a page, each finding with where it is. */
     async function wrongIn(page: Page, path: string): Promise<string[]> {

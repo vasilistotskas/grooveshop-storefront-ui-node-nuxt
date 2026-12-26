@@ -158,7 +158,7 @@ watch(modelValue, (isOpen) => {
     :description="currentImagePosition"
     fullscreen
     :ui="{
-      content: 'bg-white',
+      content: 'bg-default',
     }"
   >
     <template #content>
@@ -187,8 +187,8 @@ watch(modelValue, (isOpen) => {
           <div
             v-if="!isMobileOrTablet && hasMultipleImages"
             class="
-              hidden items-center gap-2 rounded-lg bg-white/80 px-3 py-2 text-xs
-              text-black backdrop-blur-sm
+              hidden items-center gap-2 rounded-lg bg-default/80 px-3 py-2
+              text-xs text-toned backdrop-blur-sm
               md:flex
             "
           >
@@ -449,14 +449,7 @@ watch(modelValue, (isOpen) => {
         </div>
 
         <div
-          class="
-            mt-2 flex items-center justify-center gap-2 text-xs
-            dark:text-white/50
-          "
-          :class="isMobileOrTablet ? 'text-black/50' : `
-            text-black/70
-            dark:text-white/70
-          `"
+          class="mt-2 flex items-center justify-center gap-2 text-xs text-toned"
         >
           <UIcon
             :name="isMobileOrTablet ? 'i-heroicons-arrows-pointing-in' : 'i-heroicons-magnifying-glass-plus'"
