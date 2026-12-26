@@ -270,7 +270,7 @@ const ANSWERS: Record<string, (query: URLSearchParams) => unknown> = {
     storeOffices: [],
     businessHours: { timezone: 'Europe/Athens', schedule: { mon: HOURS, tue: HOURS, wed: HOURS, thu: HOURS, fri: HOURS, sat: HOURS, sun: null } },
     contactAttachmentsTypes: [],
-    values: { ...makePublicValues({ returnWindowDays: 30, storeGeoLat: 40.52, storeGeoLng: 22.2, contactEmail: 'store@example.com' }), formAnswersRetentionDays: 365 },
+    values: makePublicValues({ returnWindowDays: 30, storeGeoLat: 40.52, storeGeoLng: 22.2, contactEmail: 'store@example.com' }),
     withdrawalPeriodDays: 14,
     withdrawalTakesGiftCards: false,
   }),

@@ -1,5 +1,4 @@
 import { useRuntimeConfig } from 'nuxt/server'
-import { ZodPublicSettingsWithForms } from '~~/shared/schemas/body/formAnswer'
 
 // The store's public ``extra_settings`` in ONE payload — the only
 // settings read the storefront makes per render (``useStoreSettings``).
@@ -21,7 +20,7 @@ export default defineCachedRoute(async (event) => {
       `${config.apiBaseUrl}/settings/public`,
       { method: 'GET' },
     )
-    return await parseDataAs(response, ZodPublicSettingsWithForms)
+    return await parseDataAs(response, zApiV1SettingsPublicRetrieveResponse)
   }
   catch (error) {
     return handleError(event, error)

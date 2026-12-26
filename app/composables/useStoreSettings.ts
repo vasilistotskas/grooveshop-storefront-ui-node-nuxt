@@ -1,5 +1,3 @@
-import type { PublicSettingsWithForms } from '~~/shared/schemas/body/formAnswer'
-
 /**
  * The store's public ``extra_settings`` — ONE fetch per render.
  *
@@ -44,7 +42,7 @@ const EMPTY: Omit<PublicSettings, 'settings' | 'values' | 'withdrawalPeriodDays'
 
 /** Every reader, component or middleware, registers the SAME entry. */
 function useStoreSettingsFetch() {
-  return useApi<PublicSettingsWithForms | null>('/api/settings/public', {
+  return useApi<PublicSettings | null>('/api/settings/public', {
     key: STORE_SETTINGS_KEY,
     default: () => null,
     // `dedupe` defaults to 'cancel': every further reader of the SAME

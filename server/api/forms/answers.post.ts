@@ -1,6 +1,6 @@
 import { FetchError } from 'ofetch'
 import { defineEventHandler, useRuntimeConfig } from 'nuxt/server'
-import { ZodFormAnswerBody, ZodFormAnswersFull, ZodFormAnswerTaken } from '~~/shared/schemas/body/formAnswer'
+import { ZodFormAnswersFull } from '~~/shared/schemas/body/formAnswer'
 
 /** What Django takes of a request (`docs/builder/forms.md`: twice what it keeps of an answer). */
 const BODY_MAX_BYTES = 128 * 1024
@@ -15,7 +15,7 @@ const BODY_MAX_BYTES = 128 * 1024
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
   try {
-    const parsed = ZodFormAnswerBody.safeParse(await readCappedJson(event, BODY_MAX_BYTES))
+    const parsed = zCreateFormAnswerBody.safeParse(await readCappedJson(event, BODY_MAX_BYTES))
     if (!parsed.success) throw requestValidationError(parsed.error.issues)
     const body = parsed.data
     const accessToken = await getAllAuthAccessToken(event)
@@ -27,7 +27,7 @@ export default defineEventHandler(async (event) => {
           throw error
         })
       : await send()
-    return await parseDataAs(response, ZodFormAnswerTaken)
+    return await parseDataAs(response, zCreateFormAnswerResponse)
   }
   catch (error) {
     // The store keeps as many answers as it may: the visitor is told so, and shown the contact page.

@@ -1,5 +1,4 @@
 import type { FormError } from '@nuxt/ui'
-import type { FormAnswerBody } from '~~/shared/schemas/body/formAnswer'
 
 /** Why a form was not sent, in words, where no field of it is what is wrong. */
 export interface StoreFormFailure {
@@ -115,7 +114,7 @@ export function useStoreForm(form: () => UiPart | undefined, { t, unread }: { t:
     const answers = storeFormAnswers(questions.value, mine.values)
     const said = JSON.stringify(answers)
     if (mine.attempt?.said !== said) mine.attempt = { said, answerId: crypto.randomUUID() }
-    const body: FormAnswerBody = { ...from, answerId: mine.attempt.answerId, form: id, locale: locale.value, path: route.path, values: answers, trap: trap.value }
+    const body: FormAnswerRequest = { ...from, answerId: mine.attempt.answerId, form: id, locale: locale.value, path: route.path, values: answers, trap: trap.value }
     mine.sending = true
     try {
       await $api('/api/forms/answers', { method: 'POST', body })
