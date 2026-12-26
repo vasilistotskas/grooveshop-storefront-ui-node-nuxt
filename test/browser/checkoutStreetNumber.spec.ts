@@ -53,6 +53,23 @@ async function deliveryStep(page: Page, design: Design): Promise<void> {
 /** The label of the control that has the focus. */
 const focused = (page: Page) => page.evaluate(() => (document.activeElement as HTMLInputElement | null)?.labels?.[0]?.textContent?.trim())
 
+describe.each(DESIGNS)('%s: checkout navigation', (design) => {
+  it('keeps focus on the details step when going back with Enter', async () => {
+    const visitor = await shopper(design)
+    try {
+      const page = await visitor.newPage()
+      await deliveryStep(page, design)
+      const details = page.getByRole('button', { name: /Στοιχεία/ })
+      await details.press('Enter')
+      await page.locator('input[autocomplete="email"]').waitFor()
+      await expect.poll(() => page.locator('[aria-current]:focus, [aria-current] :focus').count()).toBe(1)
+    }
+    finally {
+      await visitor.close()
+    }
+  })
+})
+
 describe.each(DESIGNS)('%s: the street number', (design) => {
   it('takes the focus when Tab left the line that needs it', async () => {
     const visitor = await shopper(design)

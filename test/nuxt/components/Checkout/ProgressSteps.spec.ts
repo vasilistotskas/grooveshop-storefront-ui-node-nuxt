@@ -67,6 +67,27 @@ describe('Checkout/ProgressSteps', () => {
     expect(steps(wrapper).map(step => step.find('[aria-current="step"]').exists())).toEqual([false, true, false, false])
   })
 
+  it('moves focus to the current step only when the page changes', async () => {
+    const wrapper = await mountSuspended(ProgressSteps, {
+      route: false,
+      attachTo: document.body,
+      props: { current: 1, paymentChosen: false },
+    })
+    try {
+      expect(document.activeElement).not.toBe(steps(wrapper)[1]!.get('[aria-current]').element)
+      const details = steps(wrapper)[0]!.get('button').element
+      details.focus()
+      await wrapper.setProps({ current: 0 })
+      expect(document.activeElement).toBe(steps(wrapper)[0]!.get('[aria-current]').element)
+
+      await wrapper.setProps({ current: 1 })
+      expect(document.activeElement).toBe(steps(wrapper)[1]!.get('[aria-current]').element)
+    }
+    finally {
+      wrapper.unmount()
+    }
+  })
+
   it('says which steps are done to assistive tech', async () => {
     const wrapper = await mount(2)
 
