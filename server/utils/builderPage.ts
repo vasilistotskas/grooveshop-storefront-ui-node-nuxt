@@ -72,14 +72,15 @@ export async function builderPageOf(event: RequestEvent, resolved: { page: unkno
  *
  * The footer may hold sections of the store's own over and under its working
  * part (`groupAccepts`). They are drawn as a page's are (`renderBuilderPage`),
- * and only a store that has some asks for them. The menus read for their own
+ * a form among them answered by the footer's own document (`source`, a
+ * published footer's alone), and only a store that has some asks for them. The menus read for their own
  * links alone, never for those in a section.
  */
 export async function builderNavigationOf(
   event: RequestEvent,
   groups: Readonly<Record<string, unknown>>,
   embeddedVideos: readonly EmbeddedVideo[],
-  options: BuilderReadOptions = {},
+  options: BuilderReadOptions & { source?: BuilderFormSource } = {},
 ): Promise<NavigationItems> {
   const featureOn = storeFeatureOf(event)
   const parsed = Object.entries(groups).map(([name, group]) => [name, parseDocument(group, 'group', builderBlocks, { featureOn, onSkip: logSkippedNode })] as const)
@@ -126,7 +127,7 @@ async function footerSectionsOf(
   event: RequestEvent,
   footer: BuilderDocument | undefined,
   embeddedVideos: readonly EmbeddedVideo[],
-  options: BuilderReadOptions,
+  options: BuilderReadOptions & { source?: BuilderFormSource },
 ): Promise<Pick<NavigationItems, 'footerAbove' | 'footerBelow' | 'icons' | 'readFailed'>> {
   if (!footer) return {}
   const order = footer.order.filter(id => groupAccepts('footer').includes(sectionTypeOf(footer, id)))

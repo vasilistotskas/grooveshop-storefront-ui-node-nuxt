@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { json } from 'node:stream/consumers'
 import type { Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { staticChildId } from '../../shared/builder/staticParts'
 import type { BuilderDocument, BuilderNode } from '../../shared/types/builder'
 import { BROWSER_ACCEPT, requestAs, sendJson } from '../helpers/e2e'
 import type { FakeDjangoHandler } from '../helpers/e2e'
@@ -51,11 +53,24 @@ const FOOTERS = new Map<string, BuilderDocument>(Object.entries({
   // A newer storefront's footer and section, which this one leaves out.
   newer: documentOf({ later: { type: 'free_section@99', settings: {} }, menu: { ...MENU, type: 'footer_menu@99' } }),
   empty: documentOf({}),
+  asks: documentOf({ menu: MENU, below: { type: 'free_section@1', settings: {}, blocks: {
+    form: { type: 'form@1', settings: { name: 'Ερώτηση', purpose: 'Για να απαντήσουμε.' }, blocks: { email: node('input', { label: 'Το email σας' }), [staticChildId('form', 'submitButton')]: node('button', { label: 'Στείλτε το' }) }, blockOrder: ['email', staticChildId('form', 'submitButton')] },
+  }, blockOrder: ['form'] } }),
 }))
+
+/** The answers Django has got to the forms around the footers. */
+const answers: Record<string, unknown>[] = []
 
 const upstream: FakeDjangoHandler = (req, res, url) => {
   const word = wordOf(req)
   const path = url.pathname.replace('/api/v1', '')
+  if (path === '/forms/answers') {
+    void json(req).then((answer) => {
+      answers.push(answer as Record<string, unknown>)
+      sendJson(res, { answerId: (answer as { answerId: string }).answerId }, 201)
+    })
+    return
+  }
   if (path === '/builder/published' && word === 'down') return sendJson(res, { detail: 'Down.' }, 503)
   const saved = FOOTERS.get(word)
   if (path === '/builder/published' && saved) {
@@ -98,6 +113,18 @@ function served(design: Design, store: string, path: string) {
 const linksIn = (html: string) => [...html.slice(html.indexOf('</main>')).matchAll(/<a[^>]* href="([^"]+)"/g)].map(([, href]) => href!)
 
 describe.concurrent.each(DESIGNS)('the footer in the design %s', (design) => {
+  it('takes the answers of a form beside it, under the footer\'s own document', async () => {
+    const email = `${design}@example.com`
+    await onPage(design, 'asks', {}, async (page) => {
+      const form = page.locator(REGION).locator('form')
+      await form.scrollIntoViewIfNeeded()
+      await form.getByLabel('Το email σας').fill(email)
+      await form.getByRole('button', { name: 'Στείλτε το' }).click()
+      await page.locator(REGION).getByRole('status').filter({ hasText: 'Σε ευχαριστούμε.' }).waitFor()
+    })
+    expect(answers.filter(({ values }) => (values as { email?: string }).email === email)).toEqual([expect.objectContaining({ document: 'group:footer', version: 1, form: 'form', path: '/contact' })])
+  })
+
   it('is in the server\'s HTML with the sections over and under it', async () => {
     const { statusCode, body } = await served(design, 'built', '/contact')
 

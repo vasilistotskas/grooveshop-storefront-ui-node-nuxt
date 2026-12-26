@@ -3,6 +3,9 @@ area: content
 audience: admin
 feature: null
 guide: /admin/content/free-section
+requires:
+  - grooveshop-django-api#1446
+  - grooveshop-django-api#1447
 el:
   title: Δικές σας φόρμες στον Page Builder
   body: Στην «Ελεύθερη ενότητα» προσθέτετε φόρμα με όποια πεδία θέλετε ή μια έτοιμη, για ζήτηση προσφοράς ή για ραντεβού. Οι απαντήσεις φυλάσσονται στη διαχείριση και σας έρχονται με email. Δίπλα στην αποστολή φαίνεται πάντα γιατί ζητάτε τα στοιχεία και η πολιτική απορρήτου.

@@ -18,7 +18,7 @@ const surface = vi.hoisted(() => ({ current: null as 'canvas' | 'share' | null }
 mockNuxtImport('useBuilderSurface', () => () => surface.current)
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
 mockNuxtImport('$api', () => api)
-const { trackLead, refreshNuxtData, holds } = vi.hoisted(() => ({ trackLead: vi.fn(), refreshNuxtData: vi.fn(() => Promise.resolve()), holds: [] as (() => boolean)[] }))
+const { trackLead, refreshNuxtData, holds } = vi.hoisted(() => ({ trackLead: vi.fn(), refreshNuxtData: vi.fn((_keys: string[]) => Promise.resolve()), holds: [] as (() => boolean)[] }))
 mockNuxtImport('useGA4', () => () => ({ trackLead }))
 const { settings } = vi.hoisted(() => ({ settings: { value: null as { formAnswersRetentionDays?: number } | null } }))
 mockNuxtImport('useStoreSettings', () => () => ({ values: settings }))
@@ -337,6 +337,8 @@ describe('when Django does not take it', () => {
   })
 
   it('reads a form that changed again in place, and keeps what was typed for the one it became', async () => {
+    // Where a form may stand: on the page, and around its footer.
+    Object.assign(useNuxtApp().payload, { data: { 'builder-page-quote-el': {}, 'builder-navigation-el': {}, 'store-settings': {} } })
     refreshNuxtData.mockImplementation(async () => {
       const [first, second] = FIELDS
       mounted!.shown.value = { part: { ...PART, elements: [first!, { ...second!, part: { ...second!.part, nodeId: 'mail2' } }] }, source: { ...SOURCE, version: 8 } }
@@ -347,7 +349,7 @@ describe('when Django does not take it', () => {
     api.routes({ [URL]: failWith(409, { detail: DETAIL, code: 'form_changed' }) })
     await press(wrapper)
     expect(alert(wrapper)).toContain('Η φόρμα άλλαξε όσο τη συμπλήρωνες')
-    expect(refreshNuxtData).toHaveBeenCalledTimes(1)
+    expect(refreshNuxtData.mock.calls).toEqual([[['builder-page-quote-el', 'builder-navigation-el']]])
     expect(input(wrapper, 'name').element.value).toBe('Μαρία')
 
     api.routes({})

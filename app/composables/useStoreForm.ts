@@ -112,8 +112,8 @@ export function useStoreForm(form: () => UiPart | undefined, { t, unread }: { t:
     })
   }
 
-  /** The page's sections read again: a page is cached for everybody, what this asks is not. */
-  const readAgain = () => refreshNuxtData(Object.keys(nuxtApp.payload.data).filter(key => key.startsWith(BUILDER_PAGE_DATA)))
+  /** The sections of the page and around the footer read again: a page is cached for everybody, what this asks is not. */
+  const readAgain = () => refreshNuxtData(Object.keys(nuxtApp.payload.data).filter(key => key.startsWith(BUILDER_PAGE_DATA) || key.startsWith(BUILDER_NAVIGATION_DATA)))
 
   /** Sends it. What comes of it is kept with the form, for whoever opens it again. */
   async function send(): Promise<void> {
