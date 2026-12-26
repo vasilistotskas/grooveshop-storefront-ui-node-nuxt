@@ -164,13 +164,13 @@ function filledTexts(definition: BlockDefinition, node: BuilderNode, words: () =
 /**
  * A document of one filled section, or of as many as it takes to hold one of every element, held to the rules the server reads it by:
  * a node the server would leave out fails here, naming why, instead of
- * leaving a page without what the test means to draw.
+ * leaving a page without what the test means to draw. Its section is called `id`.
  */
-export function documentOf(type: string, kind: 'page' | 'group', { settings: chosen = {}, parts = {}, bare = [] }: Partial<(typeof DRESSED)[string]> = {}): BuilderDocument {
+export function documentOf(type: string, kind: 'page' | 'group', { settings: chosen = {}, parts = {}, bare = [] }: Partial<(typeof DRESSED)[string]> = {}, id = 'section'): BuilderDocument {
   // Numbered, as a store's words differ: a list keyed by its labels must not get one twice. Ten letters at most, which is all the initials of a picture take.
   let texts = 0
   const words = () => ++texts < 100 ? `Κείμενο ${texts}` : `Κείμ. ${texts}`
-  const sections = filledSections(blocks.get(type)!, 'section', {
+  const sections = filledSections(blocks.get(type)!, id, {
     blocks,
     presetText,
     settings: (definition, node) => bare.includes(definition.type)

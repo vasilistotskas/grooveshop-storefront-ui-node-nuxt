@@ -45,8 +45,9 @@ const CHANGED = 'form_changed'
  * `refused`, a form that changed meanwhile is read again in place, under what was
  * typed, and a window or a page that closed opens again in the same visit as it
  * was left: what was typed with the id it went under, a send on its way, and why
- * one was refused. Django's yes ends it, whether the form is still there or not,
- * and so does a sign-out (`plugins/auth.ts`). It is kept in memory, never in the
+ * one was refused. Django's yes ends it, whether the form is still there or not:
+ * what was typed goes at once, and the thanks wait for whoever opens it next, who
+ * would send it again before an empty form. So does a sign-out (`plugins/auth.ts`). It is kept in memory, never in the
  * browser's storage. A send says which customer typed it, so a tab that missed a
  * sign-out sends nothing of theirs under the next one's session: the route
  * refuses it, and it is gone from the tab.
@@ -70,17 +71,29 @@ export function useStoreForm(form: () => UiPart | undefined, { t, unread }: { t:
   // The browser's alone: the server has nothing to keep, and the page would carry it to everybody.
   const open = import.meta.client ? useState<Record<string, OpenForm> | undefined>(STORE_FORMS_STATE, () => ({})) : ref<Record<string, OpenForm>>()
   // One form per page it stands on: a template's is another one on every product and post, and a page made from another holds the same ids.
-  const key = computed(() => `${source()?.document ?? ''}#${id}@${route.path}`)
-  const kept = (): OpenForm => {
+  // One around the header or the footer is the same on every page: it stays in front of the visitor who goes on.
+  const key = computed(() => {
+    const document = source()?.document ?? ''
+    return `${document}#${id}${document.startsWith('group:') ? '' : `@${route.path}`}`
+  })
+  const kept = (place = key.value): OpenForm => {
     open.value ??= {}
-    open.value[key.value] ??= { values: {}, sending: false, sent: false }
-    return open.value[key.value]!
+    open.value[place] ??= { values: {}, sending: false, sent: false }
+    return open.value[place]!
   }
   const current = shallowRef(kept())
-  // Another page under the same form, or taken away under the visitor who signed out: the next one starts anew. One that was sent stays, for its thanks.
-  watch([key, () => open.value?.[key.value]], ([page, left], [before]) => {
-    if (page !== before || (!left && !current.value.sent)) current.value = kept()
+  // The visitor went on: the form kept for this page, with its thanks where it was sent from here and answered meanwhile, else a new one.
+  watch([key, () => route.path], () => {
+    current.value = kept()
   }, { flush: 'sync' })
+  // Taken away under the visitor who signed out: it starts anew. One that was sent stays, for its thanks.
+  watch(() => open.value?.[key.value], (left) => {
+    if (!left && !current.value.sent) current.value = kept()
+  }, { flush: 'sync' })
+  // Thanked for here, so the next to open it finds a new one; and so does the page a visitor goes on to.
+  watch(() => current.value.sent, (sent) => {
+    if (sent && open.value?.[key.value] === current.value) Reflect.deleteProperty(open.value, key.value)
+  }, { immediate: true, flush: 'sync' })
   const values = computed(() => current.value.values)
 
   // Every field has its place from the start, where what was typed before the page was live goes (`useKeepTypedBeforeHydration`), and no choice the form no longer offers.
@@ -135,8 +148,9 @@ export function useStoreForm(form: () => UiPart | undefined, { t, unread }: { t:
     mine.sending = true
     try {
       await $api('/api/forms/answers', { method: 'POST', body })
+      mine.values = {}
+      mine.attempt = undefined
       mine.sent = true
-      if (open.value?.[place] === mine) Reflect.deleteProperty(open.value, place)
     }
     catch (error) {
       const described = describe(error, { title: t('failed') })
@@ -145,7 +159,8 @@ export function useStoreForm(form: () => UiPart | undefined, { t, unread }: { t:
         await readSession()
         // The tab forgets the customer it knew first (`plugins/auth.ts`).
         await nextTick()
-        current.value.failure = { title: t('other.title'), description: t('other.description') }
+        // Where the form stands, whoever has it open by now: the window it was sent from may have closed.
+        kept(place).failure = { title: t('other.title'), description: t('other.description') }
         return
       }
       mine.refused = described.fieldErrors.flatMap(({ name, message }) => {
@@ -173,7 +188,7 @@ export function useStoreForm(form: () => UiPart | undefined, { t, unread }: { t:
   }
 
   return {
-    questions, values, filled, trap, check, refused, send,
+    key, questions, values, filled, trap, check, refused, send,
     sending: computed(() => current.value.sending),
     sent: computed(() => current.value.sent),
     failure: computed(() => current.value.failure),

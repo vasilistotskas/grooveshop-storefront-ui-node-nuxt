@@ -420,9 +420,14 @@ describe('what was typed', () => {
       first.unmount()
     })
 
-    it('is gone once Django has it, though no form is there to hear it', async () => {
+    it('is gone once Django has it, though no form is there to hear it: the next to open it is thanked, once, and then finds a new one', async () => {
       done({})
       await flushPromises()
+      expect(JSON.stringify(useState(STORE_FORMS_STATE).value)).not.toContain('Μαρία')
+      const thanked = await mountForm()
+      expect(thanked.find('[role="status"]').text()).toContain('Σε ευχαριστούμε.')
+      expect(input(thanked, 'name').exists()).toBe(false)
+      thanked.unmount()
       expect(input(await form(), 'name').element.value).toBe('')
     })
 
@@ -477,7 +482,25 @@ describe('what was typed', () => {
       expect(second.find('[role="status"]').exists()).toBe(false)
       expect(input(second, 'name').element.value).toBe('')
       second.unmount()
-      expect(input(await form(...on(1)), 'name').element.value).toBe('')
+      expect((await form(...on(1))).find('[role="status"]').exists()).toBe(true)
+    })
+
+    it('takes no refusal along to the next one, where one form is drawn on through both, and has it again on its own', async () => {
+      const REFUSAL = 'Όχι αυτό.'
+      api.routes({ [URL]: failWith(400, { values: { email: [REFUSAL] }, code: 'invalid', fields: { values: { email: [{ message: REFUSAL, code: 'invalid' }] } } }) })
+      const wrapper = await form(...on(1))
+      await input(wrapper, 'name').setValue('Μαρία')
+      await input(wrapper, 'email').setValue('maria@example.com')
+      await press(wrapper)
+      expect(wrong(wrapper)).toEqual([REFUSAL])
+
+      const seen = []
+      for (const product of [2, 1]) {
+        await useRouter().push(`/products/${product}/roof`)
+        await flushPromises()
+        seen.push([input(wrapper, 'email').element.value, wrong(wrapper)])
+      }
+      expect(seen).toEqual([['', []], ['maria@example.com', [REFUSAL]]])
     })
 
     it('stays on its product where one form is drawn on through both', async () => {
@@ -489,6 +512,61 @@ describe('what was typed', () => {
       await useRouter().push('/products/1/roof')
       await flushPromises()
       expect(input(wrapper, 'name').element.value).toBe('Μαρία')
+    })
+
+    it('is thanked for back on its product, once, where one form is drawn on through both and the answer came on the other', async () => {
+      let done!: (answer: unknown) => void
+      api.routes({ [URL]: () => new Promise(resolve => done = resolve) })
+      const wrapper = await form(...on(1))
+      await input(wrapper, 'name').setValue('Μαρία')
+      await press(wrapper)
+      const thanked = []
+      for (const product of [2, 1, 2, 1]) {
+        await useRouter().push(`/products/${product}/roof`)
+        await flushPromises()
+        if (!thanked.length) done({})
+        await flushPromises()
+        thanked.push(wrapper.find('[role="status"]').exists())
+      }
+      expect(thanked).toEqual([false, true, false, false])
+    })
+  })
+
+  describe('in a form around the footer, which every page has', () => {
+    const FOOTER = { document: 'group:footer', version: 3 }
+    const go = async (path: string) => {
+      await useRouter().push(path)
+      await flushPromises()
+    }
+
+    it('goes on with the visitor, who is thanked on the page they are on by now and keeps their place on it; the next page has a new one', async () => {
+      let done!: (answer: unknown) => void
+      api.routes({ [URL]: () => new Promise(resolve => done = resolve) })
+      const wrapper = await form({}, FOOTER, '/quote')
+      await input(wrapper, 'name').setValue('Μαρία')
+      await press(wrapper)
+      await go('/contact')
+      expect([input(wrapper, 'name').element.value, wrapper.find('button[type="submit"]').text()]).toEqual(['Μαρία', 'Αποστολή…'])
+      await press(wrapper)
+      done({})
+      await flushPromises()
+      await flushPromises()
+      expect(wrapper.find('[role="status"]').exists()).toBe(true)
+      expect(document.activeElement).not.toBe(wrapper.find('[role="status"]').element)
+      expect(sent().map(({ path }) => path)).toEqual(['/quote'])
+
+      await go('/withdrawal')
+      expect(input(wrapper, 'name').element.value).toBe('')
+    })
+
+    it('keeps what a field was refused for beside what was typed in it', async () => {
+      api.routes({ [URL]: failWith(400, { values: { email: ['Όχι αυτό.'] }, code: 'invalid', fields: { values: { email: [{ message: 'Όχι αυτό.', code: 'invalid' }] } } }) })
+      const wrapper = await form({}, FOOTER, '/quote')
+      await input(wrapper, 'name').setValue('Μαρία')
+      await input(wrapper, 'email').setValue('maria@example.com')
+      await press(wrapper)
+      await go('/contact')
+      expect([input(wrapper, 'email').element.value, wrong(wrapper)]).toEqual(['maria@example.com', ['Όχι αυτό.']])
     })
   })
 
@@ -587,6 +665,29 @@ describe('what was typed', () => {
       await input(wrapper, 'name').setValue('Νίκος')
       await press(wrapper)
       expect(sent().at(-1).customer).toBe(8)
+    })
+
+    it.each([['before the answer came', true], ['after it', false]])('says so too in a window that was closed on its way and opened again %s', async (_, early) => {
+      let refuse!: () => void
+      const given = new Promise<void>(resolve => refuse = resolve)
+      api.routes({ [URL]: async (...asked: Parameters<ReturnType<typeof failWith>>) => {
+        await given
+        return failWith(409, { code: 'form_other_customer' })(...asked)
+      } })
+      const first = await typedBy(7)
+      shopper.cookie = { id: 8 }
+      await press(first)
+      first.unmount()
+      const answered = async () => {
+        refuse()
+        await flushPromises()
+        await flushPromises()
+      }
+      if (!early) await answered()
+      const second = await form()
+      if (early) await answered()
+      expect(alert(second)).toContain('Ο λογαριασμός άλλαξε')
+      expect(input(second, 'name').element.value).toBe('')
     })
   })
 

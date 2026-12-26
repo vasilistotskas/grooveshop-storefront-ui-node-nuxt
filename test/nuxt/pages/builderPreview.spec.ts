@@ -3,7 +3,9 @@ import { flushPromises } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { defineComponent, h } from 'vue'
 import SharePreviewPage from '~/pages/_builder-preview/[token].vue'
+import pageSource from '~/pages/_builder-preview/[token].vue?raw'
 import { failWith } from '~~/test/helpers/api'
+import { componentTexts } from '~~/test/helpers/componentTexts'
 
 /**
  * A share link opened: the page of the link is drawn by the body the store
@@ -45,6 +47,20 @@ describe('a share link opened', () => {
     expect(call.options.query).toEqual({ page: 'about' })
     expect(wrapper.text()).toContain('Κοινή προεπισκόπηση')
     expect(useBuilderCanvasPreview().value).toEqual(PREVIEW)
+  })
+
+  it.each([
+    ['of the page', { ...PREVIEW, pages: { 'page:about': { sections: [], readFailed: true } } }, true],
+    ['around the header or the footer', { ...PREVIEW, navigation: { readFailed: true } }, true],
+    ['anywhere: none', PREVIEW, false],
+  ])('says beside the page that a section could not be read, %s', async (_case, preview, said) => {
+    api.routes({ [`/api/builder/shared/${TOKEN}`]: preview })
+
+    const wrapper = await mount('?page=about')
+    await flushPromises()
+
+    expect(wrapper.text().includes(componentTexts(pageSource, '[token].vue').t('readFailed.title'))).toBe(said)
+    expect(wrapper.find('[data-body]').exists()).toBe(true)
   })
 
   it.each([

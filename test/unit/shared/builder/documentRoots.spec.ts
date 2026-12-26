@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { describe, expect, it } from 'vitest'
 import { contrastRulePath, evaluateContrastRules } from '~~/shared/builder/contrastRules'
-import { ACCENT_TEXT_DARK, MUTED_BACKGROUND, VOLT_BACKGROUND, VOLT_MUTED_BACKGROUND, VOLT_MUTED_TEXT, VOLT_TEXT, builderDocumentRootsFor, themeContrastRulesFor, themeRootFor } from '~~/shared/builder/documentRoots'
+import { ACCENT_TEXT_DARK, MUTED_BACKGROUND, SOFT_TINT_PERCENT, VOLT_BACKGROUND, VOLT_MUTED_BACKGROUND, VOLT_MUTED_TEXT, VOLT_TEXT, builderDocumentRootsFor, themeContrastRulesFor, themeRootFor } from '~~/shared/builder/documentRoots'
+import { bandGroundClass } from '~/utils/bandGround'
 import { CONTAINER_MAP, FONT_ALLOWLIST } from '~~/shared/theme/constants'
 import { themeDefaultsFor } from '~~/shared/theme/defaults'
 import { zThemeSettings } from '~~/shared/theme/settings'
@@ -164,9 +165,32 @@ describe('themeContrastRulesFor', () => {
     }
   })
 
+  // The soft tint washes the muted ground with the store's primary, in sRGB: the
+  // rule mixes what the class of the band mixes, or it judges a colour nobody sees.
+  it('holds the text on the soft tint to the mix the band paints, as a warning, at the ground it washes', () => {
+    const [light, dark] = bandGroundClass('soft').split(' dark:').map(classes => classes.match(/color-mix\(in_(\w+),var\(--ui-color-primary-(\d+)\)_(\d+)%,var\(--ds-theme-ground,var\(--ui-bg-muted\)\)\)/)!.slice(1))
+    expect([light, dark]).toEqual([['srgb', '400', String(SOFT_TINT_PERCENT.light)], ['srgb', '400', String(SOFT_TINT_PERCENT.dark)]])
+
+    for (const [design, text, ground] of [
+      [null, { light: '/colors/light/neutral/scale/700', dark: '/colors/dark/neutral/scale/200' }, MUTED_BACKGROUND],
+      ['volt', VOLT_TEXT, VOLT_MUTED_BACKGROUND],
+    ] as const) {
+      const rules = Object.fromEntries(themeContrastRulesFor(design).map(rule => [rule.id, rule]))
+      for (const scheme of ['light', 'dark'] as const) {
+        expect(rules[`soft-text-${scheme}`]).toMatchObject({
+          foreground: { mix: { pointer: `/colors/${scheme}/ground`, fallback: ground[scheme] }, toward: `/colors/${scheme}/primary/scale/400`, percent: SOFT_TINT_PERCENT[scheme], space: 'srgb' },
+          background: text[scheme],
+          min: 4.5,
+          severity: 'warning',
+        })
+        expect(contrastRulePath(rules[`soft-text-${scheme}`]!)).toBe(`/colors/${scheme}/ground`)
+      }
+    }
+  })
+
   it.each([
-    [null, 'ground', 'light', '#6b5f4a', ['ground-text-light', 'ground-muted-text-light']],
-    ['volt', 'ground', 'dark', '#9a8f7a', ['ground-text-dark', 'ground-muted-text-dark']],
+    [null, 'ground', 'light', '#6b5f4a', ['ground-text-light', 'ground-muted-text-light', 'soft-text-light']],
+    ['volt', 'ground', 'dark', '#9a8f7a', ['ground-text-dark', 'ground-muted-text-dark', 'soft-text-dark']],
     ['volt', 'ink', 'light', '#e8e0d0', ['ink-text-light', 'ink-muted-text-light']],
     [null, 'ink', 'dark', '#8a8a8a', ['ink-text-dark', 'ink-muted-text-dark']],
   ] as const)('names, for design %s, the pair that a %s of the %s scheme breaks, at that ground', (design, colour, scheme, value, failing) => {

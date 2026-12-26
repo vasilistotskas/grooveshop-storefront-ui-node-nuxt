@@ -134,8 +134,8 @@ el:
   savedAt: "Αποθηκεύτηκε:"
   changed: "Οι δύο εκδοχές διαφέρουν σε:"
   readFailed: Δεν ήταν δυνατό να διαβαστεί η αποθηκευμένη εκδοχή. Μπορείτε να κρατήσετε τη δική σας.
-  keepMine: Κράτησε τη δική μου
-  loadTheirs: Φόρτωσε την αποθηκευμένη
+  keepMine: Διατήρηση της δικής μου
+  loadTheirs: Φόρτωση της αποθηκευμένης
 en:
   someone: Someone else
   title: "{name} saved {document} in the meantime"

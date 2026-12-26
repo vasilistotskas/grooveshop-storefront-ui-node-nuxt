@@ -29,6 +29,8 @@ const { width: paneWidth, height: paneHeight } = useElementSize(pane)
 
 /** Where the canvas stands: drawing the copies it was sent, showing them, or showing the last it could. */
 const state = ref<'loading' | 'drawn' | 'failed'>('loading')
+/** Whether what it shows is without the data of some section: an empty place there is a read that failed, not the store's own choice. */
+const readFailed = ref(false)
 
 /**
  * A template the page of every record draws (every blog post) has no page of
@@ -216,6 +218,7 @@ useEventListener(window, 'message', (event: MessageEvent) => {
       break
     case 'drawn':
       state.value = 'drawn'
+      readFailed.value = message.data.readFailed
       break
     case 'failed':
       state.value = 'failed'
@@ -468,6 +471,16 @@ const notDrawn = computed(() => props.preview !== undefined && state.value !== '
       :actions="[{ label: t('failed.retry'), color: 'warning', variant: 'outline', onClick: send }]"
       class="m-3 shrink-0"
     />
+    <UAlert
+      v-else-if="state === 'drawn' && readFailed"
+      color="warning"
+      variant="subtle"
+      icon="i-lucide-triangle-alert"
+      :title="t('readFailed.title')"
+      :description="t('readFailed.description')"
+      :actions="[{ label: t('failed.retry'), color: 'warning', variant: 'outline', onClick: send }]"
+      class="m-3 shrink-0"
+    />
 
     <UAlert
       v-if="refusedRequests.length"
@@ -641,6 +654,9 @@ el:
     preview:
       title: Η προεπισκόπηση δεν σχεδιάστηκε
       description: Δεν άλλαξε τίποτα στο κατάστημά σας.
+  readFailed:
+    title: Κάποια στοιχεία δεν φορτώθηκαν
+    description: Μια ενότητα της σελίδας, της κεφαλίδας ή του υποσέλιδου μπορεί να λείπει ή να φαίνεται άδεια. Δεν άλλαξε τίποτα σε όσα έχετε φτιάξει.
   sample: Δεδομένα δείγματος
   unanswered:
     title: Κάτι λείπει από την προεπισκόπηση
@@ -720,6 +736,9 @@ en:
     preview:
       title: The preview could not be drawn
       description: Nothing has changed in your store.
+  readFailed:
+    title: Some content didn't load
+    description: A section of the page, the header or the footer may be missing or look empty. Nothing you made has changed.
   sample: Sample data
   unanswered:
     title: Something is missing from the preview

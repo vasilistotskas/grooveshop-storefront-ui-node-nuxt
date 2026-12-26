@@ -2,11 +2,11 @@ import { splitLocale } from '~~/shared/i18n/localeFromPath'
 import { isRecordPath } from './entityPaths'
 import { privatePreviewOf, privatePreviewPath } from './privatePreview'
 import { groupAnchor } from './sectionGroups'
-import { PAGE_ANCHORS, isStaticLayoutPageType, layoutAnswersSearch, layoutOutletPreview, layoutRecordKind, staticLayoutPath } from './staticLayoutRoutes'
+import { PAGE_ANCHORS, STATIC_LAYOUT_ROUTES, isStaticLayoutPageType, layoutAnswersSearch, layoutOutletPreview, layoutRecordKind, staticLayoutPath } from './staticLayoutRoutes'
 import type { LayoutRecordKind } from './staticLayoutRoutes'
 import { BUILDER_CANVAS_QUERY, BUILDER_EDITOR_GROUPS, BUILDER_EDITOR_ROUTE, BUILDER_SHARE_PAGE_QUERY, BUILDER_SHARE_ROUTE } from '../constants/builderEditor'
 import type { BuilderDocumentKind } from '../types/builder'
-import type { BuilderEditorGroup, BuilderSurface } from '../types/builderEditor'
+import type { BuilderEditorGroup, BuilderPreviewResponse, BuilderSurface } from '../types/builderEditor'
 
 /**
  * Whether a path is the page editor's own page, in any language
@@ -49,6 +49,17 @@ export function isBuilderEditorGroup(name: string): name is BuilderEditorGroup {
 export function builderPageKind(key: string): boolean {
   const { kind } = parseBuilderDocumentKey(key)
   return kind === 'page' || kind === 'template'
+}
+
+/**
+ * Whether a document is a page that is there only once it is published: one the
+ * store made, or one whose route answers 404 without it (`requiresLayout`).
+ * Any other page is drawn without its document, its working part with it.
+ */
+export function builderDocumentMakesPage(key: string): boolean {
+  const { kind, name } = parseBuilderDocumentKey(key)
+  if (name === undefined || !builderPageKind(key)) return false
+  return isStaticLayoutPageType(name) ? STATIC_LAYOUT_ROUTES[name].requiresLayout : kind === 'page'
 }
 
 /** The key of a document of `kind` named `name`: `builderDocumentKey('group', 'header')` is `group:header`. */
@@ -147,6 +158,15 @@ export function builderSurfaceOf(path: string): BuilderSurface | null {
   if (isBuilderEditorPath(path)) return 'editor'
   if (isBuilderSharePath(path)) return 'share'
   return hasBuilderCanvasMarker(path) || privatePreviewOf(path) ? 'canvas' : null
+}
+
+/**
+ * Whether a preview is without the data of some section, of its pages or
+ * around the header or the footer: what misses there is a read that failed, not
+ * what the store made. The editor and a share link say so.
+ */
+export function previewReadFailed({ pages, navigation }: BuilderPreviewResponse): boolean {
+  return navigation.readFailed === true || Object.values(pages).some(page => page.readFailed)
 }
 
 /** Whether a request path (with its query) asks for a store page as the editor's preview (`BUILDER_CANVAS_QUERY`). */

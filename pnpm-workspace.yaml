@@ -96,5 +96,7 @@ permissions:
 # `${NODE_OPTIONS:- }` keeps what the environment already sets, such as
 # the network-family timeout CI's Build and the Dockerfile give.
 nodeOptions: '${NODE_OPTIONS:- } --max-old-space-size=8192'
+# Until 27 December 2026, 09:03 UTC: a day after their release, when pnpm takes them by itself.
 minimumReleaseAgeExclude:
-  - '@vitest/eslint-plugin@1.6.29'
+  - '@vue/language-core@3.4.5'
+  - vue-tsc@3.4.5

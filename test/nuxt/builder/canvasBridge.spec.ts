@@ -121,6 +121,19 @@ describe('the canvas bridge', () => {
     expect(held).toMatchObject({ 'lucide:cake': cake, 'lucide:pizza': pizza })
   })
 
+  it.each([
+    ['of the page', { ...ANSWER, pages: { 'template:home': { sections: [], readFailed: true as const } } }, true],
+    ['around the header or the footer', { ...ANSWER, navigation: { readFailed: true as const } }, true],
+    ['anywhere: none', ANSWER, false],
+  ])('says whether it drew the copies without what a section shows, %s', async (_case, answer, readFailed) => {
+    api.routes({ '/api/builder/preview': answer })
+
+    send(documents())
+    await settle()
+
+    expect(tells.mock.calls.map(([event]) => event).filter(({ type }) => type === 'drawn')).toEqual([{ channel: BUILDER_CANVAS_CHANNEL, type: 'drawn', readFailed }])
+  })
+
   it('asks once for a burst of changes, with the last of them', async () => {
     send(documents({ 'template:home': COPY }))
     send(documents({ 'template:home': COPY, 'group:header': COPY }))
