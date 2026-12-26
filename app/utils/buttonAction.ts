@@ -45,7 +45,7 @@ export interface ButtonActionDrawing {
   label: string
   code?: string
   control: {
-    'onClick': () => Promise<void>
+    'onClick': (event: MouseEvent) => Promise<void>
     'aria-label'?: string
     'aria-pressed'?: 'true' | 'false'
     'icon'?: string

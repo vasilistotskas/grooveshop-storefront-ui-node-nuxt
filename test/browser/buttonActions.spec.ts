@@ -122,8 +122,12 @@ describe.concurrent.each(DESIGNS)('a button in the design %s', (design) => {
     await close()
   })
 
-  it('adds its product to the cart by keyboard, and the cart opens with it', async () => {
+  it.each([
+    { width: 1280, removeButton: false },
+    { width: 390, removeButton: true },
+  ])('adds by keyboard and restores focus after Escape at $width px', async ({ width, removeButton }) => {
     const { page, close } = await openAt(design, 'cta_banner_cart')
+    await page.setViewportSize({ width, height: 800 })
     const before = added.length
     expect(await own(page).getAttribute('aria-label')).toMatch(/^Κείμενο \d+: Προϊόν 2$/)
 
@@ -132,6 +136,11 @@ describe.concurrent.each(DESIGNS)('a button in the design %s', (design) => {
 
     await page.getByRole('dialog').waitFor()
     expect(added.slice(before)).toContainEqual(expect.objectContaining({ product: 2, quantity: 1 }))
+    if (removeButton) await own(page).evaluate(button => button.remove())
+    await page.keyboard.press('Escape')
+    await page.getByRole('dialog').waitFor({ state: 'detached' })
+    const target = removeButton ? page.locator('#main-content') : own(page)
+    await vi.waitFor(async () => expect(await target.evaluate(element => element === document.activeElement)).toBe(true))
     await close()
   })
 

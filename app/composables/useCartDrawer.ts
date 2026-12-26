@@ -19,14 +19,31 @@ export function useCartDrawer() {
   const ready = useState<boolean>('cart-drawer:ready', () => false)
   const desktop = useMediaQuery('(min-width: 1024px)')
 
-  function show(addedName: string | null = null) {
+  const opener = useState<HTMLElement | null>('cart-drawer:opener', () => null)
+
+  function show(addedName: string | null = null, trigger: EventTarget | null = document.activeElement) {
+    // Adding a suggestion inside the drawer must keep the original opener.
+    if (!open.value) opener.value = trigger instanceof HTMLElement ? trigger : null
     added.value = addedName
     open.value = true
+  }
+
+  // Both overlays are opened by code, so Reka has no registered trigger.
+  function restoreFocus(event: Event) {
+    event.preventDefault()
+    if (open.value) return
+
+    const target = opener.value
+    opener.value = null
+    target?.focus()
+    if (!target || target === document.body || document.activeElement !== target) {
+      document.getElementById('main-content')?.focus()
+    }
   }
 
   function close() {
     open.value = false
   }
 
-  return { open, added, ready, desktop, show, close }
+  return { open, added, ready, desktop, show, close, restoreFocus }
 }
