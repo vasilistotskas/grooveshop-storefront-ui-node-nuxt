@@ -1,0 +1,106 @@
+{
+  "node": {
+    "type": "form@1",
+    "settings": {
+      "name": "Ζήτηση προσφοράς",
+      "purpose": "Χρησιμοποιούμε τα στοιχεία σας μόνο για να σας στείλουμε την προσφορά.",
+      "thanks": "Ευχαριστούμε. Θα σας απαντήσουμε με την προσφορά μας το συντομότερο."
+    },
+    "blocks": {
+      "need": {
+        "type": "textarea@1",
+        "settings": {
+          "label": "Τι χρειάζεστε;",
+          "description": "Όσο περισσότερα μας πείτε, τόσο πιο ακριβής θα είναι η προσφορά.",
+          "required": true
+        }
+      },
+      "pieces": {
+        "type": "input_number@1",
+        "settings": {
+          "label": "Ποσότητα",
+          "min": 1,
+          "width": "half"
+        }
+      },
+      "until": {
+        "type": "input_date@1",
+        "settings": {
+          "label": "Μέχρι πότε το χρειάζεστε;",
+          "fromToday": true,
+          "width": "half"
+        }
+      },
+      "person": {
+        "type": "input@1",
+        "settings": {
+          "label": "Ονοματεπώνυμο",
+          "autocomplete": "name",
+          "required": true
+        }
+      },
+      "email": {
+        "type": "input@1",
+        "settings": {
+          "label": "Email",
+          "type": "email",
+          "required": true,
+          "width": "half"
+        }
+      },
+      "phone": {
+        "type": "input@1",
+        "settings": {
+          "label": "Τηλέφωνο",
+          "type": "tel",
+          "width": "half"
+        }
+      },
+      "form-submitButton": {
+        "type": "button@1",
+        "settings": {
+          "label": "Ζητήστε προσφορά"
+        }
+      }
+    },
+    "blockOrder": [
+      "need",
+      "pieces",
+      "until",
+      "person",
+      "email",
+      "phone",
+      "form-submitButton"
+    ]
+  },
+  "i18n": {
+    "en": {
+      "form": {
+        "/purpose": "We use your details only to send you the offer.",
+        "/thanks": "Thank you. We will get back to you with our offer as soon as we can."
+      },
+      "form-submitButton": {
+        "/label": "Ask for an offer"
+      },
+      "need": {
+        "/label": "What do you need?",
+        "/description": "The more you tell us, the more exact the offer will be."
+      },
+      "pieces": {
+        "/label": "Quantity"
+      },
+      "until": {
+        "/label": "When do you need it by?"
+      },
+      "person": {
+        "/label": "Full name"
+      },
+      "email": {
+        "/label": "Email"
+      },
+      "phone": {
+        "/label": "Phone"
+      }
+    }
+  }
+}

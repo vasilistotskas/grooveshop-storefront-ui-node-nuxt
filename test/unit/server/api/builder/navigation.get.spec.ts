@@ -147,6 +147,16 @@ describe('GET /api/builder/navigation', () => {
       expect(headers.get('cache-control')).not.toBe('no-store')
     })
 
+    it('hand a form among them the footer\'s own document, which its answers name, and no other section', async () => {
+      const asks = words('Γράψτε μας', { form: node('form', { name: 'Ερώτηση', purpose: 'Για να απαντήσουμε.' }, { email: node('input', { label: 'Email' }) }) })
+      const { footer } = around({ asks, menu: MENU, plain: words('Ένα') })
+      serve({ groups: { footer: { ...footer, version: 4 } } })
+
+      const { body } = await get()
+
+      expect([...body.footerAbove, ...body.footerBelow].map(({ id, formSource }) => [id, formSource])).toEqual([['asks', { document: 'group:footer', version: 4 }], ['plain', undefined]])
+    })
+
     it('are above a footer the document has lost', async () => {
       serve({ groups: around({ one: words('Ένα') }) })
 

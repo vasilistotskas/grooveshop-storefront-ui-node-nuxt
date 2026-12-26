@@ -358,6 +358,17 @@ describe('auth plugin', () => {
       expect(useAddedEmail().value).toBe('')
     })
 
+    it('forgets what the signed-out shopper typed in a form of the store', async () => {
+      const typed = useState<object | undefined>(STORE_FORMS_STATE, () => ({}))
+      typed.value = { 'page:quote#form': { values: { name: 'Μαρία' } } }
+      const change = await install()
+      await change(SIGNED_IN)
+
+      await change(SESSION_GONE, true)
+
+      expect(typed.value ?? {}).toEqual({})
+    })
+
     it('forgets the account menus\' standing, which was the signed-out shopper\'s', async () => {
       useNuxtData('account-quick-menu-summary').data.value = { ordersCount: 1, loyalty: null, giftCardBalance: null, businessStatus: null }
       const change = await install()
@@ -465,6 +476,18 @@ describe('auth plugin', () => {
       await nextTick()
 
       expect(useAddedEmail().value).toBe('')
+    })
+
+    it('forgets what the previous shopper typed in a form of the store', async () => {
+      sessionUser.value = { id: 7 }
+      await install()
+      const typed = useState<object | undefined>(STORE_FORMS_STATE, () => ({}))
+      typed.value = { 'page:quote#form': { values: { name: 'Μαρία' } } }
+
+      sessionUser.value = { id: 8 }
+      await nextTick()
+
+      expect(typed.value ?? {}).toEqual({})
     })
 
     it('reads the data on the page again for the new shopper', async () => {
