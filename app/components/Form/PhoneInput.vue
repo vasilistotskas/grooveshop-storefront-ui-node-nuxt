@@ -35,7 +35,7 @@ const modelValue = defineModel<string>({ default: '' })
  * The phone country the shopper chose (alpha-2); empty while the picker
  * follows ``followCountry``. Sticky once set. Also what validation reads.
  */
-const pickedModel = defineModel<string | undefined>('country')
+const pickedModel = defineModel<string>('country', { default: '' })
 // The pick as of now. The model still reads the old one until the parent has
 // rendered the new: a number written in between would take the old country's code.
 const pickedCountry = ref(pickedModel.value)

@@ -14,7 +14,7 @@ import { LOCALE_PROPERTIES, SUPPORTED_LOCALES, type SupportedLocale } from '~~/i
  * locale bundles here kept that load from splitting
  * (INEFFECTIVE_DYNAMIC_IMPORT in the build).
  */
-export function toUiLocales(codes: readonly string[]): Locale<unknown>[] {
+export function toUiLocales(codes: readonly string[]): (Locale<unknown> & { code: SupportedLocale })[] {
   return codes
     .filter((code): code is SupportedLocale => (SUPPORTED_LOCALES as readonly string[]).includes(code))
     .map((code) => {

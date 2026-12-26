@@ -383,7 +383,7 @@ useSeoMeta({
             :quote="quote"
             :quoted-for="quotedFor"
             :quote-refusal="quoteRefusal"
-            :include-shipping="currentStep >= 1 && Boolean(formState.shippingMethod)"
+            :include-shipping="currentStep >= 1"
             :shipping-country="formState.country"
             @retry-quote="retryQuote"
           >

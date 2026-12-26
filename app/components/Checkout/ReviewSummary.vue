@@ -5,7 +5,7 @@
  * reads `formState`; changing any of it is the stepper's job.
  */
 const props = defineProps<{
-  formState: Record<string, any>
+  formState: CheckoutFormState
 }>()
 
 const { t } = useStoreI18n('components/Checkout/ReviewSummary')

@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { acceptedQuoteChange, acceptedQuoteOf, billingSharesDelivery, buildOrderCreateBody, CHECKOUT_STEP, classifyOrderError, clearPickupPoint, describeCartChange, describeLegalTextsChanged, describeLegalTextUnavailable, describeTotalChange, describeTotalToConfirm, failedStatusOf, paymentOrderCtaLabel, placeOrderAt, quoteRequestOf, refusedResponseOf, rejectionSettlesAttempt, sameExpectedTotal, setDocumentType } from '~/utils/checkoutOrder'
 import type { OrderCreateBodyContext } from '~/utils/checkoutOrder'
 import { PICKUP_POINT_CHECK_UNAVAILABLE } from '~~/shared/constants/orderRefusals'
+import { makeCheckoutForm } from '~~/test/fixtures/checkoutForm'
 import { CART_DIGEST, makeCheckoutQuote, unpricedQuote } from '~~/test/fixtures/checkoutQuote'
 import { makeCountry } from '~~/test/fixtures/country'
 import type { ShownLegalDocumentRequest } from '~~/shared/openapi/types.gen'
@@ -373,9 +374,9 @@ describe('classifyOrderError', () => {
 })
 
 describe('buildOrderCreateBody', () => {
-  const form = (overrides: Record<string, unknown> = {}) => ({
+  const form = (overrides: Partial<CheckoutFormState> = {}) => makeCheckoutForm({
     payWayId: 3,
-    countryId: 1,
+    countryId: 'GR',
     regionId: 'ATT',
     firstName: 'Maria',
     lastName: 'Papadopoulou',
@@ -412,7 +413,7 @@ describe('buildOrderCreateBody', () => {
   it('sends a home-delivery receipt order with no provider code and no billing columns', () => {
     expect(buildOrderCreateBody(form(), ctx())).toEqual({
       payWayId: 3,
-      countryId: 1,
+      countryId: 'GR',
       regionId: 'ATT',
       firstName: 'Maria',
       lastName: 'Papadopoulou',
@@ -438,7 +439,7 @@ describe('buildOrderCreateBody', () => {
   // Saved from two fields with the number in both, and picked without an edit.
   it('says the number of a saved address once, in the delivery and in the invoice', () => {
     const saved = { street: 'Ερμού 12 ορ. 3', streetNumber: '12', addressLine2: 'κουδούνι 4' }
-    const invoice = { documentType: 'INVOICE', billingSameAsShipping: false, billingStreet: 'Σταδίου 5', billingStreetNumber: '5' }
+    const invoice: Partial<CheckoutFormState> = { documentType: 'INVOICE', billingSameAsShipping: false, billingStreet: 'Σταδίου 5', billingStreetNumber: '5' }
 
     expect(buildOrderCreateBody(form(saved), ctx())).toMatchObject({ street: 'Ερμού', streetNumber: '12', addressLine2: 'ορ. 3, κουδούνι 4' })
     expect(buildOrderCreateBody(form({ ...saved, ...invoice }), ctx())).toMatchObject({ billingStreet: 'Σταδίου', billingStreetNumber: '5' })
@@ -469,7 +470,7 @@ describe('buildOrderCreateBody', () => {
     expect(body).not.toHaveProperty('billingStreet')
   })
 
-  const INVOICE = {
+  const INVOICE: Partial<CheckoutFormState> = {
     documentType: 'INVOICE',
     billingVatId: '094014201',
     billingCountry: 'GR',
@@ -517,7 +518,7 @@ describe('buildOrderCreateBody', () => {
     expect(body.billingCity).toBeUndefined()
   })
 
-  it.each([
+  it.each<[ShippingMethodKey, Partial<CheckoutFormState>, object]>([
     ['box_now_locker', { boxnowLockerId: 'L-42' }, { shippingProviderCode: 'boxnow', boxnowLockerId: 'L-42' }],
     ['acs_smartpoint', { acsStationExternalId: 'ACS-7', acsStationBranch: 'ATH' }, { shippingProviderCode: 'acs', acsStationExternalId: 'ACS-7', acsStationBranch: 'ATH' }],
   ])('lets the %s carrier add its own pickup-point fields', (shippingMethod, fields, expected) => {
@@ -534,7 +535,7 @@ describe('buildOrderCreateBody', () => {
     for (const field of ['street', 'streetNumber', 'addressLine2', 'city', 'zipcode', 'regionId']) {
       expect(body).not.toHaveProperty(field)
     }
-    expect(body).toMatchObject({ firstName: 'Maria', email: 'maria@example.com', phone: '+306912345678', countryId: 1 })
+    expect(body).toMatchObject({ firstName: 'Maria', email: 'maria@example.com', phone: '+306912345678', countryId: 'GR' })
   })
 
   it('sends a pickup invoice\'s own address even with "same as delivery" left ticked', () => {
@@ -604,14 +605,14 @@ describe('buildOrderCreateBody', () => {
     ]
 
     it('sends the expected total and the cart digest exactly as the quote stated them', () => {
-      const body = placeOrderAt(buildOrderCreateBody(form(), ctx()), { expectedTotal, cartDigest: CART_DIGEST }, legalDocuments)
+      const body = placeOrderAt({ ...buildOrderCreateBody(form(), ctx()), payWayId: 3 }, { expectedTotal, cartDigest: CART_DIGEST }, legalDocuments)
 
       expect(body.expectedTotal).toBe(expectedTotal)
       expect(body.expectedCartDigest).toBe(CART_DIGEST)
     })
 
     it('sends the version of each legal text the shopper was shown, as given, in the shape of Django\'s schema', () => {
-      const body = placeOrderAt(buildOrderCreateBody(form(), ctx()), { expectedTotal, cartDigest: CART_DIGEST }, legalDocuments)
+      const body = placeOrderAt({ ...buildOrderCreateBody(form(), ctx()), payWayId: 3 }, { expectedTotal, cartDigest: CART_DIGEST }, legalDocuments)
 
       expect(body.legalDocuments).toBe(legalDocuments)
       expect(zOrderCreateFromCartRequestWritable.shape.legalDocuments.parse(body.legalDocuments)).toEqual(legalDocuments)

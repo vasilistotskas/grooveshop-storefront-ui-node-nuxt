@@ -11,7 +11,7 @@
  * means just shipping a new ``shared/shipping/providers/<code>.ts``
  * adapter; this component renders untouched.
  */
-const formState = defineModel<Record<string, any>>('formState', {
+const formState = defineModel<CheckoutFormState>('formState', {
   required: true,
 })
 

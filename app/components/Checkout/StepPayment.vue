@@ -11,7 +11,7 @@ import type { ConsentSentence } from '~~/shared/i18n/consentSentence'
  * pay way with `schema` and emits `submit`; while `isSubmitting` it does
  * nothing, so a second tap on Pay cannot place a second order.
  */
-const formState = defineModel<Record<string, any>>('formState', { required: true })
+const formState = defineModel<CheckoutFormState>('formState', { required: true })
 
 const props = defineProps<{
   schema: any
