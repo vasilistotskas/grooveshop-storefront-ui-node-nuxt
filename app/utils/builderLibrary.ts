@@ -97,17 +97,19 @@ export interface BuilderLibraryTexts {
 }
 
 /**
- * The entries every word of `query` finds in their texts, the ones found by
- * name first, then by another word for them, then by their description; within
- * each, a whole word before the start of one. Otherwise in their own order.
+ * The entries every word of `query` finds in their texts, the closest first,
+ * else in their own order. A word counts for the best place it is found in:
+ * whole in a name, whole in another word for it, the start of a name, whole in
+ * the description, the start of any other. So «κενή ενότητα» finds the free
+ * section before «Κεντρική ενότητα», which only starts the same.
  */
 export function searchBuilderLibrary<T extends { texts: BuilderLibraryTexts }>(entries: readonly T[], query: string): readonly T[] {
   const choices = entries.map((entry) => {
-    const names = entry.texts.names.flatMap(builderSearchTerms)
-    const words = [...names, ...entry.texts.words.flatMap(builderSearchTerms)]
-    return { entry, names, words, terms: [...words, ...entry.texts.descriptions.flatMap(builderSearchTerms)] }
+    const [names, words, described] = [entry.texts.names, entry.texts.words, entry.texts.descriptions].map(texts => texts.flatMap(builderSearchTerms)) as [string[], string[], string[]]
+    return { entry, names, words, described, terms: [...names, ...words, ...described] }
   })
-  const unfound = (terms: readonly string[], wanted: readonly string[]) => wanted.filter(word => !terms.some(term => term.startsWith(word))).length
-  return searchByBuilderTerms(choices, query, ({ names, words, terms }, wanted) => [unfound(names, wanted), unfound(words, wanted), builderTermsMissing(terms, wanted)])
-    .map(({ entry }) => entry)
+  return searchByBuilderTerms(choices, query, ({ names, words, described }, wanted) => [wanted.reduce((sum, word) => {
+    const places = [names.includes(word), words.includes(word), names.some(name => name.startsWith(word)), described.includes(word), true]
+    return sum + places.indexOf(true)
+  }, 0)]).map(({ entry }) => entry)
 }

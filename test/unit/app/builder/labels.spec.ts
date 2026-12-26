@@ -78,7 +78,7 @@ describe.each(SUPPORTED_LOCALES)('the editor labels in %s', (locale) => {
 
   // What the library offers is what has a picture (`builderSchematics.spec.ts`).
   it.each(['description', 'words'] as const)('give the %s of every block the library offers, and of no other', (text) => {
-    const written = Object.entries<{ description?: string, words?: string }>(labels.blocks).filter(([, block]) => block[text]?.trim()).map(([type]) => type)
+    const written = Object.entries<{ label: string, description?: string, words?: string }>(labels.blocks).filter(([, block]) => block[text]?.trim()).map(([type]) => type)
 
     expect(written.sort()).toEqual(Object.keys(BUILDER_SCHEMATICS).sort())
   })

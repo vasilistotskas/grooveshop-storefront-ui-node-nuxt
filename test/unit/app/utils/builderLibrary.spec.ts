@@ -53,11 +53,15 @@ describe('the search of the library', () => {
     expect(found(query).slice(0, 4)).toContain(type)
   })
 
-  it('lists what is found by name before another word for it, and that before a description', () => {
+  it('lists the closest first: the name, another word for it, the start of a name, the description, the start of any other', () => {
     const entry = (type: string, names: string, words: string, descriptions: string) => ({ type, texts: { names: [names], words: [words], descriptions: [descriptions] } })
-    const three = [entry('described', 'Α', 'β', 'Ένα κουμπί.'), entry('word', 'Γ', 'κουμπιά', 'Δ.'), entry('starts', 'Κουμπίτσα', 'ε', 'Ζ.'), entry('named', 'Κουμπί', 'η', 'Θ.')]
+    const five = [entry('start', 'Α', 'κουμπίτσες', 'Β.'), entry('described', 'Γ', 'β', 'Ένα κουμπί.'), entry('named so', 'Κουμπίτσα', 'ε', 'Ζ.'), entry('word', 'Δ', 'κουμπιά', 'Δ.'), entry('named', 'Κουμπί', 'η', 'Θ.')]
 
-    expect(searchBuilderLibrary(three, 'κουμπί').map(({ type }) => type)).toEqual(['named', 'starts', 'word', 'described'])
+    expect(searchBuilderLibrary(five, 'κουμπί').map(({ type }) => type)).toEqual(['named', 'word', 'named so', 'described', 'start'])
+  })
+
+  it('finds a whole word before a name that only starts the same once its ending is off', () => {
+    expect(found('κενή ενότητα')[0]).toBe('free_section')
   })
 
   it('finds what every word fits, and nothing for a word of nothing', () => {

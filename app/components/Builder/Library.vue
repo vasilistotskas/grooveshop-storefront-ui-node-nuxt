@@ -33,6 +33,7 @@ const offers = computed(() => {
 })
 
 const query = ref('')
+const searchField = computed(() => ({ 'icon': 'i-lucide-search', 'aria-label': t('search') }))
 watch(() => library.target, () => {
   query.value = ''
 })
@@ -138,7 +139,7 @@ async function add(offer: BuilderLibraryOffer): Promise<void> {
         :groups="groups"
         ignore-filter
         :fuse="{ resultLimit: Infinity }"
-        :input="{ 'icon': 'i-lucide-search', 'aria-label': t('search') }"
+        :input="searchField"
         :placeholder="t('placeholder')"
         :autofocus="!isMobile"
         class="min-h-0 flex-1"
