@@ -1,0 +1,10 @@
+kind: improved
+area: marketing
+audience: owner
+feature: null
+el:
+  title: Το Google βρίσκει κάθε σελίδα σε όλες τις γλώσσες της
+  body: Σε κατάστημα με δύο γλώσσες, το sitemap έχει πλέον κάθε προϊόν, κατηγορία, άρθρο και σελίδα περιεχομένου σε όποια γλώσσα είναι γραμμένα. Η σελίδα ενός συντάκτη δίνει στο Google σύντομη περιγραφή, όχι όλο το βιογραφικό.
+en:
+  title: Google finds every page in all of its languages
+  body: In a store with two languages, the sitemap now lists each product, category, post and content page in every language it is written in. An author's page gives Google a short description, not the whole biography.
