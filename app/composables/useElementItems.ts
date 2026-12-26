@@ -124,7 +124,7 @@ export function useElementItems(type: () => string, part: () => UiPart | undefin
       hidden: hidden || undefined,
       class: hidden ? undefined : 'flex w-full flex-col gap-4',
       ...mark(item),
-      ...(PANELS[own] && { 'data-held': '', 'onVnodeMounted': findable, 'onVnodeUpdated': findable }),
+      ...(PANELS[own] && { 'data-held': own === 'stepper' ? '' : undefined, 'onVnodeMounted': findable, 'onVnodeUpdated': findable }),
     }, held(item))
     const at = open.value[0]
     const step = items.findIndex(({ value }) => value === at)

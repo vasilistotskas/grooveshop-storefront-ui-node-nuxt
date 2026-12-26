@@ -1,5 +1,5 @@
-<script lang="ts" setup>
-import type { StepperItem, StepperProps } from '@nuxt/ui'
+<script lang="ts" setup generic="T extends StepperItem">
+import type { StepperItem } from '@nuxt/ui'
 
 /**
  * The steps of a flow, wherever one is drawn: `UStepper`, which says to a
@@ -11,10 +11,14 @@ import type { StepperItem, StepperProps } from '@nuxt/ui'
 defineOptions({ inheritAttrs: false })
 
 const props = defineProps<{
-  items: StepperItem[]
+  items: T[]
   /** The open one: its place, or its `value`. */
   modelValue?: string | number
-  ui?: StepperProps['ui']
+}>()
+const emit = defineEmits<{ 'update:modelValue': [value: string | number | undefined] }>()
+defineSlots<{
+  title?: (scope: { item: T }) => unknown
+  content?: (scope: { item?: T }) => unknown
 }>()
 
 const { t } = useI18n({ useScope: 'global' })
@@ -44,15 +48,25 @@ defineExpose({
     v-bind="$attrs"
     :items="items"
     :model-value="modelValue"
-    :ui="{ ...ui, root: [ENGLISH_STEP_HIDDEN, ui?.root] }"
+    :class="ENGLISH_STEP_HIDDEN"
+    @update:model-value="(value) => emit('update:modelValue', value)"
   >
     <template
-      v-for="(_, name) in $slots"
-      #[name]="scope"
+      v-if="$slots.title"
+      #title="{ item }"
     >
       <slot
-        :name="name"
-        v-bind="scope"
+        name="title"
+        :item="item"
+      />
+    </template>
+    <template
+      v-if="$slots.content"
+      #content="{ item }"
+    >
+      <slot
+        name="content"
+        :item="item"
       />
     </template>
   </UStepper>

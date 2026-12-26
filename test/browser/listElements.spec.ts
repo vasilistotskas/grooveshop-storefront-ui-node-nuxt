@@ -139,7 +139,7 @@ describe.concurrent.each(DESIGNS)('the list elements in the design %s', (design)
 
   it('press a step anywhere on it, with a hand to show it, and not one that has nothing to open', async () => {
     const page = await onPage(design, 'plain', { width: 1280 }, async (page) => {
-      const step = page.locator('[data-slot="item"]:has([data-slot="trigger"])').filter({ hasText: 'Επιστροφές' }).first()
+      const step = page.getByRole('group').first().locator('[data-slot="item"]').filter({ hasText: 'Επιστροφές' })
       await expect.poll(async () => {
         await step.getByText('Μία γραμμή για αυτό').click()
         return page.getByText('Βήμα 4 από 4: Επιστροφές').count()

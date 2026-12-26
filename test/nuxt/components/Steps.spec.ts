@@ -1,11 +1,12 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
+import type { VueWrapper } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import Steps from '~/components/Steps.vue'
 
 /** The steps of a flow say which is open in the page's language, never in Reka UI's English. */
 const ITEMS = [{ title: 'Στοιχεία', value: 'details' }, { title: 'Αποστολή', value: 'delivery' }, { title: 'Πληρωμή', value: 'payment' }]
-const heard = (wrapper: Awaited<ReturnType<typeof mountSuspended>>) => wrapper.findAll('[role="status"]').filter(node => !(node.element.parentElement as HTMLElement).className.includes('[&>[role=status]]:hidden')).map(node => node.text())
+const heard = (wrapper: VueWrapper) => wrapper.findAll<HTMLElement>('[role="status"]').filter(node => !node.element.parentElement!.className.includes('[&>[role=status]]:hidden')).map(node => node.text())
 
 describe('Steps', () => {
   it.each([[1, 'Βήμα 2 από 3: Αποστολή'], ['payment', 'Βήμα 3 από 3: Πληρωμή'], [undefined, 'Βήμα 1 από 3: Στοιχεία'], ['gone', '']])('says the step it is at, given %s', async (modelValue, said) => {
