@@ -3,7 +3,7 @@
  * it arrived first: a lazily loaded dialog can mount after another tab has
  * signed the shopper in.
  */
-export function useCloseOnSignIn(isOpen: Ref<boolean | undefined>) {
+export function useCloseOnSignIn(isOpen: Ref<boolean>) {
   const { loggedIn } = useUserSession()
 
   watch(loggedIn, () => {
