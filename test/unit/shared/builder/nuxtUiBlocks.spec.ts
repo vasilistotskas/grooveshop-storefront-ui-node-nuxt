@@ -166,6 +166,19 @@ describe('the blocks of the elements', () => {
     expect(ELEMENT_TYPES).toContain('form')
   })
 
+  // Its section would go with the feature, and Django would go on taking its answers.
+  it('put a form in no block that needs a feature of the store, at any depth', () => {
+    const holds = (type: string, seen = new Set<string>()): boolean => {
+      if (type === 'form') return true
+      if (seen.has(type)) return false
+      seen.add(type)
+      const { children, static: parts } = byType.get(type)!
+      return [...children.allowed, ...Object.values(parts)].some(child => holds(child, seen))
+    }
+    expect(holds('free_section')).toBe(true)
+    expect([...byType.values()].filter(({ type, feature }) => feature && holds(type)).map(({ type }) => type)).toEqual([])
+  })
+
   it('that open at a press have a button of their own, whose link and action the form leaves out', () => {
     const opening = Object.entries(OFFERED).flatMap(([name, { opens }]) => opens ? [[typeOf(name), opens]] : [])
     expect(opening).toEqual([['modal', 'window'], ['slideover', 'window'], ['popover', 'place'], ['dropdown_menu', 'place'], ['collapsible', 'place']])

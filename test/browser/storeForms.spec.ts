@@ -111,6 +111,8 @@ afterAll(async () => {
 const from = (name: string) => got.filter(answer => (answer.values as Record<string, string>).name === name)
 const form = (page: Page) => page.locator('#main-content form')
 const send = (page: Page) => form(page).getByRole('button', { name: 'Στείλτε το' })
+/** Until the section is live: a press before does nothing, and a person presses again. */
+const live = (page: Page) => form(page).locator('button[type="submit"]').waitFor()
 const until = (check: () => Promise<void> | void) => vi.waitFor(check, { timeout: 10000, interval: 100 })
 const focused = (page: Page) => page.evaluate(() => document.activeElement?.textContent?.trim() || document.activeElement?.getAttribute('name') || document.activeElement?.tagName)
 
@@ -141,6 +143,7 @@ describe.concurrent.each(DESIGNS)('a form of the store in the design %s', (desig
   it('is filled in with the keyboard alone and sent once, and says so where the reader is', async () => {
     const name = `keyboard-${design}`
     const read = await onPage(design, 'every', { width: 1280 }, async (page) => {
+      await live(page)
       await form(page).getByLabel('Ονοματεπώνυμο').focus()
       await page.keyboard.type(name)
       await page.keyboard.press('Tab')
@@ -174,6 +177,7 @@ describe.concurrent.each(DESIGNS)('a form of the store in the design %s', (desig
     const name = `each-${design}`
     await onPage(design, 'every', {}, async (page) => {
       const field = (label: string) => form(page).getByLabel(label)
+      await live(page)
       await field('Ονοματεπώνυμο').fill(name)
       await form(page).getByRole('radio', { name: /Επισκευή/ }).click()
       await form(page).getByRole('checkbox', { name: /Μέτρηση/ }).click()
@@ -192,6 +196,7 @@ describe.concurrent.each(DESIGNS)('a form of the store in the design %s', (desig
 
   it.each(Object.keys(REFUSALS))('keeps what was typed and says why Django does not take it: %s', async (name) => {
     const read = await onPage(design, 'small', {}, async (page) => {
+      await live(page)
       await form(page).getByLabel('Ονοματεπώνυμο').fill(name)
       await form(page).getByLabel('Μήνυμα').fill('Πολλά λόγια')
       await send(page).click()
@@ -232,7 +237,10 @@ describe.concurrent.each(DESIGNS)('a form of the store in the design %s', (desig
     const name = `window-${design}`
     const read = await onPage(design, 'window', {}, async (page) => {
       const opened = page.getByRole('dialog', { name: 'Ζητήστε προσφορά' })
-      await page.getByRole('button', { name: 'Άνοιγμα', exact: true }).click()
+      await until(async () => {
+        await page.getByRole('button', { name: 'Άνοιγμα', exact: true }).click()
+        await opened.waitFor({ timeout: 1000 })
+      })
       await opened.getByLabel('Ονοματεπώνυμο').fill(name)
       await page.keyboard.press('Escape')
       await opened.waitFor({ state: 'detached' })
@@ -247,7 +255,8 @@ describe.concurrent.each(DESIGNS)('a form of the store in the design %s', (desig
 
   it('asks the server nothing of the form until it is sent', async () => {
     const { body } = await storefront.request(design, '/small')
-    expect(body).toContain('Για να σας απαντήσουμε.')
+    // All of the notice is in the page as it is sent.
+    expect(body.replaceAll(/<[^>]*>/g, '').replaceAll(/\s+/g, ' ')).toContain('Για να σας απαντήσουμε. Κρατάμε την απάντησή σου για 365 ημέρες. Πολιτική απορρήτου')
     expect(body).not.toContain('Μόνο για εμάς</')
     const asked = await onPage(design, 'small', {}, async page => page.evaluate(() => performance.getEntriesByType('resource').map(({ name }) => name).filter(name => name.includes('/api/forms'))))
     expect(asked).toEqual([])
@@ -265,6 +274,7 @@ it('a form that was published again while it was open is read again in place, un
       ;((section!.props.elements as ElementItem[])[0]!.part.elements!).push({ type: 'input', part: { nodeId: 'phone', label: 'Τηλέφωνο', type: 'tel' } })
       await route.fulfill({ json: read })
     })
+    await live(page)
     await form(page).getByLabel('Ονοματεπώνυμο').fill('changed')
     await form(page).getByLabel('Μήνυμα').fill('Πολλά λόγια')
     await send(page).click()

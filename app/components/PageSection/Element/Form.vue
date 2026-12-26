@@ -4,8 +4,9 @@ import type { FormErrorEvent } from '@nuxt/ui'
 /**
  * The `form` element: a form the store made. Its fields and the small texts
  * between them stand in the order given, a field of half the width beside the
- * next one where there is room. Under them, always, what the answers are for
- * and the way to the store's privacy policy (GDPR art. 13), and the button.
+ * next one where there is room. Under them, always, what the answers are for,
+ * for how long they are kept and the way to the store's privacy policy (GDPR
+ * art. 13), and the button.
  * `useStoreForm` sends it, and says what may not get lost.
  *
  * Its button submits it natively, as the browser of a phone's app expects; not
@@ -33,6 +34,10 @@ useKeepTypedBeforeHydration(values)
 
 const touched = ref(false)
 holdWhile(() => touched.value && !sent.value)
+
+/** For how long the store keeps an answer (GDPR art. 13); not said while the store's settings could not be read. */
+const { values: settings } = useStoreSettings()
+const days = computed(() => settings.value?.formAnswersRetentionDays)
 
 const closed = computed(() => props.part?.disabled === true)
 const button = computed(() => props.part?.submitButton as UiPart | undefined)
@@ -156,6 +161,9 @@ const HALF = '@md:col-span-1'
       >
         <p class="text-sm whitespace-pre-line text-toned">
           {{ part.purpose }}
+          <template v-if="days !== undefined">
+            {{ days === 0 ? t('kept_always') : t('kept', { days }, days) }}{{ ' ' }}
+          </template>
           <NuxtLink
             :to="localePath('privacy-policy')"
             class="
@@ -225,6 +233,8 @@ el:
   sending: Αποστολή…
   thanks: Σε ευχαριστούμε. Λάβαμε όσα μας έστειλες.
   privacy: Πολιτική απορρήτου
+  kept: 'Κρατάμε την απάντησή σου για {days} ημέρα. | Κρατάμε την απάντησή σου για {days} ημέρες.'
+  kept_always: Κρατάμε την απάντησή σου χωρίς χρονικό όριο.
   closed: Η φόρμα δεν δέχεται απαντήσεις αυτή τη στιγμή.
   contact: Επικοινώνησε με το κατάστημα
   failed: Η φόρμα δεν στάλθηκε
@@ -251,6 +261,8 @@ en:
   sending: Sending…
   thanks: Thank you. We have received what you sent.
   privacy: Privacy policy
+  kept: 'We keep your answer for {days} day. | We keep your answer for {days} days.'
+  kept_always: We keep your answer with no time limit.
   closed: This form takes no answers at the moment.
   contact: Contact the store
   failed: The form was not sent

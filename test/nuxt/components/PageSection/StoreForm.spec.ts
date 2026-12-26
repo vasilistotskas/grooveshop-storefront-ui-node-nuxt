@@ -19,6 +19,8 @@ const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).c
 mockNuxtImport('$api', () => api)
 const { trackLead, refreshNuxtData, holds } = vi.hoisted(() => ({ trackLead: vi.fn(), refreshNuxtData: vi.fn(() => Promise.resolve()), holds: [] as (() => boolean)[] }))
 mockNuxtImport('useGA4', () => () => ({ trackLead }))
+const { settings } = vi.hoisted(() => ({ settings: { value: null as { formAnswersRetentionDays?: number } | null } }))
+mockNuxtImport('useStoreSettings', () => () => ({ values: settings }))
 mockNuxtImport('refreshNuxtData', () => refreshNuxtData)
 mockNuxtImport('useRecordingHold', () => () => ({ held: { value: false }, holdWhile: (active: () => boolean) => holds.push(active) }))
 
@@ -63,6 +65,7 @@ const form = async (...given: Parameters<typeof mountForm>) => mounted = await m
 beforeEach(() => {
   setTenant({ schemaName: 'test', assetsDomain: '' })
   surface.current = null
+  settings.value = { formAnswersRetentionDays: 365 }
   holds.length = 0
   useState('store-forms-unsent').value = {}
   api.routes({ [URL]: (_url: string, { body }: { body: { answerId: string } }) => ({ answerId: body.answerId }) })
@@ -97,6 +100,17 @@ describe('what a visitor is told', () => {
     await wrapper.findAll('[role="checkbox"]')[0]!.trigger('click')
     await press(wrapper)
     expect(sent()[0].values).toEqual({ topic: 'id-Επισκευή', extras: ['id-Α'] })
+  })
+
+  it.each([[365, 'Κρατάμε την απάντησή σου για 365 ημέρες.'], [1, 'Κρατάμε την απάντησή σου για 1 ημέρα.'], [0, 'Κρατάμε την απάντησή σου χωρίς χρονικό όριο.']])('for how long an answer is kept, by the store\'s own setting (%i), between why it is asked and the privacy policy', async (formAnswersRetentionDays, said) => {
+    settings.value = { formAnswersRetentionDays }
+    const wrapper = await form()
+    expect(wrapper.find('a').element.parentElement!.textContent!.trim().replaceAll(/\s+/g, ' ')).toBe(`Για να σας απαντήσουμε. ${said} Πολιτική απορρήτου`)
+  })
+
+  it('nothing of how long where the settings could not be read, and the rest as ever', async () => {
+    settings.value = null
+    expect((await form()).find('a').element.parentElement!.textContent!.trim().replaceAll(/\s+/g, ' ')).toBe('Για να σας απαντήσουμε. Πολιτική απορρήτου')
   })
 
   it('a notice between the fields has the look a free section gives it', async () => {

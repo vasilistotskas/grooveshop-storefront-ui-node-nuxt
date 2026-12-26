@@ -148,6 +148,8 @@ function problemWithExpression(node: AstNode, source: string, namespace: string)
   if (node.type === 'ConditionalExpression') {
     return problemWithExpression(node.consequent, source, namespace) ?? problemWithExpression(node.alternate, source, namespace)
   }
+  // A space between two texts says nothing.
+  if (node.type === 'StringLiteral' && node.value.trim() === '') return undefined
   if (node.type === 'CallExpression' && node.callee.type === 'Identifier' && (node.callee.name === 't' || node.callee.name === '$t')) {
     const key: AstNode | undefined = node.arguments[0]
     if (key?.type === 'StringLiteral') {

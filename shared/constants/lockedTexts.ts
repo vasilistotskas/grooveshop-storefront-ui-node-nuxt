@@ -75,11 +75,12 @@ export const LOCKED_TEXTS: readonly LockedTextRule[] = [
     reason: 'Legal guarantee notice (EU law)',
   },
   {
-    // The way to the store's privacy policy, beside what a form of its own
-    // asks for (GDPR art. 13): always there, and named what it is.
+    // Beside what a form of the store's own asks for (GDPR art. 13): the way
+    // to its privacy policy, named what it is, and for how long an answer is
+    // kept, which is the store's own setting.
     namespace: component('PageSection/Element/Form'),
-    key: /^privacy$/,
-    reason: 'Privacy policy link of a form (GDPR)',
+    key: /^(?:privacy|kept|kept_always)$/,
+    reason: 'Privacy notice of a form (GDPR)',
   },
   {
     // Whether and how reviews come from buyers, material information a
