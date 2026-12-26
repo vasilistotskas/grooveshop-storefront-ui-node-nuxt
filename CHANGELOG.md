@@ -1,3 +1,9 @@
+# [3.425.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.424.0...v3.425.0) (2026-12-26)
+
+### Features
+
+* **builder:** tabs, questions and answers, steps and a timeline as elements ([#924](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/924)) ([f8fc885](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/f8fc885da0eaf3b36681b2c7a3bbeb2c1fccdb7e)), closes [#927](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/927), references [#893](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/893)
+
 # [3.424.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.423.2...v3.424.0) (2026-12-26)
 
 ### Bug Fixes
