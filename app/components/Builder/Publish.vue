@@ -609,7 +609,7 @@ el:
   changed: Έχει αλλαγές που δεν έχουν δημοσιευτεί
   unchanged: Χωρίς αλλαγές
   blank:
-    item: Δεν έχει ενότητες ακόμη, γι' αυτό δεν επιλέχθηκε
+    item: Δεν έχει ενότητες που να φαίνονται
     title: "Η σελίδα «{document}» είναι κενή"
     description: Δεν έχει ενότητες που να φαίνονται. Αν τη δημοσιεύσετε, οι πελάτες θα δουν στη διεύθυνσή της μια κενή σελίδα.
   note: Σημείωση
@@ -661,7 +661,7 @@ en:
   changed: Has changes that are not published
   unchanged: No changes
   blank:
-    item: Has no sections yet, so it was not picked
+    item: Has no section that shows
     title: "The page “{document}” is empty"
     description: It has no section that shows. If you publish it, shoppers will see an empty page at its address.
   note: Note
