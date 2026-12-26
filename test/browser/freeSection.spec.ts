@@ -235,6 +235,8 @@ describe.concurrent.each(DESIGNS)('a free section in the editor, in the design %
     await window.getByText('Νέο', { exact: true }).waitFor()
 
     // Its closing button leaves it, for its own button; a press on that opens it again, and one on the page behind leaves it too.
+    // Pressed once the toolbar of what was added stands on the preview, as a person finds it: it keeps off that button.
+    await page.getByRole('toolbar', { name: 'Ενέργειες για: Νέο' }).nth(1).waitFor()
     await window.locator('[data-slot="close"]').click()
     await window.waitFor({ state: 'detached' })
     await preview.getByRole('button', { name: 'Δείτε περισσότερα', exact: true }).click()

@@ -66,7 +66,7 @@ const drawn = computed(() => onCanvas
       modal: false,
       transition: false,
       content: { ...mark(props.part), onOpenAutoFocus: keepFocus, onCloseAutoFocus: keepFocus },
-      close: mark({ nodeId: staticChildId(props.part.nodeId!, 'trigger') }),
+      close: { ...mark({ nodeId: staticChildId(props.part.nodeId!, 'trigger') }), [BUILDER_CANVAS_CLOSE_ATTRIBUTE]: '' },
     }
   : { ...settings.value, 'open': open.value, 'content': { onCloseAutoFocus: (event: Event) => giveBack(event, props.opener), onClick: follow }, 'onUpdate:open': (next: boolean) => {
       open.value = next
