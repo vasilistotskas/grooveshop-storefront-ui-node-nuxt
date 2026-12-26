@@ -21,3 +21,11 @@ export function storeFeatureOn(
 ): boolean {
   return tenant?.features[name] ?? false
 }
+
+/**
+ * Django's name for a store feature (`src/tenant/features.py`, snake_case),
+ * as the builder catalogue states it.
+ */
+export function djangoFeatureName(name: StoreFeatureName): string {
+  return name.replace(/[A-Z]/g, char => `_${char.toLowerCase()}`)
+}

@@ -26,7 +26,7 @@ import { makeQuoteShippingOption } from '~~/test/fixtures/checkoutQuote'
  * the tests do the same.
  *
  * The webside copy differs only in the prefixed child tags
- * (`WebsideCheckoutSelected*Locker`) and its Greek-only i18n block, so
+ * (`WebsideCheckoutSelected*Locker`) and its i18n block, so
  * both trees run one body.
  */
 

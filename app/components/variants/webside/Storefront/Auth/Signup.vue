@@ -97,5 +97,11 @@ el:
         label: Εγγραφή
         icon: i-heroicons-arrow-right-on-rectangle
 en:
+  title: Sign up
   welcome_bonus: Your first order earns a welcome bonus.
+  breadcrumb:
+    items:
+      account-signup:
+        label: Sign up
+        icon: i-heroicons-arrow-right-on-rectangle
 </i18n>

@@ -94,4 +94,17 @@ el:
   footer:
     text: Έχεις ήδη κωδικό;
     link: Εισήγαγε τον εδώ
+en:
+  email:
+    title: Email
+  submit: Send code
+  success:
+    title: Email sent
+    description: Check your email for the sign-in code.
+  error:
+    title: Sending failed
+    description: We could not send the code.
+  footer:
+    text: Already have a code?
+    link: Enter it here
 </i18n>

@@ -112,4 +112,16 @@ el:
       account-password-reset:
         label: Επαναφορά
         icon: i-heroicons-lock-closed
+en:
+  title: Reset password
+  description: Enter the verified email address of your account to receive a password reset link.
+  info_text: You will receive an email with instructions to reset your password.
+  breadcrumb:
+    items:
+      account-login:
+        label: Sign in
+        icon: i-heroicons-arrow-right-on-rectangle
+      account-password-reset:
+        label: Reset
+        icon: i-heroicons-lock-closed
 </i18n>

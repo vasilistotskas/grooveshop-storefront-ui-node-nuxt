@@ -6,6 +6,7 @@ import CheckoutOffer from '~/components/Checkout/Offer.vue'
 import source from '~/components/Checkout/Offer.vue?raw'
 import CheckoutSidebar from '~/components/Checkout/Sidebar.vue'
 import WebsideCheckoutSidebar from '~/components/variants/webside/Checkout/Sidebar.vue'
+import { makePricePerUnit } from '~~/test/fixtures/product'
 import { makeCheckoutOffer, unpricedQuote } from '~~/test/fixtures/checkoutQuote'
 import { componentTexts } from '~~/test/helpers/componentTexts'
 import { trees } from '~~/test/helpers/trees'
@@ -58,6 +59,23 @@ describe('Checkout/Offer', () => {
     expect(texts.t('prices', { offerPrice: '€5.00', price: '€10.00' }, { locale: 'en' })).toBe('€5.00 with your order, €10.00 on its own')
     expect(wrapper.get(ADD).attributes('aria-label')).toBe('Προσθήκη: Κλιπ')
     expect(wrapper.get('[role="group"]').attributes('aria-labelledby')).toBe(wrapper.get('p').attributes('id'))
+  })
+
+  it('says beside each price what a unit costs, struck through nowhere', async () => {
+    // As Django sends it: `priorAmount` is that of the price alone.
+    const wrapper = await mountOffer({ offer: makeCheckoutOffer({ pricePerUnit: makePricePerUnit(5, { priorPrice: 10 }) }) })
+    const line = wrapper.findAll('p')[2]!
+
+    line.element.querySelectorAll('.sr-only').forEach(words => words.remove())
+    expect(plain(line.element.textContent!).replace(/\s+/g, ' ').trim())
+      .toBe('5,00 € (6,67 €/λίτρο) μαζί με την παραγγελία σας, μόνο του 10,00 € (13,33 €/λίτρο)')
+    expect(wrapper.html()).not.toMatch(/<s[ >]|<del|line-through/)
+  })
+
+  it.each([null, undefined])('says no unit price when Django sends %s', async (pricePerUnit) => {
+    const wrapper = await mountOffer({ offer: makeCheckoutOffer({ pricePerUnit }) })
+
+    expect(plain(wrapper.findAll('p')[2]!.text())).toBe('5,00 € μαζί με την παραγγελία σας, μόνο του 10,00 €')
   })
 
   it('draws nothing without an offer', async () => {

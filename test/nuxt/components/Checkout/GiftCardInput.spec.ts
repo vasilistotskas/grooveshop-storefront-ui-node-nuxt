@@ -18,7 +18,7 @@ import { fillBeforeHydration } from '~~/test/helpers/hydration'
  * One `createApiMock` answers `$api` (the check) and `$fetch` (the
  * `useApi` settings payload). The trees share the logic; the default
  * lists a card as a pill with a "Remove" link, the webside copy
- * as a closable alert (its Greek-only strings are quoted below).
+ * as a closable alert (its Greek strings are quoted below).
  */
 
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())

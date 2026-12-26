@@ -155,7 +155,7 @@ describe('useBottomNavItems', () => {
     const cart = items().find(item => item.label === t('cart.title'))!
 
     expect(cart.to).toBeUndefined()
-    cart.onSelect!(new Event('select'))
+    cart.onSelect!(new CustomEvent('select', { detail: { originalEvent: new MouseEvent('click') } }))
 
     expect(useCartDrawer().open.value).toBe(true)
     expect(useCartDrawer().added.value).toBeNull()

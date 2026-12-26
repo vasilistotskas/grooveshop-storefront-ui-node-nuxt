@@ -32,6 +32,9 @@ const query = ref('')
 
 const chosen = computed(() => props.value === undefined ? undefined : iconLabel(props.value))
 
+/** The icon of the set that is chosen, also where the setting holds a name it had before. */
+const picked = computed(() => icons.value?.find(({ icon, older }) => icon === props.value || older.includes(props.value ?? ''))?.icon)
+
 const found = computed(() => searchBuilderIcons(icons.value ?? [], query.value))
 const limit = ref(STEP)
 const drawn = computed(() => found.value.slice(0, limit.value).map((choice, index) => ({ ...choice, ...iconLabel(choice.icon), place: index + 1 })))
@@ -52,7 +55,7 @@ function drawMore(): void {
 
 /** The one icon the Tab key stops at: the last one the keyboard was on, else the chosen one, else the first. */
 const current = ref<string>()
-const stop = computed(() => [current.value, props.value].find(icon => drawn.value.some(choice => choice.icon === icon)) ?? drawn.value[0]?.icon)
+const stop = computed(() => [current.value, picked.value].find(icon => drawn.value.some(choice => choice.icon === icon)) ?? drawn.value[0]?.icon)
 
 watch(query, () => {
   limit.value = STEP
@@ -62,7 +65,7 @@ watch(query, () => {
 
 /** Opens on the icon chosen, wherever in the set it is: draws up to it and brings it into view. */
 watch(list, async (opened) => {
-  const at = query.value === '' ? found.value.findIndex(({ icon }) => icon === props.value) : -1
+  const at = query.value === '' ? found.value.findIndex(({ icon }) => icon === picked.value) : -1
   if (!opened || at < 0) return
   limit.value = Math.max(limit.value, at + 1)
   await nextTick()
@@ -215,7 +218,7 @@ function enterList(): void {
                 :key="choice.icon"
                 type="button"
                 role="option"
-                :aria-selected="choice.icon === value"
+                :aria-selected="choice.icon === picked"
                 :aria-setsize="found.length"
                 :aria-posinset="choice.place"
                 :tabindex="choice.icon === stop ? 0 : -1"
@@ -225,7 +228,7 @@ function enterList(): void {
                   focus-visible:ring-2 focus-visible:ring-primary
                   focus-visible:outline-none
                 "
-                :class="choice.icon === value && `
+                :class="choice.icon === picked && `
                   bg-elevated ring ring-accented
                 `"
                 @focus="() => { current = choice.icon }"

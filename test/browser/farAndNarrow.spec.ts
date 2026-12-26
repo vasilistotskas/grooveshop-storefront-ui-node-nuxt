@@ -9,6 +9,7 @@ import { makeOrder, makeOrderItem, makeOrderListItem } from '../fixtures/order'
 import { fixtureUuid, makeProductReview } from '../fixtures/product'
 import { makeAttribute, makeAttributeValue, makeBlogPostSearchResponse, makeBrand, makeCategory, makeProductSearchHit, makeProductSearchResponse } from '../fixtures/productFilters'
 import { makePromotion } from '../fixtures/promotion'
+import { makeEmailPreferences } from '../fixtures/subscription'
 import { makeNotificationUserDetail, makeUserAddress, makeUserDetails } from '../fixtures/user'
 import { sendJson } from '../helpers/e2e'
 import type { FakeDjangoHandler } from '../helpers/e2e'
@@ -85,7 +86,7 @@ const ANSWERS: Record<string, (query: URLSearchParams) => unknown> = {
   '/order/1/withdrawals': () => [],
   '/b2b/profile': () => makeBusinessProfile(),
   '/notification/user/unseen_count': () => ({ count: 1 }),
-  '/user/email-preferences': () => ({ types: [] }),
+  '/user/email-preferences': () => makeEmailPreferences(),
   '/websocket/ticket': () => ({ ticket: 'a-ticket', expiresIn: 60 }),
   '/recommendations/events': () => ({ detail: 'ok', impressionId: '00000000-0000-4000-8000-000000000001' }),
   '/giftcard/mine': (query) => {
