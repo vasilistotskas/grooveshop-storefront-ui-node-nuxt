@@ -35,6 +35,34 @@ export function ownDesignTextGrounds(settings: ThemeSettings): { light: readonly
 }
 
 /**
+ * Every ground a text token sits on in `design`'s `scheme`: the page
+ * (`--ui-bg`), the design's muted band (`--ui-bg-muted`), and the store's own
+ * muted band ground (`--ds-theme-ground`) when the scheme sets one.
+ * `compile.spec.ts` holds the base grounds to the stylesheets.
+ */
+export function textGroundsOf(settings: ThemeSettings, design: StorefrontDesign | null, scheme: Scheme): readonly string[] {
+  const base = design === 'volt'
+    ? (scheme === 'light' ? ['#ffffff', '#f7f7f5'] : ['#17171a', '#0e0e10'])
+    : ownDesignTextGrounds(settings)[scheme]
+  const ground = settings.colors[scheme].ground
+  return ground ? [...base, ground] : base
+}
+
+/**
+ * The action colour as small text on `grounds`: the action colour itself when
+ * it already reads at `WCAG_AA_TEXT_CONTRAST` (4.5:1) on every ground, else
+ * moved toward `toward` (black in the light scheme, white in the dark one) in
+ * steps of one percent until it does.
+ */
+export function actionTextOn(action: string, grounds: readonly string[], toward: '#000000' | '#ffffff'): string {
+  for (let percent = 0; percent < 100; percent++) {
+    const colour = percent === 0 ? action : mixToward(action, toward, percent)
+    if (grounds.every(ground => contrastRatio(colour, ground) >= WCAG_AA_TEXT_CONTRAST)) return colour
+  }
+  return toward
+}
+
+/**
  * The accent as a heading on `grounds`: the accent moved a fifth of the way
  * away from them (toward black on a light scheme, toward white on a dark
  * one), the board's deep shade, and further in steps of one percent until it
@@ -173,12 +201,14 @@ const knobOn = (fill: string, surface: string, label: string) => contrastRatio(s
 function schemeTokens(settings: ThemeSettings, scheme: Scheme, design: StorefrontDesign | null): string[] {
   const colours: ThemeColorScheme = settings.colors[scheme]
   const { label, hover } = actionPair(colours.action, invertedTextOf(settings, design, scheme), scheme, design)
+  const primaryText = actionTextOn(colours.action, textGroundsOf(settings, design, scheme), scheme === 'light' ? '#000000' : '#ffffff')
   const accent = accentPair(colours.accent, scheme, design)
   const surface = surfaceOf(settings, design, scheme)
   const tokens = [
     `--ui-primary: ${colours.action}`,
     `--ui-on-primary: ${label}`,
     `--ui-primary-hover: ${hover}`,
+    `--ui-primary-text: ${primaryText}`,
     // The mark on a fill of the primary scale's own 500 (webside's filter boxes).
     `--ui-on-primary-500: ${readableTextOn(colours.primary.scale['500'])}`,
     `--ui-secondary: ${colours.accent}`,
@@ -203,8 +233,6 @@ function schemeTokens(settings: ThemeSettings, scheme: Scheme, design: Storefron
  * The grounds a store gives its bands (`bandGroundClass`), for the schemes that
  * set one. A scheme that sets none says so (`initial`), or it would take the
  * other's from the element around it; a theme that sets none writes nothing.
- * They are tokens of their own, over a design's (`--ds-band-ground`,
- * `--ds-band-ink`), so they win whatever the order of the stylesheets.
  */
 function bandToken(settings: ThemeSettings, colour: ThemeBandColour, scheme: Scheme): string[] {
   const { light, dark } = settings.colors
