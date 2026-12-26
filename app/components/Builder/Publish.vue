@@ -54,6 +54,9 @@ const publishing = ref(false)
 const unsaved = ref<string[]>([])
 /** Every problem in the way: from the check as the dialog opens and the picks change, or from Django's refusal. */
 const problems = ref<PublishProblem[]>([])
+const { report } = useBuilderPublishProblems()
+// Each is said at its own setting too, once the dialog is closed.
+watch(problems, next => report(next))
 /** The check is asked: the drafts are saved, then Django says what publishing them would do. */
 const checking = ref(false)
 let checks = 0

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyUiTheme, type UiTheme } from '~/utils/designTheme'
+import { applyUiTheme, themeClasses, type UiTheme } from '~/utils/designTheme'
 
 /**
  * A design's component theme is laid over the app config the way a
@@ -88,5 +88,17 @@ describe('applyUiTheme', () => {
     const ui = apply({ switch: switchTheme }, { button: { slots: { base: 'rounded-full' } } })
 
     expect(ui.switch).toEqual(switchTheme)
+  })
+})
+
+describe('themeClasses', () => {
+  const ui = { input: { slots: { base: 'rounded-sm' }, variants: { size: { md: { base: ['h-11', 'px-3.5'] } } } } }
+
+  it('reads the classes at a path, and nothing where the theme has none', () => {
+    expect(themeClasses(ui, 'input', 'slots', 'base')).toBe('rounded-sm')
+    expect(themeClasses(ui, 'input', 'variants', 'size', 'md', 'base')).toBe('h-11 px-3.5')
+    expect(themeClasses(ui, 'input', 'variants')).toBeUndefined()
+    expect(themeClasses(ui, 'select', 'slots', 'base')).toBeUndefined()
+    expect(themeClasses(undefined, 'input')).toBeUndefined()
   })
 })

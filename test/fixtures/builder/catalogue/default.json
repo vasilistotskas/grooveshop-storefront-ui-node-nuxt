@@ -1,5 +1,5 @@
 {
-  "hash": "9734a17984a95e9a",
+  "hash": "e8398d1b334def57",
   "blocks": [
     {
       "type": "accordion",
@@ -407,6 +407,11 @@
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
+          "max": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
           "color": {
             "type": "string",
             "enum": [
@@ -432,11 +437,6 @@
               "2xl",
               "3xl"
             ]
-          },
-          "max": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 20
           },
           "style": {
             "type": "object",
@@ -2497,6 +2497,164 @@
       ]
     },
     {
+      "type": "checkbox",
+      "version": 1,
+      "purpose": "One box of a form a visitor may tick, for a yes or no; required, it must be ticked to send, such as for terms. It starts unticked. A tick is an answer the store keeps and signs nobody up to a newsletter: newsletter_signup does.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "disabled": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/description",
+        "/label"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {},
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
+        }
+      ]
+    },
+    {
+      "type": "checkbox_group",
+      "version": 1,
+      "purpose": "A question of a form with several answers, all of them in sight, each ticked by itself.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "max": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "disabled": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/description",
+        "/label"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxBlocks": 50
+      },
+      "children": {
+        "allowed": [
+          "checkbox_group_item"
+        ]
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {},
+          "blocks": [
+            {
+              "type": "checkbox_group_item"
+            },
+            {
+              "type": "checkbox_group_item"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "checkbox_group_item",
+      "version": 1,
+      "purpose": "One answer of a question of a form that takes several, with a line under it if you want one.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "disabled": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/description",
+        "/label"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {},
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
+        }
+      ]
+    },
+    {
       "type": "chip",
       "version": 1,
       "purpose": "A small dot or number on the corner of the one element it holds, such as an avatar or an icon. Use it to mark that element as new or available.",
@@ -4282,6 +4440,78 @@
       ]
     },
     {
+      "type": "form",
+      "version": 1,
+      "purpose": "A form of the store's own: fields a visitor fills in and sends, such as to ask for an offer or book a visit. The store reads the answers in its admin and by email. It needs a name (for the store's team), a purpose (what the answers are for, which the visitor reads) and at least one field, each with a label. Never ask for health data or other special categories, passwords or card numbers. For a message to the store there is the contact page, and for the newsletter newsletter_signup.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "purpose": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "thanks": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "disabled": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/purpose",
+        "/thanks"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxBlocks": 50
+      },
+      "children": {
+        "allowed": [
+          "input",
+          "textarea",
+          "radio_group",
+          "select",
+          "checkbox_group",
+          "checkbox",
+          "input_number",
+          "input_date",
+          "input_time",
+          "input_rating",
+          "alert",
+          "separator",
+          "text"
+        ]
+      },
+      "static": {
+        "submitButton": "button"
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "blocks": [
+            {
+              "type": "input"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "type": "free_section",
       "version": 1,
       "purpose": "A section composed of single elements, such as texts, buttons, pictures, cards and grids of them, in the order you add them, under an optional heading. Small elements stand side by side, the rest one under the other. Use it for what no ready section does.",
@@ -5182,6 +5412,370 @@
       "presets": [
         {
           "id": "default"
+        }
+      ]
+    },
+    {
+      "type": "input",
+      "version": 1,
+      "purpose": "A field of a form for one line: a name, an email, a phone number, a web address or any short text. Its type decides the keyboard of a phone and what it takes.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "autocomplete": {
+            "type": "string",
+            "enum": [
+              "address-level2",
+              "address-line1",
+              "family-name",
+              "given-name",
+              "name",
+              "organization",
+              "postal-code"
+            ]
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "width": {
+            "type": "string",
+            "enum": [
+              "half"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "email",
+              "tel",
+              "url"
+            ]
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "maxlength": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500
+          },
+          "minlength": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500
+          },
+          "placeholder": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/description",
+        "/label",
+        "/placeholder"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {},
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
+        },
+        {
+          "id": "name",
+          "settings": {
+            "autocomplete": "name",
+            "required": true
+          }
+        },
+        {
+          "id": "email",
+          "settings": {
+            "type": "email",
+            "required": true
+          }
+        },
+        {
+          "id": "phone",
+          "settings": {
+            "type": "tel"
+          }
+        },
+        {
+          "id": "address",
+          "settings": {
+            "autocomplete": "address-line1"
+          }
+        }
+      ]
+    },
+    {
+      "type": "input_date",
+      "version": 1,
+      "purpose": "A field of a form for a day, which opens the calendar of the visitor's own device; it can take only days from today on, for a booking.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "fromToday": {
+            "type": "boolean"
+          },
+          "minValue": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])$"
+          },
+          "maxValue": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])$"
+          },
+          "width": {
+            "type": "string",
+            "enum": [
+              "half"
+            ]
+          },
+          "disabled": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/description",
+        "/label"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {},
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
+        }
+      ]
+    },
+    {
+      "type": "input_number",
+      "version": 1,
+      "purpose": "A field of a form for a number, such as how many people or pieces, with buttons for one more and one less.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "min": {
+            "type": "integer",
+            "minimum": -1000000,
+            "maximum": 1000000
+          },
+          "max": {
+            "type": "integer",
+            "minimum": -1000000,
+            "maximum": 1000000
+          },
+          "width": {
+            "type": "string",
+            "enum": [
+              "half"
+            ]
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "step": {
+            "type": "number",
+            "minimum": 0.01,
+            "maximum": 1000000
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/description",
+        "/label"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {},
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
+        }
+      ]
+    },
+    {
+      "type": "input_rating",
+      "version": 1,
+      "purpose": "A question of a form answered with stars, from one to five or as many as you set.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "length": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 10
+          },
+          "disabled": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/description",
+        "/label"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {},
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
+        }
+      ]
+    },
+    {
+      "type": "input_time",
+      "version": 1,
+      "purpose": "A field of a form for a time of the day, in hours and minutes.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "minValue": {
+            "type": "string",
+            "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+          },
+          "maxValue": {
+            "type": "string",
+            "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+          },
+          "width": {
+            "type": "string",
+            "enum": [
+              "half"
+            ]
+          },
+          "disabled": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/description",
+        "/label"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {},
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
         }
       ]
     },
@@ -7852,6 +8446,11 @@
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
+          "max": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000
+          },
           "color": {
             "type": "string",
             "enum": [
@@ -7879,11 +8478,6 @@
             "enum": [
               "vertical"
             ]
-          },
-          "max": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 1000000
           },
           "status": {
             "type": "boolean"
@@ -8049,6 +8643,111 @@
       "presets": [
         {
           "id": "default"
+        }
+      ]
+    },
+    {
+      "type": "radio_group",
+      "version": 1,
+      "purpose": "A question of a form with one answer out of a few, all of them in sight. For more than about six, use a select.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "disabled": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/description",
+        "/label"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxBlocks": 50
+      },
+      "children": {
+        "allowed": [
+          "radio_group_item"
+        ]
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {},
+          "blocks": [
+            {
+              "type": "radio_group_item"
+            },
+            {
+              "type": "radio_group_item"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "radio_group_item",
+      "version": 1,
+      "purpose": "One answer a question of a form offers, with a line under it if you want one.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "disabled": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/description",
+        "/label"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {},
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
         }
       ]
     },
@@ -8261,6 +8960,117 @@
       "presets": [
         {
           "id": "default"
+        }
+      ]
+    },
+    {
+      "type": "select",
+      "version": 1,
+      "purpose": "A question of a form with one answer out of many, in a list that opens. For a few, use a radio_group, which shows them.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "width": {
+            "type": "string",
+            "enum": [
+              "half"
+            ]
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "placeholder": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/description",
+        "/label",
+        "/placeholder"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxBlocks": 50
+      },
+      "children": {
+        "allowed": [
+          "select_item"
+        ]
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {},
+          "blocks": [
+            {
+              "type": "select_item"
+            },
+            {
+              "type": "select_item"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "select_item",
+      "version": 1,
+      "purpose": "One answer of a list that opens in a form.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "disabled": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/label"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {},
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
         }
       ]
     },
@@ -9643,6 +10453,74 @@
       },
       "translatable": [
         "/content"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {},
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
+        }
+      ]
+    },
+    {
+      "type": "textarea",
+      "version": 1,
+      "purpose": "A field of a form for a longer text of several lines, such as a message or what a visitor needs.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "maxlength": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5000
+          },
+          "minlength": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5000
+          },
+          "placeholder": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "rows": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 20
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/description",
+        "/label",
+        "/placeholder"
       ],
       "refs": {},
       "linkRefs": [],
@@ -15456,6 +16334,7 @@
       "dropdown_menu",
       "empty",
       "field_group",
+      "form",
       "icon",
       "image",
       "kbd",
