@@ -1,11 +1,14 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
+import type { Component } from 'vue'
 import { defineComponent, h, nextTick, reactive, ref } from 'vue'
 import { UForm, UFormField, UInput } from '#components'
 
 /** When a form of the shop says what is wrong with a field, so that a press on its button is never lost. */
 const WRONG = 'Not an email'
+/** Without the types of its generic value, which `h` cannot infer. */
+const TextInput: Component = UInput
 const submitted = vi.fn()
 const refused = vi.fn()
 
@@ -15,7 +18,7 @@ const mountForm = async (props: Record<string, unknown> = {}) => {
     const state = reactive({ email: '' })
     const validate = (value: typeof state) => value.email.includes('@') ? [] : [{ name: 'email', message: WRONG }]
     return () => h(UForm, { state, validate, ref: form, id: 'a-form', class: 'a-class', onSubmit: submitted, onError: refused, ...props }, () =>
-      h(UFormField, { name: 'email', label: 'Email' }, () => h(UInput<string>, { 'modelValue': state.email, 'onUpdate:modelValue': (value: string) => { state.email = value } })))
+      h(UFormField, { name: 'email', label: 'Email' }, () => h(TextInput, { 'modelValue': state.email, 'onUpdate:modelValue': (value: string) => { state.email = value } })))
   })
   const wrapper = await mountSuspended(Host, { route: false })
   const field = wrapper.get('input')

@@ -414,7 +414,8 @@ function referencesOf(file: string, appDir: string, names: Map<string, string>):
     const program = parseModule(block.content)
     for (const node of nodesIn(program, n => n.type === 'ImportDeclaration' || (n.type === 'CallExpression' && isNode(n.callee) && n.callee.type === 'Import'))) {
       const source = importSource(node)
-      if (source?.endsWith('.vue')) refs.files.add(resolveVue(source, file, appDir))
+      // A component of the library holds none of the store's texts (`UForm`).
+      if (source?.endsWith('.vue') && !source.startsWith('@nuxt/ui/')) refs.files.add(resolveVue(source, file, appDir))
     }
     for (const call of nodesIn(program, n => n.type === 'CallExpression' && isIdentifier(n.callee, 'resolveComponent'))) {
       const [first] = call.arguments as unknown[]
