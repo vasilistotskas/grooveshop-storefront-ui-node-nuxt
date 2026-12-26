@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { BuilderNode } from '../../shared/types/builder'
-import { FIXTURE_TIMESTAMP } from '../fixtures/product'
+import { FIXTURE_TIMESTAMP, makePricePerUnit } from '../fixtures/product'
 import { makeAttribute, makeAttributeValue, makeBlogPostSearchHit, makeBlogPostSearchResponse, makeBrand, makeCategory, makeCategoryDetail, makeProductSearchHit, makeProductSearchResponse } from '../fixtures/productFilters'
 import { sendJson } from '../helpers/e2e'
 import { realBlocks } from '../helpers/realBlocks'
@@ -37,7 +37,9 @@ const PRODUCTS = Array.from({ length: 30 }, (_, index) => index + 1).map((id) =>
       brandName: `Μάρκα ${charger ? 1 : 2}`,
       stock: id % 7 === 0 ? 0 : 10,
       createdAt: FIXTURE_TIMESTAMP,
-      ...(id % 3 === 0 && { priorPrice: id * 12, announcedDiscountPercent: 16, reviewAverage: 9, reviewCount: 4 }),
+      ...(id % 3 === 0 && { priorPrice: id * 12, announcedDiscountPercent: 16, reviewAverage: 9, reviewCount: 4, pricePerUnit: makePricePerUnit(id * 10, { priorPrice: id * 12 }) }),
+      // A long one: 1.250,00 € a piece and more.
+      ...(id % 3 === 1 && { pricePerUnit: makePricePerUnit(id * 1250, { quantity: 1, unit: 'piece' }) }),
     }),
   }
 })

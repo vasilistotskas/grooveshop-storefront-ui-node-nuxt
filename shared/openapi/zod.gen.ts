@@ -60,6 +60,11 @@ export const zAcsAddressValidationResponse = z.object({
   addressId: z.string().optional(),
 })
 
+export const zAcsCancelResponse = z.object({
+  status: z.string(),
+  voucherNo: z.string(),
+})
+
 /**
  * * `1` - Προπληρωμένο
  * * `2` - Αντικαταβολή
@@ -121,24 +126,6 @@ export const zAgentChangeStateEnum = z.enum([
   'declined',
   'expired',
 ])
-
-/**
- * Compact favourite row for agents — the storefront's favourite
- * serializers embed the full product detail payload, which is far more
- * than a tool result should carry.
- */
-export const zAgentFavourite = z.object({
-  effectivePrice: z.number().gt(-1000000000).lt(1000000000).readonly().nullable(),
-  priorPrice: z.number().gt(-1000000000).lt(1000000000).readonly().nullable(),
-  announcedDiscountPercent: z.int().readonly().nullable(),
-  reductionStartedAt: z.iso.datetime({ offset: true }).readonly().nullable(),
-  productId: z.int(),
-  name: z.string(),
-  finalPrice: z.string(),
-  currency: z.string(),
-  inStock: z.boolean(),
-  addedAt: z.iso.datetime({ offset: true }),
-})
 
 export const zAgentProfile = z.object({
   id: z.int(),
@@ -285,13 +272,6 @@ export const zB2bErrorResponse = z.object({
   detail: z.string(),
   reason: z.string(),
   code: z.string().optional(),
-})
-
-export const zB2bPrice = z.object({
-  productId: z.int(),
-  netPrice: z.number().gt(-1000000000).lt(1000000000),
-  finalPrice: z.number().gt(-1000000000).lt(1000000000),
-  discountPercent: z.number().gt(-1000).lt(1000),
 })
 
 /**
@@ -644,6 +624,11 @@ export const zBlogTagWriteRequest = z.object({
     }).optional(),
   }),
   active: z.boolean().optional(),
+})
+
+export const zBoxNowCancelResponse = z.object({
+  status: z.string(),
+  parcelId: z.string(),
 })
 
 /**
@@ -1158,6 +1143,10 @@ export const zCompartmentSizeEnum = z.union([
 export const zConfirmResponse = z.object({
   status: z.string(),
   topic: z.string().optional(),
+})
+
+export const zConfirmUserSubscriptionRequest = z.object({
+  token: z.string().optional().default(''),
 })
 
 export const zContactWrite = z.object({
@@ -1761,6 +1750,8 @@ export const zGiftCardCheckResponse = z.object({
   currency: z.string().max(3),
   expiresAt: z.iso.datetime({ offset: true }).nullable(),
   isRedeemable: z.boolean(),
+  reason: z.string().optional(),
+  detail: z.string().optional(),
 })
 
 export const zGiftCardErrorResponse = z.object({
@@ -1824,6 +1815,7 @@ export const zGiftCard = z.object({
   initialValue: z.number().gt(-1000000000).lt(1000000000).readonly(),
   balance: z.number().gt(-1000000000).lt(1000000000).readonly(),
   status: zGiftCardStatusEnum,
+  onHold: z.boolean().optional(),
   expiresAt: z.iso.datetime({ offset: true }).readonly().nullable(),
   recipientEmail: z.email().readonly().nullable(),
   recipientName: z.string().readonly(),
@@ -1956,7 +1948,7 @@ export const zInvoiceDownloadResponse = z.object({
  * * `blogCategory` - Κατηγορία Blog
  * * `page` - Σελίδα
  * * `contentPage` - Σελίδα περιεχομένου
- * * `topic` - Θέμα Συνδρομής
+ * * `topic` - Θεματική συνδρομής
  */
 export const zLinkKindEnum = z.enum([
   'product',
@@ -2088,6 +2080,31 @@ export const zMerchantLegalIdentity = z.object({
   missingFields: z.array(z.string()).readonly(),
   isComplete: z.boolean().readonly(),
 })
+
+/**
+ * * `g` - Γραμμάριο (g)
+ * * `kg` - Κιλό (kg)
+ * * `ml` - Χιλιοστόλιτρο (ml)
+ * * `l` - Λίτρο (L)
+ * * `m` - Μέτρο (m)
+ * * `m2` - Τετραγωνικό μέτρο (m²)
+ * * `m3` - Κυβικό μέτρο (m³)
+ * * `wash` - Πλύση
+ * * `dose` - Δόση
+ * * `piece` - Τεμάχιο
+ */
+export const zNetQuantityUnitEnum = z.enum([
+  'g',
+  'kg',
+  'ml',
+  'l',
+  'm',
+  'm2',
+  'm3',
+  'wash',
+  'dose',
+  'piece',
+])
 
 export const zNewsletterAvailability = z.object({
   available: z.boolean().readonly(),
@@ -3014,6 +3031,11 @@ export const zPatchedProductWriteRequest = z.object({
     unit: z.string().optional(),
     value: z.number().optional(),
   }).nullish(),
+  netQuantity: z.number().gt(-1000000).lt(1000000).nullish(),
+  netQuantityUnit: z.union([
+    zNetQuantityUnitEnum,
+    zBlankEnum,
+  ]).optional(),
   discountPercent: z.number().gt(-1000000000).lt(1000000000).optional(),
   active: z.boolean().optional(),
 })
@@ -3499,62 +3521,6 @@ export const zProductBrief = z.object({
 })
 
 /**
- * The product list's row: what a product card, the sitemap and the
- * RSS feed read.
- *
- * A product's attributes, gallery and variant group are the product
- * page's (``ProductRetrieveSerializer``) and the catalogue feed's
- * (``/product/feed``, ``ProductSerializer``). Built from
- * ``Product.objects.for_list()``.
- */
-export const zProductCard = z.object({
-  id: z.int().readonly(),
-  translations: z.object({
-    el: z.object({
-      name: z.string().optional(),
-      description: z.string().optional(),
-    }).optional(),
-    en: z.object({
-      name: z.string().optional(),
-      description: z.string().optional(),
-    }).optional(),
-  }),
-  embeddedVideos: z.array(zEmbeddedVideo).readonly(),
-  slug: z.string().regex(/^[-a-zA-Z0-9_]+$/).readonly(),
-  category: z.int().readonly().nullable(),
-  brandName: z.string().readonly().nullable(),
-  stock: z.int().readonly(),
-  lowStockThreshold: z.int().readonly(),
-  active: z.boolean().readonly(),
-  finalPrice: z.number().gt(-1000000000).lt(1000000000).readonly(),
-  effectivePrice: z.number().gt(-1000000000).lt(1000000000).readonly().nullable(),
-  priorPrice: z.number().gt(-1000000000).lt(1000000000).readonly().nullable(),
-  announcedDiscountPercent: z.int().readonly().nullable(),
-  potentialPoints: z.int().gte(0).readonly(),
-  mainImagePath: z.string().readonly(),
-  mainImageWidth: z.int().readonly().nullable(),
-  mainImageHeight: z.int().readonly().nullable(),
-  reviewAverage: z.number().readonly(),
-  reviewCount: z.int().readonly(),
-  createdAt: z.iso.datetime({ offset: true }).readonly(),
-  updatedAt: z.iso.datetime({ offset: true }).readonly(),
-  uuid: z.uuid().readonly(),
-})
-
-export const zPaginatedProductCardList = z.object({
-  links: z.object({
-    next: z.url().nullish(),
-    previous: z.url().nullish(),
-  }).optional(),
-  count: z.int(),
-  totalPages: z.int().optional(),
-  pageSize: z.int().optional(),
-  pageTotalResults: z.int().optional(),
-  page: z.int().optional(),
-  results: z.array(zProductCard),
-})
-
-/**
  * Serializer that saves :class:`TranslatedFieldsField` automatically.
  */
 export const zProductCategory = z.object({
@@ -3831,60 +3797,6 @@ export const zProductImageWriteRequest = z.object({
   }),
 })
 
-export const zProductMeiliSearchResult = z.object({
-  id: z.int(),
-  languageCode: z.string(),
-  name: z.string(),
-  description: z.string(),
-  master: z.int(),
-  slug: z.string(),
-  mainImagePath: z.string(),
-  mainImageWidth: z.int().nullable(),
-  mainImageHeight: z.int().nullable(),
-  matchesPosition: z.unknown(),
-  rankingScore: z.number().nullable(),
-  formatted: z.unknown(),
-  contentType: z.string(),
-  finalPrice: z.number().nullable(),
-  price: z.number().nullable(),
-  effectivePrice: z.number().nullable(),
-  priorPrice: z.number().nullable(),
-  announcedDiscountPercent: z.int().nullable(),
-  offerKind: z.union([
-    zOfferKindEnum,
-    zNullEnum,
-  ]).nullish(),
-  stock: z.int(),
-  likesCount: z.int(),
-  viewCount: z.int(),
-  reviewAverage: z.number().nullable(),
-  vatPercent: z.number().nullable(),
-  categoryName: z.string().nullable(),
-  brandName: z.string().nullable(),
-  reviewCount: z.int(),
-  createdAt: z.iso.datetime({ offset: true }).nullable(),
-  lowStockThreshold: z.int().nullable(),
-})
-
-/**
- * Common disclosure fields every search response carries.
- *
- * ``query_id`` attributes later clicks to this query (see the
- * ``search/click`` endpoint); ``relaxed_query`` reports the trimmed
- * query the zero-result fallback actually matched, so clients can
- * disclose "showing results for …" instead of silently swapping.
- */
-export const zProductMeiliSearchResponse = z.object({
-  queryId: z.uuid(),
-  relaxedQuery: z.string().nullable(),
-  limit: z.int(),
-  offset: z.int(),
-  estimatedTotalHits: z.int(),
-  results: z.array(zProductMeiliSearchResult),
-  facetDistribution: z.record(z.string(), z.record(z.string(), z.int())).optional(),
-  facetStats: zFacetStats.optional(),
-})
-
 /**
  * Serializer for product points preview response.
  */
@@ -3905,8 +3817,9 @@ export const zProductPriceSpell = z.object({
 })
 
 /**
- * Payload for ``GET /product/{id}/price-history``: every spell,
- * oldest first, so a client filters its own ranges.
+ * Payload for ``GET /product/{id}/price-history``: every spell the
+ * product was on sale, oldest first, so a client filters its own ranges.
+ * Time off sale is a gap between two spells.
  */
 export const zProductPriceHistory = z.object({
   currency: z.string().readonly(),
@@ -3967,6 +3880,11 @@ export const zProductWriteRequest = z.object({
     unit: z.string().optional(),
     value: z.number().optional(),
   }).nullish(),
+  netQuantity: z.number().gt(-1000000).lt(1000000).nullish(),
+  netQuantityUnit: z.union([
+    zNetQuantityUnitEnum,
+    zBlankEnum,
+  ]).optional(),
   discountPercent: z.number().gt(-1000000000).lt(1000000000).optional(),
   active: z.boolean().optional(),
 })
@@ -4203,6 +4121,182 @@ export const zRedeemPointsResponse = z.object({
   currency: z.string().readonly(),
   pointsRedeemed: z.int().readonly(),
   remainingBalance: z.int().readonly(),
+})
+
+/**
+ * * `kg` - Κιλό (kg)
+ * * `l` - Λίτρο (L)
+ * * `m` - Μέτρο (m)
+ * * `m2` - Τετραγωνικό μέτρο (m²)
+ * * `m3` - Κυβικό μέτρο (m³)
+ * * `wash` - Πλύση
+ * * `dose` - Δόση
+ * * `piece` - Τεμάχιο
+ */
+export const zReferenceUnitEnum = z.enum([
+  'kg',
+  'l',
+  'm',
+  'm2',
+  'm3',
+  'wash',
+  'dose',
+  'piece',
+])
+
+/**
+ * The price of one kilogram, litre, metre, wash, dose or piece, with VAT, for
+ * the price it stands beside (Directive 98/6/EC).
+ *
+ * ``priorAmount`` is the same for ``priorPrice`` and null without one:
+ * a reduction shows both. ``quantity`` and ``unit`` are the net quantity
+ * of the pack.
+ */
+export const zPricePerUnit = z.object({
+  amount: z.number().gt(-10000000000000000).lt(10000000000000000),
+  priorAmount: z.number().gt(-10000000000000000).lt(10000000000000000).nullable(),
+  per: zReferenceUnitEnum,
+  quantity: z.number().gt(-1000000).lt(1000000),
+  unit: zNetQuantityUnitEnum,
+})
+
+/**
+ * Compact favourite row for agents — the storefront's favourite
+ * serializers embed the full product detail payload, which is far more
+ * than a tool result should carry.
+ */
+export const zAgentFavourite = z.object({
+  effectivePrice: z.number().gt(-1000000000).lt(1000000000).readonly().nullable(),
+  priorPrice: z.number().gt(-1000000000).lt(1000000000).readonly().nullable(),
+  announcedDiscountPercent: z.int().readonly().nullable(),
+  reductionStartedAt: z.iso.datetime({ offset: true }).readonly().nullable(),
+  pricePerUnit: zPricePerUnit.nullish(),
+  productId: z.int(),
+  name: z.string(),
+  finalPrice: z.string(),
+  currency: z.string(),
+  inStock: z.boolean(),
+  addedAt: z.iso.datetime({ offset: true }),
+})
+
+export const zB2bPrice = z.object({
+  productId: z.int(),
+  netPrice: z.number().gt(-1000000000).lt(1000000000),
+  finalPrice: z.number().gt(-1000000000).lt(1000000000),
+  discountPercent: z.number().gt(-1000).lt(1000),
+  pricePerUnit: zPricePerUnit.nullish(),
+})
+
+/**
+ * The product list's row: what a product card, the sitemap and the
+ * RSS feed read.
+ *
+ * A product's attributes, gallery and variant group are the product
+ * page's (``ProductRetrieveSerializer``) and the catalogue feed's
+ * (``/product/feed``, ``ProductSerializer``). Built from
+ * ``Product.objects.for_list()``.
+ */
+export const zProductCard = z.object({
+  id: z.int().readonly(),
+  translations: z.object({
+    el: z.object({
+      name: z.string().optional(),
+      description: z.string().optional(),
+    }).optional(),
+    en: z.object({
+      name: z.string().optional(),
+      description: z.string().optional(),
+    }).optional(),
+  }),
+  embeddedVideos: z.array(zEmbeddedVideo).readonly(),
+  slug: z.string().regex(/^[-a-zA-Z0-9_]+$/).readonly(),
+  category: z.int().readonly().nullable(),
+  brandName: z.string().readonly().nullable(),
+  stock: z.int().readonly(),
+  lowStockThreshold: z.int().readonly(),
+  active: z.boolean().readonly(),
+  finalPrice: z.number().gt(-1000000000).lt(1000000000).readonly(),
+  effectivePrice: z.number().gt(-1000000000).lt(1000000000).readonly().nullable(),
+  priorPrice: z.number().gt(-1000000000).lt(1000000000).readonly().nullable(),
+  announcedDiscountPercent: z.int().readonly().nullable(),
+  pricePerUnit: zPricePerUnit.nullish(),
+  potentialPoints: z.int().gte(0).readonly(),
+  mainImagePath: z.string().readonly(),
+  mainImageWidth: z.int().readonly().nullable(),
+  mainImageHeight: z.int().readonly().nullable(),
+  reviewAverage: z.number().readonly(),
+  reviewCount: z.int().readonly(),
+  createdAt: z.iso.datetime({ offset: true }).readonly(),
+  updatedAt: z.iso.datetime({ offset: true }).readonly(),
+  uuid: z.uuid().readonly(),
+})
+
+export const zPaginatedProductCardList = z.object({
+  links: z.object({
+    next: z.url().nullish(),
+    previous: z.url().nullish(),
+  }).optional(),
+  count: z.int(),
+  totalPages: z.int().optional(),
+  pageSize: z.int().optional(),
+  pageTotalResults: z.int().optional(),
+  page: z.int().optional(),
+  results: z.array(zProductCard),
+})
+
+export const zProductMeiliSearchResult = z.object({
+  id: z.int(),
+  languageCode: z.string(),
+  name: z.string(),
+  description: z.string(),
+  master: z.int(),
+  slug: z.string(),
+  mainImagePath: z.string(),
+  mainImageWidth: z.int().nullable(),
+  mainImageHeight: z.int().nullable(),
+  matchesPosition: z.unknown(),
+  rankingScore: z.number().nullable(),
+  formatted: z.unknown(),
+  contentType: z.string(),
+  finalPrice: z.number().nullable(),
+  price: z.number().nullable(),
+  effectivePrice: z.number().nullable(),
+  priorPrice: z.number().nullable(),
+  announcedDiscountPercent: z.int().nullable(),
+  pricePerUnit: zPricePerUnit.nullish(),
+  offerKind: z.union([
+    zOfferKindEnum,
+    zNullEnum,
+  ]).nullish(),
+  stock: z.int(),
+  likesCount: z.int(),
+  viewCount: z.int(),
+  reviewAverage: z.number().nullable(),
+  vatPercent: z.number().nullable(),
+  categoryName: z.string().nullable(),
+  brandName: z.string().nullable(),
+  reviewCount: z.int(),
+  createdAt: z.iso.datetime({ offset: true }).nullable(),
+  lowStockThreshold: z.int().nullable(),
+})
+
+/**
+ * Common disclosure fields every search response carries.
+ *
+ * ``query_id`` attributes later clicks to this query (see the
+ * ``search/click`` endpoint); ``relaxed_query`` reports the trimmed
+ * query the zero-result fallback actually matched, so clients can
+ * disclose "showing results for …" instead of silently swapping.
+ */
+export const zProductMeiliSearchResponse = z.object({
+  queryId: z.uuid(),
+  relaxedQuery: z.string().nullable(),
+  limit: z.int(),
+  offset: z.int(),
+  estimatedTotalHits: z.int(),
+  results: z.array(zProductMeiliSearchResult),
+  facetDistribution: z.record(z.string(), z.record(z.string(), z.int())).optional(),
+  facetStats: zFacetStats.optional(),
 })
 
 /**
@@ -4646,6 +4740,7 @@ export const zProduct = z.object({
   priorPrice: z.number().gt(-1000000000).lt(1000000000).readonly().nullable(),
   announcedDiscountPercent: z.int().readonly().nullable(),
   reductionStartedAt: z.iso.datetime({ offset: true }).readonly().nullable(),
+  pricePerUnit: zPricePerUnit.nullish(),
   potentialPoints: z.int().gte(0).readonly(),
   mainImagePath: z.string().readonly(),
   mainImageWidth: z.int().readonly().nullable(),
@@ -4677,6 +4772,7 @@ export const zCartItem = z.object({
   }).readonly(),
   price: z.number().gt(-1000000000).lt(1000000000).readonly(),
   finalPrice: z.number().gt(-1000000000).lt(1000000000).readonly(),
+  pricePerUnit: zPricePerUnit.nullish(),
   discountValue: z.number().gt(-1000000000).lt(1000000000).readonly(),
   priceSavePercent: z.number().readonly(),
   discountPercent: z.number().readonly(),
@@ -4795,6 +4891,7 @@ export const zCartItemMutationResponse = z.object({
   }).readonly(),
   price: z.number().gt(-1000000000).lt(1000000000).readonly(),
   finalPrice: z.number().gt(-1000000000).lt(1000000000).readonly(),
+  pricePerUnit: zPricePerUnit.nullish(),
   discountValue: z.number().gt(-1000000000).lt(1000000000).readonly(),
   priceSavePercent: z.number().readonly(),
   discountPercent: z.number().readonly(),
@@ -4904,6 +5001,7 @@ export const zProductDetail = z.object({
   priorPrice: z.number().gt(-1000000000).lt(1000000000).readonly().nullable(),
   announcedDiscountPercent: z.int().readonly().nullable(),
   reductionStartedAt: z.iso.datetime({ offset: true }).readonly().nullable(),
+  pricePerUnit: zPricePerUnit.nullish(),
   potentialPoints: z.int().gte(0).readonly(),
   mainImagePath: z.string().readonly(),
   mainImageWidth: z.int().readonly().nullable(),
@@ -4972,6 +5070,7 @@ export const zProductDetailResponse = z.object({
   priorPrice: z.number().gt(-1000000000).lt(1000000000).readonly().nullable(),
   announcedDiscountPercent: z.int().readonly().nullable(),
   reductionStartedAt: z.iso.datetime({ offset: true }).readonly().nullable(),
+  pricePerUnit: zPricePerUnit.nullish(),
   potentialPoints: z.int().gte(0).readonly(),
   mainImagePath: z.string().readonly(),
   mainImageWidth: z.int().readonly().nullable(),
@@ -5077,6 +5176,7 @@ export const zProductFeed = z.object({
   priorPrice: z.number().gt(-1000000000).lt(1000000000).readonly().nullable(),
   announcedDiscountPercent: z.int().readonly().nullable(),
   reductionStartedAt: z.iso.datetime({ offset: true }).readonly().nullable(),
+  pricePerUnit: zPricePerUnit.nullish(),
   potentialPoints: z.int().gte(0).readonly(),
   mainImagePath: z.string().readonly(),
   mainImageWidth: z.int().readonly().nullable(),
@@ -5196,6 +5296,7 @@ export const zProductRetrieve = z.object({
   priorPrice: z.number().gt(-1000000000).lt(1000000000).readonly().nullable(),
   announcedDiscountPercent: z.int().readonly().nullable(),
   reductionStartedAt: z.iso.datetime({ offset: true }).readonly().nullable(),
+  pricePerUnit: zPricePerUnit.nullish(),
   potentialPoints: z.int().gte(0).readonly(),
   mainImagePath: z.string().readonly(),
   mainImageWidth: z.int().readonly().nullable(),
@@ -5256,6 +5357,7 @@ export const zProductVariant = z.object({
   priorPrice: z.number().gt(-1000000000).lt(1000000000).readonly().nullable(),
   announcedDiscountPercent: z.int().readonly().nullable(),
   reductionStartedAt: z.iso.datetime({ offset: true }).readonly().nullable(),
+  pricePerUnit: zPricePerUnit.nullish(),
   mainImagePath: z.string().readonly(),
   attributeValues: z.array(zProductAttribute).readonly(),
 })
@@ -8209,6 +8311,7 @@ export const zApiValidationError = z.object({
  * than a tool result should carry.
  */
 export const zAgentFavouriteWritable = z.object({
+  pricePerUnit: zPricePerUnit.nullish(),
   productId: z.int(),
   name: z.string(),
   finalPrice: z.string(),
@@ -8521,6 +8624,7 @@ export const zCartClaimWritable = z.object({
 
 export const zCartItemWritable = z.object({
   quantity: z.int().gte(0).lte(2147483647).optional(),
+  pricePerUnit: zPricePerUnit.nullish(),
 })
 
 export const zCartItemCreateRequestWritable = z.object({
@@ -8539,6 +8643,7 @@ export const zCartItemCreateRequestWritable = z.object({
  */
 export const zCartItemMutationResponseWritable = z.object({
   quantity: z.int().gte(0).lte(2147483647).optional(),
+  pricePerUnit: zPricePerUnit.nullish(),
 })
 
 export const zContactWriteWritable = z.object({
@@ -8668,11 +8773,15 @@ export const zFeedbackWriteWritable = z.object({
   message: z.string(),
 })
 
+export const zGiftCardWritable = z.object({
+  onHold: z.boolean().optional(),
+})
+
 /**
  * A gift card to buy, and the legal texts its buyer was shown.
  */
 export const zGiftCardPurchaseRequestRequestWritable = z.object({
-  legalDocuments: z.array(zShownLegalDocumentRequest).optional(),
+  legalDocuments: z.array(zShownLegalDocumentRequest),
   amount: z.number().gte(0).lt(1000000000),
   buyerEmail: z.union([
     z.email(),
@@ -9142,7 +9251,7 @@ export const zPaginatedGiftCardListWritable = z.object({
   pageSize: z.int().optional(),
   pageTotalResults: z.int().optional(),
   page: z.int().optional(),
-  results: z.array(z.unknown()),
+  results: z.array(zGiftCardWritable),
 })
 
 export const zPaginatedNotificationUserDetailListWritable = z.object({
@@ -9313,6 +9422,7 @@ export const zProductWritable = z.object({
     unit: z.string().optional(),
     value: z.number().optional(),
   }).nullish(),
+  pricePerUnit: zPricePerUnit.nullish(),
   offerKind: z.union([
     zOfferKindEnum,
     zNullEnum,
@@ -9373,6 +9483,7 @@ export const zProductCardWritable = z.object({
       description: z.string().optional(),
     }).optional(),
   }),
+  pricePerUnit: zPricePerUnit.nullish(),
 })
 
 export const zPaginatedProductCardListWritable = z.object({
@@ -9533,6 +9644,7 @@ export const zProductDetailWritable = z.object({
     unit: z.string().optional(),
     value: z.number().optional(),
   }).nullish(),
+  pricePerUnit: zPricePerUnit.nullish(),
   offerKind: z.union([
     zOfferKindEnum,
     zNullEnum,
@@ -9568,6 +9680,7 @@ export const zProductDetailResponseWritable = z.object({
     unit: z.string().optional(),
     value: z.number().optional(),
   }).nullish(),
+  pricePerUnit: zPricePerUnit.nullish(),
   offerKind: z.union([
     zOfferKindEnum,
     zNullEnum,
@@ -9628,6 +9741,7 @@ export const zProductFeedWritable = z.object({
     unit: z.string().optional(),
     value: z.number().optional(),
   }).nullish(),
+  pricePerUnit: zPricePerUnit.nullish(),
   offerKind: z.union([
     zOfferKindEnum,
     zNullEnum,
@@ -9725,6 +9839,7 @@ export const zProductRetrieveWritable = z.object({
     unit: z.string().optional(),
     value: z.number().optional(),
   }).nullish(),
+  pricePerUnit: zPricePerUnit.nullish(),
   offerKind: z.union([
     zOfferKindEnum,
     zNullEnum,
@@ -9816,6 +9931,7 @@ export const zProductVariantWritable = z.object({
       feedTitle: z.string().optional(),
     }).optional(),
   }),
+  pricePerUnit: zPricePerUnit.nullish(),
 })
 
 /**
@@ -16200,6 +16316,13 @@ export const zListProductQuery = z.object({
     z.string().regex(/^-?\d+(\.\d+)?$/),
     z.number(),
   ]).optional(),
+  onOffer: z.union([
+    z.literal('true'),
+    z.literal('false'),
+    z.literal('1'),
+    z.literal('0'),
+    z.boolean(),
+  ]).optional(),
   ordering: z.string().regex(/^(?:price|\-price|effectivePrice|\-effectivePrice|createdAt|\-createdAt|active|\-active|availabilityPriority|\-availabilityPriority|viewCount|\-viewCount|stock|\-stock|likesCount|\-likesCount|reviewAverage|\-reviewAverage|discountPercent|\-discountPercent|announcedDiscountPercent|\-announcedDiscountPercent)(?:,(?:price|\-price|effectivePrice|\-effectivePrice|createdAt|\-createdAt|active|\-active|availabilityPriority|\-availabilityPriority|viewCount|\-viewCount|stock|\-stock|likesCount|\-likesCount|reviewAverage|\-reviewAverage|discountPercent|\-discountPercent|announcedDiscountPercent|\-announcedDiscountPercent))*$/).optional(),
   page: z.union([
     z.string().regex(/^-?\d+$/),
@@ -17504,6 +17627,13 @@ export const zListProductFeedQuery = z.object({
     z.string().regex(/^-?\d+(\.\d+)?$/),
     z.number(),
   ]).optional(),
+  onOffer: z.union([
+    z.literal('true'),
+    z.literal('false'),
+    z.literal('1'),
+    z.literal('0'),
+    z.boolean(),
+  ]).optional(),
   ordering: z.string().regex(/^(?:price|\-price|effectivePrice|\-effectivePrice|createdAt|\-createdAt|active|\-active|availabilityPriority|\-availabilityPriority|viewCount|\-viewCount|stock|\-stock|likesCount|\-likesCount|reviewAverage|\-reviewAverage|discountPercent|\-discountPercent|announcedDiscountPercent|\-announcedDiscountPercent)(?:,(?:price|\-price|effectivePrice|\-effectivePrice|createdAt|\-createdAt|active|\-active|availabilityPriority|\-availabilityPriority|viewCount|\-viewCount|stock|\-stock|likesCount|\-likesCount|reviewAverage|\-reviewAverage|discountPercent|\-discountPercent|announcedDiscountPercent|\-announcedDiscountPercent))*$/).optional(),
   page: z.union([
     z.string().regex(/^-?\d+$/),
@@ -18222,9 +18352,13 @@ export const zIssueAcsPickupListResponse = z.union([
   z.void(),
 ])
 
+export const zCancelAcsShipmentBody = zShipmentCancelRequestRequest
+
 export const zCancelAcsShipmentPath = z.object({
   voucher_no: z.string(),
 })
+
+export const zCancelAcsShipmentResponse = zAcsCancelResponse
 
 export const zGetAcsLabelPath = z.object({
   voucher_no: z.string(),
@@ -18329,9 +18463,13 @@ export const zNearestBoxNowLockerHeaders = z.object({
 
 export const zNearestBoxNowLockerResponse = zBoxNowNearestLockerResponse
 
+export const zCancelBoxNowShipmentBody = zShipmentCancelRequestRequest
+
 export const zCancelBoxNowShipmentPath = z.object({
   parcel_id: z.string(),
 })
+
+export const zCancelBoxNowShipmentResponse = zBoxNowCancelResponse
 
 export const zGetBoxNowLabelPath = z.object({
   parcel_id: z.string(),
@@ -19399,6 +19537,8 @@ export const zUpdateUserSubscriptionQuery = z.object({
 })
 
 export const zUpdateUserSubscriptionResponse = zUserSubscriptionDetail
+
+export const zConfirmUserSubscriptionBody = zConfirmUserSubscriptionRequest
 
 export const zConfirmUserSubscriptionPath = z.object({
   id: z.union([

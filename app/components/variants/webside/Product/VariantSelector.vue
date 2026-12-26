@@ -17,6 +17,7 @@ const {
   variantForValue,
   resolveTarget,
   minPriceForValue,
+  perUnitForValue,
   valueHasPriceRange,
   axisHasDistinctImages,
 } = await useProductVariants(() => props.product.id, () => props.product.variantGroup)
@@ -42,6 +43,7 @@ const axisGroups = computed(() =>
             ? extractTranslated(variant, 'name', locale.value) ?? value.value
             : value.value,
           price: minPriceForValue(axis.id, value.id),
+          perUnit: perUnitForValue(axis.id, value.id),
           showFrom: valueHasPriceRange(axis.id, value.id),
         }
       }),
@@ -139,6 +141,15 @@ async function onSelect(axisId: number, rawValue: unknown) {
               >
                 {{ item.showFrom ? t('from_price', { price: formatPrice(item.price) }) : formatPrice(item.price) }}
               </span>
+              <ProductPricePerUnit
+                v-if="item.perUnit"
+                :amount="item.perUnit.amount"
+                :per="item.perUnit.per"
+                class="text-xs"
+                :class="isCurrentValue(group.id, Number(item.value)) ? `
+                  text-toned
+                ` : 'text-muted'"
+              />
             </span>
           </template>
         </URadioGroup>

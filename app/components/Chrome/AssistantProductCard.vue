@@ -16,7 +16,7 @@ const localePath = useLocalePath()
 const { productUrl } = useUrls()
 
 const { product } = toRefs(props)
-const { displayFinalPrice, wasPrice, announcement } = useShopperPrice(() => product.value.id, product)
+const { displayFinalPrice, wasPrice, announcement, perUnit } = useShopperPrice(() => product.value.id, product)
 
 const name = computed(() => extractTranslated(product.value, 'name', locale.value) ?? '')
 const to = computed(() => localePath({ path: productUrl(product.value.id, product.value.slug) }))
@@ -79,6 +79,14 @@ const lowStockCount = computed(() => lowStockLeft(product.value))
         {{ $i18n.n(wasPrice, 'currency') }}
       </s>
     </div>
+    <ProductPricePerUnit
+      v-if="perUnit"
+      :amount="perUnit.amount"
+      :prior-amount="perUnit.priorAmount"
+      :per="perUnit.per"
+      prior-class="text-xs text-muted"
+      class="font-mono text-sm text-highlighted tabular-nums"
+    />
 
     <p
       v-if="outOfStock"

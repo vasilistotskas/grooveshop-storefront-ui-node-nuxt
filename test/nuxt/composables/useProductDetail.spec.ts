@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
-import { makeProduct } from '~~/test/fixtures/product'
+import { makePricePerUnit, makeProduct } from '~~/test/fixtures/product'
 import { failWith } from '~~/test/helpers/api'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 
@@ -15,6 +15,9 @@ const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).c
 mockNuxtImport('$api', () => api)
 mockNuxtImport('$fetch', () => api)
 mockNuxtImport('useRequestApi', () => () => api)
+
+const keepViewed = vi.hoisted(() => vi.fn())
+mockNuxtImport('useRecentlyViewed', () => () => ({ add: keepViewed }))
 
 const empty = { count: 0, next: null, previous: null, results: [] }
 
@@ -161,5 +164,17 @@ describe('useProductDetail', () => {
     const detail = await productDetail()
 
     expect(detail.productName.value).toBe('Travel charger')
+  })
+})
+
+describe('what the visitor\'s history keeps of the product', () => {
+  it('is its price, and that price per unit', async () => {
+    const pricePerUnit = makePricePerUnit(6)
+    serve({ ...makeProduct({ id: 123, finalPrice: 6, effectivePrice: 6, pricePerUnit }), priceDropAlertsEnabled: false, ratingDistribution: [], productSafety: null })
+
+    await productDetail()
+
+    await vi.waitFor(() => expect(keepViewed).toHaveBeenCalledTimes(1))
+    expect(keepViewed).toHaveBeenCalledWith(expect.objectContaining({ id: 123, finalPrice: 6, pricePerUnit }))
   })
 })

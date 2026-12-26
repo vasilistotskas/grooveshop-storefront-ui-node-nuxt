@@ -17,23 +17,24 @@ import { APP, appLabel, readSource, withoutComments } from '../../helpers/source
  */
 const NOT_A_SHOPPERS_PRICE: Record<string, string> = {
   'composables/useB2BPricing.ts': 'the rule itself',
-  'composables/useProductDetail.ts': 'the view the pixels report, and the retail price the recently-viewed list stores',
+  'composables/useProductDetail.ts': 'the view the pixels report, and the retail prices the recently-viewed list stores',
   'composables/useProductSearchData.ts': 'the price range of the whole listing, which filters on the retail price',
   'composables/useReorder.ts': 'analytics',
   'stores/cart.ts': 'analytics',
   'utils/checkoutAnalytics.ts': 'analytics',
   'utils/productSchemaOrg.ts': 'structured data: public and cached, the consumer price',
-  'components/Product/RecentlyViewed.vue': 'the stored retail price, handed to `finalPriceOf`',
-  'components/variants/webside/Product/RecentlyViewed.vue': 'the stored retail price, handed to `finalPriceOf`',
+  'components/Product/RecentlyViewed.vue': 'the stored retail price, handed to `pricingOf`',
+  'components/variants/webside/Product/RecentlyViewed.vue': 'the stored retail price, handed to `pricingOf`',
   'components/Cart/ItemCard.vue': 'the cart line\'s own price, as the cart charges it',
   'components/variants/webside/Cart/ItemCard.vue': 'the cart line\'s own price, as the cart charges it',
+  'components/Checkout/Items.vue': 'the cart line\'s own price per unit, as the cart charges it',
   'components/variants/webside/Checkout/Items.vue': 'the cart line\'s own price, as the cart charges it',
 }
 
 /** The retail half of the rule (`shared/utils/productPrice.ts`), called directly. */
 const RETAIL_HELPERS = /\b(?:productCurrentPrice|productAnnouncement|shopperPricing|shopperFinalPrice)\b/
 /** A price field read off a product. `announcement.priorPrice` is the rule's own answer. */
-const PRICE_FIELDS = /\.(?:finalPrice|effectivePrice|discountPercent|announcedDiscountPercent)\b|(?<!\bannouncement(?:\([^()]*\))?!?(?:\.value)?\??)\.priorPrice\b|\bproduct(?:\.value)?[?!]?\.price\b/
+const PRICE_FIELDS = /\.(?:finalPrice|effectivePrice|discountPercent|announcedDiscountPercent|pricePerUnit)\b|(?<!\bannouncement(?:\([^()]*\))?!?(?:\.value)?\??)\.priorPrice\b|\bproduct(?:\.value)?[?!]?\.price\b/
 
 const readsRetailPrice = (source: string) => {
   const code = withoutComments(source)
@@ -59,6 +60,7 @@ describe('the price on screen is the shopper\'s', () => {
     'n(product.effectivePrice ?? 0)',
     'product.value?.price',
     'product.priorPrice',
+    ':amount="product.pricePerUnit.amount"',
   ])('catches %s', (source) => {
     expect(readsRetailPrice(source)).toBe(true)
   })

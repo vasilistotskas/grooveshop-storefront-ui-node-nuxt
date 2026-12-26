@@ -46,6 +46,14 @@ export const LOCKED_TEXTS: readonly LockedTextRule[] = [
     reason: 'EU Omnibus prior-price label',
   },
   {
+    // The price of one kilogram, litre and so on beside the price (Directive
+    // 98/6/EC art. 3; decision 91354/2017 art. 2Δ): another unit's word would
+    // state a wrong price.
+    namespace: component('Product/PricePerUnit'),
+    key: ANY_KEY,
+    reason: 'Price per unit (EU law)',
+  },
+  {
     // What a shopper agrees to when they accept or decline cookies: the
     // banner, the settings dialog and every category description.
     namespace: component('(?:Cookie/[^/]+|Chrome/CookieConsent)'),

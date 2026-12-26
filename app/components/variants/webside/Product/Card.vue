@@ -84,7 +84,7 @@ const alt = computed(() => productName.value)
 const soldOut = computed(() => product.value.stock === 0)
 const isLowStock = computed(() => lowStockLeft(product.value) !== null)
 
-const { displayFinalPrice, wasPrice, announcement } = useShopperPrice(productId, product)
+const { displayFinalPrice, wasPrice, announcement, perUnit } = useShopperPrice(productId, product)
 
 const favouriteId = computed(
   () => getFavouriteIdByProductId(productId.value),
@@ -291,6 +291,18 @@ const onFavouriteDelete = () => emit('favourite-delete')
           >
             {{ $i18n.n(displayFinalPrice, 'currency') }}
           </span>
+          <ProductPricePerUnit
+            v-if="perUnit"
+            :amount="perUnit.amount"
+            :prior-amount="perUnit.priorAmount"
+            :per="perUnit.per"
+            prior-class="text-xs text-neutral-700 dark:text-neutral-300"
+            class="
+              text-xl font-extrabold text-neutral-900 tabular-nums
+              @max-3xs/card:text-[1.0625rem]
+              dark:text-white
+            "
+          />
         </div>
 
         <!-- Sold out: the restock alert in the add-to-cart button's place,
