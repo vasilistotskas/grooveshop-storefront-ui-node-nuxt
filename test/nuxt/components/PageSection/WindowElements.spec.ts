@@ -60,6 +60,18 @@ describe('a window on the page of a store', () => {
     expect((await mountPage([window])).find('section').exists()).toBe(false)
   })
 
+  it('removes the foot with its last notice and keeps the window open', async () => {
+    const footer = { elements: [{ type: 'alert', part: { nodeId: 'n', title: 'Κλειστά', close: true } }] }
+    const wrapper = await mountPage([modal({ footer })])
+    await until(() => expect(buttons()).toEqual(['Άνοιγμα']))
+    await wrapper.get('section button').trigger('click')
+    const foot = () => dialog()?.querySelector('[data-slot="footer"]')
+    await until(() => expect(foot()?.textContent?.trim()).toBe('Κλειστά'))
+    foot()!.querySelector('button')!.click()
+    await nextTick()
+    expect(foot()).toBeNull()
+  })
+
   it('stays open when the visitor closes the only notice in it, and closes when the page goes elsewhere', async () => {
     const wrapper = await mountPage([modal({ elements: [{ type: 'alert', part: { nodeId: 'n', title: 'Κλειστά', close: true } }] })])
     await until(() => expect(buttons()).toEqual(['Άνοιγμα']))

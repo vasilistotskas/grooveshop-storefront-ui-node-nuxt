@@ -15,12 +15,11 @@ const FROM_NUMBERS: ReadonlySet<string> = new Set(['chart', 'progress_group'])
  * place, each part a note to pick, as is one that opens at a press; not one drawn from numbers, which has no
  * shape without them, nor one as small as what it holds.
  */
-export function useElementDraws() {
+export function useElementDraws({ isClosed } = useClosedElements()) {
   const onCanvas = useBuilderSurface() === 'canvas'
   const button = useButtonElement()
   const image = useImageElement()
   const { isMobileOrTablet } = useDevice()
-  const { isClosed } = useClosedElements()
 
   /** Whether an element or an item of its list has all it cannot be drawn without, and something to show. */
   const lacks = ({ requires }: Pick<UiListBinding, 'requires'>, part: UiPart): boolean => !!requires?.some(name => !hasContent(part[name]))

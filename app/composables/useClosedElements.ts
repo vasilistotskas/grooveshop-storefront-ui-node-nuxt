@@ -9,12 +9,17 @@ const CLOSED: InjectionKey<Set<string>> = Symbol('closed-elements')
  * it knows it draws nothing any more (`useElementDraws`): a band of nothing
  * else goes with it.
  */
-export function provideClosedElements(): void {
-  provide(CLOSED, shallowReactive(new Set<string>()))
+export function provideClosedElements() {
+  const closed = shallowReactive(new Set<string>())
+  provide(CLOSED, closed)
+  return closedElements(closed)
 }
 
 export function useClosedElements() {
-  const closed = inject(CLOSED, undefined)
+  return closedElements(inject(CLOSED, undefined))
+}
+
+function closedElements(closed: Set<string> | undefined) {
   return {
     isClosed: ({ nodeId }: UiPart): boolean => nodeId !== undefined && !!closed?.has(nodeId),
     close({ nodeId }: UiPart): void {

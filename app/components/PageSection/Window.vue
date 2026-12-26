@@ -21,7 +21,6 @@ const props = defineProps<{
 const open = defineModel<boolean>('open', { default: true })
 
 const mark = useBuilderMark()
-const draws = useElementDraws()
 const linkTo = useLinkTo()
 const { t } = useI18n({ useScope: 'global' })
 const onCanvas = useBuilderSurface() === 'canvas'
@@ -31,7 +30,7 @@ const Scroll = resolveComponent('PageSectionElementScroll')
 // Its title is the heading of all it holds, whatever stands around its button.
 provideElementHeading(() => 3)
 // What a visitor closes in it is closed here alone, or the window would go with it.
-provideClosedElements()
+const draws = useElementDraws(provideClosedElements())
 
 const NO_PICTURE = { img: resolveComponent('ImgWithFallback') }
 const binding = computed(() => UI_BINDINGS[props.type]!)
