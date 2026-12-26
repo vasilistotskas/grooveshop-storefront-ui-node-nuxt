@@ -1,5 +1,11 @@
 import type { $Fetch } from '#app'
 
+type Fetchers = {
+  api: $Fetch
+  /** On a private page's preview, while the server draws it. */
+  privatePreviewFetch: $Fetch | undefined
+}
+
 /**
  * Provides `$api`: the `$fetch` instance for the storefront's own `/api`,
  * which states the page's locale on every request and keeps the
@@ -19,8 +25,9 @@ export default defineNuxtPlugin({
   name: 'api',
   enforce: 'pre',
   dependsOn: ['builder-surface'],
-  async setup(nuxtApp) {
-    const fetchers = (base: $Fetch, privatePreviewFetch?: $Fetch) => ({
+  // Named, since the app's own type is made of what this answers.
+  async setup(nuxtApp): Promise<{ provide: Fetchers }> {
+    const fetchers = (base: $Fetch, privatePreviewFetch?: $Fetch): { provide: Fetchers } => ({
       provide: { api: base.create({ onRequest: apiRequestHooks(nuxtApp) }) as $Fetch, privatePreviewFetch },
     })
 

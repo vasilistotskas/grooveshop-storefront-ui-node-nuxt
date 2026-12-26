@@ -31,7 +31,7 @@ export function guardPrivatePreview(channel: string): void {
   const page = globalThis
   const nativeFetch = page.fetch.bind(page)
   const refuse = (request: string): Error => {
-    if (page.parent !== page) page.parent.postMessage({ channel, type: 'refused', request }, page.location.origin)
+    if (!Object.is(page.parent, page)) page.parent.postMessage({ channel, type: 'refused', request }, page.location.origin)
     return new Error(`The private preview refused ${request}`)
   }
   const replace = (target: object, name: string, value: unknown) => Object.defineProperty(target, name, { value, configurable: true })
