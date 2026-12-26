@@ -60,12 +60,22 @@ export const builderDesignSections = ({ document }: BuilderPageDesign): string[]
 /** A text of a block type at a pointer, as one key. */
 const textKey = (node: BuilderNode, pointer: string, text: unknown) => JSON.stringify([builderBlockType(node), pointer, text])
 
-/** Every note of every design, in every language. A new page's nodes have ids of their own, so a note is known by its block, its setting and its words. */
-const noteKeys: ReadonlySet<string> = new Set([...builderPageDesigns.values()].flatMap(({ document, i18n, notes }) =>
-  builderDocumentNodes(document).flatMap(({ id, node }) => (notes[id] ?? []).flatMap(pointer => [
-    textKey(node, pointer, settingAtKeys(node.settings, parsePointer(pointer))),
-    ...Object.values(i18n).map(nodes => textKey(node, pointer, nodes[id]?.[pointer])),
-  ]))))
+/** What an element arrives with that tells the merchant what to write there: any other text it arrives with (a button's) says something true to a shopper. */
+const STARTING_NOTES: Readonly<Record<string, readonly string[]>> = {
+  text: ['content'], card: ['title'], tabs_item: ['label', 'content'], accordion_item: ['label', 'content'],
+  modal: ['title'], slideover: ['title'], dropdown_menu_item: ['label'],
+}
+
+/** Every note of every design, in every language, and every one an element arrives with. A new page's nodes have ids of their own, so a note is known by its block, its setting and its words. */
+const noteKeys: ReadonlySet<string> = new Set([
+  ...Object.entries(STARTING_NOTES).flatMap(([type, settings]) =>
+    settings.map(setting => JSON.stringify([type, `/${setting}`, builderPresetText(type, BUILDER_DEFAULT_PRESET)![setting]]))),
+  ...[...builderPageDesigns.values()].flatMap(({ document, i18n, notes }) =>
+    builderDocumentNodes(document).flatMap(({ id, node }) => (notes[id] ?? []).flatMap(pointer => [
+      textKey(node, pointer, settingAtKeys(node.settings, parsePointer(pointer))),
+      ...Object.values(i18n).map(nodes => textKey(node, pointer, nodes[id]?.[pointer])),
+    ]))),
+])
 
 /** A node that still says to a shopper what a design said to the merchant, and the language it says it in: the draft's where both do. */
 export interface BuilderPageNote {
@@ -75,7 +85,7 @@ export interface BuilderPageNote {
 }
 
 /**
- * The notes of a design still on a page as they were, one a node, in page
+ * The notes of a design, or of an element that was added, still on a page as they were, one a node, in page
  * order: what the merchant was to write over. A hidden node is not published,
  * nor is what it holds.
  */

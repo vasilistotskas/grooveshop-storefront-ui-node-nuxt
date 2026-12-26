@@ -324,7 +324,7 @@
     },
     "button": {
       "component": "Button",
-      "purpose": "A button or link button with a label, an icon, a colour, size and variant, and one thing it does: it follows a link (to), or it adds a product to the cart or to the favourites, or copies the code of an offer (action). It is the part sections use for their calls to action, one for each button a section has, such as a hero banner's primary and secondary button.",
+      "purpose": "A button or link button with a label, an icon, a colour, size and variant, and one thing it does: it follows a link (to), or it adds a product to the cart or to the favourites, copies the code of an offer, or opens a window (modal) or a panel (slideover) of the same page by its node id (action). It is the part sections use for their calls to action, one for each button a section has, such as a hero banner's primary and secondary button.",
       "settings": {
         "avatar": [
           "group",
@@ -2029,6 +2029,230 @@
           "main": "description"
         }
       }
+    },
+    "modal": {
+      "component": "Modal",
+      "purpose": "A window that opens over the middle of the page, or over all of it, at the press of a button: a title, a line of text and any elements, with a foot for buttons. Its own button is its part trigger, whose link does nothing; a button anywhere on the page opens it too, with the action openWindow. Use it for what a few shoppers want to see without leaving the page, such as a size guide; search engines do not read it, so what everyone needs belongs on the page.",
+      "settings": {
+        "description": [
+          "text",
+          2000
+        ],
+        "fullscreen": [
+          "boolean"
+        ],
+        "title": [
+          "text",
+          200
+        ]
+      },
+      "parts": [
+        "content",
+        "header",
+        "body",
+        "footer",
+        "title",
+        "description"
+      ],
+      "needs": [
+        "description"
+      ],
+      "requires": [
+        "title"
+      ],
+      "main": "body",
+      "slots": {
+        "footer": "footer"
+      },
+      "opens": "window",
+      "arrivesWith": [
+        "text"
+      ]
+    },
+    "slideover": {
+      "component": "Slideover",
+      "purpose": "A panel that slides in from a side of the screen at the press of a button: a title, a line of text and any elements, with a foot for buttons. Its own button is its part trigger, whose link does nothing; a button anywhere on the page opens it too, with the action openWindow. Use it for longer information read beside the page, such as delivery terms; search engines do not read it.",
+      "settings": {
+        "description": [
+          "text",
+          2000
+        ],
+        "inset": [
+          "boolean"
+        ],
+        "side": [
+          "choice",
+          "top",
+          "bottom",
+          "left"
+        ],
+        "title": [
+          "text",
+          200
+        ]
+      },
+      "parts": [
+        "content",
+        "header",
+        "body",
+        "footer",
+        "title",
+        "description"
+      ],
+      "needs": [
+        "description"
+      ],
+      "requires": [
+        "title"
+      ],
+      "main": "body",
+      "slots": {
+        "footer": "footer"
+      },
+      "opens": "window",
+      "arrivesWith": [
+        "text"
+      ]
+    },
+    "popover": {
+      "component": "Popover",
+      "purpose": "A small box that opens beside its button at a press, with a short text or a few small elements. Its button is its part trigger, whose link does nothing. Use it to explain a word or a price where it stands, such as what a guarantee covers.",
+      "settings": {
+        "align": [
+          "choice",
+          "start",
+          "end"
+        ],
+        "arrow": [
+          "boolean"
+        ],
+        "side": [
+          "choice",
+          "top",
+          "right",
+          "left"
+        ]
+      },
+      "parts": [
+        "content"
+      ],
+      "needs": [],
+      "main": "content",
+      "opens": "place",
+      "arrivesWith": [
+        "text"
+      ]
+    },
+    "dropdown_menu": {
+      "component": "DropdownMenu",
+      "purpose": "A button that opens a short menu of links. Its button is its part trigger, whose link does nothing. Use it for a few pages of one kind, such as the guides of a store; for two or three links, show them.",
+      "settings": {
+        "align": [
+          "choice",
+          "start",
+          "end"
+        ],
+        "arrow": [
+          "boolean"
+        ],
+        "side": [
+          "choice",
+          "top",
+          "right",
+          "left"
+        ],
+        "size": [
+          "choice",
+          "xs",
+          "sm",
+          "lg",
+          "xl"
+        ]
+      },
+      "parts": [
+        "content",
+        "item",
+        "itemLeadingIcon",
+        "itemLeadingAvatar",
+        "itemLabel",
+        "itemDescription"
+      ],
+      "needs": [],
+      "opens": "place",
+      "items": {
+        "dropdown_menu_item": {
+          "prop": "items",
+          "purpose": "One link of a menu: its words, where it leads, and an icon and a line under it if you want them.",
+          "settings": {
+            "avatar": [
+              "group",
+              "avatar"
+            ],
+            "color": [
+              "choice",
+              "primary",
+              "secondary",
+              "success",
+              "info",
+              "warning",
+              "error",
+              "neutral"
+            ],
+            "description": [
+              "text",
+              2000
+            ],
+            "icon": [
+              "icon"
+            ],
+            "label": [
+              "text",
+              200
+            ],
+            "rel": [
+              "paidLink"
+            ],
+            "target": [
+              "newTab"
+            ],
+            "to": [
+              "link"
+            ]
+          },
+          "needs": [
+            "label"
+          ],
+          "requires": [
+            "label",
+            "to"
+          ],
+          "starts": {
+            "to": {
+              "route": "/products"
+            }
+          }
+        }
+      }
+    },
+    "collapsible": {
+      "component": "Collapsible",
+      "purpose": "A button that shows more under it and hides it again: any elements. Its button is its part trigger, whose link does nothing. Use it for the rest of a long text; search engines read it closed too. For several titles, use an accordion.",
+      "settings": {
+        "defaultOpen": [
+          "boolean"
+        ]
+      },
+      "parts": [
+        "root",
+        "content"
+      ],
+      "needs": [],
+      "main": "content",
+      "wide": true,
+      "opens": "place",
+      "arrivesWith": [
+        "text"
+      ]
     }
   }
 }

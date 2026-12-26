@@ -1,6 +1,7 @@
 import * as z from 'zod'
 
-import { ACTION_SCHEMA_MARKER, BUILDER_ACTION_TARGETS, DATA_LIMITS, DATA_RECORD_KINDS, DATA_SCHEMA_MARKER, LINK_ROUTES, LINK_SCHEMA_MARKER, SECTION_COLOR_SCHEMES } from '../constants/builder'
+import { ACTION_SCHEMA_MARKER, BUILDER_ACTION_TARGETS, BUILDER_NODE_ID_PATTERN, DATA_LIMITS, DATA_RECORD_KINDS, DATA_SCHEMA_MARKER, LINK_ROUTES, LINK_SCHEMA_MARKER, NODE_SCHEMA_MARKER, SECTION_COLOR_SCHEMES } from '../constants/builder'
+import { BUILDER_WINDOW_TYPES } from '../constants/builderWindows'
 import type { BuilderActionKind, DataDeclaration, DataMissing, DataRecordKind, DataSource } from '../types/builder'
 import { isDataRecordKind } from './data'
 import { DATA_DESCRIPTORS } from './dataSources'
@@ -84,9 +85,12 @@ function query(source: DataSource, { onEmpty, maxLimit = DATA_LIMITS.maxQueryLim
   return DATA_DESCRIPTORS[source](maxLimit).meta({ [DATA_SCHEMA_MARKER]: declaration })
 }
 
+/** The id of another node of the same document, of one of `types`: Django checks it is there, and the page does without one that is not. */
+const node = (types: readonly string[]) => z.string().regex(BUILDER_NODE_ID_PATTERN).meta({ [NODE_SCHEMA_MARKER]: [...types] })
+
 /**
  * What a button does instead of following a link: a `kind` of a closed set and
- * the one record it acts on (`BUILDER_ACTION_TARGETS`). A closed object, not a
+ * the one thing it acts on (`BUILDER_ACTION_TARGETS`): a record of the store, or a window of the same page. A closed object, not a
  * union, so the walkers that list a block's data settings find
  * `/action/product` and Django checks and indexes the record. The rule that
  * each kind has its own target and no other is stated twice, for the parse and
@@ -103,6 +107,7 @@ function action() {
     kind: z.enum(kinds),
     product: ref('product', { onMissing: 'empty' }).optional(),
     promotion: ref('promotion', { onMissing: 'empty' }).optional(),
+    window: node(BUILDER_WINDOW_TYPES).optional(),
   })
     .refine(
       value => targets.every(target => (value[target] !== undefined) === (target === BUILDER_ACTION_TARGETS[value.kind])),

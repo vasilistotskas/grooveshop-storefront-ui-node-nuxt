@@ -28,49 +28,61 @@ export interface UiBinding {
   holds?: 'cells' | 'list' | 'copies' | 'slides'
   /** It takes the whole width of its place. */
   wide?: true
+  /** Its button (the part `trigger`) opens it: over the page, or where it stands. */
+  opens?: 'window' | 'place'
   /** Its title is a heading. */
   heading?: true
 }
 
-const load = (component: () => Promise<{ default: unknown }>): Component => defineAsyncComponent(component as () => Promise<{ default: Component }>)
+type Load = () => Promise<{ default: unknown }>
+
+/** Asks for the script of each element's component. */
+export const UI_LOADERS: Readonly<Record<string, Load>> = {
+  alert: () => import('@nuxt/ui/components/Alert.vue'),
+  avatar: () => import('@nuxt/ui/components/Avatar.vue'),
+  avatar_group: () => import('@nuxt/ui/components/AvatarGroup.vue'),
+  badge: () => import('@nuxt/ui/components/Badge.vue'),
+  button: () => import('@nuxt/ui/components/Button.vue'),
+  card: () => import('@nuxt/ui/components/Card.vue'),
+  chat_message: () => import('@nuxt/ui/components/ChatMessage.vue'),
+  chat_shimmer: () => import('@nuxt/ui/components/ChatShimmer.vue'),
+  chip: () => import('@nuxt/ui/components/Chip.vue'),
+  container: () => import('@nuxt/ui/components/Container.vue'),
+  empty: () => import('@nuxt/ui/components/Empty.vue'),
+  field_group: () => import('@nuxt/ui/components/FieldGroup.vue'),
+  icon: () => import('@nuxt/ui/components/Icon.vue'),
+  kbd: () => import('@nuxt/ui/components/Kbd.vue'),
+  link: () => import('@nuxt/ui/components/Link.vue'),
+  page_columns: () => import('@nuxt/ui/components/PageColumns.vue'),
+  page_grid: () => import('@nuxt/ui/components/PageGrid.vue'),
+  page_list: () => import('@nuxt/ui/components/PageList.vue'),
+  page_logos: () => import('@nuxt/ui/components/PageLogos.vue'),
+  separator: () => import('@nuxt/ui/components/Separator.vue'),
+  user: () => import('@nuxt/ui/components/User.vue'),
+  color_mode_avatar: () => import('@nuxt/ui/components/color-mode/ColorModeAvatar.vue'),
+  color_mode_image: () => import('@nuxt/ui/components/color-mode/ColorModeImage.vue'),
+  accordion: () => import('@nuxt/ui/components/Accordion.vue'),
+  carousel: () => import('@nuxt/ui/components/Carousel.vue'),
+  chart: () => import('@nuxt/ui/components/Chart.vue'),
+  marquee: () => import('@nuxt/ui/components/Marquee.vue'),
+  progress: () => import('@nuxt/ui/components/Progress.vue'),
+  progress_group: () => import('@nuxt/ui/components/ProgressGroup.vue'),
+  stepper: () => import('@nuxt/ui/components/Stepper.vue'),
+  table: () => import('@nuxt/ui/components/Table.vue'),
+  tabs: () => import('@nuxt/ui/components/Tabs.vue'),
+  tree: () => import('@nuxt/ui/components/Tree.vue'),
+  timeline: () => import('@nuxt/ui/components/Timeline.vue'),
+  modal: () => import('@nuxt/ui/components/Modal.vue'),
+  slideover: () => import('@nuxt/ui/components/Slideover.vue'),
+  popover: () => import('@nuxt/ui/components/Popover.vue'),
+  dropdown_menu: () => import('@nuxt/ui/components/DropdownMenu.vue'),
+  collapsible: () => import('@nuxt/ui/components/Collapsible.vue'),
+}
 
 /** The component of each element, a script of its own, loaded by the pages that have one. */
-export const UI_COMPONENTS: Readonly<Record<string, Component>> = {
-  alert: load(() => import('@nuxt/ui/components/Alert.vue')),
-  avatar: load(() => import('@nuxt/ui/components/Avatar.vue')),
-  avatar_group: load(() => import('@nuxt/ui/components/AvatarGroup.vue')),
-  badge: load(() => import('@nuxt/ui/components/Badge.vue')),
-  button: load(() => import('@nuxt/ui/components/Button.vue')),
-  card: load(() => import('@nuxt/ui/components/Card.vue')),
-  chat_message: load(() => import('@nuxt/ui/components/ChatMessage.vue')),
-  chat_shimmer: load(() => import('@nuxt/ui/components/ChatShimmer.vue')),
-  chip: load(() => import('@nuxt/ui/components/Chip.vue')),
-  container: load(() => import('@nuxt/ui/components/Container.vue')),
-  empty: load(() => import('@nuxt/ui/components/Empty.vue')),
-  field_group: load(() => import('@nuxt/ui/components/FieldGroup.vue')),
-  icon: load(() => import('@nuxt/ui/components/Icon.vue')),
-  kbd: load(() => import('@nuxt/ui/components/Kbd.vue')),
-  link: load(() => import('@nuxt/ui/components/Link.vue')),
-  page_columns: load(() => import('@nuxt/ui/components/PageColumns.vue')),
-  page_grid: load(() => import('@nuxt/ui/components/PageGrid.vue')),
-  page_list: load(() => import('@nuxt/ui/components/PageList.vue')),
-  page_logos: load(() => import('@nuxt/ui/components/PageLogos.vue')),
-  separator: load(() => import('@nuxt/ui/components/Separator.vue')),
-  user: load(() => import('@nuxt/ui/components/User.vue')),
-  color_mode_avatar: load(() => import('@nuxt/ui/components/color-mode/ColorModeAvatar.vue')),
-  color_mode_image: load(() => import('@nuxt/ui/components/color-mode/ColorModeImage.vue')),
-  accordion: load(() => import('@nuxt/ui/components/Accordion.vue')),
-  carousel: load(() => import('@nuxt/ui/components/Carousel.vue')),
-  chart: load(() => import('@nuxt/ui/components/Chart.vue')),
-  marquee: load(() => import('@nuxt/ui/components/Marquee.vue')),
-  progress: load(() => import('@nuxt/ui/components/Progress.vue')),
-  progress_group: load(() => import('@nuxt/ui/components/ProgressGroup.vue')),
-  stepper: load(() => import('@nuxt/ui/components/Stepper.vue')),
-  table: load(() => import('@nuxt/ui/components/Table.vue')),
-  tabs: load(() => import('@nuxt/ui/components/Tabs.vue')),
-  tree: load(() => import('@nuxt/ui/components/Tree.vue')),
-  timeline: load(() => import('@nuxt/ui/components/Timeline.vue')),
-}
+export const UI_COMPONENTS: Readonly<Record<string, Component>> = Object.fromEntries(
+  Object.entries(UI_LOADERS).map(([type, load]) => [type, defineAsyncComponent(load as () => Promise<{ default: Component }>)]),
+)
 
 export const UI_BINDINGS: Readonly<Record<string, UiBinding>> = {
   alert: { needs: ['title', 'description'], main: 'actions', wide: true },
@@ -107,4 +119,9 @@ export const UI_BINDINGS: Readonly<Record<string, UiBinding>> = {
   tabs: { needs: [], lists: [{ prop: 'items', needs: ['content'], requires: ['label'], main: 'content' }], wide: true },
   tree: { needs: [], lists: [{ prop: 'items', needs: ['label'], requires: ['label'], inner: 'children' }], wide: true },
   timeline: { needs: [], lists: [{ prop: 'items', needs: ['date', 'title', 'description'], main: 'description' }], wide: true },
+  modal: { needs: ['description'], requires: ['title'], main: 'body', slots: { footer: 'footer' }, opens: 'window' },
+  slideover: { needs: ['description'], requires: ['title'], main: 'body', slots: { footer: 'footer' }, opens: 'window' },
+  popover: { needs: [], main: 'content', opens: 'place' },
+  dropdown_menu: { needs: [], lists: [{ prop: 'items', needs: ['label'], requires: ['label', 'to'] }], opens: 'place' },
+  collapsible: { needs: [], main: 'content', wide: true, opens: 'place' },
 }

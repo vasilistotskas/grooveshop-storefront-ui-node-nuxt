@@ -37,6 +37,9 @@ export async function useBuilderSections(pageKey: string, { hold = true }: { hol
     `/api/builder/pages/${pageKey}`,
     { key: () => `builder-page-${pageKey}-${locale.value}` },
   )
+  // Before the first `await`, where the page is still being set up.
+  const drawn = shallowRef<() => readonly BuilderSection[]>(() => [])
+  providePageSections(() => drawn.value())
   const { data, status, error } = hold ? await request : request
   if (event && (error.value || data.value?.page?.readFailed)) markDegradedRender(event)
 
@@ -51,6 +54,7 @@ export async function useBuilderSections(pageKey: string, { hold = true }: { hol
     ? builderCanvasPage(preview.value, pageKey) ?? data.value?.page ?? { sections: [] }
     : data.value?.page ?? null)
   const sections = computed(() => page.value?.sections ?? [])
+  drawn.value = () => sections.value
 
   return { page, sections, status, error }
 }

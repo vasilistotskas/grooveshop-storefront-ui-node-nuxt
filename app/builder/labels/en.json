@@ -734,6 +734,79 @@
           "help": "Only on a name that holds no others: one that does opens instead."
         }
       }
+    },
+    "modal": {
+      "label": "Window",
+      "settings": {
+        "title": {
+          "help": "Always there: it is what people who cannot see the page call it, and how you pick it for a button."
+        },
+        "description": {
+          "help": "A line under the title."
+        }
+      }
+    },
+    "slideover": {
+      "label": "Side panel",
+      "settings": {
+        "title": {
+          "help": "Always there: it is what people who cannot see the page call it, and how you pick it for a button."
+        },
+        "description": {
+          "help": "A line under the title."
+        },
+        "side": {
+          "label": "Where it opens from",
+          "help": "Default: from the right."
+        },
+        "inset": {
+          "label": "Away from the edges",
+          "help": "It leaves a little room around it."
+        }
+      }
+    },
+    "popover": {
+      "label": "Pop-up box",
+      "settings": {
+        "side": {
+          "label": "Which side of the button it opens on",
+          "help": "Default: under it. Where there is no room, it opens on the other side."
+        },
+        "align": {
+          "label": "Lined up with the button",
+          "help": "Default: in its middle."
+        }
+      }
+    },
+    "dropdown_menu": {
+      "label": "Button menu",
+      "settings": {
+        "side": {
+          "label": "Which side of the button it opens on",
+          "help": "Default: under it. Where there is no room, it opens on the other side."
+        },
+        "align": {
+          "label": "Lined up with the button",
+          "help": "Default: in its middle."
+        },
+        "size": {
+          "label": "Size of its links"
+        }
+      }
+    },
+    "dropdown_menu_item": {
+      "label": "Menu link",
+      "settings": {
+        "label": {
+          "label": "Words"
+        },
+        "description": {
+          "help": "A line under its words."
+        }
+      }
+    },
+    "collapsible": {
+      "label": "Expandable content"
     }
   },
   "documents": {
@@ -773,7 +846,7 @@
   "settings": {
     "action": {
       "label": "What it does",
-      "help": "Opens a link, or does something on the page itself. If the product or the offer is gone, the button is not shown."
+      "help": "Opens a link, or does something on the page itself. If the product, the offer or the window is gone, the button is not shown."
     },
     "address": {
       "label": "Address"
@@ -1348,6 +1421,15 @@
       "v6": {
         "label": "Series 6"
       }
+    },
+    "arrow": {
+      "label": "Pointer towards the button"
+    },
+    "fullscreen": {
+      "label": "On the whole screen"
+    },
+    "defaultOpen": {
+      "label": "Open from the start"
     }
   },
   "documentSettings": {
@@ -1540,7 +1622,9 @@
     },
     "side": {
       "right": "Right",
-      "left": "Left"
+      "left": "Left",
+      "top": "Top",
+      "bottom": "Bottom"
     },
     "activationMode": {
       "manual": "With Enter or Space"
@@ -1768,6 +1852,38 @@
       "default": {
         "label": "Name"
       }
+    },
+    "modal": {
+      "default": {
+        "title": "Window title",
+        "trigger.label": "See more"
+      }
+    },
+    "slideover": {
+      "default": {
+        "title": "Panel title",
+        "trigger.label": "See more"
+      }
+    },
+    "popover": {
+      "default": {
+        "trigger.label": "What does this mean?"
+      }
+    },
+    "dropdown_menu": {
+      "default": {
+        "trigger.label": "Choose a page"
+      }
+    },
+    "dropdown_menu_item": {
+      "default": {
+        "label": "Link"
+      }
+    },
+    "collapsible": {
+      "default": {
+        "trigger.label": "See more"
+      }
     }
   },
   "pageDesigns": {
@@ -1833,6 +1949,9 @@
     },
     "footer": {
       "label": "Bottom"
+    },
+    "trigger": {
+      "label": "The button that opens it"
     }
   },
   "problems": {
@@ -1888,9 +2007,9 @@
     "tooltipValue": "The number in the box",
     "segment": "Each share",
     "status": "The percentage",
-    "itemLeadingIcon": "Icon of the share",
+    "itemLeadingIcon": "Icon of each share or link",
     "itemLeadingDot": "Dot of the share",
-    "itemLabel": "Name of the share",
+    "itemLabel": "Name of each share or link",
     "itemTrailing": "Percentage of the share",
     "caption": "Title of the table",
     "thead": "The column names together",
@@ -1904,7 +2023,9 @@
     "linkTrailing": "The end of the line",
     "linkTrailingIcon": "Icon after the name",
     "listWithChildren": "The names of a level",
-    "itemWithChildren": "Each name further in"
+    "itemWithChildren": "Each name further in",
+    "itemLeadingAvatar": "Avatar of each link",
+    "itemDescription": "Line under each link"
   },
   "styleScales": {
     "padding": {

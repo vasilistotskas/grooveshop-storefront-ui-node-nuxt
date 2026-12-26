@@ -29,16 +29,6 @@ function createComposer() {
 }
 
 /**
- * The text a preset starts with, by setting path (`presets.<type>.<preset>`),
- * in the language a draft is written in: the store's content, not the
- * editor's interface, so it never follows the editor's language.
- */
-export function builderPresetText(type: string, preset: string): Readonly<Record<string, string>> | undefined {
-  const presets: Readonly<Record<string, Readonly<Record<string, Readonly<Record<string, string>>>>>> = { el, en }[DEFAULT_LOCALE].presets
-  return presets[type]?.[preset]
-}
-
-/**
  * Labels in the editor's language (the route's locale, not the language
  * being edited). Each function reads the locale when it runs, so a template
  * that calls it re-renders on a language switch.

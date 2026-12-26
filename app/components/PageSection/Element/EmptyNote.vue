@@ -9,6 +9,6 @@
       name="i-lucide-pencil"
       class="size-4 shrink-0"
     />
-    {{ $t('builder_canvas.empty_element') }}
+    <slot>{{ $t('builder_canvas.empty_element') }}</slot>
   </span>
 </template>

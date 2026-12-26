@@ -597,6 +597,9 @@
   },
   "builder_canvas": {
     "empty_element": "Empty element: click it to fill it in",
+    "lost_window": "opens nothing, its window is missing, hidden or empty",
+    "window_opened_elsewhere": "Window \"{name}\": another button of the page opens it",
+    "window_unopened": "Window \"{name}\": no button opens it",
     "section_failed": {
       "title": "This section cannot be shown",
       "description": "Only in the editor: on your store the page shows without it. Change its settings or remove it."

@@ -1,7 +1,8 @@
 <script lang="ts" setup>
 /**
  * What a button does: it follows a link, or it does something on the page to
- * a product or an offer the merchant picks (`builderField.action`). One control
+ * a product or an offer the merchant picks, or opens one of the page's windows,
+ * chosen by its title (`builderField.action`). One control
  * for both, because a button holds one of them: choosing a kind changes
  * nothing until its target is picked, so what is saved always works.
  */
@@ -25,6 +26,9 @@ const emit = defineEmits<{
 
 const { t } = useStoreI18n('components/Builder/ActionField')
 const tenantStore = useTenantStore()
+const store = useBuilderEditorStore()
+const { selected } = useBuilderEditorView()
+const { nodeLabel, blockLabel } = useBuilderLabels()
 
 const KINDS = Object.keys(BUILDER_ACTION_TARGETS) as BuilderActionKind[]
 const stored = computed(() => {
@@ -50,6 +54,32 @@ const modes = computed(() => [
 
 /** The id the kind on screen holds: none while its target is still to be picked. */
 const target = computed(() => stored.value?.kind === mode.value && typeof stored.value.id === 'number' ? stored.value.id : undefined)
+
+/** The windows of the page being edited that this button may open, each by its title: not the one it stands in, which is open already. Two of one title are told apart by their number. */
+const windows = computed(() => {
+  const ref = selected.value ? parseBuilderNodeRef(selected.value) : undefined
+  const draft = ref && store.opened[ref.documentKey]?.copy.draft
+  if (!draft) return []
+  const found = builderDocumentNodes(draft).filter(({ id, node }) => (BUILDER_WINDOW_TYPES as readonly string[]).includes(builderBlockType(node)) && !builderSubtreeIds(draft, id).includes(ref.nodeId))
+  const names = found.map(({ node }) => nodeLabel(node))
+  return found.map(({ id }, index) => {
+    const name = names[index]!
+    const same = names.slice(0, index).filter(other => other === name).length
+    return { value: id, label: names.indexOf(name) === names.lastIndexOf(name) ? name : `${name} (${same + 1})`, hidden: builderNodeShown(draft, id) === false }
+  })
+})
+const windowId = computed(() => stored.value?.kind === 'openWindow' && mode.value === 'openWindow' ? stored.value.id as string | undefined : undefined)
+const opens = computed(() => windows.value.find(({ value }) => value === windowId.value))
+/** What is wrong with the window it opens, or what is missing: on the page such a button is not drawn. */
+const windowNote = computed(() => {
+  if (windows.value.length === 0) return t('noWindow', { window: blockLabel('modal'), panel: blockLabel('slideover') })
+  if (windowId.value === undefined) return t('untilWindow')
+  if (!opens.value) return t('windowGone')
+  return opens.value.hidden ? t('windowHidden') : undefined
+})
+const setWindow = (id: unknown) => {
+  if (typeof id === 'string') emit('update', { kind: 'openWindow', [BUILDER_ACTION_TARGETS.openWindow]: id })
+}
 
 function setMode(next: unknown): void {
   const chosen = modes.value.find(({ value }) => value === next)?.value
@@ -94,8 +124,18 @@ function setProduct(ref: BuilderRecordRef | undefined): void {
       :disabled="disabled"
       @update="setTarget"
     />
+    <USelect
+      v-else-if="mode === 'openWindow' && windows.length"
+      :model-value="opens?.value"
+      :items="windows"
+      :aria-label="t('pickWindow')"
+      :placeholder="t('pickWindow')"
+      :disabled="disabled"
+      class="w-full"
+      @update:model-value="setWindow"
+    />
     <BuilderRecordPicker
-      v-else
+      v-else-if="mode !== 'openWindow'"
       :kinds="['product']"
       :value="target === undefined ? undefined : { kind: 'product', id: target }"
       :label="t('pickProduct')"
@@ -104,7 +144,13 @@ function setProduct(ref: BuilderRecordRef | undefined): void {
       @update="setProduct"
     />
     <p
-      v-if="mode !== 'link' && target === undefined"
+      v-if="mode === 'openWindow' && windowNote"
+      class="text-xs text-muted"
+    >
+      {{ windowNote }}
+    </p>
+    <p
+      v-else-if="mode !== 'link' && mode !== 'openWindow' && target === undefined"
       class="text-xs text-muted"
     >
       {{ t(mode === 'copyCode' ? 'untilOffer' : 'untilProduct') }}
@@ -119,7 +165,13 @@ el:
     addToCart: Προσθέτει ένα προϊόν στο καλάθι
     addToFavourites: Προσθέτει ένα προϊόν στα αγαπημένα
     copyCode: Αντιγράφει τον κωδικό μιας προσφοράς
+    openWindow: Ανοίγει ένα παράθυρο της σελίδας
   pickProduct: Ποιο προϊόν
+  pickWindow: Ποιο παράθυρο
+  untilWindow: Το κουμπί αλλάζει μόλις διαλέξετε παράθυρο.
+  noWindow: "Η σελίδα δεν έχει παράθυρο. Προσθέστε πρώτα «{window}» ή «{panel}» σε μια ελεύθερη ενότητα."
+  windowGone: Το παράθυρο που άνοιγε δεν υπάρχει πια και το κουμπί δεν εμφανίζεται στη σελίδα. Διαλέξτε άλλο.
+  windowHidden: Αυτό το παράθυρο είναι κρυφό και το κουμπί δεν εμφανίζεται στη σελίδα.
   untilProduct: Το κουμπί αλλάζει μόλις διαλέξετε προϊόν.
   untilOffer: Το κουμπί αλλάζει μόλις διαλέξετε προσφορά.
 en:
@@ -128,7 +180,13 @@ en:
     addToCart: Adds a product to the cart
     addToFavourites: Adds a product to the favourites
     copyCode: Copies the code of an offer
+    openWindow: Opens a window of the page
   pickProduct: Which product
+  pickWindow: Which window
+  untilWindow: The button changes once you pick a window.
+  noWindow: 'The page has no window. First add a "{window}" or a "{panel}" to a free section.'
+  windowGone: The window it opened is no longer there, and the button does not show on the page. Pick another.
+  windowHidden: This window is hidden, and the button does not show on the page.
   untilProduct: The button changes once you pick a product.
   untilOffer: The button changes once you pick an offer.
 </i18n>

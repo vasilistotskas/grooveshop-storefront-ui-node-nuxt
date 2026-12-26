@@ -44,6 +44,8 @@ export interface UiElementData {
   max?: number
   holds?: 'cells' | 'list' | 'copies' | 'slides'
   wide?: true
+  /** Its button, a static part of the block (`trigger`), opens it: over the page, or where it stands. */
+  opens?: 'window' | 'place'
   heading?: true
   /** What one added from the library starts with, beside its words. */
   starts?: Record<string, unknown>

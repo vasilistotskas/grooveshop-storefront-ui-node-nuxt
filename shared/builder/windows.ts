@@ -1,0 +1,69 @@
+import { BUILDER_WINDOW_TYPES } from '../constants/builderWindows'
+import type { BlockDefinition, BuilderDocument, BuilderNode } from '../types/builder'
+import { parsePointer } from './pointers'
+import { parseVersionedType } from './upgrade'
+
+const WINDOWS: ReadonlySet<string> = new Set(BUILDER_WINDOW_TYPES)
+const typeOf = (node: BuilderNode) => parseVersionedType(node.type)?.type ?? ''
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
+const written = (value: unknown) => typeof value === 'string' && value.trim() !== ''
+const shown = (node: BuilderNode): [string, BuilderNode][] => (node.blockOrder ?? []).flatMap((id) => {
+  const child = node.blocks?.[id]
+  return child && !child.disabled ? [[id, child]] : []
+})
+
+/** Whether a window has a name, and anything under it: a line of text, or an element of its own or in its foot. */
+const opens = (node: BuilderNode): boolean => written(node.settings.title)
+  && (written(node.settings.description) || shown(node).some(([, child]) => typeOf(child) === 'element_slot' ? shown(child).length > 0 : typeOf(child) !== 'button' || written(child.settings.label) || child.settings.action !== undefined))
+
+/** The ids of the windows a visitor of the page can open: neither hidden nor in something hidden, with something to show. */
+function windowsOf(document: BuilderDocument): Set<string> {
+  const found = new Set<string>()
+  const walk = (id: string, node: BuilderNode) => {
+    if (WINDOWS.has(typeOf(node)) && opens(node)) found.add(id)
+    for (const [childId, child] of shown(node)) walk(childId, child)
+  }
+  for (const id of document.order) {
+    const section = document.sections[id]
+    if (section && !section.disabled) walk(id, section)
+  }
+  return found
+}
+
+/** `settings` with the action at `segments` changed by `change`, which is given its settings. */
+function changedAction(settings: Record<string, unknown>, segments: readonly string[], change: (action: Record<string, unknown>) => Record<string, unknown>): Record<string, unknown> {
+  const [head, ...rest] = segments as [string, ...string[]]
+  const value = settings[head]
+  if (!isRecord(value)) return settings
+  const next = rest.length > 0 ? changedAction(value, rest, change) : change(value)
+  return next === value ? settings : { ...settings, [head]: next }
+}
+
+/** `node` with the window each of its own actions opens as `target` gives it for the one it names: another, or none. What it holds is left alone. */
+export function withWindowTargets(node: BuilderNode, registry: ReadonlyMap<string, BlockDefinition>, target: (id: string) => string | undefined): BuilderNode {
+  const actions = registry.get(typeOf(node))?.actions ?? []
+  const settings = actions.reduce((settings, pointer) => changedAction(settings, parsePointer(pointer), (action) => {
+    if (typeof action.window !== 'string') return action
+    const next = target(action.window)
+    if (next === action.window) return action
+    const { window: _, ...rest } = action
+    return next === undefined ? rest : { ...rest, window: next }
+  }), node.settings)
+  return settings === node.settings ? node : { ...node, settings }
+}
+
+/**
+ * The document with every button that opens a window left without it when
+ * there is none to open: removed, hidden, empty, no window at all, or the one
+ * the button stands in, which is open already. The action itself stays, so its
+ * button draws nothing (`readyButtonAction`), and the editor's preview says why.
+ */
+export function withoutLostWindows(document: BuilderDocument, registry: ReadonlyMap<string, BlockDefinition>): BuilderDocument {
+  const there = windowsOf(document)
+  const walk = (id: string, node: BuilderNode, around: readonly string[]): BuilderNode => {
+    const own = withWindowTargets(node, registry, target => there.has(target) && !around.includes(target) ? target : undefined)
+    const inside = WINDOWS.has(typeOf(node)) ? [...around, id] : around
+    return own.blocks ? { ...own, blocks: Object.fromEntries(Object.entries(own.blocks).map(([childId, child]) => [childId, walk(childId, child, inside)])) } : own
+  }
+  return { ...document, sections: Object.fromEntries(Object.entries(document.sections).map(([id, node]) => [id, walk(id, node, [])])) }
+}

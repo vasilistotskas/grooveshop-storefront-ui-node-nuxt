@@ -17,14 +17,29 @@ export const node = (type: string, settings: Record<string, unknown> = {}, held:
   const blocks = held.map((block): [string, BuilderNode] => [`n${++nodes}`, block])
   return { type: `${type}@1`, settings, ...(blocks.length > 0 && { blocks: Object.fromEntries(blocks), blockOrder: blocks.map(([id]) => id) }) }
 }
-/** A card is saved with its foot, whose id follows from the card's. */
-const footed = (id: string, own: BuilderNode): BuilderNode => {
-  const blocks = Object.fromEntries(Object.entries(own.blocks ?? {}).map(([childId, child]) => [childId, footed(childId, child)]))
-  const foot = own.type === 'card@1' ? { [staticChildId(id, 'footer')]: node('element_slot') } : {}
-  return { ...own, blocks: { ...blocks, ...foot }, blockOrder: [...own.blockOrder ?? [], ...Object.keys(foot)] }
+/** The parts an element is always saved with, by slot. */
+const OPENING = { trigger: 'button' }
+const PARTS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  card: { footer: 'element_slot' }, modal: { ...OPENING, footer: 'element_slot' }, slideover: { ...OPENING, footer: 'element_slot' }, popover: OPENING, dropdown_menu: OPENING, collapsible: OPENING,
 }
-/** The sections of a page of one free section. */
-export const section = (held: BuilderNode[], settings: Record<string, unknown> = {}): Record<string, BuilderNode> => ({ section: footed('section', node('free_section', settings, held)) })
+/** What a test says of the parts of an element (`opening`), under its slot until its id is known. */
+const said = new WeakMap<BuilderNode, Record<string, BuilderNode>>()
+/** An element that opens at a press: `label` is on its button, or no button at all with none, and `foot` in its foot. */
+export const opening = (type: string, label: string | undefined, settings: Record<string, unknown>, held: BuilderNode[], foot: BuilderNode[] = []): BuilderNode => {
+  const own = node(type, settings, held)
+  said.set(own, { trigger: { ...node('button', label === undefined ? {} : { label }), ...(label === undefined && { disabled: true }) }, footer: node('element_slot', {}, foot) })
+  return own
+}
+/** An element with its parts, whose ids follow from its own. */
+const footed = (id: string, own: BuilderNode): BuilderNode => {
+  const parts = Object.entries(PARTS[own.type.split('@')[0]!] ?? {}).map(([slot, type]) => [staticChildId(id, slot), said.get(own)?.[slot] ?? node(type)] as const)
+  const blocks = Object.fromEntries([...Object.entries(own.blocks ?? {}), ...parts].map(([childId, child]) => [childId, footed(childId, child)]))
+  return { ...own, blocks, blockOrder: [...own.blockOrder ?? [], ...parts.map(([partId]) => partId)] }
+}
+/** The sections of a page of one free section, or of the section `id` of several. */
+export const section = (held: BuilderNode[], settings: Record<string, unknown> = {}, id = 'section'): Record<string, BuilderNode> => ({ [id]: footed(id, node('free_section', settings, held)) })
+/** A box with one block in it under an id a button can name. */
+export const under = (id: string, block: BuilderNode): BuilderNode => ({ type: 'container@1', settings: {}, blocks: { [id]: block }, blockOrder: [id] })
 /** The fake Django of a store whose own pages are `pages`, by address. */
 export const elementPages = (pages: Record<string, () => Record<string, BuilderNode>>): FakeDjangoHandler => (req, res, url) => {
   const page = pages[url.pathname.match(/\/builder\/published\/([\w-]+)$/)?.[1] ?? '']
@@ -50,11 +65,11 @@ export function pageOpener(storefront: () => Storefront) {
 }
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
-/** What axe finds in the page's own part, named. */
-export const findings = async (page: Page): Promise<string[]> => {
+/** What axe finds in the page's own part, or in what `scope` names, named. */
+export const findings = async (page: Page, scope = '#main-content'): Promise<string[]> => {
   await page.evaluate(AXE)
-  return page.evaluate(async given => (await (window as unknown as { axe: { run: (scope: string, options: object) => Promise<{ violations: { id: string, nodes: { html: string, failureSummary: string }[] }[] }> } }).axe
-    .run('#main-content', given)).violations.flatMap(({ id, nodes }) => nodes.map(({ html, failureSummary }) => `${id}: ${html.slice(0, 200)} ${failureSummary.slice(0, 220)}`)), { runOnly: TAGS })
+  return page.evaluate(async ([where, given]) => (await (window as unknown as { axe: { run: (scope: string, options: object) => Promise<{ violations: { id: string, nodes: { html: string, failureSummary: string }[] }[] }> } }).axe
+    .run(where, given)).violations.flatMap(({ id, nodes }) => nodes.map(({ html, failureSummary }) => `${id}: ${html.slice(0, 200)} ${failureSummary.slice(0, 220)}`)), [scope, { runOnly: TAGS }] as const)
 }
 
 /** What is wider than the page or cut inside its own box, named; what scrolls or moves in its own place (a table, a carousel) is measured by that place. */

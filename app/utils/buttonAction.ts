@@ -4,6 +4,8 @@ import type { DataRecords } from '~~/shared/types/builderData'
 export type ButtonElementAction
   = | { kind: 'addToCart' | 'addToFavourites', product?: ResolvedRef<ProductCard> }
     | { kind: 'copyCode', promotion?: ResolvedRef<DataRecords['promotion']> }
+    // Without one there is none to open (`withoutLostWindows`).
+    | { kind: 'openWindow', window?: string }
 
 /** An action on a product, ready to run. */
 export interface ProductButtonAction {
@@ -17,12 +19,18 @@ export interface CodeButtonAction {
   code: string
 }
 
+/** The action that opens a window of the page, by its node's id; none for one that is lost, which the editor's preview alone draws. */
+export interface WindowButtonAction {
+  kind: 'openWindow'
+  window: string | undefined
+}
+
 /** An action with what it acts on at hand. */
-export type ReadyButtonAction = ProductButtonAction | CodeButtonAction
+export type ReadyButtonAction = ProductButtonAction | CodeButtonAction | WindowButtonAction
 
 /**
  * The action ready to run, or `undefined` when there is nothing to act on: a
- * product or an offer that is gone, a read that failed, an offer without a
+ * product, an offer or a window that is gone, a read that failed, an offer without a
  * code, a feature the store has off. Its button then draws nothing and the
  * section stays.
  */
@@ -31,6 +39,7 @@ export function readyButtonAction(action: ButtonElementAction): ReadyButtonActio
     const code = action.promotion?.status === 'ok' ? action.promotion.value.code : undefined
     return code ? { kind: action.kind, code } : undefined
   }
+  if (action.kind === 'openWindow') return action.window ? { kind: action.kind, window: action.window } : undefined
   return action.product?.status === 'ok' ? { kind: action.kind, product: action.product.value } : undefined
 }
 
@@ -45,9 +54,13 @@ export interface ButtonActionDrawing {
   label: string
   code?: string
   control: {
-    'onClick': () => Promise<void>
+    'onClick': (event: MouseEvent) => Promise<void>
     'aria-label'?: string
     'aria-pressed'?: 'true' | 'false'
+    'aria-haspopup'?: 'dialog'
+    'aria-expanded'?: 'true' | 'false'
+    'onPointerenter'?: () => void
+    'onFocus'?: () => void
     'icon'?: string
     'loading'?: boolean
     'loadingAuto'?: boolean

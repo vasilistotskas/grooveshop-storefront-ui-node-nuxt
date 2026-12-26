@@ -21,6 +21,10 @@ const ELEMENTS = written.elements as unknown as Readonly<Record<string, UiElemen
 /** The part of an element that holds what a merchant puts in one of its places (a card's foot). */
 export const ELEMENT_SLOT = 'element_slot'
 
+/** The part of an element that opens at a press which is its button: any setting of a button but where it leads and what else it does. */
+export const TRIGGER_SLOT = 'trigger'
+const TRIGGER_SETTINGS = Object.keys(ELEMENTS.button!.settings).filter(setting => !['to', 'target', 'rel', 'disabled'].includes(setting))
+
 /** Everything that goes where elements go: the group `element` of the catalogue (`childGroups`). `image` and `text` are the platform's own. */
 export const ELEMENT_TYPES: readonly string[] = [...Object.keys(ELEMENTS), 'image', 'text'].toSorted()
 
@@ -28,7 +32,7 @@ export const ELEMENT_TYPES: readonly string[] = [...Object.keys(ELEMENTS), 'imag
 const MAX_CHILDREN = 50
 
 /** What a form shows first, in this order; every other setting is behind "More settings", by name. */
-const FIRST = ['label', 'date', 'title', 'name', 'value', 'text', 'parts', 'description', 'content', 'action', 'to', 'src', 'light', 'dark', 'alt', 'icon', 'avatar', 'modelValue', 'cells', 'values', 'align', 'columns', 'color', 'variant', 'size', 'side', 'type', 'orientation', 'position', 'divide']
+const FIRST = ['label', 'date', 'title', 'name', 'value', 'text', 'parts', 'description', 'content', 'action', 'to', 'src', 'light', 'dark', 'alt', 'icon', 'avatar', 'modelValue', 'cells', 'values', 'align', 'columns', 'color', 'variant', 'size', 'side', 'type', 'orientation', 'position', 'divide', 'fullscreen', 'defaultOpen']
 
 function schemaOf(setting: UiSettingData): ZodType {
   switch (setting[0]) {
@@ -90,7 +94,7 @@ function itemBlock(type: string, { settings, purpose, main, inner, starts }: UiI
 }
 
 function elementBlock(type: string, data: UiElementData): BlockDefinition<ZodObject> {
-  const { settings, parts, items } = data
+  const { settings, parts, items, opens } = data
   /** A list arrives with two items to fill in. */
   const arriving = data.arrivesWith ?? Object.keys(items ?? {}).flatMap(item => [item, item])
   const shape = { ...shapeOf(settings), ...(parts.length > 0 && { style: styleSetting(parts).optional() }) }
@@ -107,11 +111,11 @@ function elementBlock(type: string, data: UiElementData): BlockDefinition<ZodObj
       ...(Object.keys(items).length > 1 && { childPlaces: true as const }),
     }),
     ...(data.main && { children: { allowed: data.only ?? ELEMENT_TYPES }, itemList: 'elements' }),
-    static: Object.fromEntries(Object.keys(data.slots ?? {}).map(slot => [slot, ELEMENT_SLOT])),
+    static: { ...(opens && { [TRIGGER_SLOT]: 'button' }), ...Object.fromEntries(Object.keys(data.slots ?? {}).map(slot => [slot, ELEMENT_SLOT])) },
     ...((data.main || data.slots || items) && { limits: { maxBlocks: data.max ?? MAX_CHILDREN } }),
     // Its words come from the editor's labels (`presets.<type>`).
     presets: [{ id: BUILDER_DEFAULT_PRESET, settings: {}, ...(arriving.length > 0 && { blocks: arriving.map(child => ({ type: child })) }) }],
-    editor: { ...editorOf(settings, parts.length > 0 ? ['style'] : []), ...(data.starts && { starts: data.starts }) },
+    editor: { ...editorOf(settings, parts.length > 0 ? ['style'] : []), ...(data.starts && { starts: data.starts }), ...(opens && { partSettings: { [TRIGGER_SLOT]: [...TRIGGER_SETTINGS, 'style'] } }) },
   })
 }
 
