@@ -1,4 +1,4 @@
-import type { PaginatedProductAlertList, Product, ProductAlert, ProductCategory, ProductReview, ProductSafety, ReviewAnswer, SafetyContact } from '~~/shared/openapi/types.gen'
+import type { NetQuantityUnitEnum, PaginatedProductAlertList, PricePerUnit, Product, ProductAlert, ProductCategory, ProductReview, ProductSafety, ReferenceUnitEnum, ReviewAnswer, SafetyContact } from '~~/shared/openapi/types.gen'
 
 /** The timestamp every fixture carries; fixed so snapshots never drift. */
 export const FIXTURE_TIMESTAMP = '2026-01-01T00:00:00Z'
@@ -21,6 +21,27 @@ export const cents = (value: number) => Math.round(value * 100) / 100
  * markdown percent that the derived prices are computed from.
  */
 export type ProductOverrides = Partial<Product> & { discountPercent?: number }
+
+/** For each unit of a pack, the unit its price is shown for and how many of it make one (Django's `src/product/pricing/per_unit.py`). */
+const REFERENCE: Record<NetQuantityUnitEnum, [ReferenceUnitEnum, number]> = {
+  g: ['kg', 1000],
+  kg: ['kg', 1],
+  ml: ['l', 1000],
+  l: ['l', 1],
+  m: ['m', 1],
+  m2: ['m2', 1],
+  m3: ['m3', 1],
+  wash: ['wash', 1],
+  dose: ['dose', 1],
+  piece: ['piece', 1],
+}
+
+/** The price per unit Django serves beside *price* for a pack of *quantity* *unit*: a bottle of 750 ml unless told. */
+export function makePricePerUnit(price: number, { priorPrice = null, quantity = 750, unit = 'ml' }: { priorPrice?: number | null, quantity?: number, unit?: NetQuantityUnitEnum } = {}): PricePerUnit {
+  const [per, units] = REFERENCE[unit]
+  const ofOne = (amount: number) => cents((amount * units) / quantity)
+  return { amount: ofOne(price), priorAmount: priorPrice === null ? null : ofOne(priorPrice), per, quantity, unit }
+}
 
 /**
  * A `Product` as Django serialises it, valid against the generated
@@ -141,6 +162,7 @@ export function makeProductCard(overrides: Partial<ProductCard> & { discountPerc
     effectivePrice: product.effectivePrice,
     priorPrice: product.priorPrice,
     announcedDiscountPercent: product.announcedDiscountPercent,
+    ...(product.pricePerUnit && { pricePerUnit: product.pricePerUnit }),
     mainImagePath: product.mainImagePath,
     mainImageWidth: product.mainImageWidth,
     mainImageHeight: product.mainImageHeight,

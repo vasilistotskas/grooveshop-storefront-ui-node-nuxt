@@ -155,6 +155,12 @@ const formattedTotal = computed(() => {
           class="mt-1 flex flex-wrap items-center gap-2 text-sm text-toned"
         >
           <span>{{ t('price') }}: {{ formattedPrice }}</span>
+          <ProductPricePerUnit
+            v-if="cartItem.pricePerUnit"
+            :amount="cartItem.pricePerUnit.amount"
+            :per="cartItem.pricePerUnit.per"
+            class="text-sm"
+          />
         </div>
       </div>
 

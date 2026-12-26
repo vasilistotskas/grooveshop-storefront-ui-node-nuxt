@@ -3,7 +3,8 @@ import type { Component } from 'vue'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import WebsideAccountCard from '~/components/variants/webside/AccountArea/Product/Card.vue'
 import WebsideProductCard from '~/components/variants/webside/Product/Card.vue'
-import { makeProduct } from '~~/test/fixtures/product'
+import { makePricePerUnit, makeProduct } from '~~/test/fixtures/product'
+import { pricesPerUnit } from '~~/test/helpers/pricePerUnit'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 import { wholesalePricing } from '~~/test/helpers/wholesale'
 
@@ -249,5 +250,28 @@ describe.each(cards)('%s for a wholesale customer', (_name, Card) => {
 
     expect(wrapper.text()).toContain(money(40))
     expect(wrapper.get('.line-through').text()).toBe(money(55.8))
+  })
+})
+
+describe.each([
+  ['the store\'s card', WebsideProductCard],
+  ['the favourites\' card', WebsideAccountCard],
+])('webside %s, the price per unit', (_name, C: Component) => {
+  const mountCard = (product: ReturnType<typeof makeProduct>) => mountSuspended(C, {
+    props: { product },
+    global: { stubs: { ImgWithFallback: true, ButtonProductAddToCart: true } },
+    route: false,
+  })
+
+  it('says what a litre costs, before and after the announced reduction', async () => {
+    const product = makeProduct({ finalPrice: 6, effectivePrice: 6, priorPrice: 7.5, announcedDiscountPercent: 20, pricePerUnit: makePricePerUnit(6, { priorPrice: 7.5 }) })
+
+    expect(pricesPerUnit(await mountCard(product))).toEqual(['8,00 ευρώ ανά λίτρο', 'αντί για 10,00 ευρώ ανά λίτρο'])
+  })
+
+  it('says nothing of it for a product without a quantity', async () => {
+    const product = makeProduct()
+
+    expect(pricesPerUnit(await mountCard(product))).toEqual([])
   })
 })

@@ -5,7 +5,7 @@ import {
   shopperFinalPrice,
   shopperPricing,
 } from '~~/shared/utils/productPrice'
-import { makeProduct } from '~~/test/fixtures/product'
+import { makePricePerUnit, makeProduct } from '~~/test/fixtures/product'
 
 /**
  * A reduction may be announced only with the Omnibus prior price Django
@@ -110,5 +110,40 @@ describe('shopperPricing', () => {
       wasPrice: 62,
       announcement: { priorPrice: 62, percent: 19 },
     })
+  })
+})
+
+/** The price for one unit is the one of the price beside it, whichever of the shopper's prices that is. */
+describe('shopperPricing\'s price per unit', () => {
+  const bottle = { ...announced, pricePerUnit: makePricePerUnit(50, { priorPrice: 62 }) }
+  const wholesale = (finalPrice: number) => ({ finalPrice, pricePerUnit: makePricePerUnit(finalPrice) })
+
+  it('goes with the retail price, the struck one with the prior price', () => {
+    expect(shopperPricing(bottle, undefined, false).perUnit).toEqual({ amount: 66.67, priorAmount: 82.67, per: 'l' })
+  })
+
+  it('strikes nothing without an announced reduction, whatever Django sends', () => {
+    expect(shopperPricing({ ...bottle, announcedDiscountPercent: null }, undefined, false).perUnit)
+      .toStrictEqual({ amount: 66.67, priorAmount: undefined, per: 'l' })
+  })
+
+  it('goes with the wholesale price, the struck one with the retail price above it', () => {
+    expect(shopperPricing(bottle, wholesale(40), false)).toMatchObject({ price: 40, wasPrice: 50, perUnit: { amount: 53.33, priorAmount: 66.67, per: 'l' } })
+  })
+
+  it('strikes nothing beside a wholesale price above the promoted one', () => {
+    expect(shopperPricing(bottle, wholesale(55), false).perUnit).toStrictEqual({ amount: 73.33, priorAmount: undefined, per: 'l' })
+  })
+
+  it('goes back to the retail price where a promotion beats the wholesale one', () => {
+    expect(shopperPricing(bottle, wholesale(55), true).perUnit).toEqual({ amount: 66.67, priorAmount: 82.67, per: 'l' })
+  })
+
+  it.each([undefined, null])('is absent when Django sends %s', (pricePerUnit) => {
+    expect(shopperPricing({ ...announced, pricePerUnit }, undefined, false).perUnit).toBeUndefined()
+  })
+
+  it('is never the retail one beside a wholesale price without its own', () => {
+    expect(shopperPricing(bottle, { finalPrice: 40 }, false).perUnit).toBeUndefined()
   })
 })

@@ -133,7 +133,7 @@ export async function useProductDetail(productId: string, t: ReturnType<typeof u
 
   // What this shopper pays and what to strike through: retail renders
   // first, the wholesale price swaps in after hydration (see useShopperPrice).
-  const { displayFinalPrice, wasPrice, announcement } = useShopperPrice(() => product.value?.id, product)
+  const { displayFinalPrice, wasPrice, announcement, perUnit } = useShopperPrice(() => product.value?.id, product)
 
   const favouriteId = computed(() =>
     product.value ? getFavouriteIdByProductId(product.value.id) : undefined,
@@ -222,6 +222,7 @@ export async function useProductDetail(productId: string, t: ReturnType<typeof u
       finalPrice: typeof product.value.finalPrice === 'number'
         ? productCurrentPrice(product.value)
         : null,
+      pricePerUnit: product.value.pricePerUnit,
       addedAt: Date.now(),
     })
   })
@@ -282,6 +283,7 @@ export async function useProductDetail(productId: string, t: ReturnType<typeof u
     displayFinalPrice,
     wasPrice,
     announcement,
+    perUnit,
     favouriteId,
     ogImage,
     catalogueImageUrls,

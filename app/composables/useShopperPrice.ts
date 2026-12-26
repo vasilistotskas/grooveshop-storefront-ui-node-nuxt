@@ -1,10 +1,11 @@
 import type { MaybeRefOrGetter } from 'vue'
 
-type Priced = Pick<Product, 'finalPrice' | 'effectivePrice' | 'priorPrice' | 'announcedDiscountPercent'>
+type Priced = Pick<Product, 'finalPrice' | 'effectivePrice' | 'priorPrice' | 'announcedDiscountPercent' | 'pricePerUnit'>
 
 /**
- * The price THIS shopper pays for a product on screen, and the one to
- * strike through beside it.
+ * The price THIS shopper pays for a product on screen, the one to strike
+ * through beside it, and both for one unit (`perUnit`, drawn by
+ * `ProductPricePerUnit` wherever the price is).
  *
  * Wholesale price hydration is client-only: retail renders first, then
  * swaps — the cached anonymous catalogue HTML and product API responses
@@ -20,11 +21,11 @@ type Priced = Pick<Product, 'finalPrice' | 'effectivePrice' | 'priorPrice' | 'an
 export function useShopperPrice(
   productId: MaybeRefOrGetter<number>,
   product: MaybeRefOrGetter<Priced>,
-): { displayFinalPrice: ComputedRef<number>, wasPrice: ComputedRef<number | undefined>, announcement: ComputedRef<PriceAnnouncement | undefined> }
+): { displayFinalPrice: ComputedRef<number>, wasPrice: ComputedRef<number | undefined>, announcement: ComputedRef<PriceAnnouncement | undefined>, perUnit: ComputedRef<ShopperPricePerUnit | undefined> }
 export function useShopperPrice(
   productId: MaybeRefOrGetter<number | undefined>,
   product: MaybeRefOrGetter<Priced | null | undefined>,
-): { displayFinalPrice: ComputedRef<number | undefined>, wasPrice: ComputedRef<number | undefined>, announcement: ComputedRef<PriceAnnouncement | undefined> }
+): { displayFinalPrice: ComputedRef<number | undefined>, wasPrice: ComputedRef<number | undefined>, announcement: ComputedRef<PriceAnnouncement | undefined>, perUnit: ComputedRef<ShopperPricePerUnit | undefined> }
 export function useShopperPrice(
   productId: MaybeRefOrGetter<number | undefined>,
   product: MaybeRefOrGetter<Priced | null | undefined>,
@@ -42,6 +43,7 @@ export function useShopperPrice(
   const displayFinalPrice = computed(() => pricing.value?.price)
   const wasPrice = computed(() => pricing.value?.wasPrice)
   const announcement = computed(() => pricing.value?.announcement)
+  const perUnit = computed(() => pricing.value?.perUnit)
 
-  return { displayFinalPrice, wasPrice, announcement }
+  return { displayFinalPrice, wasPrice, announcement, perUnit }
 }

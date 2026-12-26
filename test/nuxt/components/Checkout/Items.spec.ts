@@ -1,8 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import Items from '~/components/Checkout/Items.vue'
+import WebsideItems from '~/components/variants/webside/Checkout/Items.vue'
 import { useCartStore } from '~/stores/cart'
 import { makeCart } from '~~/test/fixtures/cart'
+import { makePricePerUnit } from '~~/test/fixtures/product'
+import { pricesPerUnit } from '~~/test/helpers/pricePerUnit'
+import { trees } from '~~/test/helpers/trees'
 
 /**
  * The order summary's lines: each product's photograph and name linking
@@ -45,5 +49,19 @@ describe('Checkout/Items', () => {
     const wrapper = await mountSuspended(Items, { route: false })
 
     expect(wrapper.find('ul').exists()).toBe(false)
+  })
+})
+
+describe.each(trees(Items, WebsideItems))('$tree checkout lines, the price per unit', ({ C }) => {
+  it('is each line\'s own, not its product\'s, and only where there is one', async () => {
+    useCartStore().cart = makeCart({
+      items: [
+        // A bottle of 6 € that this cart is charged 4,50 € for, and a mug.
+        { id: 1, quantity: 3, finalPrice: 4.5, product: { id: 11, finalPrice: 6, pricePerUnit: makePricePerUnit(6) } },
+        { id: 2, product: { id: 12 } },
+      ],
+    })
+
+    expect(pricesPerUnit(await mountSuspended(C, { route: false }))).toEqual(['6,00 ευρώ ανά λίτρο'])
   })
 })

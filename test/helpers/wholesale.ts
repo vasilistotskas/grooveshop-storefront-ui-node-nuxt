@@ -1,6 +1,7 @@
-import { shopperFinalPrice, shopperPricing } from '~~/shared/utils/productPrice'
+import type { PricePerUnit } from '~~/shared/openapi/types.gen'
+import { shopperPricing } from '~~/shared/utils/productPrice'
 
-type WholesaleRow = { finalPrice: string } | undefined
+type WholesaleRow = { finalPrice: string, pricePerUnit?: PricePerUnit | null } | undefined
 
 /**
  * `useB2BPricing` as a component sees it, answering from *rowOf*: the
@@ -16,11 +17,9 @@ export function wholesalePricing(
   } = {},
 ) {
   // The wire type is a number; a string shows the rule reads either.
-  const row = (productId: number) => rowOf(productId) as unknown as { finalPrice: number } | undefined
+  const row = (productId: number) => rowOf(productId) as unknown as { finalPrice: number, pricePerUnit?: PricePerUnit | null } | undefined
   return {
     register,
-    finalPriceOf: (productId: number, retail: number | null) =>
-      shopperFinalPrice(retail, row(productId), promotionsCombine()),
     pricingOf: (productId: number, product: Parameters<typeof shopperPricing>[0]) =>
       shopperPricing(product, row(productId), promotionsCombine()),
   }

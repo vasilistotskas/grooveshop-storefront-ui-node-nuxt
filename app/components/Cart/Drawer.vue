@@ -60,6 +60,7 @@ watch(suggestions, (products) => {
   registerB2BPrice(products.map(product => product.id))
 }, { immediate: true })
 const priceOf = (product: Product) => pricingOf(product.id, product).price
+const perUnitOf = (product: Product) => pricingOf(product.id, product).perUnit
 
 const nameOf = (product: Product) => extractTranslated(product, 'name', locale.value) ?? ''
 
@@ -201,6 +202,12 @@ const UDrawer = resolveComponent('UDrawer')
               <div class="flex min-w-0 flex-1 flex-col">
                 <span class="line-clamp-1 text-sm font-medium text-highlighted">{{ nameOf(product) }}</span>
                 <span class="font-mono text-sm font-bold text-highlighted">{{ n(priceOf(product), 'currency') }}</span>
+                <ProductPricePerUnit
+                  v-if="perUnitOf(product)"
+                  :amount="perUnitOf(product)!.amount"
+                  :per="perUnitOf(product)!.per"
+                  class="font-mono text-sm text-highlighted"
+                />
               </div>
               <ButtonProductAddToCart
                 :product="product"

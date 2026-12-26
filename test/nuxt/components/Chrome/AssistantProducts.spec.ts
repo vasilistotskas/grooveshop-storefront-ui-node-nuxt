@@ -4,8 +4,9 @@ import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import ProductCards from '~/components/Chrome/AssistantProducts.vue'
 import { useCartStore } from '~/stores/cart'
 import { makeCart } from '~~/test/fixtures/cart'
-import { makeProduct } from '~~/test/fixtures/product'
+import { makePricePerUnit, makeProduct } from '~~/test/fixtures/product'
 import { failWith } from '~~/test/helpers/api'
+import { pricesPerUnit } from '~~/test/helpers/pricePerUnit'
 import { setTenant } from '~~/test/helpers/tenant'
 import { wholesalePricing } from '~~/test/helpers/wholesale'
 
@@ -188,6 +189,18 @@ describe('Chrome/AssistantProducts', () => {
     expect(wrapper.text()).toContain(own(wrapper, 'found', { count: 5 }, 5))
     const link = wrapper.findAll('a').find(a => a.text() === own(wrapper, 'view_all'))
     expect(link?.attributes('href')).toBe(`/search?query=${encodeURIComponent('κούπα')}`)
+  })
+
+  it('says what a litre costs on the card of a product that has one, before and after a reduction', async () => {
+    catalogue({
+      1: makeProduct({ id: 1, finalPrice: 6, effectivePrice: 6, priorPrice: 7.5, announcedDiscountPercent: 20, pricePerUnit: makePricePerUnit(6, { priorPrice: 7.5 }) }),
+      2: makeProduct({ id: 2 }),
+    })
+
+    const wrapper = await mountCards({ ids: [1, 2] })
+    await vi.waitFor(() => expect(wrapper.findAll('li h4')).toHaveLength(2))
+
+    expect(pricesPerUnit(wrapper)).toEqual(['8,00 ευρώ ανά λίτρο', 'αντί για 10,00 ευρώ ανά λίτρο'])
   })
 
   it('asks the panel to close when a card or View all is followed', async () => {

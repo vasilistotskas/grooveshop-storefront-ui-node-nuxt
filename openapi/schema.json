@@ -17254,7 +17254,7 @@
         "/api/v1/builder/catalogue": {
             "get": {
                 "operationId": "api_v1_builder_catalogue_retrieve",
-                "description": "`{catalogue, limits, languages}`. `catalogue` is the storefront's own catalogue for this store, the one every save is validated against, as the storefront serves it (its keys are not camelCased): `hash`, `blocks` (each block and section type with its `schema`, `version`, `kinds`, `presets`, `translatable`, `children`, `limits`), `documentKinds`, `templates`, `icons`. A block whose store feature is off is left out, since a save would refuse it. `limits`: the caps every document is held to (`BUILDER_MAX_SECTIONS_PER_DOCUMENT`, `BUILDER_MAX_BLOCKS_PER_NODE`, `BUILDER_MAX_DEPTH`, `BUILDER_MAX_DOCUMENT_BYTES`); a block's own `limits` can only tighten them. `languages`: `base`, the language a draft's settings are written in, `overlays`, those its `i18n` may hold (the platform's, whatever the store's own default language), and `served`, those the store serves (`available_locales`, or its default alone): a text is written in `base` and in each overlay language listed there. 503 `storefront_unavailable` when the storefront cannot answer.",
+                "description": "`{catalogue, limits, languages}`. `catalogue` is the storefront's own catalogue for this store, the one every save is validated against, as the storefront serves it (its keys are not camelCased): `hash`, `blocks` (each block and section type with its `schema`, `version`, `kinds`, `presets`, `translatable`, `children`, `limits`), `documentKinds`, `templates`, `icons`. With `$defs`, a `$ref` in a `schema` stands for the shape of that name; with `childGroups`, `@<name>` in `children.allowed` stands for the types of that group. A block whose store feature is off is left out, since a save would refuse it, though a group may still name it. `limits`: the caps every document is held to (`BUILDER_MAX_SECTIONS_PER_DOCUMENT`, `BUILDER_MAX_BLOCKS_PER_NODE`, `BUILDER_MAX_DEPTH`, `BUILDER_MAX_DOCUMENT_BYTES`); a block's own `limits` can only tighten them. `languages`: `base`, the language a draft's settings are written in, `overlays`, those its `i18n` may hold (the platform's, whatever the store's own default language), and `served`, those the store serves (`available_locales`, or its default alone): a text is written in `base` and in each overlay language listed there. 503 `storefront_unavailable` when the storefront cannot answer.",
                 "tags": [
                     "Builder"
                 ],
@@ -29803,6 +29803,33 @@
                             }
                         },
                         "description": ""
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "#/components/schemas/ApiValidationError"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/ApiError"
+                                        }
+                                    ]
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
                     }
                 }
             }
@@ -39697,6 +39724,27 @@
                         "description": "Minimum weight"
                     },
                     {
+                        "in": "query",
+                        "name": "onOffer",
+                        "schema": {
+                            "oneOf": [
+                                {
+                                    "type": "string",
+                                    "enum": [
+                                        "true",
+                                        "false",
+                                        "1",
+                                        "0"
+                                    ]
+                                },
+                                {
+                                    "type": "boolean"
+                                }
+                            ]
+                        },
+                        "description": "Filter products on offer: carrying a markdown, or covered by a live automatic promotion on products or categories. Free shipping, or a promotion on the whole order, does not count"
+                    },
+                    {
                         "name": "ordering",
                         "in": "query",
                         "required": false,
@@ -48965,6 +49013,27 @@
                         "description": "Minimum weight"
                     },
                     {
+                        "in": "query",
+                        "name": "onOffer",
+                        "schema": {
+                            "oneOf": [
+                                {
+                                    "type": "string",
+                                    "enum": [
+                                        "true",
+                                        "false",
+                                        "1",
+                                        "0"
+                                    ]
+                                },
+                                {
+                                    "type": "boolean"
+                                }
+                            ]
+                        },
+                        "description": "Filter products on offer: carrying a markdown, or covered by a live automatic promotion on products or categories. Free shipping, or a promotion on the whole order, does not count"
+                    },
+                    {
                         "name": "ordering",
                         "in": "query",
                         "required": false,
@@ -51745,7 +51814,7 @@
         "/api/v1/promotion": {
             "get": {
                 "operationId": "listPublicPromotions",
-                "description": "Προσφορές σε ισχύ αυτή τη στιγμή, τις οποίες μπορεί να αξιοποιήσει ένας αγοραστής: κάθε προσφορά AUTOMATIC, καθώς και προσφορές CODE που έχουν τουλάχιστον έναν κωδικό που μπορεί να προβληθεί δημόσια. Εξαιρούνται τα προσωπικά κουπόνια, οι κωδικοί μίας χρήσης και οι προσφορές που έχουν φτάσει το συνολικό όριο χρήσης τους. Επιστρέφει 404 όταν το κατάστημα έχει απενεργοποιημένες τις προσφορές σε οποιοδήποτε από τα δύο επίπεδα.",
+                "description": "Προσφορές σε ισχύ αυτή τη στιγμή, τις οποίες μπορεί να αξιοποιήσει ένας αγοραστής: κάθε προσφορά AUTOMATIC, καθώς και προσφορές CODE που έχουν τουλάχιστον έναν κωδικό που μπορεί να προβληθεί δημόσια και έχει ακόμη χρήσεις. Εξαιρούνται τα προσωπικά κουπόνια, οι κωδικοί μίας χρήσης, οι κωδικοί που εξάντλησαν το δικό τους όριο και οι προσφορές που έχουν φτάσει το συνολικό όριο χρήσης τους. Επιστρέφει 404 όταν το κατάστημα έχει απενεργοποιημένες τις προσφορές σε οποιοδήποτε από τα δύο επίπεδα.",
                 "summary": "Λίστα δημόσιων προσφορών",
                 "parameters": [
                     {
@@ -54126,6 +54195,25 @@
                 "tags": [
                     "ACS shipments"
                 ],
+                "requestBody": {
+                    "content": {
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ShipmentCancelRequestRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ShipmentCancelRequestRequest"
+                            }
+                        },
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ShipmentCancelRequestRequest"
+                            }
+                        }
+                    }
+                },
                 "security": [
                     {
                         "tokenAuth": []
@@ -54139,10 +54227,31 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "No response body"
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AcsCancelResponse"
+                                }
+                            }
+                        },
+                        "description": ""
                     },
                     "400": {
-                        "description": "No response body"
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "#/components/schemas/ApiValidationError"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/ApiError"
+                                        }
+                                    ]
+                                }
+                            }
+                        },
+                        "description": ""
                     },
                     "403": {
                         "description": "No response body"
@@ -54980,6 +55089,25 @@
                 "tags": [
                     "BoxNow shipments"
                 ],
+                "requestBody": {
+                    "content": {
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ShipmentCancelRequestRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ShipmentCancelRequestRequest"
+                            }
+                        },
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ShipmentCancelRequestRequest"
+                            }
+                        }
+                    }
+                },
                 "security": [
                     {
                         "tokenAuth": []
@@ -54993,10 +55121,31 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "No response body"
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BoxNowCancelResponse"
+                                }
+                            }
+                        },
+                        "description": ""
                     },
                     "400": {
-                        "description": "No response body"
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "#/components/schemas/ApiValidationError"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/ApiError"
+                                        }
+                                    ]
+                                }
+                            }
+                        },
+                        "description": ""
                     },
                     "403": {
                         "description": "No response body"
@@ -62943,6 +63092,25 @@
                 "tags": [
                     "User Subscriptions"
                 ],
+                "requestBody": {
+                    "content": {
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ConfirmUserSubscriptionRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ConfirmUserSubscriptionRequest"
+                            }
+                        },
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ConfirmUserSubscriptionRequest"
+                            }
+                        }
+                    }
+                },
                 "security": [
                     {
                         "tokenAuth": []
@@ -63361,8 +63529,8 @@
         "/api/v1/user/subscription/topic": {
             "get": {
                 "operationId": "listSubscriptionTopic",
-                "description": "Ανάκτηση λίστας Θέματα Συνδρομών με δυνατότητες φιλτραρίσματος και αναζήτησης. Υποστηρίζει πολλαπλές στρατηγικές σελιδοποίησης: pageNumber (προεπιλογή), cursor και limitOffset.",
-                "summary": "Λίστα Θέματα Συνδρομών",
+                "description": "Ανάκτηση λίστας Θεματικές συνδρομών με δυνατότητες φιλτραρίσματος και αναζήτησης. Υποστηρίζει πολλαπλές στρατηγικές σελιδοποίησης: pageNumber (προεπιλογή), cursor και limitOffset.",
+                "summary": "Λίστα Θεματικές συνδρομών",
                 "parameters": [
                     {
                         "in": "query",
@@ -63808,8 +63976,8 @@
             },
             "post": {
                 "operationId": "createSubscriptionTopic",
-                "description": "Δημιουργία νέου Θέμα Συνδρομής. Απαιτεί ταυτοποίηση.",
-                "summary": "Δημιουργία Θέμα Συνδρομής",
+                "description": "Δημιουργία νέου Θεματική συνδρομής. Απαιτεί ταυτοποίηση.",
+                "summary": "Δημιουργία Θεματική συνδρομής",
                 "parameters": [
                     {
                         "in": "query",
@@ -63933,8 +64101,8 @@
         "/api/v1/user/subscription/topic/{id}": {
             "get": {
                 "operationId": "retrieveSubscriptionTopic",
-                "description": "Λήψη λεπτομερών πληροφοριών για συγκεκριμένο Θέμα Συνδρομής.",
-                "summary": "Ανάκτηση Θέμα Συνδρομής",
+                "description": "Λήψη λεπτομερών πληροφοριών για συγκεκριμένο Θεματική συνδρομής.",
+                "summary": "Ανάκτηση Θεματική συνδρομής",
                 "parameters": [
                     {
                         "in": "path",
@@ -64035,8 +64203,8 @@
             },
             "put": {
                 "operationId": "updateSubscriptionTopic",
-                "description": "Ενημέρωση πληροφοριών Θέμα Συνδρομής. Απαιτεί ταυτοποίηση.",
-                "summary": "Ενημέρωση Θέμα Συνδρομής",
+                "description": "Ενημέρωση πληροφοριών Θεματική συνδρομής. Απαιτεί ταυτοποίηση.",
+                "summary": "Ενημέρωση Θεματική συνδρομής",
                 "parameters": [
                     {
                         "in": "path",
@@ -64174,8 +64342,8 @@
             },
             "patch": {
                 "operationId": "partialUpdateSubscriptionTopic",
-                "description": "Μερική ενημέρωση πληροφοριών Θέμα Συνδρομής. Απαιτεί ταυτοποίηση.",
-                "summary": "Μερική ενημέρωση Θέμα Συνδρομής",
+                "description": "Μερική ενημέρωση πληροφοριών Θεματική συνδρομής. Απαιτεί ταυτοποίηση.",
+                "summary": "Μερική ενημέρωση Θεματική συνδρομής",
                 "parameters": [
                     {
                         "in": "path",
@@ -64312,8 +64480,8 @@
             },
             "delete": {
                 "operationId": "destroySubscriptionTopic",
-                "description": "Διαγραφή Θέμα Συνδρομής. Απαιτεί ταυτοποίηση.",
-                "summary": "Διαγραφή Θέμα Συνδρομής",
+                "description": "Διαγραφή Θεματική συνδρομής. Απαιτεί ταυτοποίηση.",
+                "summary": "Διαγραφή Θεματική συνδρομής",
                 "parameters": [
                     {
                         "in": "path",
@@ -64987,6 +65155,21 @@
                     }
                 }
             },
+            "AcsCancelResponse": {
+                "type": "object",
+                "properties": {
+                    "status": {
+                        "type": "string"
+                    },
+                    "voucherNo": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "status",
+                    "voucherNo"
+                ]
+            },
             "AcsChargeType": {
                 "enum": [
                     1,
@@ -65633,6 +65816,14 @@
                         "type": "string",
                         "format": "date-time",
                         "readOnly": true,
+                        "nullable": true
+                    },
+                    "pricePerUnit": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PricePerUnit"
+                            }
+                        ],
                         "nullable": true
                     },
                     "productId": {
@@ -66400,6 +66591,15 @@
                         "exclusiveMaximum": true,
                         "exclusiveMinimum": true,
                         "description": "Πραγματικό ποσοστό έκπτωσης επί της τελικής λιανικής τιμής"
+                    },
+                    "pricePerUnit": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PricePerUnit"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "Η τιμή finalPrice ανά κιλό ή λίτρο."
                     }
                 },
                 "required": [
@@ -68947,6 +69147,21 @@
                     "translations"
                 ]
             },
+            "BoxNowCancelResponse": {
+                "type": "object",
+                "properties": {
+                    "status": {
+                        "type": "string"
+                    },
+                    "parcelId": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "parcelId",
+                    "status"
+                ]
+            },
             "BoxNowCustomerRequest": {
                 "type": "object",
                 "description": "Nested ``customer`` object within a BoxNow webhook payload.",
@@ -71233,6 +71448,14 @@
                         "exclusiveMinimum": true,
                         "readOnly": true
                     },
+                    "pricePerUnit": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PricePerUnit"
+                            }
+                        ],
+                        "nullable": true
+                    },
                     "discountValue": {
                         "type": "number",
                         "format": "double",
@@ -71417,6 +71640,14 @@
                         "exclusiveMaximum": true,
                         "exclusiveMinimum": true,
                         "readOnly": true
+                    },
+                    "pricePerUnit": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PricePerUnit"
+                            }
+                        ],
+                        "nullable": true
                     },
                     "discountValue": {
                         "type": "number",
@@ -72250,6 +72481,16 @@
                 "required": [
                     "status"
                 ]
+            },
+            "ConfirmUserSubscriptionRequest": {
+                "type": "object",
+                "properties": {
+                    "token": {
+                        "type": "string",
+                        "default": "",
+                        "description": "Το token από τον σύνδεσμο του email επιβεβαίωσης."
+                    }
+                }
             },
             "ContactAttachment": {
                 "type": "object",
@@ -73912,13 +74153,17 @@
                         "readOnly": true,
                         "title": "Κατάσταση"
                     },
+                    "onHold": {
+                        "type": "boolean",
+                        "description": "Η πληρωμή με την οποία αγοράστηκε η κάρτα είναι σε αμφισβήτηση, οπότε η κάρτα δεν μπορεί να πληρώσει μέχρι να κερδηθεί η αμφισβήτηση. Το υπόλοιπό της διατηρείται."
+                    },
                     "expiresAt": {
                         "type": "string",
                         "format": "date-time",
                         "readOnly": true,
                         "nullable": true,
                         "title": "Λήγει στις",
-                        "description": "Προεπιλογή: GIFT_CARD_VALIDITY_DAYS μετά την έκδοση (ελληνική νομοθεσία: 5 έτη)· κενό σημαίνει ότι δεν λήγει ποτέ"
+                        "description": "Αν μείνει κενό κατά την έκδοση, ορίζεται από τη ρύθμιση «Διάρκεια δωροκάρτας». Κενό σε κάρτα που έχει εκδοθεί σημαίνει ότι δεν λήγει ποτέ."
                     },
                     "recipientEmail": {
                         "type": "string",
@@ -74018,6 +74263,14 @@
                     },
                     "isRedeemable": {
                         "type": "boolean"
+                    },
+                    "reason": {
+                        "type": "string",
+                        "description": "Γιατί η κάρτα δεν μπορεί να πληρώσει, μόνο όταν το isRedeemable είναι false: gift_card_on_hold (η πληρωμή με την οποία αγοράστηκε είναι σε αμφισβήτηση· το υπόλοιπο διατηρείται) ή gift_card_not_redeemable. Το ταμείο αρνείται την κάρτα με την ίδια τιμή."
+                    },
+                    "detail": {
+                        "type": "string",
+                        "description": "Ο λόγος ως πρόταση για εμφάνιση στον πελάτη."
                     }
                 },
                 "required": [
@@ -74120,6 +74373,7 @@
                 },
                 "required": [
                     "amount",
+                    "legalDocuments",
                     "recipientEmail"
                 ]
             },
@@ -74577,7 +74831,7 @@
                     "topic"
                 ],
                 "type": "string",
-                "description": "* `product` - Προϊόν\n* `category` - Κατηγορία\n* `blogPost` - Άρθρο Blog\n* `blogCategory` - Κατηγορία Blog\n* `page` - Σελίδα\n* `contentPage` - Σελίδα περιεχομένου\n* `topic` - Θέμα Συνδρομής"
+                "description": "* `product` - Προϊόν\n* `category` - Κατηγορία\n* `blogPost` - Άρθρο Blog\n* `blogCategory` - Κατηγορία Blog\n* `page` - Σελίδα\n* `contentPage` - Σελίδα περιεχομένου\n* `topic` - Θεματική συνδρομής"
             },
             "LinkLabel": {
                 "type": "object",
@@ -74954,6 +75208,22 @@
                     "taxOffice",
                     "vatId"
                 ]
+            },
+            "NetQuantityUnitEnum": {
+                "enum": [
+                    "g",
+                    "kg",
+                    "ml",
+                    "l",
+                    "m",
+                    "m2",
+                    "m3",
+                    "wash",
+                    "dose",
+                    "piece"
+                ],
+                "type": "string",
+                "description": "* `g` - Γραμμάριο (g)\n* `kg` - Κιλό (kg)\n* `ml` - Χιλιοστόλιτρο (ml)\n* `l` - Λίτρο (L)\n* `m` - Μέτρο (m)\n* `m2` - Τετραγωνικό μέτρο (m²)\n* `m3` - Κυβικό μέτρο (m³)\n* `wash` - Πλύση\n* `dose` - Δόση\n* `piece` - Τεμάχιο"
             },
             "NewsletterAvailability": {
                 "type": "object",
@@ -81105,6 +81375,29 @@
                         },
                         "nullable": true
                     },
+                    "netQuantity": {
+                        "type": "number",
+                        "format": "double",
+                        "maximum": 1000000,
+                        "minimum": -1000000,
+                        "exclusiveMaximum": true,
+                        "exclusiveMinimum": true,
+                        "nullable": true,
+                        "title": "Καθαρή ποσότητα",
+                        "description": "Η ποσότητα που γράφει η συσκευασία, χωρίς το βάρος της συσκευασίας: 750 για ένα μπουκάλι 750 ml. Δεν είναι το βάρος για την αποστολή. Για τρόφιμα σε υγρό γράψτε το στραγγισμένο βάρος. Αφήστε το κενό για ένα μεμονωμένο είδος, όπως μια κούπα."
+                    },
+                    "netQuantityUnit": {
+                        "title": "Μονάδα της καθαρής ποσότητας",
+                        "description": "Τα γραμμάρια και τα κιλά δίνουν τιμή ανά κιλό, τα χιλιοστόλιτρα και τα λίτρα τιμή ανά λίτρο.\n\n* `g` - Γραμμάριο (g)\n* `kg` - Κιλό (kg)\n* `ml` - Χιλιοστόλιτρο (ml)\n* `l` - Λίτρο (L)\n* `m` - Μέτρο (m)\n* `m2` - Τετραγωνικό μέτρο (m²)\n* `m3` - Κυβικό μέτρο (m³)\n* `wash` - Πλύση\n* `dose` - Δόση\n* `piece` - Τεμάχιο",
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/NetQuantityUnitEnum"
+                            },
+                            {
+                                "$ref": "#/components/schemas/BlankEnum"
+                            }
+                        ]
+                    },
                     "discountPercent": {
                         "type": "number",
                         "format": "double",
@@ -81203,7 +81496,7 @@
                     "slug": {
                         "type": "string",
                         "minLength": 1,
-                        "description": "Μοναδικό αναγνωριστικό για το θέμα (π.χ. 'weekly-newsletter')",
+                        "description": "Μοναδικό αναγνωριστικό για τη θεματική (π.χ. 'weekly-newsletter')",
                         "maxLength": 50,
                         "pattern": "^[-a-zA-Z0-9_]+$"
                     },
@@ -81214,22 +81507,22 @@
                             }
                         ],
                         "title": "Κατηγορία",
-                        "description": "Κατηγορία του θέματος εγγραφής\n\n* `MARKETING` - Καμπάνιες marketing\n* `PRODUCT` - Ενημερώσεις προϊόντων\n* `ACCOUNT` - Ενημερώσεις λογαριασμού\n* `SYSTEM` - Ειδοποιήσεις Συστήματος\n* `NEWSLETTER` - Newsletter\n* `PROMOTIONAL` - Προωθητικό\n* `OTHER` - Άλλο"
+                        "description": "Κατηγορία της θεματικής συνδρομής\n\n* `MARKETING` - Καμπάνιες marketing\n* `PRODUCT` - Ενημερώσεις προϊόντων\n* `ACCOUNT` - Ενημερώσεις λογαριασμού\n* `SYSTEM` - Ειδοποιήσεις Συστήματος\n* `NEWSLETTER` - Newsletter\n* `PROMOTIONAL` - Προωθητικό\n* `OTHER` - Άλλο"
                     },
                     "isActive": {
                         "type": "boolean",
                         "title": "Ενεργή",
-                        "description": "Αν αυτό το θέμα είναι επί του παρόντος διαθέσιμο για εγγραφή"
+                        "description": "Αν αυτή η θεματική είναι τώρα διαθέσιμη για εγγραφή"
                     },
                     "isDefault": {
                         "type": "boolean",
                         "title": "Προεπιλεγμένη συνδρομή",
-                        "description": "Θέματα λογαριασμού και συστήματος: οι νέοι χρήστες εγγράφονται αυτόματα. Θέμα newsletter: αυτό στο οποίο εγγράφει τους επισκέπτες η φόρμα newsletter του καταστήματος (το πολύ ένα ενεργό). Θέματα κάθε άλλης κατηγορίας δεν εγγράφουν ποτέ αυτόματα — απαιτούν τη συγκατάθεση του παραλήπτη."
+                        "description": "Θεματικές λογαριασμού και συστήματος: οι νέοι χρήστες εγγράφονται αυτόματα. Θεματική newsletter: αυτή στην οποία εγγράφει τους επισκέπτες η φόρμα newsletter του καταστήματος (το πολύ μία ενεργή). Θεματικές κάθε άλλης κατηγορίας δεν εγγράφουν ποτέ αυτόματα — απαιτούν τη συγκατάθεση του παραλήπτη."
                     },
                     "requiresConfirmation": {
                         "type": "boolean",
                         "title": "Απαιτείται Επιβεβαίωση",
-                        "description": "Αν η εγγραφή σε αυτό το θέμα απαιτεί επιβεβαίωση email"
+                        "description": "Αν η εγγραφή σε αυτή τη θεματική απαιτεί επιβεβαίωση email"
                     }
                 }
             },
@@ -82274,6 +82567,50 @@
                     "pageKey"
                 ]
             },
+            "PricePerUnit": {
+                "type": "object",
+                "description": "The price of one kilogram, litre, metre, wash, dose or piece, with VAT, for\nthe price it stands beside (Directive 98/6/EC).\n\n``priorAmount`` is the same for ``priorPrice`` and null without one:\na reduction shows both. ``quantity`` and ``unit`` are the net quantity\nof the pack.",
+                "properties": {
+                    "amount": {
+                        "type": "number",
+                        "format": "double",
+                        "maximum": 10000000000000000,
+                        "minimum": -10000000000000000,
+                        "exclusiveMaximum": true,
+                        "exclusiveMinimum": true
+                    },
+                    "priorAmount": {
+                        "type": "number",
+                        "format": "double",
+                        "maximum": 10000000000000000,
+                        "minimum": -10000000000000000,
+                        "exclusiveMaximum": true,
+                        "exclusiveMinimum": true,
+                        "nullable": true
+                    },
+                    "per": {
+                        "$ref": "#/components/schemas/ReferenceUnitEnum"
+                    },
+                    "quantity": {
+                        "type": "number",
+                        "format": "double",
+                        "maximum": 1000000,
+                        "minimum": -1000000,
+                        "exclusiveMaximum": true,
+                        "exclusiveMinimum": true
+                    },
+                    "unit": {
+                        "$ref": "#/components/schemas/NetQuantityUnitEnum"
+                    }
+                },
+                "required": [
+                    "amount",
+                    "per",
+                    "priorAmount",
+                    "quantity",
+                    "unit"
+                ]
+            },
             "PriorityEnum": {
                 "enum": [
                     "LOW",
@@ -82494,6 +82831,14 @@
                         "type": "string",
                         "format": "date-time",
                         "readOnly": true,
+                        "nullable": true
+                    },
+                    "pricePerUnit": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PricePerUnit"
+                            }
+                        ],
                         "nullable": true
                     },
                     "potentialPoints": {
@@ -82941,6 +83286,14 @@
                     "announcedDiscountPercent": {
                         "type": "integer",
                         "readOnly": true,
+                        "nullable": true
+                    },
+                    "pricePerUnit": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PricePerUnit"
+                            }
+                        ],
                         "nullable": true
                     },
                     "potentialPoints": {
@@ -83847,6 +84200,14 @@
                         "readOnly": true,
                         "nullable": true
                     },
+                    "pricePerUnit": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PricePerUnit"
+                            }
+                        ],
+                        "nullable": true
+                    },
                     "potentialPoints": {
                         "type": "integer",
                         "minimum": 0,
@@ -84185,6 +84546,14 @@
                         "type": "string",
                         "format": "date-time",
                         "readOnly": true,
+                        "nullable": true
+                    },
+                    "pricePerUnit": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PricePerUnit"
+                            }
+                        ],
                         "nullable": true
                     },
                     "potentialPoints": {
@@ -84694,6 +85063,14 @@
                         "type": "string",
                         "format": "date-time",
                         "readOnly": true,
+                        "nullable": true
+                    },
+                    "pricePerUnit": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PricePerUnit"
+                            }
+                        ],
                         "nullable": true
                     },
                     "potentialPoints": {
@@ -85223,6 +85600,14 @@
                         "type": "integer",
                         "nullable": true
                     },
+                    "pricePerUnit": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PricePerUnit"
+                            }
+                        ],
+                        "nullable": true
+                    },
                     "offerKind": {
                         "nullable": true,
                         "oneOf": [
@@ -85333,7 +85718,7 @@
             },
             "ProductPriceHistory": {
                 "type": "object",
-                "description": "Payload for ``GET /product/{id}/price-history``: every spell,\noldest first, so a client filters its own ranges.",
+                "description": "Payload for ``GET /product/{id}/price-history``: every spell the\nproduct was on sale, oldest first, so a client filters its own ranges.\nTime off sale is a gap between two spells.",
                 "properties": {
                     "currency": {
                         "type": "string",
@@ -85430,7 +85815,7 @@
                         "exclusiveMinimum": true,
                         "readOnly": true,
                         "title": "Τιμή οφέλους",
-                        "description": "Ποσοστό (0-100) για ποσοστιαία οφέλη, ποσό σε EUR για οφέλη σταθερού ποσού· αγνοείται για δωρεάν μεταφορικά"
+                        "description": "Ποσοστό (0-100) για ποσοστιαία οφέλη, ποσό σε EUR για οφέλη σταθερού ποσού, που δίνεται μία φορά ανά παραγγελία· αγνοείται για δωρεάν μεταφορικά"
                     },
                     "targetScope": {
                         "allOf": [
@@ -85517,7 +85902,7 @@
                         "type": "boolean",
                         "readOnly": true,
                         "title": "Συνδυάσιμη",
-                        "description": "Οι συνδυάσιμες προσφορές συνδυάζονται μεταξύ τους· μια μη συνδυάσιμη προσφορά εφαρμόζεται μόνη της και μόνο όταν υπερβαίνει τη συνδυασμένη έκπτωση των συνδυάσιμων. Αγνοείται για δωρεάν μεταφορικά, τα οποία συνδυάζονται πάντα."
+                        "description": "Οι συνδυάσιμες προσφορές συνδυάζονται μεταξύ τους στο ίδιο προϊόν. Μια μη συνδυάσιμη μένει μόνη της στο προϊόν: κάθε προϊόν του καλαθιού παίρνει αυτή που συμφέρει περισσότερο τον πελάτη, και άλλα προϊόντα μπορούν να πάρουν άλλη προσφορά. Από τα μη συνδυάσιμα ποσά σε όλη την παραγγελία, μια παραγγελία παίρνει ένα. Αγνοείται για δωρεάν μεταφορικά και δώρα, που συνδυάζονται πάντα."
                     },
                     "endsAt": {
                         "type": "string",
@@ -85796,6 +86181,14 @@
                         "type": "string",
                         "format": "date-time",
                         "readOnly": true,
+                        "nullable": true
+                    },
+                    "pricePerUnit": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PricePerUnit"
+                            }
+                        ],
                         "nullable": true
                     },
                     "potentialPoints": {
@@ -86513,6 +86906,14 @@
                         "readOnly": true,
                         "nullable": true
                     },
+                    "pricePerUnit": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PricePerUnit"
+                            }
+                        ],
+                        "nullable": true
+                    },
                     "mainImagePath": {
                         "type": "string",
                         "readOnly": true
@@ -86678,6 +87079,29 @@
                         },
                         "nullable": true
                     },
+                    "netQuantity": {
+                        "type": "number",
+                        "format": "double",
+                        "maximum": 1000000,
+                        "minimum": -1000000,
+                        "exclusiveMaximum": true,
+                        "exclusiveMinimum": true,
+                        "nullable": true,
+                        "title": "Καθαρή ποσότητα",
+                        "description": "Η ποσότητα που γράφει η συσκευασία, χωρίς το βάρος της συσκευασίας: 750 για ένα μπουκάλι 750 ml. Δεν είναι το βάρος για την αποστολή. Για τρόφιμα σε υγρό γράψτε το στραγγισμένο βάρος. Αφήστε το κενό για ένα μεμονωμένο είδος, όπως μια κούπα."
+                    },
+                    "netQuantityUnit": {
+                        "title": "Μονάδα της καθαρής ποσότητας",
+                        "description": "Τα γραμμάρια και τα κιλά δίνουν τιμή ανά κιλό, τα χιλιοστόλιτρα και τα λίτρα τιμή ανά λίτρο.\n\n* `g` - Γραμμάριο (g)\n* `kg` - Κιλό (kg)\n* `ml` - Χιλιοστόλιτρο (ml)\n* `l` - Λίτρο (L)\n* `m` - Μέτρο (m)\n* `m2` - Τετραγωνικό μέτρο (m²)\n* `m3` - Κυβικό μέτρο (m³)\n* `wash` - Πλύση\n* `dose` - Δόση\n* `piece` - Τεμάχιο",
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/NetQuantityUnitEnum"
+                            },
+                            {
+                                "$ref": "#/components/schemas/BlankEnum"
+                            }
+                        ]
+                    },
                     "discountPercent": {
                         "type": "number",
                         "format": "double",
@@ -86794,7 +87218,7 @@
                         "exclusiveMinimum": true,
                         "readOnly": true,
                         "title": "Τιμή οφέλους",
-                        "description": "Ποσοστό (0-100) για ποσοστιαία οφέλη, ποσό σε EUR για οφέλη σταθερού ποσού· αγνοείται για δωρεάν μεταφορικά"
+                        "description": "Ποσοστό (0-100) για ποσοστιαία οφέλη, ποσό σε EUR για οφέλη σταθερού ποσού, που δίνεται μία φορά ανά παραγγελία· αγνοείται για δωρεάν μεταφορικά"
                     },
                     "targetScope": {
                         "allOf": [
@@ -86881,7 +87305,7 @@
                         "type": "boolean",
                         "readOnly": true,
                         "title": "Συνδυάσιμη",
-                        "description": "Οι συνδυάσιμες προσφορές συνδυάζονται μεταξύ τους· μια μη συνδυάσιμη προσφορά εφαρμόζεται μόνη της και μόνο όταν υπερβαίνει τη συνδυασμένη έκπτωση των συνδυάσιμων. Αγνοείται για δωρεάν μεταφορικά, τα οποία συνδυάζονται πάντα."
+                        "description": "Οι συνδυάσιμες προσφορές συνδυάζονται μεταξύ τους στο ίδιο προϊόν. Μια μη συνδυάσιμη μένει μόνη της στο προϊόν: κάθε προϊόν του καλαθιού παίρνει αυτή που συμφέρει περισσότερο τον πελάτη, και άλλα προϊόντα μπορούν να πάρουν άλλη προσφορά. Από τα μη συνδυάσιμα ποσά σε όλη την παραγγελία, μια παραγγελία παίρνει ένα. Αγνοείται για δωρεάν μεταφορικά και δώρα, που συνδυάζονται πάντα."
                     },
                     "endsAt": {
                         "type": "string",
@@ -87946,6 +88370,20 @@
                     "pointsRedeemed",
                     "remainingBalance"
                 ]
+            },
+            "ReferenceUnitEnum": {
+                "enum": [
+                    "kg",
+                    "l",
+                    "m",
+                    "m2",
+                    "m3",
+                    "wash",
+                    "dose",
+                    "piece"
+                ],
+                "type": "string",
+                "description": "* `kg` - Κιλό (kg)\n* `l` - Λίτρο (L)\n* `m` - Μέτρο (m)\n* `m2` - Τετραγωνικό μέτρο (m²)\n* `m3` - Κυβικό μέτρο (m³)\n* `wash` - Πλύση\n* `dose` - Δόση\n* `piece` - Τεμάχιο"
             },
             "ReferralSummary": {
                 "type": "object",
@@ -90887,7 +91325,7 @@
                     },
                     "slug": {
                         "type": "string",
-                        "description": "Μοναδικό αναγνωριστικό για το θέμα (π.χ. 'weekly-newsletter')",
+                        "description": "Μοναδικό αναγνωριστικό για τη θεματική (π.χ. 'weekly-newsletter')",
                         "maxLength": 50,
                         "pattern": "^[-a-zA-Z0-9_]+$"
                     },
@@ -90898,22 +91336,22 @@
                             }
                         ],
                         "title": "Κατηγορία",
-                        "description": "Κατηγορία του θέματος εγγραφής\n\n* `MARKETING` - Καμπάνιες marketing\n* `PRODUCT` - Ενημερώσεις προϊόντων\n* `ACCOUNT` - Ενημερώσεις λογαριασμού\n* `SYSTEM` - Ειδοποιήσεις Συστήματος\n* `NEWSLETTER` - Newsletter\n* `PROMOTIONAL` - Προωθητικό\n* `OTHER` - Άλλο"
+                        "description": "Κατηγορία της θεματικής συνδρομής\n\n* `MARKETING` - Καμπάνιες marketing\n* `PRODUCT` - Ενημερώσεις προϊόντων\n* `ACCOUNT` - Ενημερώσεις λογαριασμού\n* `SYSTEM` - Ειδοποιήσεις Συστήματος\n* `NEWSLETTER` - Newsletter\n* `PROMOTIONAL` - Προωθητικό\n* `OTHER` - Άλλο"
                     },
                     "isActive": {
                         "type": "boolean",
                         "title": "Ενεργή",
-                        "description": "Αν αυτό το θέμα είναι επί του παρόντος διαθέσιμο για εγγραφή"
+                        "description": "Αν αυτή η θεματική είναι τώρα διαθέσιμη για εγγραφή"
                     },
                     "isDefault": {
                         "type": "boolean",
                         "title": "Προεπιλεγμένη συνδρομή",
-                        "description": "Θέματα λογαριασμού και συστήματος: οι νέοι χρήστες εγγράφονται αυτόματα. Θέμα newsletter: αυτό στο οποίο εγγράφει τους επισκέπτες η φόρμα newsletter του καταστήματος (το πολύ ένα ενεργό). Θέματα κάθε άλλης κατηγορίας δεν εγγράφουν ποτέ αυτόματα — απαιτούν τη συγκατάθεση του παραλήπτη."
+                        "description": "Θεματικές λογαριασμού και συστήματος: οι νέοι χρήστες εγγράφονται αυτόματα. Θεματική newsletter: αυτή στην οποία εγγράφει τους επισκέπτες η φόρμα newsletter του καταστήματος (το πολύ μία ενεργή). Θεματικές κάθε άλλης κατηγορίας δεν εγγράφουν ποτέ αυτόματα — απαιτούν τη συγκατάθεση του παραλήπτη."
                     },
                     "requiresConfirmation": {
                         "type": "boolean",
                         "title": "Απαιτείται Επιβεβαίωση",
-                        "description": "Αν η εγγραφή σε αυτό το θέμα απαιτεί επιβεβαίωση email"
+                        "description": "Αν η εγγραφή σε αυτή τη θεματική απαιτεί επιβεβαίωση email"
                     },
                     "subscriberCount": {
                         "type": "integer",
@@ -90971,7 +91409,7 @@
                     },
                     "slug": {
                         "type": "string",
-                        "description": "Μοναδικό αναγνωριστικό για το θέμα (π.χ. 'weekly-newsletter')",
+                        "description": "Μοναδικό αναγνωριστικό για τη θεματική (π.χ. 'weekly-newsletter')",
                         "maxLength": 50,
                         "pattern": "^[-a-zA-Z0-9_]+$"
                     },
@@ -90982,22 +91420,22 @@
                             }
                         ],
                         "title": "Κατηγορία",
-                        "description": "Κατηγορία του θέματος εγγραφής\n\n* `MARKETING` - Καμπάνιες marketing\n* `PRODUCT` - Ενημερώσεις προϊόντων\n* `ACCOUNT` - Ενημερώσεις λογαριασμού\n* `SYSTEM` - Ειδοποιήσεις Συστήματος\n* `NEWSLETTER` - Newsletter\n* `PROMOTIONAL` - Προωθητικό\n* `OTHER` - Άλλο"
+                        "description": "Κατηγορία της θεματικής συνδρομής\n\n* `MARKETING` - Καμπάνιες marketing\n* `PRODUCT` - Ενημερώσεις προϊόντων\n* `ACCOUNT` - Ενημερώσεις λογαριασμού\n* `SYSTEM` - Ειδοποιήσεις Συστήματος\n* `NEWSLETTER` - Newsletter\n* `PROMOTIONAL` - Προωθητικό\n* `OTHER` - Άλλο"
                     },
                     "isActive": {
                         "type": "boolean",
                         "title": "Ενεργή",
-                        "description": "Αν αυτό το θέμα είναι επί του παρόντος διαθέσιμο για εγγραφή"
+                        "description": "Αν αυτή η θεματική είναι τώρα διαθέσιμη για εγγραφή"
                     },
                     "isDefault": {
                         "type": "boolean",
                         "title": "Προεπιλεγμένη συνδρομή",
-                        "description": "Θέματα λογαριασμού και συστήματος: οι νέοι χρήστες εγγράφονται αυτόματα. Θέμα newsletter: αυτό στο οποίο εγγράφει τους επισκέπτες η φόρμα newsletter του καταστήματος (το πολύ ένα ενεργό). Θέματα κάθε άλλης κατηγορίας δεν εγγράφουν ποτέ αυτόματα — απαιτούν τη συγκατάθεση του παραλήπτη."
+                        "description": "Θεματικές λογαριασμού και συστήματος: οι νέοι χρήστες εγγράφονται αυτόματα. Θεματική newsletter: αυτή στην οποία εγγράφει τους επισκέπτες η φόρμα newsletter του καταστήματος (το πολύ μία ενεργή). Θεματικές κάθε άλλης κατηγορίας δεν εγγράφουν ποτέ αυτόματα — απαιτούν τη συγκατάθεση του παραλήπτη."
                     },
                     "requiresConfirmation": {
                         "type": "boolean",
                         "title": "Απαιτείται Επιβεβαίωση",
-                        "description": "Αν η εγγραφή σε αυτό το θέμα απαιτεί επιβεβαίωση email"
+                        "description": "Αν η εγγραφή σε αυτή τη θεματική απαιτεί επιβεβαίωση email"
                     },
                     "subscriberCount": {
                         "type": "integer",
@@ -91061,7 +91499,7 @@
                     "slug": {
                         "type": "string",
                         "minLength": 1,
-                        "description": "Μοναδικό αναγνωριστικό για το θέμα (π.χ. 'weekly-newsletter')",
+                        "description": "Μοναδικό αναγνωριστικό για τη θεματική (π.χ. 'weekly-newsletter')",
                         "maxLength": 50,
                         "pattern": "^[-a-zA-Z0-9_]+$"
                     },
@@ -91072,22 +91510,22 @@
                             }
                         ],
                         "title": "Κατηγορία",
-                        "description": "Κατηγορία του θέματος εγγραφής\n\n* `MARKETING` - Καμπάνιες marketing\n* `PRODUCT` - Ενημερώσεις προϊόντων\n* `ACCOUNT` - Ενημερώσεις λογαριασμού\n* `SYSTEM` - Ειδοποιήσεις Συστήματος\n* `NEWSLETTER` - Newsletter\n* `PROMOTIONAL` - Προωθητικό\n* `OTHER` - Άλλο"
+                        "description": "Κατηγορία της θεματικής συνδρομής\n\n* `MARKETING` - Καμπάνιες marketing\n* `PRODUCT` - Ενημερώσεις προϊόντων\n* `ACCOUNT` - Ενημερώσεις λογαριασμού\n* `SYSTEM` - Ειδοποιήσεις Συστήματος\n* `NEWSLETTER` - Newsletter\n* `PROMOTIONAL` - Προωθητικό\n* `OTHER` - Άλλο"
                     },
                     "isActive": {
                         "type": "boolean",
                         "title": "Ενεργή",
-                        "description": "Αν αυτό το θέμα είναι επί του παρόντος διαθέσιμο για εγγραφή"
+                        "description": "Αν αυτή η θεματική είναι τώρα διαθέσιμη για εγγραφή"
                     },
                     "isDefault": {
                         "type": "boolean",
                         "title": "Προεπιλεγμένη συνδρομή",
-                        "description": "Θέματα λογαριασμού και συστήματος: οι νέοι χρήστες εγγράφονται αυτόματα. Θέμα newsletter: αυτό στο οποίο εγγράφει τους επισκέπτες η φόρμα newsletter του καταστήματος (το πολύ ένα ενεργό). Θέματα κάθε άλλης κατηγορίας δεν εγγράφουν ποτέ αυτόματα — απαιτούν τη συγκατάθεση του παραλήπτη."
+                        "description": "Θεματικές λογαριασμού και συστήματος: οι νέοι χρήστες εγγράφονται αυτόματα. Θεματική newsletter: αυτή στην οποία εγγράφει τους επισκέπτες η φόρμα newsletter του καταστήματος (το πολύ μία ενεργή). Θεματικές κάθε άλλης κατηγορίας δεν εγγράφουν ποτέ αυτόματα — απαιτούν τη συγκατάθεση του παραλήπτη."
                     },
                     "requiresConfirmation": {
                         "type": "boolean",
                         "title": "Απαιτείται Επιβεβαίωση",
-                        "description": "Αν η εγγραφή σε αυτό το θέμα απαιτεί επιβεβαίωση email"
+                        "description": "Αν η εγγραφή σε αυτή τη θεματική απαιτεί επιβεβαίωση email"
                     }
                 },
                 "required": [

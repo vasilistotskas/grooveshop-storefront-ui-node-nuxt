@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { BuilderNode } from '../../shared/types/builder'
 import type { ProductAttribute, ProductRetrieve, ProductVariantsResponse, RecommendationResponse } from '../../shared/openapi/types.gen'
-import { FIXTURE_TIMESTAMP, fixtureUuid, makeProduct, makeProductReview, makeProductSafety, makeReviewAnswer } from '../fixtures/product'
+import { FIXTURE_TIMESTAMP, fixtureUuid, makePricePerUnit, makeProduct, makeProductReview, makeProductSafety, makeReviewAnswer } from '../fixtures/product'
 import type { ProductOverrides } from '../fixtures/product'
 import { makeProductShipping } from '../fixtures/productShipping'
 import { makePromotion } from '../fixtures/promotion'
@@ -45,8 +45,8 @@ const product = (id: number, overrides: ProductOverrides = {}): ProductRetrieve 
 
 /** The states of a product page, each at the address of its product. */
 export const PRODUCTS = {
-  offered: product(1, { ...REVIEWED, discountPercent: 20, priorPrice: 62, announcedDiscountPercent: 20, variantGroup: 1, variantGroupTitle: 'Σειρά' }),
-  soldOut: product(2, { ...REVIEWED, stock: 0 }),
+  offered: product(1, { ...REVIEWED, discountPercent: 20, priorPrice: 62, announcedDiscountPercent: 20, pricePerUnit: makePricePerUnit(52, { priorPrice: 62 }), variantGroup: 1, variantGroupTitle: 'Σειρά' }),
+  soldOut: product(2, { ...REVIEWED, stock: 0, pricePerUnit: makePricePerUnit(62, { quantity: 500, unit: 'g' }) }),
   plain: product(3),
 }
 export type ProductState = keyof typeof PRODUCTS
@@ -111,7 +111,7 @@ const VARIANTS: ProductVariantsResponse = {
 }
 const SUGGESTIONS: RecommendationResponse = {
   surface: 'pdp',
-  items: [11, 12, 13, 14].map(id => ({ product: makeProduct({ id, ...PICTURE }), reason: { strategy: 'category', relationType: null, score: 1 } })),
+  items: [11, 12, 13, 14].map(id => ({ product: makeProduct({ id, ...PICTURE, pricePerUnit: makePricePerUnit(62, { quantity: 40, unit: 'wash' }) }), reason: { strategy: 'category', relationType: null, score: 1 } })),
 }
 
 /** What Django answers the reads of a product's page with, by path. */

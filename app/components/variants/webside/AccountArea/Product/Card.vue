@@ -131,7 +131,7 @@ const badge = computed(() => {
   return undefined
 })
 
-const { displayFinalPrice, wasPrice, announcement } = useShopperPrice(productId, product)
+const { displayFinalPrice, wasPrice, announcement, perUnit } = useShopperPrice(productId, product)
 
 const shareOptions = computed(() => ({
   title: productName.value || '',
@@ -293,6 +293,14 @@ const onFavouriteDelete = () => emit('favourite-delete')
             {{ $i18n.n(wasPrice, 'currency') }}
           </span>
         </div>
+        <ProductPricePerUnit
+          v-if="perUnit"
+          :amount="perUnit.amount"
+          :prior-amount="perUnit.priorAmount"
+          :per="perUnit.per"
+          prior-class="text-sm text-muted"
+          class="font-mono text-xl text-highlighted tabular-nums"
+        />
       </div>
 
       <LazyWebsideButtonProductAddToCart

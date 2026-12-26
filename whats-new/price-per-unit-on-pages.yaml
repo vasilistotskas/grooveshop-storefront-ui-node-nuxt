@@ -1,0 +1,13 @@
+kind: new
+area: catalog
+audience: staff
+feature: null
+guide: /admin/catalog/products
+requires:
+  - grooveshop-django-api#1430
+el:
+  title: Δίπλα στις τιμές των προϊόντων φαίνεται πια και η τιμή ανά κιλό ή λίτρο
+  body: Σε λίστες, σελίδα προϊόντος, αναζήτηση, καλάθι και σύνοψη παραγγελίας φαίνεται και η τιμή ανά κιλό, λίτρο, μέτρο, πλύση ή τεμάχιο, στις εκπτώσεις και η προηγούμενη. Ισχύει για όσα προϊόντα γράψατε τι περιέχει η συσκευασία. Η προσφορά στην ολοκλήρωση αγοράς δεν τη δείχνει ακόμη.
+en:
+  title: Product prices now show the price per kilogram or litre too
+  body: Lists, the product page, search, the cart and the order summary show the price per kilogram, litre, metre, wash or piece, and in a sale the earlier one too. It shows for products where you wrote what the pack holds. The extra offer at checkout does not show it yet.

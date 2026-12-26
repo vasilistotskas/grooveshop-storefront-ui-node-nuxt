@@ -86,6 +86,7 @@ const {
   displayFinalPrice,
   wasPrice,
   announcement,
+  perUnit,
   favouriteId,
   assurances,
 } = useProductPage()
@@ -299,6 +300,20 @@ const productAccordionItems = computed<AccordionItem[]>(() => [
               >
                 {{ formatProductPrice(wasPrice) }}
               </span>
+
+              <ProductPricePerUnit
+                v-if="perUnit"
+                :amount="perUnit.amount"
+                :prior-amount="perUnit.priorAmount"
+                :per="perUnit.per"
+                prior-class="text-lg text-gray-500 dark:text-gray-200"
+                class="
+                  bg-linear-to-r from-neutral-600 to-secondary-900 bg-clip-text
+                  text-3xl text-transparent
+                  sm:text-4xl
+                  dark:from-neutral-400 dark:to-secondary-400
+                "
+              />
 
               <span
                 class="
@@ -550,25 +565,48 @@ const productAccordionItems = computed<AccordionItem[]>(() => [
             :width="64"
             :height="64"
             class="size-12 shrink-0 rounded-lg object-contain"
+            :class="perUnit && 'max-sm:hidden'"
           />
           <div class="min-w-0 flex-1">
-            <h3 class="truncate text-sm font-medium">
+            <!-- The bar's height is fixed: on a phone a price per unit takes
+                 the picture's and the badge's place, on a line of its own. -->
+            <h3
+              class="truncate text-sm font-medium"
+              :class="perUnit && 'max-sm:leading-tight'"
+            >
               {{ productName }}
             </h3>
-            <div class="flex items-center gap-2">
+            <div
+              class="flex items-center gap-2"
+              :class="perUnit && `
+                max-sm:flex-col max-sm:items-start max-sm:gap-0
+              `"
+            >
               <span
                 class="
                   text-lg font-bold text-primary-600
                   dark:text-primary-400
                 "
+                :class="perUnit && 'max-sm:text-sm/tight'"
               >
                 {{ formatProductPrice(displayFinalPrice) }}
               </span>
+              <ProductPricePerUnit
+                v-if="perUnit"
+                :amount="perUnit.amount"
+                :per="perUnit.per"
+                class="
+                  text-lg text-primary-600
+                  max-sm:text-sm/none
+                  dark:text-primary-400
+                "
+              />
               <UBadge
                 v-if="lowStockCount"
                 :color="stockStatus.color"
                 size="sm"
                 variant="soft"
+                :class="perUnit && 'max-sm:hidden'"
               >
                 {{ stockStatus.label }}
               </UBadge>

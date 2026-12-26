@@ -12,6 +12,8 @@ describe('isLockedText', () => {
     ['the label of the warnings', 'components/Product/Safety', 'warnings'],
     ['the Omnibus prior-price label', 'components/Product/PriorPrice', 'label'],
     ['the Omnibus label of a tenant tree', 'components/variants/webside/Product/PriorPrice', 'label'],
+    ['the unit of a price per unit', 'components/Product/PricePerUnit', 'short.l'],
+    ['the same in words', 'components/Product/PricePerUnit', 'said.kg'],
     ['a cookie dialog text', 'components/Cookie/Modal', 'banner.title'],
     ['the cookie banner text', 'components/Chrome/CookieConsent', 'accept_all'],
     ['a global cookie text', 'global', 'cookies.necessary.name'],

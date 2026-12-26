@@ -148,6 +148,12 @@ async function remove() {
           </p>
         </div>
       </div>
+      <ProductPricePerUnit
+        v-if="cartItem.pricePerUnit"
+        :amount="cartItem.pricePerUnit.amount"
+        :per="cartItem.pricePerUnit.per"
+        class="justify-end text-end font-mono text-highlighted"
+      />
 
       <div
         class="

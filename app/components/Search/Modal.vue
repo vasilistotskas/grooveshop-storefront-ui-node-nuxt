@@ -303,6 +303,14 @@ function onPalettePointerMove(event: PointerEvent) {
             >
               {{ n(item.pricing.price, 'currency') }}
             </span>
+            <ProductPricePerUnit
+              v-if="item.pricing.perUnit"
+              :amount="item.pricing.perUnit.amount"
+              :per="item.pricing.perUnit.per"
+              class="
+                max-w-32 justify-end text-end font-mono text-sm text-highlighted
+              "
+            />
             <span
               v-if="item.pricing.announcement"
               class="

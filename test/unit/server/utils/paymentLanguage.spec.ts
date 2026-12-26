@@ -13,12 +13,18 @@ const UUID = '6f1c1d8e-2a4b-4c3d-9e8f-0a1b2c3d4e5f'
 const URLS = { successUrl: 'https://shop.test/en/checkout/success/x', cancelUrl: 'https://shop.test/en/checkout' }
 const CHECKOUT = { checkoutUrl: 'https://demo.vivapayments.test/web/checkout?ref=1', currency: 'EUR' }
 
+/** Django takes no purchase without the versions the buyer was shown. */
+const LEGAL_DOCUMENTS = [
+  { slug: 'terms', contentHash: 'a'.repeat(64) },
+  { slug: 'privacy', contentHash: 'b'.repeat(64) },
+]
+
 const opens = [
   ['an order\'s payment page', (locale: string) => callRoute(checkoutSession, {
     route: '/api/orders/:id/create-checkout-session', url: `/api/orders/5/create-checkout-session?uuid=${UUID}`, method: 'POST', body: URLS, context: { locale },
   }), { ...CHECKOUT, sessionId: '1', status: 'created', amount: '10.00', expiresAt: '2099-01-01T00:00:00Z' }],
   ['a gift card\'s payment page', (locale: string) => callRoute(giftCard, {
-    route: '/api/giftcard/purchase', method: 'POST', body: { amount: 50, buyerEmail: 'a@b.gr', recipientEmail: 'c@d.gr' }, context: { locale },
+    route: '/api/giftcard/purchase', method: 'POST', body: { amount: 50, buyerEmail: 'a@b.gr', recipientEmail: 'c@d.gr', legalDocuments: LEGAL_DOCUMENTS }, context: { locale },
   }), { ...CHECKOUT, purchaseUuid: UUID, amount: 50 }],
 ] as const
 
