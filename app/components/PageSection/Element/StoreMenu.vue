@@ -11,12 +11,11 @@ const { t } = useI18n({ useScope: 'global' })
 const mark = useBuilderMark()
 const linkTo = useLinkTo()
 const onCanvas = useBuilderSurface() === 'canvas'
-const { headerItems, footerColumns } = useNavigation()
+const groupsOf = useStoreMenuGroups()
 
 const footer = computed(() => props.part?.menu === 'footer')
 const upright = computed(() => props.part?.orientation === 'vertical')
-/** The links in their groups: the header's are one without a name, the footer's a column each. */
-const groups = computed(() => (footer.value ? footerColumns.value ?? [] : [{ label: undefined, children: headerItems.value ?? [] }]).filter(({ children }) => children.length > 0))
+const groups = computed(() => props.part ? groupsOf(props.part) : [])
 const addressOf = ({ to, href }: NavLink) => href ?? (to ? linkTo(to) : undefined)
 </script>
 
@@ -77,5 +76,6 @@ const addressOf = ({ to, href }: NavLink) => href ?? (to ? linkTo(to) : undefine
   <LazyPageSectionElementEmptyNote
     v-else-if="part && onCanvas"
     v-bind="mark(part)"
+    :text="t('builder_canvas.no_store_menu')"
   />
 </template>

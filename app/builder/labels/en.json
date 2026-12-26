@@ -365,7 +365,10 @@
         },
         "orientation": {
           "label": "Where the icon goes",
-          "help": "Default: beside the text. Vertical: over it."
+          "help": "Default: beside the text.",
+          "options": {
+            "vertical": "Over the text"
+          }
         }
       }
     },
@@ -374,7 +377,10 @@
       "settings": {
         "orientation": {
           "label": "How they stand",
-          "help": "Default: side by side, as many as fit. Vertical: one under the other, with the price beside the text."
+          "help": "Default: side by side, as many as fit. One under the other, each price stands beside its text.",
+          "options": {
+            "vertical": "One under the other"
+          }
         }
       }
     },
@@ -1434,11 +1440,11 @@
       "help": "The final price, with VAT, as it should be read, such as \"€45\" or \"From €30\". Do not write an earlier price or a discount. A product's price belongs on the product itself: offers and the price per kilo or litre are worked out there."
     },
     "billingPeriod": {
-      "label": "Beside the price, above",
+      "label": "Small text beside the price, first line",
       "help": "Such as \"per person\"."
     },
     "billingCycle": {
-      "label": "Beside the price, below",
+      "label": "Small text beside the price, second line",
       "help": "Such as \"a month\"."
     },
     "features": {

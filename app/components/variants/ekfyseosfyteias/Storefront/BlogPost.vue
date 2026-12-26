@@ -45,6 +45,8 @@ const { sections } = await useBuilderSections('blog-post')
 const { above, anchor, below } = useSectionsAroundAnchor(() => sections.value, 'blog-post')
 const { sections: middleSections } = await useBuilderSections('blog-post-middle')
 const split = computed(() => middleSections.value.length ? splitBlogArticle(blogPostBody.value) : null)
+// What `page_contents` lists, in page order; the middle ones stand only where the article is split for them.
+provideHeadingSections(() => [...above.value, ...(split.value ? middleSections.value : []), ...below.value])
 
 onReactivated(async () => {
   await refresh()

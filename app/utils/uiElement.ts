@@ -28,6 +28,11 @@ export function hasContent(value: unknown): boolean {
 export const holdsNode = (part: unknown, id: string): boolean => typeof part === 'object' && part !== null
   && ((part as UiPart).nodeId === id || Object.values(part).some(inner => holdsNode(inner, id)))
 
+/** Whether a section holds an element of `type`, at any depth. */
+export const holdsType = (value: unknown, type: string): boolean => typeof value === 'object' && value !== null
+  && ((value as Partial<ElementItem>).type === type || Object.values(value).some(inner => holdsType(inner, type)))
+
+
 /** What a point of a chart says for a series. */
 export const chartNumber = (point: UiPart, series: UiPart | undefined) => (point.values as Record<string, number | undefined> | undefined)?.[`v${(series?.place as number) + 1}`]
 /** The one series a ring shows: the first with a name. */

@@ -1,3 +1,11 @@
+<script lang="ts" setup>
+/** What an element with nothing to draw says on the editor's preview, so it can be picked there. */
+defineProps<{
+  /** Why it draws nothing, where it cannot be filled in here. */
+  text?: string
+}>()
+</script>
+
 <template>
   <span
     class="
@@ -9,6 +17,6 @@
       name="i-lucide-pencil"
       class="size-4 shrink-0"
     />
-    {{ $t('builder_canvas.empty_element') }}
+    {{ text ?? $t('builder_canvas.empty_element') }}
   </span>
 </template>

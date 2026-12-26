@@ -37,9 +37,17 @@ if (onCanvas) provideBuilderMark()
  */
 const anchor = useIsPageAnchor(() => props.section)
 
-/** Where a link of the page's contents leads (`page_contents`): the section stands in a box with that id, on a page that holds one alone. */
-const contents = usePageContents()
-const target = computed(() => contents.value.find(({ id }) => id === `section-${props.section.id}`)?.id)
+/**
+ * Where a link of the page's contents leads (`page_contents`): the section
+ * stands in a box with that id, on a page that holds one alone. A box that
+ * shows nothing is no place to lead to, and no gap of the page's grid.
+ */
+const places = usePagePlaces()
+const target = computed(() => places.value.find(({ id }) => id === `section-${props.section.id}`)?.id)
+const blank = useBlankPlaces()
+useResizeObserver(useTemplateRef<HTMLElement>('box'), ([entry]) => {
+  if (target.value) blank.value[target.value] = entry!.contentRect.height === 0
+})
 
 // Any other section that fails takes only itself away (`PageSectionBoundary`).
 // The editor's preview keeps one that failed in its place, the anchor too, to
@@ -79,7 +87,8 @@ const target = computed(() => contents.value.find(({ id }) => id === `section-${
   <div
     v-else-if="component && target"
     :id="target"
-    class="scroll-mt-24"
+    ref="box"
+    class="scroll-mt-24 empty:hidden"
   >
     <component
       :is="anchor ? Body : Boundary"

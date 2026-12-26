@@ -56,11 +56,11 @@ describe('a menu of the store in a page', () => {
     expect(api.callsTo(MENUS)).toHaveLength(1)
   })
 
-  it('draws nothing for a store that keeps no such menu, and says so on the editor\'s preview', async () => {
+  it('leaves no band for a store that keeps no such menu, and says why on the editor\'s preview', async () => {
     api.routes({ [MENUS]: {} })
-    expect((await mountPage([free('s', [element('store_menu')])])).find('main nav').exists()).toBe(false)
+    expect((await mountPage([free('s', [element('store_menu'), element('store_menu', { nodeId: 'second', menu: 'footer' })])])).find('main section').exists()).toBe(false)
     const canvas = await mountPage([free('s', [element('store_menu')])], true)
-    await vi.waitFor(() => expect(canvas.text()).toContain(NOTE))
+    await vi.waitFor(() => expect(canvas.get(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}="store_menu"]`).text()).toBe('Το κατάστημα δεν έχει ακόμα δικό του μενού'))
   })
 
   it('is not asked for by a page without one', async () => {

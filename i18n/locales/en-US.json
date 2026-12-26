@@ -597,6 +597,7 @@
   },
   "builder_canvas": {
     "empty_element": "Empty element: click it to fill it in",
+    "no_store_menu": "The store has no menu of its own yet",
     "unnamed": "No name",
     "empty_row": "Empty row",
     "section_failed": {

@@ -7,8 +7,8 @@ const FROM_NUMBERS: ReadonlySet<string> = new Set(['chart', 'progress_group'])
  * device's shows (`imagePartShown`), a card with no words and nothing in it
  * that draws, a list with no item that draws (`item`; a table needs both a
  * column and a row), a ring none of whose numbers is more than zero, an
- * element its visitor closed, a search in a store with no catalogue and a
- * choice among one language, draw nothing. A place whose only element is such a one is no
+ * element its visitor closed, a search in a store with no catalogue, a menu
+ * the store has no link of and a choice among one language, draw nothing. A place whose only element is such a one is no
  * place, so a section that offers a slot is the page it was until an element
  * is given something to show. On the editor's preview one that holds others is
  * drawn all the same (`stands`), so what is not filled in yet is seen in its
@@ -24,6 +24,9 @@ export function useElementDraws() {
   const tenantStore = useTenantStore()
   const catalogue = useStoreFeature('catalogue')
   const contents = usePageContents()
+  const section = useTrackingSection()
+  // The menus are asked for only where the section holds one, and the server waits for the answer as for the header's.
+  const menuGroups = !onCanvas && (!section || holdsType(section().section.props, 'store_menu')) ? useStoreMenuGroups() : undefined
 
   /** Whether an element or an item of its list has all it cannot be drawn without, and something to show. */
   const holds = ({ needs, requires }: Pick<UiListBinding, 'needs' | 'requires'>, part: UiPart): boolean =>
@@ -39,8 +42,8 @@ export function useElementDraws() {
       case 'language_select': return tenantStore.availableLocales.length > 1
       case 'page_contents': return contents.value.length > 1
       case 'search': return catalogue.value
-      // Whether it has a link is known once the menus are read (`Element/StoreMenu`).
-      case 'store_menu': return true
+      // The editor's preview says what a store with no such menu lacks (`Element/StoreMenu`).
+      case 'store_menu': return onCanvas || (menuGroups?.(part).length ?? 0) > 0
       case 'text': return hasVisibleContent(part.content as string | undefined)
       default: {
         const binding = UI_BINDINGS[type]

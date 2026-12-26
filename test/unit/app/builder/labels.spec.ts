@@ -153,9 +153,12 @@ describe.each(SUPPORTED_LOCALES)('the editor labels in %s', (locale) => {
   // A line true of one block only is written under that block
   // (`blocks.<type>.settings.<path>.help`, `builderSettingTextKey`), where no
   // other block with the setting reads it.
-  it('name and explain a block\u2019s own setting only under a setting that block has', () => {
+  it('name and explain a block\u2019s own setting and its choices only under a setting that block has', () => {
     const own = Object.entries(labels.blocks).flatMap(([type, block]) => 'settings' in block ? keysOf(block.settings).map(key => ({ type, key })) : [])
-    const stray = own.filter(({ type, key }) => !/\.(?:help|label)$/.test(key) || !blocksWith(key.replace(/\.\w+$/, '')).includes(type))
+    const stray = own.filter(({ type, key }) => {
+      const [, path, value] = /^(.+?)\.(?:help|label|options\.([\w-]+))$/.exec(key) ?? []
+      return !path || !blocksWith(path).includes(type) || (value !== undefined && !offers(type, path, value))
+    })
 
     expect(own.length).toBeGreaterThan(0)
     expect(stray).toEqual([])
