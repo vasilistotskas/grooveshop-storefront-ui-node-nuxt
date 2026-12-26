@@ -68,7 +68,7 @@ const displayCount = computed<string | number>(() => {
           hover:bg-transparent
         `,
       }"
-      @click="() => { if (drawerReady) showDrawer() }"
+      @click="(event: MouseEvent) => { if (drawerReady) showDrawer(event.currentTarget) }"
     />
   </UChip>
 </template>

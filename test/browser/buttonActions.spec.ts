@@ -107,6 +107,35 @@ describe.concurrent.each(DESIGNS)('a button in the design %s', (design) => {
     await close()
   })
 
+  // The header of ekfyseosfyteias's has no cart: its one is the phone's tab.
+  it.each([
+    { width: 1280, bar: 'header' },
+    { width: 390, bar: 'nav' },
+  ].filter(({ bar }) => bar === 'nav' || design !== 'ekfyseosfyteias'))('gives the focus back to the cart of the $bar, though the press gave it none, and keeps the place on the page', async ({ width, bar }) => {
+    const { page, close } = await openAt(design, 'cta_banner_cart')
+    await page.setViewportSize({ width, height: 500 })
+    await page.evaluate(() => {
+      // What Safari does: a press focuses no button.
+      document.addEventListener('mousedown', event => event.preventDefault(), { capture: true })
+      document.getElementById('main-content')!.style.minHeight = '3000px'
+      window.scrollTo({ top: 300, behavior: 'instant' })
+    })
+    const control = page.locator(`${bar} button:visible`).and(page.getByRole('button', { name: /^Καλάθι/ }))
+
+    // Where it stands on the screen: Playwright's own click scrolls the page first.
+    const { x, y, width: wide, height: high } = (await control.boundingBox())!
+    const stood = await page.evaluate(() => window.scrollY)
+    await page.mouse.click(x + wide / 2, y + high / 2)
+    await page.getByRole('dialog').waitFor()
+    await page.keyboard.press('Escape')
+    await page.getByRole('dialog').waitFor({ state: 'detached' })
+
+    await vi.waitFor(async () => expect(await control.evaluate(element => element === document.activeElement)).toBe(true))
+    expect(stood).toBeGreaterThan(250)
+    expect(await page.evaluate(() => window.scrollY)).toBe(stood)
+    await close()
+  })
+
   it('adds its product once, however fast it is pressed again', async () => {
     let asked = 0
     const { page, close } = await openAt(design, 'cta_banner_cart', page => page.route('**/api/cart/items', async (route) => {
@@ -124,8 +153,10 @@ describe.concurrent.each(DESIGNS)('a button in the design %s', (design) => {
 
   it.each([
     { width: 1280, removeButton: false },
+    { width: 1280, removeButton: true },
+    { width: 390, removeButton: false },
     { width: 390, removeButton: true },
-  ])('adds by keyboard and restores focus after Escape at $width px', async ({ width, removeButton }) => {
+  ])('adds by keyboard and gives the focus back after Escape at $width px, its button gone: $removeButton', async ({ width, removeButton }) => {
     const { page, close } = await openAt(design, 'cta_banner_cart')
     await page.setViewportSize({ width, height: 800 })
     const before = added.length

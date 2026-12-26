@@ -135,7 +135,6 @@ const footerClass = computed(() =>
     </slot>
     <UMain
       id="main-content"
-      tabindex="-1"
       as="main"
     >
       <component

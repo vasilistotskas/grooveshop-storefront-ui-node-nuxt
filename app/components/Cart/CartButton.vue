@@ -56,7 +56,7 @@ const button: ButtonProps = {
       v-bind="button"
       :aria-label="label"
       aria-haspopup="dialog"
-      @click="() => drawer.show()"
+      @click="(event: MouseEvent) => drawer.show(event.currentTarget)"
     >
       <template #leading>
         <UChip

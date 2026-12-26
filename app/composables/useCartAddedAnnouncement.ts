@@ -36,7 +36,7 @@ export function useCartAddedAnnouncement(options: {
     if (drawer.ready.value) {
       // The drawer is the confirmation: the "Adding…" toast has done its part.
       toast.remove(CART_ADD_TOAST_ID)
-      drawer.show(added, opener)
+      drawer.show(opener, added)
       return
     }
     addedWhileOpen.value += 1
