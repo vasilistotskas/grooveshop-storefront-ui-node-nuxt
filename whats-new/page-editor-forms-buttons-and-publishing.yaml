@@ -5,7 +5,7 @@ feature: null
 requires: []
 el:
   title: Φόρμες, κουμπιά και δημοσίευση στον επεξεργαστή σελίδων
-  body: Μια σελίδα χωρίς ενότητες δεν επιλέγεται πια μόνη της στη δημοσίευση. Τα κουμπιά με μεγάλο κείμενο χωρούν στο κινητό. Μια φόρμα στο υποσέλιδο κρατά το «ευχαριστούμε» όταν ο πελάτης αλλάζει σελίδα. Το θέμα προειδοποιεί όταν ένα κείμενο διαβάζεται δύσκολα στην απαλή απόχρωση.
+  body: Μια σελίδα χωρίς ενότητες δεν επιλέγεται πια μόνη της στη δημοσίευση. Τα κουμπιά με μεγάλο κείμενο χωρούν στο κινητό. Μια φόρμα στο υποσέλιδο κρατά το «ευχαριστούμε» όταν αλλάζει η σελίδα. Η προεπισκόπηση λέει αν κάτι δεν φορτώθηκε, και το θέμα αν ένα κείμενο διαβάζεται δύσκολα.
 en:
   title: Forms, buttons and publishing in the page editor
-  body: A page with no sections is no longer picked for you when you publish. Buttons with a long label fit on a phone. A form in the footer keeps its thank-you when the customer changes page. The theme warns you when text is hard to read on the soft tint.
+  body: A page with no sections is no longer picked for you when you publish. Buttons with a long label fit on a phone. A form in the footer keeps its thank-you when the page changes. The preview says when something didn't load, and the theme when text is hard to read.
