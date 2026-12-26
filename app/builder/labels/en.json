@@ -348,6 +348,47 @@
         }
       }
     },
+    "page_section": {
+      "label": "Text with elements beside it",
+      "settings": {
+        "reverse": {
+          "label": "The text on the right",
+          "help": "On a phone the text always comes first."
+        }
+      }
+    },
+    "page_feature": {
+      "label": "Icon with text",
+      "settings": {
+        "to": {
+          "help": "The whole element becomes a link."
+        },
+        "orientation": {
+          "label": "Where the icon goes",
+          "help": "Default: beside the text. Vertical: over it."
+        }
+      }
+    },
+    "pricing_plans": {
+      "label": "Price plans",
+      "settings": {
+        "orientation": {
+          "label": "How they stand",
+          "help": "Default: side by side, as many as fit. Vertical: one under the other, with the price beside the text."
+        }
+      }
+    },
+    "pricing_plan": {
+      "label": "Plan",
+      "settings": {
+        "title": {
+          "label": "Name of the plan"
+        },
+        "badge": {
+          "help": "A word, such as \"Popular\". No discount and no earlier price here."
+        }
+      }
+    },
     "partner": {
       "label": "Partner"
     },
@@ -1384,6 +1425,36 @@
     "menu": {
       "label": "Which menu",
       "help": "Default: the header menu. You change the links in the menu itself, and they change everywhere."
+    },
+    "headline": {
+      "label": "Eyebrow"
+    },
+    "price": {
+      "label": "Price",
+      "help": "The final price, with VAT, as it should be read, such as \"€45\" or \"From €30\". Do not write an earlier price or a discount. A product's price belongs on the product itself: offers and the price per kilo or litre are worked out there."
+    },
+    "billingPeriod": {
+      "label": "Beside the price, above",
+      "help": "Such as \"per person\"."
+    },
+    "billingCycle": {
+      "label": "Beside the price, below",
+      "help": "Such as \"a month\"."
+    },
+    "features": {
+      "label": "What it includes",
+      "help": "Each line is one point of the list."
+    },
+    "terms": {
+      "label": "Terms in small print",
+      "help": "Under the button, such as when and how it can be cancelled."
+    },
+    "highlight": {
+      "label": "Stands out from the others",
+      "help": "With a line around it, in the store's colour."
+    },
+    "tagline": {
+      "label": "A few words over the button"
     }
   },
   "documentSettings": {
@@ -1769,6 +1840,9 @@
     },
     "footer": {
       "label": "Bottom"
+    },
+    "body": {
+      "label": "Under the text"
     }
   },
   "problems": {
@@ -1840,7 +1914,8 @@
     "linkTrailing": "The end of the line",
     "linkTrailingIcon": "Icon after the name",
     "listWithChildren": "The names of a level",
-    "itemWithChildren": "Each name further in"
+    "itemWithChildren": "Each name further in",
+    "headline": "The eyebrow"
   },
   "styleScales": {
     "padding": {

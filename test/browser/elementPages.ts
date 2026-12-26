@@ -17,11 +17,16 @@ export const node = (type: string, settings: Record<string, unknown> = {}, held:
   const blocks = held.map((block): [string, BuilderNode] => [`n${++nodes}`, block])
   return { type: `${type}@1`, settings, ...(blocks.length > 0 && { blocks: Object.fromEntries(blocks), blockOrder: blocks.map(([id]) => id) }) }
 }
-/** A card is saved with its foot, whose id follows from the card's. */
+/** The place of its own an element is saved with, by its type. */
+const PLACES: Readonly<Record<string, string>> = { 'card@1': 'footer', 'page_section@1': 'body' }
+/** A card is saved with its foot, whose id follows from the card's: the `element_slot` it was given, else an empty one. */
 const footed = (id: string, own: BuilderNode): BuilderNode => {
-  const blocks = Object.fromEntries(Object.entries(own.blocks ?? {}).map(([childId, child]) => [childId, footed(childId, child)]))
-  const foot = own.type === 'card@1' ? { [staticChildId(id, 'footer')]: node('element_slot') } : {}
-  return { ...own, blocks: { ...blocks, ...foot }, blockOrder: [...own.blockOrder ?? [], ...Object.keys(foot)] }
+  const slot = PLACES[own.type]
+  const held = Object.entries(own.blocks ?? {})
+  const place = held.find(([, { type }]) => slot && type === 'element_slot@1')
+  const placeId = slot && staticChildId(id, slot)
+  const blocks = Object.fromEntries(held.filter(child => child !== place).map(([childId, child]) => [childId, footed(childId, child)]))
+  return { ...own, blocks: { ...blocks, ...(placeId && { [placeId]: footed(placeId, place?.[1] ?? node('element_slot')) }) }, blockOrder: [...Object.keys(blocks), ...(placeId ? [placeId] : [])] }
 }
 /** The sections of a page of one free section. */
 export const section = (held: BuilderNode[], settings: Record<string, unknown> = {}): Record<string, BuilderNode> => ({ section: footed('section', node('free_section', settings, held)) })
