@@ -25,6 +25,8 @@ afterAll(async () => {
 
 const VIEWPORTS = { phone: { width: 390, height: 844 }, tablet: { width: 768, height: 1024 }, desktop: { width: 1440, height: 900 } } as const
 
+/** What moved on the page, from the moment it is counted. */
+type Counted = { counted: { shifts: string[], from: number } }
 async function visitorOf(design: Design, word: string | undefined, state: CartState, viewport: keyof typeof VIEWPORTS = 'desktop') {
   const visitor = await storefront.browser.newContext({ locale: 'el-GR', viewport: VIEWPORTS[viewport] })
   const address = storefront.url(design, '/cart', word)
@@ -35,9 +37,11 @@ async function visitorOf(design: Design, word: string | undefined, state: CartSt
   await visitor.route('**/products/**', route => route.abort())
   await visitor.addInitScript(() => {
     const shifts: string[] = []
-    Object.assign(window, { shifts })
+    const counted = { shifts, from: 0 }
+    Object.assign(window, { counted })
     new PerformanceObserver((list) => {
       for (const shift of list.getEntries() as (PerformanceEntry & { value: number, sources: { node: Node | null }[] })[]) {
+        if (shift.startTime < counted.from) continue
         // The header's icons and the end of the summary settle as any page comes alive: what sections can move
         // is what is beside them in the page's main part, and the footer after it, whole.
         const moved = shift.sources.filter(({ node }) => {
@@ -61,13 +65,38 @@ async function open(visitor: BrowserContext, address: string) {
   await live(page)
   return page
 }
+/**
+ * Opens the page and starts to count what moves once the browser has drawn all the server sent: its scripts wait till
+ * then, since a line drawn while its last part is still on the way moves by itself, with no script and no section.
+ */
+async function openDrawn(visitor: BrowserContext, address: string) {
+  const { promise, resolve } = Promise.withResolvers<true>()
+  await visitor.route('**/_nuxt/*.js', async (route) => {
+    await promise
+    await route.fallback()
+  })
+  const page = await visitor.newPage()
+  page.setDefaultTimeout(15000)
+  await page.goto(address, { waitUntil: 'commit' })
+  await page.waitForFunction(() => document.readyState === 'interactive')
+  await drawn(page)
+  // By its own time: the browser tells of a shift a moment after it.
+  await page.evaluate(() => {
+    const { counted } = window as unknown as Counted
+    counted.from = performance.now()
+    counted.shifts.length = 0
+  })
+  resolve(true)
+  await live(page)
+  return page
+}
 /** Once what was just done to the page is drawn, and the frame's layout shifts are told. */
 const drawn = (page: Page) => page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve)))))
 /** Once the room kept for the sections is let go. */
 const placeLetGo = (page: Page) => page.locator('.h-lvh').waitFor({ state: 'detached' })
 async function shiftsOf(page: Page) {
   await drawn(page)
-  return page.evaluate(() => (window as unknown as { shifts: string[] }).shifts)
+  return page.evaluate(() => (window as unknown as Counted).counted.shifts)
 }
 /** What the page's main part says, a line each. */
 const wordsOf = async (page: Page) => (await page.locator('#main-content').innerText()).split('\n').map(line => line.trim()).filter(Boolean)
@@ -130,7 +159,7 @@ describe.concurrent.each(DESIGNS)('the cart in the design %s', (design) => {
   it.each(Object.keys(VIEWPORTS) as (keyof typeof VIEWPORTS)[])('has the store\'s sections with nothing moving when they come, on a %s', async (viewport) => {
     for (const [word, state] of [['long', 'full'], ['short', 'full'], ['long', 'empty'], ['short', 'empty']] as const) {
       const { visitor, address } = await visitorOf(design, word, state, viewport)
-      const page = await open(visitor, address)
+      const page = await openDrawn(visitor, address)
       await page.getByText(WORDS.last).waitFor({ state: 'attached' })
       expect(await shiftsOf(page)).toEqual([])
       // No room is left once the visitor has read to the end.
@@ -151,11 +180,8 @@ describe.concurrent.each(DESIGNS)('the cart in the design %s', (design) => {
   it('keeps its place for a visitor who scrolled to the end before they came', async () => {
     const { visitor, address } = await visitorOf(design, 'waits', 'empty', 'phone')
     // The suggestions hold the sections up for the second they have.
-    const page = await visitor.newPage()
-    const suggested = page.waitForResponse('**/api/recommendations?**')
-    await page.goto(address, { waitUntil: 'commit' })
-    await page.locator('footer').last().waitFor()
-    await live(page)
+    const suggested = visitor.waitForEvent('response', answer => answer.url().includes('/api/recommendations?'))
+    const page = await openDrawn(visitor, address)
     await page.evaluate(() => {
       // A browser that keeps what is read in its place by itself (scroll anchoring, not every one has it) hides a jump.
       document.documentElement.style.overflowAnchor = 'none'
