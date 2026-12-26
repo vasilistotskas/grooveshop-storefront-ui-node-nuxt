@@ -53,6 +53,11 @@ const PAGES: Record<string, () => Record<string, BuilderNode>> = {
   tall: () => section(all('Ψηλό', 'Ψηλό', lines(30))),
   // Far down the page, each with a way back to its top.
   far: () => section([...lines(40), ...['modal', 'popover'].map(type => opening(type, `Με σύνδεσμο: ${type}`, type === 'modal' ? { title: 'Σύνδεσμοι' } : {}, [node('text', { content: '<p><a href="#main-content">Στην αρχή</a></p>' })]))]),
+  // A way back to a heading, from a window in a window.
+  deep: () => ({
+    ...section([link('Πρώτο'), node('badge', { label: 'x' })], { heading: 'Αρχή' }, 'first'),
+    ...section([...lines(40), opening('modal', 'Έξω', { title: 'Έξω' }, [opening('modal', 'Μέσα', { title: 'Μέσα' }, [node('text', { content: '<p><a href="#main-content">Στην αρχή</a></p>' })])])], {}, 'second'),
+  }),
   home: () => section([...lines(40), opening('dropdown_menu', 'Με σύνδεσμο: menu', {}, [node('dropdown_menu_item', { label: 'Στην αρχή', to: { route: '/' } })])]),
   // Below the first screen a section answers nothing until the visitor nears it.
   below: () => ({
@@ -209,9 +214,30 @@ describe.concurrent.each(DESIGNS)('what opens at a press, in the design %s', (de
         // Longer than a window takes to leave, which is when the focus comes back.
         await page.waitForTimeout(500)
         expect(await page.evaluate(() => window.scrollY), `time ${time}`).toBeLessThan(200)
-        expect(await focused(page)).toBe(`Με σύνδεσμο: ${type}`)
+        if (type === 'menu') continue
+        // The keyboard is where the link led, with nothing drawn around it.
+        expect(await page.evaluate(() => [document.activeElement!.id, getComputedStyle(document.activeElement!).outlineStyle])).toEqual(['main-content', 'none'])
+        await page.keyboard.press('Tab')
+        expect(await page.evaluate(() => document.querySelector('#main-content')!.hasAttribute('tabindex'))).toBe(false)
       }
       await until(async () => expect(await shown(page)).toEqual([]))
+    })
+  })
+
+  it('closes every window around a link to another place of the page, twice, and goes on from there', async () => {
+    await onPage(design, 'deep', { width: 1280 }, async (page) => {
+      for (const time of [1, 2]) {
+        await press(page, 'Έξω').scrollIntoViewIfNeeded()
+        await openBy(page, press(page, 'Έξω'))
+        await page.getByRole('button', { name: 'Μέσα', exact: true }).press('Enter')
+        await until(async () => expect(await shown(page)).toEqual(['Έξω', 'Μέσα']))
+        await page.getByText('Στην αρχή').press('Enter')
+        await until(async () => expect(await shown(page), `time ${time}`).toEqual([]))
+        await page.waitForTimeout(500)
+        expect(await page.evaluate(() => [window.scrollY < 200, document.activeElement!.id])).toEqual([true, 'main-content'])
+        await page.keyboard.press('Tab')
+        expect(await focused(page)).toBe('Πρώτο')
+      }
     })
   })
 
@@ -234,6 +260,12 @@ describe.concurrent.each(DESIGNS)('what opens at a press, in the design %s', (de
         await page.getByText('Δεν άνοιξε', { exact: true }).first().waitFor({ timeout: 1000 })
       })
       expect([loads, await button.isEnabled()]).toEqual([1, true])
+      // Said once, however often it is pressed.
+      for (let again = 0; again < 3; again++) {
+        await button.click()
+        await until(async () => expect(await button.isEnabled()).toBe(true))
+      }
+      expect(await page.locator('[data-slot="title"]').getByText('Δεν άνοιξε', { exact: true }).count()).toBe(1)
     })
   })
 

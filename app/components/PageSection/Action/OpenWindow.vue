@@ -28,7 +28,7 @@ const target = computed(() => {
 const title = computed(() => target.value?.part.title as string | undefined)
 
 const { opened, asked, loading, opener, ask } = useWindowOpening(() => target.value?.type, () => {
-  toast.add({ title: t('failed.title'), description: t('failed.description'), color: 'error', icon: 'i-lucide-circle-alert' })
+  showOrUpdateToast(toast, 'window:failed', { title: t('failed.title'), description: t('failed.description'), color: 'error', icon: 'i-lucide-circle-alert' })
 })
 </script>
 

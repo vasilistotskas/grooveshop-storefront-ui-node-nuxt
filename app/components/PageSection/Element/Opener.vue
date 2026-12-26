@@ -96,17 +96,16 @@ const focusBox = (event: Event) => {
   event.preventDefault()
   ;(event.target as HTMLElement).querySelector<HTMLElement>('[data-held]')?.focus({ preventScroll: true })
 }
+const { follow, giveBack } = useLinksWithinPage(() => {
+  opened.value = false
+})
 /** A box and a menu are named by their button. */
-const giveBack = (event: Event) => {
+const toButton = (event: Event) => {
   const box = event.target as Element
   const name = (box.closest('[aria-labelledby]') ?? box.querySelector('[aria-labelledby]'))?.getAttribute('aria-labelledby')
-  focusBack(event, name ? document.getElementById(name) : undefined)
+  giveBack(event, name ? document.getElementById(name) : undefined)
 }
-const FOCUS = onCanvas ? { onOpenAutoFocus: keepFocus, onCloseAutoFocus: keepFocus } : { onCloseAutoFocus: giveBack }
-/** A link in a box to a place of the same page. */
-const follow = (event: MouseEvent) => {
-  if (leadsWithinPage(event)) opened.value = false
-}
+const FOCUS = onCanvas ? { onOpenAutoFocus: keepFocus, onCloseAutoFocus: keepFocus } : { onCloseAutoFocus: toButton }
 
 const held = () => h(Elements, { elements: props.part.elements, gap: elementsGap(props.type, 'content', props.part.style) })
 

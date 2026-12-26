@@ -54,11 +54,9 @@ const settings = computed(() => windowProps(settingProps(props.type, props.part,
 const keepFocus = (event: Event) => {
   event.preventDefault()
 }
-const giveBack = (event: Event) => focusBack(event, props.opener)
-/** A link in it to a place of the same page. */
-const follow = (event: MouseEvent) => {
-  if (leadsWithinPage(event)) open.value = false
-}
+const { follow, giveBack } = useLinksWithinPage(() => {
+  open.value = false
+})
 
 const drawn = computed(() => onCanvas
   ? {
@@ -70,7 +68,7 @@ const drawn = computed(() => onCanvas
       content: { ...mark(props.part), onOpenAutoFocus: keepFocus, onCloseAutoFocus: keepFocus },
       close: mark({ nodeId: staticChildId(props.part.nodeId!, 'trigger') }),
     }
-  : { ...settings.value, 'open': open.value, 'content': { onCloseAutoFocus: giveBack, onClick: follow }, 'onUpdate:open': (next: boolean) => {
+  : { ...settings.value, 'open': open.value, 'content': { onCloseAutoFocus: (event: Event) => giveBack(event, props.opener), onClick: follow }, 'onUpdate:open': (next: boolean) => {
       open.value = next
     } })
 
