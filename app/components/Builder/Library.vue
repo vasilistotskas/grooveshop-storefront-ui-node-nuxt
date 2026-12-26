@@ -59,10 +59,12 @@ type LibraryRow = ReturnType<typeof rowOf>
 
 /** Everything offered here, by name, with the group it is listed under. */
 const entries = computed(() => offers.value
-  .map(offer => ({ row: rowOf(offer), group: offer.definition.editor.category ?? builderElementGroup(offer.definition.type), texts: blockTexts(offer.definition.type) }))
+  .map(offer => ({ row: rowOf(offer), group: offer.definition.editor.category ?? builderElementGroup(offer.definition.type) }))
   .toSorted((a, b) => a.row.label.localeCompare(b.row.label)))
 
-const found = computed(() => searchBuilderLibrary(entries.value, query.value).map(({ row }) => row))
+/** The same with what each is found by, worked out at the first letter typed. */
+const searchable = computed(() => entries.value.map(({ row }) => ({ row, ...builderLibraryTerms(blockTexts(row.type)) })))
+const found = computed(() => searchBuilderLibrary(searchable.value, query.value).map(({ row }) => row))
 
 /** The groups that offer something, in the library's order; what belongs to one element only has no heading. */
 const listed = computed(() => [

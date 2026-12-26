@@ -9,6 +9,8 @@
  * only where at least three letters stay to tell the word by.
  */
 const GREEK_ENDING = /(?<=^.{3,})(?:(?<=μ)ατ(?:α|εσ|οσ|ων)|(?:α|ε|ου)δ(?:εσ|ων)|[αεηιουω]+[σν]?)$/
+/** A word such as «προϊόν», whose other forms add a τ («προϊόντα»): brought to what is left of those. */
+const GREEK_NEUTER_ON = /(?<=^.{3,})ον$/
 /** The ending of an English plural: `boxes`, then `carts`. */
 const ENGLISH_PLURAL = /(?<=^.{3,})(?:(?<=x|z|ch|sh|ss)es|(?<=[^s])s)$/
 /** What `cherry` and `cherries`, `cookie` and `cookies` differ in once the plural is off. */
@@ -16,7 +18,7 @@ const ENGLISH_Y = /(?<=^.{3,})(?:(?<=[^aeiou])y|ie)$/
 
 /** A word as the search compares it: without case, accents or the ending its number and case give it. */
 export const builderSearchTerm = (word: string): string => foldText(word).replaceAll('ς', 'σ')
-  .replace(GREEK_ENDING, '').replace(ENGLISH_PLURAL, '').replace(ENGLISH_Y, 'i')
+  .replace(GREEK_NEUTER_ON, 'οντ').replace(GREEK_ENDING, '').replace(ENGLISH_PLURAL, '').replace(ENGLISH_Y, 'i')
 
 /** The words of `text`, as the search compares them. */
 export const builderSearchTerms = (text: string): string[] => text.split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(builderSearchTerm)

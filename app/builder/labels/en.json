@@ -562,7 +562,7 @@
     "rich_text": {
       "label": "Text",
       "description": "Paragraphs with headings, lists and links.",
-      "words": "paragraph copy heading writing"
+      "words": "paragraph copy heading writing video"
     },
     "search": {
       "label": "Search field",
@@ -654,7 +654,7 @@
     "text": {
       "label": "Text",
       "description": "Paragraphs, headings, lists and links.",
-      "words": "paragraph heading title copy writing"
+      "words": "paragraph heading title copy writing video"
     },
     "timeline_entry": {
       "label": "Milestone",

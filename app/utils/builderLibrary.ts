@@ -96,20 +96,55 @@ export interface BuilderLibraryTexts {
   descriptions: readonly string[]
 }
 
+/** Small words that join others and say nothing of what is looked for, as `foldText` writes them. */
+const LINKING_WORDS = new Set([
+  'ο', 'η', 'το', 'οι', 'τα', 'του', 'της', 'των', 'τον', 'την', 'τους', 'τις', 'ενας', 'μια', 'ενα', 'ενος', 'μιας',
+  'και', 'κι', 'με', 'σε', 'για', 'απο', 'που', 'να', 'στο', 'στη', 'στον', 'στην', 'στα', 'στους', 'στις',
+  'a', 'an', 'the', 'and', 'or', 'of', 'for', 'with', 'to', 'in', 'on', 'by', 'from', 'at',
+])
+
+/** `text` without its linking words, or as it is when it holds nothing else (one of them may be the start of a word being typed). */
+function withoutLinkingWords(text: string): string {
+  const words = text.split(/\s+/).filter(Boolean)
+  const telling = words.filter(word => !LINKING_WORDS.has(foldText(word)))
+  return (telling.length > 0 ? telling : words).join(' ')
+}
+
+/** The texts of a block as the search compares them: worked out once, not at every letter typed. */
+export interface BuilderLibraryTerms {
+  /** Each name whole, without its linking words. */
+  whole: readonly (readonly string[])[]
+  names: readonly string[]
+  words: readonly string[]
+  described: readonly string[]
+  /** All of them. */
+  terms: readonly string[]
+}
+
+export function builderLibraryTerms(texts: BuilderLibraryTexts): BuilderLibraryTerms {
+  const names = texts.names.flatMap(builderSearchTerms)
+  const words = texts.words.flatMap(builderSearchTerms)
+  const described = texts.descriptions.flatMap(builderSearchTerms)
+  return { whole: texts.names.map(name => builderSearchTerms(withoutLinkingWords(name))), names, words, described, terms: [...names, ...words, ...described] }
+}
+
+const sameTerms = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((term, at) => term === b[at])
+
 /**
- * The entries every word of `query` finds in their texts, the closest first,
- * else in their own order. A word counts for the best place it is found in:
- * whole in a name, whole in another word for it, the start of a name, whole in
- * the description, the start of any other. So «κενή ενότητα» finds the free
- * section before «Κεντρική ενότητα», which only starts the same.
+ * The entries every word of `query` finds in their texts, its linking words
+ * aside: first the one whose whole name was typed, then the closest, else in
+ * their own order. A word counts for the best place it is found in: whole in a
+ * name, whole in another word for it, the start of a name, whole in the
+ * description, the start of any other. So «κουμπί» finds «Κουμπί» before
+ * «Ενωμένα κουμπιά», and «κενή ενότητα» the free section before «Κεντρική
+ * ενότητα», which only starts the same.
  */
-export function searchBuilderLibrary<T extends { texts: BuilderLibraryTexts }>(entries: readonly T[], query: string): readonly T[] {
-  const choices = entries.map((entry) => {
-    const [names, words, described] = [entry.texts.names, entry.texts.words, entry.texts.descriptions].map(texts => texts.flatMap(builderSearchTerms)) as [string[], string[], string[]]
-    return { entry, names, words, described, terms: [...names, ...words, ...described] }
-  })
-  return searchByBuilderTerms(choices, query, ({ names, words, described }, wanted) => [wanted.reduce((sum, word) => {
-    const places = [names.includes(word), words.includes(word), names.some(name => name.startsWith(word)), described.includes(word), true]
-    return sum + places.indexOf(true)
-  }, 0)]).map(({ entry }) => entry)
+export function searchBuilderLibrary<T extends BuilderLibraryTerms>(entries: readonly T[], query: string): readonly T[] {
+  return searchByBuilderTerms(entries, withoutLinkingWords(query), ({ whole, names, words, described }, wanted) => [
+    whole.some(name => sameTerms(name, wanted)) ? 0 : 1,
+    wanted.reduce((sum, word) => {
+      const places = [names.includes(word), words.includes(word), names.some(name => name.startsWith(word)), described.includes(word), true]
+      return sum + places.indexOf(true)
+    }, 0),
+  ])
 }
