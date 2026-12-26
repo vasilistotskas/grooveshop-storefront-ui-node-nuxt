@@ -98,3 +98,5 @@ permissions:
 nodeOptions: '${NODE_OPTIONS:- } --max-old-space-size=8192'
 minimumReleaseAgeExclude:
   - '@vitest/eslint-plugin@1.6.29'
+  - '@vue/language-core@3.4.5'
+  - vue-tsc@3.4.5
