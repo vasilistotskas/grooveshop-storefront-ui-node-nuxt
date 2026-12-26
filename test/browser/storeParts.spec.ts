@@ -134,8 +134,7 @@ describe.concurrent.each(DESIGNS)('the parts of the store in the design %s', (de
       if (await link.count() > 0) {
         // The server knows no part of an address: the link names it once it is live.
         await link.scrollIntoViewIfNeeded()
-        await until(async () => expect(await link.getAttribute('href')).toBe('/en/parts#section-sizes'))
-        await link.click()
+        await main.locator('a[hreflang="en"][href="/en/parts#section-sizes"]').click()
       }
       else {
         await main.getByRole('button', { name: /Αλλαγή γλώσσας/ }).click()

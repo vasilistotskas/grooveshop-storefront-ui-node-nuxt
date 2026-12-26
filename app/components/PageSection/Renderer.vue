@@ -88,7 +88,10 @@ useResizeObserver(useTemplateRef<HTMLElement>('box'), ([entry]) => {
     v-else-if="component && target"
     :id="target"
     ref="box"
-    class="scroll-mt-24 empty:hidden"
+    class="
+      scroll-mt-24
+      empty:hidden
+    "
   >
     <component
       :is="anchor ? Body : Boundary"

@@ -32,7 +32,6 @@ export const holdsNode = (part: unknown, id: string): boolean => typeof part ===
 export const holdsType = (value: unknown, type: string): boolean => typeof value === 'object' && value !== null
   && ((value as Partial<ElementItem>).type === type || Object.values(value).some(inner => holdsType(inner, type)))
 
-
 /** What a point of a chart says for a series. */
 export const chartNumber = (point: UiPart, series: UiPart | undefined) => (point.values as Record<string, number | undefined> | undefined)?.[`v${(series?.place as number) + 1}`]
 /** The one series a ring shows: the first with a name. */

@@ -141,7 +141,7 @@ describe.concurrent.each(DESIGNS)('the data elements in the design %s', (design)
     try {
       const page = await visitor.newPage()
       const script = chunkOfPackage('@nuxt/ui/dist/runtime/components/Marquee.vue')
-      const held = Promise.withResolvers<void>()
+      const held = Promise.withResolvers<undefined>()
       await page.route(url => url.pathname === script, async (route) => {
         await held.promise
         await route.continue()
@@ -152,7 +152,7 @@ describe.concurrent.each(DESIGNS)('the data elements in the design %s', (design)
         if (await button.innerText() === 'Παύση') await button.click()
         expect(await button.innerText()).toBe('Συνέχεια')
       })
-      held.resolve()
+      held.resolve(undefined)
       await page.waitForFunction(() => (window as unknown as { useNuxtApp?: () => { isHydrating: boolean } }).useNuxtApp?.().isHydrating === false)
       await page.waitForLoadState('networkidle')
       expect(await page.evaluate(() => document.querySelector('[data-slot="content"]')!.getAnimations().map(({ playState }) => playState))).toEqual(['paused'])

@@ -184,4 +184,3 @@ describe('BuilderSettingField, a choice a block has its own name for', () => {
     expect(wrapper.findAll('[data-slot="item"]').map(item => item.text())).toEqual(['Προεπιλογή', name])
   })
 })
-
