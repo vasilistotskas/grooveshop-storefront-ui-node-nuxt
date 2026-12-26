@@ -75,6 +75,7 @@ const PAGES: Record<string, () => Record<string, BuilderNode>> = {
   'long-buttons': () => section({
     link: button(SENTENCE.slice(0, 100).trim()),
     action: { type: 'button@1', settings: { label: SENTENCE.slice(0, 100).trim(), action: { kind: 'addToCart', product: 2 } } },
+    code: { type: 'button@1', settings: { label: SENTENCE.slice(0, 100).trim(), action: { kind: 'copyCode', promotion: 1 } } },
     joined: holding('field_group', 'joined', {}, [button('Δείτε τα προϊόντα της νέας συλλογής'), button('Δείτε τις προσφορές του μήνα')]),
   }),
   'one-picture': () => documentOf('free_section', 'page', { parts: { color_mode_avatar: { light: undefined, alt: undefined }, color_mode_image: { dark: undefined } } }).sections,
@@ -177,8 +178,20 @@ describe.concurrent.each(DESIGNS)('a free section in the design %s', (design) =>
     const labels = await onPage(design, 'long-buttons', {}, page => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('#main-content section [data-slot="label"]')]
       .map(label => ({ cut: label.scrollWidth > label.clientWidth, lines: Math.round(label.getBoundingClientRect().height / parseFloat(getComputedStyle(label).lineHeight)) }))))
 
-    expect(labels.map(({ cut }) => cut)).toEqual([false, false, false, false])
+    expect(labels.map(({ cut }) => cut)).toEqual([false, false, false, false, false])
     for (const { lines } of labels) expect(lines).toBeGreaterThan(1)
+  })
+
+  it('keeps the code of an offer in one piece beside a long label', async () => {
+    const codes = await onPage(design, 'long-buttons', {}, page => page.evaluate(() => [...document.querySelectorAll('#main-content section button span')]
+      .filter(node => node.textContent === 'WELCOME10')
+      .map((node) => {
+        const words = document.createRange()
+        words.selectNodeContents(node)
+        return new Set([...words.getClientRects()].map(({ top }) => top)).size
+      })))
+
+    expect(codes).toEqual([1])
   })
 
   it('keeps the width a merchant chose for an element where there is room', async () => {

@@ -69,12 +69,12 @@ const drawn = computed(() => {
             :class="ui.label({ class: labelClass })"
           >{{ label }}</span>
         </slot>
-        <!-- To read, not only to copy. -->
+        <!-- To read, not only to copy: never in two pieces, whatever room its label leaves. -->
         <span
           v-if="code"
           class="
-            rounded-sm border border-dashed border-current px-1.5 font-mono
-            font-bold
+            shrink-0 rounded-sm border border-dashed border-current px-1.5
+            font-mono font-bold whitespace-nowrap
           "
         >{{ code }}</span>
       </template>
