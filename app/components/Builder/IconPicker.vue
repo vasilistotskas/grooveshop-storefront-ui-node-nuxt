@@ -60,6 +60,15 @@ watch(query, () => {
   if (list.value) list.value.scrollTop = 0
 })
 
+/** Opens on the icon chosen, wherever in the set it is: draws up to it and brings it into view. */
+watch(list, async (opened) => {
+  const at = query.value === '' ? found.value.findIndex(({ icon }) => icon === props.value) : -1
+  if (!opened || at < 0) return
+  limit.value = Math.max(limit.value, at + 1)
+  await nextTick()
+  opened.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'center' })
+})
+
 async function load(): Promise<void> {
   failed.value = false
   try {

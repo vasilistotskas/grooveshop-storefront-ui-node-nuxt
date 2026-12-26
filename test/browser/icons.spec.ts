@@ -143,6 +143,15 @@ describe.concurrent.each(DESIGNS)('an icon outside the usual ones, in the design
     await vi.waitFor(async () => expect(await painted(preview.locator('.i-lucide\\:cake'))).toBe(true), { timeout: 15000 })
     expect(await page.getByRole('button', { name: 'Αλλαγή εικονιδίου: Εικονίδιο, Cake' }).evaluate(node => node === document.activeElement)).toBe(true)
 
+    // Reopened, it is on the icon chosen, in view.
+    await page.getByRole('button', { name: 'Αλλαγή εικονιδίου: Εικονίδιο, Cake' }).click()
+    const chosen = dialog.getByRole('option', { selected: true })
+    await vi.waitFor(async () => expect(await chosen.evaluate((node) => {
+      const { top, bottom } = node.getBoundingClientRect()
+      const list = node.closest('[role="listbox"]')!.getBoundingClientRect()
+      return [node.textContent!.trim(), top >= list.top && bottom <= list.bottom]
+    })).toEqual(['Cake', true]), { timeout: 5000 })
+
     await visitor.close()
   })
 })

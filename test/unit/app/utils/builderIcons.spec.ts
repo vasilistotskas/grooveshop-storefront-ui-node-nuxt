@@ -58,6 +58,14 @@ describe('the search', () => {
     expect(found(query)[0]).toBe(icon)
   })
 
+  it.each([
+    ['carts', 'i-lucide-shopping-cart'], ['cars', 'i-lucide-car'], ['boxes', 'i-lucide-box'], ['cherries', 'i-lucide-cherry'], ['cookies', 'i-lucide-cookie'],
+    ['δώρων', 'i-lucide-gift'], ['καφέδες', 'i-lucide-coffee'], ['καφέδων', 'i-lucide-coffee'], ['μηνύματα', 'i-lucide-message-circle'], ['μηνυμάτων', 'i-lucide-message-circle'],
+    ['ειδοποιήσεις', 'i-lucide-bell'], ['κάρτες', 'i-lucide-credit-card'],
+  ])('finds the plural or genitive "%s"', (query, icon) => {
+    expect(found(query)[0]).toBe(icon)
+  })
+
   it('puts a whole word before the start of another', () => {
     const cars = found('car')
     expect(cars[0]).toBe('i-lucide-car')

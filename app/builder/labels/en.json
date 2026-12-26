@@ -1599,7 +1599,7 @@
     "credit-card": "Payment card",
     "banknote": "Cash",
     "wallet": "Wallet",
-    "receipt": "Receipt",
+    "receipt-euro": "Receipt",
     "undo-2": "Arrow back",
     "refresh-cw": "Refresh",
     "lock": "Closed lock",

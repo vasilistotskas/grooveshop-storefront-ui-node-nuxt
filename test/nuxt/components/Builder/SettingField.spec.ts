@@ -99,6 +99,16 @@ describe('BuilderSettingField, an icon setting', () => {
   })
 })
 
+describe('BuilderSettingField, an icon setting that must hold one', () => {
+  it('does not let the icon be cleared', async () => {
+    const needed = defineBlock({ type: 'icon_needed', purpose: 'A block for a test.', version: 1, kinds: ['section'], schema: z.object({ icon: builderField.icon() }) })
+
+    const { wrapper } = await mount({ icon: 'i-lucide-shield' }, needed)
+
+    expect(wrapper.getComponent(BuilderIconPicker).props('clearable')).toBe(false)
+  })
+})
+
 /**
  * A help line follows the block, not the setting's name: the posts band's
  * icon line is its own, and a menu link's icon field shows none

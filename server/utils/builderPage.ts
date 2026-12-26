@@ -15,11 +15,11 @@ export function parseBuilderPage(featureOn: (feature: StoreFeatureName) => boole
 }
 
 /**
- * A parsed page made ready to render, as of now: its data settings read and
+ * A parsed page made ready to render, as of now: the drawing of each icon the
+ * app does not hold brought along (`resolveIcons`), its data settings read and
  * applied (`resolveBuilderData`: a product rail becomes the products it
  * lists, a missing record the status its component draws), its links answered
- * as the addresses they have now (`resolveLinks`), the drawing of each icon the
- * app does not hold brought along (`resolveIcons`), each section as its block
+ * as the addresses they have now (`resolveLinks`), each section as its block
  * type and its component's props (`sectionProps`).
  *
  * The published page and the editor's preview of it go through this one
@@ -34,9 +34,9 @@ export async function renderBuilderPage(
   embeddedVideos: readonly EmbeddedVideo[],
   options: BuilderReadOptions = {},
 ): Promise<BuilderPage> {
-  const { document: withData, readFailed } = await resolveBuilderData(event, parsed, options)
-  const linked = resolveLinks(withData, await readLinkTargets(event, collectLinkRefs(withData, builderBlocks)), builderBlocks)
-  const { document, drawings } = resolveIcons(linked, builderBlocks)
+  const { document: withIcons, drawings } = resolveIcons(parsed, builderBlocks)
+  const { document: withData, readFailed } = await resolveBuilderData(event, withIcons, options)
+  const document = resolveLinks(withData, await readLinkTargets(event, collectLinkRefs(withData, builderBlocks)), builderBlocks)
   return {
     ...(document.settings && { settings: document.settings }),
     ...(readFailed && { readFailed }),
@@ -65,10 +65,10 @@ export async function builderPageOf(event: RequestEvent, resolved: { page: unkno
  */
 export async function builderNavigationOf(event: RequestEvent, groups: Readonly<Record<string, unknown>>): Promise<NavigationItems> {
   const featureOn = storeFeatureOf(event)
-  const documents = Object.values(groups).map(group => parseDocument(group, 'group', builderBlocks, { featureOn, onSkip: logSkippedNode }))
+  const resolved = Object.values(groups).map(group => resolveIcons(parseDocument(group, 'group', builderBlocks, { featureOn, onSkip: logSkippedNode }), builderBlocks))
+  const documents = resolved.map(({ document }) => document)
   const targets = await readLinkTargets(event, documents.flatMap(document => collectLinkRefs(document, builderBlocks)))
-  const resolved = documents.map(document => resolveIcons(resolveLinks(document, targets, builderBlocks), builderBlocks))
-  const menus = resolved.map(({ document }) => navigationItems(document, builderBlocks))
+  const menus = documents.map(document => navigationItems(resolveLinks(document, targets, builderBlocks), builderBlocks))
   const icons: IconDrawings = Object.assign({}, ...resolved.map(({ drawings }) => drawings))
   const nodes = Object.assign({}, ...menus.map(menu => menu.nodes))
   return {

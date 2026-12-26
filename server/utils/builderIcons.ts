@@ -28,9 +28,15 @@ function drawingOf(icon: string): IconDrawing | undefined {
   const name = icon.slice(PREFIX.length)
   const drawn = Object.hasOwn(ALIASES, name) ? ALIASES[name]!.parent : name
   if (!icon.startsWith(PREFIX) || !Object.hasOwn(lucide.icons, drawn)) return undefined
-  const { width, height } = lucide
-  const { body } = lucide.icons[drawn]!
-  return { body, width: width!, height: height! }
+  // The set states the box of its icons once, and an icon its own where it differs.
+  const { body, width = lucide.width!, height = lucide.height! } = lucide.icons[drawn]!
+  return { body, width, height }
+}
+
+/** The icons a block's own preset gives it, by setting. */
+function presetIcons({ icons, presets }: BlockDefinition): Record<string, unknown> {
+  const own = presets?.find(({ id }) => id === BUILDER_DEFAULT_PRESET)?.settings ?? {}
+  return Object.fromEntries(Object.entries(own).filter(([setting]) => icons.includes(`/${setting}`)))
 }
 
 /**
@@ -38,7 +44,12 @@ function drawingOf(icon: string): IconDrawing | undefined {
  * page brings along: every icon but `BUILDER_ICONS`, which the app has
  * (`keepIconDrawings` says how the page uses them). A name no set has is taken
  * out of its node, with a warning, so the section draws as one without an icon
- * and no browser asks for a drawing that does not exist.
+ * and no browser asks for a drawing that does not exist. A block whose schema
+ * then refuses it (a trust badge with no other mark) gets the icon of its own
+ * preset, as its upgrades give it (`keepingAMark`).
+ *
+ * It reads settings as they are stored, so it runs before a page's data and
+ * links are resolved.
  */
 export function resolveIcons(
   document: BuilderDocument,
@@ -58,10 +69,11 @@ export function resolveIcons(
   const mapNodes = (nodes: Readonly<Record<string, BuilderNode>>): Record<string, BuilderNode> =>
     Object.fromEntries(Object.entries(nodes).map(([id, node]) => {
       if (node.disabled) return [id, node]
-      const icons = registry.get(parseVersionedType(node.type)?.type ?? '')?.icons ?? []
+      const definition = registry.get(parseVersionedType(node.type)?.type ?? '')
+      const settings = mapLinkSettings(node.settings, definition?.icons ?? [], (icon, pointer) => drawable(icon, pointer, id))
       return [id, {
         ...node,
-        settings: mapLinkSettings(node.settings, icons, (icon, pointer) => drawable(icon, pointer, id)),
+        settings: !definition || settings === node.settings || definition.schema.safeParse(settings).success ? settings : { ...presetIcons(definition), ...settings },
         ...(node.blocks && { blocks: mapNodes(node.blocks) }),
       }]
     }))

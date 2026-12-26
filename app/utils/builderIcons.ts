@@ -10,11 +10,19 @@ export interface BuilderIconChoice {
   usual: boolean
 }
 
-/** A Greek word without its ending, so «δώρα» finds «δώρο»: only of a word that keeps enough to tell it by. */
-const GREEK_ENDING = /(?<=^.{3,})[αεηιουω]+σ?$/
+/**
+ * The ending of a Greek word, so «δώρα» and «δώρων» find «δώρο», «μηνύματα» «μήνυμα» and «καφέδες» «καφές». Here and below
+ * only where at least three letters stay to tell the word by.
+ */
+const GREEK_ENDING = /(?<=^.{3,})(?:(?<=μ)ατ(?:α|εσ|οσ|ων)|(?:α|ε|ου)δ(?:εσ|ων)|[αεηιουω]+[σν]?)$/
+/** The ending of an English plural: `boxes`, then `carts`. */
+const ENGLISH_PLURAL = /(?<=^.{3,})(?:(?<=x|z|ch|sh|ss)es|(?<=[^s])s)$/
+/** What `cherry` and `cherries`, `cookie` and `cookies` differ in once the plural is off. */
+const ENGLISH_Y = /(?<=^.{3,})(?:(?<=[^aeiou])y|ie)$/
 
-/** A word as the search compares it: without case, accents or a Greek ending. */
-export const iconTerm = (word: string): string => foldText(word).replaceAll('ς', 'σ').replace(GREEK_ENDING, '')
+/** A word as the search compares it: without case, accents or the ending its number and case give it. */
+export const iconTerm = (word: string): string => foldText(word).replaceAll('ς', 'σ')
+  .replace(GREEK_ENDING, '').replace(ENGLISH_PLURAL, '').replace(ENGLISH_Y, 'i')
 
 const termsOf = (text: string): string[] => text.split(/[\s-]+/).filter(Boolean).map(iconTerm)
 

@@ -85,6 +85,21 @@ describe('BuilderIconPicker', () => {
     expect(button('Αλλαγή εικονιδίου: Εικονίδιο, Cake')!.textContent!.trim()).toBe('Cake')
   })
 
+  it('opens on the icon chosen, wherever in the set it is, and again when reopened', async () => {
+    const into = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {})
+    const selected = () => options().filter(option => option.getAttribute('aria-selected') === 'true')
+    await mount({ value: 'i-lucide-zoom-in' })
+    for (const _time of ['first', 'again']) {
+      into.mockClear()
+      await open('Αλλαγή εικονιδίου: Εικονίδιο, Zoom in')
+      await vi.waitFor(() => expect(into).toHaveBeenCalled())
+      expect(into.mock.contexts).toEqual(selected())
+      expect(selected().map(option => [option.textContent!.trim(), option.tabIndex])).toEqual([['Zoom in', 0]])
+      document.querySelector<HTMLButtonElement>('[role="dialog"] [data-slot="close"]')!.click()
+      await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeNull())
+    }
+  })
+
   it('says so when no icon is found', async () => {
     await mount()
     await open()

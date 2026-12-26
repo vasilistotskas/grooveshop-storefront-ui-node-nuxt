@@ -52,6 +52,11 @@ describe('resolveIcons', () => {
     expect(settingsOf(document)[0]).toEqual({ label: 'Τούρτες', icon: 'i-lucide-cake', trailingIcon: 'i-lucide-cake' })
   })
 
+  it('gives an icon the box it was drawn in, where that is not the set\'s', () => {
+    expect(resolveIcons(pageOf({ type: 'badge@1', settings: { icon: 'i-lucide-search-large' } }), registry).drawings)
+      .toEqual({ 'lucide:search-large': { body: lucide.icons['search-large']!.body, width: 32, height: 32 } })
+  })
+
   it('gives nothing for a page with the usual icons alone, or with none', () => {
     const page = pageOf(...BUILDER_ICONS.map(icon => ({ type: 'badge@1', settings: { icon } })), { type: 'badge@1', settings: { label: 'Νέο' } })
 
@@ -72,6 +77,24 @@ describe('resolveIcons', () => {
     expect(drawings).toEqual({})
     expect(log.warn).toHaveBeenCalledTimes(3)
     expect(log.warn).toHaveBeenCalledWith({ tag: 'builder', message: 'unknown icon', node: 'n0', setting: '/icon', icon: 'i-lucide-no-such-icon' })
+  })
+
+  // A trust badge needs a mark: with no picture, an unknown name was its only one.
+  it('leaves no block in a state its own rule refuses', () => {
+    const withIcons = realBlocks.filter(({ icons }) => icons.length > 0)
+    const broken = withIcons.flatMap((definition) => {
+      const icons = Object.fromEntries(definition.icons.filter(pointer => pointer.lastIndexOf('/') === 0).map(pointer => [pointer.slice(1), 'i-lucide-no-such-icon']))
+      const valid = { ...definition.presets?.[0]?.settings, label: 'Visa', heading: 'Τίτλος', title: 'Τίτλος', text: 'Κ', to: { route: '/' } }
+      const stored = Object.fromEntries(Object.entries({ ...valid, ...icons }).filter(([setting]) => setting in definition.schema.shape))
+      if (!definition.schema.safeParse(stored).success) return [`${definition.type}: the test's own settings are refused`]
+      const { document } = resolveIcons(pageOf({ type: `${definition.type}@${definition.version}`, settings: stored }), registry)
+      return definition.schema.safeParse(settingsOf(document)[0]).success ? [] : [definition.type]
+    })
+
+    expect(withIcons.length).toBeGreaterThan(10)
+    expect(broken).toEqual([])
+    const { document } = resolveIcons(pageOf({ type: 'trust_badge@3', settings: { kind: 'payment', label: 'Visa', icon: 'i-lucide-no-such-icon' } }), registry)
+    expect(settingsOf(document)).toEqual([{ kind: 'payment', label: 'Visa', icon: 'i-lucide-shield-check' }])
   })
 
   it('brings nothing for what the page does not draw', () => {
