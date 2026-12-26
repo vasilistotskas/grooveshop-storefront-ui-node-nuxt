@@ -166,8 +166,8 @@ const openFlow = useBandFlow() === 'open'
               <ULink
                 :to="localePath('account-subscriptions')"
                 class="
-                  text-sm text-primary underline underline-offset-2
-                  hover:text-primary/80
+                  text-sm text-(--ui-primary-text) underline underline-offset-2
+                  hover:text-(--ui-primary-text)/80
                 "
               >
                 {{ t('already.manage') }}
@@ -227,8 +227,8 @@ const openFlow = useBandFlow() === 'open'
                   {{ consent.before }}<ULink
                     :to="localePath('privacy-policy')"
                     class="
-                      text-primary underline underline-offset-2
-                      hover:text-primary/80
+                      text-(--ui-primary-text) underline underline-offset-2
+                      hover:text-(--ui-primary-text)/80
                     "
                   >{{ consent.privacy }}</ULink>{{ consent.after }}
                 </template>
@@ -326,8 +326,8 @@ const openFlow = useBandFlow() === 'open'
               <ULink
                 :to="localePath('account-subscriptions')"
                 class="
-                  text-sm text-primary underline underline-offset-2
-                  hover:text-primary/80
+                  text-sm text-(--ui-primary-text) underline underline-offset-2
+                  hover:text-(--ui-primary-text)/80
                 "
               >
                 {{ t('already.manage') }}
@@ -390,8 +390,8 @@ const openFlow = useBandFlow() === 'open'
                   {{ consent.before }}<ULink
                     :to="localePath('privacy-policy')"
                     class="
-                      text-primary underline underline-offset-2
-                      hover:text-primary/80
+                      text-(--ui-primary-text) underline underline-offset-2
+                      hover:text-(--ui-primary-text)/80
                     "
                   >{{ consent.privacy }}</ULink>{{ consent.after }}
                 </template>

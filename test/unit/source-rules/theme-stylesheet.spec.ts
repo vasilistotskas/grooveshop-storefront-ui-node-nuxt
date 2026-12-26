@@ -50,6 +50,7 @@ const declares = (body: string, token: string) =>
 describe('the theme tokens app.config.ts relies on', () => {
   it.each([
     '--ui-primary-hover',
+    '--ui-primary-text',
     '--ui-on-primary',
     '--ui-on-primary-500',
     '--ui-on-secondary',
@@ -132,6 +133,7 @@ describe('the Volt design scope', () => {
     '--ui-primary',
     '--ui-on-primary',
     '--ui-primary-hover',
+    '--ui-primary-text',
     '--ui-secondary',
     '--ui-secondary-hover',
     '--ui-success',

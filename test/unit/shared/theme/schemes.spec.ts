@@ -153,30 +153,41 @@ describe('a store with an accent of its own', () => {
 
 const BANDS_IN_HIGH_CONTRAST = {
   '--ds-theme-ground': '#000000', '--ds-theme-ink': '#000000',
-  '--ds-band-ground': '#000000', '--ds-band-primary': '#000000', '--ds-band-ink': '#000000', '--ds-band-card': '#000000', '--ds-band-accent': '#ffff00', '--ds-on-band-accent': '#000000', '--ds-band-accent-hover': '#d9d900',
+  '--ds-band-primary': '#000000', '--ds-band-card': '#000000', '--ds-band-accent': '#ffff00', '--ds-on-band-accent': '#000000', '--ds-band-accent-hover': '#d9d900',
 }
 
 /**
  * What a design's stylesheet gives the bands of its sections (`bandGround.ts`):
- * the grounds follow the scheme of the part they are drawn in, the ink the
- * page's, and high contrast wins over all of them.
+ * the primary tint, cards and accent follow the scheme of the part they are
+ * drawn in, and high contrast wins over all of them. The muted and ink grounds
+ * live in the store's theme (`--ds-theme-ground`, `--ds-theme-ink`), not in a
+ * design stylesheet.
  */
 describe('the bands of a design with grounds of its own', () => {
   const [, settings] = STORES[0]!
-  const rules = pageRules(`${themeCss(settings, 'volt')} ${readSource(join(APP, 'assets/css/tenants/ekfyseosfyteias.css'))}`)
+  const ekfyCss = readSource(join(APP, 'assets/css/tenants/ekfyseosfyteias.css'))
+  const rules = pageRules(`${themeCss(settings, 'volt')} ${ekfyCss}`)
   const bands = (...path: CascadeElement[]) => only(computedTokens(rules, path), new Set(Object.keys(BANDS_IN_HIGH_CONTRAST)))
   const accent = (highlighted: string) => ({ '--ds-band-accent': '#d09870', '--ds-on-band-accent': '#1c1a17', '--ds-band-accent-hover': `color-mix(in srgb, #d09870 85%, ${highlighted})` })
-  const paper = { ...accent('#17171a'), '--ds-band-ground': '#f2f3ec', '--ds-band-primary': settings.colors.light.primary.scale['400'], '--ds-band-card': '#ffffff' }
-  const green = { ...accent('#ffffff'), '--ds-band-ground': '#1d201a', '--ds-band-primary': '#2f3826', '--ds-band-card': '#2c3027' }
+  const light = { ...accent('#17171a'), '--ds-band-primary': settings.colors.light.primary.scale['400'], '--ds-band-card': '#ffffff' }
+  const dark = { ...accent('#ffffff'), '--ds-band-primary': '#2f3826', '--ds-band-card': '#2c3027' }
 
-  it('are paper on a light page and green on a dark one', () => {
-    expect(bands(htmlElement('light', true))).toEqual({ ...paper, '--ds-band-ink': '#1c1a17' })
-    expect(bands(htmlElement('dark', true))).toEqual({ ...green, '--ds-band-ink': '#11120f' })
+  it('are light on a light page and dark on a dark one', () => {
+    expect(bands(htmlElement('light', true))).toEqual(light)
+    expect(bands(htmlElement('dark', true))).toEqual(dark)
   })
 
-  it('follow a part forced into a scheme, all but the ink', () => {
-    expect(bands(htmlElement('light', true), section('dark'))).toEqual({ ...green, '--ds-band-ink': '#1c1a17' })
-    expect(bands(htmlElement('dark', true), section('light'))).toEqual({ ...paper, '--ds-band-ink': '#11120f' })
+  it('follow a part forced into a scheme', () => {
+    expect(bands(htmlElement('light', true), section('dark'))).toEqual(dark)
+    expect(bands(htmlElement('dark', true), section('light'))).toEqual(light)
+  })
+
+  it('leave the muted and ink grounds to the store theme', () => {
+    expect(ekfyCss).not.toMatch(/--ds-band-(?:ground|ink)\b/)
+    expect(computedTokens(rules, [htmlElement('light', true)])).not.toHaveProperty('--ds-band-ground')
+    expect(computedTokens(rules, [htmlElement('light', true)])).not.toHaveProperty('--ds-band-ink')
+    expect(computedTokens(rules, [htmlElement('dark', true)])).not.toHaveProperty('--ds-band-ground')
+    expect(computedTokens(rules, [htmlElement('dark', true)])).not.toHaveProperty('--ds-band-ink')
   })
 
   it('give way to high contrast, in a forced part too', () => {
@@ -248,7 +259,7 @@ describe('the accessibility preferences', () => {
   it.each(DESIGNS)('keep high contrast inside a part forced light or dark, %s', (_, design) => {
     const rules = pageRules(themeCss(settings, design))
     const volt = design === 'volt'
-    const contrast = { '--ui-bg': '#000000', '--ui-text': '#ffffff', '--ui-primary': '#ffffff', '--ui-on-primary': '#000000', '--ui-primary-hover': '#d9d9d9', '--ui-secondary': '#ffff00', '--ui-on-secondary': '#000000', '--ui-secondary-hover': '#d9d900', '--ui-error': '#f87171', '--ui-success': '#4ade80', '--ui-secondary-soft': '#000000', '--ds-band-tint': '#000000', ...BANDS_IN_HIGH_CONTRAST }
+    const contrast = { '--ui-bg': '#000000', '--ui-text': '#ffffff', '--ui-primary': '#ffffff', '--ui-on-primary': '#000000', '--ui-primary-hover': '#d9d9d9', '--ui-primary-text': '#ffffff', '--ui-secondary': '#ffff00', '--ui-on-secondary': '#000000', '--ui-secondary-hover': '#d9d900', '--ui-error': '#f87171', '--ui-success': '#4ade80', '--ui-secondary-soft': '#000000', '--ds-band-tint': '#000000', ...BANDS_IN_HIGH_CONTRAST }
 
     expect(computedTokens(rules, [htmlElement('light', volt, 'a11y-contrast')])).toMatchObject(contrast)
     expect(computedTokens(rules, [htmlElement('light', volt, 'a11y-contrast'), section('dark')])).toMatchObject(contrast)

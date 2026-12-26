@@ -1,3 +1,15 @@
+## [3.425.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.425.0...v3.425.1) (2026-12-26)
+
+### Bug Fixes
+
+* a redirect is followed after a click, and readable links on a warm band ([#929](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/929)) ([3e5757f](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/3e5757fd092349ac0f4ae5221a242f5d770946c1)), closes [#910](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/910) [#878](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/878) [#915](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/915)
+
+# [3.425.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.424.0...v3.425.0) (2026-12-26)
+
+### Features
+
+* **builder:** tabs, questions and answers, steps and a timeline as elements ([#924](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/924)) ([f8fc885](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/f8fc885da0eaf3b36681b2c7a3bbeb2c1fccdb7e)), closes [#927](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/927), references [#893](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/893)
+
 # [3.424.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.423.2...v3.424.0) (2026-12-26)
 
 ### Bug Fixes

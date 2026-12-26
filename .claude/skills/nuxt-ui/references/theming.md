@@ -15,8 +15,9 @@ How the storefront's colours, tokens and component styles are set. The rules in
 A store's theme rewrites the tokens at request time, so a component must read a
 token, never a palette colour (`text-zinc-700`, `bg-white`). `--ui-primary` is
 the store's action colour, light or dark: what is written on it is
-`text-(--ui-on-primary)`, never `text-white` or `text-inverted`, and its hover is
-`--ui-primary-hover` (`actionPair`, `compile.ts`). `--ui-secondary` is
+`text-(--ui-on-primary)`, never `text-white` or `text-inverted`, its hover is
+`--ui-primary-hover` (`actionPair`, `compile.ts`), and `--ui-primary-text` is
+its text shade where the action colour is small type (`actionTextOn`). `--ui-secondary` is
 the store's accent: a fill, with `--ui-on-secondary` for the text on it,
 `--ui-secondary-hover` under the pointer (`accentPair`) and
 `--ui-secondary-text` where the accent is type. `primary` is `neutral` here, so
