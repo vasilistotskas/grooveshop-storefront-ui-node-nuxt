@@ -33,9 +33,16 @@ export async function useBuilderSections(pageKey: string, { hold = true }: { hol
   // The PAGE's event: the read below is a request of its own on the server,
   // so a mark set in its route would never reach the page's caches.
   const event = useRequestEvent()
+  const nuxtApp = useNuxtApp()
   const request = useApi<BuilderPageResponse>(
     `/api/builder/pages/${pageKey}`,
-    { key: () => `builder-page-${pageKey}-${locale.value}` },
+    {
+      key: () => `builder-page-${pageKey}-${locale.value}`,
+      transform: (answer) => {
+        keepIconDrawings(nuxtApp, answer.page?.icons)
+        return answer
+      },
+    },
   )
   // Before the first `await`, where the page is still being set up.
   const drawn = shallowRef<() => readonly BuilderSection[]>(() => [])

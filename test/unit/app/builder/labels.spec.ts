@@ -9,6 +9,7 @@ import { builderPageDesigns } from '~/utils/builderPageDesigns'
 import { builderRouteLabelKey, builderSettingsFields, flattenSettingsFields } from '~/utils/builderSettingsFields'
 import { SUPPORTED_LOCALES } from '~~/i18n/locales'
 import type { SupportedLocale } from '~~/i18n/locales'
+import { BUILDER_ICONS } from '~~/shared/builder/icons'
 import { realBlocks } from '~~/test/helpers/realBlocks'
 
 /**
@@ -30,11 +31,13 @@ const settingPaths = [...new Set(fields.map(field => field.path))].sort()
 const fieldsOf = new Map(realBlocks.map(block => [block.type, flattenSettingsFields(builderSettingsFields(block))]))
 /** The blocks that have a setting at `path`. */
 const blocksWith = (path: string) => [...fieldsOf].filter(([, own]) => own.some(field => field.path === path)).map(([type]) => type)
+/** The icons with a name in both languages: any other goes by its own, in its set. */
+const usualIcons: readonly string[] = BUILDER_ICONS
 /** Whether a block's setting at `path` offers `value` among its choices. */
 const offers = (type: string, path: string, value: string) => (fieldsOf.get(type) ?? []).some(field =>
-  field.path === path && (field.kind === 'choice' || field.kind === 'icon') && field.options.includes(value))
+  field.path === path && (field.kind === 'icon' ? usualIcons : field.kind === 'choice' ? field.options : []).includes(value))
 /** The choices each setting name offers, across blocks: `options.<name>.<value>`. */
-const choices = fields.flatMap(field => field.kind === 'choice' || field.kind === 'icon' ? field.options.map(value => `${field.kind === 'icon' ? 'icon' : field.path.split('.').at(-1)}.${value}`) : [])
+const choices = fields.flatMap(field => field.kind === 'icon' ? usualIcons.map(value => `icon.${value}`) : field.kind === 'choice' ? field.options.map(value => `${field.path.split('.').at(-1)}.${value}`) : [])
 const choiceKeys = [...new Set(choices)].sort()
 
 /** Whether `text` names `label` as a word of its own, not inside a longer one («Large» is not in «Larger»). */
@@ -89,6 +92,18 @@ describe.each(SUPPORTED_LOCALES)('the editor labels in %s', (locale) => {
     expect(keys.length).toBeGreaterThan(0)
     expect(Object.keys(labels.documentSettings).sort()).toEqual(keys)
     expect(Object.values(labels.documentSettings).every(setting => setting.label.trim() !== '' && setting.help.trim() !== '')).toBe(true)
+  })
+
+  it('name the usual icons of the picker, the same in the same order in every language, and none twice', () => {
+    const names = Object.values(labels.usualIcons)
+
+    expect(Object.keys(labels.usualIcons)).toEqual(Object.keys(el.usualIcons))
+    expect(names.length).toBeGreaterThan(0)
+    expect(names.filter(name => name.trim() === '')).toEqual([])
+    // Two icons side by side in the picker, told apart by a screen reader.
+    const all = [...names, ...Object.values(labels.options.icon)]
+    expect(all.filter((name, at) => all.indexOf(name) !== at)).toEqual([])
+    expect(Object.keys(labels.usualIcons).filter(name => usualIcons.includes(`i-lucide-${name}`))).toEqual([])
   })
 
   it('name every choice a setting offers, and only those', () => {

@@ -1,0 +1,11 @@
+kind: new
+area: content
+audience: admin
+feature: null
+guide: /admin/content/page-builder
+el:
+  title: Πάνω από 2.000 εικονίδια στον Page Builder
+  body: Όπου διαλέγετε εικονίδιο, ανοίγει παράθυρο με όλα τα εικονίδια. Πρώτα βλέπετε τα συνηθισμένα για ένα κατάστημα. Τα βρίσκετε και με μια λέξη, στα ελληνικά ή στα αγγλικά, για παράδειγμα «καλάθι» ή «cart». Όσα έχετε ήδη βάλει μένουν όπως είναι.
+en:
+  title: More than 2,000 icons in the Page Builder
+  body: Wherever you pick an icon, a window opens with all of them. The usual ones for a shop come first. You can also find one by a word, in Greek or in English, for example "καλάθι" or "cart". The icons you already use stay as they are.
