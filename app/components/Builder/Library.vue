@@ -25,12 +25,23 @@ const parent = computed(() => {
   return target?.parentId !== undefined && document ? findBuilderNode(document.copy.draft, target.parentId) : undefined
 })
 
-const offers = computed(() => {
+const parentType = computed(() => parent.value && builderBlockType(parent.value))
+
+/**
+ * The same list as before while it offers the same: a save that is answered
+ * hands the editor a new document, and the palette marks its first row again at
+ * every new list, under whoever is on another with the arrow keys.
+ */
+const offers = computed<BuilderLibraryOffer[]>((before) => {
+  const now = offersNow()
+  return before?.length === now.length && now.every(({ definition, refusal }, at) => definition === before[at]!.definition && refusal === before[at]!.refusal) ? before : now
+})
+function offersNow(): BuilderLibraryOffer[] {
   const target = library.target
   const document = target && store.opened[target.documentKey]
   if (!target || !document) return []
   return builderLibraryOffers(document.copy, target.documentKey, { parentId: target.parentId }, builderEditorBlocks, feature => storeFeatureOn(tenantStore.config, feature), tenantStore.schemaName)
-})
+}
 
 const query = ref('')
 const searchField = computed(() => ({ 'icon': 'i-lucide-search', 'aria-label': t('search') }))
@@ -107,7 +118,7 @@ function refusalText(offer: BuilderLibraryOffer): string | undefined {
   switch (offer.refusal) {
     case 'feature': return t('refusal.feature', { feature: featureLabel(offer.definition.feature!) })
     case 'perTemplate': return t('refusal.perTemplate', { count: offer.definition.limits.maxPerTemplate })
-    case 'full': return t('refusal.full', { count: parent.value ? builderEditorBlocks.get(builderBlockType(parent.value))?.limits.maxBlocks : 0 })
+    case 'full': return t('refusal.full', { count: parentType.value ? builderEditorBlocks.get(parentType.value)?.limits.maxBlocks : 0 })
     case 'most': return mostText(offer.definition.type)
     case 'lists': return t('refusal.lists', { count: DATA_LIMITS.maxQueriesPerDocument })
     default: return undefined
@@ -135,7 +146,7 @@ async function add(offer: BuilderLibraryOffer, { key, preset = BUILDER_DEFAULT_P
   <UModal
     v-model:open="open"
     :fullscreen="isMobile"
-    :title="parent ? t('titleBlock', { name: blockLabel(builderBlockType(parent)) }) : t('titleSection')"
+    :title="parentType ? t('titleBlock', { name: blockLabel(parentType) }) : t('titleSection')"
     :description="t('description')"
     :ui="{
       content: isMobile ? '' : `

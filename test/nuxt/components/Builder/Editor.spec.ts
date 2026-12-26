@@ -30,7 +30,7 @@ import pageSettingsSource from '~/components/Builder/PageSettings.vue?raw'
 import themePanelSource from '~/components/Builder/ThemePanel.vue?raw'
 import { useBuilderAssistantStore } from '~/stores/builderAssistant'
 import type { PublishProblem } from '~~/shared/openapi/types.gen'
-import { makeBuilderDocumentInvalidError, makeBuilderProblem } from '~~/test/fixtures/builderDocument'
+import { makeBuilderDocumentInvalidError, makeBuilderDocumentRow, makeBuilderProblem } from '~~/test/fixtures/builderDocument'
 import { makeEmptyBrandGuide } from '~~/test/fixtures/brandGuide'
 
 /**
@@ -793,6 +793,26 @@ describe('editing the structure of a page', () => {
 
       expect(pageRows(wrapper)).toHaveLength(4)
       expect(document.querySelector('[role="dialog"]')).toBeNull()
+    })
+
+    it('keeps the arrow keys\' place when a save is answered under the open list, and still shows what it can no longer take', async () => {
+      const wrapper = await open()
+      await button(wrapper, 'Προσθήκη ενότητας: Αυτή η σελίδα').trigger('click')
+      await flushPromises()
+      const second = rowNames()[1]!
+      await press('Home')
+      await press('ArrowDown')
+      const store = useBuilderEditorStore()
+      const { documentKey } = useBuilderLibraryStore().target!
+
+      const { meta, copy } = store.opened[documentKey]!
+      store.acceptSaved(documentKey, { ...makeBuilderDocumentRow({ key: documentKey, draftRevision: meta.draftRevision + 1 }), draft: copy.draft, i18n: copy.i18n, draftCatalogueHash: 'h' }, copy)
+      await flushPromises()
+      expect(highlighted()).toEqual([second])
+
+      setTenantFeatures({ loyalty: false })
+      await flushPromises()
+      expect(row('Loyalty').getAttribute('aria-disabled')).toBe('true')
     })
 
     it('shows a section whose store feature is off, says why, and adds nothing', async () => {
