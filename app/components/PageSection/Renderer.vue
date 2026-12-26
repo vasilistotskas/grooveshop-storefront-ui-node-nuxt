@@ -8,6 +8,7 @@ const props = withDefaults(defineProps<{
 
 providePageSectionPlacement(props.placement)
 provideSectionVideos(() => props.section.embeddedVideos)
+provideFormSource(() => props.section.formSource)
 provideTrackingSection(() => props)
 provideClosedElements()
 

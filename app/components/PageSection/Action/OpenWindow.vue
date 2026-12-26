@@ -17,10 +17,11 @@ defineSlots<{ default(props: ButtonActionDrawing): unknown }>()
 
 const { t } = useStoreI18n('components/PageSection/Action/OpenWindow')
 const toast = useToast()
-const { windowOf } = usePageWindows()
+const { windowOf, sourceOf } = usePageWindows()
 const onCanvas = useBuilderSurface() === 'canvas'
 
 const target = computed(() => props.action.window === undefined ? undefined : windowOf(props.action.window))
+provideFormSource(() => props.action.window === undefined ? undefined : sourceOf(props.action.window))
 const title = computed(() => target.value?.part.title as string | undefined)
 
 const { opened, asked, loading, opener, ask } = useWindowOpening(() => target.value?.type, () => {

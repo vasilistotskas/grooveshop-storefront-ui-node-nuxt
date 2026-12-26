@@ -84,7 +84,8 @@ describe.each(SUPPORTED_LOCALES)('the editor labels in %s', (locale) => {
   })
 
   it('say what a block is in a line that is not its name', () => {
-    const lines = Object.entries<{ label: string, description?: string }>(labels.blocks).flatMap(([type, { label, description }]) => description ? [{ type, label, description }] : [])
+    // A ready kind of a block and a ready form are rows of the library too.
+    const lines = Object.entries<{ label: string, description?: string }>({ ...labels.blocks, ...labels.presetNames.input, ...labels.formDesigns }).flatMap(([type, { label, description }]) => description ? [{ type, label, description }] : [])
 
     expect(lines.filter(({ label, description }) => description.length > 80 || !description.endsWith('.') || description === `${label}.`)).toEqual([])
     expect(new Set(lines.map(({ description }) => description)).size).toBe(lines.length)
@@ -99,6 +100,12 @@ describe.each(SUPPORTED_LOCALES)('the editor labels in %s', (locale) => {
     const named = keysOf(labels.settings).filter(key => key.endsWith('.label')).map(key => key.slice(0, -'.label'.length)).sort()
 
     expect(named).toEqual(settingPaths)
+  })
+
+  it('say the least and the most a text may have as limits, never as "fewer" and "more"', () => {
+    const { minlength, maxlength } = labels.settings
+
+    expect([minlength.label, maxlength.label]).toEqual({ el: ['Τουλάχιστον (χαρακτήρες)', 'Το πολύ (χαρακτήρες)'], en: ['Fewest characters', 'Most characters'] }[locale])
   })
 
   it('name and explain every text a page or template holds of its own, and only those', () => {

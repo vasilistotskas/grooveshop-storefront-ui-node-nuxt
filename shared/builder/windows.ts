@@ -21,9 +21,10 @@ const given = (value: unknown): boolean => typeof value === 'string'
   ? value.trim() !== ''
   : isRecord(value) ? !('status' in value) || value.status === 'ok' ? Object.values(value).some(given) : false : value !== undefined
 
+const ELEMENTS = elements.elements as unknown as Readonly<Record<string, UiElementData | undefined>>
 const NEEDS = Object.fromEntries(Object.entries(elements.elements as unknown as Record<string, UiElementData>)
   .flatMap(([type, element]) => [[type, element.needs], ...Object.entries(element.items ?? {}).map(([item, { needs }]) => [item, needs])])) as Readonly<Record<string, UiElementData['needs'] | undefined>>
-/** What the platform's own elements are drawn from. The store fills the last five, so only the page knows whether there is something: a menu, posts, a second language. */
+/** What the platform's own elements are drawn from, but prose and a form (`says`). The store fills the last five, so only the page knows whether there is something: a menu, posts, a second language. */
 const OWN_NEEDS: Readonly<Record<string, UiElementData['needs']>> = {
   image: ['image', 'mobileImage'],
   blog_posts: 'always',
@@ -31,6 +32,12 @@ const OWN_NEEDS: Readonly<Record<string, UiElementData['needs']>> = {
   page_contents: 'always',
   search: 'always',
   store_menu: 'always',
+}
+
+/** Whether a field of a form asks something, as the page has it (`storeFormAsks`): it has words, and a choice something to choose. */
+const asks = (node: BuilderNode): boolean => {
+  const element = ELEMENTS[typeOf(node)]
+  return element?.field === true && given(node.settings.label) && (!element.items || shown(node).some(([, option]) => given(option.settings.label)))
 }
 
 /** A draft holds record ids, a rendered page the result of reading them. */
@@ -47,6 +54,8 @@ function says(id: string, node: BuilderNode, opens: (id: string) => boolean): bo
   const type = typeOf(node)
   if (type === 'text') return hasVisibleContent(node.settings.content as string | undefined)
   if (type === 'button') return buttonSays(node.settings, opens)
+  // Its button and its small texts alone draw no form.
+  if (type === 'form') return shown(node).some(([, child]) => asks(child))
   if (WINDOWS.has(type)) {
     const trigger = node.blocks?.[staticChildId(id, TRIGGER_SLOT)]
     return !!trigger && !trigger.disabled && opens(id)

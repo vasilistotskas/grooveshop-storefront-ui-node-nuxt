@@ -1683,6 +1683,33 @@ export const zFloorEnum = z.enum([
 ])
 
 /**
+ * A form of a page, as a visitor sent it.
+ */
+export const zFormAnswerRequest = z.object({
+  answerId: z.uuid(),
+  document: z.string().min(1).max(80),
+  version: z.int().gte(1).lte(2147483647),
+  form: z.string().min(1).regex(/^[A-Za-z0-9_-]{1,64}$/),
+  locale: z.string().min(1).max(10),
+  path: z.string().min(1).max(500).regex(/^\/(?!\/)[^?#\s -]*$/),
+  values: z.record(z.string(), z.union([
+    z.string(),
+    z.number(),
+    z.boolean(),
+    z.array(z.string()),
+    z.object({
+      start: z.string(),
+      end: z.string(),
+    }),
+  ]).nullable()),
+  trap: z.string().max(1000),
+})
+
+export const zFormAnswerTaken = z.object({
+  answerId: z.uuid(),
+})
+
+/**
  * * `formal` - Επίσημος (εσείς)
  * * `informal` - Φιλικός (εσύ)
  */
@@ -4528,6 +4555,7 @@ export const zPublicValues = z.object({
   demoAccountEmail: z.string(),
   demoAccountPassword: z.string(),
   dispatchCutoff: z.string(),
+  formAnswersRetentionDays: z.int(),
   giftCardMaxAmount: z.number(),
   giftCardMinAmount: z.number(),
   giftCardValidityDays: z.int(),
@@ -14641,6 +14669,10 @@ export const zUnsubscribeFromAllMarketingEmailPath = z.object({
 export const zCreateFeedbackBody = zFeedbackWriteRequest
 
 export const zCreateFeedbackResponse = zFeedbackWrite
+
+export const zCreateFormAnswerBody = zFormAnswerRequest
+
+export const zCreateFormAnswerResponse = zFormAnswerTaken
 
 export const zCheckGiftCardBody = zGiftCardCheckRequestRequest
 

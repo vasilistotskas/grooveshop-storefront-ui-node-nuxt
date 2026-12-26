@@ -62,7 +62,7 @@ export default defineNuxtPlugin({
     watch(() => user.value?.id, (id, previous) => {
       if (id === undefined || previous === undefined || id === previous) return
       clearAccountState()
-      clearNuxtState(ADDED_EMAIL_STATE)
+      clearNuxtState([ADDED_EMAIL_STATE, STORE_FORMS_STATE])
       // The page stays, so what it shows is read again for the new shopper.
       clearNuxtData(ACCOUNT_DATA_KEYS)
       void refreshNuxtData(ACCOUNT_DATA_KEYS)
@@ -207,7 +207,7 @@ export default defineNuxtPlugin({
         // The next shopper must not read the signed-out one's.
         clearNuxtData(ACCOUNT_DATA_KEYS)
         clearNuxtState(MARKETING_OPT_OUT_STATE)
-        clearNuxtState(ADDED_EMAIL_STATE)
+        clearNuxtState([ADDED_EMAIL_STATE, STORE_FORMS_STATE])
         // No `loggedIn.value` guard — when this fires from a server-driven
         // 410, the session.delete.ts finally block has already cleared
         // the server cookie, but the client `loggedIn` ref may not have

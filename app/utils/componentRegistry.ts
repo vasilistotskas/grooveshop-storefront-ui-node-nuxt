@@ -139,6 +139,7 @@ export const componentRegistry: Record<string, Component> = {
 export const elementRegistry: Record<string, Component> & { ui: Component } = {
   ui: defineAsyncComponent(() => import('~/components/PageSection/Element/Ui.vue')),
   button: defineAsyncComponent(() => import('~/components/PageSection/Element/Button.vue')),
+  form: defineAsyncComponent(() => import('~/components/PageSection/Element/Form.vue')),
   image: defineAsyncComponent(() => import('~/components/PageSection/Element/Image.vue')),
   text: defineAsyncComponent(() => import('~/components/PageSection/Element/Text.vue')),
   blog_posts: defineAsyncComponent(() => import('~/components/PageSection/Element/BlogPosts.vue')),

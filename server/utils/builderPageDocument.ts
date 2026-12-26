@@ -10,7 +10,8 @@ function isNotPublished(body: unknown): boolean {
 }
 
 /**
- * The published document of a page, parsed (`parseBuilderPage`), with what
+ * The published document of a page, parsed (`parseBuilderPage`), which it is
+ * (`source`: a page may be a document of its own or its template), with what
  * Django knows of the videos its texts embed, or `null` for a page the store
  * has not built. A change of what is known purges this entry (Django marks the
  * release stale), as a new release does.
@@ -34,14 +35,14 @@ function isNotPublished(body: unknown): boolean {
  * of the store's tenant-config epoch, which keys the entry.
  */
 export const readPublishedPage = defineCachedFunction(
-  async (tenantHost: string, locale: string, pageKey: string, featureOn: (feature: StoreFeatureName) => boolean): Promise<{ document: BuilderDocument, embeddedVideos: readonly EmbeddedVideo[] } | null> => {
+  async (tenantHost: string, locale: string, pageKey: string, featureOn: (feature: StoreFeatureName) => boolean): Promise<{ document: BuilderDocument, source: BuilderFormSource, embeddedVideos: readonly EmbeddedVideo[] } | null> => {
     try {
       const response = await backendFetchFor({ tenantHost, locale })(
         `${useRuntimeConfig().apiBaseUrl}/builder/published/${pageKey}`,
         { method: 'GET', query: { locale } },
       )
       const published = await parseDataAs(response, zApiV1BuilderPublishedRetrieveResponse)
-      return { document: parseBuilderPage(featureOn, published.page), embeddedVideos: published.embeddedVideos }
+      return { document: parseBuilderPage(featureOn, published.page), source: { document: published.page.key, version: published.page.version }, embeddedVideos: published.embeddedVideos }
     }
     catch (error) {
       if (error instanceof FetchError && error.status === 404 && isNotPublished(error.data)) return null

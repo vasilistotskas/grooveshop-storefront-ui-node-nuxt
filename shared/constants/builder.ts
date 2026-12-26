@@ -197,3 +197,19 @@ export const DATA_MEDIA_MAX_IDS = 100
 
 /** How long a page's data (a list or a set of records) is served from the server's cache. Short on purpose: it holds prices. */
 export const DATA_CACHE_SECONDS = 60
+
+/** What the keys of a page's sections begin with in the app's data (`useBuilderSections`): a form that changed while it was filled in reads them again. */
+export const BUILDER_PAGE_DATA = 'builder-page-'
+
+/** The same of the store's menus and the sections around its footer (`useNavigation`), where a form may stand too. */
+export const BUILDER_NAVIGATION_DATA = 'builder-navigation-'
+
+/**
+ * What a visitor typed in the forms of the store's pages and has not sent yet
+ * (`useStoreForm`), by document and form: memory of the tab, cleared with the
+ * session of whoever signs out.
+ */
+export const STORE_FORMS_STATE = 'store-forms-unsent'
+
+/** The storefront's own refusal of an answer (409): one customer typed it, and another is signed in by now. */
+export const FORM_OTHER_CUSTOMER = 'form_other_customer'

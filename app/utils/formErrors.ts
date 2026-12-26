@@ -1,5 +1,12 @@
 import type { FormErrorEvent } from '@nuxt/ui'
 
+/** The control one answers with: `field` itself, or the first that is on in the box of a field or in a group of answers (radios, ticks, stars). */
+function controlOf(field: HTMLElement): HTMLElement {
+  const CONTROLS = 'input, textarea, select, button, [role="spinbutton"]'
+  const answers = (control: HTMLElement) => !control.matches('[disabled], [type="hidden"], [aria-hidden="true"]')
+  return field.matches(CONTROLS) ? field : [...field.querySelectorAll<HTMLElement>(CONTROLS)].find(answers) ?? field
+}
+
 /**
  * Take the shopper to the first field that failed validation.
  *
@@ -51,7 +58,8 @@ export function scrollToFirstFormError(event: Pick<FormErrorEvent, 'errors'>): v
   // hidden tab while timers still do — and the re-assert is the half
   // that actually lands.
   const focusField = () => {
-    document.getElementById(firstError.id!)?.focus({ preventScroll: true })
+    const field = document.getElementById(firstError.id!)
+    if (field) controlOf(field).focus({ preventScroll: true })
   }
   focusField()
   setTimeout(focusField, 0)

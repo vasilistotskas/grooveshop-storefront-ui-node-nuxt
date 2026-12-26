@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { defineComponent, h } from 'vue'
 import { UApp } from '#components'
@@ -32,6 +32,10 @@ const picture = { status: 'ok', value: makeResolvedAsset() }
 /** The places of an element with nothing in them (a card's foot): they are filled from the outline and the form, and draw nothing until then. */
 const emptyPlaces = (node: BuilderNode): string[] => Object.entries(node.blocks ?? {}).flatMap(([id, child]) =>
   nodeType(child) === 'element_slot' && !child.blockOrder?.length ? [id] : emptyPlaces(child))
+
+/** The options of a list of a form, which show once it is opened: they are picked from the outline. */
+const closedOptions = (node: BuilderNode): string[] => Object.entries(node.blocks ?? {}).flatMap(([id, child]) =>
+  nodeType(child) === 'select_item' ? [id] : closedOptions(child))
 
 /** What stands in something that opens over the page: its own button is on the page, the rest is once it is open. */
 const closedIds = (node: BuilderNode, inside = false): string[] => Object.entries(node.blocks ?? {}).flatMap(([id, child]) => {
@@ -84,6 +88,11 @@ const sections = [...builderEditorBlocks.values()].filter(block => block.kinds.i
   // Those that show what their page loads: `productCanvasMarks.spec.ts`, `ListingTemplates.spec.ts`, `BlogTemplates.spec.ts`.
   && !block.templates?.some(layoutRecordKind) && !block.anchorOf?.some(page => builderShareBody(page).key !== 'template-page'))
 
+// A free section holds every element there is, each a chunk of its own: they are read before a test is timed.
+beforeAll(async () => {
+  await Promise.all([...Object.values(import.meta.glob('~/components/PageSection/**/*.vue')), ...Object.values(UI_COMPONENTS).flatMap(component => '__asyncLoader' in component ? [component.__asyncLoader as () => Promise<unknown>] : [])].map(load => load()))
+})
+
 describe('the canvas marks every node a section draws', () => {
   describe.each(DESIGNS)('%s', (design) => {
     const drawn = sections.filter(block => resolveSectionComponent(block.type, schemaOf(design)) !== undefined)
@@ -108,7 +117,7 @@ describe('the canvas marks every node a section draws', () => {
       }), { route: false })
       // The section's component is a lazy chunk: each attempt reads the marks drawn so far.
       // Large type alone is what that layout is: it draws no picture.
-      const left = [...(chosen.layout === 'type' ? ['sec-image'] : []), ...emptyPlaces(node)]
+      const left = [...(chosen.layout === 'type' ? ['sec-image'] : []), ...emptyPlaces(node), ...closedOptions(node)]
       const missing = () => {
         // A window, a box and a menu stand over the page.
         const marked = [...wrapper.findAll(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`).map(({ element }) => element), ...document.body.querySelectorAll(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`)].map(mark => mark.getAttribute(BUILDER_CANVAS_NODE_ATTRIBUTE))

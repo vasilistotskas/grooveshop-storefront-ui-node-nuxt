@@ -429,7 +429,12 @@ export interface BuilderLibraryOffer {
   definition: BlockDefinition
   /** Set when the block is shown but cannot be added: why. */
   refusal?: BuilderLibraryRefusal
+  /** How many levels a node may take there, itself one of them. */
+  room: number
 }
+
+/** How many levels a node takes: itself, and what it holds. */
+export const builderNodeLevels = (node: BuilderNode): number => 1 + Math.max(0, ...Object.values(node.blocks ?? {}).map(builderNodeLevels))
 
 /**
  * What the add-section library offers at `at` in the document `documentKey`:
@@ -460,12 +465,12 @@ export function builderLibraryOffers(
   if (at.parentId !== undefined && !parent) return []
   /** How many levels a new node of a block takes: itself, and the parts and children it arrives with. */
   const levelsOf = (definition: BlockDefinition): number => {
-    const height = (node: BuilderNode): number => 1 + Math.max(0, ...Object.values(node.blocks ?? {}).map(height))
     let sample = 0
-    return height(builderPresetNode(definition, BUILDER_DEFAULT_PRESET, blocks, () => undefined, 'sample', () => String(++sample)))
+    return builderNodeLevels(builderPresetNode(definition, BUILDER_DEFAULT_PRESET, blocks, () => undefined, 'sample', () => String(++sample)))
   }
+  const room = parent ? parent.depthLimit - parent.childLevel + 1 : BUILDER_MAX_NODE_DEPTH
   const candidates = [...blocks.values()].filter(definition => !definition.deprecated && definition.anchorOf === undefined && definition.type !== builderDocumentAnchor(documentKey) && definition.presets?.length && (definition.designs === undefined || definition.designs.includes(design)) && (parent
-    ? definition.kinds.includes('block') && parent.definition.children.allowed.includes(definition.type) && parent.childLevel + levelsOf(definition) - 1 <= parent.depthLimit
+    ? definition.kinds.includes('block') && parent.definition.children.allowed.includes(definition.type) && levelsOf(definition) <= room
     : definition.kinds.includes('section') && builderPlacementAllowed(definition, documentKey)))
   const present = allNodes(copy.draft).map(({ node }) => builderBlockType(node))
   const full = parent?.definition.limits.maxBlocks !== undefined && (parent.node.blockOrder?.length ?? 0) >= parent.definition.limits.maxBlocks
@@ -490,7 +495,7 @@ export function builderLibraryOffers(
           : limit !== undefined && present.filter(type => type === definition.type).length >= limit
             ? 'perTemplate'
             : lists + listsOf(definition) > DATA_LIMITS.maxQueriesPerDocument ? 'lists' : undefined
-    return refusal ? { definition, refusal } : { definition }
+    return refusal ? { definition, room, refusal } : { definition, room }
   })
 }
 

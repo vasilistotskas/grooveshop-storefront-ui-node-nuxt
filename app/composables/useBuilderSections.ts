@@ -37,7 +37,7 @@ export async function useBuilderSections(pageKey: string, { hold = true }: { hol
   const request = useApi<BuilderPageResponse>(
     `/api/builder/pages/${pageKey}`,
     {
-      key: () => `builder-page-${pageKey}-${locale.value}`,
+      key: () => `${BUILDER_PAGE_DATA}${pageKey}-${locale.value}`,
       transform: (answer) => {
         keepIconDrawings(nuxtApp, answer.page?.icons)
         return answer

@@ -41,6 +41,10 @@ export function usePageWindows(closed = useClosedElements()) {
   return {
     draws,
     windowOf,
+    /** The published document of the section that holds the window whose node is `id`, which a form in it is answered by, whichever section opens it. */
+    sourceOf(id: string): BuilderFormSource | undefined {
+      return lists.flatMap(list => list()).find(section => windowIn(section, id))?.formSource
+    },
     /** Whether a button of the page, beside its own, opens the window whose node is `id`. */
     isOpened: (id: string): boolean => lists.some(list => isOpenedIn(list(), id)),
   }

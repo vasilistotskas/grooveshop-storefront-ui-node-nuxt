@@ -62,15 +62,24 @@ export function useBuilderLabels() {
    */
   const blockLabel = (type: string) => labels.te(`blocks.${type}.label`, DEFAULT_LOCALE) ? read(`blocks.${type}.label`) : type
 
-  /** A text of a block in every language of the editor, to be found by. */
-  const everywhere = (type: string, text: 'label' | 'words' | 'description') => SUPPORTED_LOCALES.map(code => labels.t(`blocks.${type}.${text}`, {}, { locale: code }))
+  /** What the library says of one thing it offers, and finds it by in every language of the editor. */
+  const libraryOffer = (key: string) => {
+    const everywhere = (text: 'label' | 'words' | 'description') => SUPPORTED_LOCALES.map(code => labels.t(`${key}.${text}`, {}, { locale: code }))
+    return {
+      label: read(`${key}.label`),
+      description: read(`${key}.description`),
+      texts: (): BuilderLibraryTexts => ({ names: everywhere('label'), words: everywhere('words'), descriptions: everywhere('description') }),
+    }
+  }
 
   return {
     blockLabel,
-    /** What a block the library offers is, in a line. */
-    blockDescription: (type: string) => read(`blocks.${type}.description`),
-    /** What the library finds a block by, whichever language the editor is in. */
-    blockTexts: (type: string): BuilderLibraryTexts => ({ names: everywhere(type, 'label'), words: everywhere(type, 'words'), descriptions: everywhere(type, 'description') }),
+    /** What a block the library offers is, in a line, and what it is found by, whichever language the editor is in. */
+    blockOffer: (type: string) => libraryOffer(`blocks.${type}`),
+    /** The same of a ready kind of a block (a form's email field); none for a preset the library does not offer by itself. */
+    presetOffer: (type: string, preset: string) => labels.te(`presetNames.${type}.${preset}.label`, DEFAULT_LOCALE) ? libraryOffer(`presetNames.${type}.${preset}`) : undefined,
+    /** The same of a ready form (`builderFormDesigns`). */
+    formDesignOffer: (name: string) => libraryOffer(`formDesigns.${name}`),
     /** Why what holds a block takes no more of it (`editor.most`). */
     mostText: (type: string) => read(`blocks.${type}.most`),
     /** What a static part of a section is called, by its slot (`primaryButton`): one name per slot, whichever section has it. */

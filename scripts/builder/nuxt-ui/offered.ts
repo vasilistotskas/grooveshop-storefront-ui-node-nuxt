@@ -57,6 +57,8 @@ export interface OfferedComponent {
   items?: Readonly<Record<string, OfferedItem>>
   /** Its choices hold the value it draws when one is left out, as the ones stores have in saved pages do. Never on a new one. */
   offersDefaults?: true
+  /** Ready kinds of it, each a row of its own in the library (`presetNames` of the editor's labels), with the settings that make it one. */
+  presets?: Readonly<Record<string, Readonly<Record<string, unknown>>>>
   /** Settings the platform gives it, for what Nuxt UI takes in no prop a merchant could set. */
   own?: Readonly<Record<string, { decision: PropDecision, values?: readonly string[] }>>
 }
@@ -64,6 +66,10 @@ export interface OfferedComponent {
 /** How many texts a row of a table has, and how many numbers a point of a chart: a column and a series each. */
 const PLACES = { cells: 8, values: 6 } as const
 
+/** What a form's field is told of itself where Nuxt UI leaves it to `UFormField`, and how much of the form's width it takes on a desk. */
+const LABEL = { label: { decision: { as: 'text', max: 200 } } } as const
+const FIELD = { ...LABEL, description: { decision: { as: 'text', max: 500 } } } as const
+const HALF = { width: { decision: { as: 'choice' }, values: ['half'] } } as const
 /** Where what a button opens stands: under it and in its middle, left out. */
 const PLACED: OfferedComponent['own'] = {
   side: { decision: { as: 'choice' }, values: ['top', 'right', 'left'] },
@@ -383,6 +389,71 @@ export const OFFERED: Readonly<Record<string, OfferedComponent>> = {
     main: 'content',
     wide: true,
     arrivesWith: ['text'],
+  },
+  // The fields of a form, which stand in one alone.
+  Input: {
+    purpose: 'A field of a form for one line: a name, an email, a phone number, a web address or any short text. Its type decides the keyboard of a phone and what it takes.',
+    requires: ['label'],
+    own: { ...FIELD, ...HALF },
+    presets: {
+      name: { autocomplete: 'name', required: true },
+      email: { type: 'email', required: true },
+      phone: { type: 'tel' },
+      address: { autocomplete: 'address-line1' },
+    },
+  },
+  Textarea: {
+    purpose: 'A field of a form for a longer text of several lines, such as a message or what a visitor needs.',
+    requires: ['label'],
+    own: FIELD,
+  },
+  RadioGroup: {
+    purpose: 'A question of a form with one answer out of a few, all of them in sight. For more than about six, use a select.',
+    items: {
+      radio_group_item: { purpose: 'One answer a question of a form offers, with a line under it if you want one.', requires: ['label'], needs: ['label'] },
+    },
+    requires: ['label'],
+    own: FIELD,
+  },
+  Select: {
+    purpose: 'A question of a form with one answer out of many, in a list that opens. For a few, use a radio_group, which shows them.',
+    items: {
+      select_item: { purpose: 'One answer of a list that opens in a form.', requires: ['label'], needs: ['label'] },
+    },
+    requires: ['label'],
+    own: { ...FIELD, ...HALF },
+  },
+  CheckboxGroup: {
+    purpose: 'A question of a form with several answers, all of them in sight, each ticked by itself.',
+    items: {
+      checkbox_group_item: { purpose: 'One answer of a question of a form that takes several, with a line under it if you want one.', requires: ['label'], needs: ['label'] },
+    },
+    requires: ['label'],
+    own: FIELD,
+  },
+  Checkbox: {
+    purpose: 'One box of a form a visitor may tick, for a yes or no; required, it must be ticked to send, such as for terms. It starts unticked. A tick is an answer the store keeps and signs nobody up to a newsletter: newsletter_signup does.',
+    requires: ['label'],
+  },
+  InputNumber: {
+    purpose: 'A field of a form for a number, such as how many people or pieces, with buttons for one more and one less.',
+    requires: ['label'],
+    own: { ...FIELD, ...HALF },
+  },
+  InputDate: {
+    purpose: 'A field of a form for a day, which opens the calendar of the visitor\'s own device; it can take only days from today on, for a booking.',
+    requires: ['label'],
+    own: { ...FIELD, ...HALF, fromToday: { decision: { as: 'boolean' } } },
+  },
+  InputTime: {
+    purpose: 'A field of a form for a time of the day, in hours and minutes.',
+    requires: ['label'],
+    own: { ...FIELD, ...HALF },
+  },
+  InputRating: {
+    purpose: 'A question of a form answered with stars, from one to five or as many as you set.',
+    requires: ['label'],
+    own: FIELD,
   },
 }
 

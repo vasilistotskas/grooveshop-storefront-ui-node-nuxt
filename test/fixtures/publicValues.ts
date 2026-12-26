@@ -9,7 +9,7 @@ import type { PublicValues } from '~~/shared/openapi/types.gen'
  * valid 1825 days, contact files of up to 10 MB (3 files), 100 points per
  * euro, 1 point earned per euro, no points for a quiz (1 a day), no expiry or
  * bonus, 1000 XP per level, no
- * return window or fees stated, no store location and no demo accounts.
+ * return window or fees stated, a form's answers kept 365 days, no store location and no demo accounts.
  * Overrides merge.
  */
 export function makePublicValues(overrides: Partial<PublicValues> = {}): PublicValues {
@@ -22,6 +22,7 @@ export function makePublicValues(overrides: Partial<PublicValues> = {}): PublicV
     demoAccountEmail: '',
     demoAccountPassword: '',
     dispatchCutoff: '15:00',
+    formAnswersRetentionDays: 365,
     giftCardMaxAmount: 500,
     giftCardMinAmount: 10,
     giftCardValidityDays: 1825,

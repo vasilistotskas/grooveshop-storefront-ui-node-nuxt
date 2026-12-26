@@ -1136,6 +1136,131 @@
       "label": "Button that shows more",
       "description": "A button that opens more elements under it.",
       "words": "more expand read more hidden toggle"
+    },
+    "form": {
+      "label": "Form",
+      "description": "Fields a visitor fills in, whose answers reach you by email.",
+      "words": "questions request contact enquiry customer details",
+      "settings": {
+        "name": {
+          "label": "Name of the form",
+          "help": "For your team: you find its answers in the admin by it. Visitors never see it."
+        },
+        "purpose": {
+          "label": "Why you ask",
+          "help": "The visitor reads it before sending, as the law requires. The link to your privacy policy always stands beside it. Never ask for health, religion or other sensitive data, passwords or card numbers."
+        },
+        "thanks": {
+          "label": "Message after sending",
+          "help": "Empty: a short thank you."
+        },
+        "disabled": {
+          "label": "Closed",
+          "help": "It shows, but takes no answers."
+        }
+      }
+    },
+    "input": {
+      "label": "One line of text",
+      "description": "A field for a few words, an email or a phone.",
+      "words": "field name answer",
+      "settings": {
+        "type": {
+          "label": "What the visitor writes",
+          "help": "It changes the keyboard of a phone and checks what was written. Default: any text."
+        }
+      }
+    },
+    "textarea": {
+      "label": "Longer text",
+      "description": "A field for a message or a description of several lines.",
+      "words": "field comments question paragraph textbox"
+    },
+    "radio_group": {
+      "label": "One choice, all in sight",
+      "description": "All the answers show, and the visitor picks one.",
+      "words": "field question answers radio"
+    },
+    "radio_group_item": {
+      "label": "Choice",
+      "description": "One of the answers, with a line about it if you like.",
+      "words": "answer option radio"
+    },
+    "select": {
+      "label": "One choice from a list",
+      "description": "The answers open at a press, for when there are many.",
+      "words": "field question dropdown menu"
+    },
+    "select_item": {
+      "label": "Choice of a list",
+      "description": "One of the answers in the list.",
+      "words": "answer option"
+    },
+    "checkbox_group": {
+      "label": "Several choices",
+      "description": "The visitor ticks as many answers as they want.",
+      "words": "field question answers checkboxes",
+      "settings": {
+        "max": {
+          "label": "How many at most",
+          "help": "Empty: as many as the visitor wants."
+        }
+      }
+    },
+    "checkbox_group_item": {
+      "label": "Choice with a tick",
+      "description": "One of the answers that are ticked.",
+      "words": "answer option checkbox"
+    },
+    "checkbox": {
+      "label": "A tick, yes or no",
+      "description": "A box with a sentence, such as for terms.",
+      "words": "field checkbox consent agree",
+      "settings": {
+        "label": {
+          "help": "It always starts unticked. A box such as “I want to receive offers” is only an answer to the form: it signs nobody up to the newsletter. The newsletter section does that."
+        },
+        "required": {
+          "help": "The form is sent only with a tick, such as for terms. Never make consent to advertising required."
+        }
+      }
+    },
+    "input_number": {
+      "label": "Number",
+      "description": "A field for a quantity or people, with plus and minus.",
+      "words": "field quantity amount people",
+      "settings": {
+        "min": {
+          "label": "From"
+        },
+        "max": {
+          "label": "Up to",
+          "help": "Empty: no limit."
+        }
+      }
+    },
+    "input_date": {
+      "label": "Date",
+      "description": "The visitor picks a day from a calendar.",
+      "words": "field day calendar appointment"
+    },
+    "input_time": {
+      "label": "Time",
+      "description": "The visitor picks an hour and minutes.",
+      "words": "field hour minutes clock appointment",
+      "settings": {
+        "minValue": {
+          "label": "From"
+        },
+        "maxValue": {
+          "label": "Up to"
+        }
+      }
+    },
+    "input_rating": {
+      "label": "Stars",
+      "description": "The visitor rates with stars.",
+      "words": "field rating review score"
     }
   },
   "documents": {
@@ -1816,6 +1941,51 @@
     },
     "defaultOpen": {
       "label": "Open from the start"
+    },
+    "purpose": {
+      "label": "Purpose"
+    },
+    "thanks": {
+      "label": "Thank you"
+    },
+    "autocomplete": {
+      "label": "Fills in by itself with",
+      "help": "The visitor's browser offers what it has saved. For an email and a phone it does so anyway."
+    },
+    "required": {
+      "label": "Required",
+      "help": "It says so beside the label. Default: no."
+    },
+    "minlength": {
+      "label": "Fewest characters"
+    },
+    "maxlength": {
+      "label": "Most characters"
+    },
+    "minValue": {
+      "label": "First date"
+    },
+    "maxValue": {
+      "label": "Last date"
+    },
+    "fromToday": {
+      "label": "Only from today on",
+      "help": "For bookings and appointments."
+    },
+    "rows": {
+      "label": "Lines at first",
+      "help": "The field grows as the visitor writes."
+    },
+    "length": {
+      "label": "How many stars",
+      "help": "Default: 5."
+    },
+    "min": {
+      "label": "From"
+    },
+    "step": {
+      "label": "Step of the buttons",
+      "help": "How much the + and − buttons change it. Default: 1."
     }
   },
   "documentSettings": {
@@ -1868,7 +2038,10 @@
       "multiple": "As many as the shopper likes",
       "area": "Line with colour under it",
       "bar": "Bars",
-      "donut": "Ring"
+      "donut": "Ring",
+      "email": "Email",
+      "tel": "Phone",
+      "url": "Website"
     },
     "variant": {
       "thread": "Woven strip",
@@ -2004,7 +2177,8 @@
     },
     "width": {
       "narrow": "Narrow",
-      "medium": "Medium"
+      "medium": "Medium",
+      "half": "Half, beside the next one"
     },
     "side": {
       "right": "Right",
@@ -2024,6 +2198,15 @@
     },
     "menu": {
       "footer": "Footer menu"
+    },
+    "autocomplete": {
+      "name": "Full name",
+      "given-name": "First name",
+      "family-name": "Last name",
+      "organization": "Company",
+      "address-line1": "Street and number",
+      "address-level2": "City",
+      "postal-code": "Postcode"
     }
   },
   "routes": {
@@ -2163,6 +2346,20 @@
       "default": {
         "trigger.label": "See more"
       }
+    },
+    "input": {
+      "name": {
+        "label": "Full name"
+      },
+      "email": {
+        "label": "Email"
+      },
+      "phone": {
+        "label": "Phone"
+      },
+      "address": {
+        "label": "Address"
+      }
     }
   },
   "pageDesigns": {
@@ -2201,7 +2398,8 @@
     "reveal": "Lists and steps",
     "windows": "Windows and menus",
     "figures": "Numbers and tables",
-    "store_data": "From your store"
+    "store_data": "From your store",
+    "forms": "Forms and fields"
   },
   "features": {
     "loyalty": "the loyalty programme",
@@ -2244,6 +2442,9 @@
     },
     "trigger": {
       "label": "The button that opens it"
+    },
+    "submitButton": {
+      "label": "Send button"
     }
   },
   "problems": {
@@ -2498,5 +2699,41 @@
     "footer.terms_conditions": "Terms and Conditions",
     "footer.help_center": "Help centre",
     "footer.feedback": "Feedback & Comments"
+  },
+  "presetNames": {
+    "input": {
+      "name": {
+        "label": "Full name",
+        "description": "A field for the name, which the browser can fill in.",
+        "words": "field surname first last"
+      },
+      "email": {
+        "label": "Email",
+        "description": "A field that takes only a valid email address.",
+        "words": "field mail"
+      },
+      "phone": {
+        "label": "Phone",
+        "description": "A field that takes only a phone number.",
+        "words": "field telephone mobile"
+      },
+      "address": {
+        "label": "Address",
+        "description": "A field for a street and number.",
+        "words": "field street"
+      }
+    }
+  },
+  "formDesigns": {
+    "quote": {
+      "label": "Form: ask for an offer",
+      "description": "A ready form: what the customer needs, how many and by when.",
+      "words": "price estimate request"
+    },
+    "visit": {
+      "label": "Form: appointment or visit",
+      "description": "A ready form: the day, the time and how many people.",
+      "words": "booking reservation date"
+    }
   }
 }

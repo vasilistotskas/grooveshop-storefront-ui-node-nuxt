@@ -27973,6 +27973,117 @@
                 }
             }
         },
+        "/api/v1/forms/answers": {
+            "post": {
+                "operationId": "createFormAnswer",
+                "description": "Κρατά ό,τι απάντησε ένας επισκέπτης σε φόρμα δημοσιευμένης σελίδας. Οι απαντήσεις ελέγχονται με τη φόρμα όπως δημοσιεύτηκε στην έκδοση που ονομάζεται: ό,τι δεν δέχεται ένα πεδίο είναι 400, και το `fields.values` το ονομάζει με το id του μπλοκ του. Το ίδιο `answerId`, αν σταλεί ξανά, παίρνει την ίδια απάντηση και κρατιέται μία φορά.",
+                "summary": "Αποστολή φόρμας μιας σελίδας",
+                "tags": [
+                    "Forms"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/FormAnswerRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    },
+                    {}
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/FormAnswerTaken"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "#/components/schemas/ApiValidationError"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/ApiError"
+                                        }
+                                    ]
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "413": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "429": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "503": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/v1/giftcard/check": {
             "post": {
                 "operationId": "checkGiftCard",
@@ -73911,6 +74022,114 @@
                 "type": "string",
                 "description": "* `BASEMENT` - Υπόγειο\n* `GROUND_FLOOR` - Ισόγειο\n* `FIRST_FLOOR` - 1ος όροφος\n* `SECOND_FLOOR` - 2ος όροφος\n* `THIRD_FLOOR` - 3ος όροφος\n* `FOURTH_FLOOR` - 4ος όροφος\n* `FIFTH_FLOOR` - 5ος όροφος\n* `SIXTH_FLOOR_PLUS` - 6ος όροφος +"
             },
+            "FormAnswerRequest": {
+                "type": "object",
+                "description": "A form of a page, as a visitor sent it.",
+                "properties": {
+                    "answerId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Το φτιάχνει η σελίδα όταν ανοίγει η φόρμα και το κρατά μέχρι να σταλεί: το ίδιο δύο φορές είναι μία απάντηση."
+                    },
+                    "document": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Το κλειδί του δημοσιευμένου εγγράφου.",
+                        "maxLength": 80
+                    },
+                    "version": {
+                        "type": "integer",
+                        "maximum": 2147483647,
+                        "minimum": 1,
+                        "description": "Η έκδοση του εγγράφου από την οποία εμφανίστηκε η σελίδα."
+                    },
+                    "form": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Το id του μπλοκ της φόρμας.",
+                        "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                    },
+                    "locale": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Η γλώσσα στην οποία εμφανίστηκε η σελίδα.",
+                        "maxLength": 10
+                    },
+                    "path": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Η διαδρομή της σελίδας, χωρίς τις παραμέτρους της.",
+                        "maxLength": 500,
+                        "pattern": "^/(?!/)[^?#\\s\\u0000-\\u001f\\u007f]*$"
+                    },
+                    "values": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "oneOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "number"
+                                },
+                                {
+                                    "type": "boolean"
+                                },
+                                {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string"
+                                    }
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "start": {
+                                            "type": "string"
+                                        },
+                                        "end": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "start",
+                                        "end"
+                                    ]
+                                }
+                            ],
+                            "nullable": true
+                        },
+                        "description": "Οι απαντήσεις με κλειδί το id του μπλοκ του πεδίου τους· μια επιλογή είναι το id της."
+                    },
+                    "trap": {
+                        "type": "string",
+                        "description": "Ό,τι έχει το πεδίο που δεν βλέπουν οι επισκέπτες: κενό, εκτός αν το συμπλήρωσε κάποιο πρόγραμμα.",
+                        "maxLength": 1000
+                    }
+                },
+                "required": [
+                    "answerId",
+                    "document",
+                    "form",
+                    "locale",
+                    "path",
+                    "trap",
+                    "values",
+                    "version"
+                ]
+            },
+            "FormAnswerTaken": {
+                "type": "object",
+                "properties": {
+                    "answerId": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                },
+                "required": [
+                    "answerId"
+                ]
+            },
             "FormOfAddressEnum": {
                 "enum": [
                     "formal",
@@ -87468,6 +87687,9 @@
                     "dispatchCutoff": {
                         "type": "string"
                     },
+                    "formAnswersRetentionDays": {
+                        "type": "integer"
+                    },
                     "giftCardMaxAmount": {
                         "type": "number",
                         "format": "double"
@@ -87550,6 +87772,7 @@
                     "demoAccountEmail",
                     "demoAccountPassword",
                     "dispatchCutoff",
+                    "formAnswersRetentionDays",
                     "giftCardMaxAmount",
                     "giftCardMinAmount",
                     "giftCardValidityDays",
