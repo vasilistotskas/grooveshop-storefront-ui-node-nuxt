@@ -723,6 +723,11 @@ describe('editing the structure of a page', () => {
       expect(row('Χάρτης τοποθεσίας').textContent).toContain(labels.blocks.location_map.description)
       expect(document.querySelector('[role="dialog"] [role="status"]')!.textContent!.trim()).toBe(componentTexts(librarySource, 'Library.vue').t('count', { count: 1 }))
 
+      // All of them, however many a short word finds.
+      await look('σε')
+      expect(rows().length).toBeGreaterThan(12)
+      expect(document.querySelector('[role="dialog"] [role="status"]')!.textContent!.trim()).toBe(componentTexts(librarySource, 'Library.vue').t('count', { count: rows().length }))
+
       await look('ξψω')
       expect(rows()).toEqual([])
       expect(document.querySelector('[role="dialog"]')!.textContent).toContain(componentTexts(librarySource, 'Library.vue').t('none.title'))

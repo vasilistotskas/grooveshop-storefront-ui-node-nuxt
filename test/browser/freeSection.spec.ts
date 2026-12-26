@@ -177,13 +177,13 @@ describe.concurrent.each(DESIGNS)('a free section in the editor, in the design %
     const outlined = (name: RegExp) => page.getByRole('treeitem', { name })
     const add = async (name: RegExp) => {
       await page.getByRole('button', { name: 'Προσθήκη στοιχείου' }).click()
-      await library.getByRole('button', { name }).click()
+      await library.getByRole('option', { name }).click()
       await library.waitFor({ state: 'detached' })
     }
     const until = (check: () => void | Promise<void>) => vi.waitFor(check, { timeout: 15000 })
 
     await page.getByRole('button', { name: 'Προσθήκη ενότητας: Αυτή η σελίδα' }).click()
-    await library.getByRole('button', { name: /^Ελεύθερη ενότητα/ }).click()
+    await library.getByRole('option', { name: /^Ελεύθερη ενότητα/ }).click()
     await library.waitFor({ state: 'detached' })
     // Added, it is picked, so it is open to be filled, and what is typed is typed: the preview takes no focus.
     await add(/^Παράθυρο/)

@@ -76,6 +76,7 @@ export const BUILDER_ELEMENT_GROUPS = {
   pictures: ['image', 'color_mode_image', 'icon', 'avatar', 'avatar_group', 'color_mode_avatar', 'user', 'chip', 'page_logos'],
   arrange: ['container', 'card', 'page_grid', 'page_columns', 'page_section', 'page_feature', 'carousel', 'marquee', 'separator'],
   reveal: ['page_list', 'accordion', 'tabs', 'stepper', 'timeline', 'tree'],
+  windows: ['modal', 'slideover', 'popover', 'dropdown_menu', 'collapsible'],
   figures: ['table', 'chart', 'progress', 'progress_group', 'pricing_plans'],
 } as const satisfies Record<string, readonly string[]>
 export type BuilderElementGroup = keyof typeof BUILDER_ELEMENT_GROUPS

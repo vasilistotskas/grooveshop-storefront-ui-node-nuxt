@@ -994,6 +994,8 @@
     },
     "modal": {
       "label": "Window",
+      "description": "A window that opens over the page from a button.",
+      "words": "popup pop-up modal dialog",
       "settings": {
         "title": {
           "help": "People who cannot see the page hear it. It is the title you find the window by when you connect it to a button."
@@ -1005,6 +1007,8 @@
     },
     "slideover": {
       "label": "Side panel",
+      "description": "A panel that slides in from the edge of the screen.",
+      "words": "sidebar drawer side panel",
       "settings": {
         "title": {
           "help": "People who cannot see the page hear it. It is the title you find the panel by when you connect it to a button."
@@ -1024,6 +1028,8 @@
     },
     "popover": {
       "label": "Pop-up box",
+      "description": "A small box that opens beside its button.",
+      "words": "popup tooltip info bubble",
       "settings": {
         "side": {
           "label": "Which side of the button it opens on",
@@ -1043,6 +1049,8 @@
     },
     "dropdown_menu": {
       "label": "Button menu",
+      "description": "A button that opens a list of links.",
+      "words": "dropdown options links",
       "settings": {
         "side": {
           "label": "Which side of the button it opens on",
@@ -1065,6 +1073,8 @@
     },
     "dropdown_menu_item": {
       "label": "Menu link",
+      "description": "One link of the list.",
+      "words": "dropdown option",
       "settings": {
         "label": {
           "label": "Words"
@@ -1075,7 +1085,9 @@
       }
     },
     "collapsible": {
-      "label": "Button that shows more"
+      "label": "Button that shows more",
+      "description": "A button that opens more elements under it.",
+      "words": "more expand read more hidden toggle"
     }
   },
   "documents": {
@@ -2109,6 +2121,7 @@
     "pictures": "Pictures and icons",
     "arrange": "Layout",
     "reveal": "Lists and steps",
+    "windows": "Windows and menus",
     "figures": "Numbers and tables"
   },
   "features": {
