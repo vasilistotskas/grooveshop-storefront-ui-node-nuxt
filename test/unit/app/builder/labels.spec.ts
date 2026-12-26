@@ -94,6 +94,18 @@ describe.each(SUPPORTED_LOCALES)('the editor labels in %s', (locale) => {
     expect(Object.values(labels.documentSettings).every(setting => setting.label.trim() !== '' && setting.help.trim() !== '')).toBe(true)
   })
 
+  it('name the usual icons of the picker, the same in the same order in every language, and none twice', () => {
+    const names = Object.values(labels.usualIcons)
+
+    expect(Object.keys(labels.usualIcons)).toEqual(Object.keys(el.usualIcons))
+    expect(names.length).toBeGreaterThan(0)
+    expect(names.filter(name => name.trim() === '')).toEqual([])
+    // Two icons side by side in the picker, told apart by a screen reader.
+    const all = [...names, ...Object.values(labels.options.icon)]
+    expect(all.filter((name, at) => all.indexOf(name) !== at)).toEqual([])
+    expect(Object.keys(labels.usualIcons).filter(name => usualIcons.includes(`i-lucide-${name}`))).toEqual([])
+  })
+
   it('name every choice a setting offers, and only those', () => {
     expect(keysOf(labels.options).sort()).toEqual(choiceKeys)
   })

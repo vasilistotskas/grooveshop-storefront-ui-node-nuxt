@@ -1,17 +1,3 @@
-/**
- * The icons a shop looks for first, by their name in the set, in the order the
- * picker shows them. Written without the set's prefix: `nuxt.config.ts` scans
- * the source for full names and puts each in the bundle every page loads.
- */
-const USUAL = [
-  'shopping-cart', 'shopping-bag', 'store', 'truck', 'package', 'gift', 'tag', 'badge-percent', 'ticket-percent', 'percent',
-  'credit-card', 'banknote', 'wallet', 'receipt', 'undo-2', 'refresh-cw', 'shield-check', 'lock', 'award', 'badge-check',
-  'heart', 'star', 'thumbs-up', 'sparkles', 'flame', 'leaf', 'phone', 'mail', 'message-circle', 'headset',
-  'map-pin', 'clock', 'calendar', 'house', 'user', 'users', 'search', 'bell', 'info', 'circle-question-mark',
-  'check', 'circle-check', 'triangle-exclamation-point', 'arrow-right', 'external-link', 'download', 'play', 'camera', 'image', 'globe',
-  'lightbulb', 'rocket', 'zap', 'wrench', 'sun', 'moon',
-] as const
-
 /** An icon as the picker offers it. */
 export interface BuilderIconChoice {
   /** The name a setting stores, `i-<set>-<name>`. */
@@ -36,15 +22,16 @@ const termsOf = (text: string): string[] => text.split(/[\s-]+/).filter(Boolean)
 const holdsWords = (name: string, part: string) => `-${name}-`.includes(`-${part}-`)
 
 /**
- * The icons of the page builder, the usual first and then the whole set, each
+ * The icons of the page builder, the usual first (`usual`, in that order, then
+ * `BUILDER_ICONS`) and then the whole set, each
  * with the words it is found by: its English name and the names it had before,
- * the names the editor gives it (`labelsOf`), and the Greek of the words in its
+ * the names the editor gives it (`namesOf`), and the Greek of the words in its
  * name (`el.json`, written by hand; a word with no good Greek has none, and its
  * icon is found in English).
  *
  * Loaded when the picker opens, and only then: the set is half a megabyte.
  */
-export async function loadBuilderIcons(labelsOf: (icon: string) => readonly string[]): Promise<BuilderIconChoice[]> {
+export async function loadBuilderIcons(usual: readonly string[], namesOf: (icon: string) => readonly string[]): Promise<BuilderIconChoice[]> {
   const [{ icons: set }, { default: greek }] = await Promise.all([import('@iconify-json/lucide'), import('~/builder/icons/el.json')])
   const olderNames = new Map<string, string[]>()
   for (const [older, { parent }] of Object.entries(set.aliases ?? {})) olderNames.set(parent, [...olderNames.get(parent) ?? [], older])
@@ -54,8 +41,7 @@ export async function loadBuilderIcons(labelsOf: (icon: string) => readonly stri
     const [word] = entry[0].split('-') as [string]
     byWord.set(word, [...byWord.get(word) ?? [], entry])
   }
-  const usualNames: readonly string[] = [...new Set([...USUAL.map(name => `i-${BUILDER_ICON_SET}-${name}`), ...BUILDER_ICONS])]
-  const usual = new Set(usualNames)
+  const first = new Set([...usual, ...BUILDER_ICONS])
 
   const choice = (icon: string): BuilderIconChoice => {
     const own = icon.startsWith(`i-${BUILDER_ICON_SET}-`)
@@ -65,14 +51,14 @@ export async function loadBuilderIcons(labelsOf: (icon: string) => readonly stri
     return {
       icon,
       ...(own && { body: set.icons[name]!.body }),
-      terms: [...new Set([...names, ...inGreek, ...labelsOf(icon)].flatMap(termsOf))],
-      usual: usual.has(icon),
+      terms: [...new Set([...names, ...inGreek, ...namesOf(icon)].flatMap(termsOf))],
+      usual: first.has(icon),
     }
   }
   const rest = Object.entries(set.icons)
     // A retired icon still draws where it was chosen; it is not offered again.
-    .flatMap(([name, { hidden }]) => hidden || usual.has(`i-${BUILDER_ICON_SET}-${name}`) ? [] : [`i-${BUILDER_ICON_SET}-${name}`])
-  return [...usualNames, ...rest].map(choice)
+    .flatMap(([name, { hidden }]) => hidden || first.has(`i-${BUILDER_ICON_SET}-${name}`) ? [] : [`i-${BUILDER_ICON_SET}-${name}`])
+  return [...first, ...rest].map(choice)
 }
 
 /**

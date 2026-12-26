@@ -58,7 +58,7 @@ describe('BuilderIconPicker', () => {
     await open()
 
     expect(all('[role="listbox"] [role="group"]').map(group => group.getAttribute('aria-label'))).toEqual(['Συνηθισμένα', 'Όλα τα άλλα'])
-    expect(names().slice(0, 3)).toEqual(['Shopping cart', 'Shopping bag', 'Store'])
+    expect(names().slice(0, 3)).toEqual(['Καλάθι αγορών', 'Σακούλα αγορών', 'Μαγαζί'])
     // One of the other sets, by the name the editor gives it.
     expect(names()).toContain(labels.options.icon['i-heroicons-truck'])
     const total = Number(status().replace('Εικονίδια: ', ''))
@@ -73,7 +73,7 @@ describe('BuilderIconPicker', () => {
     await open()
 
     await search('καλαθι')
-    expect(names()[0]).toBe('Shopping cart')
+    expect(names()[0]).toBe('Καλάθι αγορών')
     expect(status()).toBe(`Εικονίδια: ${options().length}`)
     await search('cake')
     // An English name is read in English.
@@ -97,22 +97,22 @@ describe('BuilderIconPicker', () => {
 
   it('is one stop of the Tab key, at the chosen icon, reached from the search with the down arrow and moved through with the arrows', async () => {
     await mount({ value: 'i-lucide-gift' })
-    await open('Αλλαγή εικονιδίου: Εικονίδιο, Gift')
+    await open('Αλλαγή εικονιδίου: Εικονίδιο, Δώρο')
     const stops = () => options().filter(option => option.tabIndex === 0).map(option => option.textContent!.trim())
     const press = async (key: string) => {
       document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
       await flushPromises()
     }
 
-    expect(stops()).toEqual(['Gift'])
-    expect(options().filter(option => option.getAttribute('aria-selected') === 'true').map(option => option.textContent!.trim())).toEqual(['Gift'])
+    expect(stops()).toEqual(['Δώρο'])
+    expect(options().filter(option => option.getAttribute('aria-selected') === 'true').map(option => option.textContent!.trim())).toEqual(['Δώρο'])
 
     all<HTMLInputElement>('[role="dialog"] input')[0]!.focus()
     await press('ArrowDown')
-    expect(document.activeElement!.textContent!.trim()).toBe('Gift')
+    expect(document.activeElement!.textContent!.trim()).toBe('Δώρο')
     await press('ArrowRight')
-    expect(document.activeElement!.textContent!.trim()).toBe('Tag')
-    expect(stops()).toEqual(['Tag'])
+    expect(document.activeElement!.textContent!.trim()).toBe('Ετικέτα τιμής')
+    expect(stops()).toEqual(['Ετικέτα τιμής'])
   })
 
   it('takes the icon out', async () => {

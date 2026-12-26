@@ -126,7 +126,7 @@ describe.concurrent.each(DESIGNS)('an icon outside the usual ones, in the design
 
     const search = dialog.getByRole('textbox', { name: /^Αναζήτηση/ })
     await search.fill('καλαθι')
-    await vi.waitFor(async () => expect((await options.first().innerText()).trim()).toBe('Shopping cart'))
+    await vi.waitFor(async () => expect((await options.first().innerText()).trim()).toBe('Καλάθι αγορών'))
     await search.fill('τούρτα')
     await vi.waitFor(async () => expect((await options.first().innerText()).trim()).toBe('Cake'))
     expect(await wrong()).toEqual([])

@@ -44,9 +44,11 @@ const groups = computed(() => query.value.trim() !== ''
     ].filter(({ choices }) => choices.length > 0))
 
 const list = useTemplateRef<HTMLElement>('list')
-useInfiniteScroll(list, () => {
-  limit.value += STEP
-}, { distance: NEAR_END, canLoadMore: () => limit.value < found.value.length })
+/** Draws more as the end comes near. By hand: VueUse's `useInfiniteScroll` would go into the script every page of a store loads. */
+function drawMore(): void {
+  const { scrollTop, clientHeight, scrollHeight } = list.value!
+  if (limit.value < found.value.length && scrollHeight - scrollTop - clientHeight < NEAR_END) limit.value += STEP
+}
 
 /** The one icon the Tab key stops at: the last one the keyboard was on, else the chosen one, else the first. */
 const current = ref<string>()
@@ -61,7 +63,7 @@ watch(query, () => {
 async function load(): Promise<void> {
   failed.value = false
   try {
-    icons.value = await loadBuilderIcons(iconNames)
+    icons.value = await loadBuilderIcons(BUILDER_USUAL_ICONS, iconNames)
   }
   catch {
     failed.value = true
@@ -176,6 +178,7 @@ function enterList(): void {
           :aria-label="t('list')"
           class="min-h-0 flex-1 overflow-y-auto p-1"
           @keydown="moveFocus"
+          @scroll.passive="drawMore"
         >
           <div
             v-for="group in groups"

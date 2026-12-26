@@ -7,11 +7,12 @@ import el from '~/builder/labels/el.json'
 import { BUILDER_ICONS } from '~~/shared/builder/icons'
 
 /** What the editor's icon picker offers, and what its search finds, in the installed set. */
-const labels: Record<string, string> = el.options.icon
+const usual = Object.keys(el.usualIcons).map(name => `i-lucide-${name}`)
+const labels: Record<string, string> = { ...el.options.icon, ...Object.fromEntries(Object.entries(el.usualIcons).map(([name, label]) => [`i-lucide-${name}`, label])) }
 let choices: BuilderIconChoice[]
 
 beforeAll(async () => {
-  choices = await loadBuilderIcons(icon => labels[icon] ? [labels[icon]] : [])
+  choices = await loadBuilderIcons(usual, icon => labels[icon] ? [labels[icon]] : [])
 })
 
 const found = (query: string) => searchBuilderIcons(choices, query).map(({ icon }) => icon)
@@ -24,7 +25,7 @@ describe('the icons offered', () => {
     expect(new Set(icons).size).toBe(icons.length)
     expect(current.filter(icon => !icons.includes(icon))).toEqual([])
     expect(icons.length).toBe(new Set([...BUILDER_ICONS, ...current]).size)
-    expect(icons.slice(0, 4)).toEqual(['i-lucide-shopping-cart', 'i-lucide-shopping-bag', 'i-lucide-store', 'i-lucide-truck'])
+    expect(icons.slice(0, usual.length)).toEqual(usual)
     const firstOther = choices.findIndex(({ usual }) => !usual)
     expect(choices.slice(firstOther).some(({ usual }) => usual)).toBe(false)
     expect(BUILDER_ICONS.filter(icon => !icons.slice(0, firstOther).includes(icon))).toEqual([])
