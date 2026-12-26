@@ -31,7 +31,9 @@ const zMetaEventId = z.union([z.guid(), z.hex().length(32)])
  * (when present), and the browser's `X-Meta-Event-Id` when it is a UUID. A value
  * that is not one is dropped, not an error: the request goes on.
  *
- * Django's signup receiver reads these for Meta's CompleteRegistration.
+ * Django reads these for Meta's CompleteRegistration from the request that makes
+ * the account: the code of a sign-up, or a provider's sign-in. A sign-up's form
+ * makes none, and consent may be withdrawn before its code, so it sends none.
  */
 export function adConsentHeaders(event: RequestEvent): Record<string, string> {
   const decided = isDecisionEffective(

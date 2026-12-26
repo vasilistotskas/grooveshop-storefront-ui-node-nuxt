@@ -5,8 +5,14 @@ import authPlugin from '~/plugins/auth'
 import { setTenant } from '~~/test/helpers/tenant'
 import { setAnalyticsConsent } from '~~/test/helpers/consent'
 
-const { gtag } = vi.hoisted(() => ({ gtag: vi.fn() }))
+const { gtag, metaPixel, tiktokPixel } = vi.hoisted(() => ({
+  gtag: vi.fn(),
+  metaPixel: { trackCompleteRegistration: vi.fn() },
+  tiktokPixel: { trackCompleteRegistration: vi.fn() },
+}))
 mockNuxtImport('useGoogleTag', () => () => ({ gaId: 'G-TEST123456', gtag }))
+mockNuxtImport('useMetaPixel', () => () => metaPixel)
+mockNuxtImport('useTikTokPixel', () => () => tiktokPixel)
 
 /**
  * The auth plugin turns every allauth response into ONE navigation:
@@ -59,7 +65,8 @@ vi.mock('~/pages/account/reauthenticate/index.vue', () => ({ default: PageStub }
 vi.mock('~/pages/account/reauthenticate/code/index.vue', () => ({ default: PageStub }))
 vi.mock('~/pages/account/2fa/reauthenticate/totp.vue', () => ({ default: PageStub }))
 vi.mock('~/pages/account/settings/index.vue', () => ({ default: PageStub }))
-vi.mock('~/pages/account/verify-email/[key].vue', () => ({ default: PageStub }))
+vi.mock('~/pages/account/provider/callback.vue', () => ({ default: PageStub }))
+vi.mock('~/pages/account/password/reset/key/[key].vue', () => ({ default: PageStub }))
 vi.mock('~/pages/account/index.vue', () => ({ default: PageStub }))
 
 type AuthChange = (detail: unknown, explicit?: boolean) => Promise<void>
@@ -121,7 +128,7 @@ describe('auth plugin', () => {
     const google = {
       ...SIGNED_IN,
       data: { ...SIGNED_IN.data, methods: [{ method: 'socialaccount', at: 1, provider: 'google', uid: '123' }] },
-      meta: { ...SIGNED_IN.meta, signed_up: true },
+      meta: { ...SIGNED_IN.meta, signed_up: true, signed_up_event_id: 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6' },
     }
     // An e-mail sign-up: its answer is a pending verification without
     // `signed_up` (enumeration protection keeps it identical for a taken
@@ -135,14 +142,18 @@ describe('auth plugin', () => {
     beforeEach(() => setAnalyticsConsent(true))
 
     it.each([
-      [google, 'sign_up', 'google'],
-      [SIGNED_IN, 'login', 'email'],
-      [verified, 'sign_up', 'email'],
-    ] as const)('reports %j once as %s', async (answer, event, method) => {
+      // Reported to Meta by Django too, under the id it says.
+      [google, 'sign_up', 'google', [[{ status: 'completed' }, { eventID: 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6' }]], [[]]],
+      [SIGNED_IN, 'login', 'email', [], []],
+      // By the pixel alone, which gives its event an id of its own.
+      [verified, 'sign_up', 'email', [[{ status: 'completed' }, { eventID: undefined }]], [[]]],
+    ] as const)('reports %j once as %s', async (answer, event, method, metaCalls, tiktokCalls) => {
       const change = await install()
       await change(answer)
       await change(answer)
       expect(gtag.mock.calls).toEqual([['event', event, { method }]])
+      expect(metaPixel.trackCompleteRegistration.mock.calls).toEqual(metaCalls)
+      expect(tiktokPixel.trackCompleteRegistration.mock.calls).toEqual(tiktokCalls)
     })
 
     it('reports nothing on an answer that is not signed in, whatever its meta says', async () => {
@@ -150,6 +161,8 @@ describe('auth plugin', () => {
       await change(pending)
       await change({ ...pending, meta: { ...pending.meta, signed_up: true } })
       expect(gtag).not.toHaveBeenCalled()
+      expect(metaPixel.trackCompleteRegistration).not.toHaveBeenCalled()
+      expect(tiktokPixel.trackCompleteRegistration).not.toHaveBeenCalled()
     })
 
     it('checks consent at the time of each answer', async () => {
@@ -163,26 +176,42 @@ describe('auth plugin', () => {
       expect(gtag.mock.calls).toEqual([['event', 'sign_up', { method: 'email' }]])
     })
 
-    it('holds an answer that arrives on the verification link until the visitor has left it', async () => {
+    it('holds an answer that arrives on a private URL until the visitor has left it', async () => {
       const change = await install()
-      await visit('/account/verify-email/secret-key')
-      await change(verified)
+      await visit('/account/provider/callback')
+      await change(google)
       expect(gtag).not.toHaveBeenCalled()
-      await visit('/account/verify-email/another-key')
+      expect(metaPixel.trackCompleteRegistration).not.toHaveBeenCalled()
+      expect(tiktokPixel.trackCompleteRegistration).not.toHaveBeenCalled()
+      await visit('/account/password/reset/key/secret-key')
       expect(gtag).not.toHaveBeenCalled()
+      expect(metaPixel.trackCompleteRegistration).not.toHaveBeenCalled()
+      expect(tiktokPixel.trackCompleteRegistration).not.toHaveBeenCalled()
       await visit('/account')
-      expect(gtag.mock.calls).toEqual([['event', 'sign_up', { method: 'email' }]])
+      expect(gtag.mock.calls).toEqual([['event', 'sign_up', { method: 'google' }]])
+      expect(metaPixel.trackCompleteRegistration).toHaveBeenCalledExactlyOnceWith(
+        { status: 'completed' },
+        { eventID: google.meta.signed_up_event_id },
+      )
+      expect(tiktokPixel.trackCompleteRegistration).toHaveBeenCalledOnce()
       await visit('/')
       expect(gtag).toHaveBeenCalledOnce()
+      expect(metaPixel.trackCompleteRegistration).toHaveBeenCalledOnce()
+      expect(tiktokPixel.trackCompleteRegistration).toHaveBeenCalledOnce()
     })
 
-    it('still navigates if the tag throws', async () => {
+    it('still reports to the other trackers and navigates if one throws', async () => {
       const change = await install()
       gtag.mockImplementationOnce(() => {
         throw new Error()
       })
-      await change(SIGNED_IN)
+      metaPixel.trackCompleteRegistration.mockImplementationOnce(() => {
+        throw new Error()
+      })
+      await change(verified)
       expect(gtag).toHaveBeenCalledOnce()
+      expect(metaPixel.trackCompleteRegistration).toHaveBeenCalledOnce()
+      expect(tiktokPixel.trackCompleteRegistration).toHaveBeenCalledOnce()
       expect(navigatedTo().path).toBe('/account')
     })
   })

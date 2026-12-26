@@ -49,10 +49,6 @@
         "label": "Verify Email",
         "icon": "i-heroicons-envelope-open"
       },
-      "account-verify-email-key": {
-        "label": "Confirm Email",
-        "icon": "i-heroicons-check-badge"
-      },
       "account-2fa-authenticate-totp": {
         "label": "Authenticator Verification",
         "icon": "i-heroicons-device-phone-mobile"

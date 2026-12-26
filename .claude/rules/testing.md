@@ -291,6 +291,12 @@ shopper signs in, signs out or changes account, in every design, then lets it
 come: the browser stays with whoever the shopper chose last. A new route that
 writes the session gets its call in `CHANGES`, and its Django path in `HELD`.
 
+## The counted-sign-up check
+
+`test/browser/signupCounted.spec.ts` signs up in every design with stand-ins for
+Meta's and TikTok's scripts, loads the page again before the code (or enters it
+in another tab): one event each, Meta's under the id Django gave.
+
 ## The failing-section check
 
 `test/browser/failingSection.spec.ts` makes a section throw, on the server in
