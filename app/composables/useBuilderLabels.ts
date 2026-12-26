@@ -1,5 +1,5 @@
 import { createI18n } from 'vue-i18n'
-import { DEFAULT_LOCALE } from '~~/i18n/locales'
+import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from '~~/i18n/locales'
 import type { SupportedLocale } from '~~/i18n/locales'
 import el from '~/builder/labels/el.json'
 import en from '~/builder/labels/en.json'
@@ -104,8 +104,16 @@ export function useBuilderLabels() {
     styleStepLabel: (scale: string, step: string) => read(`styleScales.${scale}.steps.${step}`),
     /** What a choice of a setting is called, by the setting's own name (the last part of its path). */
     optionLabel: (path: string, value: string) => read(`options.${path.split('.').at(-1)}.${value}`),
-    /** What an icon is called, whichever setting holds it. */
-    iconLabel: (icon: string) => read(`options.icon.${icon}`),
+    /** What an icon is called, whichever setting holds it: the editor's name for a usual one (`BUILDER_ICONS`), else its own in its set, which is English. */
+    iconLabel: (icon: string): { label: string, lang?: string } => {
+      if (labels.te(`options.icon.${icon}`, DEFAULT_LOCALE)) return { label: read(`options.icon.${icon}`) }
+      const name = icon.replace(/^i-(?:fa6-solid|heroicons|lucide)-/, '').replaceAll('-', ' ')
+      return { label: name.charAt(0).toUpperCase() + name.slice(1), lang: 'en' }
+    },
+    /** The editor's names of a usual icon in every language, to be found by; none for any other. */
+    iconNames: (icon: string): string[] => labels.te(`options.icon.${icon}`, DEFAULT_LOCALE)
+      ? SUPPORTED_LOCALES.map(code => labels.t(`options.icon.${icon}`, {}, { locale: code }))
+      : [],
     /**
      * What a problem Django named says: in the editor's own words, with the
      * section's name, for a refusal about a page's working part

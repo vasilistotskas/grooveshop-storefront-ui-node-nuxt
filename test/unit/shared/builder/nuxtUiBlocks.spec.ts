@@ -46,7 +46,7 @@ describe.each(Object.entries(OFFERED))('the element of %s', (name, offered) => {
       text: definition.translatable.includes(`/${setting}`),
       link: definition.linkRefs.includes(`/${setting}`),
       media: definition.data[`/${setting}`]?.field === 'ref',
-      icon: options?.every(option => option.startsWith('i-')) ?? false,
+      icon: definition.icons.includes(`/${setting}`),
       yesOrNo: schema.def.type === 'boolean',
       // A picture is stored as the number of its record.
       number: schema.def.type === 'number' && !definition.data[`/${setting}`],

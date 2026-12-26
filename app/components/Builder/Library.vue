@@ -87,20 +87,12 @@ async function add(offer: BuilderLibraryOffer): Promise<void> {
 
 const grid = useTemplateRef<HTMLElement>('grid')
 
-/**
- * The arrow keys move through the cards as they are laid out: left and
- * right to the neighbour, up and down to the card above or below, however
- * many columns the dialog's width gives.
- */
+/** The arrow keys move through the cards as they are laid out (`gridCellFor`). */
 function moveFocus(event: KeyboardEvent): void {
-  const cards = [...(grid.value?.querySelectorAll<HTMLElement>('[data-library-card]') ?? [])]
-  const from = cards.indexOf(document.activeElement as HTMLElement)
-  if (from < 0) return
-  const columns = cards.filter(card => card.offsetTop === cards[0]!.offsetTop).length
-  const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: columns, ArrowUp: -columns, Home: -from, End: cards.length - 1 - from }[event.key]
-  if (step === undefined) return
+  const next = gridCellFor(event.key, [...(grid.value?.querySelectorAll<HTMLElement>('[data-library-card]') ?? [])], document.activeElement)
+  if (!next) return
   event.preventDefault()
-  cards[Math.min(Math.max(from + step, 0), cards.length - 1)]!.focus()
+  next.focus()
 }
 </script>
 

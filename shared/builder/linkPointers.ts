@@ -15,4 +15,4 @@ import { markedPointers } from './markedPointers'
  * Schema cannot state is not this function's to refuse (it holds no link);
  * the catalogue refuses it.
  */
-export const linkPointers = (schema: z.ZodObject): SettingsPointer[] => markedPointers(schema, LINK_SCHEMA_MARKER)
+export const linkPointers = (schema: z.ZodObject): SettingsPointer[] => markedPointers(schema, setting => setting[LINK_SCHEMA_MARKER] === true)

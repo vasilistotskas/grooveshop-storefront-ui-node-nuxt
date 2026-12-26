@@ -6,8 +6,8 @@
  * which control it needs:
  * - `text` / `textarea`: a string, a textarea once it may hold more than
  *   `BUILDER_TEXTAREA_MIN_LENGTH` characters;
- * - `choice`: one of an enum's values; `icon` when every value is one of the
- *   icons the builder offers (`BUILDER_ICONS`);
+ * - `choice`: one of an enum's values;
+ * - `icon`: an icon by its name (`BUILDER_ICON_FORMAT`), picked from the builder's set;
  * - `number`, `boolean`;
  * - `color`, `url`: the shared formats (`BUILDER_FIELD_PATTERNS`);
  * - `link`: a link setting (`linkRefs`), `{ href } | { route } | { ref }`;
@@ -25,9 +25,9 @@
  */
 export type BuilderSettingField
   = | BuilderTextField
-    | { kind: 'choice' | 'icon', path: string, pointer: SettingsPointer, required: boolean, options: readonly string[] }
+    | { kind: 'choice', path: string, pointer: SettingsPointer, required: boolean, options: readonly string[] }
     | { kind: 'number', path: string, pointer: SettingsPointer, required: boolean, integer: boolean, min?: number, max?: number }
-    | { kind: 'boolean' | 'color' | 'url' | 'link' | 'richText' | 'media', path: string, pointer: SettingsPointer, required: boolean }
+    | { kind: 'boolean' | 'color' | 'url' | 'icon' | 'link' | 'richText' | 'media', path: string, pointer: SettingsPointer, required: boolean }
     | { kind: 'record', path: string, pointer: SettingsPointer, required: boolean, refKind: BlockRefKind }
     | { kind: 'action', path: string, pointer: SettingsPointer, required: boolean, link?: string }
     | { kind: 'query', path: string, pointer: SettingsPointer, required: boolean, source: DataSource, maxLimit: number }
@@ -55,8 +55,6 @@ const FORMAT_OF_PATTERN = new Map<string, 'color' | 'url'>([
   [BUILDER_FIELD_PATTERNS.httpsUrl.source, 'url'],
 ])
 
-const ICONS: readonly string[] = BUILDER_ICONS
-
 function fieldOf(
   schema: JsonSchema,
   path: string[],
@@ -73,11 +71,8 @@ function fieldOf(
   if (refKind === 'media') return { ...base, kind: 'media' }
   if (refKind) return { ...base, kind: 'record', refKind }
   if (schema.contentMediaType === 'text/html') return { ...base, kind: 'richText' }
-  if (Array.isArray(schema.enum)) {
-    const options = schema.enum.map(String)
-    if (options.every(option => ICONS.includes(option))) return { ...base, kind: 'icon', options }
-    return { ...base, kind: 'choice', options }
-  }
+  if (schema.format === BUILDER_ICON_FORMAT) return { ...base, kind: 'icon' }
+  if (Array.isArray(schema.enum)) return { ...base, kind: 'choice', options: schema.enum.map(String) }
   if (Array.isArray(schema.anyOf) && schema.anyOf.every(option => isSchema(option) && (option.type === 'number' || option.type === 'integer'))) {
     return { ...base, kind: 'number', integer: schema.anyOf.every(option => isSchema(option) && (option.type === 'integer' || Number.isInteger(option.const))) }
   }

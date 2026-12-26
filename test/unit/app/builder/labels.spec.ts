@@ -9,6 +9,7 @@ import { builderPageDesigns } from '~/utils/builderPageDesigns'
 import { builderRouteLabelKey, builderSettingsFields, flattenSettingsFields } from '~/utils/builderSettingsFields'
 import { SUPPORTED_LOCALES } from '~~/i18n/locales'
 import type { SupportedLocale } from '~~/i18n/locales'
+import { BUILDER_ICONS } from '~~/shared/builder/icons'
 import { realBlocks } from '~~/test/helpers/realBlocks'
 
 /**
@@ -30,11 +31,13 @@ const settingPaths = [...new Set(fields.map(field => field.path))].sort()
 const fieldsOf = new Map(realBlocks.map(block => [block.type, flattenSettingsFields(builderSettingsFields(block))]))
 /** The blocks that have a setting at `path`. */
 const blocksWith = (path: string) => [...fieldsOf].filter(([, own]) => own.some(field => field.path === path)).map(([type]) => type)
+/** The icons with a name in both languages: any other goes by its own, in its set. */
+const usualIcons: readonly string[] = BUILDER_ICONS
 /** Whether a block's setting at `path` offers `value` among its choices. */
 const offers = (type: string, path: string, value: string) => (fieldsOf.get(type) ?? []).some(field =>
-  field.path === path && (field.kind === 'choice' || field.kind === 'icon') && field.options.includes(value))
+  field.path === path && (field.kind === 'icon' ? usualIcons : field.kind === 'choice' ? field.options : []).includes(value))
 /** The choices each setting name offers, across blocks: `options.<name>.<value>`. */
-const choices = fields.flatMap(field => field.kind === 'choice' || field.kind === 'icon' ? field.options.map(value => `${field.kind === 'icon' ? 'icon' : field.path.split('.').at(-1)}.${value}`) : [])
+const choices = fields.flatMap(field => field.kind === 'icon' ? usualIcons.map(value => `icon.${value}`) : field.kind === 'choice' ? field.options.map(value => `${field.path.split('.').at(-1)}.${value}`) : [])
 const choiceKeys = [...new Set(choices)].sort()
 
 /** Whether `text` names `label` as a word of its own, not inside a longer one («Large» is not in «Larger»). */
