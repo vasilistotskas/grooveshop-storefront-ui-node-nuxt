@@ -4,7 +4,7 @@ export interface BuilderIconChoice {
   icon: string
   /** What is inside its `<svg>`; none for an icon the app holds itself, which `UIcon` draws. */
   body?: string
-  /** What it is found by, as `builderSearchTerm` writes it. */
+  /** What it is found by, as `builderSearchTerms` writes it. */
   terms: readonly string[]
   /** One of those shown first. */
   usual: boolean

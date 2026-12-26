@@ -749,6 +749,22 @@ describe('editing the structure of a page', () => {
       expect(rowNames().filter(name => name === 'Συχνές ερωτήσεις')).toHaveLength(1)
     })
 
+    it('lists nothing as added last once the editor was closed', async () => {
+      const wrapper = await open()
+      await button(wrapper, 'Προσθήκη ενότητας: Αυτή η σελίδα').trigger('click')
+      await flushPromises()
+      row('Συχνές ερωτήσεις').click()
+      await flushPromises()
+      expect(useBuilderLibraryStore().used).toEqual(['faq'])
+
+      wrapper.unmount()
+      const again = await open()
+      await button(again, 'Προσθήκη ενότητας: Αυτή η σελίδα').trigger('click')
+      await flushPromises()
+
+      expect(groupNames()[0]).toBe(labels.categories.hero)
+    })
+
     it('reaches a refused section by keyboard, with its reason, and adds nothing on Enter', async () => {
       setTenantFeatures({ loyalty: false })
       const wrapper = await open()

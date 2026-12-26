@@ -70,6 +70,14 @@ describe('the search of the library', () => {
     expect(names.filter(({ type, first }) => first !== type)).toEqual([])
   })
 
+  it('reads an accent written as a mark of its own, as some keyboards and pasted texts have it', () => {
+    for (const query of ['προϊόντα', 'κουμπί', 'φωτογραφία']) {
+      expect(query.normalize('NFD')).not.toBe(query)
+      expect(found(query).length).toBeGreaterThan(0)
+      expect(found(query.normalize('NFD'))).toEqual(found(query))
+    }
+  })
+
   it('finds a product by its singular as by its plural, and nothing that only starts the same', () => {
     const elements = listOf(realBlocks.find(({ type }) => type === 'free_section')!.children.allowed, 0)
 

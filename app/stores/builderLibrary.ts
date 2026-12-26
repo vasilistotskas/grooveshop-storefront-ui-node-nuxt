@@ -22,5 +22,11 @@ export const useBuilderLibraryStore = defineStore('builderLibrary', () => {
     target.value = null
   }
 
-  return { target, used, open, close, remember }
+  /** The editor closed: the next visit starts with nothing used. */
+  function reset(): void {
+    close()
+    used.value = []
+  }
+
+  return { target, used, open, close, remember, reset }
 })
