@@ -55,6 +55,10 @@ export async function useBuilderSharePreview(
     query: { [BUILDER_SHARE_PAGE_QUERY]: page },
     headers: { 'X-Language': locale },
     dedupe: 'defer',
+    transform: (preview) => {
+      keepIconDrawings(nuxtApp, ...previewIconDrawings(preview))
+      return preview
+    },
   })
   useBuilderCanvasPreview().value = data.value ?? null
   if (fromMiddleware) sharePreviewFromMiddleware.set(nuxtApp, key)

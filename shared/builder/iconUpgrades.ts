@@ -3,10 +3,11 @@ import { builderIconOf } from './icons'
 import type { BuilderIcon } from './icons'
 
 /**
- * The upgrade that brought an icon setting onto the list: a saved name is
- * written as its entry, and one the list does not hold is left out (the
- * setting is optional), so the node passes the closed field and the page
- * renders as before, the icon painted on the server.
+ * The upgrade from the time an icon setting was free text to its list of then
+ * (`BUILDER_ICONS`): a saved name is written as its entry, and one the list
+ * does not hold is left out (the setting is optional), so the node passes its
+ * schema. Django's port reads the same list (the catalogue's `icons`), so the
+ * rest of the set is not looked up here.
  */
 export const upgradeIconSetting: BodyUpgrade = ({ settings, ...body }) => {
   const { icon, ...rest } = settings

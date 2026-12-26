@@ -4,7 +4,7 @@ import { ACTION_SCHEMA_MARKER, BUILDER_ACTION_TARGETS, DATA_LIMITS, DATA_RECORD_
 import type { BuilderActionKind, DataDeclaration, DataMissing, DataRecordKind, DataSource } from '../types/builder'
 import { isDataRecordKind } from './data'
 import { DATA_DESCRIPTORS } from './dataSources'
-import { BUILDER_ICONS } from './icons'
+import { BUILDER_ICON_FORMAT, BUILDER_ICON_PATTERN } from './icons'
 import { recordId } from './recordId'
 
 /**
@@ -171,8 +171,11 @@ export const builderField = {
   number: (min: number, max: number) => z.number().min(min).max(max),
   link,
   httpsUrl,
-  /** One of the icons the builder offers (`BUILDER_ICONS`): the editor shows them as a choice, and the server paints each one. */
-  icon: () => z.enum(BUILDER_ICONS),
+  /** An icon of the builder's sets, by name (`BUILDER_ICON_PATTERN`): the editor offers them in its icon picker. The description is for the AI tools, which read a block's schema and not the list of names. */
+  icon: () => z.string().max(64).regex(BUILDER_ICON_PATTERN).meta({
+    format: BUILDER_ICON_FORMAT,
+    description: 'An icon of the Lucide set, written i-lucide-<name>, for example i-lucide-shield-check.',
+  }),
   hexColor: () => z.string().regex(BUILDER_FIELD_PATTERNS.hexColor),
   /** An id of a record in the store: a positive integer. */
   id: recordId,

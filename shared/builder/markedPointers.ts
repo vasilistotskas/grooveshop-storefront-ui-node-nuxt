@@ -4,16 +4,16 @@ import type { SettingsPointer } from '../types/builder'
 import { formatPointer } from './pointers'
 
 /**
- * The JSON pointers, within a block's settings, of every setting whose schema
- * carries `marker` as `true` (`*` stands for every list entry). What is inside
+ * The JSON pointers, within a block's settings, of every setting whose JSON
+ * Schema `marks` picks out (`*` stands for every list entry). What is inside
  * a marked setting is not searched for more of its kind.
  */
-export function markedPointers(schema: z.ZodObject, marker: string): SettingsPointer[] {
+export function markedPointers(schema: z.ZodObject, marks: (schema: Readonly<Record<string, unknown>>) => boolean): SettingsPointer[] {
   const pointers: SettingsPointer[] = []
   const walk = (node: unknown, path: readonly string[]): void => {
     if (typeof node !== 'object' || node === null) return
     const schemaNode = node as Record<string, unknown>
-    if (schemaNode[marker] === true) {
+    if (marks(schemaNode)) {
       pointers.push(formatPointer(path) as SettingsPointer)
       return
     }

@@ -1084,32 +1084,18 @@ export default defineNuxtConfig({
     // same-origin request to /api/_nuxt_icon/... and the server
     // proxies upstream if needed.
     fallbackToApi: 'server-only',
-    // Icon mode is `css` (app.config.ts), so an icon paints only when
-    // its CSS mask is in the page — and @nuxt/icon builds that mask from
-    // `loadIcon`, whose only offline source, on the SERVER exactly as in
-    // the browser, is this client bundle (runtime/components/shared.js:
-    // `initClientBundle` then `getIcon`). `serverBundle` below does NOT
-    // feed SSR; it backs the /api/_nuxt_icon route the BROWSER calls.
-    // With `provider: 'server'` that route is registered as the RELATIVE
-    // path `/api/_nuxt_icon`, and the module hands it to the native
-    // fetch, which under Node throws `Invalid URL` on a relative input —
-    // so an icon outside this bundle cannot be resolved during SSR at
-    // all. It renders as a blank box that only recovers if its component
-    // later hydrates and re-requests it from the browser.
+    // Icon mode is `css` (app.config.ts): an icon paints once its mask is in
+    // the page. The server puts the mask of every icon it draws in the HTML:
+    // one of the client bundle from there, any other of `serverBundle` through
+    // the module's own route (`/api/_nuxt_icon`), which it answers itself. In
+    // the browser an icon outside the client bundle is asked for only when it
+    // is drawn there first, so it paints late.
     //
-    // Measured in production 2026-09-08 (storefront v3.180.0): 54,664
-    // `[Icon] failed to load icon` warnings in 48h across 87 icons, with
-    // the blog like/comment counters, product star ratings, share buttons
-    // and every footer social icon painting nothing — no `--svg`, no
-    // `mask-image` — because their sections never hydrate.
-    //
-    // `scan` is therefore a correctness requirement, not the size
-    // optimisation the 2026-08-29 JS-diet audit took it for, and it is
-    // what @nuxt/icon's own SSR recipe prescribes (`provider: 'server'`
-    // plus `serverBundle` plus `clientBundle.scan`). Scanning also makes
-    // SSR inline every mask into the HTML, which removes both the
-    // post-hydration icon pop-in and one /api/_nuxt_icon round trip per
-    // collection per page.
+    // So the bundle holds what the app itself draws (`scan`). Until @nuxt/icon
+    // could ask its route during SSR it was also the only thing the server
+    // could draw: on 2026-09-08 every icon outside it was an empty box on
+    // pages that never hydrate. What a store picks in the page builder comes
+    // with its page instead (`server/utils/builderIcons.ts`).
     //
     // `ts` joins the module's default globInclude (vue/jsx/tsx/md/yml)
     // because icon names live in composables — useFooterLinks,
@@ -1119,8 +1105,7 @@ export default defineNuxtConfig({
     // generated OpenAPI client is skipped: it names no icon and is ~2MB.
     clientBundle: {
       // Both sides use `provider: 'server'`, which leaves custom collections
-      // out of the bundle by default; SSR resolves icons only from it (see
-      // above), so a brand mark would paint blank in the server render.
+      // out of the bundle by default, and the app's own marks belong in it.
       includeCustomCollections: true,
       scan: {
         globInclude: ['app/**/*.{vue,ts}', 'shared/**/*.{vue,ts}'],
@@ -1157,10 +1142,9 @@ export default defineNuxtConfig({
         'i-lucide:sun',
         'i-lucide:upload',
         // Chosen in the page builder, so in the DATABASE, where no scan
-        // sees them: every icon a builder setting may hold is one of
-        // `BUILDER_ICONS` (`builderField.icon()` is that enum), so the
-        // server paints each of them. An icon a store picks outside the
-        // list cannot be saved; one added to it is bundled with it.
+        // sees them: the ones stores use most (`BUILDER_ICONS`), also what
+        // a blog category's icon is. Any other icon of the set brings its
+        // drawing with the page that uses it (`resolveIcons`).
         ...BUILDER_ICONS.map(builderIconBundleName),
         // The phone field's country badge (`Form/CountryFlag.vue`) names a
         // flag from DATA — `i-circle-flags:<alpha2>` — so no scan sees it, and

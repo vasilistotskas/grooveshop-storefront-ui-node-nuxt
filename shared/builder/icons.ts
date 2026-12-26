@@ -1,22 +1,18 @@
 /**
- * The icons the page builder offers, written `i-<set>-<name>` as the stores
- * save them: the ONE list behind every `builderField.icon()` setting (the
- * editor shows it as a choice, each option named in
- * `app/builder/labels/<locale>.json` under `options.icon`) and behind the
- * icon client bundle (`nuxt.config.ts`, `icon.clientBundle`, through
- * `builderIconBundleName`).
+ * The icons the page builder's stores use most, written `i-<set>-<name>` as
+ * the stores save them. Every other icon of the builder's set
+ * (`BUILDER_ICON_SET`) can be chosen too (`builderField.icon()`); these are
+ * the ones with a name in both languages (`app/builder/labels/<locale>.json`,
+ * `options.icon`) and a place in the icon client bundle (`nuxt.config.ts`,
+ * `icon.clientBundle`, through `builderIconBundleName`), so no page carries
+ * their drawing apart (`resolveIcons`).
  *
- * The bundle is what lets the SERVER paint an icon: in CSS mode @nuxt/icon
- * builds a mask on the server only from that bundle, which a source scan
- * fills, and a name a store picked in the editor is data, never in the
- * source. A name outside the bundle renders as an empty box until its
- * section hydrates (2026-11-13: the security band's shield on staging).
+ * Django reads them as the catalogue's `icons`, for the fields that hold one
+ * icon outside a block (a blog category's).
  *
  * It imports nothing: `nuxt.config.ts` reads it in Node, outside the app's
- * type graph (the upgrade is `iconUpgrades.ts`). Adding one: append it here,
- * from one of `BUILDER_ICON_SETS`, name it in both label files, and the
- * editor offers it and the server paints it. It holds every icon the stores
- * had published on 2026-11-13, the trust badge's preset, the icons the
+ * type graph (the upgrade is `iconUpgrades.ts`). It holds every icon the
+ * stores had published on 2026-11-13, the trust badge's preset, the icons the
  * bundle listed for database content before it, and the gamepad a store's
  * blog category drew as a picture (2026-11-21).
  */
@@ -64,7 +60,21 @@ export const BUILDER_ICONS = [
 
 export type BuilderIcon = (typeof BUILDER_ICONS)[number]
 
-/** The icon sets the list draws from: installed `@iconify-json/*` packages, in the server bundle too. */
+/** The icon set the builder offers whole: the interface's own, Lucide (ISC licence), as the installed `@iconify-json/lucide` has it. */
+export const BUILDER_ICON_SET = 'lucide'
+
+/**
+ * An icon's name as a setting holds it. A page is read by the shape alone, so
+ * an unknown name takes its icon away and never its section (`resolveIcons`);
+ * whether the name is one of the catalogue's `iconSets` is checked on save, by
+ * what reads `BUILDER_ICON_FORMAT` in a setting's schema.
+ */
+export const BUILDER_ICON_PATTERN = /^i-(?:fa6-solid|heroicons|lucide)-[a-z0-9]+(?:-[a-z0-9]+)*$/
+
+/** The JSON Schema `format` of an icon setting: `i-<set>-<name>`, with `<name>` listed under `<set>` in the catalogue's `iconSets`. */
+export const BUILDER_ICON_FORMAT = 'builder-icon'
+
+/** The icon sets the list draws from, as `BUILDER_ICON_PATTERN` names them: installed `@iconify-json/*` packages, in the server bundle too. */
 export const BUILDER_ICON_SETS = ['fa6-solid', 'heroicons', 'lucide'] as const
 
 /**

@@ -1,5 +1,5 @@
 import { createI18n } from 'vue-i18n'
-import { DEFAULT_LOCALE } from '~~/i18n/locales'
+import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from '~~/i18n/locales'
 import type { SupportedLocale } from '~~/i18n/locales'
 import el from '~/builder/labels/el.json'
 import en from '~/builder/labels/en.json'
@@ -37,6 +37,14 @@ export function builderPresetText(type: string, preset: string): Readonly<Record
   const presets: Readonly<Record<string, Readonly<Record<string, Readonly<Record<string, string>>>>>> = { el, en }[DEFAULT_LOCALE].presets
   return presets[type]?.[preset]
 }
+
+/** The icons a shop looks for first, in the order the picker shows them: the ones named under `usualIcons` in the label files, by their name in the builder's set. */
+export const BUILDER_USUAL_ICONS: readonly string[] = Object.keys(el.usualIcons).map(name => `i-${BUILDER_ICON_SET}-${name}`)
+
+/** The key of an icon's name in the label files: a usual one's, else that of one of `BUILDER_ICONS`. */
+const builderIconKey = (icon: string) => BUILDER_USUAL_ICONS.includes(icon)
+  ? `usualIcons.${icon.slice(`i-${BUILDER_ICON_SET}-`.length)}`
+  : `options.icon.${icon}`
 
 /**
  * Labels in the editor's language (the route's locale, not the language
@@ -104,8 +112,17 @@ export function useBuilderLabels() {
     styleStepLabel: (scale: string, step: string) => read(`styleScales.${scale}.steps.${step}`),
     /** What a choice of a setting is called, by the setting's own name (the last part of its path). */
     optionLabel: (path: string, value: string) => read(`options.${path.split('.').at(-1)}.${value}`),
-    /** What an icon is called, whichever setting holds it. */
-    iconLabel: (icon: string) => read(`options.icon.${icon}`),
+    /** What an icon is called, whichever setting holds it: the editor's name for one the stores use most (`builderIconKey`), else its own in its set, which is English. */
+    iconLabel: (icon: string): { label: string, lang?: string } => {
+      const key = builderIconKey(icon)
+      if (labels.te(key, DEFAULT_LOCALE)) return { label: read(key) }
+      const name = icon.replace(/^i-(?:fa6-solid|heroicons|lucide)-/, '').replaceAll('-', ' ')
+      return { label: name.charAt(0).toUpperCase() + name.slice(1), lang: 'en' }
+    },
+    /** The editor's names of an icon in every language, to be found by; none for one that goes by its own. */
+    iconNames: (icon: string): string[] => labels.te(builderIconKey(icon), DEFAULT_LOCALE)
+      ? SUPPORTED_LOCALES.map(code => labels.t(builderIconKey(icon), {}, { locale: code }))
+      : [],
     /**
      * What a problem Django named says: in the editor's own words, with the
      * section's name, for a refusal about a page's working part

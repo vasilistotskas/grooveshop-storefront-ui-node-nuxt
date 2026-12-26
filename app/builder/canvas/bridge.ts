@@ -163,6 +163,7 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
         body: { documents },
       }))
       if (request !== latest) return
+      keepIconDrawings(nuxtApp, ...previewIconDrawings(answer))
       preview.value = answer
       await nextTick()
       tell({ channel: BUILDER_CANVAS_CHANNEL, type: 'drawn' })

@@ -79,6 +79,21 @@ describe('GET /api/builder/navigation', () => {
     })
   })
 
+  it('brings the drawing of a link\'s icon the app does not hold, and takes a name that does not exist off its link', async () => {
+    serve({ groups: { header: group('header', node('header_menu', {}, {
+      products: { type: 'nav_link@3', settings: { label: 'Προϊόντα', to: { route: '/products' }, icon: 'i-lucide-cake' } },
+      contact: { type: 'nav_link@3', settings: { label: 'Επικοινωνία', to: { route: '/contact' }, icon: 'i-lucide-no-such-icon' } },
+    })) } })
+
+    const { body } = await get()
+
+    expect(body.header).toEqual([
+      { nodeId: 'products', label: 'Προϊόντα', to: '/products', icon: 'i-lucide-cake' },
+      { nodeId: 'contact', label: 'Επικοινωνία', to: '/contact' },
+    ])
+    expect(body.icons).toEqual({ 'lucide:cake': { body: expect.stringContaining('<'), width: 24, height: 24 } })
+  })
+
   it('asks as the store, in the page locale, and reads the published content pages of the store', async () => {
     serve()
 
