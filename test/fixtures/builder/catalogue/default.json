@@ -1,5 +1,5 @@
 {
-  "hash": "6a98208e88696d2c",
+  "hash": "725d4c5eab333e89",
   "blocks": [
     {
       "type": "accordion",
@@ -7384,6 +7384,38 @@
       ]
     },
     {
+      "type": "page_trail",
+      "version": 1,
+      "purpose": "The trail of the page it stands in: links from the home page to where the page is, made by the store, so there is nothing to type. A page already has it at its top, so add this only to move it; a page holds one at most. Put it where it always shows: in a window, a popover, a tab, an accordion, a stepper or a carousel it draws nothing, and the trail stays at the top. It also draws nothing where a page has no trail: on the home page, a page the store made, a message, the 404, the section inside an article and, in the design of webside, the offers, the gift cards and a product category; nor in the header or the footer. To leave the trail out altogether, the merchant turns on the switch in the settings of the page in the editor; no tool does it.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxPerTemplate": 1
+      },
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
+        }
+      ]
+    },
+    {
       "type": "partner",
       "version": 1,
       "purpose": "One partner of a partner strip: its name, which links to its site when a link is set. Add one per partner.",
@@ -11290,6 +11322,9 @@
           "heading": {
             "type": "string",
             "maxLength": 120
+          },
+          "hideTrail": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -11322,6 +11357,9 @@
           "heading": {
             "type": "string",
             "maxLength": 120
+          },
+          "hideTrail": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -16377,6 +16415,7 @@
       "page_list",
       "page_logos",
       "page_section",
+      "page_trail",
       "popover",
       "pricing_plans",
       "progress",

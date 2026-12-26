@@ -28,9 +28,13 @@ export function hasContent(value: unknown): boolean {
 export const holdsNode = (part: unknown, id: string): boolean => typeof part === 'object' && part !== null
   && ((part as UiPart).nodeId === id || Object.values(part).some(inner => holdsNode(inner, id)))
 
-/** Whether a section holds an element of `type`, at any depth. */
-export const holdsType = (value: unknown, type: string): boolean => typeof value === 'object' && value !== null
-  && ((value as Partial<ElementItem>).type === type || Object.values(value).some(inner => holdsType(inner, type)))
+/** Whether a section holds an element that `is` what is looked for, at any depth. */
+const holdsElement = (value: unknown, is: (element: Partial<ElementItem>) => boolean): boolean => typeof value === 'object' && value !== null
+  && (is(value as Partial<ElementItem>) || Object.values(value).some(inner => holdsElement(inner, is)))
+/** Whether a section holds an element of `type`. */
+export const holdsType = (value: unknown, type: string): boolean => holdsElement(value, element => element.type === type)
+/** Whether a section shows the page's trail: the element the server marked (`withPlacedTrail`). */
+export const showsTrail = (value: unknown): boolean => holdsElement(value, ({ type, part }) => type === 'page_trail' && part?.placed === true)
 
 /** What a point of a chart says for a series. */
 export const chartNumber = (point: UiPart, series: UiPart | undefined) => (point.values as Record<string, number | undefined> | undefined)?.[`v${(series?.place as number) + 1}`]

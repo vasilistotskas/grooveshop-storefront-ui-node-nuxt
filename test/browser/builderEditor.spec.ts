@@ -3,8 +3,9 @@ import { createRequire } from 'node:module'
 import type { Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { OLD_TEXT, editedPage, editorStoreUpstream } from './editorStore'
-import { DESIGNS, faults } from './store'
+import { DESIGNS, SCHEMA, faults } from './store'
 import { PRODUCTS } from './productStore'
+import { pageTakesTrail } from '../../shared/builder/trail'
 import { PAGE_ANCHORS } from '../../shared/utils/staticLayoutRoutes'
 import type { Design } from './store'
 import { startStorefront } from './storefront'
@@ -81,7 +82,7 @@ describe.concurrent.each(DESIGNS)('the product page in the editor, in the design
     })
     await preview.locator('#quantity').waitFor()
 
-    await startAgain(page, 'Ρυθμίσεις σελίδας: επιστροφή στην αρχική μορφή')
+    await startAgain(page, 'Ρυθμίσεις σελίδας: διαδρομή, αρχική μορφή')
     await preview.locator('#reviews').waitFor({ state: 'attached' })
     await vi.waitFor(() => expect(saved.saves.at(-1)).toEqual(design === 'webside' ? ['product_main', 'product_suggestions', 'product_reviews'] : ['product_main', 'product_reviews', 'product_suggestions']), { timeout: 15000 })
 
@@ -113,7 +114,7 @@ describe.concurrent.each(DESIGNS)('the pages that list products in the editor, i
     const main = name === 'search' ? 'search_results' : 'product_listing'
     expect(saved.saves[0]![0]).toBe(main)
 
-    await startAgain(page, name === 'products' ? 'Ρυθμίσεις σελίδας: τίτλος στην αναζήτηση, αρχική μορφή' : 'Ρυθμίσεις σελίδας: επιστροφή στην αρχική μορφή')
+    await startAgain(page, name === 'products' ? 'Ρυθμίσεις σελίδας: τίτλος στην αναζήτηση, αρχική μορφή' : pageTakesTrail(name, SCHEMA[design]) ? 'Ρυθμίσεις σελίδας: διαδρομή, αρχική μορφή' : 'Ρυθμίσεις σελίδας: επιστροφή στην αρχική μορφή')
     await vi.waitFor(() => expect(saved.saves.at(-1)).toEqual([main]), { timeout: 15000 })
 
     await visitor.close()

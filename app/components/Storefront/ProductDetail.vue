@@ -131,7 +131,7 @@ useSchemaOrg([
     reviewComment: review => extractTranslated(review, 'comment', locale.value),
   }))),
 
-  // The trail the page shows.
+  // Where the page stands, for search engines: said whether the store shows the trail or not.
   defineBreadcrumb(computed(() => ({
     itemListElement: [
       {

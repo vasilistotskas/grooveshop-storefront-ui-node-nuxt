@@ -16,21 +16,24 @@ export interface NodeFill {
 }
 
 /**
- * A section of `definition` as a merchant leaves it: its default preset as
+ * Sections of `definition` as a merchant leaves them: its default preset as
  * the library inserts it, every block in it given what it needs to show
  * anything (`settings`), and every list it allows given children. Each type
  * it allows gets two, or one where two of each would pass the block's
- * `maxBlocks`, which is never passed. A block that takes one it stands in (a card in a card's foot)
+ * `maxBlocks`, which is never passed: the types one section has no room for
+ * stand in the next, so every type is drawn, and nearly always one section is all. A block that takes one it stands in (a card in a card's foot)
  * keeps what it arrives with, for elements hold elements without end, and so
  * does one at the deepest level its section allows (`children.maxDepth`). Ids
  * are counted from the section's own, so the same section is the same node in
  * every run.
  */
-export function filledSection(definition: BlockDefinition, id: string, fill: NodeFill): BuilderNode {
+export function filledSections(definition: BlockDefinition, id: string, fill: NodeFill): Record<string, BuilderNode> {
   let counter = 0
+  /** The types the last section had no room for. */
+  let left: readonly string[] = []
   const newId = () => `n${++counter}`
 
-  const populate = (node: BuilderNode, above: readonly string[] = [], deepest = BUILDER_MAX_NODE_DEPTH): BuilderNode => {
+  const populate = (node: BuilderNode, above: readonly string[] = [], deepest = BUILDER_MAX_NODE_DEPTH, types?: readonly string[]): BuilderNode => {
     const own = fill.blocks.get(nodeType(node))!
     const line = [...above, own.type]
     const limit = Math.min(deepest, line.length + (own.children.maxDepth ?? BUILDER_MAX_NODE_DEPTH))
@@ -41,10 +44,12 @@ export function filledSection(definition: BlockDefinition, id: string, fill: Nod
       blockOrder.push(childId)
     }
     const full = line.length >= limit || own.children.allowed.some(allowed => line.includes(allowed))
-    const missing = full ? [] : own.children.allowed.filter(allowed => !blockOrder.some(childId => nodeType(blocks[childId]!) === allowed))
+    const missing = full ? [] : (types ?? own.children.allowed).filter(allowed => !blockOrder.some(childId => nodeType(blocks[childId]!) === allowed))
     const room = (own.limits.maxBlocks ?? Number.POSITIVE_INFINITY) - blockOrder.length
     const each = missing.length * LIST_CHILDREN <= room ? LIST_CHILDREN : 1
-    for (const allowed of missing.slice(0, Math.max(0, Math.floor(room / each)))) {
+    const fitting = missing.slice(0, Math.max(0, Math.floor(room / each)))
+    if (above.length === 0) left = missing.slice(fitting.length)
+    for (const allowed of fitting) {
       for (let added = 0; added < each; added++) {
         const childId = newId()
         blocks[childId] = populate(builderPresetNode(fill.blocks.get(allowed)!, BUILDER_DEFAULT_PRESET, fill.blocks, fill.presetText, childId, newId), line, limit)
@@ -58,7 +63,16 @@ export function filledSection(definition: BlockDefinition, id: string, fill: Nod
     }
   }
 
-  return populate(builderPresetNode(definition, BUILDER_DEFAULT_PRESET, fill.blocks, fill.presetText, id, newId))
+  const section = (sectionId: string, types?: readonly string[]) =>
+    populate(builderPresetNode(definition, BUILDER_DEFAULT_PRESET, fill.blocks, fill.presetText, sectionId, newId), [], BUILDER_MAX_NODE_DEPTH, types)
+  const sections = { [id]: section(id) }
+  while (left.length > 0) {
+    const before = left.length
+    const next = `${id}-${Object.keys(sections).length + 1}`
+    sections[next] = section(next, left)
+    if (left.length === before) throw new Error(`${definition.type} has no room for ${left.join(', ')}`)
+  }
+  return sections
 }
 
 /** A node's block type, without its version. */

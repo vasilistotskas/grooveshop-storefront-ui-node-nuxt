@@ -7,7 +7,7 @@ import Renderer from '~/components/PageSection/Renderer.vue'
 import { sectionProps } from '~~/shared/builder/props'
 import type { BlockDefinition, BuilderNode } from '~~/shared/types/builder'
 import { makeResolvedAsset } from '~~/test/fixtures/media'
-import { filledSection, nodeIds, nodeType } from '~~/test/helpers/filledNode'
+import { filledSections, nodeIds, nodeType } from '~~/test/helpers/filledNode'
 import { setTenant } from '~~/test/helpers/tenant'
 
 const { surface } = vi.hoisted(() => ({ surface: vi.fn<() => BuilderSurface | null>(() => 'canvas') }))
@@ -104,27 +104,26 @@ describe('the canvas marks every node a section draws', () => {
 
     it.each(cases)('%s %j', async (type, chosen) => {
       setTenant({ schemaName: schemaOf(design) })
-      const node = filledSection(builderEditorBlocks.get(type)!, 'sec', { blocks: builderEditorBlocks, presetText, settings: definition => ({ ...FILL[definition.type], ...(definition.type === type && chosen) }) })
-      const props = sectionProps(node, 'sec', builderEditorBlocks)
-
-      const section = { id: 'sec', componentType: type, props, embeddedVideos: [] }
+      const nodes = filledSections(builderEditorBlocks.get(type)!, 'sec', { blocks: builderEditorBlocks, presetText, settings: definition => ({ ...FILL[definition.type], ...(definition.type === type && chosen) }) })
+      const filled = Object.values(nodes)
+      const sections = Object.entries(nodes).map(([id, node]) => ({ id, componentType: type, props: sectionProps(node, id, builderEditorBlocks), embeddedVideos: [] }))
       // In the app's own wrapper, which holds what a tooltip needs.
       const wrapper = await mountSuspended(defineComponent({
         setup() {
-          providePageSections(() => [section])
-          return () => h(UApp, null, { default: () => h(Renderer, { section }) })
+          providePageSections(() => sections)
+          return () => h(UApp, null, { default: () => sections.map(section => h(Renderer, { key: section.id, section })) })
         },
       }), { route: false })
       // The section's component is a lazy chunk: each attempt reads the marks drawn so far.
       // Large type alone is what that layout is: it draws no picture.
-      const left = [...(chosen.layout === 'type' ? ['sec-image'] : []), ...emptyPlaces(node), ...closedOptions(node)]
+      const left = [...(chosen.layout === 'type' ? ['sec-image'] : []), ...filled.flatMap(emptyPlaces), ...filled.flatMap(closedOptions)]
       const missing = () => {
         // A window, a box and a menu stand over the page.
         const marked = [...wrapper.findAll(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`).map(({ element }) => element), ...document.body.querySelectorAll(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`)].map(mark => mark.getAttribute(BUILDER_CANVAS_NODE_ATTRIBUTE))
         const items = wrapper.findAll(`[${BUILDER_CANVAS_ITEMS_ATTRIBUTE}]`).flatMap(list => list.attributes(BUILDER_CANVAS_ITEMS_ATTRIBUTE)!.split(' '))
-        return ['sec', ...nodeIds(props)].filter(id => !left.includes(id) && !marked.includes(id) && !items.includes(id))
+        return sections.flatMap(({ id, props }) => [id, ...nodeIds(props)]).filter(id => !left.includes(id) && !marked.includes(id) && !items.includes(id))
       }
-      const closed = closedIds(node)
+      const closed = filled.flatMap(node => closedIds(node))
       await vi.waitFor(() => expect(missing().filter(id => !closed.includes(id))).toEqual([]), { timeout: 4000 })
       // Each that is closed shows itself, and all it holds with it, when it is picked.
       const seen = new Set<string>()
