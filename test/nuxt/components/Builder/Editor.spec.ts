@@ -251,7 +251,7 @@ describe('the page editor', () => {
     const options = [...document.querySelectorAll('[role="option"]')].map(option => option.textContent?.trim())
 
     // Every template of the design is there though the store has saved none of them.
-    expect(options).toEqual(['Σχετικά με εμάς', 'Επικοινωνία', 'Σελίδα κειμένου', 'Feedback', 'Αρχική σελίδα', 'Σελίδα μηνύματος', 'Η σελίδα δεν βρέθηκε', 'Σελίδα προϊόντος', 'Προϊόντα', 'Σελίδα κατηγορίας', 'Αναζήτηση', 'Όραμα', 'Υπαναχώρηση', '/summer-sale'])
+    expect(options).toEqual(['Σχετικά με εμάς', 'Καλάθι', 'Επικοινωνία', 'Σελίδα κειμένου', 'Feedback', 'Αρχική σελίδα', 'Σελίδα μηνύματος', 'Η σελίδα δεν βρέθηκε', 'Σελίδα προϊόντος', 'Προϊόντα', 'Σελίδα κατηγορίας', 'Αναζήτηση', 'Όραμα', 'Υπαναχώρηση', '/summer-sale'])
   })
 
   describe('for STAFF, who may look but not change', () => {
