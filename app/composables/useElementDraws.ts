@@ -1,6 +1,6 @@
 /**
  * Whether an element has something to draw: a badge with neither label nor
- * icon, a button without both its label and its link, a picture none of this
+ * icon, a button or a link without both its label and where it leads, a picture none of this
  * device's shows (`imagePartShown`), a card with no words and nothing in it
  * that draws, draw nothing. A place whose only element is such a one is no
  * place, so a section that offers a slot is the page it was until an element
@@ -18,7 +18,7 @@ export function useElementDraws(): (item: ElementItem) => boolean {
       case 'text': return hasVisibleContent(part.content as string | undefined)
       default: {
         const binding = UI_BINDINGS[type]
-        if (!binding) return false
+        if (!binding || binding.requires?.some(name => !hasContent(part[name]))) return false
         return binding.needs === 'always'
           || binding.needs.some(name => hasContent(part[name]))
           || (part.elements ?? []).some(draws)

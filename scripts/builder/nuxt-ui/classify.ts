@@ -357,6 +357,7 @@ const TRIGGERED = new Set(['Modal', 'Slideover', 'Drawer', 'Popover', 'Tooltip',
 
 /** Slots that would take the place of what the settings say, or of another slot. */
 const REPLACING: Readonly<Record<string, readonly string[]>> = {
+  Card: ['header'],
   ChatMessage: ['header', 'body'],
   Empty: ['header', 'body'],
 }

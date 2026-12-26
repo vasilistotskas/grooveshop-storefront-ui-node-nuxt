@@ -1,5 +1,7 @@
 @import "tailwindcss" theme(static);
 @import "@nuxt/ui";
+/* The steps a merchant dresses an element in: outside `app/`, so not among what Tailwind reads by itself. */
+@source "../../../shared/builder/nuxt-ui/style.ts";
 
 /* The accent as TEXT. Never use `text-secondary` on words — that token
    is the fill, and it fails AA in dark mode. See --ui-secondary-text.

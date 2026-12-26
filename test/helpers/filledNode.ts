@@ -20,7 +20,7 @@ export interface NodeFill {
  * the library inserts it, every block in it given what it needs to show
  * anything (`settings`), and every list it allows given children. Each type
  * it allows gets two, or one where two of each would pass the block's
- * `maxBlocks`. A block that takes one it stands in (a card in a card's foot)
+ * `maxBlocks`, which is never passed. A block that takes one it stands in (a card in a card's foot)
  * keeps what it arrives with, for elements hold elements without end, and so
  * does one at the deepest level its section allows (`children.maxDepth`). Ids
  * are counted from the section's own, so the same section is the same node in
@@ -44,7 +44,7 @@ export function filledSection(definition: BlockDefinition, id: string, fill: Nod
     const missing = full ? [] : own.children.allowed.filter(allowed => !blockOrder.some(childId => nodeType(blocks[childId]!) === allowed))
     const room = (own.limits.maxBlocks ?? Number.POSITIVE_INFINITY) - blockOrder.length
     const each = missing.length * LIST_CHILDREN <= room ? LIST_CHILDREN : 1
-    for (const allowed of missing) {
+    for (const allowed of missing.slice(0, Math.max(0, Math.floor(room / each)))) {
       for (let added = 0; added < each; added++) {
         const childId = newId()
         blocks[childId] = populate(builderPresetNode(fill.blocks.get(allowed)!, BUILDER_DEFAULT_PRESET, fill.blocks, fill.presetText, childId, newId), line, limit)

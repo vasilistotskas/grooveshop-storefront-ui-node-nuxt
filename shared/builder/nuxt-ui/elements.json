@@ -344,7 +344,7 @@
     },
     "card": {
       "component": "Card",
-      "purpose": "A framed box with a title and a line of text, elements inside it, and places of their own above and below them. Use it to keep together what belongs together, several side by side in a page_grid.",
+      "purpose": "A framed box with a title, a line of text and elements under them, and a foot for elements of its own, such as a button. Use it to keep together what belongs together, several side by side in a page_grid.",
       "settings": {
         "description": [
           "text",
@@ -376,7 +376,6 @@
       ],
       "main": "default",
       "slots": {
-        "header": "header",
         "footer": "footer"
       },
       "wide": true,
@@ -721,6 +720,10 @@
       "needs": [
         "label"
       ],
+      "requires": [
+        "label",
+        "to"
+      ],
       "main": "default",
       "only": [
         "icon",
@@ -844,7 +847,7 @@
     },
     "separator": {
       "component": "Separator",
-      "purpose": "A thin line, solid, dashed or dotted, in a colour and thickness, with an optional label or icon in it, that divides parts inside a section. For a rule between two sections, use the divider.",
+      "purpose": "A thin line, solid, dashed or dotted, in a colour and thickness, with an optional label or icon in it, that divides parts inside a section; a vertical one stands between two small elements of a row, as tall as they are. For a rule between two sections, use the divider.",
       "settings": {
         "avatar": [
           "group",
@@ -908,7 +911,7 @@
     },
     "user": {
       "component": "User",
-      "purpose": "A picture with a name and a line of text beside it, and a link over all of it if you want one. Use it to introduce a person of the store.",
+      "purpose": "A picture with a name and a line of text beside it, and, when it has a name, a link over all of it if you want one. Use it to introduce a person of the store.",
       "settings": {
         "avatar": [
           "group",
@@ -965,7 +968,7 @@
     "color_mode_avatar": {
       "component": "ColorModeAvatar",
       "folder": "color-mode",
-      "purpose": "An avatar with one picture for the light pages and another for the dark ones. Use it for a logo that would not show on one of them.",
+      "purpose": "An avatar with one picture for the light pages and another for the dark ones; with only one, that one is on both. Use it for a logo that would not show on one of them.",
       "settings": {
         "alt": [
           "text",
@@ -1024,7 +1027,7 @@
     "color_mode_image": {
       "component": "ColorModeImage",
       "folder": "color-mode",
-      "purpose": "A picture with one version for the light pages and another for the dark ones. Use it for a drawing or a logo that would not show on one of them.",
+      "purpose": "A picture with one version for the light pages and another for the dark ones; with only one, that one is on both. Use it for a drawing or a logo that would not show on one of them.",
       "settings": {
         "dark": [
           "media"

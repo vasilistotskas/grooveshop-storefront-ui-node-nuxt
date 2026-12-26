@@ -86,15 +86,7 @@
       "label": "Button"
     },
     "card": {
-      "label": "Card",
-      "settings": {
-        "title": {
-          "help": "Not shown when the top has elements of its own."
-        },
-        "description": {
-          "help": "Not shown when the top has elements of its own."
-        }
-      }
+      "label": "Card"
     },
     "chat_message": {
       "label": "Chat message"
@@ -473,7 +465,7 @@
       "label": "Person",
       "settings": {
         "to": {
-          "help": "The whole element becomes a link."
+          "help": "The whole element becomes a link. It needs a name."
         }
       }
     },
@@ -1284,9 +1276,6 @@
     "extras": {
       "label": "Extras"
     },
-    "header": {
-      "label": "Top"
-    },
     "footer": {
       "label": "Bottom"
     }
@@ -1376,9 +1365,7 @@
       "label": "Background",
       "steps": {
         "default": "The page’s",
-        "muted": "Muted",
-        "elevated": "Slightly stronger",
-        "accented": "Strong"
+        "muted": "Muted"
       }
     },
     "textColor": {

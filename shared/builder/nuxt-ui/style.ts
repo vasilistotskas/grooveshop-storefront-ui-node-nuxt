@@ -10,10 +10,12 @@ import * as z from 'zod'
 export const STYLE_CLASSES = {
   padding: { none: 'p-0', sm: 'p-2', md: 'p-4', lg: 'p-6', xl: 'p-10' },
   gap: { none: 'gap-0', sm: 'gap-2', md: 'gap-4', lg: 'gap-8', xl: 'gap-12' },
-  width: { sm: 'max-w-sm', md: 'max-w-xl', lg: 'max-w-3xl', full: 'max-w-none' },
+  // Never wider than the room there is, whatever the step: on a phone that is less than the narrowest.
+  width: { sm: 'max-w-[min(100%,var(--container-sm))]', md: 'max-w-[min(100%,var(--container-xl))]', lg: 'max-w-[min(100%,var(--container-3xl))]', full: 'max-w-full' },
   textAlign: { start: 'text-start', center: 'text-center', end: 'text-end' },
   radius: { none: 'rounded-none', sm: 'rounded-sm', md: 'rounded-lg', lg: 'rounded-2xl', full: 'rounded-full' },
-  background: { default: 'bg-default', muted: 'bg-muted', elevated: 'bg-elevated', accented: 'bg-accented' },
+  // The two grounds every text colour reads on in every design; on `bg-elevated` and `bg-accented` the muted and the main colour fall under 4.5:1.
+  background: { default: 'bg-default', muted: 'bg-muted' },
   textColor: { default: 'text-default', muted: 'text-muted', toned: 'text-toned', highlighted: 'text-highlighted', primary: 'text-primary' },
   textSize: { xs: 'text-xs', sm: 'text-sm', md: 'text-base', lg: 'text-lg', xl: 'text-2xl', xxl: 'text-4xl' },
   textWeight: { normal: 'font-normal', medium: 'font-medium', bold: 'font-bold' },

@@ -3,8 +3,9 @@ import type { ElementStyle, PartStyle, StyleScale } from '~~/shared/builder/nuxt
 
 /**
  * How an element looks, part by part: the merchant picks a part (the whole of
- * it, its title) and a step of each scale on it. Never a class or a value of
- * their own, so what is saved reads in every design, in light and dark.
+ * it, its title) and a step of each scale on it, never a class or a value of
+ * their own. The grounds and the text colours are the ones that read on each
+ * other in every design, in light and dark (`STYLE_CLASSES`).
  */
 const props = defineProps<{
   label: string

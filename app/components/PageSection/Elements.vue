@@ -24,7 +24,7 @@ const ALIGNED = { center: 'justify-center text-center', end: 'justify-end text-e
 <template>
   <div
     v-if="shown.length"
-    :class="['flex w-full flex-wrap items-center gap-x-3 gap-y-5', align && ALIGNED[align]]"
+    :class="['flex w-full flex-wrap items-center gap-x-3 gap-y-5', ELEMENTS_FIT, align && ALIGNED[align]]"
   >
     <PageSectionElement
       v-for="item in shown"

@@ -33,6 +33,14 @@ export function styleClasses(style: ElementStyle | undefined): Record<string, st
   ]))
 }
 
+/**
+ * On what holds elements in a row or a column of their own width: none is wider
+ * than the room there is, so a long label is cut and the page never scrolls
+ * sideways, and a word with no place to break breaks. Of no weight of its own
+ * (`:where`), so a width the merchant chose for an element stands.
+ */
+export const ELEMENTS_FIT = '[:where(&>*)]:max-w-full wrap-anywhere'
+
 /** The setting of a grid's columns as classes: one on a phone, and as many as were chosen on a desk. */
 const GRID_COLUMNS: Readonly<Record<number, string>> = {
   1: 'sm:grid-cols-1 lg:grid-cols-1',
@@ -47,6 +55,9 @@ const FLOWING_COLUMNS: Readonly<Record<number, string>> = {
   4: 'md:columns-2 lg:columns-4',
 }
 const COLUMNS: Readonly<Record<string, Readonly<Record<number, string>>>> = { page_grid: GRID_COLUMNS, page_columns: FLOWING_COLUMNS }
+
+/** The part of a component its bare elements stand in, for one that gives them no width: a grid's cells have one. */
+const HOLDS_AT: Readonly<Record<string, string>> = { page_columns: 'base', chip: 'root' }
 
 /** What the parts of a part hold, and what no component takes as a prop. */
 const NOT_PROPS = new Set(['nodeId', 'style', 'elements', 'columns', 'target', 'rel'])
@@ -93,8 +104,17 @@ export function uiElementProps(type: string, part: UiPart, context: UiPropsConte
   const columns = COLUMNS[type]?.[part.columns as number]
   const ui = styleClasses(part.style)
   if (ui || columns) props.ui = { ...ui, ...(columns && { base: [columns, ui?.base] }) }
+  // Where the component itself places what it holds.
+  const row = HOLDS_AT[type]
+  if (row) props.ui = { ...props.ui as object, [row]: [ELEMENTS_FIT, (props.ui as Record<string, unknown> | undefined)?.[row]] }
   return { ...props, ...ADAPTED[type]?.(props, part, avatar) }
 }
+
+/** The picture that speaks for a pair for the light and the dark pages: the light one, else the other. */
+const modePicture = ({ light, dark }: UiPart) => readyImage(light as ResolvedImage | undefined) ?? readyImage(dark as ResolvedImage | undefined)
+
+/** Their addresses: one that is missing, or gone from the library, is the other's, so no page is left without a picture. */
+const inBothModes = ({ light, dark }: Record<string, unknown>) => ({ light: light ?? dark, dark: dark ?? light })
 
 /** The few components that take what a merchant sets in a shape of their own. */
 const ADAPTED: Readonly<Record<string, (props: Record<string, unknown>, part: UiPart, avatar: (picture: UiPart) => Record<string, unknown>) => Record<string, unknown>>> = {
@@ -106,12 +126,25 @@ const ADAPTED: Readonly<Record<string, (props: Record<string, unknown>, part: Ui
     parts: [{ type: 'text', text: parts }],
     ...(!elements?.length && { ui: { ...(ui as object), container: ['pb-0', styleClasses(style)?.container] } }),
   }),
-  color_mode_image: (_, { light, dark }) => {
-    const picture = readyImage(light as ResolvedImage | undefined) ?? readyImage(dark as ResolvedImage | undefined)
-    return { alt: picture?.alt ?? '', width: picture?.width, height: picture?.height, loading: 'lazy', class: 'h-auto max-w-full rounded-lg' }
+  color_mode_avatar: (props, part) => ({ ...inBothModes(props), alt: part.alt || modePicture(part)?.alt }),
+  color_mode_image: (props, part) => {
+    const picture = modePicture(part)
+    return { ...inBothModes(props), alt: picture?.alt ?? '', width: picture?.width, height: picture?.height, loading: 'lazy', class: 'h-auto max-w-full rounded-lg' }
   },
   // Joined buttons have no second row to go to: on a narrow screen their labels are cut, never the page widened.
   field_group: ({ ui }, { style }) => ({ ui: { ...(ui as object), base: ['max-w-full *:min-w-0', styleClasses(style)?.base] } }),
+  // Its label breaks where it must, and leaves the line on both sides of it something to show. A vertical one is as tall as the row it stands in, and in a place without one as tall as a line of text.
+  separator: ({ ui }, { orientation, style }) => {
+    const chosen = styleClasses(style)
+    return { ui: {
+      ...(ui as object),
+      ...(orientation === 'vertical'
+        ? { root: ['h-auto min-h-6 self-stretch', chosen?.root], border: ['h-auto grow', chosen?.border] }
+        : { container: ['max-w-4/5 shrink-0 whitespace-normal', chosen?.container] }),
+    } }
+  },
+  // A link over the whole of it is named by the name alone: without one it would be a link with no name.
+  user: ({ to }, { name }) => ({ to: hasContent(name) ? to : undefined }),
   // Its logos are drawn by `Element/Logos`; on a phone they take as many rows as they need.
   page_logos: ({ ui }, { style }) => ({ items: undefined, ui: { ...(ui as object), logos: ['flex-wrap gap-y-8', styleClasses(style)?.logos] } }),
 }

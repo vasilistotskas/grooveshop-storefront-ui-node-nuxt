@@ -6,6 +6,8 @@ import { defineAsyncComponent } from 'vue'
 export interface UiBinding {
   /** The settings without which it draws nothing, or `always`. */
   needs: readonly string[] | 'always'
+  /** The settings it cannot be drawn without, every one of them. */
+  requires?: readonly string[]
   /** The slot its own elements go in. */
   main?: string
   /** Its other slots that take elements: the block's part to the component's slot. */
@@ -53,7 +55,7 @@ export const UI_BINDINGS: Readonly<Record<string, UiBinding>> = {
   avatar_group: { needs: [], main: 'default', holds: 'cells' },
   badge: { needs: ['label', 'icon', 'trailingIcon', 'avatar'] },
   button: { needs: ['avatar', 'icon', 'label', 'trailingIcon'] },
-  card: { needs: ['description', 'title'], main: 'default', slots: { header: 'header', footer: 'footer' }, wide: true, heading: true },
+  card: { needs: ['description', 'title'], main: 'default', slots: { footer: 'footer' }, wide: true, heading: true },
   chat_message: { needs: ['parts'], main: 'actions', wide: true },
   chat_shimmer: { needs: ['text'] },
   chip: { needs: [], main: 'default', holds: 'cells' },
@@ -62,7 +64,7 @@ export const UI_BINDINGS: Readonly<Record<string, UiBinding>> = {
   field_group: { needs: [], main: 'default', holds: 'cells' },
   icon: { needs: ['name'] },
   kbd: { needs: ['value'] },
-  link: { needs: ['label'], main: 'default' },
+  link: { needs: ['label'], requires: ['label', 'to'], main: 'default' },
   page_columns: { needs: [], main: 'default', holds: 'cells', wide: true },
   page_grid: { needs: [], main: 'default', holds: 'cells', wide: true },
   page_list: { needs: [], main: 'default', holds: 'list', wide: true },

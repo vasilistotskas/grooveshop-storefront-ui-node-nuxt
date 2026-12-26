@@ -161,7 +161,7 @@ function filledTexts(definition: BlockDefinition, node: BuilderNode, words: () =
  * a node the server would leave out fails here, naming why, instead of
  * leaving a page without what the test means to draw.
  */
-function documentOf(type: string, kind: 'page' | 'group', { settings: chosen = {}, parts = {}, bare = [] }: Partial<(typeof DRESSED)[string]> = {}): BuilderDocument {
+export function documentOf(type: string, kind: 'page' | 'group', { settings: chosen = {}, parts = {}, bare = [] }: Partial<(typeof DRESSED)[string]> = {}): BuilderDocument {
   // Numbered, as a store's words differ: a list keyed by its labels must not get one twice.
   let texts = 0
   const words = () => `Κείμενο ${++texts}`

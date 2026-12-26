@@ -1,5 +1,5 @@
 {
-  "hash": "216c36adb5f3b74f",
+  "hash": "5aa0ad6d0305e4dc",
   "blocks": [
     {
       "type": "about_content",
@@ -108,7 +108,7 @@
               ]
             },
             "additionalProperties": {
-              "$ref": "#/$defs/se904fc6f"
+              "$ref": "#/$defs/s0b3b0e50"
             }
           }
         },
@@ -257,7 +257,7 @@
               ]
             },
             "additionalProperties": {
-              "$ref": "#/$defs/se904fc6f"
+              "$ref": "#/$defs/s0b3b0e50"
             }
           }
         },
@@ -342,7 +342,7 @@
               ]
             },
             "additionalProperties": {
-              "$ref": "#/$defs/se904fc6f"
+              "$ref": "#/$defs/s0b3b0e50"
             }
           }
         },
@@ -454,7 +454,7 @@
               ]
             },
             "additionalProperties": {
-              "$ref": "#/$defs/se904fc6f"
+              "$ref": "#/$defs/s0b3b0e50"
             }
           }
         },
@@ -1359,7 +1359,7 @@
               ]
             },
             "additionalProperties": {
-              "$ref": "#/$defs/se904fc6f"
+              "$ref": "#/$defs/s0b3b0e50"
             }
           }
         },
@@ -1414,7 +1414,7 @@
     {
       "type": "card",
       "version": 1,
-      "purpose": "A framed box with a title and a line of text, elements inside it, and places of their own above and below them. Use it to keep together what belongs together, several side by side in a page_grid.",
+      "purpose": "A framed box with a title, a line of text and elements under them, and a foot for elements of its own, such as a button. Use it to keep together what belongs together, several side by side in a page_grid.",
       "accepts": [
         1
       ],
@@ -1453,7 +1453,7 @@
               ]
             },
             "additionalProperties": {
-              "$ref": "#/$defs/se904fc6f"
+              "$ref": "#/$defs/s0b3b0e50"
             }
           }
         },
@@ -1474,7 +1474,6 @@
         ]
       },
       "static": {
-        "header": "element_slot",
         "footer": "element_slot"
       },
       "kinds": [
@@ -1561,7 +1560,7 @@
               ]
             },
             "additionalProperties": {
-              "$ref": "#/$defs/se904fc6f"
+              "$ref": "#/$defs/s0b3b0e50"
             }
           }
         },
@@ -1712,7 +1711,7 @@
               ]
             },
             "additionalProperties": {
-              "$ref": "#/$defs/se904fc6f"
+              "$ref": "#/$defs/s0b3b0e50"
             }
           }
         },
@@ -1753,7 +1752,7 @@
     {
       "type": "color_mode_avatar",
       "version": 1,
-      "purpose": "An avatar with one picture for the light pages and another for the dark ones. Use it for a logo that would not show on one of them.",
+      "purpose": "An avatar with one picture for the light pages and another for the dark ones; with only one, that one is on both. Use it for a logo that would not show on one of them.",
       "accepts": [
         1
       ],
@@ -1833,7 +1832,7 @@
               ]
             },
             "additionalProperties": {
-              "$ref": "#/$defs/se904fc6f"
+              "$ref": "#/$defs/s0b3b0e50"
             }
           }
         },
@@ -1874,7 +1873,7 @@
     {
       "type": "color_mode_image",
       "version": 1,
-      "purpose": "A picture with one version for the light pages and another for the dark ones. Use it for a drawing or a logo that would not show on one of them.",
+      "purpose": "A picture with one version for the light pages and another for the dark ones; with only one, that one is on both. Use it for a drawing or a logo that would not show on one of them.",
       "accepts": [
         1
       ],
@@ -2045,7 +2044,7 @@
         "type": "object",
         "properties": {
           "style": {
-            "$ref": "#/$defs/sc11faadc"
+            "$ref": "#/$defs/s2f002f1d"
           }
         },
         "additionalProperties": false
@@ -2344,7 +2343,7 @@
               ]
             },
             "additionalProperties": {
-              "$ref": "#/$defs/se904fc6f"
+              "$ref": "#/$defs/s0b3b0e50"
             }
           }
         },
@@ -2861,7 +2860,7 @@
             ]
           },
           "style": {
-            "$ref": "#/$defs/sc11faadc"
+            "$ref": "#/$defs/s2f002f1d"
           }
         },
         "additionalProperties": false
@@ -3714,7 +3713,7 @@
             ]
           },
           "style": {
-            "$ref": "#/$defs/sc11faadc"
+            "$ref": "#/$defs/s2f002f1d"
           }
         },
         "additionalProperties": false
@@ -4438,7 +4437,7 @@
             "maximum": 4
           },
           "style": {
-            "$ref": "#/$defs/sc11faadc"
+            "$ref": "#/$defs/s2f002f1d"
           }
         },
         "additionalProperties": false
@@ -4492,7 +4491,7 @@
             "maximum": 4
           },
           "style": {
-            "$ref": "#/$defs/sc11faadc"
+            "$ref": "#/$defs/s2f002f1d"
           }
         },
         "additionalProperties": false
@@ -4544,7 +4543,7 @@
             "type": "boolean"
           },
           "style": {
-            "$ref": "#/$defs/sc11faadc"
+            "$ref": "#/$defs/s2f002f1d"
           }
         },
         "additionalProperties": false
@@ -4665,7 +4664,7 @@
               ]
             },
             "additionalProperties": {
-              "$ref": "#/$defs/se904fc6f"
+              "$ref": "#/$defs/s0b3b0e50"
             }
           }
         },
@@ -5587,7 +5586,7 @@
     {
       "type": "separator",
       "version": 1,
-      "purpose": "A thin line, solid, dashed or dotted, in a colour and thickness, with an optional label or icon in it, that divides parts inside a section. For a rule between two sections, use the divider.",
+      "purpose": "A thin line, solid, dashed or dotted, in a colour and thickness, with an optional label or icon in it, that divides parts inside a section; a vertical one stands between two small elements of a row, as tall as they are. For a rule between two sections, use the divider.",
       "accepts": [
         1
       ],
@@ -5667,7 +5666,7 @@
               ]
             },
             "additionalProperties": {
-              "$ref": "#/$defs/se904fc6f"
+              "$ref": "#/$defs/s0b3b0e50"
             }
           }
         },
@@ -6218,7 +6217,7 @@
               ]
             },
             "additionalProperties": {
-              "$ref": "#/$defs/se904fc6f"
+              "$ref": "#/$defs/s0b3b0e50"
             }
           }
         },
@@ -6451,7 +6450,7 @@
     {
       "type": "user",
       "version": 1,
-      "purpose": "A picture with a name and a line of text beside it, and a link over all of it if you want one. Use it to introduce a person of the store.",
+      "purpose": "A picture with a name and a line of text beside it, and, when it has a name, a link over all of it if you want one. Use it to introduce a person of the store.",
       "accepts": [
         1
       ],
@@ -6513,7 +6512,7 @@
               ]
             },
             "additionalProperties": {
-              "$ref": "#/$defs/se904fc6f"
+              "$ref": "#/$defs/s0b3b0e50"
             }
           }
         },
@@ -8574,6 +8573,225 @@
     }
   ],
   "$defs": {
+    "s0b3b0e50": {
+      "type": "object",
+      "properties": {
+        "padding": {
+          "type": "string",
+          "enum": [
+            "none",
+            "sm",
+            "md",
+            "lg",
+            "xl"
+          ]
+        },
+        "gap": {
+          "type": "string",
+          "enum": [
+            "none",
+            "sm",
+            "md",
+            "lg",
+            "xl"
+          ]
+        },
+        "width": {
+          "type": "string",
+          "enum": [
+            "sm",
+            "md",
+            "lg",
+            "full"
+          ]
+        },
+        "textAlign": {
+          "type": "string",
+          "enum": [
+            "start",
+            "center",
+            "end"
+          ]
+        },
+        "radius": {
+          "type": "string",
+          "enum": [
+            "none",
+            "sm",
+            "md",
+            "lg",
+            "full"
+          ]
+        },
+        "background": {
+          "type": "string",
+          "enum": [
+            "default",
+            "muted"
+          ]
+        },
+        "textColor": {
+          "type": "string",
+          "enum": [
+            "default",
+            "muted",
+            "toned",
+            "highlighted",
+            "primary"
+          ]
+        },
+        "textSize": {
+          "type": "string",
+          "enum": [
+            "xs",
+            "sm",
+            "md",
+            "lg",
+            "xl",
+            "xxl"
+          ]
+        },
+        "textWeight": {
+          "type": "string",
+          "enum": [
+            "normal",
+            "medium",
+            "bold"
+          ]
+        },
+        "border": {
+          "type": "string",
+          "enum": [
+            "none",
+            "thin",
+            "strong"
+          ]
+        },
+        "shadow": {
+          "type": "string",
+          "enum": [
+            "none",
+            "sm",
+            "lg"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "s2f002f1d": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "enum": [
+          "base"
+        ]
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "padding": {
+            "type": "string",
+            "enum": [
+              "none",
+              "sm",
+              "md",
+              "lg",
+              "xl"
+            ]
+          },
+          "gap": {
+            "type": "string",
+            "enum": [
+              "none",
+              "sm",
+              "md",
+              "lg",
+              "xl"
+            ]
+          },
+          "width": {
+            "type": "string",
+            "enum": [
+              "sm",
+              "md",
+              "lg",
+              "full"
+            ]
+          },
+          "textAlign": {
+            "type": "string",
+            "enum": [
+              "start",
+              "center",
+              "end"
+            ]
+          },
+          "radius": {
+            "type": "string",
+            "enum": [
+              "none",
+              "sm",
+              "md",
+              "lg",
+              "full"
+            ]
+          },
+          "background": {
+            "type": "string",
+            "enum": [
+              "default",
+              "muted"
+            ]
+          },
+          "textColor": {
+            "type": "string",
+            "enum": [
+              "default",
+              "muted",
+              "toned",
+              "highlighted",
+              "primary"
+            ]
+          },
+          "textSize": {
+            "type": "string",
+            "enum": [
+              "xs",
+              "sm",
+              "md",
+              "lg",
+              "xl",
+              "xxl"
+            ]
+          },
+          "textWeight": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "medium",
+              "bold"
+            ]
+          },
+          "border": {
+            "type": "string",
+            "enum": [
+              "none",
+              "thin",
+              "strong"
+            ]
+          },
+          "shadow": {
+            "type": "string",
+            "enum": [
+              "none",
+              "sm",
+              "lg"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
     "s3305a5ae": {
       "type": "string",
       "enum": [
@@ -8733,122 +8951,6 @@
         "source": "product",
         "onEmpty": "hide",
         "maxLimit": 24
-      }
-    },
-    "sc11faadc": {
-      "type": "object",
-      "propertyNames": {
-        "type": "string",
-        "enum": [
-          "base"
-        ]
-      },
-      "additionalProperties": {
-        "type": "object",
-        "properties": {
-          "padding": {
-            "type": "string",
-            "enum": [
-              "none",
-              "sm",
-              "md",
-              "lg",
-              "xl"
-            ]
-          },
-          "gap": {
-            "type": "string",
-            "enum": [
-              "none",
-              "sm",
-              "md",
-              "lg",
-              "xl"
-            ]
-          },
-          "width": {
-            "type": "string",
-            "enum": [
-              "sm",
-              "md",
-              "lg",
-              "full"
-            ]
-          },
-          "textAlign": {
-            "type": "string",
-            "enum": [
-              "start",
-              "center",
-              "end"
-            ]
-          },
-          "radius": {
-            "type": "string",
-            "enum": [
-              "none",
-              "sm",
-              "md",
-              "lg",
-              "full"
-            ]
-          },
-          "background": {
-            "type": "string",
-            "enum": [
-              "default",
-              "muted",
-              "elevated",
-              "accented"
-            ]
-          },
-          "textColor": {
-            "type": "string",
-            "enum": [
-              "default",
-              "muted",
-              "toned",
-              "highlighted",
-              "primary"
-            ]
-          },
-          "textSize": {
-            "type": "string",
-            "enum": [
-              "xs",
-              "sm",
-              "md",
-              "lg",
-              "xl",
-              "xxl"
-            ]
-          },
-          "textWeight": {
-            "type": "string",
-            "enum": [
-              "normal",
-              "medium",
-              "bold"
-            ]
-          },
-          "border": {
-            "type": "string",
-            "enum": [
-              "none",
-              "thin",
-              "strong"
-            ]
-          },
-          "shadow": {
-            "type": "string",
-            "enum": [
-              "none",
-              "sm",
-              "lg"
-            ]
-          }
-        },
-        "additionalProperties": false
       }
     },
     "sd3286b7c": {
@@ -9086,113 +9188,6 @@
             "i-lucide-traffic-cone",
             "i-lucide-wrench",
             "i-lucide-zap"
-          ]
-        }
-      },
-      "additionalProperties": false
-    },
-    "se904fc6f": {
-      "type": "object",
-      "properties": {
-        "padding": {
-          "type": "string",
-          "enum": [
-            "none",
-            "sm",
-            "md",
-            "lg",
-            "xl"
-          ]
-        },
-        "gap": {
-          "type": "string",
-          "enum": [
-            "none",
-            "sm",
-            "md",
-            "lg",
-            "xl"
-          ]
-        },
-        "width": {
-          "type": "string",
-          "enum": [
-            "sm",
-            "md",
-            "lg",
-            "full"
-          ]
-        },
-        "textAlign": {
-          "type": "string",
-          "enum": [
-            "start",
-            "center",
-            "end"
-          ]
-        },
-        "radius": {
-          "type": "string",
-          "enum": [
-            "none",
-            "sm",
-            "md",
-            "lg",
-            "full"
-          ]
-        },
-        "background": {
-          "type": "string",
-          "enum": [
-            "default",
-            "muted",
-            "elevated",
-            "accented"
-          ]
-        },
-        "textColor": {
-          "type": "string",
-          "enum": [
-            "default",
-            "muted",
-            "toned",
-            "highlighted",
-            "primary"
-          ]
-        },
-        "textSize": {
-          "type": "string",
-          "enum": [
-            "xs",
-            "sm",
-            "md",
-            "lg",
-            "xl",
-            "xxl"
-          ]
-        },
-        "textWeight": {
-          "type": "string",
-          "enum": [
-            "normal",
-            "medium",
-            "bold"
-          ]
-        },
-        "border": {
-          "type": "string",
-          "enum": [
-            "none",
-            "thin",
-            "strong"
-          ]
-        },
-        "shadow": {
-          "type": "string",
-          "enum": [
-            "none",
-            "sm",
-            "lg"
           ]
         }
       },

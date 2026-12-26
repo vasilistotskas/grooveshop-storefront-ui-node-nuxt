@@ -324,7 +324,7 @@ Card: container
   class (any): look
   ui (object): look
   parts a style can be set on: body, description, footer, header, root, title
-  #header: elements
+  #header: out: it would take the place of the texts and the buttons
   #title: out: the setting of the same name fills it
   #description: out: the setting of the same name fills it
   #default: elements

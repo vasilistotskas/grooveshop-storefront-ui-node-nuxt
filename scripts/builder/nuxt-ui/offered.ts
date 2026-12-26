@@ -11,6 +11,8 @@ export interface OfferedComponent {
   purpose: string
   /** The settings without which it draws nothing; `always` for one that draws with none. Left out: any text, icon or picture it has. */
   needs?: readonly string[] | 'always'
+  /** The settings it cannot be drawn without, every one of them, whatever else it has: a link's words and where it leads. */
+  requires?: readonly string[]
   /** The only types it holds, when not every element. */
   only?: readonly string[]
   /** How many it holds at most. */
@@ -65,7 +67,7 @@ export const OFFERED: Readonly<Record<string, OfferedComponent>> = {
     starts: { to: { route: '/products' } },
   },
   Card: {
-    purpose: 'A framed box with a title and a line of text, elements inside it, and places of their own above and below them. Use it to keep together what belongs together, several side by side in a page_grid.',
+    purpose: 'A framed box with a title, a line of text and elements under them, and a foot for elements of its own, such as a button. Use it to keep together what belongs together, several side by side in a page_grid.',
     wide: true,
     heading: true,
     arrivesWith: ['text'],
@@ -117,7 +119,7 @@ export const OFFERED: Readonly<Record<string, OfferedComponent>> = {
   Link: {
     purpose: 'A text that leads to a page, a product or another site, with small elements after its words if you want them. Use it for a quiet link; a button is for the main step.',
     only: QUIET,
-    needs: ['label'],
+    requires: ['label', 'to'],
     own: {
       label: { decision: { as: 'text', max: 200 } },
     },
@@ -153,19 +155,19 @@ export const OFFERED: Readonly<Record<string, OfferedComponent>> = {
     heading: true,
   },
   Separator: {
-    purpose: 'A thin line, solid, dashed or dotted, in a colour and thickness, with an optional label or icon in it, that divides parts inside a section. For a rule between two sections, use the divider.',
+    purpose: 'A thin line, solid, dashed or dotted, in a colour and thickness, with an optional label or icon in it, that divides parts inside a section; a vertical one stands between two small elements of a row, as tall as they are. For a rule between two sections, use the divider.',
     needs: 'always',
   },
   User: {
-    purpose: 'A picture with a name and a line of text beside it, and a link over all of it if you want one. Use it to introduce a person of the store.',
+    purpose: 'A picture with a name and a line of text beside it, and, when it has a name, a link over all of it if you want one. Use it to introduce a person of the store.',
     needs: ['name', 'description', 'avatar'],
   },
   ColorModeAvatar: {
-    purpose: 'An avatar with one picture for the light pages and another for the dark ones. Use it for a logo that would not show on one of them.',
+    purpose: 'An avatar with one picture for the light pages and another for the dark ones; with only one, that one is on both. Use it for a logo that would not show on one of them.',
     needs: ['light', 'dark'],
   },
   ColorModeImage: {
-    purpose: 'A picture with one version for the light pages and another for the dark ones. Use it for a drawing or a logo that would not show on one of them.',
+    purpose: 'A picture with one version for the light pages and another for the dark ones; with only one, that one is on both. Use it for a drawing or a logo that would not show on one of them.',
     needs: ['light', 'dark'],
   },
 }

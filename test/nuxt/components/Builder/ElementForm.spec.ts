@@ -24,8 +24,8 @@ const badge = (label: string): BuilderNode => ({ type: 'badge@1', settings: { la
 const card = (blocks: Record<string, BuilderNode> = {}): BuilderNode => ({
   type: 'card@1',
   settings: { title: 'Κάρτα' },
-  blocks: { ...blocks, 'c-header': slot(), 'c-footer': slot() },
-  blockOrder: [...Object.keys(blocks), 'c-header', 'c-footer'],
+  blocks: { ...blocks, 'c-footer': slot() },
+  blockOrder: [...Object.keys(blocks), 'c-footer'],
 })
 
 async function mountForm(node: BuilderNode, nodeId = 'c') {
@@ -122,7 +122,7 @@ describe('what an element holds, in its form', () => {
 
     expect(buttons(wrapper).map(button => button.attributes('aria-label') ?? button.text())).toEqual([
       'Α', 'Μετακίνηση πάνω: Α', 'Μετακίνηση κάτω: Α', 'Β', 'Μετακίνηση πάνω: Β', 'Μετακίνηση κάτω: Β',
-      labels.parts.header.label, labels.parts.footer.label, 'Προσθήκη στοιχείου',
+      labels.parts.footer.label, 'Προσθήκη στοιχείου',
     ])
     await named(wrapper, 'Β').trigger('click')
     expect(select).toHaveBeenCalledWith(builderNodeRef('template:home', 'b'))
@@ -135,7 +135,7 @@ describe('what an element holds, in its form', () => {
 
     await named(wrapper, 'Μετακίνηση κάτω: Α').trigger('click')
 
-    expect(draft().blockOrder).toEqual(['b', 'a', 'c-header', 'c-footer'])
+    expect(draft().blockOrder).toEqual(['b', 'a', 'c-footer'])
   })
 
   it('adds an item at once where there is one kind', async () => {

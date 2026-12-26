@@ -52,7 +52,7 @@ describe('PageSection/FreeSection', () => {
   })
 
   it('puts a card\'s elements in the places they were given', async () => {
-    const wrapper = await mountSection([{ type: 'card', part: { nodeId: 'c', title: 'Κάρτα', elements: [badge('σώμα')], footer: { nodeId: 'c-footer', elements: [badge('πόδι')] }, header: { nodeId: 'c-header' } } }])
+    const wrapper = await mountSection([{ type: 'card', part: { nodeId: 'c', title: 'Κάρτα', elements: [badge('σώμα')], footer: { nodeId: 'c-footer', elements: [badge('πόδι')] } } }])
     await vi.waitFor(() => expect(wrapper.text()).toContain('πόδι'))
 
     expect(wrapper.get('[data-slot="header"]').text()).toBe('Κάρτα')
@@ -145,6 +145,41 @@ describe('PageSection/FreeSection', () => {
 
     expect(wrapper.get('a').attributes()).toMatchObject({ href: 'https://partner.example/', target: '_blank', rel: 'sponsored noopener noreferrer' })
     expect(wrapper.get('a').text()).toBe('Συνεργάτης')
+  })
+
+  it('draws no link that leads nowhere, and is no band when that is all there is', async () => {
+    const wrapper = await mountSection([
+      { type: 'link', part: { nodeId: 'k', label: 'Χαμένο προϊόν' } },
+      { type: 'link', part: { nodeId: 'q', to: '/products', elements: [badge('Χωρίς λόγια')] } },
+      badge('ετικέτα'),
+    ])
+    await vi.waitFor(() => expect(wrapper.text()).toBe('ετικέτα'))
+    expect(wrapper.findAll('a, button')).toHaveLength(0)
+
+    const alone = await mountSection([{ type: 'link', part: { nodeId: 'k', label: 'Χαμένο προϊόν' } }])
+    expect(alone.find('section').exists()).toBe(false)
+  })
+
+  it('makes a person a link only with a name to call it by', async () => {
+    const wrapper = await mountSection([
+      { type: 'user', part: { nodeId: 'u', description: 'Στο ταμείο', to: '/about' } },
+      { type: 'user', part: { nodeId: 'v', name: 'Άννα', to: '/about' } },
+    ])
+    await vi.waitFor(() => expect(wrapper.text()).toContain('Άννα'))
+
+    expect(wrapper.text()).toContain('Στο ταμείο')
+    expect(wrapper.findAll('a').map(link => link.attributes('aria-label'))).toEqual(['Άννα'])
+  })
+
+  it('shows the picture there is in both colour modes, with its description', async () => {
+    const wrapper = await mountSection([
+      { type: 'color_mode_image', part: { nodeId: 'p', dark: picture('Νύχτα') } },
+      { type: 'color_mode_avatar', part: { nodeId: 'a', light: picture('Μέρα') } },
+    ])
+    await vi.waitFor(() => expect(wrapper.findAll('img')).toHaveLength(4))
+
+    expect(wrapper.findAll('img').map(image => image.attributes('alt'))).toEqual(['Νύχτα', 'Νύχτα', 'Μέρα', 'Μέρα'])
+    for (const image of wrapper.findAll('img')) expect(image.attributes('src')).toContain('media/shop_a/uploads/team/anna.jpg')
   })
 
   it('gives a button everything a merchant set of it', async () => {

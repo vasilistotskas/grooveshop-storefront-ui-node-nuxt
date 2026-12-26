@@ -46,7 +46,7 @@ function lookOf(type: string): ElementLook | undefined {
   }
 }
 /** A list's items stand apart, and hold the line between two of them. */
-const LIST_ITEM = 'relative py-3 first:pt-0 last:pb-0'
+const LIST_ITEM = ['relative py-3 first:pt-0 last:pb-0', ELEMENTS_FIT]
 
 type Slot = () => VNode[]
 /** What it holds, for the slot that takes it; `place` is the part of it these stand in (a card's foot), to be picked on the editor's preview. */
@@ -65,7 +65,7 @@ function slotsOf(part: UiPart): Record<string, Slot> {
   const taken = (elements: readonly ElementItem[] | undefined) => elements?.some(item => onCanvas || draws(item)) ? elements : undefined
   const own = taken(part.elements)
   if (props.type === 'page_logos') return { default: () => [h(Logos, { logos: part.items, logoClass: styleClasses(part.style)?.logo })] }
-  if (props.type === 'link') return { default: () => [h('span', { class: 'inline-flex flex-wrap items-center gap-2 underline underline-offset-4' }, [part.label as string, ...held(own ?? [], 'cells')()])] }
+  if (props.type === 'link') return { default: () => [h('span', { class: ['inline-flex max-w-full flex-wrap items-center gap-2 underline underline-offset-4', ELEMENTS_FIT] }, [part.label as string, ...held(own ?? [], 'cells')()])] }
   return {
     ...(main && own && { [main]: held(own, holds) }),
     ...Object.fromEntries(Object.entries(slots).flatMap(([name, slot]) => {

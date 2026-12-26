@@ -96,6 +96,7 @@ export function elementsOf(classified: readonly ClassifiedComponent[]): NuxtUiEl
       // A slot of the theme that holds a size (`leadingAvatarSize`) is no place a class could go.
       parts: facts.themeSlots.filter(part => !part.endsWith('Size') && !offered.undrawn?.includes(part)),
       needs: needs === 'always' ? needs : [...needs],
+      ...(offered.requires && { requires: [...offered.requires] }),
       ...(main && { main }),
       ...(others.length > 0 && { slots: Object.fromEntries(others.map(slot => [camel(slot), slot])) }),
       ...(offered.only && { only: [...offered.only] }),
@@ -120,8 +121,8 @@ const literal = (value: unknown): string => {
 
 export function componentsSource({ elements }: NuxtUiElements): string {
   const entries = Object.entries(elements)
-  const bindings = entries.map(([type, { needs, main, slots, holds, wide, heading }]) => {
-    const binding = { needs, ...(main && { main }), ...(slots && { slots }), ...(holds && { holds }), ...(wide && { wide }), ...(heading && { heading }) }
+  const bindings = entries.map(([type, { needs, requires, main, slots, holds, wide, heading }]) => {
+    const binding = { needs, ...(requires && { requires }), ...(main && { main }), ...(slots && { slots }), ...(holds && { holds }), ...(wide && { wide }), ...(heading && { heading }) }
     return `  ${type}: ${literal(binding)},`
   })
   return `// Written by \`node scripts/builder/nuxt-ui/generate.ts\`, never by hand.
@@ -132,6 +133,8 @@ import { defineAsyncComponent } from 'vue'
 export interface UiBinding {
   /** The settings without which it draws nothing, or \`always\`. */
   needs: readonly string[] | 'always'
+  /** The settings it cannot be drawn without, every one of them. */
+  requires?: readonly string[]
   /** The slot its own elements go in. */
   main?: string
   /** Its other slots that take elements: the block's part to the component's slot. */

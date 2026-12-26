@@ -23,6 +23,8 @@ export interface UiElementData {
   parts: string[]
   /** The settings without which it draws nothing, or `always`. */
   needs: string[] | 'always'
+  /** The settings it cannot be drawn without, every one of them. */
+  requires?: string[]
   /** The slot its own children go in. */
   main?: string
   /** Its other slots that take elements, each a static part of the block: the part's name to the component's slot. */
