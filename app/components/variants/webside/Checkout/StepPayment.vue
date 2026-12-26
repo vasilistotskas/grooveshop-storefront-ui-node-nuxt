@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-const formState = defineModel<Record<string, any>>('formState', { required: true })
+const formState = defineModel<CheckoutFormState>('formState', { required: true })
 
 const props = defineProps<{
   schema: any

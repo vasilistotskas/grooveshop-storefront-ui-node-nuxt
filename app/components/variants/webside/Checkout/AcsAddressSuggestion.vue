@@ -18,7 +18,7 @@
  *     the form's natural reading flow doesn't break tab-order.
  */
 
-const formState = defineModel<Record<string, any>>('formState', {
+const formState = defineModel<CheckoutFormState>('formState', {
   required: true,
 })
 

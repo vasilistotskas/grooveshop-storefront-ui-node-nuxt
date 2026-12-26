@@ -11,7 +11,7 @@ import type { FormErrorEvent } from '@nuxt/ui'
  */
 export interface CheckoutShippingStepInputs {
   /** The checkout form (`useCheckoutForm`'s state), shared with the page. */
-  formState: Ref<Record<string, any>>
+  formState: Ref<CheckoutFormState>
   /**
    * Live, priority-sorted carrier options from ``/api/v1/shipping/options``
    * (already filtered by the backend to active ``ShippingProvider`` rows and

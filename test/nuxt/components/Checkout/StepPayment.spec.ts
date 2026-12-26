@@ -6,6 +6,7 @@ import { reactive } from 'vue'
 import * as z from 'zod'
 import StepPayment from '~/components/Checkout/StepPayment.vue'
 import WebsideStepPayment from '~/components/variants/webside/Checkout/StepPayment.vue'
+import { makeCheckoutForm } from '~~/test/fixtures/checkoutForm'
 import { makePayWay } from '~~/test/fixtures/payWay'
 import { submitForm } from '~~/test/helpers/form'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
@@ -66,7 +67,7 @@ function makePayWayOptions() {
 
 function makeProps(overrides: Record<string, unknown> = {}) {
   return {
-    formState: reactive<Record<string, any>>({ payWay: 6 }),
+    formState: reactive(makeCheckoutForm({ payWay: 6 })),
     schema: null,
     payWayOptions: makePayWayOptions(),
     ...overrides,
@@ -82,7 +83,7 @@ describe.each(trees(StepPayment, WebsideStepPayment))('$tree Checkout/StepPaymen
   const mount = () => mountSuspended(C, {
     route: false,
     props: {
-      formState: reactive<Record<string, any>>({ payWay: 6 }),
+      formState: reactive(makeCheckoutForm({ payWay: 6 })),
       schema: null,
       payWayOptions: [{
         ...makePayWayOptions()[0]!,
@@ -185,7 +186,7 @@ describe('Webside Checkout/StepPayment', () => {
     })
 
     it('collapses again when the shopper picks another method', async () => {
-      const formState = reactive<Record<string, any>>({ payWay: 6 })
+      const formState = reactive(makeCheckoutForm({ payWay: 6 }))
       const wrapper = await mount({ formState })
       await trigger(wrapper)!.trigger('click')
       await flushPromises()
@@ -224,8 +225,8 @@ describe('Webside Checkout/StepPayment', () => {
   })
 
   describe('submitting the step', () => {
-    const mountValidated = (formState: Record<string, any>) =>
-      mount({ formState: reactive(formState), schema: z.object({ payWay: z.number().min(1) }) })
+    const mountValidated = (form: Partial<CheckoutFormState>) =>
+      mount({ formState: reactive(makeCheckoutForm(form)), schema: z.object({ payWay: z.number().min(1) }) })
 
     // The terms notice sits above the sidebar's order button, not here.
     it('draws no terms notice or checkbox of its own', async () => {
@@ -286,7 +287,7 @@ const COD = payWayOption({
 }, { providerCode: 'cash_on_delivery', settlement: 'courier_cash' })
 const TRANSFER = payWayOption({ label: 'Έμβασμα', name: 'Τραπεζικό έμβασμα', value: 7 }, { providerCode: 'bank_transfer', settlement: 'offline_transfer' })
 
-const FORM = {
+const FORM: Partial<CheckoutFormState> = {
   payWay: 6,
   email: 'demo@grooveshop.space',
   phone: '+306900000000',
@@ -301,8 +302,8 @@ const FORM = {
 }
 
 describe('Checkout/StepPayment (redesign)', () => {
-  const mountStep = async (overrides: Record<string, unknown> = {}, form: Record<string, unknown> = {}) => {
-    const formState = reactive<Record<string, any>>({ ...FORM, ...form })
+  const mountStep = async (overrides: Record<string, unknown> = {}, form: Partial<CheckoutFormState> = {}) => {
+    const formState = reactive(makeCheckoutForm({ ...FORM, ...form }))
     const wrapper = await mountSuspended(StepPayment, {
       route: false,
       props: { formState, schema: z.object({ payWay: z.number().min(1) }), payWayOptions: [VIVA, STRIPE, COD, TRANSFER], isSubmitting: false, newsletterConsent: null, newsletterWanted: false, ...overrides },
@@ -523,11 +524,11 @@ describe('Checkout/StepPayment (redesign)', () => {
 describe('Checkout/StepPayment, submitted', () => {
   const C = StepPayment
 
-  const mountStep = (overrides: Record<string, unknown> = {}, form: Record<string, unknown> = {}) =>
+  const mountStep = (overrides: Record<string, unknown> = {}, form: Partial<CheckoutFormState> = {}) =>
     mountSuspended(C, {
       route: false,
       props: {
-        formState: reactive<Record<string, any>>({ ...FORM, ...form }),
+        formState: reactive(makeCheckoutForm({ ...FORM, ...form })),
         schema: z.object({ payWay: z.number().min(1) }),
         payWayOptions: [VIVA, STRIPE, COD, TRANSFER],
         isSubmitting: false,

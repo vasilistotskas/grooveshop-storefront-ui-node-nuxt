@@ -1,10 +1,6 @@
 export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selectedCountry, refetchShippingOptions, shippingOverWeight, onOrderCreated }: {
-  // The reactive form-state object from ``useCheckoutForm`` —
-  // its inferred shape isn't exported, so we accept a permissive
-  // record here. Field-level reads in ``buildOrderValues`` are
-  // type-narrowed to the auto-generated ``OrderCreateFromCart
-  // RequestWritable`` shape via the carrier registry.
-  formState: Record<string, any>
+  /** The reactive form of ``useCheckoutForm``. */
+  formState: CheckoutFormState
   selectedPayWay: Ref<PayWay | null>
   payWays: Ref<Pagination<PayWay> | null | undefined>
   /** The ``Country`` row matching ``formState.country`` — drives phone normalization. */
@@ -353,15 +349,18 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
     const attribution = orderAttribution.read()
 
     return {
-      body: placeOrderAt(buildOrderCreateBody(formState, {
-        selectedCountry: selectedCountry.value,
-        loyaltyDiscount: loyaltyDiscount.value,
-        giftCards: giftCards.value,
-        meta: metaPayload,
-        ga4: ga4Context,
-        googleAds: googleAdsContext,
-        attribution,
-      }), accepted, acceptedLegal.documents),
+      body: placeOrderAt({
+        ...buildOrderCreateBody(formState, {
+          selectedCountry: selectedCountry.value,
+          loyaltyDiscount: loyaltyDiscount.value,
+          giftCards: giftCards.value,
+          meta: metaPayload,
+          ga4: ga4Context,
+          googleAds: googleAdsContext,
+          attribution,
+        }),
+        payWayId: formState.payWayId,
+      }, accepted, acceptedLegal.documents),
       language: acceptedLegal.language,
     }
   }
@@ -562,7 +561,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
         attribution: null,
       }),
       {
-        delivery: currentStep.value >= 1 && Boolean(formState.shippingMethod),
+        delivery: currentStep.value >= 1,
         payWay: currentStep.value === 2,
       },
     ),
@@ -1147,7 +1146,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
 
       // GA4: add_shipping_info fires once when leaving the delivery step
       // with a method chosen, carrying the label the shopper saw.
-      if (leavingStep === CHECKOUT_STEP.delivery && !shippingInfoTracked && formState.shippingMethod) {
+      if (leavingStep === CHECKOUT_STEP.delivery && !shippingInfoTracked) {
         try {
           ga4.trackAddShippingInfo({
             currency: cart.value?.currency ?? tenantStore.defaultCurrency,

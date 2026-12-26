@@ -548,9 +548,10 @@ export interface OrderCreateBodyContext {
 
 /**
  * An order body before the quote and the legal texts it is placed at
- * (`placeOrderAt`).
+ * (`placeOrderAt`), and before a pay way is picked: a quote is asked without one.
  */
-export type OrderChoices = Omit<OrderCreateFromCartRequestWritable, 'expectedTotal' | 'expectedCartDigest' | 'legalDocuments'>
+export type OrderChoices = Omit<OrderCreateFromCartRequestWritable, 'expectedTotal' | 'expectedCartDigest' | 'legalDocuments' | 'payWayId'>
+  & { payWayId: number | undefined }
 
 /** The most characters Django takes for the second line of an address. */
 export const ADDRESS_LINE_2_MAX_LENGTH = 255
@@ -594,7 +595,7 @@ export function billingStreetOf(formState: {
  * — adding ELTA / Speedex requires no edits here.
  */
 export function buildOrderCreateBody(
-  formState: Record<string, any>,
+  formState: CheckoutFormState,
   ctx: OrderCreateBodyContext,
 ): OrderChoices {
   const carrier = carrierForMethod(formState.shippingMethod)
@@ -683,7 +684,7 @@ export function buildOrderCreateBody(
  * is the version in force (a 409 `legal_document_changed` otherwise).
  */
 export function placeOrderAt(
-  choices: OrderChoices,
+  choices: OrderChoices & { payWayId: number },
   accepted: AcceptedQuote,
   legalDocuments: ShownLegalDocumentRequest[],
 ): OrderCreateFromCartRequestWritable {
