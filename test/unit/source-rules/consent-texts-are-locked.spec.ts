@@ -33,7 +33,8 @@ import {
  * `NOT_CONSENT`, so a new box fails here until somebody decides which it is.
  */
 
-const BOXES = new Set(['UCheckbox', 'UCheckboxGroup', 'USwitch'])
+/** A box loaded only when it is drawn is one too. */
+const BOXES = new Set(['UCheckbox', 'UCheckboxGroup', 'USwitch'].flatMap(box => [box, `Lazy${box}`]))
 
 /** Boxes that are a setting or a choice of the shopper's (or of staff), by file and `v-model`. */
 const NOT_CONSENT: readonly string[] = [
@@ -67,6 +68,9 @@ const NOT_CONSENT: readonly string[] = [
   'components/Products/Filters/AttributeValues.vue',
   'components/Products/Filters/BrandValues.vue',
   'components/variants/webside/Products/Filters/AvailabilityFilter.vue',
+  // Boxes of a form the store makes: their words are its page's, not a text of ours, and Django keeps each question as it was asked with its answer.
+  'components/PageSection/Element/FormField.vue several',
+  'components/PageSection/Element/FormField.vue ticked',
   // Which lines of an order a withdrawal is about.
   'components/Withdrawal/Lines.vue line.selected',
 ]
@@ -78,8 +82,8 @@ const DECLARED_BOXES: readonly string[] = [
 
 /** Consent sentences from typed modules, which the text catalogue never sees. */
 const TYPED_SENTENCE = /^(?:consent|newsletter\.consent\.value)\.(?:before|privacy|after)$/
-/** The sentence on the withdrawal function: locked global texts (`withdrawal.*`). */
-const OTHER_LOCKED_SOURCES = new Set(['withdrawalInformation'])
+/** The sentence on the withdrawal function: locked global texts (`withdrawal.*`). What a store's own form asks for: part of its page, kept with every answer. */
+const OTHER_LOCKED_SOURCES = new Set(['withdrawalInformation', 'part.purpose'])
 
 const TEXT_PROPS = new Set(['label', 'description', 'title', 'help', 'aria-label'])
 const LEGAL_ROUTES = new Set(['terms-of-use', 'privacy-policy'])
@@ -205,7 +209,7 @@ const inTemplates = (pattern: RegExp) => files.reduce((total, file) => {
 
 describe('consent texts', () => {
   it('are looked for in every box and legal link of the templates', () => {
-    expect(boxes.length).toBe(inTemplates(/<(?:UCheckbox|UCheckboxGroup|USwitch|u-checkbox|u-switch)(?![\w-])/g))
+    expect(boxes.length).toBe(inTemplates(/<(?:(?:Lazy)?(?:UCheckbox|UCheckboxGroup|USwitch)|u-checkbox|u-switch)(?![\w-])/g))
     expect(legal.length).toBe(inTemplates(LEGAL_MENTION))
     expect(boxes.length).toBeGreaterThan(0)
     expect(legal.length).toBeGreaterThan(0)

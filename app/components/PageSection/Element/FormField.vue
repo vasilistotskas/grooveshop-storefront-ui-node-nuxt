@@ -22,12 +22,12 @@ const props = defineProps<{
 const value = defineModel<StoreFormValue>()
 
 const { t } = useStoreI18n('components/PageSection/Element/FormField')
-const { t: canvas } = useI18n({ useScope: 'global' })
+const { $i18n } = useNuxtApp()
 const mark = useBuilderMark()
 const labelId = useId()
 
 const name = computed(() => props.part.nodeId!)
-const label = computed(() => (props.part.label as string | undefined) || canvas('builder_canvas.unnamed'))
+const label = computed(() => (props.part.label as string | undefined) || $i18n.t('builder_canvas.unnamed'))
 const description = computed(() => props.part.description as string | undefined)
 const required = computed(() => props.part.required === true)
 const disabled = computed(() => props.closed || props.part.disabled === true)
@@ -46,8 +46,8 @@ const longest = computed(() => longestAnswer(props))
 const bounds = computed(() => storeFormBounds(props.part, props.today))
 
 /** What the design gives a line of text, for the fields its theme leaves out: a form's stand side by side, as tall and as round as each other. */
-const design = (useAppConfig().ui as { input?: { slots?: { base?: string }, variants?: { size?: { md?: { base?: string } } } } }).input
-const LIKE_AN_INPUT = [design?.slots?.base, design?.variants?.size?.md?.base]
+const { input } = useAppConfig().ui as UiTheme
+const LIKE_AN_INPUT = [input?.slots?.base, input?.variants?.size?.md?.base]
 const SELECT = { base: LIKE_AN_INPUT }
 const TEXTAREA = { base: [LIKE_AN_INPUT, 'h-auto'] }
 /** The browser's own parts of it: dark on a dark ground, a band's too, and no taller than a line of text. */

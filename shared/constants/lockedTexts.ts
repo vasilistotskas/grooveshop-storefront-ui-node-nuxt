@@ -75,6 +75,13 @@ export const LOCKED_TEXTS: readonly LockedTextRule[] = [
     reason: 'Legal guarantee notice (EU law)',
   },
   {
+    // The way to the store's privacy policy, beside what a form of its own
+    // asks for (GDPR art. 13): always there, and named what it is.
+    namespace: component('PageSection/Element/Form'),
+    key: /^privacy$/,
+    reason: 'Privacy policy link of a form (GDPR)',
+  },
+  {
     // Whether and how reviews come from buyers, material information a
     // shopper must get (Directive 2005/29/EC art. 7(6)); reworded to "all
     // our reviews are from buyers" it would break Annex I point 23b.
