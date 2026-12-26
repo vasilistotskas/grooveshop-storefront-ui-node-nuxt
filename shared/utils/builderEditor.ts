@@ -5,7 +5,7 @@ import { PAGE_ANCHORS, STATIC_LAYOUT_ROUTES, isStaticLayoutPageType, layoutAnswe
 import type { LayoutRecordKind } from './staticLayoutRoutes'
 import { BUILDER_CANVAS_QUERY, BUILDER_EDITOR_GROUPS, BUILDER_EDITOR_ROUTE, BUILDER_SHARE_PAGE_QUERY, BUILDER_SHARE_ROUTE } from '../constants/builderEditor'
 import type { BuilderDocumentKind } from '../types/builder'
-import type { BuilderEditorGroup, BuilderSurface } from '../types/builderEditor'
+import type { BuilderEditorGroup, BuilderPreviewResponse, BuilderSurface } from '../types/builderEditor'
 
 /**
  * Whether a path is the page editor's own page, in any language
@@ -150,6 +150,15 @@ export function builderSurfaceOf(path: string): BuilderSurface | null {
   if (isBuilderEditorPath(path)) return 'editor'
   if (isBuilderSharePath(path)) return 'share'
   return hasBuilderCanvasMarker(path) ? 'canvas' : null
+}
+
+/**
+ * Whether a preview is without the data of some section, of its pages or
+ * around the header or the footer: what misses there is a read that failed, not
+ * what the store made. The editor and a share link say so.
+ */
+export function previewReadFailed({ pages, navigation }: BuilderPreviewResponse): boolean {
+  return navigation.readFailed === true || Object.values(pages).some(page => page.readFailed)
 }
 
 /** Whether a request path (with its query) asks for a store page as the editor's preview (`BUILDER_CANVAS_QUERY`). */

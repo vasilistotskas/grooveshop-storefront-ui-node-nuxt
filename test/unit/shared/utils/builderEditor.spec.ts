@@ -15,6 +15,7 @@ import {
   isBuilderEditorPath,
   isBuilderSharePath,
   parseBuilderDocumentKey,
+  previewReadFailed,
 } from '~~/shared/utils/builderEditor'
 import type { PublishProblem } from '~~/shared/openapi/types.gen'
 import { makeBuilderDocumentInvalidError, makeBuilderProblem } from '~~/test/fixtures/builderDocument'
@@ -259,5 +260,17 @@ describe('builderDocumentMakesPage', () => {
     ['group:header', false], ['theme', false],
   ])('%s: %s', (key, makes) => {
     expect(builderDocumentMakesPage(key)).toBe(makes)
+  })
+})
+
+describe('previewReadFailed', () => {
+  const page = { sections: [] }
+
+  it.each([
+    ['nothing failed', { pages: { 'template:home': page }, navigation: {} }, false],
+    ['a section of the page', { pages: { 'template:home': { ...page, readFailed: true as const } }, navigation: {} }, true],
+    ['a section around the header or the footer', { pages: { 'template:home': page }, navigation: { readFailed: true as const } }, true],
+  ])('says whether something could not be read: %s', (_case, preview, failed) => {
+    expect(previewReadFailed(preview)).toBe(failed)
   })
 })

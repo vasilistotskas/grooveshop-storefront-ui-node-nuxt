@@ -349,7 +349,7 @@ describe('the preview', () => {
   it('shows the preview once drawn, and says when it could not be updated, offering to try again', async () => {
     const wrapper = await openWithCanvas()
 
-    tell({ type: 'drawn' })
+    tell({ type: 'drawn', readFailed: false })
     await flushPromises()
     expect(wrapper.text()).not.toContain('Η προεπισκόπηση σχεδιάζεται')
 
@@ -358,6 +358,27 @@ describe('the preview', () => {
     expect(wrapper.text()).toContain('Η προεπισκόπηση δεν ενημερώθηκε')
     await wrapper.findAll('button').find(button => button.text() === 'Δοκιμή ξανά')!.trigger('click')
     expect(sent).toHaveBeenCalledTimes(1)
+  })
+
+  it('says that a section could not be read, on the page or around it, until a draw reads it', async () => {
+    const wrapper = await openWithCanvas()
+    const texts = componentTexts(canvasSource, 'Canvas.vue')
+    const said = () => wrapper.text().includes(texts.t('readFailed.title'))
+
+    tell({ type: 'drawn', readFailed: true })
+    await flushPromises()
+    expect(said()).toBe(true)
+
+    await wrapper.findAll('button').find(button => button.text() === texts.t('failed.retry'))!.trigger('click')
+    expect(sentKeys()).toHaveLength(1)
+    // A draw that fails altogether has a message of its own.
+    tell({ type: 'failed' })
+    await flushPromises()
+    expect([said(), wrapper.text().includes(texts.t('failed.title'))]).toEqual([false, true])
+
+    tell({ type: 'drawn', readFailed: false })
+    await flushPromises()
+    expect(said()).toBe(false)
   })
 
   describe('when the store refuses a save for the page as a whole', () => {
@@ -415,7 +436,7 @@ describe('the preview', () => {
   it('takes no message from another window', async () => {
     const wrapper = await openWithCanvas()
 
-    tell({ type: 'drawn' }, new MessageChannel().port1)
+    tell({ type: 'drawn', readFailed: false }, new MessageChannel().port1)
     await flushPromises()
 
     expect(wrapper.text()).toContain('Η προεπισκόπηση σχεδιάζεται')

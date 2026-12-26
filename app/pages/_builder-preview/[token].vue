@@ -48,7 +48,9 @@ const recordKind = layoutRecordKind(page)
 const { record, status: recordStatus, refresh: refreshRecord, loaded } = useBuilderPreviewRecord(recordKind)
 
 // Reuses the entry the route middleware above already settled before the layout drew.
-const { error } = await useBuilderSharePreview(token, page, locale.value)
+const { data: preview, error } = await useBuilderSharePreview(token, page, locale.value)
+/** What a section shows could not be read: an empty place there is not what was shared. */
+const readFailed = computed(() => !!preview.value && previewReadFailed(preview.value))
 
 const gone = computed(() => error.value !== undefined && error.value !== null)
 // The share route's two refusals mean this link shows nothing: 404 (Django's
@@ -91,6 +93,15 @@ if (import.meta.server && (gone.value || recordFailed.value)) {
         variant="subtle"
         :title="t('banner.title')"
         :description="t('banner.description')"
+        class="rounded-none"
+      />
+      <UAlert
+        v-if="readFailed"
+        icon="i-lucide-triangle-alert"
+        color="warning"
+        variant="subtle"
+        :title="t('readFailed.title')"
+        :description="t('readFailed.description')"
         class="rounded-none"
       />
       <div
@@ -141,6 +152,9 @@ el:
   unavailable:
     title: Η προεπισκόπηση δεν φορτώθηκε
     description: Δεν ήταν δυνατή η σύνδεση με το κατάστημα. Δοκιμάστε ξανά σε λίγο.
+  readFailed:
+    title: Κάποια στοιχεία δεν φορτώθηκαν
+    description: Μια ενότητα της σελίδας, της κεφαλίδας ή του υποσέλιδου μπορεί να λείπει ή να φαίνεται άδεια. Φορτώστε ξανά τη σελίδα σε λίγο.
   retry: Δοκιμή ξανά
   records:
     product:
@@ -201,6 +215,9 @@ en:
   unavailable:
     title: The preview didn't load
     description: The store couldn't be reached. Try again in a moment.
+  readFailed:
+    title: Some content didn't load
+    description: A section of the page, the header or the footer may be missing or look empty. Reload the page in a moment.
   retry: Try again
   records:
     product:

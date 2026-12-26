@@ -40,8 +40,8 @@ export const ZodBuilderCanvasCommand = z.discriminatedUnion('type', [
 export const ZodBuilderCanvasEvent = z.discriminatedUnion('type', [
   /** It listens: the editor sends the copies to draw. */
   message({ type: z.literal('ready') }),
-  /** It drew the copies it was last sent. */
-  message({ type: z.literal('drawn') }),
+  /** It drew the copies it was last sent, `readFailed` without what some section of them shows (`previewReadFailed`). */
+  message({ type: z.literal('drawn'), readFailed: z.boolean() }),
   /** It could not draw them: it shows the last ones it could. */
   message({ type: z.literal('failed') }),
   /** A link was followed: the canvas stays where it is, and asks the editor to open where it leads. */
