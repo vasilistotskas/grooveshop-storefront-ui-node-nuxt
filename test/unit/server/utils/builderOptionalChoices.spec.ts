@@ -50,7 +50,7 @@ const LEFT_OUT: Record<string, Record<string, string | readonly string[] | null>
   // Left out, a cell shows its icon, and a phone stacks the cells.
   features_grid: { '/surface': 'default', '/decor': 'none', '/marker': null, '/phoneLayout': null, '/layout': 'grid', '/look': null },
   // The page's own ground, which `default` is not: it adds the raised band's hairlines.
-  free_section: { '/align': 'start', '/width': 'full', '/surface': null },
+  free_section: { '/align': 'start', '/width': 'full', '/surface': 'default' },
   hero_banner: { '/decor': 'none', '/align': 'center', '/theme': 'auto', '/layout': null },
   hero_carousel: { '/aspect': 'wide' },
   hero_showcase: { '/colorScheme': null, '/look': null },

@@ -1,6 +1,6 @@
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, nextTick, shallowRef } from 'vue'
 import FreeSection from '~/components/PageSection/FreeSection.vue'
 import { BUILDER_CANVAS_NODE_ATTRIBUTE } from '~~/shared/constants/builderEditor'
 import { makeResolvedImage } from '~~/test/fixtures/media'
@@ -19,6 +19,7 @@ async function mountSection(elements: ElementItem[], props: Record<string, unkno
   surface.current = canvas ? 'canvas' : null
   return mountSuspended(defineComponent({
     setup() {
+      provideClosedElements()
       if (canvas) provideBuilderMark()
       return () => h(FreeSection, { elements, ...props })
     },
@@ -199,6 +200,44 @@ describe('PageSection/FreeSection', () => {
     await wrapper.get('[data-slot="close"]').trigger('click')
 
     expect(wrapper.text()).not.toContain('Κλειστά')
+    // Nothing else was in it: no empty band is left.
+    expect(wrapper.find('section').exists()).toBe(false)
+  })
+
+  it('takes away with a closed notice the card that held nothing else, and leaves the rest', async () => {
+    const notice = (nodeId: string): ElementItem => ({ type: 'alert', part: { nodeId, title: `Κλειστά ${nodeId}`, close: true } })
+    const wrapper = await mountSection([{ type: 'card', part: { nodeId: 'c', elements: [notice('α')] } }, notice('β'), badge('μένει')])
+    await vi.waitFor(() => expect(wrapper.findAll('[data-slot="close"]')).toHaveLength(2))
+
+    await wrapper.get('[data-slot="close"]').trigger('click')
+
+    expect(wrapper.find('[data-slot="body"]').exists()).toBe(false)
+    expect(wrapper.get('section').text()).toBe('Κλειστά βμένει')
+  })
+
+  it('keeps a notice on the editor\'s preview when its closing button is pressed', async () => {
+    const wrapper = await mountSection([{ type: 'alert', part: { nodeId: 'n', title: 'Κλειστά', close: true } }], {}, true)
+    await vi.waitFor(() => expect(wrapper.find('[data-slot="close"]').exists()).toBe(true))
+    await wrapper.get('[data-slot="close"]').trigger('click')
+
+    expect(wrapper.text()).toContain('Κλειστά')
+  })
+
+  it('moves the level of every title when one over it is added or taken out', async () => {
+    const card = (title: string | undefined, elements: ElementItem[] = []): ElementItem => ({ type: 'card', part: { nodeId: 'έξω', title, elements } })
+    const inner: ElementItem = { type: 'card', part: { nodeId: 'μέσα', title: 'Μέσα' } }
+    const props = shallowRef<Record<string, unknown>>({ elements: [card('Έξω', [inner])] })
+    const wrapper = await mountSuspended(defineComponent({ setup: () => () => h(FreeSection, props.value) }), { route: false })
+    const headings = () => wrapper.findAll('h2, h3, h4, h5').map(node => `${node.element.tagName} ${node.text()}`)
+    await vi.waitFor(() => expect(headings()).toEqual(['H2 Έξω', 'H3 Μέσα']))
+
+    props.value = { heading: 'Ενότητα', elements: [card('Έξω', [inner])] }
+    await nextTick()
+    expect(headings()).toEqual(['H2 Ενότητα', 'H3 Έξω', 'H4 Μέσα'])
+
+    props.value = { heading: 'Ενότητα', elements: [card(undefined, [inner])] }
+    await nextTick()
+    expect(headings()).toEqual(['H2 Ενότητα', 'H3 Μέσα'])
   })
 
   it('draws a message with its words', async () => {
@@ -215,6 +254,8 @@ describe('PageSection/FreeSection', () => {
     }
 
     expect(await roomOf([])).toEqual(['pb-0'])
+    // One that leads nowhere is not drawn.
+    expect(await roomOf([button('Χαμένο', { to: undefined })])).toEqual(['pb-0'])
     expect(await roomOf([button('Αγορές')])).toEqual(['pb-8'])
   })
 

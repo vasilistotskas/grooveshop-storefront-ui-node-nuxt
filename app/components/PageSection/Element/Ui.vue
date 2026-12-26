@@ -77,25 +77,26 @@ function slotsOf(part: UiPart): Record<string, Slot> {
 }
 
 /** Closed by the visitor: Nuxt UI says so and leaves it to the page to take it away. On the editor's preview it stays, to be edited. */
-const closed = ref(false)
+const { close } = useClosedElements()
 const onClose = (open: boolean) => {
-  closed.value = !open && !onCanvas
+  if (!open && !onCanvas) close(props.part!)
 }
 
 const Drawn = () => {
   const { type, part, look } = props
   const component = UI_COMPONENTS[type]
-  if (closed.value || !component || !part || !draws({ type, part })) return undefined
+  if (!component || !part || !draws({ type, part })) return undefined
   const slots = new Set(Object.keys(binding.value.slots ?? {}))
+  const filled = slotsOf(part)
   // Nuxt UI puts a chip's attributes on what it holds, which has a mark of its own: on the editor's preview the chip gets a box to carry its mark.
   const boxed = type === 'chip' && onCanvas
   const drawn = h(component, {
     ...(!boxed && mark(part)),
     ...look,
-    ...uiElementProps(type, part, { linkTo, pictureUrl, avatarPicture, slots }),
+    ...uiElementProps(type, part, { linkTo, pictureUrl, avatarPicture, slots, holds: binding.value.main !== undefined && binding.value.main in filled }),
     ...(part.close === true && { 'onUpdate:open': onClose }),
-    ...(binding.value.heading && { as: { title: `h${level}` } }),
-  }, slotsOf(part))
+    ...(binding.value.heading && { as: { title: `h${level.value}` } }),
+  }, filled)
   return boxed ? h('span', { ...mark(part), class: 'inline-flex' }, [drawn]) : drawn
 }
 </script>

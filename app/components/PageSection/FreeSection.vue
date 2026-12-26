@@ -11,7 +11,7 @@ const props = defineProps<{
   subheading?: string
   align?: 'center' | 'end'
   width?: 'narrow' | 'medium'
-  surface?: Exclude<BandGround, 'primary' | 'soft'>
+  surface?: Extract<BandGround, 'muted' | 'ink'>
   elements?: ElementItem[]
 }>()
 
@@ -20,7 +20,7 @@ const draws = useElementDraws()
 const holds = computed(() => (props.elements ?? []).some(item => draws(item)))
 const shown = computed(() => holds.value || !!(props.eyebrow || props.heading || props.subheading) || onCanvas)
 
-provideElementHeading(props.heading ? 3 : 2)
+provideElementHeading(() => props.heading ? 3 : 2)
 
 const WIDTHS = { narrow: 'max-w-2xl', medium: 'max-w-4xl' } as const
 /** A narrow column stands where its elements do. */

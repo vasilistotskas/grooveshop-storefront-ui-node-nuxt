@@ -1,5 +1,5 @@
 {
-  "hash": "5aa0ad6d0305e4dc",
+  "hash": "aeec0e1aeb856792",
   "blocks": [
     {
       "type": "about_content",
@@ -3033,7 +3033,6 @@
           "surface": {
             "type": "string",
             "enum": [
-              "default",
               "muted",
               "ink"
             ]

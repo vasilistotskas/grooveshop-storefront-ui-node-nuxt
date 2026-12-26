@@ -24,6 +24,9 @@ export function hasContent(value: unknown): boolean {
   return typeof value === 'string' && value.trim() !== ''
 }
 
+/** Whether a logo of a row has something to show: its description alone is for who cannot see it. */
+export const logoDraws = ({ src, icon }: UiPart): boolean => hasContent(src) || hasContent(icon)
+
 /** The classes of a style, by the part of the component they go on: its `ui`. */
 export function styleClasses(style: ElementStyle | undefined): Record<string, string> | undefined {
   if (!style) return undefined
@@ -78,6 +81,8 @@ interface UiPropsContext {
   avatarPicture: unknown
   /** The names of the block's parts, which are slots and no props. */
   slots: ReadonlySet<string>
+  /** Whether anything it holds in its own place is drawn. */
+  holds?: boolean
 }
 
 /** How wide a picture is asked for, by the component that draws it. */
@@ -90,7 +95,7 @@ const PICTURE_WIDTH: Readonly<Record<string, number>> = { color_mode_avatar: 256
  * there, so the design's own look stands for the rest.
  */
 export function uiElementProps(type: string, part: UiPart, context: UiPropsContext): Record<string, unknown> {
-  const { linkTo, pictureUrl, avatarPicture, slots } = context
+  const { linkTo, pictureUrl, avatarPicture, slots, holds = false } = context
   const avatar = ({ src, ...rest }: UiPart): Record<string, unknown> => {
     const picture = readyImage(src as ResolvedImage | undefined)
     return { ...rest, as: avatarPicture, ...(picture && { src: picture.path, alt: rest.alt || picture.alt }) }
@@ -115,7 +120,7 @@ export function uiElementProps(type: string, part: UiPart, context: UiPropsConte
   // Where the component itself places what it holds.
   const row = HOLDS_AT[type]
   if (row) props.ui = { ...props.ui as object, [row]: [ELEMENTS_FIT, (props.ui as Record<string, unknown> | undefined)?.[row]] }
-  return { ...props, ...ADAPTED[type]?.(props, part, avatar) }
+  return { ...props, ...ADAPTED[type]?.(props, part, { avatar, holds }) }
 }
 
 /** The picture that speaks for a pair for the light and the dark pages: the light one, else the other. */
@@ -125,22 +130,22 @@ const modePicture = ({ light, dark }: UiPart) => readyImage(light as ResolvedIma
 const inBothModes = ({ light, dark }: Record<string, unknown>) => ({ light: light ?? dark, dark: dark ?? light })
 
 /** The few components that take what a merchant sets in a shape of their own. */
-const ADAPTED: Readonly<Record<string, (props: Record<string, unknown>, part: UiPart, avatar: (picture: UiPart) => Record<string, unknown>) => Record<string, unknown>>> = {
+const ADAPTED: Readonly<Record<string, (props: Record<string, unknown>, part: UiPart, drawn: { avatar: (picture: UiPart) => Record<string, unknown>, holds: boolean }) => Record<string, unknown>>> = {
   // Side by side while the text keeps the room to be read; past that its buttons go under it, with the one that closes it beside them.
   alert: ({ ui }, { orientation, style }) => {
     if (orientation !== 'horizontal') return {}
     const chosen = styleClasses(style)
     return { ui: { ...(ui as object), root: ['flex-wrap', chosen?.root], wrapper: ['flex-[1_1_--spacing(48)]', chosen?.wrapper], actions: ['max-w-full flex-nowrap *:first:w-auto *:first:min-w-0', chosen?.actions] } }
   },
-  avatar: (_, { src, alt }, avatar) => avatar({ src, alt }),
+  avatar: (_, { src, alt }, { avatar }) => avatar({ src, alt }),
   // Nuxt UI lays them from the last to the first, so the rows go from the bottom up to be read from the top down.
   avatar_group: ({ ui }, { style }) => ({ ui: { ...(ui as object), root: ['max-w-full flex-wrap-reverse gap-y-1', styleClasses(style)?.root] } }),
-  // The room under a message is its buttons': without any, none is left.
-  chat_message: ({ ui }, { nodeId, parts, elements, style }) => ({
+  // The room under a message is its buttons': with none drawn, none is left.
+  chat_message: ({ ui }, { nodeId, parts, style }, { holds }) => ({
     id: nodeId ?? '',
     role: 'user',
     parts: [{ type: 'text', text: parts }],
-    ...(!elements?.length && { ui: { ...(ui as object), container: ['pb-0', styleClasses(style)?.container] } }),
+    ...(!holds && { ui: { ...(ui as object), container: ['pb-0', styleClasses(style)?.container] } }),
   }),
   color_mode_avatar: (props, part) => ({ ...inBothModes(props), alt: part.alt || modePicture(part)?.alt }),
   color_mode_image: (props, part) => {

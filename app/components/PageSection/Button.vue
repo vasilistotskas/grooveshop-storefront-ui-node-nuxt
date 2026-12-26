@@ -41,6 +41,9 @@ const dressed = computed(() => {
   return { ...attrs, ...more, ui: { ...given, ...Object.fromEntries(Object.entries(ui).map(([part, classes]) => [part, [given?.[part], classes]])) } }
 })
 
+/** Off by the merchant's word, whatever its action would allow. */
+const off = computed(() => props.button.more?.disabled === true && { disabled: true })
+
 /** What the section and the merchant dress the label with, for one drawn here and not by `UButton`. */
 const labelClass = computed(() => (dressed.value as Pick<ButtonProps, 'ui'>).ui?.label)
 
@@ -59,7 +62,7 @@ const drawn = computed(() => {
     :label="button.label"
   >
     <UButton
-      v-bind="{ ...drawn, ...dressed, ...control }"
+      v-bind="{ ...drawn, ...dressed, ...control, ...off }"
       type="button"
     >
       <template #default="{ ui }">

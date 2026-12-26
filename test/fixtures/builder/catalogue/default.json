@@ -1,5 +1,5 @@
 {
-  "hash": "c9acee69f1ff58cf",
+  "hash": "dc3cc4b19fc6147c",
   "blocks": [
     {
       "type": "alert",
@@ -3001,7 +3001,6 @@
           "surface": {
             "type": "string",
             "enum": [
-              "default",
               "muted",
               "ink"
             ]

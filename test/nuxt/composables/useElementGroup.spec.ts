@@ -38,7 +38,7 @@ const PARTS: Record<string, { finished: UiPart, unfinished: UiPart }> = {
   page_columns: HOLDS,
   page_grid: HOLDS,
   page_list: HOLDS,
-  page_logos: { finished: { items: [{ nodeId: 'l', src: PICTURE }] }, unfinished: { title: 'Μάρκες', items: [{ nodeId: 'l' }] } },
+  page_logos: { finished: { items: [{ nodeId: 'l', src: PICTURE }] }, unfinished: { title: 'Μάρκες', items: [{ nodeId: 'l', alt: 'Acme' }, { nodeId: 'k', src: { status: 'missing' }, alt: 'Χαμένο' }] } },
   text: { finished: { content: '<p>Λόγια</p>' }, unfinished: { content: '<p></p>' } },
   user: { finished: { name: 'Άννα' }, unfinished: { avatar: { src: { status: 'missing' } } } },
 }

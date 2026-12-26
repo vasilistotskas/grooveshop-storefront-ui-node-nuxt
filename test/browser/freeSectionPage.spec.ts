@@ -65,6 +65,7 @@ const PAGES: Record<string, () => Record<string, BuilderNode>> = {
   'alerts-across': () => section(Object.fromEntries(HOURS.map((label, index) => [`a${index}`, holding('alert', `a${index}`, {
     title: 'Κλειστά στις 25 και 26 Δεκεμβρίου', description: 'Οι παραγγελίες φεύγουν την επόμενη εργάσιμη ημέρα.', icon: 'i-heroicons-information-circle', orientation: 'horizontal', close: index % 2 === 1,
   }, [button(label, { size: 'sm' })])]))),
+  'only-a-notice': () => section({ notice: { type: 'alert@1', settings: { title: 'Κλειστά σήμερα', close: true } } }),
   'many-avatars': () => section(Object.fromEntries(AVATARS.map(([count, size]) => [`g-${size}`, holding('avatar_group', `g-${size}`, { size },
     Array.from({ length: count }, (_, index) => ({ type: 'avatar@1', settings: { text: String(index + 1) } })))]))),
   'spaced': () => section(Object.fromEntries(Object.keys(STYLE_CLASSES.gap).flatMap((gap): [string, BuilderNode][] => [
@@ -154,6 +155,23 @@ describe.concurrent.each(DESIGNS)('a free section in the design %s', (design) =>
       expect(buttonInside).toBe(true)
       expect(closeBeside).toBe(true)
     }
+  })
+
+  it('leaves no empty band where a visitor closed the only notice of a section', async () => {
+    const bands = await onPage(design, 'only-a-notice', {}, async (page) => {
+      const notice = page.getByText('Κλειστά σήμερα')
+      const close = page.locator('#main-content [data-slot="close"]')
+      const count = () => page.evaluate(() => document.querySelectorAll('#main-content section.py-12').length)
+      const before = await count()
+      // The press is answered once the page has started.
+      await expect.poll(async () => {
+        await close.click({ timeout: 500 }).catch(() => undefined)
+        return notice.count()
+      }, { timeout: 10000 }).toBe(0)
+      return [before, await count()]
+    })
+
+    expect(bands).toEqual([1, 0])
   })
 
   it('reads the avatars of a group in their order, in as many rows as they need', async () => {

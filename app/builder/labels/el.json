@@ -1364,7 +1364,7 @@
     "background": {
       "label": "Φόντο",
       "steps": {
-        "default": "Της σελίδας",
+        "default": "Βασικό",
         "muted": "Απαλό"
       }
     },

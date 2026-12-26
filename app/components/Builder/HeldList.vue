@@ -46,7 +46,7 @@ function add(): void {
 function move(id: string, delta: -1 | 1): void {
   const order = copy.value && builderNodeSiblings(copy.value, id)
   const neighbour = moving.value[moving.value.findIndex(child => child.id === id) + delta]
-  if (copy.value && order && neighbour) store.change(props.documentKey, moveNode(copy.value, id, order.indexOf(neighbour.id)))
+  if (order && neighbour) store.move(props.documentKey, id, order.indexOf(neighbour.id))
 }
 
 const open = (id: string) => select(builderNodeRef(props.documentKey, id))

@@ -136,6 +136,8 @@ describe('what an element holds, in its form', () => {
     await named(wrapper, 'Μετακίνηση κάτω: Α').trigger('click')
 
     expect(draft().blockOrder).toEqual(['b', 'a', 'c-footer'])
+    // Through the store's own move, which the editor says aloud.
+    expect(useBuilderEditorStore().moved).toMatchObject({ documentKey: 'template:home', nodeId: 'a', index: 1 })
   })
 
   it('adds an item at once where there is one kind', async () => {
