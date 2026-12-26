@@ -31,8 +31,8 @@ export function useBuilderSelection() {
       index,
       part,
       anchor,
-      /** The working part of a section group: every page of the store has it, so the reasons it stays are not one page's. */
-      everyPage: anchor && parseBuilderDocumentKey(parsed.documentKey).kind === 'group',
+      /** The section group whose working part it is: every page of the store has it, so the reasons it stays are not one page's. */
+      group: anchor && parseBuilderDocumentKey(parsed.documentKey).kind === 'group' ? parseBuilderDocumentKey(parsed.documentKey).name as AnchoredGroup : undefined,
       canHide: mayHide,
       canRemove: !part && mayRemove,
       canMoveUp: !part && canMoveNode(copy, parsed.nodeId, index - 1),

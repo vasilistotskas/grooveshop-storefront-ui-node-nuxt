@@ -209,7 +209,15 @@
       "label": "Αγορά δωροκάρτας"
     },
     "header_menu": {
-      "label": "Μενού κεφαλίδας"
+      "label": "Κεφαλίδα του καταστήματος",
+      "settings": {
+        "hideLanguages": {
+          "help": "Μένει στο μενού του κινητού και στο υποσέλιδο."
+        },
+        "hideColorMode": {
+          "help": "Μένει στο μενού του κινητού και στο υποσέλιδο."
+        }
+      }
     },
     "hero_banner": {
       "label": "Κεντρικό banner",
@@ -1430,6 +1438,14 @@
       "label": "Χωρίς λογότυπο και μήνυμα",
       "help": "Κρύβει το λογότυπο και το μήνυμα δίπλα του."
     },
+    "hideFavourites": {
+      "label": "Χωρίς αγαπημένα",
+      "help": "Ο πελάτης τα βρίσκει πάντα στον λογαριασμό του."
+    },
+    "scrollsAway": {
+      "label": "Φεύγει με την κύλιση",
+      "help": "Αλλιώς μένει στο πάνω μέρος της οθόνης, όσο κατεβαίνει ο πελάτης."
+    },
     "hideNewsletter": {
       "label": "Χωρίς φόρμα newsletter"
     },
@@ -2101,7 +2117,7 @@
     "sun": "Ήλιος με ακτίνες",
     "moon": "Φεγγάρι"
   },
-  "standardFooter": {
+  "standardGroups": {
     "footer.term_of_use": "Όροι Χρήσης",
     "footer.privacy_policy": "Πολιτική Απορρήτου",
     "footer.cookies_policy": "Πολιτική Cookies",
@@ -2117,6 +2133,8 @@
     "blog": "Blog",
     "footer.terms_conditions": "Όροι και Προϋποθέσεις",
     "footer.help_center": "Κέντρο βοηθείας",
-    "footer.feedback": "Σχόλια & Παρατηρήσεις"
+    "footer.feedback": "Σχόλια & Παρατηρήσεις",
+    "shop": "Κατάστημα",
+    "loyalty": "Επιβράβευση"
   }
 }

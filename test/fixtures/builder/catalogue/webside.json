@@ -1,5 +1,5 @@
 {
-  "hash": "5810dd1292f9417a",
+  "hash": "f3cccd1257206121",
   "blocks": [
     {
       "type": "about_content",
@@ -3848,14 +3848,27 @@
     {
       "type": "header_menu",
       "version": 1,
-      "purpose": "The header menu, a flat row of links across the top of the store's pages, except checkout and sign-in, which have their own header. It belongs to the header group.",
+      "purpose": "The store's header, at the top of its pages, except checkout and sign-in, which have their own: a flat row of links, with the logo, search, account and cart around them. The header group holds it exactly once and always shown; it can be moved among the group's other sections, never hidden or removed. The logo, the menu, the search, the account and the cart are always in it; settings leave out the favourites, the language and the colour mode controls, and choose whether it follows the page as it scrolls. With no links it shows the standard ones.",
       "accepts": [
         1
       ],
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
-        "properties": {},
+        "properties": {
+          "hideFavourites": {
+            "type": "boolean"
+          },
+          "hideLanguages": {
+            "type": "boolean"
+          },
+          "hideColorMode": {
+            "type": "boolean"
+          },
+          "scrollsAway": {
+            "type": "boolean"
+          }
+        },
         "additionalProperties": false
       },
       "translatable": [],
@@ -10540,9 +10553,21 @@
     ]
   },
   "groupAnchors": {
+    "header": "header_menu",
     "footer": "footer_menu"
   },
   "groupDefaults": {
+    "header": {
+      "sections": {
+        "header_menu": {
+          "type": "header_menu@1",
+          "settings": {}
+        }
+      },
+      "order": [
+        "header_menu"
+      ]
+    },
     "footer": {
       "sections": {
         "footer_menu": {
@@ -10556,6 +10581,9 @@
     }
   },
   "groupAccepts": {
+    "header": [
+      "free_section"
+    ],
     "footer": [
       "free_section"
     ]

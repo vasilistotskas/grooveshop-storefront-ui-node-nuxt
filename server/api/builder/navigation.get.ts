@@ -17,7 +17,8 @@
  * names the group when a linked record changes, and the next render must read
  * Django.
  *
- * The footer's own sections (`footerAbove`, `footerBelow`) hold data too: a
+ * The store's own sections around its header and its footer (`headerAbove`,
+ * `footerBelow`, ...) hold data too: a
  * post or a product they show that changes names the group in the purge, and
  * an answer without what one of them shows is not stored either.
  *

@@ -26,6 +26,9 @@ import '~/assets/css/tenants/ekfyseosfyteias.css'
  * contact page's methods card prints) and the logo is the tenant's own.
  * A store that has published no phone gets no button.
  *
+ * Nothing here is a setting: the two switches have no other place in this
+ * design, and the call is what the store's visitors come for.
+ *
  * The logo's size is the ΕΣΠΑ rule, not taste: Annex IX §1.7 of Reg.
  * 2021/1060 wants the EU emblem at least as large as any other logo on
  * the page, and the funding strip's emblem is 14.6% of its width wide.
@@ -34,6 +37,9 @@ import '~/assets/css/tenants/ekfyseosfyteias.css'
  * Colours are the `--fy-*` roles only (see the tenant stylesheet), so
  * light and dark are decided in one place.
  */
+// A setting of the group this design does not draw is no attribute of its markup.
+defineOptions({ inheritAttrs: false })
+
 const { t } = useStoreI18n('components/Chrome/variants/ekfyseosfyteias/Navbar')
 const route = useRoute()
 const tenantStore = useTenantStore()

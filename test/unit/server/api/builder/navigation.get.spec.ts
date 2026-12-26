@@ -130,6 +130,22 @@ describe('GET /api/builder/navigation', () => {
       expect(headers.get('cache-control')).not.toBe('no-store')
     })
 
+    it('come around the header in the same way, beside the footer\'s own', async () => {
+      const header = { ...HEADER.sections.menu!, settings: { scrollsAway: true } }
+      serve({ groups: {
+        header: { key: 'group:header', version: 1, sections: { top: words('Πάνω'), menu: header, under: words('Κάτω') }, order: ['top', 'menu', 'under'] },
+        ...around({ menu: MENU, three: words('Τρία') }),
+      } })
+
+      const { body } = await get()
+      const ids = (sections: { id: string }[]) => sections.map(({ id }) => id)
+
+      expect([ids(body.headerAbove), ids(body.headerBelow), ids(body.footerBelow)]).toEqual([['top'], ['under'], ['three']])
+      expect(body).not.toHaveProperty('footerAbove')
+      expect(body.headerSettings).toEqual({ scrollsAway: true })
+      expect(body.header).toHaveLength(3)
+    })
+
     it('are above a footer the document has lost', async () => {
       serve({ groups: around({ one: words('Ένα') }) })
 

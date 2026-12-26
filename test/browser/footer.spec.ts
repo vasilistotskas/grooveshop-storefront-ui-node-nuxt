@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { BuilderDocument, BuilderNode } from '../../shared/types/builder'
 import { BROWSER_ACCEPT, requestAs, sendJson } from '../helpers/e2e'
 import type { FakeDjangoHandler } from '../helpers/e2e'
-import { editedFooter, editorStoreUpstream } from './editorStore'
+import { editedGroup, editorStoreUpstream } from './editorStore'
 import { node, section } from './elementPages'
 import { TOKEN, infoStoreUpstream } from './infoStore'
 import { DESIGNS, faults, wordOf } from './store'
@@ -143,7 +143,7 @@ describe.concurrent.each(DESIGNS)('the footer in the design %s', (design) => {
   })
 
   it('is in the editor before anyone saved it, locked, and takes a section that is published with it', async () => {
-    const saved = editedFooter(design)
+    const saved = editedGroup(design, 'footer')
     const visitor = await storefront.browser.newContext({ locale: 'el-GR', viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
     const page = await visitor.newPage()
     page.setDefaultTimeout(15000)

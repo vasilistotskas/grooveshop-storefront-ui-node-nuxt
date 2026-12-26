@@ -1,0 +1,61 @@
+<script lang="ts" setup>
+/**
+ * The store's header or footer region (`group:header`, `group:footer`): the
+ * header or the footer itself, drawn by its design (`resolveChrome`), and the
+ * sections of the store's own above and below it. It is the group's working
+ * part (`groupAnchor`), so it is here once whatever the store saved, and with
+ * nothing saved, or nothing readable, it is the design's standard one.
+ *
+ * Only a store that added sections loads what draws them. They stay off a
+ * message a mail or a payment opens (`groupSections: false` in its page), which
+ * takes no section that may load another site or sell. The checkout and the
+ * sign-in have layouts of their own, with neither region.
+ */
+const { group } = defineProps<{ group: AnchoredGroup }>()
+
+const { settings, above: sectionsAbove, below: sectionsBelow } = useNavigation().regions[group]
+const tenantStore = useTenantStore()
+const route = useRoute()
+
+const CHROME = { header: 'navbar', footer: 'footer' } as const satisfies Record<AnchoredGroup, ChromeKey>
+const part = computed(() => resolveChrome(CHROME[group], tenantStore.schemaName))
+const takesSections = computed(() => route.meta.groupSections !== false)
+const above = computed(() => takesSections.value ? sectionsAbove.value : [])
+const below = computed(() => takesSections.value ? sectionsBelow.value : [])
+
+// On the editor's preview a click on the header or the footer picks it; the sections beside it mark themselves.
+// The mark has no box of its own (`contents`): a header that follows the page is held by the page, and a design's may be more than one element.
+const surface = useBuilderSurface()
+const preview = useBuilderCanvasPreview()
+const mark = computed(() => {
+  const node = preview.value?.navigation.nodes?.[group]
+  return surface === 'canvas' && node ? { [BUILDER_CANVAS_NODE_ATTRIBUTE]: node } : undefined
+})
+</script>
+
+<template>
+  <LazyChromeGroupSections
+    v-if="above.length"
+    :sections="above"
+  />
+  <div
+    v-if="mark"
+    v-bind="mark"
+    class="contents"
+  >
+    <component
+      :is="part"
+      v-bind="settings"
+    />
+  </div>
+  <component
+    :is="part"
+    v-else
+    v-bind="settings"
+  />
+  <LazyChromeGroupSections
+    v-if="below.length"
+    :sections="below"
+    :last="group === 'footer'"
+  />
+</template>

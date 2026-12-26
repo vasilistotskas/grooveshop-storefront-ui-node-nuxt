@@ -35,7 +35,7 @@ mockNuxtImport('useFooterNavigation', () => () => ({
   primary: computed(() => [{ label: 'Κατάστημα', children: [{ label: 'Όλα', to: '/products', icon: 'i-heroicons-shopping-bag' }, { label: 'Προσφορές', to: '/offers' }] }]),
   secondary: computed(() => state.secondary),
 }))
-mockNuxtImport('useNavigation', () => () => ({ footerBelow: computed(() => state.below) }))
+mockNuxtImport('useNavigation', () => () => ({ regions: { footer: { below: computed(() => state.below) } } }))
 mockNuxtImport('useMerchantIdentity', () => () => ({
   identity: computed(() => state.identity),
 }))

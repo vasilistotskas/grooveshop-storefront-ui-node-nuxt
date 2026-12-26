@@ -11,7 +11,7 @@ export function builderStandardPage(documentKey: string, blocks: ReadonlyMap<str
   const anchor = builderDocumentAnchor(documentKey)
   if (anchor === undefined) return undefined
   const { kind, name } = parseBuilderDocumentKey(documentKey)
-  if (kind === 'group') return builderStandardFooter(anchor, blocks, design)
+  if (kind === 'group') return name === 'header' ? builderStandardHeader(anchor, blocks, design) : builderStandardFooter(anchor, blocks, design)
   return { draft: standardPageDocument(standardPageTypes(name as AnchoredPageType, design), blocks), i18n: {} }
 }
 
@@ -32,12 +32,12 @@ export function builderUnsavedPages(stored: readonly string[], tenant: Pick<Tena
 }
 
 /**
- * The section groups with a working part (`ANCHORED_GROUPS`: the footer) that
- * nobody has saved. Every page draws one all the same, so the editor offers it
- * as it stands, and Django creates it with the first save.
+ * The section groups nobody has saved. Every page draws a header and a footer
+ * all the same, so the editor offers each as it stands; the phone's menu is
+ * empty, which is the header's links. Django creates one with its first save.
  */
 export function builderUnsavedGroups(stored: readonly string[]): string[] {
-  return ANCHORED_GROUPS.map(group => builderDocumentKey('group', group)).filter(key => !stored.includes(key))
+  return BUILDER_EDITOR_GROUPS.map(group => builderDocumentKey('group', group)).filter(key => !stored.includes(key))
 }
 
 /** The sections of a document that are its page's anchor, by id: one, once Django has accepted it. */

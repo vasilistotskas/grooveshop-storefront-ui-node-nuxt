@@ -23,6 +23,15 @@ export interface NavColumn {
   children: NavLink[]
 }
 
+/** What a store leaves out of its header, or chooses for it (`header_menu`'s settings); a part that is not named shows. */
+export interface HeaderSettings {
+  hideFavourites?: boolean
+  hideLanguages?: boolean
+  hideColorMode?: boolean
+  /** The header goes up with the page, in place of following it. */
+  scrollsAway?: boolean
+}
+
 /** The parts of the footer a store leaves out (`footer_menu`'s settings); one that is not named shows. */
 export interface FooterSettings {
   hideIntro?: boolean
@@ -44,7 +53,11 @@ export interface NavigationItems {
   footer?: NavColumn[]
   /** What the store leaves out of its footer; absent when it leaves out nothing. */
   footerSettings?: FooterSettings
-  /** The store's own sections over and under its footer; absent when there are none. */
+  /** What the store leaves out of its header or chooses for it; absent when nothing. */
+  headerSettings?: HeaderSettings
+  /** The store's own sections over and under its header, and its footer; absent when there are none. */
+  headerAbove?: BuilderSection[]
+  headerBelow?: BuilderSection[]
   footerAbove?: BuilderSection[]
   footerBelow?: BuilderSection[]
   /** One of those sections could not read what it shows: the answer, and the page drawn from it, is kept in no cache. */

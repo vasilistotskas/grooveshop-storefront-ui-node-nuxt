@@ -1,6 +1,9 @@
 <script lang="ts" setup>
 import type { NavigationMenuItem } from '@nuxt/ui'
 
+/** The favourites are the one part a store may leave out (`header_menu`): its account has them. The language and the colour mode have no other place on a desktop. */
+defineProps<{ hideFavourites?: boolean }>()
+
 const { user, loggedIn } = useUserSession()
 const { signOut } = useSignOut()
 const route = useRoute()
@@ -10,20 +13,11 @@ const localePath = useLocalePath()
 const { $routeBaseName } = useNuxtApp()
 const { isMobileOrTablet } = useDevice()
 
-// Gift-card purchase page discoverability.
-const giftCardsServing = useGatedRoute('/gift-cards')
-
 // Cart chrome for shop-dark tenants (content site now, eshop later).
 const cartEnabled = useStoreFeature('cart')
 
 // Every link here is shown while the page it opens is serving, as the
 // one table of gated routes says (`shared/utils/gatedRoutes.ts`).
-// Offers page discoverability: without it the store's automatic
-// promotions stay invisible until a shopper has already built a
-// qualifying cart.
-const offersServing = useGatedRoute('/offers')
-const shopServing = useGatedRoute('/products')
-const blogServing = useGatedRoute('/blog')
 const searchServing = useGatedRoute('/search')
 const savedPostsServing = useGatedRoute('/account/favourites/posts')
 const { signIn } = useAuthLinks()
@@ -53,6 +47,7 @@ const isPathActive = (path?: string) => {
 }
 
 const { headerItems } = useNavigation()
+const standardLinks = useStandardHeader('webside')
 const mark = useBuilderMark()
 const { categories, hasCategories } = useCategoryMenu()
 const { blogCategories, hasBlogCategories } = useBlogCategoryMenu()
@@ -133,9 +128,8 @@ const panelOf = (path: string | undefined): Pick<NavigationMenuItem, 'slot' | 'c
 }
 
 const navItems = computed<NavigationMenuItem[]>(() => {
-  // Operator-configured header menu wins; the code list below keeps
-  // the platform chrome for unconfigured tenants — same contract as
-  // BurgerMenu's. Either way the link to the listing and the link to
+  // Operator-configured header menu wins; without one the standard links
+  // (`useStandardHeader`). Either way the link to the listing and the link to
   // the blog open their dropdowns.
   const configured = headerItems.value
   if (configured) {
@@ -151,40 +145,16 @@ const navItems = computed<NavigationMenuItem[]>(() => {
       ...panelOf(item.to),
     }))
   }
-  const base: NavigationMenuItem[] = []
-  if (shopServing.value) {
-    base.push({
-      label: t('shop'),
-      to: localePath('products'),
-      active: isRouteActive('products'),
-      value: 'products',
-      ...panelOf('/products'),
-    })
-  }
-  if (blogServing.value) {
-    base.push({
-      label: t('blog'),
-      to: localePath('blog'),
-      active: isRouteActive('blog'),
-      value: 'blog',
-      ...panelOf('/blog'),
-    })
-  }
-  if (offersServing.value) {
-    base.push({
-      label: t('offers'),
-      to: localePath('offers'),
-      active: isRouteActive('offers'),
-    })
-  }
-  if (giftCardsServing.value) {
-    base.push({
-      label: t('gift_cards'),
-      to: localePath('gift-cards'),
-      active: isRouteActive('gift-cards'),
-    })
-  }
-  return base
+  return standardLinks.value.map(({ label, route }) => {
+    const name = route.slice(1)
+    return {
+      label: t(label),
+      to: localePath(pathLocation(route)),
+      active: isRouteActive(name),
+      // The names the menu tells its open section by.
+      ...(menuDropdownFor(route) && { value: name, ...panelOf(route) }),
+    }
+  })
 })
 
 /** The section whose panel is open: the mouse on its name or button, or a tap, click or key on the button (`useMenuPanels`). */
@@ -250,6 +220,7 @@ const items = computed(() => [
 
 <template>
   <WebsideBuilderNavbar
+    :hide-favourites="hideFavourites"
     class="
       bg-primary-100
       dark:bg-primary-900
@@ -415,7 +386,7 @@ const items = computed(() => [
             <LazyWebsideLanguageSwitcher hydrate-on-interaction />
           </li>
           <li
-            v-if="savedPostsServing"
+            v-if="savedPostsServing && !hideFavourites"
             class="
               relative grid max-w-6 items-center justify-center
               justify-items-center

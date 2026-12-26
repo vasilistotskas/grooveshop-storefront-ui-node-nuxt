@@ -4,6 +4,11 @@ defineProps({
     type: Boolean,
     default: false,
   },
+  /** The store leaves the favourites out of its header. */
+  hideFavourites: {
+    type: Boolean,
+    default: false,
+  },
 })
 
 const config = useRuntimeConfig()
@@ -124,7 +129,7 @@ onMounted(() => {
                 compact
               />
               <UButton
-                v-if="savedPostsServing"
+                v-if="savedPostsServing && !hideFavourites"
                 :aria-label="t('favourites')"
                 :to="loggedIn ? localePath('account-favourites-posts') : localePath(signIn)"
                 class="

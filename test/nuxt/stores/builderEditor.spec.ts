@@ -19,6 +19,7 @@ mockNuxtImport('$api', () => api)
 const HOME = 'template:home'
 const HEADER = 'group:header'
 const FOOTER = 'group:footer'
+const MOBILE = 'group:mobile'
 const url = (key: string) => `/api/builder/documents/${encodeURIComponent(key)}`
 
 const envelope = (key: string, draft: unknown, i18n: unknown = {}): DocumentDetail => ({
@@ -78,7 +79,7 @@ describe('opening documents', () => {
     const store = await open()
 
     expect(store.status).toBe('ready')
-    expect(Object.keys(store.opened).sort()).toEqual([FOOTER, HEADER, HOME])
+    expect(Object.keys(store.opened).sort()).toEqual([FOOTER, HEADER, MOBILE, HOME])
     expect(store.opened[HOME]!.copy).toEqual({ draft: HOME_DRAFT, i18n: {} })
   })
 
@@ -231,7 +232,9 @@ describe('the footer nobody has saved', () => {
   it('is a group of the editor, opened as every page draws it, and asks Django for nothing', async () => {
     const store = await open()
 
-    expect(store.groups.map(({ group }) => group)).toEqual(['header', 'footer'])
+    expect(store.groups.map(({ group }) => group)).toEqual(['header', 'mobile', 'footer'])
+    // The phone's menu is empty until the store makes one: the phone lists the header's links.
+    expect(store.opened[MOBILE]!.copy).toEqual({ draft: { sections: {}, order: [] }, i18n: {} })
     expect(store.opened[FOOTER]!.copy.draft.order).toEqual(['footer_menu'])
     expect(store.opened[FOOTER]!.copy.draft.sections.footer_menu!.blockOrder).toHaveLength(3)
     expect(store.opened[FOOTER]!.meta).toEqual({ draftRevision: 0, publishedVersion: null, hasUnpublishedChanges: false })

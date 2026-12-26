@@ -1,21 +1,23 @@
 import { flushPromises } from '@vue/test-utils'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import FooterGroup from '~/components/Chrome/FooterGroup.vue'
-import type { FooterSettings, NavColumn } from '~~/shared/types/navigation'
+import SectionGroup from '~/components/Chrome/SectionGroup.vue'
+import type { FooterSettings, HeaderSettings, NavColumn, NavLink } from '~~/shared/types/navigation'
 import { makeBuilderSection } from '~~/test/fixtures/builderPage'
 import { makePublicValues } from '~~/test/fixtures/publicValues'
-import { setTenant } from '~~/test/helpers/tenant'
+import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 
 /**
- * The footer region as every design draws it. Whatever a store saved, what the
+ * The header and the footer region as every design draws them. Whatever a store saved, what the
  * law wants on every page stays: the seller's identity (N. 4919/2022 art. 22
  * §4) with a phone and an email (Directive 2000/31/EC art. 5(1)(c)), the way to
  * withdraw (Directive 2011/83/EU art. 11a), the legal texts, and the consent
- * settings, as easy to reach as the banner was (GDPR art. 7(3)).
+ * settings, as easy to reach as the banner was (GDPR art. 7(3)), in the footer;
+ * and in the header the ways through the store.
  */
 const state = vi.hoisted(() => ({
   columns: null as unknown,
+  links: null as unknown,
   settings: {} as Record<string, boolean>,
   above: [] as unknown[],
   below: [] as unknown[],
@@ -25,12 +27,14 @@ const state = vi.hoisted(() => ({
 }))
 
 mockNuxtImport('useNavigation', () => () => ({
-  headerItems: computed(() => null),
-  mobileLinks: computed(() => null),
+  headerItems: computed(() => state.links as NavLink[] | null),
+  mobileLinks: computed(() => state.links as NavLink[] | null),
   footerColumns: computed(() => state.columns as NavColumn[] | null),
-  footerSettings: computed(() => state.settings as FooterSettings),
-  footerAbove: computed(() => state.above),
-  footerBelow: computed(() => state.below),
+  regions: Object.fromEntries((['header', 'footer'] as const).map(group => [group, {
+    settings: computed(() => state.settings),
+    above: computed(() => state.above),
+    below: computed(() => state.below),
+  }])),
 }))
 mockNuxtImport('useDevice', () => () => ({ isMobileOrTablet: state.phone, isMobile: state.phone, isDesktop: !state.phone }))
 mockNuxtImport('useRoute', original => () => ({ ...original(), meta: state.route.meta }))
@@ -50,20 +54,26 @@ const DESIGNS = ['test', 'webside', 'ekfyseosfyteias'] as const
 const EVERYTHING: Required<FooterSettings> = { hideIntro: true, hideNewsletter: true, hideSocials: true, hideHours: true, hidePayments: true, hideLanguages: true, hideColorMode: true }
 const LINKS_ALONE: NavColumn[] = [{ label: 'Κατάστημα', children: [{ label: 'Προϊόντα', to: '/products' }] }]
 
-async function mount(schemaName: string) {
+async function mountGroup(group: AnchoredGroup, schemaName: string) {
   setTenant({ schemaName, metaPixelId: '123', socialsFacebook: 'https://www.facebook.com/store', availableLocales: ['el', 'en'] })
+  // webside's favourites are the posts a reader saved.
+  setTenantFeatures({ blog: true })
   clearNuxtData(['tenant-legal-identity', 'footer-content-pages', 'store-settings'])
-  const wrapper = await mountSuspended(FooterGroup, { route: false, global: { stubs: { PageSectionRenderer: { props: ['section'], template: '<div data-test="section">{{ section.id }}</div>' } } } })
-  await vi.waitFor(() => expect(wrapper.find('address').exists()).toBe(true))
+  const wrapper = await mountSuspended(SectionGroup, { props: { group }, route: false, global: { stubs: { PageSectionRenderer: { props: ['section'], template: '<div data-test="section">{{ section.id }}</div>' } } } })
+  await vi.waitFor(() => expect(wrapper.find(group === 'footer' ? 'address' : 'header').exists()).toBe(true))
   await flushPromises()
   return wrapper
 }
+const mount = (schemaName: string) => mountGroup('footer', schemaName)
 
-// Each design's footer is a chunk of its own: loaded here, no test pays for the first load of one.
+// Each design's header and footer is a chunk of its own: loaded here, no test pays for the first load of one.
 beforeAll(async () => {
   await Promise.all([
     import('~/components/Chrome/Footer.vue'),
-    import('~/components/Chrome/FooterSections.vue'),
+    import('~/components/Chrome/GroupSections.vue'),
+    import('~/components/Chrome/Navbar.vue'),
+    import('~/components/Chrome/variants/ekfyseosfyteias/Navbar.vue'),
+    import('~/components/variants/webside/Chrome/Navbar.vue'),
     import('~/components/Chrome/variants/ekfyseosfyteias/Footer.vue'),
     import('~/components/variants/webside/Chrome/Footer.vue'),
     import('~/components/variants/webside/Footer/Desktop.vue'),
@@ -72,11 +82,11 @@ beforeAll(async () => {
 }, 30_000)
 
 beforeEach(() => {
-  Object.assign(state, { columns: null, settings: {}, above: [], below: [], phone: false, surface: null })
+  Object.assign(state, { columns: null, links: null, settings: {}, above: [], below: [], phone: false, surface: null })
   state.route.meta = {}
 })
 
-describe('Chrome/FooterGroup', () => {
+describe('Chrome/SectionGroup, the footer', () => {
   describe.each(DESIGNS)('in the design %s', (design) => {
     it.each([[false, null], [true, null], [false, LINKS_ALONE], [true, LINKS_ALONE]] as const)('keeps what the law wants on every page, whatever the store leaves out (phone %s, menu %j)', async (phone, columns) => {
       Object.assign(state, { phone, columns, settings: EVERYTHING })
@@ -131,7 +141,7 @@ describe('Chrome/FooterGroup', () => {
 
   it('keeps the store\'s sections off a message a mail or a payment opens', async () => {
     state.above = [makeBuilderSection({ id: 'one', componentType: 'free_section' })]
-    state.route.meta = { footerSections: false }
+    state.route.meta = { groupSections: false }
 
     const wrapper = await mount('test')
 
@@ -147,6 +157,90 @@ describe('Chrome/FooterGroup', () => {
     try {
       const wrapper = await mount('test')
       expect(wrapper.find('[data-builder-node="menu"]').find('address').exists()).toBe(true)
+    }
+    finally {
+      useBuilderCanvasPreview().value = null
+    }
+  })
+})
+
+/** Everything the header's settings can leave out or change. */
+const BARE_HEADER: Required<HeaderSettings> = { hideFavourites: true, hideLanguages: true, hideColorMode: true, scrollsAway: true }
+
+describe('Chrome/SectionGroup, the header', () => {
+  const header = (schemaName: string) => mountGroup('header', schemaName)
+  const names = (wrapper: Awaited<ReturnType<typeof header>>) => wrapper.findAll('a, button').map(control => control.attributes('aria-label') || control.text())
+
+  it.each([
+    ['test', false, ['Μενού', 'Αναζήτηση', 'Καλάθι', 'Σύνδεση']],
+    ['test', true, ['Μενού', 'Αναζήτηση', 'Καλάθι']],
+    ['webside', false, ['Αναζήτηση', 'Καλάθι', 'Σύνδεση']],
+    ['webside', true, ['Μενού', 'Αναζήτηση']],
+    // Nothing is sold online there: the call is what the header is for.
+    ['ekfyseosfyteias', false, ['Μενού', '2310000000']],
+    ['ekfyseosfyteias', true, ['Μενού', '2310000000']],
+  ] as const)('keeps the ways through the store in the design %s, whatever it leaves out (phone %s)', async (design, phone, ways) => {
+    Object.assign(state, { phone, settings: BARE_HEADER })
+
+    const wrapper = await header(design)
+
+    await vi.waitFor(() => {
+      expect(wrapper.find('a[href="/"]').exists()).toBe(true)
+      const drawn = names(wrapper).join(' | ')
+      for (const way of ways) expect(drawn).toContain(way)
+    }, { timeout: 4000 })
+  })
+
+  it.each([
+    ['test', 'a[aria-label="Αγαπημένα"]'],
+    ['webside', 'a[aria-label="Αγαπημένα"]'],
+  ])('leaves out the favourites of the design %s only when the store says so', async (design, favourites) => {
+    expect((await header(design)).find(favourites).exists()).toBe(true)
+    state.settings = { hideFavourites: true }
+    expect((await header(design)).find(favourites).exists()).toBe(false)
+  })
+
+  it.each(['test', 'webside'])('follows the page in the design %s, or goes up with it where the store says so', async (design) => {
+    const held = (await header(design)).find('.sticky.top-0')
+    expect(held.exists()).toBe(true)
+    expect(held.attributes('data-scrolls-away')).toBeUndefined()
+
+    state.settings = { scrollsAway: true }
+    const wrapper = await header(design)
+    expect(wrapper.find('.sticky').exists()).toBe(false)
+    // The page's anchors and sticky columns leave no room for it then (`main.css`).
+    expect(wrapper.find('[data-scrolls-away]').exists()).toBe(true)
+  })
+
+  it.each(DESIGNS)('draws the store\'s sections over and under the header of the design %s', async (design) => {
+    state.above = [makeBuilderSection({ id: 'one', componentType: 'free_section' })]
+    state.below = [makeBuilderSection({ id: 'two', componentType: 'free_section' })]
+
+    const wrapper = await header(design)
+    await vi.waitFor(() => expect(wrapper.findAll('[data-test="section"]')).toHaveLength(2))
+
+    const html = wrapper.html()
+    const places = ['>one<', '<header', '>two<'].map(mark => html.indexOf(mark))
+    expect(places.every(place => place >= 0)).toBe(true)
+    expect(places).toEqual(places.toSorted((a, b) => a - b))
+    // Only what ends the page keeps clear of the bars at the foot of the screen.
+    expect(wrapper.findAll('section[aria-label="Περισσότερα από το κατάστημα"]').every(section => !section.classes().some(name => name.includes('data-action-bar')))).toBe(true)
+  })
+
+  it.each(['webside', 'ekfyseosfyteias'])('takes a setting the design %s does not draw as nothing, not as an attribute', async (design) => {
+    state.settings = { ...BARE_HEADER, ...EVERYTHING }
+
+    expect((await header(design)).html()).not.toMatch(/ hide-?[a-z]+="/i)
+    expect((await mount(design)).html()).not.toMatch(/ hide-?[a-z]+="/i)
+  })
+
+  it('marks the header on the editor\'s preview without a box of its own, so it still follows the page', async () => {
+    state.surface = 'canvas'
+    useBuilderCanvasPreview().value = { pages: {}, navigation: { nodes: { header: 'menu' } } }
+    try {
+      const marked = (await header('test')).find('[data-builder-node="menu"]')
+      expect(marked.classes()).toEqual(['contents'])
+      expect(marked.find('header').exists()).toBe(true)
     }
     finally {
       useBuilderCanvasPreview().value = null

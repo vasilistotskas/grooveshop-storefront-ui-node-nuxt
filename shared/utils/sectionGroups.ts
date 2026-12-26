@@ -4,16 +4,19 @@
  *
  * - `anchor`: the group's working part, by block type, as a page has one
  *   (`PAGE_ANCHORS`). The storefront always draws it once, whatever the store
- *   saved, and Django keeps it in the document once and shown. The footer's
- *   (`footer_menu`) holds what the law and the shopper need on every page:
- *   the seller's identity and contact details, the way to withdraw, the legal
- *   texts and the consent settings. None of them is a setting.
+ *   saved, and Django keeps it in the document once and shown. The header's
+ *   (`header_menu`) holds the ways through the store: its logo, menu, search,
+ *   account and cart. The footer's (`footer_menu`) holds what the law and the
+ *   shopper need on every page: the seller's identity and contact details, the
+ *   way to withdraw, the legal texts and the consent settings. None of them is
+ *   a setting.
  * - `accepts`: sections a page takes too, which their own `groups` cannot say:
  *   a block that names a group lives only there.
  *
  * The catalogue tells Django (`groupAnchors`, `groupDefaults`, `groupAccepts`).
  */
 const SECTION_GROUPS = {
+  header: { anchor: 'header_menu', accepts: ['free_section'] },
   footer: { anchor: 'footer_menu', accepts: ['free_section'] },
 } as const satisfies Readonly<Record<string, { anchor: string, accepts: readonly string[] }>>
 

@@ -93,7 +93,7 @@ export const useBuilderEditorStore = defineStore('builderEditor', () => {
   /** What the page switcher offers: the templates of the storefront's pages and the pages the store made. */
   const pages = computed(() => documents.value.filter(({ kind }) => kind === 'template' || kind === 'page'))
 
-  /** The section groups the editor holds, in the order the storefront draws them: those the store saved, and the footer, which every page has. */
+  /** The section groups of every page, in the order the storefront draws them, saved or not (`builderUnsavedGroups`). */
   const groups = computed(() => BUILDER_EDITOR_GROUPS.flatMap((group) => {
     const key = builderDocumentKey('group', group)
     return documents.value.some(document => document.key === key) ? [{ group, key }] : []
@@ -101,8 +101,8 @@ export const useBuilderEditorStore = defineStore('builderEditor', () => {
 
   /**
    * Of those, the ones that are more than the standard of a group nobody has
-   * saved: what a share link freezes. An untouched footer is drawn from the
-   * page's own standard, and freezing it would save a draft nobody made.
+   * saved: what a share link freezes. An untouched header is drawn from the
+   * design's own standard, and freezing it would save a draft nobody made.
    */
   const madeGroups = computed(() => groups.value.filter(({ key }) => {
     const document = opened.value[key]
@@ -119,11 +119,11 @@ export const useBuilderEditorStore = defineStore('builderEditor', () => {
     return [...stored, ...unsaved].sort((a, b) => a.key < b.key ? -1 : 1)
   }
 
-  /** A template or the footer nobody has saved, opened as the store draws it (or empty where it has no working part of its own): Django creates it with the first save, made against no revision. */
+  /** A template or a section group nobody has saved, opened as the store draws it (or empty where it has no working part of its own): Django creates it with the first save, made against no revision. */
   function unsavedDocument(key: string): BuilderEditorDocument | undefined {
     const { kind, name } = parseBuilderDocumentKey(key)
     const known = kind === 'group'
-      ? builderDocumentAnchor(key) !== undefined
+      ? name !== undefined && isBuilderEditorGroup(name)
       : kind === 'template' && staticLayoutPageTypesFor(tenant.schemaName).includes(name as StaticLayoutPageType)
     if (!known) return undefined
     const copy = builderStandardPage(key, builderEditorBlocks, tenant.schemaName) ?? { draft: { sections: {}, order: [] }, i18n: {} }

@@ -23,7 +23,6 @@ const localePath = useLocalePath()
 const tenantStore = useTenantStore()
 const { ogImageUrl } = useTenantBranding()
 
-const navbar = computed(() => resolveChrome('navbar', tenantStore.schemaName))
 const mobileNav = computed(() => resolveChrome('mobile_nav', tenantStore.schemaName))
 const accessibilityToolbar = computed(() => resolveOptionalChrome('accessibility_toolbar', tenantStore.schemaName))
 const mobileBottomNavEnabled = useStorePreference('mobileBottomNav')
@@ -79,9 +78,9 @@ const { page, sections } = props.error?.status === 404
     v-if="error"
     class="relative"
   >
-    <component
-      :is="navbar"
+    <ChromeSectionGroup
       v-if="!bare"
+      group="header"
     />
 
     <UMain
@@ -206,7 +205,10 @@ const { page, sections } = props.error?.status === 404
       </StorefrontAnchoredPage>
     </UMain>
 
-    <ChromeFooterGroup v-if="!bare" />
+    <ChromeSectionGroup
+      v-if="!bare"
+      group="footer"
+    />
     <component
       :is="mobileNav"
       v-if="mobileBottomNavEnabled && !bare"

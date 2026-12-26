@@ -11,7 +11,10 @@ import { resolveLinks } from '~~/shared/builder/links'
 import type { LinkTargets } from '~~/shared/types/builder'
 import type { StoreFeatureName } from '~~/shared/utils/storeFeature'
 import { blockedFeaturePaths, isFeaturePathBlocked } from '~~/shared/utils/gatedRoutes'
+import { standardHeaderLinks } from '~~/shared/utils/standardHeader'
 import { standardFooterColumns, standardFooterPath } from '~~/shared/utils/standardFooter'
+import navbarSource from '~/components/Chrome/Navbar.vue?raw'
+import { componentTexts } from '~~/test/helpers/componentTexts'
 import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 import { realBlocks } from '~~/test/helpers/realBlocks'
 
@@ -25,12 +28,17 @@ const wordOf = (words: unknown, key: string) => key.split('.').reduce<unknown>((
 const footerOf = (design: string) => builderStandardPage('group:footer', blocks, design)!
 const DESIGNS = ['default', 'webside', 'ekfyseosfyteias']
 
-describe('the standard footer in the editor', () => {
+describe('the standard header and footer in the editor', () => {
   it('has the words of the pages, in every language', () => {
-    const keys = [...new Set(DESIGNS.flatMap(design => standardFooterColumns(design).flatMap(({ label, links }) => [label, ...links.map(link => link.label)])))].sort()
+    const keys = [...new Set(DESIGNS.flatMap(design => [
+      ...standardFooterColumns(design).flatMap(({ label, links }) => [label, ...links.map(link => link.label)]),
+      ...standardHeaderLinks(design).map(link => link.label),
+    ]))].sort()
+    // The header's own word for the loyalty programme, shorter than the page's name.
+    const own = componentTexts(navbarSource, 'Navbar.vue')
 
-    for (const [labels, words] of [[elLabels, el], [enLabels, en]] as const) {
-      expect(labels.standardFooter).toEqual(Object.fromEntries(keys.map(key => [key, wordOf(words, key)])))
+    for (const [locale, labels, words] of [['el', elLabels, el], ['en', enLabels, en]] as const) {
+      expect(labels.standardGroups).toEqual(Object.fromEntries(keys.map(key => [key, key === 'loyalty' ? own.t(key, {}, { locale }) : wordOf(words, key)])))
     }
   })
 
@@ -57,11 +65,22 @@ describe('the standard footer in the editor', () => {
     expect(footer!.map(({ children, place }, index) => ({ place: place ?? index, paths: children.map(({ to }) => to) }))).toEqual(drawn)
   })
 
-  it('is stored by Django without columns, which draws the same standard links', () => {
+  it.each(DESIGNS.flatMap(design => off.map(features => [design, features] as const)))('draws the links the header of %s draws without it, with %j off', (design, features) => {
+    const blocked = blockedFeaturePaths(storeWithFeatures(features))
+    const targets: LinkTargets = { slugs: { product: new Map(), category: new Map(), blogPost: new Map(), blogCategory: new Map() }, published: { pages: new Set(), contentPages: new Set() }, blocked }
+    const { draft, i18n } = builderStandardPage('group:header', blocks, design)!
+    const { header } = navigationItems(resolveLinks(draft, targets, blocks), blocks)
+
+    expect(header!.map(({ to }) => to)).toEqual(standardHeaderLinks(design).map(({ route }) => route).filter(route => !isFeaturePathBlocked(route, blocked)))
+    expect(Object.keys(i18n.en ?? {})).toEqual(draft.sections.header_menu!.blockOrder ?? [])
+  })
+
+  it('is stored by Django without links or columns, which draws the same standard ones', () => {
+    const alone = (type: string) => ({ sections: { [type]: { type: `${type}@1`, settings: {} } }, order: [type] })
     expect(buildDesignCatalogue(realBlocks, 'default')).toMatchObject({
-      groupAnchors: { footer: 'footer_menu' },
-      groupDefaults: { footer: { sections: { footer_menu: { type: 'footer_menu@1', settings: {} } }, order: ['footer_menu'] } },
-      groupAccepts: { footer: ['free_section'] },
+      groupAnchors: { header: 'header_menu', footer: 'footer_menu' },
+      groupDefaults: { header: alone('header_menu'), footer: alone('footer_menu') },
+      groupAccepts: { header: ['free_section'], footer: ['free_section'] },
     })
   })
 })

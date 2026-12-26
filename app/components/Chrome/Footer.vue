@@ -45,7 +45,7 @@ const storeDescription = computed(() =>
 )
 const { primary, secondary } = useFooterNavigation()
 /** Whether the store's own sections stand under the footer: they end the page then. */
-const { footerBelow } = useNavigation()
+const { below: footerBelow } = useNavigation().regions.footer
 const mark = useBuilderMark()
 const onCanvas = useBuilderSurface() === 'canvas'
 const { identity } = useMerchantIdentity()

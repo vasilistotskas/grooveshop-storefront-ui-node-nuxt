@@ -31,10 +31,10 @@ declare module '#app' {
     /**
      * `false` on the pages a mail or a payment opens (`Storefront/MessagePage`):
      * they take only sections that load no other site and sell nothing
-     * (`layoutAccepts`), so the sections a store put around its footer, which may
-     * do either, are not drawn there (`Chrome/FooterGroup`).
+     * (`layoutAccepts`), so the sections a store put around its header and its
+     * footer, which may do either, are not drawn there (`Chrome/SectionGroup`).
      */
-    footerSections?: false
+    groupSections?: false
   }
 
   interface RuntimeNuxtHooks {

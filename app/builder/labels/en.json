@@ -209,7 +209,15 @@
       "label": "Gift card purchase"
     },
     "header_menu": {
-      "label": "Header menu"
+      "label": "Store header",
+      "settings": {
+        "hideLanguages": {
+          "help": "It stays in the phone menu and in the footer."
+        },
+        "hideColorMode": {
+          "help": "It stays in the phone menu and in the footer."
+        }
+      }
     },
     "hero_banner": {
       "label": "Hero banner",
@@ -1430,6 +1438,14 @@
       "label": "No logo and message",
       "help": "Hides the logo and the message beside it."
     },
+    "hideFavourites": {
+      "label": "No favourites",
+      "help": "Customers always find them in their account."
+    },
+    "scrollsAway": {
+      "label": "Scrolls away with the page",
+      "help": "Otherwise it stays at the top of the screen as the customer scrolls down."
+    },
     "hideNewsletter": {
       "label": "No newsletter form"
     },
@@ -2101,7 +2117,7 @@
     "sun": "Sun with rays",
     "moon": "Moon"
   },
-  "standardFooter": {
+  "standardGroups": {
     "footer.term_of_use": "Terms of Use",
     "footer.privacy_policy": "Privacy Policy",
     "footer.cookies_policy": "Cookie Policy",
@@ -2117,6 +2133,8 @@
     "blog": "Blog",
     "footer.terms_conditions": "Terms and Conditions",
     "footer.help_center": "Help centre",
-    "footer.feedback": "Feedback & Comments"
+    "footer.feedback": "Feedback & Comments",
+    "shop": "Shop",
+    "loyalty": "Rewards"
   }
 }
