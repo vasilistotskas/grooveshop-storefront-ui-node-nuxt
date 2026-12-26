@@ -46,6 +46,10 @@ const FILL: Record<string, Record<string, unknown>> = {
   badge: { label: 'Νέο' },
   alert: { title: 'Προσοχή' },
   avatar: { text: 'ΑΒ' },
+  // Drawn from their numbers: without them each is one note.
+  chart_series: { label: 'Πωλήσεις' },
+  chart_point: { label: 'Ιαν', values: { v1: 3 } },
+  progress_group_item: { label: 'Βαμβάκι', value: 80 },
   trust_badge: { label: 'Εγγύηση', icon: 'i-lucide-shield-check' },
   testimonial: { name: 'Μαρία', text: 'Υπέροχη εξυπηρέτηση' },
 }

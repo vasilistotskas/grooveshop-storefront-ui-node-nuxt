@@ -15,11 +15,11 @@ interface DrawnData {
 interface TreeNode extends Record<string, unknown> { value: string, source: UiPart, children?: TreeNode[] }
 /** What `UTree` tells of an item that is drawn, and the classes of its parts. */
 interface TreeRow { item: TreeNode, expanded?: boolean, ui: Record<string, (given?: object) => string> }
-/** Enter and Space on an item reach the tree, which follows no link by itself; a press on a link is the browser's. */
-const followLink = (event: CustomEvent<{ originalEvent: Event }>) => {
+/** Enter and Space on an item reach the tree, which follows no link and opens no level by them: they press the row. */
+const pressRow = (event: CustomEvent<{ originalEvent: Event }>) => {
   event.preventDefault()
   const { originalEvent: { type, target } } = event.detail
-  if (type === 'keydown') (target as HTMLElement).closest('a')?.click()
+  if (type === 'keydown') (target as HTMLElement).closest<HTMLElement>('a, button')?.click()
 }
 /** The browser's own search finds what is in a closed level, and opens it, where the browser can. */
 const findable = ({ el }: VNode) => (el as HTMLElement).setAttribute('hidden', 'until-found')
@@ -49,8 +49,8 @@ export function useElementData(type: () => string, part: () => UiPart | undefine
 
   const drawnOf = (list: UiListBinding, items: unknown) => (items as UiPart[] | undefined ?? []).filter(item => onCanvas || draws.item(list, item))
   const listOf = (prop: string) => drawnOf(UI_BINDINGS[type()]!.lists!.find(list => list.prop === prop)!, part()?.[prop])
-  /** What a merchant wrote, or on the editor's preview a note that it is missing. */
-  const named = (words: unknown) => hasContent(words) ? words as string : t('builder_canvas.empty_element')
+  /** What a merchant wrote, or on the editor's preview that it has no name yet, in two words: a sentence would push the names beside it out of their place. */
+  const named = (words: unknown) => hasContent(words) ? words as string : t('builder_canvas.unnamed')
   /** On the editor's preview the words of an item are what picks it. */
   const picked = (item: UiPart, words: unknown) => [onCanvas ? h('span', mark(item), words as string) : words as VNode]
 
@@ -70,7 +70,7 @@ export function useElementData(type: () => string, part: () => UiPart | undefine
         },
         ...(onCanvas && { slots: Object.fromEntries(columns.flatMap((column, at) => [
           [`${column.nodeId}-header`, () => picked(column, named(column.label))],
-          [`${column.nodeId}-cell`, ({ row }: { row: { original: UiPart } }) => picked(row.original, at === 0 && !hasContent(row.original.cells) ? named(undefined) : cell(row.original, column) ?? '')],
+          [`${column.nodeId}-cell`, ({ row }: { row: { original: UiPart } }) => picked(row.original, at === 0 && !hasContent(row.original.cells) ? t('builder_canvas.empty_row') : cell(row.original, column) ?? '')],
         ])) }),
         around: drawn => h(Scroll as ConcreteComponent, { label: part()?.caption || t('elements.table') }, { default: () => [drawn] }),
       }
@@ -104,7 +104,10 @@ export function useElementData(type: () => string, part: () => UiPart | undefine
           ariaLabel: label,
           transition: part()?.transition !== false && !calm.value,
         },
-        around: drawn => h('div', { class: 'flex w-full flex-col gap-3' }, [drawn, h(Numbers as ConcreteComponent, { series: all, points, label })]),
+        around: drawn => h('div', { class: 'flex w-full flex-col gap-3' }, [
+          ...(part()?.ariaLabel ? [h('p', { class: 'text-sm font-medium text-highlighted' }, label)] : []),
+          drawn,
+          h(Numbers as ConcreteComponent, { series: all, points, label })]),
       }
     },
     tree: (settingsOf) => {
@@ -119,7 +122,7 @@ export function useElementData(type: () => string, part: () => UiPart | undefine
           source: item,
           ...(children.length > 0 && { children }),
           // Nothing is chosen in it: a press opens an item, or follows its link.
-          onSelect: followLink,
+          onSelect: pressRow,
         }
       })
       const items = nodesOf(part()?.items)
@@ -145,15 +148,13 @@ export function useElementData(type: () => string, part: () => UiPart | undefine
       }
       /** A level that is closed stays in the page, hidden, as the closed panels of tabs do. */
       const closed = (parent: TreeNode, ui: TreeRow['ui']): VNode => h('ul', {
-        key: 'closed',
+        'key': 'closed',
         // No part of the tree until it is opened.
-        role: 'presentation',
-        hidden: true,
-        onVnodeMounted: findable,
-        onVnodeUpdated: findable,
-        onBeforematch: ({ target, currentTarget }: Event) => {
-          if (target === currentTarget) opened.value = [...opened.value ?? expanded, parent.value]
-        },
+        'role': 'presentation',
+        'hidden': true,
+        'onVnodeMounted': findable,
+        'onVnodeUpdated': findable,
+        'data-level': parent.value,
       }, parent.children!.map(item => h('li', { key: item.value }, [rowOf({ item, ui }, false), ...(item.children ? [closed(item, ui)] : [])])))
 
       return {
@@ -163,8 +164,13 @@ export function useElementData(type: () => string, part: () => UiPart | undefine
           'aria-label': part()?.label || t('elements.tree'),
           'getKey': ({ value }: TreeNode) => value,
           expanded,
-          // Answered at the level it was asked: an accordion around the list would take it for its own.
-          'onBeforematch': (event: Event) => event.stopPropagation(),
+          // What the browser found is in closed levels: each opens, whichever of them it asked (`useElementItems`).
+          'onBeforematchCapture': (event: Event) => {
+            const levels: string[] = []
+            for (let level = (event.target as Element).closest<HTMLElement>('[data-level]'); level; level = level.parentElement!.closest<HTMLElement>('[data-level]')) levels.push(level.dataset.level!)
+            opened.value = [...new Set([...opened.value ?? expanded, ...levels])]
+            event.stopPropagation()
+          },
           'onUpdate:expanded': (next: string[]) => {
             opened.value = next
           },

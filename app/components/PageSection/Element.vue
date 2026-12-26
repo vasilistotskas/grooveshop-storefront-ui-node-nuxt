@@ -19,7 +19,7 @@ const props = defineProps<{
 const mark = useBuilderMark()
 const draws = useElementDraws()
 const onCanvas = useBuilderSurface() === 'canvas'
-const asNote = computed(() => props.noted && onCanvas && props.part !== undefined && !draws({ type: props.type, part: props.part }))
+const asNote = computed(() => props.noted && onCanvas && props.part !== undefined && !draws.stands({ type: props.type, part: props.part }))
 const own = computed(() => elementRegistry[props.type])
 </script>
 

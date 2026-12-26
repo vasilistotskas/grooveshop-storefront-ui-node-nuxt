@@ -57,7 +57,7 @@ describe('a table', () => {
     const wrapper = await mountElement('table', { columns: COLUMNS, data: ROWS }, true)
     await drawn(wrapper, 'table')
 
-    expect(grid(wrapper).at(-1)).toEqual([EMPTY, ''])
+    expect(grid(wrapper).at(-1)).toEqual(['Κενή γραμμή', ''])
     expect([...marks(wrapper)].toSorted()).toEqual(['e', 'k1', 'k3', 'r1', 'r2', 'r3'])
   })
 })
@@ -72,6 +72,15 @@ describe('a chart', () => {
 
     expect(wrapper.get('summary').text()).toBe('Δείτε τους αριθμούς')
     expect(grid(wrapper)).toEqual([['', 'Πωλήσεις', 'Επιστροφές'], ['Ιαν', '1.234,5', '0'], ['Ιαν', '-3', '–']])
+  })
+
+  it('stands under its title, where it has one', async () => {
+    const titled = await mountElement('chart', { ariaLabel: 'Πωλήσεις ανά μήνα', categories: SERIES, data: POINTS })
+    await drawn(titled, 'details')
+    expect(titled.get('section p').text()).toBe('Πωλήσεις ανά μήνα')
+    const plain = await mountElement('chart', { categories: SERIES, data: POINTS })
+    await drawn(plain, 'details')
+    expect(plain.find('section p').exists()).toBe(false)
   })
 
   it('draws two points of one name apart', async () => {
@@ -167,6 +176,18 @@ describe('a tree', () => {
     expect(followed).toHaveBeenCalledTimes(1)
     await wrapper.findAll('[role="treeitem"]')[2]!.trigger('keydown', { key })
     expect(followed).toHaveBeenCalledTimes(1)
+  })
+
+  it.each(['Enter', ' '])('opens and closes a level at the key "%s"', async (key) => {
+    const wrapper = await mountElement('tree', { items: ITEMS })
+    await drawn(wrapper, '[role="tree"]')
+    const level = () => wrapper.findAll('[role="treeitem"]').find(item => item.text() === 'Κλειστό')!
+    const seen = []
+    for (let press = 0; press < 2; press++) {
+      await level().trigger('keydown', { key })
+      seen.push(level().attributes('aria-expanded'))
+    }
+    expect(seen).toEqual(['true', 'false'])
   })
 
   it('is open whole on the editor\'s preview, each name to be picked', async () => {

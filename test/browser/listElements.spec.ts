@@ -53,13 +53,20 @@ const PAGES: Record<string, () => Record<string, BuilderNode>> = {
     ...['none', 'xl'].map(gap => node('tabs', { style: { content: { gap } } }, [node('tabs_item', { label: 'Όνομα' }, [text(`πάνω καρτέλα ${gap}`), text(`κάτω καρτέλα ${gap}`)])])),
     ...['none', 'xl'].map(gap => node('accordion', { defaultValue: 1, style: { body: { gap } } }, [node('accordion_item', { label: 'Τίτλος' }, [text(`πάνω τίτλος ${gap}`), text(`κάτω τίτλος ${gap}`)])])),
   ]),
-  // What the browser's own search finds is in a closed place of an element inside an answer, open or closed.
-  found: () => section([
-    ...[1, undefined].flatMap(defaultValue => Object.entries({ tabs: tabs(), stepper: stepper(), accordion: accordion(), tree: node('tree', {}, [node('tree_item', { label: 'Οδηγός' }, [node('tree_item', { label: 'Μέσα' })])]) })
-      .map(([name, held]) => node('accordion', { defaultValue }, [node('accordion_item', { label: `${name} ${defaultValue ? 'ανοιχτή' : 'κλειστή'}` }, [held])]))),
-  ]),
   half: () => section([node('tabs', {}, [node('tabs_item', { label: 'Μόνο όνομα' })]), node('accordion', {}, [node('accordion_item', {})]), node('stepper'), node('timeline', {}, [node('timeline_item', { icon: 'i-lucide-shield-check' })])]),
 }
+/** What is looked for in a closed place of an element that stands inside an answer, open or closed: a page each, so the words are on it once. */
+const FOUND = {
+  tabs: { held: tabs, words: 'Καρτέλα: Εγγύηση' },
+  stepper: { held: stepper, words: 'Στο βήμα: Επιστροφές' },
+  accordion: { held: accordion, words: 'Απάντηση: Εγγύηση' },
+  tree: { held: () => node('tree', {}, [node('tree_item', { label: 'Οδηγός' }, [node('tree_item', { label: 'Μεγέθη' }, [node('tree_item', { label: 'Μέσα μέσα' })])])]), words: 'Μέσα μέσα' },
+}
+const STATES = { open: 1, closed: undefined }
+for (const [name, { held }] of Object.entries(FOUND)) {
+  for (const [state, defaultValue] of Object.entries(STATES)) PAGES[`found-${name}-${state}`] = () => section([node('accordion', { defaultValue }, [node('accordion_item', { label: 'Η απάντηση' }, [held()])])])
+}
+
 let storefront: Storefront
 const onPage = pageOpener(() => storefront)
 beforeAll(async () => {
@@ -192,7 +199,7 @@ describe.concurrent.each(DESIGNS)('the list elements in the design %s', (design)
   it('keep what is closed in the page the server sends', async () => {
     const { body: html } = await storefront.request(design, '/plain')
     // What is drawn, and not the page's data beside it.
-    const drawn = html.replaceAll(/<script[\s\S]*?<\/script>/g, '')
+    const drawn = html.split('<script').map((part, at) => at === 0 ? part : part.slice(part.indexOf('</script>'))).join('')
     expect(['Καρτέλα', 'Απάντηση', 'Στο βήμα'].flatMap(list => NAMES.slice(0, 4).map(name => `${list}: ${name}`)).filter(words => !drawn.includes(words))).toEqual([])
   })
 
@@ -210,28 +217,30 @@ describe.concurrent.each(DESIGNS)('the list elements in the design %s', (design)
   })
 })
 
-describe.concurrent('what the browser\'s own search finds inside an answer', () => {
-  const WORDS: Readonly<Record<string, string>> = { tabs: 'Καρτέλα: Εγγύηση', stepper: 'Στο βήμα: Επιστροφές', accordion: 'Απάντηση: Εγγύηση', tree: 'Μέσα' }
-
-  it.each(['ανοιχτή', 'κλειστή'].flatMap(state => Object.keys(WORDS).map(name => [name, state] as const)))('is in sight, in %s of an answer that is %s', async (name, state) => {
-    await onPage('default', 'found', { width: 1280 }, async (page) => {
-      const answer = page.getByRole('button', { name: `${name} ${state}`, exact: true })
-      const item = page.locator('[data-slot="item"]').filter({ has: answer }).first()
-      const words = item.getByText(WORDS[name]!, { exact: true }).first()
+describe.concurrent.each(DESIGNS)('what the browser finds inside an answer, in the design %s', (design) => {
+  // A script cannot make the browser's own search: a jump to an id and a link to a text open what is closed as it does.
+  it.each(['id', 'text'].flatMap(link => Object.keys(STATES).flatMap(state => Object.entries(FOUND).map(([name, { words }]) => [name, state, link, words] as const))))('is in sight, in %s of an answer that is %s, by a link to its %s', async (name, state, link, words) => {
+    await onPage(design, `found-${name}-${state}`, { width: 1280 }, async (page) => {
+      const answer = page.getByRole('button', { name: 'Η απάντηση', exact: true })
+      const found = page.locator('#main-content').getByText(words, { exact: true })
       // Until it has started, what is closed is hidden from the search too.
-      await until(async () => expect(await words.evaluate(node => !!node.closest('[hidden="until-found"]') && !node.closest('[hidden=""]'))).toBe(true))
-      expect(await answer.getAttribute('aria-expanded')).toBe(String(state === 'ανοιχτή'))
+      await until(async () => expect(await found.first().evaluate(node => !!node.closest('[hidden="until-found"]') && !node.closest('[hidden=""]'))).toBe(true))
+      expect(await answer.getAttribute('aria-expanded')).toBe(String(state === 'open'))
 
-      // A jump to a place in what is closed is answered as a find is: a script cannot make that search.
-      await words.evaluate((node) => {
+      await found.first().evaluate((node, href) => {
         node.id = 'found'
-        location.hash = 'found'
-      })
-      const inside = item.getByText(WORDS[name]!, { exact: true }).locator('visible=true').first()
-      await inside.waitFor()
-      // Whatever turned it has done so two frames later.
+        document.body.prepend(Object.assign(document.createElement('a'), { href, textContent: 'jump' }))
+      }, link === 'id' ? '#found' : `#:~:text=${encodeURIComponent(words)}`)
+      await page.getByRole('link', { name: 'jump' }).click()
+      await found.locator('visible=true').waitFor()
+      // Whatever turns it has done so two frames later.
       await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))))
-      expect([await answer.getAttribute('aria-expanded'), await inside.isVisible()]).toEqual(['true', true])
+      expect(await answer.getAttribute('aria-expanded')).toBe('true')
+      // The browser scrolls to it, at its own pace.
+      await until(async () => expect(await found.locator('visible=true').evaluate((node) => {
+        const { top, bottom } = node.getBoundingClientRect()
+        return top >= -1 && bottom <= innerHeight + 1
+      })).toBe(true))
     })
   })
 })

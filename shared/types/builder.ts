@@ -202,6 +202,12 @@ export interface BlockEditorConfig {
    */
   starts?: Readonly<Record<string, unknown>>
   /**
+   * How many children of a type the block has a place for, where that is
+   * fewer than it holds in all (a table's columns): the editor offers no
+   * more, and says why (`blocks.<type>.most` of its labels).
+   */
+  most?: Readonly<Record<string, number>>
+  /**
    * The settings the form keeps closed under "More settings": those few
    * merchants change. Each must be a setting of the schema (`defineBlock`
    * checks).

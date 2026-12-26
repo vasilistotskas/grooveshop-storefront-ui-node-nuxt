@@ -1396,7 +1396,8 @@
           ],
           "requires": [
             "label"
-          ]
+          ],
+          "most": 6
         },
         "chart_point": {
           "prop": "data",
@@ -1416,12 +1417,7 @@
           ],
           "requires": [
             "label"
-          ],
-          "starts": {
-            "values": {
-              "v1": 10
-            }
-          }
+          ]
         }
       }
     },
@@ -1529,10 +1525,7 @@
         "label",
         "modelValue"
       ],
-      "wide": true,
-      "starts": {
-        "modelValue": 60
-      }
+      "wide": true
     },
     "progress_group": {
       "component": "ProgressGroup",
@@ -1617,10 +1610,7 @@
           "requires": [
             "label",
             "value"
-          ],
-          "starts": {
-            "value": 50
-          }
+          ]
         }
       }
     },
@@ -1757,7 +1747,8 @@
           ],
           "requires": [
             "label"
-          ]
+          ],
+          "most": 8
         },
         "table_row": {
           "prop": "data",

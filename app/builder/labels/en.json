@@ -487,7 +487,7 @@
       "label": "Withdrawal form"
     },
     "accordion": {
-      "label": "Accordion",
+      "label": "Titles that open",
       "settings": {
         "type": {
           "label": "How many open together",
@@ -637,7 +637,8 @@
           "label": "Name",
           "help": "What it counts, such as \"Sales\". The first series takes the first number of every point, the second the second."
         }
-      }
+      },
+      "most": "A chart has up to 6 series, because each point has 6 numbers."
     },
     "chart_point": {
       "label": "Point",
@@ -707,7 +708,8 @@
         "align": {
           "help": "Right for numbers."
         }
-      }
+      },
+      "most": "A table has up to 8 columns, because each row has 8 texts."
     },
     "table_row": {
       "label": "Table row"
@@ -928,7 +930,7 @@
       "label": "Style"
     },
     "marquee": {
-      "label": "Scrolling row"
+      "label": "Moving row"
     },
     "mobileImage": {
       "label": "Image on phones"
@@ -1167,12 +1169,12 @@
       "help": "What it shows, in a sentence or two."
     },
     "ariaLabel": {
-      "label": "Name of the chart",
-      "help": "Not shown: it is read out to people who cannot see the chart. Empty: the names of the series."
+      "label": "Title of the chart",
+      "help": "Shown over the chart. People who cannot see it hear it too."
     },
     "arrows": {
       "label": "Arrows",
-      "help": "Default: on. They stay while there are no dots, so a visitor who does not swipe can move it too."
+      "help": "Default: on. Without dots, the arrows always stay."
     },
     "aspectRatio": {
       "label": "Width to height",
@@ -1567,16 +1569,6 @@
     "account-signup": "Sign up"
   },
   "presets": {
-    "alert": {
-      "default": {
-        "title": "A notice for shoppers"
-      }
-    },
-    "avatar": {
-      "default": {
-        "text": "AB"
-      }
-    },
     "badge": {
       "default": {
         "label": "New"
@@ -1590,11 +1582,6 @@
     "button": {
       "default": {
         "label": "See the products"
-      }
-    },
-    "card": {
-      "default": {
-        "title": "Card title"
       }
     },
     "chat_message": {
@@ -1671,11 +1658,6 @@
         "label": "A number that matters"
       }
     },
-    "text": {
-      "default": {
-        "content": "<h3>A title</h3><p>Write a few words here about what you want to show.</p>"
-      }
-    },
     "timeline_entry": {
       "default": {
         "title": "A milestone"
@@ -1684,89 +1666,6 @@
     "trust_badge": {
       "default": {
         "label": "A promise to the shopper"
-      }
-    },
-    "user": {
-      "default": {
-        "name": "Name",
-        "description": "What they do in the store",
-        "avatar.text": "NA"
-      }
-    },
-    "accordion_item": {
-      "default": {
-        "label": "Title",
-        "content": "Write here the text shown when the title opens."
-      }
-    },
-    "stepper_item": {
-      "default": {
-        "title": "Title of the step",
-        "description": "One line about this step."
-      }
-    },
-    "tabs_item": {
-      "default": {
-        "label": "Tab",
-        "content": "Write here the text shown in this tab."
-      }
-    },
-    "timeline_item": {
-      "default": {
-        "date": "Date",
-        "title": "Title",
-        "description": "Write here what happened or will happen."
-      }
-    },
-    "carousel": {
-      "default": {
-        "label": "Slides"
-      }
-    },
-    "chart": {
-      "default": {
-        "ariaLabel": "Sales by month"
-      }
-    },
-    "chart_series": {
-      "default": {
-        "label": "Sales"
-      }
-    },
-    "chart_point": {
-      "default": {
-        "label": "Month"
-      }
-    },
-    "progress": {
-      "default": {
-        "label": "Progress"
-      }
-    },
-    "progress_group_item": {
-      "default": {
-        "label": "Share"
-      }
-    },
-    "table": {
-      "default": {
-        "caption": "Table title"
-      }
-    },
-    "table_column": {
-      "default": {
-        "label": "Column"
-      }
-    },
-    "table_row": {
-      "default": {
-        "cells.c1": "Text",
-        "cells.c2": "Text"
-      }
-    },
-    "tree_item": {
-      "default": {
-        "label": "Name"
       }
     }
   },

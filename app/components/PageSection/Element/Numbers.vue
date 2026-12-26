@@ -44,7 +44,7 @@ const numberOf = (point: UiPart, { place }: UiPart) => {
               scope="col"
               class="min-w-24 px-3 py-2 text-end font-semibold text-highlighted"
             >
-              {{ one.label || t('builder_canvas.empty_element') }}
+              {{ one.label || t('builder_canvas.unnamed') }}
             </th>
           </tr>
         </thead>
@@ -58,7 +58,7 @@ const numberOf = (point: UiPart, { place }: UiPart) => {
               scope="row"
               class="min-w-24 py-2 pe-3 text-start font-medium"
             >
-              {{ point.label || t('builder_canvas.empty_element') }}
+              {{ point.label || t('builder_canvas.unnamed') }}
             </th>
             <td
               v-for="one in series"

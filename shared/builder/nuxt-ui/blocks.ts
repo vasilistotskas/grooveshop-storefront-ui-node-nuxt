@@ -28,7 +28,7 @@ export const ELEMENT_TYPES: readonly string[] = [...Object.keys(ELEMENTS), 'imag
 const MAX_CHILDREN = 50
 
 /** What a form shows first, in this order; every other setting is behind "More settings", by name. */
-const FIRST = ['label', 'date', 'title', 'name', 'value', 'text', 'parts', 'description', 'content', 'action', 'to', 'src', 'light', 'dark', 'alt', 'icon', 'avatar', 'modelValue', 'cells', 'values', 'align', 'columns', 'color', 'variant', 'size', 'side', 'type', 'orientation', 'position', 'divide']
+const FIRST = ['caption', 'ariaLabel', 'ariaDescription', 'label', 'date', 'title', 'name', 'value', 'text', 'parts', 'description', 'content', 'action', 'to', 'src', 'light', 'dark', 'alt', 'icon', 'avatar', 'modelValue', 'cells', 'values', 'align', 'columns', 'color', 'variant', 'size', 'side', 'type', 'orientation', 'position', 'divide']
 
 function schemaOf(setting: UiSettingData): ZodType {
   switch (setting[0]) {
@@ -61,7 +61,7 @@ function textsOf(settings: Readonly<Record<string, UiSettingData>>, under = ''):
 
 const editorOf = (settings: Readonly<Record<string, UiSettingData>>, others: readonly string[] = []): BlockConfig['editor'] => ({
   // A row of a table has no name: it is called by its first text.
-  title: settings.cells ? ['cells.c1'] : ['label', 'title', 'name', 'text', 'parts', 'value', 'alt'].filter(name => settings[name]?.[0] === 'text').slice(0, 1),
+  title: settings.cells ? ['cells.c1'] : ['label', 'title', 'name', 'text', 'parts', 'value', 'alt', 'caption', 'ariaLabel'].filter(name => settings[name]?.[0] === 'text').slice(0, 1),
   more: [...Object.keys(settings).filter(name => !FIRST.includes(name)), ...others],
 })
 
@@ -74,7 +74,7 @@ const OWN: Readonly<Record<string, (shape: Record<string, ZodType>) => ZodObject
     .meta({ not: { required: ['to', 'action'] } }),
 }
 
-function itemBlock(type: string, { settings, purpose, main, inner, starts }: UiItemData): BlockDefinition<ZodObject> {
+function itemBlock(type: string, { settings, purpose, main, inner }: UiItemData): BlockDefinition<ZodObject> {
   return defineBlock({
     type,
     purpose,
@@ -85,7 +85,7 @@ function itemBlock(type: string, { settings, purpose, main, inner, starts }: UiI
     ...(main && { children: { allowed: ELEMENT_TYPES }, itemList: 'elements', limits: { maxBlocks: MAX_CHILDREN } }),
     ...(inner && { children: { allowed: [type] }, childList: { [type]: inner }, limits: { maxBlocks: MAX_CHILDREN } }),
     presets: [{ id: BUILDER_DEFAULT_PRESET, settings: {} }],
-    editor: { ...editorOf(settings), ...(starts && { starts }) },
+    editor: editorOf(settings),
   })
 }
 
@@ -93,6 +93,7 @@ function elementBlock(type: string, data: UiElementData): BlockDefinition<ZodObj
   const { settings, parts, items } = data
   /** A list arrives with two items to fill in. */
   const arriving = data.arrivesWith ?? Object.keys(items ?? {}).flatMap(item => [item, item])
+  const most = Object.fromEntries(Object.entries(items ?? {}).flatMap(([item, { most }]) => most ? [[item, most]] : []))
   const shape = { ...shapeOf(settings), ...(parts.length > 0 && { style: styleSetting(parts).optional() }) }
   return defineBlock({
     type,
@@ -111,7 +112,7 @@ function elementBlock(type: string, data: UiElementData): BlockDefinition<ZodObj
     ...((data.main || data.slots || items) && { limits: { maxBlocks: data.max ?? MAX_CHILDREN } }),
     // Its words come from the editor's labels (`presets.<type>`).
     presets: [{ id: BUILDER_DEFAULT_PRESET, settings: {}, ...(arriving.length > 0 && { blocks: arriving.map(child => ({ type: child })) }) }],
-    editor: { ...editorOf(settings, parts.length > 0 ? ['style'] : []), ...(data.starts && { starts: data.starts }) },
+    editor: { ...editorOf(settings, parts.length > 0 ? ['style'] : []), ...(data.starts && { starts: data.starts }), ...(Object.keys(most).length > 0 && { most }) },
   })
 }
 

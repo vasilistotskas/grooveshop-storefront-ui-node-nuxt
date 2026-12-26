@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 const { t } = useStoreI18n('components/Builder/Library')
-const { blockLabel, categoryLabel, featureLabel } = useBuilderLabels()
+const { blockLabel, mostText, categoryLabel, featureLabel } = useBuilderLabels()
 const library = useBuilderLibraryStore()
 const store = useBuilderEditorStore()
 const tenantStore = useTenantStore()
@@ -69,6 +69,7 @@ function refusalText(offer: BuilderLibraryOffer): string | undefined {
     case 'feature': return t('refusal.feature', { feature: featureLabel(offer.definition.feature!) })
     case 'perTemplate': return t('refusal.perTemplate', { count: offer.definition.limits.maxPerTemplate })
     case 'full': return t('refusal.full', { count: parent.value ? builderEditorBlocks.get(builderBlockType(parent.value))?.limits.maxBlocks : 0 })
+    case 'most': return mostText(offer.definition.type)
     case 'lists': return t('refusal.lists', { count: DATA_LIMITS.maxQueriesPerDocument })
     default: return undefined
   }

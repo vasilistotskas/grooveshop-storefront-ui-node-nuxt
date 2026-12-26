@@ -274,6 +274,25 @@ describe('PageSection/FreeSection', () => {
     expect(wrapper.text()).toContain('Κενό στοιχείο')
   })
 
+  it('shows on the editor\'s preview the shape of an element that is just added, each empty part to be picked', async () => {
+    const column = (nodeId: string, place: number) => ({ nodeId, place })
+    const table = await mountSection([{ type: 'table', part: { nodeId: 't', columns: [column('k1', 0), column('k2', 1)], data: [column('r1', 0)] } }], {}, true)
+    await vi.waitFor(() => expect(table.findAll('th')).toHaveLength(2))
+    const grid = await mountSection([{ type: 'page_grid', part: { nodeId: 'g', elements: ['c1', 'c2'].map(nodeId => ({ type: 'card', part: { nodeId, elements: [{ type: 'text', part: { nodeId: `${nodeId}-text` } }] } })) } }], {}, true)
+    await vi.waitFor(() => expect(grid.findAll('[data-slot="body"]')).toHaveLength(2))
+    // One drawn from numbers has no shape without them.
+    const chart = await mountSection([{ type: 'chart', part: { nodeId: 'c', categories: [column('s', 0)], data: [column('p', 0)] } }], {}, true)
+    await vi.waitFor(() => expect(chart.findAll(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`).map(node => node.attributes(BUILDER_CANVAS_NODE_ATTRIBUTE))).toEqual(['c']))
+
+    const marked = (wrapper: typeof table) => new Set(wrapper.findAll(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`).map(node => node.attributes(BUILDER_CANVAS_NODE_ATTRIBUTE)))
+    expect([marked(table), marked(grid)]).toEqual([new Set(['t', 'k1', 'k2', 'r1']), new Set(['g', 'c1', 'c1-text', 'c2', 'c2-text'])])
+  })
+
+  it('leaves off the shop an element that is just added', async () => {
+    const wrapper = await mountSection([{ type: 'page_grid', part: { nodeId: 'g', elements: [{ type: 'card', part: { nodeId: 'c', elements: [{ type: 'text', part: { nodeId: 'x' } }] } }] } }, { type: 'table', part: { nodeId: 't', columns: [{ nodeId: 'k', place: 0 }], data: [{ nodeId: 'r', place: 0 }] } }])
+    expect(wrapper.find('section').exists()).toBe(false)
+  })
+
   it('marks a card\'s places and a logo without a picture on the editor\'s preview, to be picked', async () => {
     const markOf = (node: Element) => node.closest(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`)?.getAttribute(BUILDER_CANVAS_NODE_ATTRIBUTE)
     const wrapper = await mountSection([

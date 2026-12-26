@@ -33,6 +33,9 @@ describe.concurrent.each(DESIGNS)('a free section in the editor, in the design %
     await page.getByRole('button', { name: 'Προσθήκη στοιχείου' }).click()
     await library.getByRole('button', { name: /^Κάρτα/ }).click()
     await library.waitFor({ state: 'detached' })
+    // It arrives empty, a note for each part, and takes its words from the form.
+    await preview.locator('[data-slot="body"]').getByText('Κενό στοιχείο').waitFor()
+    await page.getByRole('textbox', { name: 'Τίτλος', exact: true }).fill('Τίτλος κάρτας')
     const title = preview.getByText('Τίτλος κάρτας', { exact: true })
     await title.waitFor()
 
@@ -115,10 +118,46 @@ describe.concurrent.each(DESIGNS)('a free section in the editor, in the design %
     await preview.locator('[data-slot="viewport"]').waitFor()
     await vi.waitFor(async () => expect(await inSight()).toEqual([true, false, false]), { timeout: 15000 })
 
-    await page.getByRole('region', { name: 'Τι περιέχει' }).getByRole('button', { name: 'Τίτλος κάρτας', exact: true }).nth(2).click()
+    await page.getByRole('region', { name: 'Τι περιέχει' }).getByRole('button', { name: 'Κάρτα', exact: true }).nth(2).click()
     await vi.waitFor(async () => expect(await inSight()).toEqual([false, false, true]), { timeout: 15000 })
     // The outline of what is picked follows it.
     await vi.waitFor(async () => expect(await page.locator('[data-builder-outline="selected"]').count()).toBe(1), { timeout: 15000 })
+    await visitor.close()
+  })
+
+  it('a table takes eight columns and says why it takes no ninth, and starts with nothing written in it', async () => {
+    const saved = editedPage(design, 'withdrawal')
+    const visitor = await storefront.browser.newContext({ locale: 'el-GR', viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
+    const page = await visitor.newPage()
+    page.setDefaultTimeout(15000)
+    await page.goto(storefront.url(design, '/_builder?ticket=once&doc=template:withdrawal'))
+    const library = page.getByRole('dialog')
+    const holds = page.getByRole('region', { name: 'Τι περιέχει' })
+    const back = page.getByRole('treeitem', { name: /^Πίνακας/ }).first()
+
+    await page.getByRole('button', { name: 'Προσθήκη ενότητας: Αυτή η σελίδα' }).click()
+    await library.getByRole('button', { name: /^Ελεύθερη ενότητα/ }).click()
+    await library.waitFor({ state: 'detached' })
+    await page.getByRole('button', { name: 'Προσθήκη στοιχείου' }).click()
+    await library.getByRole('button', { name: /^Πίνακας/ }).click()
+    await library.waitFor({ state: 'detached' })
+    for (let column = 3; column <= 8; column++) {
+      await holds.getByRole('button', { name: 'Προσθήκη στοιχείου' }).click()
+      await library.getByRole('button', { name: /^Στήλη/ }).click()
+      await library.waitFor({ state: 'detached' })
+      await back.click()
+      await holds.waitFor()
+    }
+    await holds.getByRole('button', { name: 'Προσθήκη στοιχείου' }).click()
+    const ninth = library.getByRole('button', { name: /^Στήλη/ })
+    await ninth.waitFor()
+    expect([await ninth.getAttribute('aria-disabled'), await ninth.textContent()]).toEqual(['true', expect.stringContaining('Ένας πίνακας έχει έως 8 στήλες, γιατί κάθε γραμμή έχει 8 κείμενα.')])
+
+    await vi.waitFor(() => {
+      const { sections, order } = saved.draft!
+      const table = Object.values(sections[order.at(-1)!]!.blocks!).find(({ type }) => type === 'table@1')!
+      expect(Object.values(table.blocks!).map(({ type, settings }) => [type, settings]).filter(([type]) => type === 'table_column@1')).toEqual(Array.from({ length: 8 }, () => ['table_column@1', {}]))
+    }, { timeout: 15000 })
     await visitor.close()
   })
 })

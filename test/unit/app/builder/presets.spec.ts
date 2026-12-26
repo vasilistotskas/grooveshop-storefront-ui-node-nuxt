@@ -69,6 +69,17 @@ describe('the presets the library inserts', () => {
     expect(misplaced).toEqual([])
   })
 
+  it('start no element of a free section with an instruction, a made-up name or a number: what an owner leaves as it is would be on the shop', () => {
+    const elements = blocks.get('free_section')!.children.allowed.flatMap(type => [type, ...blocks.get(type)!.children.allowed])
+    const words = Object.fromEntries([...new Set(elements)].sort().flatMap(type => presetText(type, BUILDER_DEFAULT_PRESET) ? [[type, Object.values(presetText(type, BUILDER_DEFAULT_PRESET)!)]] : []))
+    expect(words).toEqual({
+      badge: ['Νέο'], button: ['Δείτε τα προϊόντα'], chat_message: ['Πότε θα λάβω την παραγγελία μου;'], chat_shimmer: ['Ετοιμάζεται τώρα'],
+      empty: ['Έρχεται σύντομα', 'Ετοιμάζουμε κάτι νέο.'], kbd: ['Enter'], link: ['Δείτε περισσότερα'], page_logos: ['Οι μάρκες μας'],
+    })
+    const numbers = [...new Set(elements)].filter(type => Object.entries(blocks.get(type)!.editor.starts ?? {}).some(([setting, value]) => setting !== 'size' && typeof value !== 'boolean' && typeof value !== 'string' && setting !== 'to'))
+    expect(numbers).toEqual([])
+  })
+
   it('names text only for presets and settings that exist', () => {
     const stray = Object.entries(el.presets as Record<string, Record<string, Record<string, string>>>).flatMap(([type, presets]) =>
       Object.entries(presets).flatMap(([preset, settings]) => {

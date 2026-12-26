@@ -597,6 +597,8 @@
   },
   "builder_canvas": {
     "empty_element": "Empty element: click it to fill it in",
+    "unnamed": "No name",
+    "empty_row": "Empty row",
     "section_failed": {
       "title": "This section cannot be shown",
       "description": "Only in the editor: on your store the page shows without it. Change its settings or remove it."
