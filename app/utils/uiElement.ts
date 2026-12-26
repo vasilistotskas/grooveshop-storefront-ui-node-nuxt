@@ -35,11 +35,19 @@ export function styleClasses(style: ElementStyle | undefined): Record<string, st
 
 /**
  * On what holds elements in a row or a column of their own width: none is wider
- * than the room there is, so a long label is cut and the page never scrolls
- * sideways, and a word with no place to break breaks. Of no weight of its own
+ * than the room there is, so the page never scrolls sideways, and a word with no place to break breaks. Of no weight of its own
  * (`:where`), so a width the merchant chose for an element stands.
  */
 export const ELEMENTS_FIT = '[:where(&>*)]:max-w-full wrap-anywhere'
+
+/** The part of a component its own elements stand in, for one that takes them in its default slot; another's is named as the slot is (an alert's `actions`). */
+const MAIN_PART: Readonly<Record<string, string>> = { container: 'base', card: 'body' }
+
+/** The space between the elements in a place of an element, if the merchant chose one for it: `slot` is the place they are given to. */
+export function elementsGap(type: string, slot: string, style: ElementStyle | undefined): string | undefined {
+  const step = style?.[slot === 'default' ? MAIN_PART[type] ?? slot : slot]?.gap
+  return step && (STYLE_CLASSES.gap as Record<string, string>)[step]
+}
 
 /** The setting of a grid's columns as classes: one on a phone, and as many as were chosen on a desk. */
 const GRID_COLUMNS: Readonly<Record<number, string>> = {
@@ -118,7 +126,15 @@ const inBothModes = ({ light, dark }: Record<string, unknown>) => ({ light: ligh
 
 /** The few components that take what a merchant sets in a shape of their own. */
 const ADAPTED: Readonly<Record<string, (props: Record<string, unknown>, part: UiPart, avatar: (picture: UiPart) => Record<string, unknown>) => Record<string, unknown>>> = {
+  // Side by side while the text keeps the room to be read; past that its buttons go under it, with the one that closes it beside them.
+  alert: ({ ui }, { orientation, style }) => {
+    if (orientation !== 'horizontal') return {}
+    const chosen = styleClasses(style)
+    return { ui: { ...(ui as object), root: ['flex-wrap', chosen?.root], wrapper: ['flex-[1_1_--spacing(48)]', chosen?.wrapper], actions: ['max-w-full flex-nowrap *:first:w-auto *:first:min-w-0', chosen?.actions] } }
+  },
   avatar: (_, { src, alt }, avatar) => avatar({ src, alt }),
+  // Nuxt UI lays them from the last to the first, so the rows go from the bottom up to be read from the top down.
+  avatar_group: ({ ui }, { style }) => ({ ui: { ...(ui as object), root: ['max-w-full flex-wrap-reverse gap-y-1', styleClasses(style)?.root] } }),
   // The room under a message is its buttons': without any, none is left.
   chat_message: ({ ui }, { nodeId, parts, elements, style }) => ({
     id: nodeId ?? '',
@@ -131,7 +147,7 @@ const ADAPTED: Readonly<Record<string, (props: Record<string, unknown>, part: Ui
     const picture = modePicture(part)
     return { ...inBothModes(props), alt: picture?.alt ?? '', width: picture?.width, height: picture?.height, loading: 'lazy', class: 'h-auto max-w-full rounded-lg' }
   },
-  // Joined buttons have no second row to go to: on a narrow screen their labels are cut, never the page widened.
+  // Joined buttons have no second row to go to: on a narrow screen each gets narrower and its label takes more lines.
   field_group: ({ ui }, { style }) => ({ ui: { ...(ui as object), base: ['max-w-full *:min-w-0', styleClasses(style)?.base] } }),
   // Its label breaks where it must, and leaves the line on both sides of it something to show. A vertical one is as tall as the row it stands in, and in a place without one as tall as a line of text.
   separator: ({ ui }, { orientation, style }) => {

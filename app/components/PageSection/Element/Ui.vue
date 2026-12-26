@@ -49,13 +49,13 @@ function lookOf(type: string): ElementLook | undefined {
 const LIST_ITEM = ['relative py-3 first:pt-0 last:pb-0', ELEMENTS_FIT]
 
 type Slot = () => VNode[]
-/** What it holds, for the slot that takes it; `place` is the part of it these stand in (a card's foot), to be picked on the editor's preview. */
-function held(elements: readonly ElementItem[], holds: UiBinding['holds'], place?: UiPart): Slot {
+/** What it holds, for `slot`, which takes it; `place` is the part of it these stand in (a card's foot), to be picked on the editor's preview. */
+function held(elements: readonly ElementItem[], slot: string, holds: UiBinding['holds'], place?: UiPart): Slot {
   const bare = () => elements.filter(item => onCanvas || draws(item)).map(item => h(Element, { key: item.part.nodeId, ...item, look: lookOf(item.type), noted: true }))
   switch (holds) {
     case 'cells': return bare
     case 'list': return () => bare().map(node => h('div', { key: node.key ?? undefined, role: 'listitem', class: LIST_ITEM }, [node]))
-    default: return () => [h(Elements, { elements, ...mark(place) })]
+    default: return () => [h(Elements, { elements, gap: elementsGap(props.type, slot, props.part?.style), ...mark(place) })]
   }
 }
 
@@ -65,13 +65,13 @@ function slotsOf(part: UiPart): Record<string, Slot> {
   const taken = (elements: readonly ElementItem[] | undefined) => elements?.some(item => onCanvas || draws(item)) ? elements : undefined
   const own = taken(part.elements)
   if (props.type === 'page_logos') return { default: () => [h(Logos, { logos: part.items, logoClass: styleClasses(part.style)?.logo })] }
-  if (props.type === 'link') return { default: () => [h('span', { class: ['inline-flex max-w-full flex-wrap items-center gap-2 underline underline-offset-4', ELEMENTS_FIT] }, [part.label as string, ...held(own ?? [], 'cells')()])] }
+  if (props.type === 'link') return { default: () => [h('span', { class: ['inline-flex max-w-full flex-wrap items-center gap-2 underline underline-offset-4', ELEMENTS_FIT] }, [part.label as string, ...held(own ?? [], 'default', 'cells')()])] }
   return {
-    ...(main && own && { [main]: held(own, holds) }),
+    ...(main && own && { [main]: held(own, main, holds) }),
     ...Object.fromEntries(Object.entries(slots).flatMap(([name, slot]) => {
       const place = part[name] as UiPart | undefined
       const elements = taken(place?.elements)
-      return elements ? [[slot, held(elements, undefined, place)]] : []
+      return elements ? [[slot, held(elements, slot, undefined, place)]] : []
     })),
   }
 }

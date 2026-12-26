@@ -13,6 +13,8 @@ const props = defineProps<{
   elements: readonly ElementItem[] | undefined
   /** Where each row stands: left out, at the edge the text is read from. */
   align?: 'center' | 'end'
+  /** The class of the space between them, where the merchant chose one (`elementsGap`). */
+  gap?: string
 }>()
 
 const onCanvas = useBuilderSurface() === 'canvas'
@@ -24,7 +26,7 @@ const ALIGNED = { center: 'justify-center text-center', end: 'justify-end text-e
 <template>
   <div
     v-if="shown.length"
-    :class="['flex w-full flex-wrap items-center gap-x-3 gap-y-5', ELEMENTS_FIT, align && ALIGNED[align]]"
+    :class="['flex w-full flex-wrap items-center', gap ?? 'gap-x-3 gap-y-5', ELEMENTS_FIT, align && ALIGNED[align]]"
   >
     <PageSectionElement
       v-for="item in shown"

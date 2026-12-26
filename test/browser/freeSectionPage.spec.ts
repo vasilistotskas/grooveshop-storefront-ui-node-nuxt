@@ -37,6 +37,15 @@ const button = (label: string, settings: Record<string, unknown> = {}): BuilderN
 const section = (blocks: Record<string, BuilderNode>, type = 'free_section@1'): Record<string, BuilderNode> =>
   ({ section: { type, settings: {}, blocks, blockOrder: Object.keys(blocks) } })
 
+const text = (words: string): BuilderNode => ({ type: 'text@1', settings: { content: `<p>${words}</p>` } })
+/** An element that holds `blocks`, whose ids are counted from its own. */
+const holding = (type: string, id: string, settings: Record<string, unknown>, blocks: BuilderNode[]): BuilderNode => {
+  const held = blocks.map((block, index): [string, BuilderNode] => [`${id}-${index}`, block])
+  return { type: `${type}@1`, settings, blocks: Object.fromEntries(held), blockOrder: held.map(([key]) => key) }
+}
+const HOURS = ['Ωράριο', 'Δείτε τις ώρες λειτουργίας', 'Δείτε τις ώρες λειτουργίας των γιορτών', SENTENCE.slice(0, 100).trim()]
+const AVATARS = [[12, 'xl'], [10, '3xl'], [30, 'md']] as const
+
 const TEXT_COLOURS = Object.keys(STYLE_CLASSES.textColor)
 const GROUNDS = Object.keys(STYLE_CLASSES.background)
 
@@ -53,6 +62,21 @@ const PAGES: Record<string, () => Record<string, BuilderNode>> = {
     type: 'chip@1', settings: {}, blocks: { [`d${index}-b`]: button(words.slice(0, 100).trim()) }, blockOrder: [`d${index}-b`],
   }]))),
   'chosen-widths': () => section(Object.fromEntries(['sm', 'md', 'lg', 'full'].map(width => [`w-${width}`, button(SENTENCE.slice(0, 100).trim(), { style: { base: { width } } })]))),
+  'alerts-across': () => section(Object.fromEntries(HOURS.map((label, index) => [`a${index}`, holding('alert', `a${index}`, {
+    title: 'Κλειστά στις 25 και 26 Δεκεμβρίου', description: 'Οι παραγγελίες φεύγουν την επόμενη εργάσιμη ημέρα.', icon: 'i-heroicons-information-circle', orientation: 'horizontal', close: index % 2 === 1,
+  }, [button(label, { size: 'sm' })])]))),
+  'many-avatars': () => section(Object.fromEntries(AVATARS.map(([count, size]) => [`g-${size}`, holding('avatar_group', `g-${size}`, { size },
+    Array.from({ length: count }, (_, index) => ({ type: 'avatar@1', settings: { text: String(index + 1) } })))]))),
+  'spaced': () => section(Object.fromEntries(Object.keys(STYLE_CLASSES.gap).flatMap((gap): [string, BuilderNode][] => [
+    [`box-${gap}`, holding('container', `box-${gap}`, { style: { base: { gap } } }, [text(`πάνω box ${gap}`), text(`κάτω box ${gap}`)])],
+    [`card-${gap}`, ((card: BuilderNode) => ({ ...card, blocks: { ...card.blocks, [`card-${gap}-footer`]: { type: 'element_slot@1', settings: {} } }, blockOrder: [...card.blockOrder!, `card-${gap}-footer`] }))(
+      holding('card', `card-${gap}`, { style: { body: { gap } } }, [text(`πάνω card ${gap}`), text(`κάτω card ${gap}`)]))],
+  ]))),
+  'long-buttons': () => section({
+    link: button(SENTENCE.slice(0, 100).trim()),
+    action: { type: 'button@1', settings: { label: SENTENCE.slice(0, 100).trim(), action: { kind: 'addToCart', product: 2 } } },
+    joined: holding('field_group', 'joined', {}, [button('Δείτε τα προϊόντα της νέας συλλογής'), button('Δείτε τις προσφορές του μήνα')]),
+  }),
   'one-picture': () => documentOf('free_section', 'page', { parts: { color_mode_avatar: { light: undefined, alt: undefined }, color_mode_image: { dark: undefined } } }).sections,
   'upright-line': () => section({
     before: button('Γυναικεία'),
@@ -104,7 +128,7 @@ const findings = async (page: Page, rules: string[]): Promise<string[]> => {
 }
 
 describe.concurrent.each(DESIGNS)('a free section in the design %s', (design) => {
-  it.each(['long-sentences', 'long-words', 'long-extras', 'long-dotted', 'chosen-widths'])('never makes a phone scroll sideways, %s', async (name) => {
+  it.each(['long-sentences', 'long-words', 'long-extras', 'long-dotted', 'long-buttons', 'alerts-across', 'many-avatars', 'chosen-widths'])('never makes a phone scroll sideways, %s', async (name) => {
     const { width, past } = await onPage(design, name, {}, page => page.evaluate(() => ({
       width: document.documentElement.scrollWidth,
       // What is wider than the page, named.
@@ -114,11 +138,54 @@ describe.concurrent.each(DESIGNS)('a free section in the design %s', (design) =>
     expect({ width, past }).toEqual({ width: PHONE.width, past: [] })
   })
 
+  it.each([PHONE, DESK])('gives the text of an alert room, and shows its whole button with the closing one beside it, $width px', async (viewport) => {
+    const alerts = await onPage(design, 'alerts-across', { viewport }, page => page.evaluate(() => [...document.querySelectorAll('#main-content [data-orientation="horizontal"][data-slot="root"]')].map((alert) => {
+      const box = alert.getBoundingClientRect()
+      const button = alert.querySelector('a')!.getBoundingClientRect()
+      const close = alert.querySelector('[data-slot="close"]')?.getBoundingClientRect()
+      return { height: box.height, words: alert.querySelector('[data-slot="wrapper"]')!.getBoundingClientRect().width, buttonInside: button.left >= box.left && button.right <= box.right && button.bottom <= box.bottom, closeBeside: !close || (close.left >= button.right && close.right <= box.right && close.top < button.bottom && close.bottom > button.top) }
+    })))
+
+    expect(alerts).toHaveLength(HOURS.length)
+    for (const { height, words, buttonInside, closeBeside } of alerts) {
+      expect(words).toBeGreaterThanOrEqual(192)
+      expect(height).toBeLessThan(260)
+      expect(buttonInside).toBe(true)
+      expect(closeBeside).toBe(true)
+    }
+  })
+
+  it('reads the avatars of a group in their order, in as many rows as they need', async () => {
+    const groups = await onPage(design, 'many-avatars', {}, page => page.evaluate(() => [...document.querySelectorAll('#main-content [data-slot="fallback"]')]
+      .map(node => ({ group: node.closest('[class*="wrap-reverse"]')!, words: Number(node.textContent), box: node.parentElement!.getBoundingClientRect() }))
+      .reduce((groups, { group, words, box }) => groups.set(group, [...groups.get(group) ?? [], { words, top: Math.round(box.top), left: box.left }]), new Map<Element, { words: number, top: number, left: number }[]>())
+      .values().toArray().map(avatars => avatars.toSorted((a, b) => a.top - b.top || a.left - b.left).map(({ words }) => words))))
+
+    expect(groups).toEqual(AVATARS.map(([count]) => Array.from({ length: count }, (_, index) => index + 1)))
+  })
+
+  it('leaves the space a merchant chose between the elements of a container and of a card', async () => {
+    const spaces = await onPage(design, 'spaced', { viewport: DESK }, page => page.evaluate((steps) => {
+      const at = (words: string) => [...document.querySelectorAll('#main-content .article')].find(node => node.textContent === words)!.getBoundingClientRect()
+      return ['box', 'card'].map(type => steps.map(step => Math.round(at(`κάτω ${type} ${step}`).top - at(`πάνω ${type} ${step}`).bottom)))
+    }, Object.keys(STYLE_CLASSES.gap)))
+
+    expect(spaces).toEqual([[0, 8, 16, 32, 48], [0, 8, 16, 32, 48]])
+  })
+
+  it('shows every word of a button, whatever it does', async () => {
+    const labels = await onPage(design, 'long-buttons', {}, page => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('#main-content section [data-slot="label"]')]
+      .map(label => ({ cut: label.scrollWidth > label.clientWidth, lines: Math.round(label.getBoundingClientRect().height / parseFloat(getComputedStyle(label).lineHeight)) }))))
+
+    expect(labels.map(({ cut }) => cut)).toEqual([false, false, false, false])
+    for (const { lines } of labels) expect(lines).toBeGreaterThan(1)
+  })
+
   it('keeps the width a merchant chose for an element where there is room', async () => {
     const widths = await onPage(design, 'chosen-widths', { viewport: DESK }, page => page.evaluate(() =>
       [...document.querySelectorAll('#main-content section a')].map(link => [getComputedStyle(link).maxWidth, Math.round(link.getBoundingClientRect().width)])))
 
-    // `sm` cuts the label at the 24rem of its step; the others are wider than the label.
+    // `sm` breaks the label at the 24rem of its step; the others are wider than the label.
     expect(widths[0]).toEqual(['min(100%, 384px)', 384])
     expect(widths.map(([limit]) => limit)).toEqual(['min(100%, 384px)', 'min(100%, 576px)', 'min(100%, 768px)', '100%'])
   })

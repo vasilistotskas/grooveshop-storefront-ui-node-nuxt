@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import type { ButtonProps } from '@nuxt/ui'
+
 /**
  * A section's button as it is drawn, in every section and design: the one
  * place that binds a `button` element (`useButtonElement`) to `UButton`. What
@@ -39,6 +41,9 @@ const dressed = computed(() => {
   return { ...attrs, ...more, ui: { ...given, ...Object.fromEntries(Object.entries(ui).map(([part, classes]) => [part, [given?.[part], classes]])) } }
 })
 
+/** What the section and the merchant dress the label with, for one drawn here and not by `UButton`. */
+const labelClass = computed(() => (dressed.value as Pick<ButtonProps, 'ui'>).ui?.label)
+
 const drawn = computed(() => {
   const { mark, to, label, color, variant, size, icon } = props.button
   return { ...mark, to, label, color, variant, size, icon }
@@ -57,20 +62,22 @@ const drawn = computed(() => {
       v-bind="{ ...drawn, ...dressed, ...control }"
       type="button"
     >
-      <slot :label="label">
+      <template #default="{ ui }">
+        <slot :label="label">
+          <span
+            data-slot="label"
+            :class="ui.label({ class: labelClass })"
+          >{{ label }}</span>
+        </slot>
+        <!-- To read, not only to copy. -->
         <span
-          data-slot="label"
-          class="truncate"
-        >{{ label }}</span>
-      </slot>
-      <!-- To read, not only to copy. -->
-      <span
-        v-if="code"
-        class="
-          rounded-sm border border-dashed border-current px-1.5 font-mono
-          font-bold
-        "
-      >{{ code }}</span>
+          v-if="code"
+          class="
+            rounded-sm border border-dashed border-current px-1.5 font-mono
+            font-bold
+          "
+        >{{ code }}</span>
+      </template>
     </UButton>
   </component>
   <UButton
