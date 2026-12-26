@@ -2,6 +2,16 @@ import { withQuery } from 'ufo'
 import type { Composer } from 'vue-i18n'
 import type { RouteMapI18n } from 'vue-router'
 
+interface AuthEvent {
+  signedUp: boolean
+  method: GA4SignUpData['method']
+  /**
+   * The id of Django's own Meta event for this sign-up, when it sends one: the
+   * pixel's goes out under it, so Meta counts the two once.
+   */
+  metaEventId?: string
+}
+
 export default defineNuxtPlugin({
   name: 'auth',
   parallel: true,
@@ -59,24 +69,43 @@ export default defineNuxtPlugin({
     })
 
     const reportedSignups = new WeakSet<object>()
-    // An answer that arrives on a page whose address holds a secret (the
-    // e-mail verification link, where an e-mail sign-up ends) is reported
-    // once the visitor has left it: no tracker runs there
-    // (`useTrackingAllowed`), and every hit carries the address.
+    // An answer that arrives on a page whose address holds a secret (a
+    // provider's callback) is reported once the visitor has left it: no
+    // tracker runs there (`useTrackingAllowed`), and every hit carries the
+    // address.
     const trackingAllowed = useTrackingAllowed()
-    let heldAuthEvent: { signedUp: boolean, method: GA4SignUpData['method'] } | null = null
-    async function reportAuthEvent(event: { signedUp: boolean, method: GA4SignUpData['method'] }) {
-      try {
-        // The tenant store gets its measurement id after plugin setup.
-        await nuxtApp.runWithContext(() => {
+    let heldAuthEvent: AuthEvent | null = null
+    async function reportAuthEvent(event: AuthEvent) {
+      // The tenant store gets its tracker ids after plugin setup.
+      await nuxtApp.runWithContext(() => {
+        try {
           const ga4 = useGA4()
           if (event.signedUp) ga4.trackSignUp({ method: event.method })
           else ga4.trackLogin({ method: event.method })
-        })
-      }
-      catch {
-        log.warn('auth', 'Could not report authentication to GA4')
-      }
+        }
+        catch {
+          log.warn('auth', 'Could not report authentication to GA4')
+        }
+        if (!event.signedUp) return
+        try {
+          useMetaPixel().trackCompleteRegistration({ status: 'completed' }, { eventID: event.metaEventId })
+        }
+        catch (pixelErr) {
+          log.warn(
+            'auth:metaCompleteRegistration',
+            String((pixelErr as Error)?.message ?? pixelErr),
+          )
+        }
+        try {
+          useTikTokPixel().trackCompleteRegistration()
+        }
+        catch (pixelErr) {
+          log.warn(
+            'auth:tiktokCompleteRegistration',
+            String((pixelErr as Error)?.message ?? pixelErr),
+          )
+        }
+      })
     }
     if (import.meta.client) {
       useRouter().afterEach(async () => {
@@ -114,7 +143,8 @@ export default defineNuxtPlugin({
         const methods = 'data' in newAuthState && 'methods' in newAuthState.data
           ? newAuthState.data.methods
           : undefined
-        const event = { signedUp, method: authMethod(methods) }
+        const metaEventId = signedUp ? newAuthState.meta.signed_up_event_id : undefined
+        const event = { signedUp, method: authMethod(methods), metaEventId }
         if (trackingAllowed.value) await reportAuthEvent(event)
         else heldAuthEvent = event
       }

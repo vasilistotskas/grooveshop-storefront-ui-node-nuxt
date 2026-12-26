@@ -55,7 +55,6 @@ const TEMPLATES: Record<PageKey, readonly StaticLayoutPageType[] | typeof NOT_MO
   'password-reset': NOT_MOVED,
   'password-reset-key': NOT_MOVED,
   'verify-email': NOT_MOVED,
-  'verify-email-key': NOT_MOVED,
   'provider-callback': NOT_MOVED,
   'provider-signup': NOT_MOVED,
   '2fa-authenticate-totp': NOT_MOVED,
@@ -98,7 +97,7 @@ const TEMPLATES: Record<PageKey, readonly StaticLayoutPageType[] | typeof NOT_MO
   'account-subscriptions': NOT_MOVED,
 }
 /** How many wait. Lower it with the pull request that moves one; never raise it. */
-const WAITING = 52
+const WAITING = 51
 
 /** The bodies of the messages stand inside `message-page`, which reads the sections. */
 const OUTLETS: ReadonlySet<string> = new Set(['newsletter-confirm', 'product-alert-confirm', 'email-unsubscribe', 'gift-cards-success'])
