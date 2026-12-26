@@ -105,7 +105,8 @@ useSchemaOrg(
               v-bind="contact.mark"
               :to="contact.to"
               class="
-                font-semibold text-highlighted underline underline-offset-4
+                font-semibold wrap-anywhere text-highlighted underline
+                underline-offset-4
                 hover:text-toned
               "
             >
