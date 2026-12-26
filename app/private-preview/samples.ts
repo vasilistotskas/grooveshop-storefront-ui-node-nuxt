@@ -20,6 +20,7 @@ export interface PrivateSamples {
   cart: Cart
   quote: CartQuote
   shippingEstimate: GetCartShippingResponse
+  shippingOptions: ShippingOption[]
   suggestions: RecommendationResponse
   loyalty: LoyaltySummary
   orders: Order[]
@@ -45,6 +46,7 @@ const WORDS = {
     street: 'Οδός Δείγματος',
     status: { PENDING: 'Σε αναμονή', PROCESSING: 'Σε επεξεργασία', SHIPPED: 'Απεστάλη', DELIVERED: 'Παραδόθηκε', COMPLETED: 'Ολοκληρώθηκε', CANCELED: 'Ακυρώθηκε', RETURNED: 'Επιστράφηκε', REFUNDED: 'Έγινε επιστροφή χρημάτων' },
     paid: 'Ολοκληρώθηκε',
+    delivery: 'Παράδοση στο σπίτι (δείγμα)',
   },
   en: {
     firstName: 'Maria',
@@ -53,6 +55,7 @@ const WORDS = {
     street: 'Sample Street',
     status: { PENDING: 'Pending', PROCESSING: 'Processing', SHIPPED: 'Shipped', DELIVERED: 'Delivered', COMPLETED: 'Completed', CANCELED: 'Canceled', RETURNED: 'Returned', REFUNDED: 'Refunded' },
     paid: 'Completed',
+    delivery: 'Home delivery (sample)',
   },
 } as const satisfies Record<string, { status: Record<OrderStatus, string>, [word: string]: unknown }>
 
@@ -323,6 +326,7 @@ export function sampleOrder(locale: string, { status = 'PROCESSING', number = 1 
 
 /** The samples a private page draws, in the page's language, for the visitor it is drawn for (`PRIVATE_PAGES`). */
 export function privateSamples(key: PrivatePageKey, locale: string): PrivateSamples {
+  const words = wordsOf(locale)
   const customer = sampleCustomer(locale)
   const orders = [
     sampleOrder(locale, { status: 'PROCESSING', number: 2 }),
@@ -346,6 +350,24 @@ export function privateSamples(key: PrivatePageKey, locale: string): PrivateSamp
     cart: sampleCart(),
     quote: sampleQuote(),
     shippingEstimate: { estimate: { countryCode: 'GR', price: DELIVERY, currency: 'EUR', free: false } },
+    // The one delivery the sample quote is priced with.
+    shippingOptions: [{
+      providerCode: 'sample',
+      providerName: words.delivery,
+      kind: 'home_delivery',
+      price: DELIVERY,
+      currency: 'EUR',
+      liveMode: false,
+      priority: 1,
+      countryCode: 'GR',
+      maxWeightGrams: null,
+      exceedsMaxWeight: false,
+      exceedsParcelSize: false,
+      deliveryDaysMin: null,
+      deliveryDaysMax: null,
+      metadata: {},
+      payWays: [],
+    }],
     orders,
   }
 }

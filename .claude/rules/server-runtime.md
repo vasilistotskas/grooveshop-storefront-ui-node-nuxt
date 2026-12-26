@@ -29,6 +29,7 @@ Numeric prefixes order execution. Request logging is via evlog (there is no `log
 - `2.evlog-client.ts` — sets `client` on the wide event (see Structured Logging); nothing for a request without a User-Agent
 - `2.evlog-ingest-rate-limit.ts` — rate limit, per client IP and store, on evlog's browser-log ingest, `POST /api/_evlog/ingest`
 - `3.csp.ts` — per-tenant Content-Security-Policy (extends src lists with the tenant's `allowedCspSources`)
+- `4.private-preview-address.ts` — sends an encoded spelling of a private page's preview address to the plain one (`.claude/rules/ui-and-pages.md`, "The private pages")
 - `5.tenant-canonical.ts` — canonical host enforcement for the tenant's primary domain
 - `6.indexnow-key.ts` — serves the store's IndexNow key file, `/<key>.txt`, while `TenantConfig.indexnowKey` is set
 - `6.tenant-favicon.ts` — serves the tenant's favicon

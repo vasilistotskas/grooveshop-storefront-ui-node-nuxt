@@ -84,6 +84,21 @@ async function open(visitor: BrowserContext, address: string) {
   const html = await visitor.request.get(address).then(answer => answer.text())
   return { page, requests, sockets, status: response!.status(), html }
 }
+/** Presses every link and button of the page, and sends every form of it. */
+const pressEverything = (page: Page) => page.evaluate(() => new Promise<void>((resolve) => {
+  document.querySelectorAll<HTMLElement>('a, button, [role=button]').forEach((control) => {
+    for (const type of ['pointerdown', 'mousedown']) control.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true }))
+    control.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    control.click()
+  })
+  document.querySelectorAll('form').forEach((form) => {
+    form.requestSubmit()
+    form.submit()
+  })
+  requestIdleCallback(() => resolve())
+}))
+const GUARDED = /^<script>\((?:function|\()/
+const firstScript = (html: string) => html.match(/<script[^>]*>[\s\S]{0,40}/)?.[0]
 const callsOf = (requests: Request[]) => requests.filter(request => new URL(request.url()).pathname.startsWith('/api/'))
 const refusedOf = (page: Page) => page.evaluate(() => (window.useNuxtApp!().payload.state['$sprivate-preview-refused'] as string[] | undefined) ?? [])
 
@@ -108,6 +123,11 @@ describe.each(DESIGNS)('a private page\'s preview in the design %s, opened by a 
       expect(live).toContain(SAMPLE[key][language])
       expect(THEIRS.filter(word => live.includes(word))).toEqual([])
 
+      // A picture, opened by itself too: nothing on it can be pressed or sent.
+      await pressEverything(page)
+      expect(page.url()).toBe(storefront.url(design, pathOf(key, language)))
+      expect(requests.filter(request => new URL(request.url()).pathname.startsWith('/auth/'))).toEqual([])
+
       // Rule 2: no call the page makes carries a cookie, and nothing of the browser's is there to be read.
       const cookies = await Promise.all(callsOf(requests).map(async request => [new URL(request.url()).pathname, (await request.allHeaders()).cookie]))
       expect(cookies.filter(([, cookie]) => cookie !== undefined)).toEqual([])
@@ -115,8 +135,15 @@ describe.each(DESIGNS)('a private page\'s preview in the design %s, opened by a 
 
       // Rule 3: only reads leave the page, all of them the store's own, and none was refused.
       expect(requests.filter(request => request.method() !== 'GET').map(request => request.url())).toEqual([])
-      expect(callsOf(requests).map(request => new URL(request.url()).pathname).filter(path => /^\/api\/(?:cart|user|orders|_auth|websocket|notification|b2b|loyalty|giftcard)/.test(path))).toEqual([])
+      expect(callsOf(requests).map(request => new URL(request.url()).pathname).filter(path => /^\/api\/(?:cart|user|orders|_auth|_allauth|shipping\/options|websocket|notification|b2b|loyalty|giftcard)/.test(path))).toEqual([])
       expect(await refusedOf(page)).toEqual([])
+      // Nor does the browser read a link's page ahead, which it would ask for with a cookie.
+      expect(requests.map(request => new URL(request.url()).pathname).filter(path => path.endsWith('/_payload.json') && !path.startsWith(pathOf(key, language)))).toEqual([])
+
+      // Nobody signs out here: the news of it reaches nothing.
+      await page.evaluate(() => window.useNuxtApp!().callHook('auth:change', { detail: { status: 401, data: { flows: [] }, meta: { is_authenticated: false } } }))
+      expect(await refusedOf(page)).toEqual([])
+      expect(await page.content()).toContain(SAMPLE[key][language])
 
       // It is never the page's own address, not even when the page changes its query.
       await page.evaluate(() => window.useNuxtApp!().$router.replace({ query: { page: '2' } }))
@@ -150,16 +177,25 @@ describe.each(DESIGNS)('a private page\'s preview in the design %s, opened by a 
     expect(ranged.status()).toBe(404)
     const body = await ranged.text()
     expect(body).toContain('<html')
+    expect(firstScript(body)).toMatch(GUARDED)
     expect(THEIRS.filter(word => body.includes(word))).toEqual([])
     await visitor.close()
   })
 })
 
 describe('the guard of a private page\'s preview', () => {
-  it('is the page\'s first script, and leaves nothing of the browser\'s to the page', async () => {
+  it('is the page\'s first script, and alone leaves nothing of the browser\'s to the page', async () => {
     const visitor = await somebody('default')
-    const { page, html } = await open(visitor, storefront.url('default', pathOf('cart')))
-    expect(html.match(/<script[^>]*>[\s\S]{0,40}/)?.[0]).toMatch(/^<script>\((?:function|\()/)
+    // None of the app's scripts comes: what holds is the guard's own doing.
+    await visitor.route('**/_nuxt/**/*.js', route => route.abort())
+    await visitor.route('**/_nuxt/*.js', route => route.abort())
+    const page = await visitor.newPage()
+    const sent: string[] = []
+    page.on('request', request => request.method() !== 'GET' && sent.push(request.url()))
+    const address = storefront.url('default', pathOf('sign-in'))
+    await page.goto(address)
+    expect(firstScript(await visitor.request.get(address).then(answer => answer.text()))).toMatch(GUARDED)
+    expect(await page.evaluate(() => window.useNuxtApp)).toBeUndefined()
     expect(await page.evaluate(async () => {
       const thrown = (run: () => unknown) => {
         try {
@@ -172,7 +208,7 @@ describe('the guard of a private page\'s preview', () => {
       }
       document.cookie = 'mine=1'
       const cookie = document.cookie
-      const write = await fetch('/api/feedback', { method: 'POST', body: '{}' }).then(() => 'sent', () => 'refused')
+      const write = await fetch('/api/feedback', { method: 'POST', body: '{}' }).then(() => 'sent', (error: Error) => error.message)
       return {
         cookie,
         write,
@@ -185,7 +221,7 @@ describe('the guard of a private page\'s preview', () => {
       }
     })).toEqual({
       cookie: '',
-      write: 'refused',
+      write: 'The private preview refused POST /api/feedback',
       local: [null, 0],
       session: [null, 0],
       refused: ['XMLHttpRequest', 'WebSocket', 'EventSource'],
@@ -193,10 +229,36 @@ describe('the guard of a private page\'s preview', () => {
       there: [],
       serviceWorker: false,
     })
+    await pressEverything(page)
+    expect([page.url(), sent]).toEqual([address, []])
+    await visitor.unrouteAll()
+
     // The browser still has them, for the store's own pages.
     const store = await visitor.newPage()
     await store.goto(storefront.url('default', '/contact'))
     expect(await store.evaluate(() => [document.cookie.includes('mine=1'), localStorage.getItem('theirs')])).toEqual([false, 'shopper@example.com'])
+    await visitor.close()
+  })
+
+  it('hears nothing another tab writes to the storage', async () => {
+    const visitor = await somebody('default')
+    const listening = async (path: string) => {
+      const page = await visitor.newPage()
+      await page.goto(storefront.url('default', path))
+      await page.evaluate(() => {
+        const heard: (string | null)[] = []
+        Object.assign(window, { heard })
+        window.addEventListener('storage', event => heard.push(event.newValue))
+      })
+      return () => page.evaluate(() => (window as unknown as { heard: string[] }).heard)
+    }
+    const preview = await listening(pathOf('cart'))
+    const store = await listening('/contact')
+    const other = await visitor.newPage()
+    await other.goto(storefront.url('default', '/contact'))
+    await other.evaluate(() => localStorage.setItem('word', 'theirs'))
+    await vi.waitFor(async () => expect(await store()).toContain('theirs'), { timeout: 5000 })
+    expect(await preview()).toEqual([])
     await visitor.close()
   })
 
@@ -216,9 +278,40 @@ describe('the address of a private page\'s preview', () => {
     expect(body).not.toContain('_builder')
   })
 
+  it.each([
+    ['/_builder/template/%63art', '/_builder/template/cart'],
+    ['/en/%5Fbuilder/template/sign%2Din?builder-canvas', '/en/_builder/template/sign-in?builder-canvas'],
+  ])('has one spelling: %s leads to it', async (encoded, plain) => {
+    const { statusCode, location } = await storefront.request('default', encoded)
+    expect([statusCode, location]).toEqual([302, plain])
+  })
+
   it('is no page for a name that is not one', async () => {
     expect((await storefront.request('default', '/_builder/template/orders')).statusCode).toBe(404)
   })
+})
+
+describe.each(DESIGNS)('a link to a private page\'s preview inside the store, in the design %s', (design) => {
+  it.each(KEYS)('opens %s as a document of its own, not as the real page', async (key) => {
+    const visitor = await somebody(design)
+    const { page } = await open(visitor, storefront.url(design, '/contact'))
+    // They are signed in here, as on any page of the store.
+    await page.waitForFunction(() => Boolean((window.useNuxtApp!().payload.state['$snuxt-session'] as { user?: unknown } | null)?.user))
+    const requests: Request[] = []
+    await page.evaluate(() => Object.assign(window, { theStore: true }))
+    page.on('request', request => requests.push(request))
+
+    await page.evaluate(path => void window.useNuxtApp!().$router.push(path), pathOf(key))
+    await page.waitForURL(url => url.pathname === pathOf(key))
+    await page.waitForFunction(() => !('theStore' in window) && window.useNuxtApp?.().isHydrating === false)
+    await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => undefined)
+    const live = await page.content()
+    expect(live).toContain(SAMPLE[key].el)
+    expect(THEIRS.filter(word => live.includes(word))).toEqual([])
+    expect((await Promise.all(callsOf(requests).map(request => request.allHeaders()))).filter(({ cookie }) => cookie !== undefined)).toEqual([])
+    expect(requests.filter(request => request.method() !== 'GET').map(request => request.url())).toEqual([])
+    await visitor.close()
+  }, 40000)
 })
 
 describe.each(DESIGNS)('the page editor on a private page, in the design %s', (design) => {
@@ -268,6 +361,8 @@ describe.each(DESIGNS)('the page editor on a private page, in the design %s', (d
     const frame = editor.frames().find(frame => frame.url().includes('/_builder/template/'))!
     await main.locator('button').first().click()
     await main.getByText('Το κείμενο του καταστήματος').click()
+    // The editor's own shortcut is heard all the same.
+    await frame.press('body', 'Control+k')
     await frame.evaluate(() => fetch('/api/user/addresses').catch(() => undefined))
     const told = await vi.waitFor(async () => {
       const events = await editor.evaluate(() => (window as unknown as { told: { type: string, request?: string, node?: string }[] }).told)
@@ -276,6 +371,7 @@ describe.each(DESIGNS)('the page editor on a private page, in the design %s', (d
     }, { timeout: 5000 })
     expect(told.filter(({ type }) => type === 'refused').map(({ request }) => request)).toEqual(['GET /api/user/addresses'])
     expect(told.filter(({ type }) => type === 'pick').map(({ node }) => node)).toEqual(['mine'])
+    expect(told.filter(({ type }) => type === 'assistant')).toHaveLength(1)
     // Framed by a signed-in person who is staff too, the frame's own calls carry neither.
     const calls = callsOf(requests.filter(request => request.frame() === frame))
     expect(calls.map(request => request.method())).toEqual(calls.map(() => 'GET'))

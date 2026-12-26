@@ -12,7 +12,8 @@
  *   empty ones that last as long as the page;
  * - what joins the page to the browser's other tabs or keeps data for them
  *   (`BroadcastChannel`, `cookieStore`, `indexedDB`, `caches`, a shared or a
- *   service worker) is not there, as in a browser that lacks it.
+ *   service worker) is not there, as in a browser that lacks it, and what
+ *   another tab writes to the storage is not heard.
  *
  * The cookies that matter are `HttpOnly`: only the browser attaches them, and
  * what it fetches by itself (the document, the payload it preloads, scripts,
@@ -20,6 +21,10 @@
  *
  * It also asks for nothing ahead (`connection.saveData`): the links Nuxt would
  * preload go out as `<link>` tags, past `fetch`, with the person's cookies.
+ *
+ * The page is a picture, in the editor's frame or opened by itself: a press, a
+ * key or a click reaches nothing in it, and no form is sent, before its scripts
+ * are there too. What listens at the document (the editor's bridge) hears them.
  *
  * Whatever is refused is told to the editor, which names it.
  *
@@ -74,4 +79,15 @@ export function guardPrivatePreview(channel: string): void {
   }
   for (const name of ['BroadcastChannel', 'cookieStore', 'indexedDB', 'caches', 'SharedWorker']) Reflect.deleteProperty(page, name)
   Reflect.deleteProperty(page.Navigator.prototype, 'serviceWorker')
+  page.addEventListener('storage', event => event.stopImmediatePropagation(), true)
+
+  for (const type of ['pointerdown', 'mousedown', 'touchstart', 'keydown', 'click', 'submit']) {
+    page.document.addEventListener(type, (event) => {
+      event.stopPropagation()
+      if (type === 'click' || type === 'submit') event.preventDefault()
+    }, true)
+  }
+  replace(page.HTMLFormElement.prototype, 'submit', () => {
+    refuse('a form')
+  })
 }

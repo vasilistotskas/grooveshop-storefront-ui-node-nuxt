@@ -212,18 +212,23 @@ and no purge, and have no search-engine copy.
 `shared/utils/privatePreview.ts`: the cart, the checkout, the account, the sign-in), at
 `/_builder/template/<key>`, never at their own address. That address is an `alias` of the
 real page file, so the preview is that page: shell, layout, middleware and route name. Nobody
-is behind it, by three rules, each with a test in `test/browser/privatePreview.spec.ts` that
-fails without it:
+is behind it, by three rules, each with tests in `test/browser/privatePreview.spec.ts` that
+fail without it:
 1. **It is a page Nitro caches** (`SWR_ROUTE_PATTERN_RULES`), so the render gets no cookie.
-   Asked for past the cache there is no page (`app/private-preview/server.ts`).
+   Asked for past the cache there is no page, only a guarded 404 (`app/private-preview/server.ts`).
 2. **The browser sends no cookie and reads nothing of its own** (`guard.ts`, the page's first
-   script). `setup.ts`, `auth.ts` and `websocket.client.ts` do not start; the server seats the
-   sample visitor through the stores' own actions (`seatSampleVisitor`).
+   script), and no press, key or form of it does anything, framed or not. `setup.ts`,
+   `auth.ts` and `websocket.client.ts` do not start; the server seats the sample visitor
+   through the stores' own actions (`seatSampleVisitor`).
 3. **Every request is answered from a table** (`requests.ts`): a sample (`samples.ts`), or a
    read of the store that says the same to everyone. Anything else throws, is logged as
    `private-preview:refused`, and the editor names it. A private page that asks for something
-   new gets its line there; put a route in `STORE_READS` only when its answer never depends on
-   who asks.
+   new gets its line there. A route goes in `STORE_READS` only when it never reads who asks; the
+   sign-in's configuration is the one exception, safe because rules 1 and 2 send no cookie.
+
+The address is a document of its own: a link to it inside the store's app loads it anew
+(`app/middleware/0.private-preview.global.ts`), and an encoded spelling is redirected to the
+plain one (`server/middleware/4.private-preview-address.ts`).
 
 A new private page is a key in `PRIVATE_PAGES`, the `alias` on its page file and the lines the
 table lacks. The editor asks for the drafts' preview itself and sends the frame the answer

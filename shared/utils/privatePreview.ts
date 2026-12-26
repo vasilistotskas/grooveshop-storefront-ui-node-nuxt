@@ -8,8 +8,7 @@ import { BUILDER_PRIVATE_ROUTE } from '../constants/builderEditor'
  *
  * The address is an `alias` of the real page's file, so what is drawn there is
  * that page: its shell, its layout, its middleware and its route name. Only
- * who is there differs, and three rules keep the signed-in person out, each
- * without the others:
+ * who is there differs, and three rules keep the signed-in person out:
  *
  * 1. the server draws it as a page Nitro caches (`SWR_ROUTE_PATTERN_RULES`),
  *    so the render is handed no cookie, and refuses to draw it any other way
@@ -19,6 +18,14 @@ import { BUILDER_PRIVATE_ROUTE } from '../constants/builderEditor'
  * 3. every request is answered from a table (`app/private-preview/requests.ts`):
  *    a sample, or a public read of the store. Anything else throws, and the
  *    editor names it.
+ *
+ * The first two keep the person's cookies off every request, each on its side;
+ * the third decides what is asked at all, and counts on them for one read
+ * (`STORE_READS`).
+ *
+ * The address is a page of its own, never a place inside the store's app: a link
+ * there loads it anew (`app/middleware/0.private-preview.global.ts`). It has one
+ * spelling (`server/middleware/4.private-preview-address.ts`).
  *
  * `test/browser/privatePreview.spec.ts` opens each as a signed-in person.
  */

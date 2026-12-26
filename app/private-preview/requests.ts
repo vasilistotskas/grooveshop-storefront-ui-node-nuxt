@@ -22,6 +22,7 @@ const SAMPLES: Readonly<Record<string, (samples: PrivateSamples) => unknown>> = 
   'POST /api/cart/quote': ({ quote }) => quote,
   'GET /api/cart/coupons': () => [],
   'GET /api/shipping/cart': ({ shippingEstimate }) => shippingEstimate,
+  'GET /api/shipping/options': ({ shippingOptions }) => shippingOptions,
   'GET /api/recommendations': ({ suggestions }) => suggestions,
   // The showing of those suggestions, which nobody counts.
   'POST /api/analytics/recommendation-event': () => ({ detail: '', impressionId: '00000000-0000-4000-8000-000000000000' }),
@@ -41,8 +42,14 @@ const page = <T>(results: readonly T[]) => ({
   results,
 })
 
-/** The reads that answer every visitor the same: the store's own settings, texts, menus and lists. */
-const STORE_READS: readonly string[] = [
+/**
+ * The reads that answer every visitor the same: the store's own settings, texts,
+ * menus and lists. None of their routes reads who asks
+ * (`test/unit/app/private-preview/requests.spec.ts`) but the sign-in's
+ * configuration, whose answer is the same and whose route tells allauth the
+ * session it was sent: that the preview sends none is the first two rules'.
+ */
+export const STORE_READS: readonly string[] = [
   '/api/_allauth/app/v1/config',
   '/api/blog/categories',
   '/api/builder/navigation',
@@ -57,7 +64,6 @@ const STORE_READS: readonly string[] = [
   '/api/regions',
   '/api/settings/public',
   '/api/shipping/free-shipping-info',
-  '/api/shipping/options',
   '/api/shipping/policy',
   '/api/subscriptions/newsletter',
   '/api/tenant/legal-identity',

@@ -16,8 +16,6 @@ import { privateSamples } from './samples'
  */
 export function drawPrivatePreview(key: PrivatePageKey): $Fetch {
   const event = useRequestEvent()!
-  if (!event.context.cache) throw pageError({ status: 404 })
-
   useHead({
     script: [{
       innerHTML: `(${guardPrivatePreview.toString()})(${JSON.stringify(BUILDER_CANVAS_CHANNEL)})`,
@@ -25,6 +23,8 @@ export function drawPrivatePreview(key: PrivatePageKey): $Fetch {
       tagPriority: -1000,
     }],
   })
+  // After the guard, which the page that says so carries too.
+  if (!event.context.cache) throw pageError({ status: 404 })
 
   const refused = usePrivatePreviewRefused()
   const fetch = privatePreviewFetch({

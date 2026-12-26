@@ -18,8 +18,8 @@ import type { NuxtApp } from '#app'
  *   editor to open where it leads (the canvas stays put), and a form is
  *   never sent.
  * - On a private page's preview (`PRIVATE_PAGES`) the editor asks for that answer
- *   and sends it (`preview` command): nothing in there holds a session. No
- *   button of it does anything.
+ *   and sends it (`preview` command): nothing in there holds a session. Its
+ *   guard stops every press and key at the document, where this listens too.
  * - It says where the section under the pointer and the selected one are
  *   drawn (`boxes`), whenever that changes: the pointer moves to another
  *   section, the selection changes, the page scrolls, resizes or is redrawn.
@@ -241,11 +241,6 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
       tell({ channel: BUILDER_CANVAS_CHANNEL, type: 'pick', node })
       return
     }
-    // A private page is a picture whole: no button of it changes a cart that is not there (`PRIVATE_PAGES`).
-    if (nuxtApp.$privatePreview) {
-      event.preventDefault()
-      event.stopPropagation()
-    }
     const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null
     if (!link) return
     event.preventDefault()
@@ -253,21 +248,13 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
     if (target.origin === origin) tell({ channel: BUILDER_CANVAS_CHANNEL, type: 'navigate', path: target.pathname })
   }, { capture: true, signal })
 
-  // Some act before the click (a quantity on the press, a list on a key). The
-  // shortcut below still hears its key: it listens here too.
-  if (nuxtApp.$privatePreview) {
-    for (const type of ['pointerdown', 'mousedown', 'touchstart', 'keydown']) {
-      document.addEventListener(type, event => event.stopPropagation(), { capture: true, passive: true, signal })
-    }
-  }
-
   // The store's own search answers Ctrl+K / Cmd+K and does not on the canvas
   // (`useSearchShortcut`): the editor's assistant does, wherever the focus is.
   document.addEventListener('keydown', (event) => {
     if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'k') return
     event.preventDefault()
     tell({ channel: BUILDER_CANVAS_CHANNEL, type: 'assistant' })
-  }, { signal })
+  }, { capture: true, signal })
 
   document.addEventListener('submit', event => event.preventDefault(), { capture: true, signal })
 

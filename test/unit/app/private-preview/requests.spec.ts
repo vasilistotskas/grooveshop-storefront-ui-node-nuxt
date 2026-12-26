@@ -1,5 +1,7 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { privatePreviewFetch } from '~/private-preview/requests'
+import { STORE_READS, privatePreviewFetch } from '~/private-preview/requests'
 import { privateSamples } from '~/private-preview/samples'
 
 const ORIGIN = 'https://store.example'
@@ -61,5 +63,23 @@ describe('a private page\'s requests', () => {
     expect((await answer('/api/_evlog/ingest', { method: 'POST', body: '[]' })).status).toBe(204)
     expect(read).not.toHaveBeenCalled()
     expect(onRefused).not.toHaveBeenCalled()
+  })
+})
+
+describe('the reads of the store a preview lets through', () => {
+  /** What a route names when it reads who asks: a session, a token, a cart, a cookie. */
+  const WHO = /getAllAuthHeaders|readUserSession|AccessToken|getCartIdentityHeaders|useCartSession|requireBuilderStaff|getCookie/
+  const files = STORE_READS.map((read) => {
+    const route = resolve(import.meta.dirname, '../../../../server', `.${read}`)
+    const file = [`${route}.get.ts`, `${route}/index.get.ts`, ...['pageKey', 'slug'].map(name => route.replace('*', `[${name}].get.ts`))].find(existsSync)
+    return [read, file && readFileSync(file, 'utf8')] as const
+  })
+
+  it('are routes of this server', () => {
+    expect(files.filter(([, source]) => !source).map(([read]) => read)).toEqual([])
+  })
+
+  it('read nobody, but for the sign-in\'s configuration', () => {
+    expect(files.filter(([, source]) => WHO.test(source!)).map(([read]) => read)).toEqual(['/api/_allauth/app/v1/config'])
   })
 })
