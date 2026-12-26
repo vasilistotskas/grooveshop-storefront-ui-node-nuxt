@@ -69,39 +69,40 @@ const TEMPLATES: Record<PageKey, readonly StaticLayoutPageType[] | typeof NOT_MO
   '2fa-reauthenticate-webauthn': NOT_MOVED,
   '2fa-reauthenticate-recovery-codes': NOT_MOVED,
 
-  'account': NOT_MOVED,
-  'account-2fa': NOT_MOVED,
-  'account-2fa-recovery-codes-generate': NOT_MOVED,
-  'account-2fa-recovery-codes': NOT_MOVED,
-  'account-2fa-totp-activate': NOT_MOVED,
-  'account-2fa-totp-deactivate': NOT_MOVED,
-  'account-2fa-webauthn-add': NOT_MOVED,
-  'account-2fa-webauthn': NOT_MOVED,
-  'account-addresses-id-edit': NOT_MOVED,
-  'account-addresses': NOT_MOVED,
-  'account-addresses-new': NOT_MOVED,
-  'account-business': NOT_MOVED,
-  'account-email': NOT_MOVED,
-  'account-favourites-posts': NOT_MOVED,
-  'account-favourites-products': NOT_MOVED,
-  'account-gift-cards': NOT_MOVED,
-  'account-loyalty': NOT_MOVED,
-  'account-notifications': NOT_MOVED,
-  'account-orders-id': NOT_MOVED,
-  'account-orders': NOT_MOVED,
-  'account-password-change': NOT_MOVED,
-  'account-providers': NOT_MOVED,
-  'account-reviews': NOT_MOVED,
-  'account-security': NOT_MOVED,
-  'account-sessions': NOT_MOVED,
-  'account-settings': NOT_MOVED,
-  'account-settings-privacy': NOT_MOVED,
-  'account-subscriptions': NOT_MOVED,
+  // The account's frame draws each page as it is, with the sections below it (`Storefront/AccountPage.vue`).
+  'account': ['account'],
+  'account-2fa': ['account-page'],
+  'account-2fa-recovery-codes-generate': ['account-page'],
+  'account-2fa-recovery-codes': ['account-page'],
+  'account-2fa-totp-activate': ['account-page'],
+  'account-2fa-totp-deactivate': ['account-page'],
+  'account-2fa-webauthn-add': ['account-page'],
+  'account-2fa-webauthn': ['account-page'],
+  'account-addresses-id-edit': ['account-page'],
+  'account-addresses': ['account-page'],
+  'account-addresses-new': ['account-page'],
+  'account-business': ['account-page'],
+  'account-email': ['account-page'],
+  'account-favourites-posts': ['account-page'],
+  'account-favourites-products': ['account-page'],
+  'account-gift-cards': ['account-page'],
+  'account-loyalty': ['account-page'],
+  'account-notifications': ['account-page'],
+  'account-orders-id': ['account-page'],
+  'account-orders': ['account-page'],
+  'account-password-change': ['account-page'],
+  'account-providers': ['account-page'],
+  'account-reviews': ['account-page'],
+  'account-security': ['account-page'],
+  'account-sessions': ['account-page'],
+  'account-settings': ['account-page'],
+  'account-settings-privacy': ['account-page'],
+  'account-subscriptions': ['account-page'],
 }
 /** How many wait. Lower it with the pull request that moves one; never raise it. */
-const WAITING = 50
+const WAITING = 22
 
-/** The bodies of the messages and each design's cart stand inside `message-page` and `cart-page`, which read the sections. */
+/** The bodies of the messages and each design's cart stand inside `message-page` and `cart-page`, and the account's inside its frame, which read the sections. */
 const OUTLETS: ReadonlySet<string> = new Set(['newsletter-confirm', 'product-alert-confirm', 'email-unsubscribe', 'gift-cards-success', 'cart'])
 
 const registry = readSource(resolve(APP, 'utils/variantRegistry.ts'))
@@ -129,7 +130,7 @@ describe('page bodies and templates', () => {
       .toEqual(['account-2fa', 'account-2fa-webauthn', 'account-email', 'account-providers', 'account-security', 'account-sessions'])
     const wrong = bodies
       // The product's page is a file of its own beside its anchor's (`Product/Main.vue`, `ProductPage`).
-      .filter(([key]) => key !== 'product' && !OUTLETS.has(key))
+      .filter(([key]) => key !== 'product' && !OUTLETS.has(key) && !/^account(?:-|$)/.test(key))
       .filter(([key, file]) => readsSections(file) !== (TEMPLATES[key as PageKey] !== NOT_MOVED))
       .map(([key, file]) => `${key} in ${file}`)
     expect(wrong).toEqual([])

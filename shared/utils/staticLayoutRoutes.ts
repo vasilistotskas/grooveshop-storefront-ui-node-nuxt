@@ -186,6 +186,24 @@ export const STATIC_LAYOUT_ROUTES = {
     accepts: [...PRIVATE_PAGE_SECTIONS, 'product_suggestions'],
     standard: ['cart_main', 'product_suggestions'],
   },
+  // The pages of the customer's account, inside its frame: the overview, and the
+  // one template of all the others, each of which is drawn as it is.
+  'account': {
+    preview: '/_builder/template/account',
+    requiresLayout: false,
+    anchor: 'account_overview',
+    anchorFirst: true,
+    anchorLeads: true,
+    accepts: PRIVATE_PAGE_SECTIONS,
+  },
+  'account-page': {
+    preview: '/_builder/template/account-page',
+    requiresLayout: false,
+    anchor: 'account_page',
+    anchorFirst: true,
+    anchorLeads: true,
+    accepts: PRIVATE_PAGE_SECTIONS,
+  },
   'not-found': { preview: '/not-found', requiresLayout: false, anchor: 'not_found', anchorFirst: true },
   'contact': { path: '/contact', requiresLayout: false, anchor: 'contact_form' },
   'feedback': { path: '/feedback', requiresLayout: false, anchor: 'feedback_form', noindex: true },

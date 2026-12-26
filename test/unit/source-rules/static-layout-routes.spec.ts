@@ -80,7 +80,8 @@ function renderedPageTypes(): RenderedPageType[] {
       if (pageType !== undefined) out.push({ pageType, file, brandPage: false })
     }
   }
-  for (const file of vueFiles(PAGES)) {
+  // The account's frame names its two templates itself.
+  for (const file of [...vueFiles(PAGES), resolve(COMPONENTS, 'Storefront/AccountPage.vue')]) {
     const brandPage = callsIn(file, /^resolvePage$/)
       .some(({ call }) => staticText(call.arguments[0]) === 'brand-page')
     walkElements(sfcTemplate(file), (node) => {
@@ -160,11 +161,11 @@ describe('static routes and the custom pages beside them', () => {
   // at an address the catch-all refuses.
   it('previews what no link can name at an address that draws it', () => {
     const outlets = pageTypes.filter(pageType => staticLayoutPath(pageType) === undefined && layoutRecordKind(pageType) === undefined)
-    expect(outlets).toEqual(['message', 'cart', 'not-found'])
+    expect(outlets).toEqual(['message', 'cart', 'account', 'account-page', 'not-found'])
     expect(existsSync(resolve(PAGES, 'newsletter/confirm/[token].vue'))).toBe(true)
     expect(layoutOutletPreview('message')).toMatch(/^\/newsletter\/confirm\/[^/]+$/)
     expect(outlets.filter(pageType => privatePreviewPath(pageType)).map(pageType => [layoutOutletPreview(pageType), privatePreviewPath(pageType)]))
-      .toEqual([['/_builder/template/cart', '/_builder/template/cart']])
+      .toEqual(['cart', 'account', 'account-page'].map(name => [`/_builder/template/${name}`, `/_builder/template/${name}`]))
     expect(isCustomPageSlug(layoutOutletPreview('not-found')!.slice(1))).toBe(false)
   })
 

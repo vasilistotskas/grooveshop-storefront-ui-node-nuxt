@@ -4,14 +4,17 @@ import { makeAllAuthSession, makeAuthenticator, makeEmailAddress, makeSessionRes
 import { makeBlogPost } from '../fixtures/blog'
 import { makeBusinessProfile } from '../fixtures/business'
 import { makeCart } from '../fixtures/cart'
-import { makeOrderListItem } from '../fixtures/order'
+import { makeOrder, makeOrderItem, makeOrderListItem } from '../fixtures/order'
 import { FIXTURE_TIMESTAMP, fixtureUuid, makeProductReview } from '../fixtures/product'
-import { makeSummary } from '../fixtures/loyalty'
+import { makeSummary, makeTransaction, makeTransactionPage } from '../fixtures/loyalty'
+import { makeEmailPreferences } from '../fixtures/subscription'
 import { makeUserAddress, makeUserDetails } from '../fixtures/user'
-import { sendJson } from '../helpers/e2e'
+import { makeWithdrawalEligibility } from '../fixtures/withdrawal'
+import { requestAs, sendJson } from '../helpers/e2e'
 import type { ProductRetrieve } from '../../shared/openapi/types.gen'
 import { infoStoreUpstream } from './infoStore'
 import { PRODUCTS } from './productStore'
+import { wordOf } from './store'
 
 /**
  * Django's side of a signed-in shopper for the `browser` project: an account
@@ -25,7 +28,7 @@ const CART = makeCart({ items: [{ quantity: 1 }, { quantity: 2 }] })
 const paged = <T>(results: T[]) => ({ count: results.length, links: { next: null, previous: null }, totalPages: 1, pageSize: 100, pageTotalResults: results.length, page: 1, results })
 const favourite = (product: ProductRetrieve) => ({ id: product.id, uuid: fixtureUuid(7, product.id), userId: USER_ID, userUsername: 'shopper', product, createdAt: FIXTURE_TIMESTAMP })
 
-const ANSWERS: Record<string, () => unknown> = {
+const ANSWERS: Record<string, (query: URLSearchParams) => unknown> = {
   'GET /cart': () => CART,
   'POST /cart/claim': () => ({ cart: CART, merged: false }),
   'POST /_allauth/app/v1/auth/login': () => ({ ...makeSessionResponse({ user: { id: USER_ID } }), meta: { is_authenticated: true, session_token: 'a-shopper', access_token: 'a-shopper' } }),
@@ -35,7 +38,8 @@ const ANSWERS: Record<string, () => unknown> = {
     makeEmailAddress({ email: 'work@example.com', primary: false, verified: true }),
     makeEmailAddress({ email: 'new@example.com', primary: false, verified: false }),
   ] }),
-  'GET /_allauth/app/v1/account/authenticators': () => ({ status: 200, data: [makeAuthenticator('webauthn')] }),
+  'GET /_allauth/app/v1/account/authenticators': () => ({ status: 200, data: [makeAuthenticator('webauthn'), makeAuthenticator('totp'), makeAuthenticator('recovery_codes')] }),
+  'GET /_allauth/app/v1/account/authenticators/recovery-codes': () => ({ status: 200, data: { ...makeAuthenticator('recovery_codes'), unused_codes: Array.from({ length: 10 }, (_, index) => `1234567${index}`) } }),
   [`GET /user/account/${USER_ID}`]: () => makeUserDetails({ id: USER_ID, country: 'GR' }),
   [`GET /user/account/${USER_ID}/favourite_products`]: () => paged([PRODUCTS.offered, PRODUCTS.soldOut].map(favourite)),
   [`GET /user/account/${USER_ID}/liked_blog_posts`]: () => paged([1, 2].map(id => makeBlogPost({ id, ...PICTURE }))),
@@ -54,21 +58,71 @@ const ANSWERS: Record<string, () => unknown> = {
   'POST /recommendations/events': () => ({ detail: 'Recorded.', impressionId: fixtureUuid(8, 1) }),
   'GET /loyalty/summary': () => makeSummary(),
   'GET /loyalty/product/points': () => [],
-  'GET /giftcard/mine': () => [],
+  // The list without its pages, for a reader that asks for it so.
+  'GET /giftcard/mine': query => query.get('pagination') === 'false' ? [] : paged([]),
   'POST /shipping/acs/address-validation': () => ({}),
   'GET /user/address': () => paged([1, 2].map(id => makeUserAddress({ id, isMain: id === 1 }))),
+  'GET /user/address/1': () => makeUserAddress({ id: 1, isMain: true }),
+  'GET /order/1': () => makeOrder({ id: 1, items: [makeOrderItem()] }),
+  // Within the period of withdrawal: the order's page offers it.
+  'GET /order/1/withdrawal-eligibility': () => makeWithdrawalEligibility(),
+  'GET /order/1/withdrawals': () => [],
+  [`GET /user/account/${USER_ID}/data_exports`]: () => paged([]),
+  'GET /user/email-preferences': () => makeEmailPreferences(),
+  'GET /user/subscription': () => paged([]),
+  'GET /user/subscription/topic': () => paged([]),
+  'GET /loyalty/transactions': () => makeTransactionPage([makeTransaction({ id: 1 })]),
 }
+
+/** The store, by its first word, whose shopper has no app for the second step yet: the page that sets one up is theirs alone. */
+export const NO_APP = 'no-app'
+const TOTP_SVG = '/_allauth/app/v1/account/authenticators/totp/svg'
+
+/** Every page of the account that its frame holds, the overview first. The one that sets up an app is drawn in the store of `NO_APP`. */
+export const ACCOUNT_PAGES = [
+  '/account', '/account/orders', '/account/orders/1', '/account/addresses', '/account/addresses/new', '/account/addresses/1/edit',
+  '/account/favourites/products', '/account/favourites/posts', '/account/reviews', '/account/notifications', '/account/loyalty',
+  '/account/gift-cards', '/account/business', '/account/subscriptions', '/account/settings', '/account/settings/privacy',
+  '/account/security', '/account/email', '/account/password/change', '/account/providers', '/account/sessions', '/account/2fa',
+  '/account/2fa/totp/activate', '/account/2fa/totp/deactivate', '/account/2fa/recovery-codes', '/account/2fa/recovery-codes/generate',
+  '/account/2fa/webauthn', '/account/2fa/webauthn/add',
+] as const
 
 /** The signed-in shopper's reads, and for the rest the store's own. */
 export function accountStoreUpstream(req: IncomingMessage, res: ServerResponse, url: URL): void {
-  const answer = ANSWERS[`${req.method} ${url.pathname.replace('/api/v1', '')}`]
+  const path = url.pathname.replace('/api/v1', '')
+  if (wordOf(req) === NO_APP) {
+    if (path === TOTP_SVG) return sendJson(res, { status: 404, meta: { secret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', totp_url: 'otpauth://totp/store', totp_svg: '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200"/></svg>' } }, 404)
+    if (path === '/_allauth/app/v1/account/authenticators' && req.method === 'GET') return sendJson(res, { status: 200, data: [makeAuthenticator('webauthn')] })
+  }
+  const answer = ANSWERS[`${req.method} ${path}`]
   if (!answer || !(req.headers.authorization || url.pathname.endsWith('/auth/login'))) return infoStoreUpstream(req, res, url)
-  sendJson(res, answer())
+  sendJson(res, answer(url.searchParams))
 }
 
-/** Signs `visitor` in at the store at `origin`, through the storefront's own route, with a cart that holds two products. */
-export async function signIn(visitor: BrowserContext, origin: string): Promise<void> {
-  await visitor.addCookies([{ name: 'cart-id', value: CART.uuid, url: origin }])
-  const response = await visitor.request.post(new URL('/api/_allauth/app/v1/auth/login', origin).href, { data: { email: 'shopper@example.com', password: 'a-test-password' } })
-  if (!response.ok()) throw new Error(`The shopper was not signed in: ${response.status()} ${await response.text()}`)
+/**
+ * The cookies of the shopper once signed in at the store at `origin`, through the storefront's own route, with a cart that holds two products.
+ * Asked of this machine by its number: only a browser knows that every `*.localhost` is here.
+ */
+async function sessionAt(origin: string) {
+  const { hostname, port } = new URL(origin)
+  const { statusCode, body, headers } = await requestAs(
+    new URL('/api/_allauth/app/v1/auth/login', `http://127.0.0.1:${port}`),
+    hostname,
+    { 'content-type': 'application/json' },
+    { method: 'POST', body: JSON.stringify({ email: 'shopper@example.com', password: 'a-test-password' }) },
+  )
+  if (statusCode !== 200) throw new Error(`The shopper was not signed in: ${statusCode} ${body}`)
+  const session = (headers['set-cookie'] ?? []).map((cookie) => {
+    const [pair, ...attributes] = cookie.split('; ')
+    const [name, value] = [pair!.slice(0, pair!.indexOf('=')), pair!.slice(pair!.indexOf('=') + 1)]
+    return { name, value, url: origin, httpOnly: attributes.includes('HttpOnly'), secure: attributes.includes('Secure') }
+  })
+  return [{ name: 'cart-id', value: CART.uuid, url: origin }, ...session]
 }
+
+/** Signs `visitor` in at the store at `origin`. */
+export const signIn = async (visitor: BrowserContext, origin: string) => visitor.addCookies(await sessionAt(origin))
+
+/** The shopper's cookies at the store at `origin`, for a request without a browser. */
+export const shopperCookie = async (origin: string) => (await sessionAt(origin)).map(({ name, value }) => `${name}=${value}`).join('; ')

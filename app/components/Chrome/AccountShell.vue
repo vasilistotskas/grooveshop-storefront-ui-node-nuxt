@@ -249,7 +249,9 @@ const CHIP = 'bg-(--ui-text-inverted)/10 text-inverted ring-0'
           />
           {{ t('account_nav.back') }}
         </ULink>
-        <slot />
+        <StorefrontAccountPage>
+          <slot />
+        </StorefrontAccountPage>
       </div>
     </UContainer>
   </div>

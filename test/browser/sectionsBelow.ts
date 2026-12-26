@@ -1,0 +1,94 @@
+import type { IncomingMessage } from 'node:http'
+import type { BrowserContext, Page } from 'playwright-core'
+import { expect } from 'vitest'
+import { hostOf } from './store'
+import type { Design } from './store'
+import type { Storefront } from './storefront'
+
+/**
+ * What is asked of a page that is somebody's own with the store's sections
+ * below its working part (`Storefront/SectionsBelow.vue`: the cart, the
+ * account), whichever page it is.
+ */
+export const VIEWPORTS = { phone: { width: 390, height: 844 }, tablet: { width: 768, height: 1024 }, desktop: { width: 1440, height: 900 } } as const
+export type Viewport = keyof typeof VIEWPORTS
+
+/** The ways a section goes wrong in the browser, as its setup; the last one does once `changed`, an expression, holds. */
+export const faultsOnceChanged = (changed: string) => [
+  ['in setup', 'throw new Error("a fault in a section")'],
+  ['after an await', 'return Promise.resolve().then(() => { throw new Error("a fault in a section") })'],
+  ['while it is drawn', 'return () => { throw new Error("a fault in a section") }'],
+  ['on an update', `const app = window.useNuxtApp(); return () => { if (${changed}) throw new Error("a fault in a section"); return null }`],
+] as const
+
+/** Answers Django holds back, by the store's host, until the test lets go of them. */
+export function heldAnswers() {
+  const held = new Map<string, (() => void)[]>()
+  const letGoOf = new Set<string>()
+  return {
+    hold(req: IncomingMessage, answer: () => void): void {
+      const host = String(req.headers['x-forwarded-host']).split(':')[0]!
+      if (letGoOf.has(host)) answer()
+      else held.set(host, [...held.get(host) ?? [], answer])
+    },
+    /** Has what is held back answered, in the store `word` of `design`, and whatever it is asked there from now on. */
+    letGo(design: Design, word: string): void {
+      const host = `${word}.${hostOf(design)}`.toLowerCase()
+      letGoOf.add(host)
+      held.get(host)?.forEach(answer => answer())
+      held.delete(host)
+    },
+  }
+}
+
+/** A visitor whose pages tell what moved in their main part, but for `settles`: what comes alive there on any page of its kind. */
+export async function watchedVisitor(storefront: Storefront, viewport: Viewport, settles: string): Promise<BrowserContext> {
+  const visitor = await storefront.browser.newContext({ locale: 'el-GR', viewport: VIEWPORTS[viewport] })
+  // The store's font moves a few letters as it comes, on every page: what moves here is the sections' doing.
+  await visitor.route('**/*.woff2', route => route.abort())
+  // Nor is a product's page read ahead: the store does not stock them.
+  await visitor.route('**/products/**', route => route.abort())
+  await visitor.addInitScript((settles) => {
+    const shifts: string[] = []
+    Object.assign(window, { shifts })
+    new PerformanceObserver((list) => {
+      for (const shift of list.getEntries() as (PerformanceEntry & { value: number, sources: { node: Node | null }[] })[]) {
+        // The header's icons settle as any page comes alive: what sections can move is what is beside them in the
+        // page's main part, and the footer after it, whole.
+        const moved = shift.sources.filter(({ node }) => {
+          const element = node instanceof Element ? node : node?.parentElement
+          return element?.closest('main') ? !element.closest(settles) : element?.matches('footer, :has(footer)')
+        })
+        if (moved.length) shifts.push(`${shift.value.toFixed(4)} ${moved.map(({ node }) => node instanceof Element ? node.outerHTML.slice(0, 120) : node?.textContent).join(' | ')}`)
+      }
+    }).observe({ type: 'layout-shift', buffered: true })
+  }, settles)
+  return visitor
+}
+
+export const live = (page: Page) => page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
+export async function openLive(visitor: BrowserContext, address: string): Promise<Page> {
+  const page = await visitor.newPage()
+  page.setDefaultTimeout(15000)
+  const response = await page.goto(address)
+  expect(response!.status()).toBe(200)
+  await live(page)
+  return page
+}
+/** Goes to `path` from a link of the store. */
+export const goInside = (page: Page, path: string) => page.evaluate(path => void window.useNuxtApp!().$router.push(path), path)
+/** Once what was just done to the page is drawn, and the frame's layout shifts are told. */
+export const drawn = (page: Page) => page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve)))))
+/** Once the room kept for the sections is let go. */
+export const placeLetGo = (page: Page) => page.locator('.h-lvh').waitFor({ state: 'detached' })
+export async function shiftsOf(page: Page): Promise<string[]> {
+  await drawn(page)
+  return page.evaluate(() => (window as unknown as { shifts: string[] }).shifts)
+}
+/** What the page's main part says, a line each. */
+export const wordsOf = async (page: Page) => (await page.locator('#main-content').innerText()).split('\n').map(line => line.trim()).filter(Boolean)
+/** The words of `wanted` the page has, in its order. */
+export const among = (words: string[], wanted: readonly string[]) => words.filter(word => wanted.includes(word))
+/** The main part of the server's HTML, without what is made anew for every answer: the ids Vue and Reka UI count. */
+export const mainOf = (html: string) => html.slice(html.indexOf('id="main-content"'), html.indexOf('</main>'))
+  .replace(/\bv-\d+(?:-\d+)*/g, 'v-0')

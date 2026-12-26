@@ -55,6 +55,8 @@ const isPrivate = computed(() => builderDocumentPrivate(props.documentKey))
 /** The states that page can be looked at in (a cart with products, an empty one), and the one it is in: the first, on every page opened. */
 const pageStates = computed(() => isPrivate.value ? privatePageStates(parseBuilderDocumentKey(props.documentKey).name ?? '') : [])
 const pageState = ref<PrivatePageState>('full')
+/** The template draws other pages too, and only this one is shown. */
+const oneOfMany = computed(() => isPrivate.value && privatePageIsOneOfMany(parseBuilderDocumentKey(props.documentKey).name ?? ''))
 const pageStateItems = computed(() => pageStates.value.map(value => ({ value, label: t(`states.${value}`) })))
 watch(() => props.documentKey, () => {
   pageState.value = 'full'
@@ -456,6 +458,13 @@ const notDrawn = computed(() => props.preview !== undefined && state.value !== '
       </UFieldGroup>
     </div>
 
+    <p
+      v-if="oneOfMany"
+      class="shrink-0 border-b border-default px-3 py-2 text-sm text-toned"
+    >
+      {{ t('oneOfMany') }}
+    </p>
+
     <UAlert
       v-if="refusals.length"
       color="error"
@@ -660,6 +669,7 @@ el:
       title: Η προεπισκόπηση δεν σχεδιάστηκε
       description: Δεν άλλαξε τίποτα στο κατάστημά σας.
   sample: Δεδομένα δείγματος
+  oneOfMany: Εδώ φαίνονται οι παραγγελίες. Οι άλλες σελίδες του λογαριασμού δεν έχουν δική τους προεπισκόπηση· οι ενότητές σας μπαίνουν κάτω από κάθε μία.
   states:
     label: Τι δείχνει η σελίδα
     full: Με προϊόντα
@@ -744,6 +754,7 @@ en:
       title: The preview could not be drawn
       description: Nothing has changed in your store.
   sample: Sample data
+  oneOfMany: You see the orders here. The account's other pages have no preview of their own; your sections go below each of them.
   states:
     label: What the page shows
     full: With products

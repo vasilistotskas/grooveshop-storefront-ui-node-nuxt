@@ -1,0 +1,159 @@
+import { flushPromises } from '@vue/test-utils'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+import { defineComponent, h, reactive } from 'vue'
+import AccountPage from '~/components/Storefront/AccountPage.vue'
+import '~/components/PageSection/RichText.vue'
+import '~/components/PageSection/HeroBanner.vue'
+import '~/components/PageSection/MediaText.vue'
+import '~/components/PageSection/CtaBanner.vue'
+import { makeBuilderSection } from '~~/test/fixtures/builderPage'
+import { setTenant } from '~~/test/helpers/tenant'
+
+/**
+ * The store's sections below the account's pages: the page is there whatever
+ * they do, the overview has a document of its own and every other page the one
+ * they share, and only what may stand on a page that is somebody's own is drawn.
+ */
+const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
+mockNuxtImport('$fetch', () => api)
+const { surface, seen } = vi.hoisted(() => ({ surface: { value: 'store' }, seen: { mounts: 0 } }))
+mockNuxtImport<typeof useBuilderSurface>('useBuilderSurface', () => () => surface.value as ReturnType<typeof useBuilderSurface>)
+
+const route = reactive({ name: 'account___el', params: {}, query: {}, path: '/account', fullPath: '/account', hash: '', meta: {}, matched: [] })
+mockNuxtImport('useRoute', () => () => route)
+
+// Two ways a section goes wrong: it never finishes, and it throws.
+vi.mock('~/components/PageSection/MediaText.vue', async () => {
+  const { defineComponent } = await import('vue')
+  return { __esModule: true, default: defineComponent({ setup: () => new Promise<never>(() => {}) }) }
+})
+vi.mock('~/components/PageSection/CtaBanner.vue', async () => {
+  const { defineComponent } = await import('vue')
+  return { __esModule: true, default: defineComponent({ setup: () => {
+    throw new Error('a fault in a section')
+  } }) }
+})
+
+const OVERVIEW = '/api/builder/pages/account'
+const OTHERS = '/api/builder/pages/account-page'
+const NOT_SAVED = { page: null }
+const text = (id: string) => makeBuilderSection({ id, componentType: 'rich_text', props: { content: `<p>${id}</p>` } })
+const answer = (sections: BuilderSection[]) => ({ page: { sections } })
+const Page = defineComponent({
+  setup: () => {
+    seen.mounts += 1
+    return () => h('p', { id: 'page' }, 'the page')
+  },
+})
+async function mount() {
+  const wrapper = await mountSuspended(defineComponent({
+    setup: () => () => h('main', [h(AccountPage, null, { default: () => h(Page) })]),
+  }), { route: false })
+  await flushPromises()
+  return wrapper
+}
+const words = (wrapper: Awaited<ReturnType<typeof mount>>) => wrapper.findAll('p').map(node => node.text())
+const goTo = (name: string) => {
+  route.name = `${name}___el`
+}
+
+beforeEach(() => {
+  clearNuxtData()
+  goTo('account')
+  surface.value = 'store'
+  seen.mounts = 0
+})
+
+describe.each(['test', 'webside', 'ekfyseosfyteias'])('a page of the account in the design of %s', (schemaName) => {
+  beforeEach(() => {
+    setTenant({ schemaName })
+  })
+
+  it.each([
+    ['nobody saved the page', () => NOT_SAVED],
+    ['its document cannot be read', () => Promise.reject(new Error('no answer'))],
+    ['its document holds nothing but the page', () => answer([makeBuilderSection({ componentType: 'account_overview' })])],
+  ])('is itself alone, with no place kept, when %s', async (_, saved) => {
+    api.routes({ [OVERVIEW]: saved })
+    const wrapper = await mount()
+    expect(wrapper.get('main').element.children).toHaveLength(1)
+    expect(words(wrapper)).toEqual(['the page'])
+  })
+
+  it('stands first, once, whatever the document says, above those of the short list alone', async () => {
+    const overview = makeBuilderSection({ id: 'overview', componentType: 'account_overview' })
+    api.routes({ [OVERVIEW]: answer([text('first'), makeBuilderSection({ id: 'hero', componentType: 'hero_banner', props: { heading: 'no hero here' } }), overview, makeBuilderSection({ id: 'mine', componentType: 'product_suggestions' }), overview, text('last')]) })
+    const wrapper = await mount()
+    await vi.waitFor(() => expect(words(wrapper)).toEqual(['the page', 'first', 'last']))
+    expect(wrapper.text()).toBe('the pagefirstlast')
+    expect(seen.mounts).toBe(1)
+  })
+
+  it('reads the overview\'s document there and the shared one on every other page, once, and draws no page anew', async () => {
+    api.routes({ [OVERVIEW]: answer([text('of the overview')]), [OTHERS]: answer([text('of the others')]) })
+    const wrapper = await mount()
+    await vi.waitFor(() => expect(words(wrapper)).toEqual(['the page', 'of the overview']))
+    expect(api.callsTo(OTHERS)).toHaveLength(0)
+
+    goTo('account-orders')
+    await vi.waitFor(() => expect(words(wrapper)).toEqual(['the page', 'of the others']))
+    const drawn = wrapper.findAll('p')[1]!.element
+    goTo('account-orders-id')
+    await flushPromises()
+    expect(wrapper.findAll('p')[1]!.element).toBe(drawn)
+    expect([api.callsTo(OVERVIEW).length, api.callsTo(OTHERS).length, seen.mounts]).toEqual([1, 1, 1])
+  })
+
+  it('leaves a video in a text a link, so no other site is on the page', async () => {
+    api.routes({ [OVERVIEW]: answer([makeBuilderSection({ id: 'video', componentType: 'rich_text', props: { content: '<p>Δείτε το</p><p><iframe src="https://www.youtube.com/embed/AAAAAAAAAAA"></iframe></p>' }, embeddedVideos: [{ videoId: 'AAAAAAAAAAA', madeForKids: false }] })]) })
+    const wrapper = await mount()
+    await vi.waitFor(() => expect(wrapper.text()).toContain('Δείτε το'))
+    expect(wrapper.find('iframe, button.embed-facade').exists()).toBe(false)
+    expect(wrapper.find('a[href*="AAAAAAAAAAA"]').exists()).toBe(true)
+  })
+
+  it('stays, with the sections around it, when one of them throws', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    api.routes({ [OVERVIEW]: answer([text('first'), makeBuilderSection({ id: 'throws', componentType: 'cta_banner' }), text('last')]) })
+    const wrapper = await mount()
+    await vi.waitFor(() => expect(words(wrapper)).toEqual(['the page', 'first', 'last']))
+  })
+})
+
+it('is there while its sections wait for one that never finishes, which they do no longer than they are given', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  api.routes({ [OVERVIEW]: answer([text('first'), makeBuilderSection({ id: 'waits', componentType: 'media_text' }), text('last')]) })
+  const wrapper = await mount()
+  await vi.advanceTimersByTimeAsync(PRIVATE_SECTIONS_TOGETHER_MS - 100)
+  expect(words(wrapper)).toEqual(['the page'])
+  await vi.advanceTimersByTimeAsync(200)
+  expect(words(wrapper)).toEqual(['the page', 'first', 'last'])
+  vi.useRealTimers()
+})
+
+it('waits for no document: the page is there while it is read', async () => {
+  let answerNow = (_: unknown) => {}
+  api.routes({ [OVERVIEW]: () => new Promise((resolve) => {
+    answerNow = resolve
+  }) })
+  const wrapper = await mount()
+  expect(words(wrapper)).toEqual(['the page'])
+  answerNow(answer([text('late')]))
+  await vi.waitFor(() => expect(words(wrapper)).toEqual(['the page', 'late']))
+})
+
+it('is marked on the editor\'s canvas as the section that stands for it, and nowhere else', async () => {
+  api.routes({ [OVERVIEW]: answer([makeBuilderSection({ id: 'the-anchor', componentType: 'account_overview' }), text('below')]), [OTHERS]: answer([makeBuilderSection({ id: 'the-page', componentType: 'account_page' })]) })
+  const live = await mount()
+  await vi.waitFor(() => expect(words(live)).toEqual(['the page', 'below']))
+  expect(live.find(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`).exists()).toBe(false)
+
+  clearNuxtData()
+  surface.value = 'canvas'
+  const canvas = await mount()
+  const marked = () => canvas.get('#page').element.closest(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`)?.getAttribute(BUILDER_CANVAS_NODE_ATTRIBUTE)
+  await vi.waitFor(() => expect(marked()).toBe('the-anchor'))
+  goTo('account-orders')
+  await vi.waitFor(() => expect(marked()).toBe('the-page'))
+})
