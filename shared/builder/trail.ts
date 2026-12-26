@@ -18,7 +18,7 @@ export const SHOWS_WHAT_IT_HOLDS: ReadonlySet<string> = new Set([
 ])
 
 /** Whether the document `name` is a page whose own trail an element may draw: one that has a trail in the design, whichever key its store saved it under. */
-export const pageTakesTrail = (name: string | undefined, design: string | null | undefined): boolean => isStaticLayoutPageType(name) && pageHasTrail(name, design)
+export const pageTakesTrail = (name: string | undefined, design: string | null | undefined): boolean => name !== undefined && isStaticLayoutPageType(name) && pageHasTrail(name, design)
 
 /**
  * The document with the one trail its page shows in a section marked
