@@ -82,8 +82,6 @@ function lookOf(type: string): ElementLook | undefined {
     default: return look
   }
 }
-/** Up to so many items stand side by side in half a desk's width; more need most of it (the `stacked` variant). */
-const FEW_ACROSS = 4
 /** A list's items stand apart, and hold the line between two of them. */
 const LIST_ITEM = ['relative py-3 first:pt-0 last:pb-0', ELEMENTS_FIT]
 
@@ -159,7 +157,7 @@ const Drawn = () => {
   if (moves.value) return h(Moving, { 'paused': stopped.value, 'onUpdate:paused': onPaused }, { default: () => [box] })
   if (type === 'carousel') return box
   // What stands across changes with the room it has, not with the screen: a row of steps in a narrow card is a column.
-  if (items) return h('div', { 'class': '@container', 'data-many': list.count.value > FEW_ACROSS ? '' : undefined }, [drawn, ...(items.status ? [h('p', { role: 'status', class: 'sr-only' }, items.status)] : [])])
+  if (items) return h('div', { class: '@container' }, [drawn, ...(items.status ? [h('p', { role: 'status', class: 'sr-only' }, items.status)] : [])])
   return boxed ? h('span', { ...mark(part), class: 'inline-flex' }, [drawn]) : drawn
 }
 </script>

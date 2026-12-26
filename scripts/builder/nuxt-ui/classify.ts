@@ -171,7 +171,7 @@ const WHY = {
   deprecated: 'deprecated by Nuxt UI',
   replaced: 'another setting says it',
   chosen: 'nothing is chosen in the tree of a page: an item opens, or leads somewhere',
-  kept: 'what is closed stays in the page, so a search engine reads it and a search in the page finds it',
+  kept: 'what is closed stays in the page, so a search engine reads it and the browser\'s own search can open it',
 } as const
 
 const LONG_TEXT = 2000
