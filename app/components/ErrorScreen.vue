@@ -65,8 +65,8 @@ const goTo = (name: 'products' | 'contact') =>
   clearError({ redirect: localePath(name) })
 
 // The store's sections around it, for an address that is not there: any other
-// error is this file alone, whatever the store or its server can answer. In the
-// browser the page does not wait for them.
+// error is this file, the store's header and footer alone, whatever the store or
+// its server can answer. In the browser the page does not wait for them.
 const nuxtApp = useNuxtApp()
 const { page, sections } = props.error?.status === 404
   ? await useBuilderSections('not-found', { hold: import.meta.server || nuxtApp.isHydrating === true })
@@ -81,6 +81,7 @@ const { page, sections } = props.error?.status === 404
     <ChromeSectionGroup
       v-if="!bare"
       group="header"
+      :alone="kind !== 'not_found'"
     />
 
     <UMain
@@ -208,6 +209,7 @@ const { page, sections } = props.error?.status === 404
     <ChromeSectionGroup
       v-if="!bare"
       group="footer"
+      :alone="kind !== 'not_found'"
     />
     <component
       :is="mobileNav"
@@ -218,10 +220,11 @@ const { page, sections } = props.error?.status === 404
       :is="accessibilityToolbar"
       v-if="accessibilityToolbar && !bare"
     />
-    <!-- `app.vue`'s frame does not render here: without it what a section says
-         (a product that was not added to the cart) is never shown. -->
+    <!-- `app.vue`'s frame does not render here: without it what a section of the
+         page or of the header or footer says (a product that was not added to the cart)
+         is never shown. -->
     <LazyUToaster
-      v-if="page && !bare"
+      v-if="kind === 'not_found' && !bare"
       v-bind="APP_TOASTER"
     />
   </div>

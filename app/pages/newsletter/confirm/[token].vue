@@ -5,8 +5,6 @@ defineRouteRules({
   robots: false,
 })
 definePageMeta({
-  // The store's own sections around its header and its footer stay off a message.
-  groupSections: false,
   layout: 'default',
   // Its path is a confirmation token: no sign-in page's address carries it back.
   signInReturn: 'nowhere',

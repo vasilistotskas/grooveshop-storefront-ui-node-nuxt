@@ -163,6 +163,19 @@ describe('useFooterLinks', () => {
     })
   })
 
+  it('links no content page whose title shows no word, and keeps the legal text by its own name', async () => {
+    configuredColumns = [{ label: 'Επικοινωνία', children: [{ label: 'Επικοινωνία', to: '/contact' }] }]
+    contentPages = [page('faq', '\u3164'), page('terms', '\u200B')]
+
+    const columns = await footer()
+
+    expect(columns.value[1]!.children.map(({ label, to }) => [label, to])).toEqual(
+      (['term_of_use', 'privacy_policy', 'cookies_policy'] as const).map((key, index) => [
+        useNuxtApp().$i18n.t(`footer.${key}`), ['/terms-of-use', '/privacy-policy', '/cookies-policy'][index],
+      ]),
+    )
+  })
+
   it('drops a content page the other columns already link', async () => {
     // `terms` backs /terms-of-use, which the default columns link.
     contentPages = [page('terms', 'Όροι χρήσης'), page('faq', 'Συχνές ερωτήσεις')]

@@ -242,7 +242,9 @@ are one table for the pages and the editor (`shared/utils/standardHeader.ts`,
   law wants on every page: the seller's identity (N. 4919/2022 art. 22) with a phone and
   an email (Directive 2000/31/EC art. 5(1)(c)), the withdrawal link (Directive 2011/83/EU
   art. 11a), the terms, the privacy and the cookie policy, which a menu that leaves them
-  out gets back (`unlinkedFooterPages`), the cookie settings (GDPR art. 7(3)), and
+  out gets back (`unlinkedFooterPages`; a link whose label shows no word in the page's
+  language is no link, in every menu and in the list of content pages:
+  `hasVisibleWord`), the cookie settings (GDPR art. 7(3)), and
   ekfyseosfyteias's EU funding banner. The strip above the header is the layout's own, in
   no document, and first after the skip link.
   `test/nuxt/components/Chrome/SectionGroup.spec.ts` holds them in every design with
@@ -258,9 +260,11 @@ are one table for the pages and the editor (`shared/utils/standardHeader.ts`,
   every design; in the default one only of its first two columns.
 - The sections travel with the menus (`headerAbove`, `footerBelow`, … of
   `/api/builder/navigation`), and only a store that has some gets the keys, the reads
-  and the script. They are off the messages a mail or a payment opens
-  (`groupSections: false` in the page's meta). The checkout and the sign-in have headers
-  of their own and neither region.
+  and the script. A read only they need that fails leaves them out, never the menus.
+- They are off every address that holds a secret (`isPrivateUrl`), off a page that
+  says so itself (`groupSections: false` in its meta, for a message whose address
+  holds none), and off every error page but the 404 (`SectionGroup`'s `alone`). The
+  checkout and the sign-in have headers of their own and neither region.
 - In the editor a store finds each group as it stands though it never saved it
   (`builderUnsavedGroups`), and Django creates it with the first change.
 `test/browser/header.spec.ts` and `footer.spec.ts` hold the regions in every design.

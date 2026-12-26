@@ -64,14 +64,23 @@ export async function builderPageOf(event: RequestEvent, resolved: { page: unkno
  * preview of them go through this one function.
  *
  * The header and the footer may hold sections of the store's own over and under
- * their working part (`groupAccepts`). They are drawn as a page's are (`renderBuilderPage`),
- * and only a store that has some asks for them.
+ * their working part (`groupAccepts`). They are drawn as a page's are
+ * (`renderBuilderPage`), and only a store that has some asks for them. The menus
+ * read for their own links alone, never for those in a section.
  */
-export async function builderNavigationOf(event: RequestEvent, groups: Readonly<Record<string, unknown>>, options: BuilderReadOptions = {}): Promise<NavigationItems> {
+export async function builderNavigationOf(
+  event: RequestEvent,
+  groups: Readonly<Record<string, unknown>>,
+  embeddedVideos: readonly EmbeddedVideo[],
+  options: BuilderReadOptions = {},
+): Promise<NavigationItems> {
   const featureOn = storeFeatureOf(event)
   const parsed = Object.entries(groups).map(([name, group]) => [name, parseDocument(group, 'group', builderBlocks, { featureOn, onSkip: logSkippedNode })] as const)
-  const around = Promise.all(ANCHORED_GROUPS.map(group => groupSectionsOf(event, group, parsed.find(([name]) => name === group)?.[1], options)))
-  const resolved = parsed.map(([, document]) => resolveIcons(document, builderBlocks))
+  const around = Promise.all(ANCHORED_GROUPS.map(group => groupSectionsOf(event, group, parsed.find(([name]) => name === group)?.[1], embeddedVideos, options)))
+  const resolved = parsed.map(([name, document]) => {
+    const menus = document.order.filter(id => !groupAccepts(name).includes(sectionTypeOf(document, id)))
+    return resolveIcons(onlySections(document, menus), builderBlocks)
+  })
   const documents = resolved.map(({ document }) => document)
   const targets = await readLinkTargets(event, documents.flatMap(document => collectLinkRefs(document, builderBlocks)))
   const menus = documents.map(document => navigationItems(resolveLinks(document, targets, builderBlocks), builderBlocks))
@@ -88,19 +97,45 @@ export async function builderNavigationOf(event: RequestEvent, groups: Readonly<
   }
 }
 
+const sectionTypeOf = (document: BuilderDocument, id: string) => parseVersionedType(document.sections[id]!.type)!.type
+
+/** A document cut to the sections `ids`, so that nothing is read for another of them. */
+const onlySections = (document: BuilderDocument, ids: string[]): BuilderDocument => ({
+  ...document,
+  order: ids,
+  sections: Object.fromEntries(ids.map(id => [id, document.sections[id]!])),
+})
+
 /**
  * The store's own sections around the working part of `group`, in the order
  * saved: those before it above, the others below, and all of them above where
  * a document has none, since a missing one is drawn last (`with_anchor` in
  * Django stores it there). A section the group does not take is left out.
+ *
+ * It never rejects. A read that only these sections need leaves them out and
+ * says so (`readFailed`): the menus do not wait on it, and no cache keeps an
+ * answer without them.
  */
-async function groupSectionsOf(event: RequestEvent, group: AnchoredGroup, document: BuilderDocument | undefined, options: BuilderReadOptions): Promise<Pick<NavigationItems, `${AnchoredGroup}Above` | `${AnchoredGroup}Below` | 'icons' | 'readFailed'>> {
+async function groupSectionsOf(
+  event: RequestEvent,
+  group: AnchoredGroup,
+  document: BuilderDocument | undefined,
+  embeddedVideos: readonly EmbeddedVideo[],
+  options: BuilderReadOptions,
+): Promise<Pick<NavigationItems, `${AnchoredGroup}Above` | `${AnchoredGroup}Below` | 'icons' | 'readFailed'>> {
   if (!document) return {}
-  const typeOf = (id: string) => parseVersionedType(document.sections[id]!.type)!.type
-  const order = document.order.filter(id => groupAccepts(group).includes(typeOf(id)))
+  const order = document.order.filter(id => groupAccepts(group).includes(sectionTypeOf(document, id)))
   if (order.length === 0) return {}
-  const anchor = document.order.findIndex(id => typeOf(id) === groupAnchor(group))
-  const { sections, icons, readFailed } = await renderBuilderPage(event, { sections: document.sections, order }, [], options)
+  const anchor = document.order.findIndex(id => sectionTypeOf(document, id) === groupAnchor(group))
+  let page: BuilderPage
+  try {
+    page = await renderBuilderPage(event, onlySections(document, order), embeddedVideos, options)
+  }
+  catch (error) {
+    log.error({ action: 'builder:group-sections', group, error })
+    return { readFailed: true }
+  }
+  const { sections, icons, readFailed } = page
   const isAbove = ({ id }: BuilderSection) => anchor === -1 || document.order.indexOf(id) < anchor
   const above = sections.filter(isAbove)
   const below = sections.filter(section => !isAbove(section))

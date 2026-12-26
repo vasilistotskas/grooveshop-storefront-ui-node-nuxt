@@ -21,7 +21,8 @@ import type { Storefront } from './storefront'
 const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
 // Short, as words over a header should be: a heading that wraps moves the page as the store's font arrives.
 const WORDS = { above: 'Δωρεάν αποστολή', below: 'Νέα συλλογή' }
-const REGION = 'section[aria-label="Περισσότερα από το κατάστημα"]'
+const LABELS = ['Πάνω από την κεφαλίδα', 'Κάτω από την κεφαλίδα']
+const REGION = `section:is(${LABELS.map(label => `[aria-label="${label}"]`).join(', ')})`
 /** What sits at the top of the screen in each design. */
 const BAR = '[data-slot="root"]:is(header), header'
 
@@ -160,7 +161,7 @@ describe.concurrent.each(DESIGNS)('the header in the design %s', (design) => {
 
     expect(statusCode).toBe(200)
     expect(linksIn(body)).toContain('/')
-    expect(body).not.toContain('aria-label="Περισσότερα από το κατάστημα"')
+    expect(LABELS.filter(label => body.includes(`aria-label="${label}"`))).toEqual([])
     expect(body.includes('Όλα μας τα προϊόντα')).toBe(store === 'today')
     // The standard links in place of a menu, in a design that has some.
     const standard = store === 'today' || design === 'ekfyseosfyteias' ? [] : ['/products', '/blog', '/offers', '/gift-cards']
@@ -176,7 +177,7 @@ describe.concurrent.each(DESIGNS)('the header in the design %s', (design) => {
     const { body } = await served(design, 'built', path)
 
     expect(body).toContain('</html>')
-    expect(body.includes('aria-label="Περισσότερα από το κατάστημα"')).toBe(drawn)
+    expect(LABELS.filter(label => body.includes(`aria-label="${label}"`))).toEqual(drawn ? LABELS : [])
   })
 
   it('is in the editor before anyone saved it, locked, takes a section, and gets the phone a menu of its own', async () => {

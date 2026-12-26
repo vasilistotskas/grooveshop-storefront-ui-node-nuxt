@@ -21,7 +21,8 @@ import type { Storefront } from './storefront'
 const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
 const WORDS = { above: 'Δωρεάν αποστολή από 50 €', below: 'Ευχαριστούμε που μας διαλέξατε' }
 const NEWEST = { mode: 'filter', ordering: 'newest', limit: 3 }
-const REGION = 'section[aria-label="Περισσότερα από το κατάστημα"]'
+const LABELS = ['Πάνω από το υποσέλιδο', 'Κάτω από το υποσέλιδο']
+const REGION = LABELS.map(label => `section[aria-label="${label}"]`).join(', ')
 const LEGAL = ['/withdrawal', '/terms-of-use', '/privacy-policy', '/cookies-policy']
 
 const freeSection = (heading: string, held: BuilderNode[], settings: Record<string, unknown> = {}) => section(held, { heading, ...settings }).section!
@@ -35,24 +36,25 @@ const MENU: BuilderNode = {
 }
 const documentOf = (sections: Record<string, BuilderNode>): BuilderDocument => ({ sections, order: Object.keys(sections) })
 /** What each store saved, by the first word of its host; `down` is one whose menus cannot be read. */
-const FOOTERS: Record<string, () => BuilderDocument> = {
-  built: () => documentOf({
+const FOOTERS = new Map<string, BuilderDocument>(Object.entries({
+  built: documentOf({
     above: freeSection(WORDS.above, [node('text', { content: '<p>Σε όλη την Ελλάδα, σε δύο ημέρες.</p>' }), node('button', { label: 'Δες τα προϊόντα', to: { route: '/products' } }), node('blog_posts', { posts: NEWEST })], { surface: 'ink', align: 'center' }),
     menu: { ...MENU, settings: { hideNewsletter: true, hideSocials: true, hideHours: true, hidePayments: true, hideIntro: true } },
     below: freeSection(WORDS.below, [node('store_menu', { menu: 'footer' })]),
   }),
-  today: () => documentOf({ menu: MENU }),
+  today: documentOf({ menu: MENU }),
   // A newer storefront's footer and section, which this one leaves out.
-  newer: () => documentOf({ later: { type: 'free_section@99', settings: {} }, menu: { ...MENU, type: 'footer_menu@99' } }),
-  empty: () => documentOf({}),
-}
+  newer: documentOf({ later: { type: 'free_section@99', settings: {} }, menu: { ...MENU, type: 'footer_menu@99' } }),
+  empty: documentOf({}),
+}))
 
 const upstream: FakeDjangoHandler = (req, res, url) => {
   const word = wordOf(req)
   const path = url.pathname.replace('/api/v1', '')
   if (path === '/builder/published' && word === 'down') return sendJson(res, { detail: 'Down.' }, 503)
-  if (path === '/builder/published' && FOOTERS[word]) {
-    return sendJson(res, { release: 1, locale: 'el', embeddedVideos: [], theme: null, pages: [], groups: { footer: { key: 'group:footer', version: 1, ...FOOTERS[word]() } } })
+  const saved = FOOTERS.get(word)
+  if (path === '/builder/published' && saved) {
+    return sendJson(res, { release: 1, locale: 'el', embeddedVideos: [], theme: null, pages: [], groups: { footer: { key: 'group:footer', version: 1, ...saved } } })
   }
   // The editor's stores are the designs' own.
   if (word === 'never') editorStoreUpstream(req, res, url)
@@ -130,7 +132,7 @@ describe.concurrent.each(DESIGNS)('the footer in the design %s', (design) => {
 
     expect(statusCode).toBe(200)
     expect(linksIn(body)).toEqual(expect.arrayContaining(LEGAL))
-    expect(body).not.toContain('aria-label="Περισσότερα από το κατάστημα"')
+    for (const label of LABELS) expect(body).not.toContain(`aria-label="${label}"`)
     expect(body.includes('Όλα μας τα προϊόντα')).toBe(store === 'today')
   })
 
@@ -139,7 +141,7 @@ describe.concurrent.each(DESIGNS)('the footer in the design %s', (design) => {
 
     expect(body).toContain('<address')
     // Its words are in the page's data; the region that would draw them is not on the page.
-    expect(body).not.toContain('aria-label="Περισσότερα από το κατάστημα"')
+    for (const label of LABELS) expect(body).not.toContain(`aria-label="${label}"`)
   })
 
   it('is in the editor before anyone saved it, locked, and takes a section that is published with it', async () => {

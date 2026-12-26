@@ -6,12 +6,17 @@
  * part (`groupAnchor`), so it is here once whatever the store saved, and with
  * nothing saved, or nothing readable, it is the design's standard one.
  *
- * Only a store that added sections loads what draws them. They stay off a
- * message a mail or a payment opens (`groupSections: false` in its page), which
- * takes no section that may load another site or sell. The checkout and the
+ * Only a store that added sections loads what draws them. They stay off a page
+ * a mail or a payment opens, which takes no section that may load another site
+ * or sell: every address that holds a secret (`isPrivateUrl`), and a page that
+ * says so itself (`groupSections: false`). The checkout and the
  * sign-in have layouts of their own, with neither region.
  */
-const { group } = defineProps<{ group: AnchoredGroup }>()
+const { group, alone = false } = defineProps<{
+  group: AnchoredGroup
+  /** The header or the footer alone, without the store's sections: an error that is not a 404. */
+  alone?: boolean
+}>()
 
 const { settings, above: sectionsAbove, below: sectionsBelow } = useNavigation().regions[group]
 const tenantStore = useTenantStore()
@@ -19,7 +24,7 @@ const route = useRoute()
 
 const CHROME = { header: 'navbar', footer: 'footer' } as const satisfies Record<AnchoredGroup, ChromeKey>
 const part = computed(() => resolveChrome(CHROME[group], tenantStore.schemaName))
-const takesSections = computed(() => route.meta.groupSections !== false)
+const takesSections = computed(() => !alone && route.meta.groupSections !== false && !isPrivateUrl(route.fullPath))
 const above = computed(() => takesSections.value ? sectionsAbove.value : [])
 const below = computed(() => takesSections.value ? sectionsBelow.value : [])
 
@@ -37,6 +42,7 @@ const mark = computed(() => {
   <LazyChromeGroupSections
     v-if="above.length"
     :sections="above"
+    :place="`${group}_above`"
   />
   <div
     v-if="mark"
@@ -56,6 +62,6 @@ const mark = computed(() => {
   <LazyChromeGroupSections
     v-if="below.length"
     :sections="below"
-    :last="group === 'footer'"
+    :place="`${group}_below`"
   />
 </template>

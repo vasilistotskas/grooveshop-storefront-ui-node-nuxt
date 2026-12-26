@@ -3,7 +3,8 @@ defineRouteRules({
   robots: false,
 })
 definePageMeta({
-  // The store's own sections around its header and its footer stay off a message.
+  // A payment's page, so the store's own sections around its header and
+  // its footer stay off it. Its address holds no secret, which is what says so for the others.
   groupSections: false,
   // Gift cards are bought from the catalogue: Django refuses them for a
   // store without one, so the page is gone with it.

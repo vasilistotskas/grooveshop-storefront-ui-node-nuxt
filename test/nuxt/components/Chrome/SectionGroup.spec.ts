@@ -22,7 +22,7 @@ const state = vi.hoisted(() => ({
   above: [] as unknown[],
   below: [] as unknown[],
   phone: false,
-  route: { meta: {} as Record<string, unknown> },
+  route: { meta: {} as Record<string, unknown>, fullPath: '/' },
   surface: null as string | null,
 }))
 
@@ -37,7 +37,7 @@ mockNuxtImport('useNavigation', () => () => ({
   }])),
 }))
 mockNuxtImport('useDevice', () => () => ({ isMobileOrTablet: state.phone, isMobile: state.phone, isDesktop: !state.phone }))
-mockNuxtImport('useRoute', original => () => ({ ...original(), meta: state.route.meta }))
+mockNuxtImport('useRoute', original => () => ({ ...original(), meta: state.route.meta, fullPath: state.route.fullPath }))
 mockNuxtImport('useBuilderSurface', () => () => state.surface)
 
 registerEndpoint('/api/tenant/legal-identity', () => ({
@@ -54,17 +54,19 @@ const DESIGNS = ['test', 'webside', 'ekfyseosfyteias'] as const
 const EVERYTHING: Required<FooterSettings> = { hideIntro: true, hideNewsletter: true, hideSocials: true, hideHours: true, hidePayments: true, hideLanguages: true, hideColorMode: true }
 const LINKS_ALONE: NavColumn[] = [{ label: 'Κατάστημα', children: [{ label: 'Προϊόντα', to: '/products' }] }]
 
-async function mountGroup(group: AnchoredGroup, schemaName: string) {
+const SECTION = { PageSectionRenderer: { props: ['section'], template: '<div data-test="section">{{ section.id }}</div>' } }
+
+async function mountGroup(group: AnchoredGroup, schemaName: string, { alone = false, stubs = SECTION }: { alone?: boolean, stubs?: Partial<typeof SECTION> } = {}) {
   setTenant({ schemaName, metaPixelId: '123', socialsFacebook: 'https://www.facebook.com/store', availableLocales: ['el', 'en'] })
   // webside's favourites are the posts a reader saved.
   setTenantFeatures({ blog: true })
   clearNuxtData(['tenant-legal-identity', 'footer-content-pages', 'store-settings'])
-  const wrapper = await mountSuspended(SectionGroup, { props: { group }, route: false, global: { stubs: { PageSectionRenderer: { props: ['section'], template: '<div data-test="section">{{ section.id }}</div>' } } } })
+  const wrapper = await mountSuspended(SectionGroup, { props: { group, alone }, route: false, global: { stubs } })
   await vi.waitFor(() => expect(wrapper.find(group === 'footer' ? 'address' : 'header').exists()).toBe(true))
   await flushPromises()
   return wrapper
 }
-const mount = (schemaName: string) => mountGroup('footer', schemaName)
+const mount = (schemaName: string, how?: Parameters<typeof mountGroup>[2]) => mountGroup('footer', schemaName, how)
 
 // Each design's header and footer is a chunk of its own: loaded here, no test pays for the first load of one.
 beforeAll(async () => {
@@ -83,7 +85,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   Object.assign(state, { columns: null, links: null, settings: {}, above: [], below: [], phone: false, surface: null })
-  state.route.meta = {}
+  state.route = { meta: {}, fullPath: '/' }
 })
 
 describe('Chrome/SectionGroup, the footer', () => {
@@ -129,7 +131,9 @@ describe('Chrome/SectionGroup, the footer', () => {
 
       const drawn = wrapper.findAll('[data-test="section"], address').map(node => node.attributes('data-test') ? node.text() : 'footer')
       expect(drawn.filter((name, index) => name !== drawn[index - 1])).toEqual(['one', 'two', 'footer', 'three'])
-      expect(wrapper.findAll('section[aria-label="Περισσότερα από το κατάστημα"]')).toHaveLength(2)
+      // Two regions, so two names: a screen reader lists them side by side.
+      expect(wrapper.findAll('[data-test="section"]').map(node => node.element.closest('section')!.getAttribute('aria-label')))
+        .toEqual(['Πάνω από το υποσέλιδο', 'Πάνω από το υποσέλιδο', 'Κάτω από το υποσέλιδο'])
     })
   })
 
@@ -147,6 +151,42 @@ describe('Chrome/SectionGroup, the footer', () => {
 
     expect(wrapper.findAll('section[aria-label]')).toHaveLength(0)
     expect(wrapper.find('address').exists()).toBe(true)
+  })
+
+  it.each([
+    '/checkout/success/8b1f',
+    '/checkout/checking?order=1',
+    '/account/password/reset/key/abc',
+    '/cart/recover/8b1f',
+    '/en/newsletter/confirm/abc',
+  ])('keeps them off %s, whose address holds a secret', async (fullPath) => {
+    state.above = [makeBuilderSection({ id: 'one', componentType: 'free_section' })]
+    state.below = [makeBuilderSection({ id: 'two', componentType: 'free_section' })]
+    state.route.fullPath = fullPath
+
+    const wrapper = await mount('test')
+
+    expect(wrapper.findAll('[data-test="section"]')).toHaveLength(0)
+    expect(wrapper.find('address').exists()).toBe(true)
+  })
+
+  it('draws the footer alone where it is asked to', async () => {
+    state.above = [makeBuilderSection({ id: 'one', componentType: 'free_section' })]
+    state.below = [makeBuilderSection({ id: 'two', componentType: 'free_section' })]
+
+    const wrapper = await mount('test', { alone: true })
+
+    expect(wrapper.findAll('[data-test="section"]')).toHaveLength(0)
+    expect(wrapper.find('address').exists()).toBe(true)
+  })
+
+  it('says on the editor\'s preview that a list of the page\'s contents has nothing to list beside a footer', async () => {
+    state.surface = 'canvas'
+    state.above = [makeBuilderSection({ id: 'one', componentType: 'free_section', props: { elements: [{ type: 'page_contents', part: { nodeId: 'contents' } }] } })]
+
+    const wrapper = await mount('test', { stubs: {} })
+
+    await vi.waitFor(() => expect(wrapper.text()).toContain('Κενό στοιχείο: πάτησέ το για να το συμπληρώσεις'))
   })
 
   it('marks the footer on the editor\'s preview, and nothing on a store\'s page', async () => {
@@ -168,7 +208,7 @@ describe('Chrome/SectionGroup, the footer', () => {
 const BARE_HEADER: Required<HeaderSettings> = { hideFavourites: true, hideLanguages: true, hideColorMode: true, scrollsAway: true }
 
 describe('Chrome/SectionGroup, the header', () => {
-  const header = (schemaName: string) => mountGroup('header', schemaName)
+  const header = (schemaName: string, how?: Parameters<typeof mountGroup>[2]) => mountGroup('header', schemaName, how)
   const names = (wrapper: Awaited<ReturnType<typeof header>>) => wrapper.findAll('a, button').map(control => control.attributes('aria-label') || control.text())
 
   it.each([
@@ -223,8 +263,10 @@ describe('Chrome/SectionGroup, the header', () => {
     const places = ['>one<', '<header', '>two<'].map(mark => html.indexOf(mark))
     expect(places.every(place => place >= 0)).toBe(true)
     expect(places).toEqual(places.toSorted((a, b) => a - b))
-    // Only what ends the page keeps clear of the bars at the foot of the screen.
-    expect(wrapper.findAll('section[aria-label="Περισσότερα από το κατάστημα"]').every(section => !section.classes().some(name => name.includes('data-action-bar')))).toBe(true)
+    // Named for their place; only what ends the page keeps clear of the bars at the foot of the screen.
+    const regions = wrapper.findAll('section[aria-label]')
+    expect(regions.map(region => region.attributes('aria-label'))).toEqual(['Πάνω από την κεφαλίδα', 'Κάτω από την κεφαλίδα'])
+    expect(regions.every(region => !region.classes().some(name => name.includes('data-action-bar')))).toBe(true)
   })
 
   it.each(['webside', 'ekfyseosfyteias'])('takes a setting the design %s does not draw as nothing, not as an attribute', async (design) => {
@@ -232,6 +274,18 @@ describe('Chrome/SectionGroup, the header', () => {
 
     expect((await header(design)).html()).not.toMatch(/ hide-?[a-z]+="/i)
     expect((await mount(design)).html()).not.toMatch(/ hide-?[a-z]+="/i)
+  })
+
+  it('stands alone on an address that holds a secret, on a page that takes no sections, and on an error that is not a 404', async () => {
+    state.above = [makeBuilderSection({ id: 'one', componentType: 'free_section' })]
+    const regions = async (how?: { alone: boolean }) => (await header('test', how)).findAll('section[aria-label]').length
+
+    expect(await regions()).toBe(1)
+    expect(await regions({ alone: true })).toBe(0)
+    state.route = { meta: { groupSections: false }, fullPath: '/gift-cards/success' }
+    expect(await regions()).toBe(0)
+    state.route = { meta: {}, fullPath: '/email/unsubscribe/k3y' }
+    expect(await regions()).toBe(0)
   })
 
   it('marks the header on the editor\'s preview without a box of its own, so it still follows the page', async () => {
