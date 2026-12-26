@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { makeCart, makeFreeShippingProgress } from '../fixtures/cart'
 import { makeProductShipping } from '../fixtures/productShipping'
 import { sendJson } from '../helpers/e2e'
+import { drawn } from './press'
 import { PRODUCTS, productAddress, productStoreUpstream } from './productStore'
 import type { ProductState } from './productStore'
 import { DESIGNS } from './store'
@@ -56,7 +57,7 @@ const FREE = 'Τα μεταφορικά σου είναι δωρεάν'
 /**
  * Opens the product's page with a cart and gives how the part of it from the
  * buy button to the offers looked at every step, from the first paint until the
- * cart has been told and a second after: each of its lines with its height.
+ * cart has been told: each of its lines with its height.
  */
 async function steps(design: (typeof DESIGNS)[number], width: keyof typeof SCREENS, state: ProductState, cart: CartName | undefined) {
   const visitor = await storefront.browser.newContext({ locale: 'el-GR', reducedMotion: 'reduce', ...SCREENS[width] })
@@ -86,11 +87,13 @@ async function steps(design: (typeof DESIGNS)[number], width: keyof typeof SCREE
       note()
     })
   })
-  const read = cart && page.waitForResponse(response => new URL(response.url()).pathname === '/api/cart' && response.ok())
   await page.goto(storefront.url(design, productAddress(state)))
-  await read
-  await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
-  await page.waitForTimeout(1000)
+  // The cart is the one thing the line still waits for (`useProductAssurances`): the page has the answer, and has drawn it.
+  await page.waitForFunction(() => {
+    const app = window.useNuxtApp?.()
+    return app?.isHydrating === false && app.$pinia.state.value.cart?.loaded === true
+  })
+  await drawn(page)
   const looks = await page.evaluate(() => (window as unknown as { looks: { words: string, heights: string }[] }).looks)
   await visitor.close()
   return looks

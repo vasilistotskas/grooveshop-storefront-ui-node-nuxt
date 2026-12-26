@@ -4,6 +4,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { CHECKOUT_STEP, CHECKOUT_STEP_FORM_ID } from '../../app/utils/checkoutOrder'
 import { makeCart } from '../fixtures/cart'
 import { accountStoreUpstream, signIn } from './accountStore'
+import { press } from './press'
+import type { Edge } from './press'
 import { productAddress } from './productStore'
 import { DESIGNS, hostOf, sectionPath } from './store'
 import type { Design } from './store'
@@ -15,7 +17,7 @@ import type { Storefront } from './storefront'
  * it leaves: the page moves nothing under the finger while it is down, so the
  * browser sends the press and the form answers it. Pressed on the button's
  * upper edge, the first part a line that appears above it takes away (the lower
- * one, for a line that goes), and for as long as a hand holds it.
+ * one, for a line that goes), and held until the page has drawn what the press did.
  */
 let storefront: Storefront
 const { defaultBrowserType: _, ...phone } = devices['iPhone 15']!
@@ -160,23 +162,6 @@ const PUT_RIGHT: Record<string, Pick<Place, 'address' | 'as'> & { edge: Edge, re
       return button
     },
   },
-}
-
-type Edge = 'upper' | 'lower'
-
-/** Presses `button` near its upper or lower edge as a hand does: down, held, up, wherever the page has moved the button meanwhile. Gives what was under the pointer as it went down and came up. */
-async function press(page: Page, button: Locator, edge: Edge = 'upper'): Promise<string> {
-  await button.scrollIntoViewIfNeeded()
-  const box = (await button.boundingBox())!
-  const at = { x: box.x + box.width / 2, y: edge === 'upper' ? box.y + 4 : box.y + box.height - 4 }
-  await page.mouse.move(at.x, at.y)
-  const under = () => page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.outerHTML.slice(0, 160), at)
-  const before = await under()
-  await page.mouse.down()
-  await page.waitForTimeout(120)
-  const after = await under()
-  await page.mouse.up()
-  return `pressed ${before}\nlet go of ${after}`
 }
 
 describe.concurrent.each(DESIGNS)('the first press on a form\'s button, in the design %s', (design) => {

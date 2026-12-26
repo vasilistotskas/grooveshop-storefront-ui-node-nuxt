@@ -8,6 +8,7 @@ import quote from '../../app/builder/forms/quote.json'
 import visit from '../../app/builder/forms/visit.json'
 import { sendJson } from '../helpers/e2e'
 import { findings, misfits, pageOpener } from './elementPages'
+import { press } from './press'
 import { browserStoreUpstream, DESIGNS } from './store'
 import { startStorefront } from './storefront'
 import type { Storefront } from './storefront'
@@ -175,7 +176,7 @@ describe.concurrent.each(DESIGNS)('a form of the store in the design %s', (desig
       await form(page).getByLabel('Ονοματεπώνυμο').fill('press')
       await form(page).getByRole('radio', { name: /Στέγη/ }).click()
       await form(page).getByLabel('Email').fill('maria')
-      await send(page).click({ position: { x: 40, y: 6 }, delay: 90 })
+      await press(page, send(page))
       await form(page).locator('input[name="email"]:focus').waitFor()
       return page.locator('[data-slot="error"]').allInnerTexts()
     })
@@ -192,8 +193,7 @@ describe.concurrent.each(DESIGNS)('a form of the store in the design %s', (desig
       await send(page).click()
       await page.locator('[data-slot="error"]').waitFor()
       await people.fill('5')
-      const { width, height } = (await send(page).boundingBox())!
-      await send(page).click({ position: { x: width / 2, y: height - 4 }, delay: 120 })
+      await press(page, send(page), 'lower')
       await until(() => expect(from(name)).toHaveLength(1))
     })
   })

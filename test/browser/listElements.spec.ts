@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Locator, Page } from 'playwright-core'
 import type { BuilderNode } from '../../shared/types/builder'
 import { elementPages, findings, misfits, node, pageOpener, section, withoutScripts } from './elementPages'
+import { drawn } from './press'
 import { DESIGNS } from './store'
 import { startStorefront } from './storefront'
 import type { Storefront } from './storefront'
@@ -234,7 +235,7 @@ describe.concurrent.each(DESIGNS)('what the browser finds inside an answer, in t
       await page.getByRole('link', { name: 'jump' }).click()
       await found.locator('visible=true').waitFor()
       // Whatever turns it has done so two frames later.
-      await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))))
+      await drawn(page)
       expect(await answer.getAttribute('aria-expanded')).toBe('true')
       // The browser scrolls to it, at its own pace.
       await until(async () => expect(await found.locator('visible=true').evaluate((node) => {

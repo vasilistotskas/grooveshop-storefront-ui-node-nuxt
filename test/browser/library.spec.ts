@@ -56,11 +56,11 @@ describe.concurrent.each(DESIGNS)('the library of the editor, in the design %s',
     await add.click()
     await options.first().waitFor()
     expect(await library.getByRole('group').evaluateAll(groups => groups.map(group => group.firstElementChild?.textContent?.trim()))).toEqual(expect.arrayContaining(['Κείμενα και ετικέτες', 'Κουμπιά και σύνδεσμοι', 'Αριθμοί και πίνακες']))
-    await page.keyboard.type('photo')
+    // In one go, as a paste: the palette holds back a list that comes within 16 ms of the last (its `refThrottled`), and
+    // marks the first row again as it draws it. Letter by letter, an arrow key pressed before that is undone, and
+    // nothing in the page tells it is over; one change is drawn at once, with nothing held back.
+    await page.keyboard.insertText('photo')
     await vi.waitFor(async () => expect(await current()).toContain('Μια φωτογραφία, με σύνδεσμο αν θέλετε.'), { timeout: 5000 })
-    // The palette draws the last letter's list up to 16 ms later (its `refThrottled`) and marks the first row again: a key pressed before that is undone.
-    // A later timer of the page runs after that one.
-    await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 50)))
     await page.keyboard.press('ArrowDown')
     await vi.waitFor(async () => expect(await current()).not.toContain('Μια φωτογραφία, με σύνδεσμο αν θέλετε.'), { timeout: 5000 })
     await page.keyboard.press('ArrowUp')
