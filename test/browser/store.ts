@@ -75,15 +75,23 @@ const PICTURE_ID = 1
 /** What a merchant adds to a block besides its texts (`filledTexts`), for it to show all it can. */
 const FILL: Record<string, Record<string, unknown>> = {
   avatar: { src: PICTURE_ID },
+  color_mode_avatar: { light: PICTURE_ID, dark: PICTURE_ID },
+  color_mode_image: { light: PICTURE_ID, dark: PICTURE_ID },
+  empty: { icon: 'i-lucide-shield-check' },
   button: { to: LINK },
   gallery_image: { image: PICTURE_ID },
   hero_showcase: { product: 1 },
   hero_slide: { product: 1 },
   image: { image: PICTURE_ID },
+  link: { to: LINK },
+  page_grid: { columns: 3 },
+  page_logo: { src: PICTURE_ID },
   partner: { href: LINK },
   rich_text: {
     content: '<h2>Υλικά</h2><p>Κείμενο με <strong>έμφαση</strong> και <a href="/products">σύνδεσμο</a>.</p><ul><li>Πρώτο</li><li>Δεύτερο</li></ul><blockquote><p>Παράθεμα</p></blockquote>',
   },
+  text: { content: '<h3>Υλικά</h3><p>Κείμενο με <strong>έμφαση</strong> και <a href="/products">σύνδεσμο</a>.</p>' },
+  user: { to: LINK, avatar: { src: PICTURE_ID } },
   testimonial: { avatarImage: PICTURE_ID, rating: 5 },
 }
 
@@ -99,6 +107,9 @@ const CARD = { icon: 'i-lucide-shield-check', image: PICTURE_ID, to: LINK }
 export const DRESSED: Record<string, { type: string, settings: Record<string, unknown>, parts?: Record<string, Record<string, unknown>>, bare?: readonly string[] }> = {
   // Slides that are pictures alone, which a design may draw its own way.
   hero_carousel_pictures: { type: 'hero_carousel', settings: {}, bare: ['hero_slide', 'button'] },
+  // Every element on the grounds a free section can stand on.
+  free_section_ink: { type: 'free_section', settings: { surface: 'ink', align: 'center', width: 'medium' } },
+  free_section_primary: { type: 'free_section', settings: { surface: 'primary' } },
   features_grid_tiles: { type: 'features_grid', settings: { decor: 'gradient_tiles' }, parts: { feature_item: { icon: 'i-lucide-shield-check' } } },
   features_grid_marked: { type: 'features_grid', settings: { marker: 'letter', phoneLayout: 'row', surface: 'primary' } },
   features_grid_magazine: { type: 'features_grid', settings: { look: 'magazine', marker: 'letter', phoneLayout: 'row', surface: 'muted' } },

@@ -19,28 +19,30 @@ export interface NodeFill {
  * the library inserts it, every block in it given what it needs to show
  * anything (`settings`), and every list it allows given children. Each type
  * it allows gets two, or one where two of each would pass the block's
- * `maxBlocks`. Ids are counted from the section's own, so the same section is
+ * `maxBlocks`. A block that takes one it stands in (a card in a card's foot)
+ * keeps what it arrives with: elements hold elements, without end. Ids are counted from the section's own, so the same section is
  * the same node in every run.
  */
 export function filledSection(definition: BlockDefinition, id: string, fill: NodeFill): BuilderNode {
   let counter = 0
   const newId = () => `n${++counter}`
 
-  const populate = (node: BuilderNode): BuilderNode => {
+  const populate = (node: BuilderNode, above: readonly string[] = []): BuilderNode => {
     const own = fill.blocks.get(nodeType(node))!
+    const line = [...above, own.type]
     const blocks: Record<string, BuilderNode> = {}
     const blockOrder: string[] = []
     for (const childId of node.blockOrder ?? []) {
-      blocks[childId] = populate(node.blocks![childId]!)
+      blocks[childId] = populate(node.blocks![childId]!, line)
       blockOrder.push(childId)
     }
-    const missing = own.children.allowed.filter(allowed => !blockOrder.some(childId => nodeType(blocks[childId]!) === allowed))
+    const missing = own.children.allowed.some(allowed => line.includes(allowed)) ? [] : own.children.allowed.filter(allowed => !blockOrder.some(childId => nodeType(blocks[childId]!) === allowed))
     const room = (own.limits.maxBlocks ?? Number.POSITIVE_INFINITY) - blockOrder.length
     const each = missing.length * LIST_CHILDREN <= room ? LIST_CHILDREN : 1
     for (const allowed of missing) {
       for (let added = 0; added < each; added++) {
         const childId = newId()
-        blocks[childId] = populate(builderPresetNode(fill.blocks.get(allowed)!, BUILDER_DEFAULT_PRESET, fill.blocks, fill.presetText, childId, newId))
+        blocks[childId] = populate(builderPresetNode(fill.blocks.get(allowed)!, BUILDER_DEFAULT_PRESET, fill.blocks, fill.presetText, childId, newId), line)
         blockOrder.push(childId)
       }
     }

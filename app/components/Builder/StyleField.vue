@@ -30,8 +30,10 @@ const scales = computed(() => Object.entries(props.field.scales).map(([name, ste
 })))
 
 /** `values` with `name` set to `value`, or without it. */
-const replaced = <T>(values: Readonly<Record<string, T>> | undefined, name: string, value: T | undefined): Record<string, T> =>
-  Object.fromEntries([...Object.entries(values ?? {}).filter(([key]) => key !== name), ...(value === undefined ? [] : [[name, value] as const])])
+function replaced<T>(values: Readonly<Record<string, T>> | undefined, name: string, value: T | undefined): Record<string, T> {
+  const others = Object.entries(values ?? {}).filter(([key]) => key !== name)
+  return Object.fromEntries(value === undefined ? others : [...others, [name, value]])
+}
 
 /** The style with a step set on the part, or taken off it: a part with none left is taken out, and so is the style. */
 function set(scale: StyleScale, step: string): void {
