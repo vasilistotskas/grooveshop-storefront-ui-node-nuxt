@@ -20,10 +20,10 @@ export default defineBlock({
   translatable: ['/title', '/eyebrow'],
   static: { primaryButton: 'button', secondaryButton: 'button' },
   upgrade: {
-    1: upgradeIntoParts({
-      primaryButton: { type: 'button@1', settings: { label: '/ctaText', to: '/ctaLink' } },
-      secondaryButton: { type: 'button@1', settings: { label: '/secondaryCtaText', to: '/secondaryCtaLink' } },
-    }),
+    1: [
+      { do: 'part', slot: 'primaryButton', type: 'button@1', settings: { label: '/ctaText', to: '/ctaLink' } },
+      { do: 'part', slot: 'secondaryButton', type: 'button@1', settings: { label: '/secondaryCtaText', to: '/secondaryCtaLink' } },
+    ],
   },
   presets: [{ id: BUILDER_DEFAULT_PRESET }],
   editor: { title: ['title'], category: 'hero' },

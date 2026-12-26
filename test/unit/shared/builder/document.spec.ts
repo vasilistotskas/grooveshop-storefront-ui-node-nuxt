@@ -140,7 +140,7 @@ describe('parseDocument', () => {
         version: 2,
         kinds: ['section'],
         schema: z.object({}),
-        upgrade: { 1: () => { throw new Error('bad data') } },
+        upgrade: { 1: [{ do: 'drop', at: 'not a pointer' as '/pointer' }] },
       })
       const document = parseDocument({
         sections: { a: { type: 'fragile@1', settings: {} }, b: { type: 'fragile@2', settings: {} } },
@@ -148,7 +148,7 @@ describe('parseDocument', () => {
       }, 'page', new Map([[throwing.type, throwing]]))
 
       expect(document.order).toEqual(['b'])
-      expect(skipped()).toEqual([expect.objectContaining({ path: 'a', reason: 'upgrade_failed', detail: 'bad data' })])
+      expect(skipped()).toEqual([expect.objectContaining({ path: 'a', reason: 'upgrade_failed', detail: expect.stringContaining('not a JSON pointer') })])
     })
 
     it('is left out for an id that is not an id', () => {

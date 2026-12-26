@@ -1,11 +1,8 @@
-import { describe, expect, it, vi } from 'vitest'
-import { BlockUpgradeError, formatVersionedType, parseVersionedType, upgradeNode } from '~~/shared/builder/upgrade'
-import type { BuilderNode, BuilderNodeBody } from '~~/shared/types/builder'
+import { describe, expect, it } from 'vitest'
+import { formatVersionedType, parseVersionedType, upgradeNode } from '~~/shared/builder/upgrade'
+import type { BuilderNode, UpgradeStep } from '~~/shared/types/builder'
 
-const rename = (from: string, to: string) => vi.fn(({ settings, ...body }: BuilderNodeBody): BuilderNodeBody => {
-  const { [from]: value, ...rest } = settings
-  return { ...body, settings: { ...rest, [to]: value } }
-})
+const rename = (at: string, to: string): UpgradeStep[] => [{ do: 'rename', at: `/${at}`, to: `/${to}` }]
 
 describe('parseVersionedType', () => {
   it('splits <type>@<version>', () => {
@@ -40,17 +37,10 @@ describe('upgradeNode', () => {
   })
 
   it('applies every step from the node\'s version up, in order, and no earlier one', () => {
-    const calls: number[] = []
-    const upgrade = {
-      1: vi.fn((body: BuilderNodeBody) => (calls.push(1), body)),
-      2: vi.fn((body: BuilderNodeBody) => (calls.push(2), { ...body, settings: { ...body.settings, two: true } })),
-      3: vi.fn((body: BuilderNodeBody) => (calls.push(3), { ...body, settings: { ...body.settings, three: true } })),
-    }
+    const upgrade = { 1: rename('zero', 'one'), 2: rename('one', 'two'), 3: rename('two', 'three') }
 
-    const upgraded = upgradeNode({ type: 'promo@2', settings: {} }, { type: 'promo', version: 4, upgrade }, 'node')
-
-    expect(calls).toEqual([2, 3])
-    expect(upgraded).toEqual({ type: 'promo@4', settings: { two: true, three: true } })
+    expect(upgradeNode({ type: 'promo@2', settings: { zero: 'stays', one: 'moves' } }, { type: 'promo', version: 4, upgrade }, 'node'))
+      .toEqual({ type: 'promo@4', settings: { zero: 'stays', three: 'moves' } })
   })
 
   it('carries the rest of the node through: disabled, children and their order', () => {
@@ -71,19 +61,23 @@ describe('upgradeNode', () => {
     })
   })
 
-  it('is pure: the node it was given stays untouched when a step mutates its copy', () => {
-    const node: BuilderNode = { type: 'promo@1', settings: { list: ['a'] } }
-    const upgrade = {
-      1: (body: BuilderNodeBody) => {
-        (body.settings.list as string[]).push('b')
-        return body
-      },
-    }
+  it('gives each node its own copy of what a `set` states', () => {
+    const definition = { type: 'promo', version: 2, upgrade: { 1: [{ do: 'set' as const, at: '/posts' as const, value: { limit: 10 } }] } }
+    const first = upgradeNode({ type: 'promo@1', settings: {} }, definition, 'a')
 
-    const upgraded = upgradeNode(node, { type: 'promo', version: 2, upgrade }, 'node')
+    ;(first.settings.posts as { limit: number }).limit = 99
 
-    expect(node.settings.list).toEqual(['a'])
-    expect(upgraded.settings.list).toEqual(['a', 'b'])
+    expect(upgradeNode({ type: 'promo@1', settings: {} }, definition, 'b').settings).toEqual({ posts: { limit: 10 } })
+  })
+
+  it('is pure: the node it was given stays untouched', () => {
+    const node: BuilderNode = { type: 'promo@1', settings: { prompt: { text: 'a', title: 'b' } }, blocks: {}, blockOrder: [] }
+    const before = structuredClone(node)
+
+    const upgraded = upgradeNode(node, { type: 'promo', version: 2, upgrade: { 1: [{ do: 'drop', at: '/prompt/text' }, { do: 'part', slot: 'foot', type: 'button@1', settings: {} }] } }, 'node')
+
+    expect(node).toEqual(before)
+    expect(upgraded.settings).toEqual({ prompt: { title: 'b' } })
   })
 
   it.each([
@@ -93,12 +87,5 @@ describe('upgradeNode', () => {
     ['a version no step reaches', { type: 'promo@1', settings: {} }, 'no_upgrade_path'],
   ] as const)('refuses %s', (_, node, code) => {
     expect(() => upgradeNode(node, { type: 'promo', version: 2 }, 'node')).toThrow(expect.objectContaining({ name: 'BlockUpgradeError', code }))
-  })
-
-  it('refuses a step that returns no settings', () => {
-    const upgrade = { 1: () => ({}) as BuilderNodeBody }
-
-    expect(() => upgradeNode(v1, { type: 'promo', version: 2, upgrade }, 'node')).toThrow(BlockUpgradeError)
-    expect(() => upgradeNode(v1, { type: 'promo', version: 2, upgrade }, 'node')).toThrow(expect.objectContaining({ code: 'invalid_result' }))
   })
 })

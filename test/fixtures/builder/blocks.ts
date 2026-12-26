@@ -40,7 +40,7 @@ export const promoBanner = defineBlock({
   templates: ['home'],
   childList: { promo_item: 'items' },
   upgrade: {
-    1: ({ settings: { heading, ...rest }, ...body }) => ({ ...body, settings: { ...rest, title: heading } }),
+    1: [{ do: 'rename', at: '/heading', to: '/title' }],
   },
 })
 

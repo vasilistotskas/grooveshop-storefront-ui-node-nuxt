@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Locator, Page } from 'playwright-core'
 import type { BuilderNode } from '../../shared/types/builder'
-import { elementPages, findings, misfits, node, pageOpener, section } from './elementPages'
+import { elementPages, findings, misfits, node, pageOpener, section, withoutScripts } from './elementPages'
 import { DESIGNS } from './store'
 import { startStorefront } from './storefront'
 import type { Storefront } from './storefront'
@@ -199,7 +199,7 @@ describe.concurrent.each(DESIGNS)('the list elements in the design %s', (design)
   it('keep what is closed in the page the server sends', async () => {
     const { body: html } = await storefront.request(design, '/plain')
     // What is drawn, and not the page's data beside it.
-    const drawn = html.split('<script').map((part, at) => at === 0 ? part : part.slice(part.indexOf('</script>'))).join('')
+    const drawn = withoutScripts(html)
     expect(['Καρτέλα', 'Απάντηση', 'Στο βήμα'].flatMap(list => NAMES.slice(0, 4).map(name => `${list}: ${name}`)).filter(words => !drawn.includes(words))).toEqual([])
   })
 

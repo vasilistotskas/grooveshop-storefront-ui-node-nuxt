@@ -10,7 +10,10 @@ export default defineBlock({
     label: builderField.requiredText(100),
     showsMerchantIdentity: builderField.boolean().optional(),
   }),
-  upgrade: { 1: upgradeIconSetting, 2: upgradeLeavingOut(['/icon']) },
+  upgrade: {
+    1: [{ do: 'icon' }],
+    2: [{ do: 'drop', at: '/icon' }],
+  },
   translatable: ['/label'],
   children: { allowed: ['nav_link'], maxDepth: 1 },
   childList: { nav_link: 'children' },

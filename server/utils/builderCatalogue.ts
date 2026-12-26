@@ -53,6 +53,7 @@ function catalogueBlock(definition: BlockDefinition): CatalogueBlock {
     version: definition.version,
     purpose: definition.purpose,
     accepts: [definition.version],
+    ...(definition.upgrade && { upgrade: structuredClone(definition.upgrade) as Record<string, UpgradeStep[]> }),
     schema,
     translatable: [...definition.translatable],
     refs: { ...definition.refs } as Record<string, BlockRefKind>,

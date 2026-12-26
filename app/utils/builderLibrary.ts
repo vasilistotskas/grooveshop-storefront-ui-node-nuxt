@@ -11,7 +11,8 @@ export type BuilderPresetText = (type: string, preset: string) => Readonly<Recor
  * own type's default preset, so a container arrives with something in it, and
  * every static part (`static`) from its block's default preset, under its
  * derived id, saying nothing until the merchant writes it (`asPart`: neither
- * the preset's text nor what an added block starts with, `editor.starts`). Every other node gets a fresh id (`newId`). What comes back is a
+ * the preset's text nor what an added block starts with, `editor.starts`) but
+ * what its parent's preset says for it (`trigger.label`, by its slot). Every other node gets a fresh id (`newId`). What comes back is a
  * node a draft save accepts: `test/unit/app/builder/presets.spec.ts` holds
  * every block's default preset to that.
  */
@@ -26,7 +27,9 @@ export function builderPresetNode(
 ): BuilderNode {
   const preset = definition.presets?.find(({ id }) => id === presetId)
   const settings = structuredClone({ ...(!asPart && definition.editor.starts), ...preset?.settings }) as Record<string, unknown>
-  for (const [path, value] of Object.entries(asPart ? {} : text(definition.type, presetId) ?? {})) setPath(settings, path, value)
+  const slotOf = (path: string) => Object.keys(definition.static).find(slot => path.startsWith(`${slot}.`))
+  const texts = Object.entries(asPart ? {} : text(definition.type, presetId) ?? {})
+  for (const [path, value] of texts) if (!slotOf(path)) setPath(settings, path, value)
   const node: BuilderNode = { type: `${definition.type}@${definition.version}`, settings }
   const children = (preset?.blocks ?? []).flatMap((child) => {
     const childDefinition = blocks.get(child.type)
@@ -38,7 +41,10 @@ export function builderPresetNode(
   for (const [slot, type] of Object.entries(definition.static)) {
     const partDefinition = blocks.get(type)
     const partId = staticChildId(id, slot)
-    if (partDefinition) children.push([partId, builderPresetNode(partDefinition, BUILDER_DEFAULT_PRESET, blocks, text, partId, newId, true)])
+    if (!partDefinition) continue
+    const part = builderPresetNode(partDefinition, BUILDER_DEFAULT_PRESET, blocks, text, partId, newId, true)
+    for (const [path, value] of texts) if (slotOf(path) === slot) setPath(part.settings, path.slice(slot.length + 1), value)
+    children.push([partId, part])
   }
   if (children.length > 0) {
     node.blocks = Object.fromEntries(children)

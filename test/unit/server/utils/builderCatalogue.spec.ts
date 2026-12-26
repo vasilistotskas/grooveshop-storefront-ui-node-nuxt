@@ -31,10 +31,11 @@ describe('buildBlockCatalogue', () => {
       kinds: ['section'],
       groups: ['marketing'],
       templates: ['home'],
+      upgrade: { 1: [{ do: 'rename', at: '/heading', to: '/title' }] },
     })
   })
 
-  it('leaves out what a block does not set (groups, templates, feature, deprecated, maxDepth) and what only the editor reads', () => {
+  it('leaves out what a block does not set (upgrade, groups, templates, feature, deprecated, maxDepth) and what only the editor reads', () => {
     expect(blockOf('promo_item')).toEqual({
       type: 'promo_item',
       purpose: 'A block for a test.',
