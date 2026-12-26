@@ -19,11 +19,11 @@ describe('Steps', () => {
     const status = wrapper.get('p[role="status"]').element
     at.value = 2
     await nextTick()
-    expect([status.isConnected, status.textContent.trim()]).toEqual([true, 'Βήμα 3 από 3: Πληρωμή'])
+    expect([wrapper.get('p[role="status"]').element === status, status.textContent.trim()]).toEqual([true, 'Βήμα 3 από 3: Πληρωμή'])
     expect(wrapper.get('[data-slot="root"]').classes()).toEqual(expect.arrayContaining(['mine', 'mb-6']))
     expect(wrapper.findAll('b').map(node => node.text())).toEqual(['Στοιχεία', 'Αποστολή', 'Πληρωμή'])
 
     await wrapper.findAll('button')[1]!.trigger('mousedown', { button: 0 })
-    expect(wrapper.findComponent({ name: 'UStepper' }).emitted('update:modelValue')).toEqual([[1]])
+    expect(wrapper.findComponent({ name: 'UStepper' }).emitted('update:modelValue')).toEqual([['delivery']])
   })
 })
