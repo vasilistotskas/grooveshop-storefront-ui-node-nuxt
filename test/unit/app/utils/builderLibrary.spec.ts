@@ -16,7 +16,7 @@ const found = (query: string) => searchBuilderLibrary(entries, query).map(({ typ
 
 describe('the groups of elements', () => {
   it('hold every element that stands among others, each once, and no other', () => {
-    const amongOthers = realBlocks.filter(block => ['free_section', 'element_group'].includes(block.type)).flatMap(block => block.children.allowed)
+    const amongOthers = realBlocks.filter(block => ['free_section', 'element_group', 'form'].includes(block.type)).flatMap(block => block.children.allowed)
     const grouped = Object.values<readonly string[]>(BUILDER_ELEMENT_GROUPS).flat()
 
     expect(grouped.toSorted()).toEqual([...new Set(amongOthers)].sort())

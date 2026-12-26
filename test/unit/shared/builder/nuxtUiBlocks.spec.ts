@@ -5,9 +5,11 @@ import { builderSettingsFields } from '~/utils/builderSettingsFields'
 import { OFFERED } from '~~/scripts/builder/nuxt-ui/offered'
 import { readNuxtUi } from '~~/scripts/builder/nuxt-ui/read'
 import { classify } from '~~/scripts/builder/nuxt-ui/table'
-import { ELEMENT_SLOT, ELEMENT_TYPES, nuxtUiBlocks } from '~~/shared/builder/nuxt-ui/blocks'
+import { ELEMENT_SLOT, ELEMENT_TYPES, FIELD_TYPES, nuxtUiBlocks } from '~~/shared/builder/nuxt-ui/blocks'
 import { parseDocument } from '~~/shared/builder/document'
 import { sectionProps } from '~~/shared/builder/props'
+import { BUILDER_FIELD_PATTERNS } from '~~/shared/builder/fields'
+import { blockSettingsJsonSchema } from '~~/shared/builder/jsonSchema'
 import { BUILDER_MAX_NODE_DEPTH } from '~~/shared/constants/builder'
 import upgrades from '~~/shared/builder/nuxt-ui/upgrades.json'
 import { BUILDER_WINDOW_TYPES } from '~~/shared/constants/builderWindows'
@@ -42,7 +44,8 @@ describe.each(Object.entries(OFFERED))('the element of %s', (name, offered) => {
   const { props } = table.get(name)!
   const set = new Map(props.filter(prop => !prop.item).map(prop => [prop.name, prop]))
   const settings = Object.keys(definition.schema.shape).filter(setting => setting !== 'style')
-  const own = OWN[name] ?? []
+  // The words of a field are not its component's: `UFormField` draws them.
+  const own = [...OWN[name] ?? [], ...FIELD_TYPES.includes(typeOf(name)) ? Object.keys(offered.own ?? {}) : []]
 
   it('has every setting the table gives its component, and its own', () => {
     const given = [...set.values()].filter(({ decision }) => !['out', 'look', 'slot', 'items', 'action'].includes(decision.as)).map(prop => prop.name)
@@ -55,6 +58,7 @@ describe.each(Object.entries(OFFERED))('the element of %s', (name, offered) => {
     const values = offered.offersDefaults ? all : all?.filter(value => value !== facts.default)
     const schema = unwrapped(definition.schema.shape[setting] as ZodType)
     const options = schema.def.type === 'enum' ? (schema as unknown as { options: string[] }).options : undefined
+    const { pattern } = (blockSettingsJsonSchema(definition.schema).properties as Record<string, { pattern?: string }>)[setting]!
     const found = {
       choice: options !== undefined && options.toSorted().join() === values?.toSorted().join(),
       text: definition.translatable.includes(`/${setting}`),
@@ -62,6 +66,8 @@ describe.each(Object.entries(OFFERED))('the element of %s', (name, offered) => {
       media: definition.data[`/${setting}`]?.field === 'ref',
       icon: definition.icons.includes(`/${setting}`),
       yesOrNo: schema.def.type === 'boolean',
+      date: pattern === BUILDER_FIELD_PATTERNS.date.source,
+      time: pattern === BUILDER_FIELD_PATTERNS.time.source,
       // A picture is stored as the number of its record.
       number: schema.def.type === 'number' && !definition.data[`/${setting}`],
       group: schema.def.type === 'object',
@@ -151,6 +157,26 @@ describe('the blocks of the elements', () => {
     const item = (of: string, disabled = false) => ({ type: `${of}@1`, settings: {}, ...(disabled && { disabled }) })
     const node = { type: `${type}@1`, settings: {}, blocks: { r1: item(row), a: item(column, true), b: item(column), r2: item(row), c: item(column) }, blockOrder: ['r1', 'a', 'b', 'r2', 'c'] }
     expect(sectionProps(node, 'e', byType)).toEqual({ [columns]: [{ nodeId: 'b', place: 1 }, { nodeId: 'c', place: 2 }], [rows]: [{ nodeId: 'r1', place: 0 }, { nodeId: 'r2', place: 1 }] })
+  })
+
+  it('put a field of a form in a form alone, and no form in a form', () => {
+    expect(FIELD_TYPES).toEqual(['input', 'textarea', 'radio_group', 'select', 'checkbox_group', 'checkbox', 'input_number', 'input_date', 'input_time', 'input_rating'])
+    for (const field of FIELD_TYPES) expect([...byType.values()].filter(({ children }) => children.allowed.includes(field)).map(({ type }) => type), field).toEqual(['form'])
+    expect(byType.get('form')!.children.allowed).toEqual([...FIELD_TYPES, 'alert', 'separator', 'text'])
+    expect(ELEMENT_TYPES).toContain('form')
+  })
+
+  // Its section would go with the feature, and Django would go on taking its answers.
+  it('put a form in no block that needs a feature of the store, at any depth', () => {
+    const holds = (type: string, seen = new Set<string>()): boolean => {
+      if (type === 'form') return true
+      if (seen.has(type)) return false
+      seen.add(type)
+      const { children, static: parts } = byType.get(type)!
+      return [...children.allowed, ...Object.values(parts)].some(child => holds(child, seen))
+    }
+    expect(holds('free_section')).toBe(true)
+    expect([...byType.values()].filter(({ type, feature }) => feature && holds(type)).map(({ type }) => type)).toEqual([])
   })
 
   it('that open at a press have a button of their own, whose link and action the form leaves out', () => {
