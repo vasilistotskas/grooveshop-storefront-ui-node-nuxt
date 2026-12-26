@@ -106,14 +106,15 @@ function requestPath(event: H3Event): string {
 
 /**
  * Whether this answers a request for a page as the editor's preview
- * (`BUILDER_CANVAS_QUERY`): always `PRIVATE_CACHE_CONTROL`, whatever the
+ * (`BUILDER_CANVAS_QUERY`, and every request for a private page's preview,
+ * `PRIVATE_PAGES`, its payload included): always `PRIVATE_CACHE_CONTROL`, whatever the
  * status, signed in or not. Only a staff member's request may be framed
  * (`builderFraming`); a copy stored at the edge from anyone's request
  * would answer the next one with the wrong framing, or a 304 revalidated
  * against it.
  */
 export function isBuilderCanvasResponse(event: H3Event): boolean {
-  return hasBuilderCanvasMarker(event.path)
+  return hasBuilderCanvasMarker(event.path) || privatePreviewOf(requestPath(event).replace(PAYLOAD_SUFFIX, '')) !== undefined
 }
 
 /**

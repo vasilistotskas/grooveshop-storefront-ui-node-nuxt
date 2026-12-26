@@ -11,12 +11,15 @@
  * other plugin can read it; it reads nothing but the address. On the server
  * that is the render's (`ssrContext.url`): the page of an address nobody serves
  * is rendered by a request of Nitro's own, whose address is not the visitor's.
+ *
+ * `privatePreview` is the private page a canvas draws on sample data
+ * (`PRIVATE_PAGES`), or `null`.
  */
 export default defineNuxtPlugin({
   name: 'builder-surface',
   enforce: 'pre',
-  setup(nuxtApp): { provide: { builderSurface: BuilderSurface | null } } {
+  setup(nuxtApp): { provide: { builderSurface: BuilderSurface | null, privatePreview: PrivatePageKey | null } } {
     const address: string = import.meta.server ? nuxtApp.ssrContext!.url : `${window.location.pathname}${window.location.search}`
-    return { provide: { builderSurface: builderSurfaceOf(address) } }
+    return { provide: { builderSurface: builderSurfaceOf(address), privatePreview: privatePreviewOf(address) ?? null } }
   },
 })

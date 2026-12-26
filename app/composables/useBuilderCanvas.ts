@@ -6,6 +6,16 @@ export function useBuilderSurface(): BuilderSurface | null {
   return useNuxtApp().$builderSurface
 }
 
+/** The private page this one previews on sample data, with no visitor behind it (`PRIVATE_PAGES`), or `null` for any other page. */
+export function usePrivatePreview(): PrivatePageKey | null {
+  return useNuxtApp().$privatePreview
+}
+
+/** The requests a private page's preview had no answer for while the server drew it (`app/private-preview/requests.ts`), for the browser to tell the editor. */
+export function usePrivatePreviewRefused() {
+  return useState<string[]>('private-preview-refused', () => [])
+}
+
 /**
  * What the editor's preview or a share link draws in place of the published
  * store: its working copies as `POST /api/builder/preview` or
