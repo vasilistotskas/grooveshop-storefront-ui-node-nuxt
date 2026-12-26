@@ -7,7 +7,8 @@ const FROM_NUMBERS: ReadonlySet<string> = new Set(['chart', 'progress_group'])
  * device's shows (`imagePartShown`), a card with no words and nothing in it
  * that draws, a list with no item that draws (`item`; a table needs both a
  * column and a row), a ring none of whose numbers is more than zero, an
- * element its visitor closed, draw nothing. A place whose only element is such a one is no
+ * element its visitor closed, a search in a store with no catalogue and a
+ * choice among one language, draw nothing. A place whose only element is such a one is no
  * place, so a section that offers a slot is the page it was until an element
  * is given something to show. On the editor's preview one that holds others is
  * drawn all the same (`stands`), so what is not filled in yet is seen in its
@@ -20,6 +21,9 @@ export function useElementDraws() {
   const image = useImageElement()
   const { isMobileOrTablet } = useDevice()
   const { isClosed } = useClosedElements()
+  const tenantStore = useTenantStore()
+  const catalogue = useStoreFeature('catalogue')
+  const contents = usePageContents()
 
   /** Whether an element or an item of its list has all it cannot be drawn without, and something to show. */
   const holds = ({ needs, requires }: Pick<UiListBinding, 'needs' | 'requires'>, part: UiPart): boolean =>
@@ -31,6 +35,12 @@ export function useElementDraws() {
     switch (type) {
       case 'button': return !!button(part, ELEMENT_GROUP_LOOKS.button)
       case 'image': return !!imagePartShown(image(part), isMobileOrTablet.value)
+      case 'blog_posts': return ((part.posts as ResolvedQuery<BlogPost> | undefined)?.items.length ?? 0) > 0
+      case 'language_select': return tenantStore.availableLocales.length > 1
+      case 'page_contents': return contents.value.length > 1
+      case 'search': return catalogue.value
+      // Whether it has a link is known once the menus are read (`Element/StoreMenu`).
+      case 'store_menu': return true
       case 'text': return hasVisibleContent(part.content as string | undefined)
       default: {
         const binding = UI_BINDINGS[type]

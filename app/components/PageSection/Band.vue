@@ -176,7 +176,7 @@ const lineColour = computed(() => props.surface === 'primary' ? 'text-highlighte
             `"
         >
           <div
-            class="flex min-w-0 flex-col"
+            class="flex max-w-full min-w-0 flex-col"
             :class="headingSize === 'lg' ? 'gap-2' : 'gap-1.5'"
           >
             <p

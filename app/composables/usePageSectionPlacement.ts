@@ -30,10 +30,13 @@ export function provideHeadingSections(sections: () => readonly BuilderSection[]
   provide(HEADING_SECTIONS, sections)
 }
 
+/** The sections of the page an element or a section stands in, where its host hands them down. */
+export const useHeadingSections = () => inject(HEADING_SECTIONS, undefined)
+
 /** The element of a hero's heading: the page's h1, but under another hero that has it and on the page of a record, which has its own. */
 export function useHeroHeading(): ComputedRef<'h1' | 'h2'> {
   const record = inject(RECORD_HEADING, false)
-  const sections = inject(HEADING_SECTIONS, undefined)
+  const sections = useHeadingSections()
   const drawn = useTrackingSection()
   return computed(() => record || (sections && drawn && headingSection(sections())?.id !== drawn().section.id) ? 'h2' : 'h1')
 }

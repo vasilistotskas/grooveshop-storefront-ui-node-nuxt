@@ -21,8 +21,11 @@ const ELEMENTS = written.elements as unknown as Readonly<Record<string, UiElemen
 /** The part of an element that holds what a merchant puts in one of its places (a card's foot). */
 export const ELEMENT_SLOT = 'element_slot'
 
-/** Everything that goes where elements go: the group `element` of the catalogue (`childGroups`). `image` and `text` are the platform's own. */
-export const ELEMENT_TYPES: readonly string[] = [...Object.keys(ELEMENTS), 'image', 'text'].toSorted()
+/** The platform's own elements (`app/blocks/<type>.block.ts`): a picture, prose, and the ones that draw what the store has already. */
+const PLATFORM_ELEMENTS = ['blog_posts', 'image', 'language_select', 'page_contents', 'search', 'store_menu', 'text']
+
+/** Everything that goes where elements go: the group `element` of the catalogue (`childGroups`). */
+export const ELEMENT_TYPES: readonly string[] = [...Object.keys(ELEMENTS), ...PLATFORM_ELEMENTS].toSorted()
 
 /** How many children one element takes, unless it is offered with room for more (`max`); Django caps them all (`BUILDER_MAX_BLOCKS_PER_NODE`). */
 const MAX_CHILDREN = 50

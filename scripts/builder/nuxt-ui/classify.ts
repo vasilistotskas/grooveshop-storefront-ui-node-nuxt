@@ -11,7 +11,7 @@ export type ComponentClass
   = | 'element' // drawn from its own settings and items
     | 'container' // holds other elements
     | 'field' // a field of a form
-    | 'working' // fed by the store's own data
+    | 'working' // drawn by an element of the platform with the store's own data, which the note names
     | 'out' // not for a page, with its reason
 
 export interface ComponentDecision {
@@ -47,25 +47,26 @@ export const COMPONENTS: Readonly<Record<string, ComponentDecision>> = {
   Calendar: { class: 'field' }, Checkbox: { class: 'field' }, CheckboxGroup: { class: 'field' }, ColorPicker: { class: 'field' }, FileUpload: { class: 'field' }, FormField: { class: 'field' }, Input: { class: 'field' }, InputDate: { class: 'field' },
   InputMenu: { class: 'field' }, InputNumber: { class: 'field' }, InputRating: { class: 'field' }, InputTags: { class: 'field' }, InputTime: { class: 'field' }, Listbox: { class: 'field' }, PinInput: { class: 'field' }, RadioGroup: { class: 'field' },
   Select: { class: 'field' }, SelectMenu: { class: 'field' }, Slider: { class: 'field' }, Switch: { class: 'field' }, Textarea: { class: 'field' }, Toggle: { class: 'field' }, ToggleGroup: { class: 'field' },
-  // Working parts
-  AuthForm: { class: 'working', note: 'the store\'s sign-in' },
-  BlogPost: { class: 'working', note: 'one blog post' },
-  BlogPosts: { class: 'working', note: 'a list of blog posts' },
-  Breadcrumb: { class: 'working', note: 'the page\'s place in the store' },
-  ChatPalette: { class: 'working', note: 'the store\'s assistant' },
-  ColorModeButton: { class: 'working', note: 'the visitor\'s light or dark mode' },
-  ColorModeSelect: { class: 'working', note: 'the visitor\'s light or dark mode' },
-  ColorModeSwitch: { class: 'working', note: 'the visitor\'s light or dark mode' },
-  CommandPalette: { class: 'working', note: 'the store\'s search' },
-  ContentNavigation: { class: 'working', note: 'the category tree' },
-  ContentSurround: { class: 'working', note: 'the previous and next post' },
-  ContentToc: { class: 'working', note: 'the headings of the page' },
-  Error: { class: 'working', note: 'the error the visitor met (the "not found" page)' },
-  FooterColumns: { class: 'working', note: 'the footer menu' },
-  LocaleSelect: { class: 'working', note: 'the languages the store serves' },
-  NavigationMenu: { class: 'working', note: 'a menu of the store' },
-  PageAnchors: { class: 'working', note: 'the sections of the page' },
-  Pagination: { class: 'working', note: 'the list it stands under' },
+  // Drawn by an element of the platform, from what the store has already
+  BlogPost: { class: 'working', note: 'each post of `blog_posts`' },
+  BlogPosts: { class: 'working', note: '`blog_posts`' },
+  CommandPalette: { class: 'working', note: '`search`, whose field opens it' },
+  ContentToc: { class: 'working', note: '`page_contents`' },
+  LocaleSelect: { class: 'working', note: '`language_select`, the design\'s own control' },
+  NavigationMenu: { class: 'working', note: '`store_menu`' },
+  PageAnchors: { class: 'working', note: '`page_contents`' },
+  // Where they belong already, once
+  AuthForm: { class: 'out', note: 'the sign-in and sign-up pages are it' },
+  Breadcrumb: { class: 'out', note: 'every page with a place in the store draws its own, over its sections' },
+  ChatPalette: { class: 'out', note: 'the store\'s assistant opens from its button, on every page' },
+  ColorModeButton: { class: 'out', note: 'the header of every design has it, on every page' },
+  ColorModeSelect: { class: 'out', note: 'the header of every design has it, on every page' },
+  ColorModeSwitch: { class: 'out', note: 'the header of every design has it, on every page' },
+  ContentNavigation: { class: 'out', note: '`product_categories` shows the categories' },
+  ContentSurround: { class: 'out', note: 'the page of a post shows the ones related to it' },
+  Error: { class: 'out', note: '`not_found` is it' },
+  FooterColumns: { class: 'out', note: '`footer_menu` is it' },
+  Pagination: { class: 'out', note: 'the list a page is for has its own page links, or its button for more' },
   // Not for a page
   App: { class: 'out', note: ROOT },
   OverlayProvider: { class: 'out', note: ROOT },
@@ -78,7 +79,7 @@ export const COMPONENTS: Readonly<Record<string, ComponentDecision>> = {
   LinkBase: { class: 'out', note: INTERNAL },
   ContextMenuContent: { class: 'out', note: INTERNAL },
   DropdownMenuContent: { class: 'out', note: INTERNAL },
-  ContentSearch: { class: 'out', note: 'searches a documentation site\'s files: `command_palette` searches the store' },
+  ContentSearch: { class: 'out', note: 'searches a documentation site\'s files: `search` searches the store' },
   ContentSearchButton: { class: 'out', note: 'opens `ContentSearch`' },
   ChatMessages: { class: 'out', note: AI_STATE },
   ChatPrompt: { class: 'out', note: AI_STATE },
@@ -229,7 +230,6 @@ const BY_COMPONENT: Readonly<Record<string, Readonly<Record<string, PropDecision
   AvatarGroup: { max: number(1, 20) },
   Badge: { label: text(100) },
   Button: { label: text(100), type: out('a form\'s own button sends it') },
-  Breadcrumb: { items: { as: 'data' } },
   Carousel: { items: { as: 'slot' }, prev: out(WHY.part), next: out(WHY.part), active: out('a carousel that is turned off is a row that is cut'), classNames: out('names for a program\'s own styles'), align: { as: 'choice' }, slidesToScroll: number(1, 6), startIndex: number(1, 50), duration: number(10, 60) },
   ChangelogVersions: { indicator: { as: 'boolean' }, indicatorMotion: { as: 'boolean' } },
   Chart: { index: out('the first column of the data names each point'), categories: { as: 'items' }, colors: out('each series has its own colour setting'), aspectRatio: number(1, 4), height: number(100, 800), width: out('as wide as its place'), initialWidth: out(WHY.dom), thickness: number(1, 80), definition: out(WHY.code), format: out(WHY.format), legend: { as: 'boolean' } },
@@ -238,14 +238,10 @@ const BY_COMPONENT: Readonly<Record<string, Readonly<Record<string, PropDecision
   Chip: { text: text(10) },
   ColorModeAvatar: { alt: text(100), text: text(10) },
   ColorPicker: { defaultValue: out('a field starts empty, so the visitor\'s answer is their own'), throttle: out(WHY.code) },
-  ContentNavigation: { level: number(0, 3), defaultOpen: { as: 'boolean' } },
-  ContentToc: { links: { as: 'data' }, title: text(SHORT_TEXT) },
   CheckboxGroup: { max: number(1, 50) },
   DropdownMenu: { items: { as: 'items' }, content: out(WHY.placed) },
   Drawer: { snapPoints: out('it opens at the height of what it holds') },
-  Error: { redirect: { as: 'link' } },
   FileUpload: { accept: { as: 'choice' }, label: text(SHORT_TEXT) },
-  FooterColumns: { columns: { as: 'data' } },
   FormField: { error: out(WHY.state) },
   Header: { to: { as: 'link' }, title: text(SHORT_TEXT), menu: out(WHY.part) },
   Icon: { name: { as: 'icon' }, size: number(8, 256), mode: out('CSS, so the server draws it'), customize: out(WHY.code) },
@@ -260,20 +256,15 @@ const BY_COMPONENT: Readonly<Record<string, Readonly<Record<string, PropDecision
   Link: { type: out(WHY.attribute), disabled: { as: 'boolean' } },
   Popover: { content: out(WHY.placed) },
   Marquee: { repeat: number(2, 10) },
-  NavigationMenu: { items: { as: 'data' }, delayDuration: out(WHY.same), skipDelayDuration: out(WHY.same) },
-  PageAnchors: { links: { as: 'data' } },
   PageLinks: { links: { as: 'items' } },
   Separator: { label: text(100) },
   PageLogos: { marquee: { as: 'boolean' } },
-  Pagination: { to: { as: 'data' }, defaultPage: out('the page\'s address says it'), siblingCount: number(0, 3) },
   PinInput: { length: number(3, 10), type: { as: 'choice' }, separator: { as: 'boolean' } },
   PricingPlan: { features: { as: 'texts', max: SHORT_TEXT } },
   Progress: { max: out('its steps are shown one at a time, as a program moves them on: `stepper` shows them all'), animation: out('for a bar whose end nobody knows: one on a page has its number'), color: { as: 'choice' }, modelValue: number(0, 100), getValueLabel: out(WHY.code), getValueText: out(WHY.code) },
   ProgressGroup: { max: number(1, 1_000_000), color: { as: 'choice' } },
   ScrollArea: { items: { as: 'slot' }, shadow: { as: 'boolean' } },
   SelectMenu: { content: out(WHY.under) },
-  ColorModeSelect: { content: out(WHY.under) },
-  LocaleSelect: { content: out(WHY.under) },
   Select: { content: out(WHY.under) },
   InputMenu: { content: out(WHY.under) },
   Slider: { min: number(-1_000_000, 1_000_000), max: number(-1_000_000, 1_000_000), step: number(0, 1_000_000), minStepsBetweenThumbs: number(0, 100), defaultValue: number(-1_000_000, 1_000_000) },
@@ -289,7 +280,6 @@ const BY_COMPONENT: Readonly<Record<string, Readonly<Record<string, PropDecision
   Tree: { onToggle: out(WHY.code), defaultExpanded: out('each item has its own switch'), defaultValue: out(WHY.state), nested: out('two ways of writing the same list in the page'), multiple: out(WHY.chosen), color: out(WHY.chosen), onSelect: out(WHY.chosen) },
   // A person's, not a field's.
   User: { name: text(SHORT_TEXT) },
-  CommandPalette: { placeholder: text(SHORT_TEXT), groups: { as: 'data' } },
 }
 
 /** Decisions for the settings of an item (`TabsItem`), where its name means something else than a component's. */
@@ -382,7 +372,6 @@ export function decideSlot(component: NuxtUiComponentFacts, decision: ComponentD
   if (/^(?:item|link|tier|section|feature|group|column|file)-/.test(name) || ['item', 'link', 'tier', 'part', 'files', 'file'].includes(name)) return { as: 'items' }
   if (Object.hasOwn(component.props, name) && !['actions', 'links', 'button', 'features'].includes(name)) return { as: 'out', why: 'the setting of the same name fills it' }
   if (['leading', 'trailing', 'avatar'].includes(name)) return { as: 'out', why: 'the icon and picture settings fill it' }
-  if (decision.class === 'working') return { as: 'out', why: 'the store\'s data fills it' }
   if (name === 'default' && decision.class === 'element' && component.name !== 'Link') return { as: 'out', why: 'the text and icon settings fill it' }
   if (PROXIED[component.name] && name !== 'default') return { as: 'out', why: `each ${PROXIED[component.name]} it holds has its own` }
   if (name === 'expanded' || name === 'anchor' || (component.name === 'PricingPlan' && name === 'features')) return { as: 'out', why: 'a setting fills it' }

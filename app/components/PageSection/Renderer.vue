@@ -12,6 +12,8 @@ provideTrackingSection(() => props)
 provideClosedElements()
 
 const tenantStore = useTenantStore()
+const Body = resolveComponent('PageSectionBody')
+const Boundary = resolveComponent('PageSectionBoundary')
 
 const component = computed(() =>
   resolveSectionComponent(props.section.componentType, tenantStore.schemaName),
@@ -34,6 +36,10 @@ if (onCanvas) provideBuilderMark()
  * which only a broken document holds, is a section like any other.
  */
 const anchor = useIsPageAnchor(() => props.section)
+
+/** Where a link of the page's contents leads (`page_contents`): the section stands in a box with that id, on a page that holds one alone. */
+const contents = usePageContents()
+const target = computed(() => contents.value.find(({ id }) => id === `section-${props.section.id}`)?.id)
 
 // Any other section that fails takes only itself away (`PageSectionBoundary`).
 // The editor's preview keeps one that failed in its place, the anchor too, to
@@ -69,6 +75,17 @@ const anchor = useIsPageAnchor(() => props.section)
         <PageSectionFailedNote />
       </template>
     </PageSectionBoundary>
+  </div>
+  <div
+    v-else-if="component && target"
+    :id="target"
+    class="scroll-mt-24"
+  >
+    <component
+      :is="anchor ? Body : Boundary"
+      :component="component"
+      :section="section"
+    />
   </div>
   <PageSectionBody
     v-else-if="component && anchor"

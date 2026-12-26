@@ -611,6 +611,9 @@
     "carousel": "Slides",
     "table": "Table",
     "tree": "List with levels",
-    "numbers": "See the numbers"
+    "numbers": "See the numbers",
+    "page_contents": "On this page",
+    "header_menu": "Links of the store",
+    "footer_menu": "Links of the footer"
   }
 }

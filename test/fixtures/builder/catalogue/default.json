@@ -1,5 +1,5 @@
 {
-  "hash": "9dd81fd2bae436f1",
+  "hash": "5b2b64ad59adbf56",
   "blocks": [
     {
       "type": "accordion",
@@ -802,6 +802,116 @@
       "presets": [
         {
           "id": "default"
+        }
+      ]
+    },
+    {
+      "type": "blog_posts",
+      "version": 1,
+      "purpose": "A few posts of the store's blog among other elements, with their picture, date and title: the newest, those of a category, or hand-picked ones. Use it beside a text or in a tab; for a full-width band of posts use blog_posts_grid.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "posts": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/s433cb3dc"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "mode": {
+                    "type": "string",
+                    "const": "filter"
+                  },
+                  "category": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  },
+                  "featured": {
+                    "type": "boolean"
+                  },
+                  "ordering": {
+                    "type": "string",
+                    "enum": [
+                      "newest",
+                      "mostViewed"
+                    ]
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 12
+                  }
+                },
+                "required": [
+                  "mode",
+                  "ordering",
+                  "limit"
+                ],
+                "additionalProperties": false
+              }
+            ],
+            "x-builder-data": {
+              "field": "query",
+              "source": "blogPost",
+              "onEmpty": "empty",
+              "maxLimit": 12
+            }
+          },
+          "orientation": {
+            "type": "string",
+            "enum": [
+              "vertical"
+            ]
+          },
+          "variant": {
+            "type": "string",
+            "enum": [
+              "soft",
+              "naked"
+            ]
+          }
+        },
+        "required": [
+          "posts"
+        ],
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "data": {
+        "/posts": {
+          "field": "query",
+          "source": "blogPost",
+          "onEmpty": "empty",
+          "maxLimit": 12
+        }
+      },
+      "limits": {},
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "block"
+      ],
+      "feature": "blog",
+      "presets": [
+        {
+          "id": "default",
+          "settings": {
+            "posts": {
+              "mode": "filter",
+              "ordering": "newest",
+              "limit": 3
+            }
+          }
         }
       ]
     },
@@ -4255,6 +4365,36 @@
       ]
     },
     {
+      "type": "language_select",
+      "version": 1,
+      "purpose": "The control that changes the language of the store, the same as in its header. Use it on a page visitors from abroad land on; a store with one language draws nothing for it.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {},
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
+        }
+      ]
+    },
+    {
       "type": "link",
       "version": 1,
       "purpose": "A text that leads to a page, a product or another site, with small elements after its words if you want them. Use it for a quiet link; a button is for the main step.",
@@ -5077,6 +5217,43 @@
               "type": "card"
             }
           ]
+        }
+      ]
+    },
+    {
+      "type": "page_contents",
+      "version": 1,
+      "purpose": "Links to the sections of the page it stands in, made from their headings, so there is nothing to type or to keep right. Use it near the top of a long page; a page with fewer than two sections that have a heading draws nothing for it.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/title"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {},
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
         }
       ]
     },
@@ -7011,6 +7188,49 @@
       "presets": [
         {
           "id": "default"
+        }
+      ]
+    },
+    {
+      "type": "store_menu",
+      "version": 1,
+      "purpose": "The links of a menu the store has already, the header's or the footer's, inside a page: in a row or one under the other. Use it on a landing page or a page for a wrong address; to choose the links by hand, use a page_list of links.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "menu": {
+            "type": "string",
+            "enum": [
+              "footer"
+            ]
+          },
+          "orientation": {
+            "type": "string",
+            "enum": [
+              "vertical"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {},
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
         }
       ]
     },
@@ -13262,6 +13482,7 @@
       "avatar",
       "avatar_group",
       "badge",
+      "blog_posts",
       "button",
       "card",
       "carousel",
@@ -13277,16 +13498,20 @@
       "icon",
       "image",
       "kbd",
+      "language_select",
       "link",
       "marquee",
       "page_columns",
+      "page_contents",
       "page_grid",
       "page_list",
       "page_logos",
       "progress",
       "progress_group",
+      "search",
       "separator",
       "stepper",
+      "store_menu",
       "table",
       "tabs",
       "text",

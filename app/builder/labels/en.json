@@ -397,6 +397,36 @@
         }
       }
     },
+    "blog_posts": {
+      "label": "Blog posts",
+      "settings": {
+        "orientation": {
+          "label": "How they stand",
+          "help": "Default: side by side, as many as fit. Vertical: one under the other, with the picture beside the title."
+        }
+      }
+    },
+    "store_menu": {
+      "label": "Store menu",
+      "settings": {
+        "orientation": {
+          "label": "How the links stand",
+          "help": "Default: in a row. Vertical: one under the other."
+        }
+      }
+    },
+    "page_contents": {
+      "label": "Contents of the page",
+      "settings": {
+        "title": {
+          "label": "Title",
+          "help": "Empty: \"On this page\". The links make themselves from the headings of the sections. At least two are needed."
+        }
+      }
+    },
+    "language_select": {
+      "label": "Language choice"
+    },
     "search_bar": {
       "label": "Search"
     },
@@ -1350,6 +1380,10 @@
       "v6": {
         "label": "Series 6"
       }
+    },
+    "menu": {
+      "label": "Which menu",
+      "help": "Default: the header menu. You change the links in the menu itself, and they change everywhere."
     }
   },
   "documentSettings": {
@@ -1553,6 +1587,9 @@
     "curve": {
       "monotone": "Curved",
       "step": "In steps"
+    },
+    "menu": {
+      "footer": "Footer menu"
     }
   },
   "routes": {
