@@ -209,7 +209,9 @@ onReactivated(async () => {
       lg:gap-10 lg:pb-22
     "
   >
-    <PageBreadcrumb :items="breadcrumb" />
+    <PageTrail>
+      <PageBreadcrumb :items="breadcrumb" />
+    </PageTrail>
 
     <PageSectionStack
       v-if="above.length"

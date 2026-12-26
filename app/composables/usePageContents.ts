@@ -4,8 +4,8 @@ import type { ComputedRef } from 'vue'
 export interface PageContentsEntry { id: string, label: string }
 
 /** Whether a section holds an element of `type`, at any depth. */
-const holdsType = (value: unknown, type: string): boolean => typeof value === 'object' && value !== null
-  && ((value as Partial<ElementItem>).type === type || Object.values(value).some(inner => holdsType(inner, type)))
+export const holdsElementType = (value: unknown, type: string): boolean => typeof value === 'object' && value !== null
+  && ((value as Partial<ElementItem>).type === type || Object.values(value).some(inner => holdsElementType(inner, type)))
 const headingOf = ({ props }: BuilderSection): string | undefined => [props.heading, props.title].find((text): text is string => typeof text === 'string' && text.trim() !== '')
 
 /**
@@ -19,10 +19,10 @@ export function usePageContents(): ComputedRef<PageContentsEntry[]> {
   const tenantStore = useTenantStore()
   return computed(() => {
     const all = sections?.() ?? []
-    if (!all.some(({ props }) => holdsType(props, 'page_contents'))) return []
+    if (!all.some(({ props }) => holdsElementType(props, 'page_contents'))) return []
     return all.flatMap((section) => {
       const label = headingOf(section)
-      return label && !holdsType(section.props, 'page_contents') && resolveSectionComponent(section.componentType, tenantStore.schemaName)
+      return label && !holdsElementType(section.props, 'page_contents') && resolveSectionComponent(section.componentType, tenantStore.schemaName)
         ? [{ id: `section-${section.id}`, label }]
         : []
     })

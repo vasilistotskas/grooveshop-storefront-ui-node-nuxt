@@ -15,14 +15,15 @@ provideSearchPage(search)
     :sections="sections"
   >
     <template #trail>
-      <UContainer
+      <PageTrail
+        contained
         class="
           pt-5
           lg:pt-10
         "
       >
         <PageBreadcrumb :items="[{ label: t('title') }]" />
-      </UContainer>
+      </PageTrail>
     </template>
 
     <StorefrontSearch />

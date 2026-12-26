@@ -1,5 +1,5 @@
 {
-  "hash": "8c87f984fd2cd065",
+  "hash": "b801d72af7de5ec4",
   "blocks": [
     {
       "type": "accordion",
@@ -5685,6 +5685,36 @@
       ]
     },
     {
+      "type": "page_trail",
+      "version": 1,
+      "purpose": "The trail of the page it stands in: links from the home page to where the page is, made by the store, so there is nothing to type. A page already has it at its top; a page that holds this element has it here instead. To leave the trail out altogether, set hideTrail in the settings of the page. A page without a trail of its own (the home page, a page the store made) draws nothing for it.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {},
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
+        }
+      ]
+    },
+    {
       "type": "partner",
       "version": 1,
       "purpose": "One partner of a partner strip: its name, which links to its site when a link is set. Add one per partner.",
@@ -8888,6 +8918,9 @@
           "heading": {
             "type": "string",
             "maxLength": 120
+          },
+          "hideTrail": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -8920,6 +8953,9 @@
           "heading": {
             "type": "string",
             "maxLength": 120
+          },
+          "hideTrail": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -13887,6 +13923,7 @@
       "page_list",
       "page_logos",
       "page_section",
+      "page_trail",
       "pricing_plans",
       "progress",
       "progress_group",

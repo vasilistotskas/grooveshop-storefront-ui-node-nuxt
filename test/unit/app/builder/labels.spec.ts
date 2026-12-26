@@ -1,3 +1,4 @@
+import type { ZodObject } from 'zod'
 import { describe, expect, it } from 'vitest'
 import el from '~/builder/labels/el.json'
 import en from '~/builder/labels/en.json'
@@ -85,9 +86,8 @@ describe.each(SUPPORTED_LOCALES)('the editor labels in %s', (locale) => {
     expect(named).toEqual(settingPaths)
   })
 
-  it('name and explain every text a page or template holds of its own, and only those', () => {
-    const roots = [BUILDER_DOCUMENT_ROOTS.page, BUILDER_DOCUMENT_ROOTS.template].flatMap(root => root ? root.translatable : [])
-    const keys = [...new Set(roots.map(pointer => pointer.slice(1)))].sort()
+  it('name and explain every setting a page or template holds of its own, and only those', () => {
+    const keys = [...new Set([BUILDER_DOCUMENT_ROOTS.page, BUILDER_DOCUMENT_ROOTS.template].flatMap(root => Object.keys((root!.schema as ZodObject).shape)))].sort()
 
     expect(keys.length).toBeGreaterThan(0)
     expect(Object.keys(labels.documentSettings).sort()).toEqual(keys)

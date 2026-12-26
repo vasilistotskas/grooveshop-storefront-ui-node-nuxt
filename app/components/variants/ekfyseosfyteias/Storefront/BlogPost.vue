@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import BlogBreadcrumb from '~/components/variants/ekfyseosfyteias/Blog/Breadcrumb.vue'
 import '~/assets/css/tenants/ekfyseosfyteias.css'
 
 /**
@@ -41,7 +42,7 @@ const {
   relatedPosts,
 } = await useBlogPostPage({ postId: props.postId, articleMaxWidth: ARTICLE_COLUMN_MAX_WIDTH, articleEnd })
 
-const { sections } = await useBuilderSections('blog-post')
+const { sections, trail } = await useBuilderSections('blog-post')
 const { above, anchor, below } = useSectionsAroundAnchor(() => sections.value, 'blog-post')
 const { sections: middleSections } = await useBuilderSections('blog-post-middle')
 const split = computed(() => middleSections.value.length ? splitBlogArticle(blogPostBody.value) : null)
@@ -55,6 +56,8 @@ const breadcrumb = computed(() => [
   { label: t('breadcrumb.activities'), to: 'blog' as const },
   { label: blogPostTitle.value },
 ])
+// It stands inside the article, which a section above it is drawn before.
+trail.crumbs.value = () => h(BlogBreadcrumb, { items: breadcrumb.value })
 
 // The trail the page shows.
 useSchemaOrg([
@@ -123,7 +126,9 @@ const CARD_FOCUS = `
           "
         >
           <div class="flex min-w-0 flex-col items-start gap-[22px]">
-            <VariantsEkfyseosfyteiasBlogBreadcrumb :items="breadcrumb" />
+            <PageTrail>
+              <BlogBreadcrumb :items="breadcrumb" />
+            </PageTrail>
             <p class="flex flex-wrap items-center gap-2.5">
               <span
                 v-if="blogPostCategoryName"

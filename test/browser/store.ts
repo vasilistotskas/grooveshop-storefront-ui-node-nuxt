@@ -233,7 +233,7 @@ const HOURS = { opens: '09:00', closes: '21:00' }
 const COUNTRY = makeCountry({ hasRegions: false })
 
 /** The menus of the store, one filled section each, and no theme of its own: every design is drawn in its default colours. */
-const RELEASE = { release: 1, locale: 'el', embeddedVideos: [], theme: null }
+export const RELEASE = { release: 1, locale: 'el', embeddedVideos: [], theme: null }
 const menus = () => Object.fromEntries(['header', 'mobile', 'footer'].map(group =>
   [group, { key: `group:${group}`, version: 1, ...documentOf(`${group}_menu`, 'group') }]))
 

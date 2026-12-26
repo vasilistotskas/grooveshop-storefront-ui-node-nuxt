@@ -121,6 +121,7 @@ export const BUILDER_SCHEMATICS: Readonly<Record<string, readonly BuilderSchemat
   blog_posts: [...cards(12, 3, 30), text(6, 50, 30), text(44, 50, 30), text(82, 50, 30), text(6, 60, 20), text(44, 60, 20), text(82, 60, 20)],
   language_select: [frame(30, 28, 60, 24), shape('accent', 38, 35, 10, 10, true), text(54, 38, 26)],
   page_contents: [text(24, 10, 44, 5), frame(24, 24, 2, 46), ...[26, 38, 50, 62].map((y, at) => shape(at ? 'text' : 'accent', 34, y, at % 2 ? 44 : 56, 4, true))],
+  page_trail: [text(14, 38, 22), shape('accent', 42, 37, 4, 4, true), text(52, 38, 22), shape('accent', 80, 37, 4, 4, true), text(90, 38, 18)],
   search: [frame(14, 30, 92, 20), text(22, 38, 50), accent(88, 34, 12, 12)],
   store_menu: [...[0, 1, 2, 3].map(at => shape(at ? 'text' : 'accent', 8 + at * 27, 38, 22, 5, true))],
   image: [frame(14, 8, 92, 64), shape('accent', 26, 52, 12, 12, true), text(46, 56, 40)],

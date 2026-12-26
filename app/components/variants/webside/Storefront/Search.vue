@@ -3,6 +3,7 @@
 // breadcrumb in the band of the field; the searches and the URL state are the
 // page's (`useSearchPage`), the same as the default page's.
 const { t } = useStoreI18n('components/variants/webside/Storefront/Search')
+const localePath = useLocalePath()
 const { heading } = usePageAnchor()
 
 const {
@@ -127,13 +128,15 @@ const selectItem = useItemListTracking(
           lg:py-8
         "
       >
-        <UBreadcrumb
-          :items="[
-            { label: t('page.breadcrumb.home'), to: '/' },
-            { label: t('page.breadcrumb.search') },
-          ]"
-          class="mb-6"
-        />
+        <PageTrail>
+          <UBreadcrumb
+            :items="[
+              { label: t('page.breadcrumb.home'), to: localePath('index') },
+              { label: t('page.breadcrumb.search') },
+            ]"
+            class="mb-6"
+          />
+        </PageTrail>
 
         <div class="mb-6">
           <component

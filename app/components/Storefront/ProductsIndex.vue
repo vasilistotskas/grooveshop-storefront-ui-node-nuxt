@@ -27,14 +27,15 @@ const [{ page, sections }] = await Promise.all([useBuilderPage('products'), useP
         {{ t('skip_to_content') }}
       </a>
 
-      <UContainer
+      <PageTrail
+        contained
         class="
           pt-5
           lg:pt-9
         "
       >
         <PageBreadcrumb />
-      </UContainer>
+      </PageTrail>
     </template>
 
     <StorefrontProductListing />

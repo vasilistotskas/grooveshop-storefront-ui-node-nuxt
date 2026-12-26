@@ -39,17 +39,20 @@ export function builderPageSettingFields(documentKey: string): BuilderPageSettin
 }
 
 /**
- * What the page settings of a document hold: its texts, the way back to the
- * standard page (one with a working part of its own, `builderStandardPage`)
+ * What the page settings of a document hold: its texts, whether its trail is
+ * drawn at its top, where the store's design (`design`, its tenant schema)
+ * has one (`pageHasTrail`), the way back to the standard page (one with a working part of its own, `builderStandardPage`)
  * and the deletion of a page the store made, the last two for who may edit.
  * The outline offers the settings when there is any of them, and the panel
  * shows each, so nothing in the panel is without a way to it.
  */
-export function builderPageSettingsHold(documentKey: string, canEdit: boolean): { texts: boolean, standard: boolean, deletion: boolean } {
+export function builderPageSettingsHold(documentKey: string, canEdit: boolean, design: string | null | undefined): { texts: boolean, trail: boolean, standard: boolean, deletion: boolean } {
+  const { kind, name } = parseBuilderDocumentKey(documentKey)
   return {
     texts: builderPageSettingFields(documentKey).length > 0,
+    trail: kind === 'template' && pageHasTrail(name as StaticLayoutPageType, design),
     standard: canEdit && builderPageKind(documentKey) && builderDocumentAnchor(documentKey) !== undefined,
-    deletion: canEdit && parseBuilderDocumentKey(documentKey).kind === 'page',
+    deletion: canEdit && kind === 'page',
   }
 }
 
@@ -69,8 +72,18 @@ export function builderPageSettingValue(copy: BuilderWorkingCopy, key: string, l
  */
 export function setBuilderPageSetting(copy: BuilderWorkingCopy, key: string, value: string, locale?: string): BuilderWorkingCopy {
   if (locale !== undefined) return setNodeTranslation(copy, locale, BUILDER_DOCUMENT_NODE_ID, formatPointer([key]), value)
+  return withRootSetting(copy, key, value === '' ? undefined : value)
+}
+
+/** The copy with the trail left out of its page's top, or back there: a choice of the page and no text, the same in every language. */
+export function setBuilderPageTrail(copy: BuilderWorkingCopy, hidden: boolean): BuilderWorkingCopy {
+  return withRootSetting(copy, 'hideTrail', hidden || undefined)
+}
+
+/** The copy with one root setting of its draft set, or taken out. */
+function withRootSetting(copy: BuilderWorkingCopy, key: string, value: unknown): BuilderWorkingCopy {
   const { [key]: _, ...others } = copy.draft.settings ?? {}
-  const settings = value === '' ? others : { ...others, [key]: value }
+  const settings = value === undefined ? others : { ...others, [key]: value }
   const { settings: __, ...draft } = copy.draft
   return { ...copy, draft: Object.keys(settings).length ? { ...draft, settings } : draft }
 }

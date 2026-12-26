@@ -70,8 +70,8 @@ const group = (type: string, part: UiPart): ElementGroupProps =>
 
 describe('useElementGroup', () => {
   it('has a case for every type of element', () => {
-    // What the store has decides of these, no setting: `StoreParts.spec.ts`.
-    const byStore = ['language_select', 'page_contents', 'search', 'store_menu']
+    // What the store has decides of these, no setting: `StoreParts.spec.ts`, and `Page/Trail.spec.ts` for the trail.
+    const byStore = ['language_select', 'page_contents', 'page_trail', 'search', 'store_menu']
     expect([...types, 'separator', ...byStore].sort()).toEqual(ELEMENT_TYPES)
   })
 

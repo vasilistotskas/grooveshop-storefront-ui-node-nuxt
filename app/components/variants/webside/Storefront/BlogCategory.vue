@@ -76,20 +76,22 @@ useSchemaOrg([
     "
   >
     <template #trail>
-      <UBreadcrumb
-        :items="items"
-        :ui="{
-          item: `
-            text-primary-950
-            dark:text-primary-50
-          `,
-          root: `
-            text-xs
-            md:text-base
-          `,
-        }"
-        class="relative mb-5 min-w-0"
-      />
+      <PageTrail>
+        <UBreadcrumb
+          :items="items"
+          :ui="{
+            item: `
+              text-primary-950
+              dark:text-primary-50
+            `,
+            root: `
+              text-xs
+              md:text-base
+            `,
+          }"
+          class="relative mb-5 min-w-0"
+        />
+      </PageTrail>
     </template>
 
     <template #default="{ above, below }">

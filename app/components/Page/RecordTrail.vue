@@ -10,12 +10,13 @@ defineProps<{ trail: BreadcrumbTrailItem[] }>()
 </script>
 
 <template>
-  <UContainer
+  <PageTrail
+    contained
     class="
       pt-6
       max-sm:hidden
     "
   >
     <PageBreadcrumb :items="trail" />
-  </UContainer>
+  </PageTrail>
 </template>

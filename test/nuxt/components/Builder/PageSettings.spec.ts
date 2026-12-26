@@ -165,11 +165,12 @@ describe.each(['test', 'webside', 'ekfyseosfyteias'])('the way to the page setti
   /** What the pane offers to set or do. */
   const offered = (pane: Awaited<ReturnType<Awaited<ReturnType<typeof edit>>['pane']>>) => ({
     texts: pane.findAll('input, textarea').length > 0,
+    trail: pane.findAll('[role="switch"]').length > 0,
     standard: pane.findAll('button').some(node => node.text() === texts.t('startAgain.action')),
     none: pane.text().includes(texts.t('none')),
   })
-  const label = ({ texts, standard }: { texts: boolean, standard: boolean }) =>
-    texts ? outline.t(standard ? 'pageSettings.textsAndStandard' : 'pageSettings.texts') : standard ? outline.t('pageSettings.standard') : undefined
+  const label = ({ texts, trail, standard }: { texts: boolean, trail: boolean, standard: boolean }) =>
+    texts ? outline.t(standard ? 'pageSettings.textsAndStandard' : 'pageSettings.texts') : trail ? outline.t(standard ? 'pageSettings.trailAndStandard' : 'pageSettings.trail') : standard ? outline.t('pageSettings.standard') : undefined
 
   it.each(staticLayoutPageTypesFor(schemaName))('is there on %s exactly when they hold something, and says what', async (page) => {
     for (const role of ['admin', 'staff'] as const) {
@@ -179,10 +180,20 @@ describe.each(['test', 'webside', 'ekfyseosfyteias'])('the way to the page setti
       const holds = offered(await pane())
 
       expect(name, role).toBe(label(holds))
-      expect(holds.none, role).toBe(!holds.texts && !holds.standard)
+      expect(holds.none, role).toBe(!holds.texts && !holds.trail && !holds.standard)
       unmount!()
       unmount = undefined
     }
+  })
+
+  it('leave the trail out of the top of the page and bring it back', async () => {
+    const { store, pane } = await edit('template:contact')
+    const toggle = (await pane()).get('[role="switch"]')
+
+    await toggle.trigger('click')
+    expect(store.opened['template:contact']!.copy.draft.settings).toEqual({ hideTrail: true })
+    await toggle.trigger('click')
+    expect(store.opened['template:contact']!.copy.draft.settings).toBeUndefined()
   })
 
   it.each(Object.keys(PAGE_ANCHORS) as AnchoredPageType[])('leads from %s to its standard page', async (page) => {

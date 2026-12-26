@@ -174,7 +174,7 @@ describe('buildBlockCatalogue', () => {
   describe('documentKinds', () => {
     const { documentKinds } = buildBlockCatalogue([])
 
-    it('states the root settings of a page and a template: their SEO copy and heading, all translatable, limits as the model sets them', () => {
+    it('states the root settings of a page and a template: their SEO copy and heading, translatable, limits as the model sets them, and whether the trail is left out', () => {
       expect(Object.keys(documentKinds)).toEqual(['page', 'template', 'theme'])
       expect(documentKinds.page).toEqual({
         schema: {
@@ -185,6 +185,7 @@ describe('buildBlockCatalogue', () => {
             seoDescription: { type: 'string', maxLength: 300 },
             seoKeywords: { type: 'string', maxLength: 255 },
             heading: { type: 'string', maxLength: BUILDER_PAGE_HEADING_MAX_LENGTH },
+            hideTrail: { type: 'boolean' },
           },
           additionalProperties: false,
         },

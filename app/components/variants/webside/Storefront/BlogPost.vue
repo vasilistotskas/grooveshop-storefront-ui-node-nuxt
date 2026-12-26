@@ -162,10 +162,12 @@ onReactivated(async () => {
         lg:px-8
       "
     >
-      <UBreadcrumb
-        :items="items"
-        class="mx-auto mb-5 max-w-2xl"
-      />
+      <PageTrail>
+        <UBreadcrumb
+          :items="items"
+          class="mx-auto mb-5 max-w-2xl"
+        />
+      </PageTrail>
 
       <PageSectionStack
         v-if="above.length"

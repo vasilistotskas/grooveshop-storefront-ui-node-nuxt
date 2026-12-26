@@ -98,22 +98,24 @@ useHead({
     "
   >
     <template #trail>
-      <UBreadcrumb
-        :items="items"
-        :ui="{
-          item: `
-            text-primary-950
-            dark:text-primary-50
-          `,
-          root: `
-            px-4 text-xs
-            sm:px-6
-            md:text-base
-            lg:px-8
-          `,
-        }"
-        class="relative mb-3 min-w-0"
-      />
+      <PageTrail>
+        <UBreadcrumb
+          :items="items"
+          :ui="{
+            item: `
+              text-primary-950
+              dark:text-primary-50
+            `,
+            root: `
+              px-4 text-xs
+              sm:px-6
+              md:text-base
+              lg:px-8
+            `,
+          }"
+          class="relative mb-3 min-w-0"
+        />
+      </PageTrail>
     </template>
 
     <template #default="{ above, below }">

@@ -56,9 +56,12 @@ useSchemaOrg([
     :sections="sections"
   >
     <template #trail>
-      <UContainer class="pt-6">
+      <PageTrail
+        contained
+        class="pt-6"
+      >
         <PageBreadcrumb :items="breadcrumb" />
-      </UContainer>
+      </PageTrail>
     </template>
 
     <template #default>

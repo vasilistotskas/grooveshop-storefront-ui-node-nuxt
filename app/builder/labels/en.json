@@ -477,6 +477,9 @@
         }
       }
     },
+    "page_trail": {
+      "label": "Page trail"
+    },
     "page_contents": {
       "label": "Contents of the page",
       "settings": {
@@ -1510,6 +1513,10 @@
     }
   },
   "documentSettings": {
+    "hideTrail": {
+      "label": "No trail at the top",
+      "help": "The trail is the links from the home page to this one. To move it, put the “Page trail” element in a free section: it then leaves the top by itself."
+    },
     "seoTitle": {
       "label": "Search engine title",
       "help": "The title of the browser tab and of search results. Empty: the title the page sets."
