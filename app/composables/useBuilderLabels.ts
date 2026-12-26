@@ -62,8 +62,15 @@ export function useBuilderLabels() {
    */
   const blockLabel = (type: string) => labels.te(`blocks.${type}.label`, DEFAULT_LOCALE) ? read(`blocks.${type}.label`) : type
 
+  /** A text of a block in every language of the editor, to be found by. */
+  const everywhere = (type: string, text: 'label' | 'words' | 'description') => SUPPORTED_LOCALES.map(code => labels.t(`blocks.${type}.${text}`, {}, { locale: code }))
+
   return {
     blockLabel,
+    /** What a block the library offers is, in a line. */
+    blockDescription: (type: string) => read(`blocks.${type}.description`),
+    /** What the library finds a block by, whichever language the editor is in. */
+    blockTexts: (type: string): BuilderLibraryTexts => ({ names: everywhere(type, 'label'), words: everywhere(type, 'words'), descriptions: everywhere(type, 'description') }),
     /** Why what holds a block takes no more of it (`editor.most`). */
     mostText: (type: string) => read(`blocks.${type}.most`),
     /** What a static part of a section is called, by its slot (`primaryButton`): one name per slot, whichever section has it. */
@@ -73,8 +80,9 @@ export function useBuilderLabels() {
     groupLabel: (group: BuilderEditorGroup) => read(`groups.${group}`),
     /** What a page type of the storefront's static routes is called (`template:<name>`; Django holds no other). */
     templateLabel: (name: StaticLayoutPageType) => read(`templates.${name}`),
-    /** What a tab of the add-section library is called. */
+    /** What a group of sections in the library is called, and a group of elements. */
     categoryLabel: (category: (typeof BUILDER_BLOCK_CATEGORIES)[number]) => read(`categories.${category}`),
+    elementGroupLabel: (group: BuilderElementGroup) => read(`elementGroups.${group}`),
     /** What a design a new page can start from is called (`builderPageDesigns`), and what it is for. */
     pageDesignLabel: (name: string) => read(`pageDesigns.${name}.label`),
     pageDesignDescription: (name: string) => read(`pageDesigns.${name}.description`),

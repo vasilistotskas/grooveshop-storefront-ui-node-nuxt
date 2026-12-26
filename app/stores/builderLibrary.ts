@@ -11,9 +11,22 @@ export const useBuilderLibraryStore = defineStore('builderLibrary', () => {
     target.value = { documentKey, ...at }
   }
 
+  /** The block types added since the editor opened, the last first: what the library lists on top. Kept nowhere else. */
+  const used = ref<readonly string[]>([])
+
+  function remember(type: string): void {
+    used.value = [type, ...used.value.filter(other => other !== type)]
+  }
+
   function close(): void {
     target.value = null
   }
 
-  return { target, open, close }
+  /** The editor closed: the next visit starts with nothing used. */
+  function reset(): void {
+    close()
+    used.value = []
+  }
+
+  return { target, used, open, close, remember, reset }
 })

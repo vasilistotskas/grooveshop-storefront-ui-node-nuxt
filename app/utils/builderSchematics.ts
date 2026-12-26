@@ -1,5 +1,5 @@
 /**
- * The picture on each card of the editor's add-section library: a schematic
+ * The picture on each row of the editor's library: a schematic
  * of what the block lays out, one per block type, drawn from three tones so
  * it follows the editor's palette in light and dark (`Builder/Schematic.vue`):
  * a `frame` (an area: an image, a card), a `text` bar, an `accent` (a button,

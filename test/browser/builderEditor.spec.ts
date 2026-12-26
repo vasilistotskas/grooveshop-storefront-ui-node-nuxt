@@ -108,7 +108,7 @@ describe.concurrent.each(DESIGNS)('the pages that list products in the editor, i
     expect(saved.revision).toBe(0)
 
     await page.getByRole('button', { name: 'Προσθήκη ενότητας: Αυτή η σελίδα' }).click()
-    await page.getByRole('dialog').getByRole('button', { name: /^Κείμενο/ }).click()
+    await page.getByRole('dialog').getByRole('option', { name: /^Κείμενο/ }).click()
     await vi.waitFor(() => expect([saved.revision, saved.saves.map(order => order.length)]).toEqual([1, [2]]), { timeout: 15000 })
     const main = name === 'search' ? 'search_results' : 'product_listing'
     expect(saved.saves[0]![0]).toBe(main)
@@ -141,7 +141,7 @@ describe.concurrent.each(DESIGNS)('the blog\'s pages in the editor, in the desig
     expect(saved.revision).toBe(0)
 
     await page.getByRole('button', { name: 'Προσθήκη ενότητας: Αυτή η σελίδα' }).click()
-    await page.getByRole('dialog').getByRole('button', { name: /^Κείμενο/ }).click()
+    await page.getByRole('dialog').getByRole('option', { name: /^Κείμενο/ }).click()
     await vi.waitFor(() => expect([saved.revision, saved.saves.map(order => order.length)]).toEqual([1, [2]]), { timeout: 15000 })
     expect(saved.saves[0]![0]).toBe(PAGE_ANCHORS[name])
 
@@ -161,7 +161,7 @@ describe.concurrent.each(DESIGNS)('the blog\'s pages in the editor, in the desig
     expect(saved.revision).toBe(0)
 
     await page.getByRole('button', { name: 'Προσθήκη ενότητας: Αυτή η σελίδα' }).click()
-    await page.getByRole('dialog').getByRole('button', { name: /^Κείμενο/ }).click()
+    await page.getByRole('dialog').getByRole('option', { name: /^Κείμενο/ }).click()
     await vi.waitFor(() => expect([saved.revision, saved.saves.map(order => order.length)]).toEqual([1, [1]]), { timeout: 15000 })
 
     await visitor.close()
@@ -192,10 +192,10 @@ describe.concurrent.each(DESIGNS)('the pages of the store\'s texts, offers and m
 
     await page.getByRole('button', { name: 'Προσθήκη ενότητας: Αυτή η σελίδα' }).click()
     const library = page.getByRole('dialog')
-    await library.getByRole('button', { name: /^Κείμενο/ }).first().waitFor()
+    await library.getByRole('option', { name: /^Κείμενο/ }).first().waitFor()
     // A message takes no form and no products beside its button.
-    expect(await library.getByRole('button', { name: /^Εγγραφή στο newsletter|^Newsletter/ }).count() > 0).toBe(name !== 'message')
-    await library.getByRole('button', { name: /^Κείμενο/ }).first().click()
+    expect(await library.getByRole('option', { name: /^Εγγραφή στο newsletter|^Newsletter/ }).count() > 0).toBe(name !== 'message')
+    await library.getByRole('option', { name: /^Κείμενο/ }).first().click()
     await vi.waitFor(() => expect([saved.revision, saved.saves.map(order => order.length)]).toEqual([1, [2]]), { timeout: 15000 })
     expect(saved.saves[0]![0]).toBe(PAGE_ANCHORS[name])
     // What was added is drawn beside the working part, which is still whole.
@@ -282,7 +282,7 @@ describe.concurrent.each(DESIGNS)('the contact page in the editor, in the design
     await page.getByRole('tab', { name: 'Ρυθμίσεις' }).click()
 
     await page.getByRole('button', { name: 'Προσθήκη ενότητας: Αυτή η σελίδα' }).click()
-    await page.getByRole('dialog').getByRole('button', { name: /^Κείμενο/ }).click()
+    await page.getByRole('dialog').getByRole('option', { name: /^Κείμενο/ }).click()
     await vi.waitFor(() => expect([saved.revision, saved.saves.map(order => order.length)]).toEqual([1, [2]]), { timeout: 15000 })
     expect(saved.saves[0]![0]).toBe('withdrawal_form')
 
