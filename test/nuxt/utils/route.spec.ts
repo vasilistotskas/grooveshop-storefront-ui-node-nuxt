@@ -8,13 +8,22 @@ import { describe, it, expect } from 'vitest'
  * (`signInReturn` in their `definePageMeta`, read by `returnTarget`).
  */
 
-/** A route's path with its params filled, in the default language and in English. */
+/** A route's paths with their params filled, its aliases among them, in the default language and in English. */
 function pathsOf(name: string): string[] {
-  const route = useRouter().getRoutes().find(record => record.name === `${name}___el`)
-  if (!route) throw new Error(`no route ${name}`)
-  const path = route.path.replace(/:[^/()]+(\([^)]*\))?\??/g, 'k3y')
-  return [path, `/en${path}`]
+  const routes = useRouter().getRoutes().filter(record => record.name === `${name}___el`)
+  if (routes.length === 0) throw new Error(`no route ${name}`)
+  return routes.map(({ path }) => path.replace(/:[^/()]+(\([^)]*\))?\??/g, 'k3y')).flatMap(path => [path, `/en${path}`])
 }
+
+describe('PRIVATE_PAGES', () => {
+  it.each(Object.entries(PRIVATE_PAGES))('names the address of the page %s previews', (key, { address }) => {
+    for (const language of ['', '/en']) {
+      const page = useRouter().resolve(`${language}${address}`)
+      expect(page.name).toBeTruthy()
+      expect(useRouter().resolve(`${language}${privatePreviewPath(key)}`).name).toBe(page.name)
+    }
+  })
+})
 
 describe('isAuthPagePath', () => {
   it.each([...AuthFlowRoutes, ...ReauthenticateRoutes])('knows %s by its path', (name) => {

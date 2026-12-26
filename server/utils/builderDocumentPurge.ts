@@ -82,7 +82,8 @@ export function builderRecordDataMatchers(documents: readonly string[]): PurgeMa
  * are served under (`RECORD_ROUTES`), in every locale. The products' route is
  * the start of their lists' too, so those go with them. One no link can name
  * (`builderDocumentOutlet`: a message, an address nobody serves) purges
- * nothing: no cache holds its pages.
+ * nothing: no cache holds its pages. Nor does a private page's
+ * (`PRIVATE_PAGES`): the browser draws its sections, no cached render does.
  *
  * Takes more, never less: a document that no page draws alone (a section
  * group, the theme, a template of no route) is drawn by every page, so it

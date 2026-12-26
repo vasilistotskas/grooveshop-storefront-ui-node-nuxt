@@ -71,6 +71,7 @@ COPY --from=build --chown=node:node /app/scripts/warm-cache.mjs ./scripts/warm-c
 # The route lists it imports (`hasExtractedPayload`) and their imports, at
 # the paths the script names; Node runs them as TypeScript.
 # `test/unit/scripts/warm-cache-image.spec.ts` fails if one is missing.
+COPY --from=build --chown=node:node /app/shared/constants/builderEditor.ts ./shared/constants/builderEditor.ts
 COPY --from=build --chown=node:node /app/shared/constants/prerender.ts ./shared/constants/prerender.ts
 COPY --from=build --chown=node:node /app/shared/i18n/localeFromPath.ts ./shared/i18n/localeFromPath.ts
 COPY --from=build --chown=node:node /app/shared/utils/customPageSlug.ts ./shared/utils/customPageSlug.ts
