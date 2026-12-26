@@ -58,6 +58,9 @@ describe.concurrent.each(DESIGNS)('the library of the editor, in the design %s',
     expect(await library.getByRole('group').evaluateAll(groups => groups.map(group => group.firstElementChild?.textContent?.trim()))).toEqual(expect.arrayContaining(['Κείμενα και ετικέτες', 'Κουμπιά και σύνδεσμοι', 'Αριθμοί και πίνακες']))
     await page.keyboard.type('photo')
     await vi.waitFor(async () => expect(await current()).toContain('Μια φωτογραφία, με σύνδεσμο αν θέλετε.'), { timeout: 5000 })
+    // The palette draws the last letter's list up to 16 ms later (its `refThrottled`) and marks the first row again: a key pressed before that is undone.
+    // A later timer of the page runs after that one.
+    await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 50)))
     await page.keyboard.press('ArrowDown')
     await vi.waitFor(async () => expect(await current()).not.toContain('Μια φωτογραφία, με σύνδεσμο αν θέλετε.'), { timeout: 5000 })
     await page.keyboard.press('ArrowUp')
