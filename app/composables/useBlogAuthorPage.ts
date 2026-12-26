@@ -103,12 +103,12 @@ export async function useBlogAuthorPage(options: {
     return `${user.firstName || ''} ${user.lastName || ''}`.trim()
   })
 
-  // `undefined`, never '': an empty value still emits
-  // `<meta name="description" content>`, which is strictly worse than no
-  // tag at all — Google cannot fall back to generating a snippet. Same
-  // reasoning as the blog category page.
+  // Bounded to the meta description budget on a word boundary so a long
+  // biography is not cut mid-word by search engines; returns `undefined`,
+  // never '', when empty so no blank `<meta name="description" content>`
+  // is emitted.
   const metaDescription = computed(
-    () => authorBioText.value || undefined,
+    () => composeMetaDescription([authorBioText.value]),
   )
 
   const totalPosts = computed(() => author.value?.numberOfPosts || 0)
