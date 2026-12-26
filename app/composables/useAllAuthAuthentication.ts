@@ -4,10 +4,22 @@ export default function () {
   const authChange = useAuthChange()
   const API_BASE_URL = ALLAUTH_AUTH_URL
   const metaPixel = useMetaPixel()
-  const tiktokPixel = useTikTokPixel()
   // The decision rule every tracker gate uses: ids alone may outlive a
   // decision the banner no longer counts.
   const adConsent = useConsentGranted('ad_storage')
+  const signupMetaEventId = useState<string | null>(SIGNUP_META_EVENT_ID_STATE, () => null)
+
+  /**
+   * Mints the Meta CompleteRegistration event id for a request that may create
+   * an account, keeps it for the auth plugin to reuse when Django answers
+   * `meta.signed_up`, and sends it to Django when advertising consent is
+   * granted so the browser and server legs share one id.
+   */
+  function metaSignupHeaders(): Record<string, string> {
+    const eventId = metaPixel.newEventId()
+    signupMetaEventId.value = eventId
+    return adConsent.value ? { [META_EVENT_ID_HEADER]: eventId } : {}
+  }
   async function getSession() {
     return $api(`${API_BASE_URL}/session`, {
       method: 'GET',
@@ -58,56 +70,16 @@ export default function () {
   }
 
   async function signup(body: AllAuthRequestSignup) {
-    // The id of this signup's Meta CompleteRegistration, minted before the
-    // call so the browser event and Django's server event share it and Meta
-    // counts them once.
-    const metaEventId = metaPixel.newEventId()
-    return asFreshSignIn(() => {
-      const answered = authChange()
-      return $api(`${API_BASE_URL}/signup`, {
-        method: 'POST',
-        // Sent only with ad consent: the Nitro proxy passes it on to
-        // Django, whose receiver sends the server leg only for a visitor
-        // who allowed advertising (``adConsentHeaders``).
-        headers: {
-          ...useRequestHeaders(),
-          ...(adConsent.value ? { [META_EVENT_ID_HEADER]: metaEventId } : {}),
-        },
-        body,
-        async onResponse(context) {
-          await answered.onResponse(context)
-          const { response } = context
-          // The registration events, once, when the sign-up is accepted. With
-          // mandatory email verification (Django ``ACCOUNT_EMAIL_VERIFICATION``)
-          // that answer is a 401 whose pending flow is ``verify_email``, and
-          // Django makes the account when the code is entered; a 2xx where
-          // verification is off. Any other 401 (MFA, for one) is neither.
-          //
-          // Meta Pixel: CompleteRegistration browser-leg. Django's
-          // ``user_signed_up`` receiver fires the server-leg with rich
-          // user_data (email/UA/fbp/fbc) for a visitor who allowed
-          // advertising, under the same ``metaEventId`` the browser sent
-          // as ``X-Meta-Event-Id``, so Meta deduplicates the two legs.
-          // Wrapped to never break the signup UX.
-          if (isAccountCreated(response)) {
-            try {
-              metaPixel.trackCompleteRegistration(
-                { status: 'completed' },
-                { eventID: metaEventId },
-              )
-              tiktokPixel.trackCompleteRegistration()
-            }
-            catch (pixelErr) {
-              log.warn(
-                'auth:pixelCompleteRegistration',
-                String((pixelErr as Error)?.message ?? pixelErr),
-              )
-            }
-          }
-        },
-        onResponseError: answered.onResponseError,
-      })
-    })
+    const metaHeaders = metaSignupHeaders()
+    return asFreshSignIn(() => $api(`${API_BASE_URL}/signup`, {
+      method: 'POST',
+      headers: {
+        ...useRequestHeaders(),
+        ...metaHeaders,
+      },
+      body,
+      ...authChange(),
+    }))
   }
 
   async function getEmailVerify(key: string) {
@@ -185,7 +157,10 @@ export default function () {
   async function providerToken(body: AllAuthRequestProviderToken) {
     return $api(`${API_BASE_URL}/provider/token`, {
       method: 'POST',
-      headers: useRequestHeaders(),
+      headers: {
+        ...useRequestHeaders(),
+        ...(body.process === 'login' ? metaSignupHeaders() : {}),
+      },
       body,
       ...authChange(),
     })
@@ -194,7 +169,10 @@ export default function () {
   async function providerSignup(body: AllAuthRequestProviderSignup) {
     return $api(`${API_BASE_URL}/provider/signup`, {
       method: 'POST',
-      headers: useRequestHeaders(),
+      headers: {
+        ...useRequestHeaders(),
+        ...metaSignupHeaders(),
+      },
       body,
       ...authChange(),
     })
@@ -342,7 +320,10 @@ export default function () {
   async function signUpByPasskey(body: AllAuthRequestPasskeySignup) {
     return $api(`${API_BASE_URL}/webauthn/signup`, {
       method: 'POST',
-      headers: useRequestHeaders(),
+      headers: {
+        ...useRequestHeaders(),
+        ...metaSignupHeaders(),
+      },
       body,
       ...authChange(),
     })

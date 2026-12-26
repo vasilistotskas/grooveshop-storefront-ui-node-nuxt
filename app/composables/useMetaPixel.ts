@@ -25,8 +25,10 @@
  *   on the order, so the success page reads them back from
  *   ``order.metaEventIds``.
  * - For CompleteRegistration and AddToCart the browser mints the id before
- *   the request that makes the event and sends it as ``X-Meta-Event-Id``
+ *   the request that starts the event and sends it as ``X-Meta-Event-Id``
  *   (``useAllAuthAuthentication``, the cart store with ``serverEventId``).
+ *   For CompleteRegistration the auth plugin fires the browser pixel with that
+ *   same id once Django confirms the account exists (``meta.signed_up``).
  * - ViewContent has no request of its own to ride: ``trackViewContent``
  *   reports the server leg itself, once advertising is allowed.
  *
