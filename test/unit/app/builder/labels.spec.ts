@@ -178,6 +178,15 @@ describe.each(SUPPORTED_LOCALES)('the editor labels in %s', (locale) => {
     expect(stray).toEqual([])
   })
 
+  // A word true of one block's choice only (where a box starts beside its button) is written under that block, for all its choices or none.
+  it('name in a block\u2019s own words only the choices that block has, all of them', () => {
+    const own = Object.entries(labels.blocks).flatMap(([type, block]) => 'options' in block ? Object.entries(block.options).map(([path, words]) => ({ type, path, values: Object.keys(words) })) : [])
+    const wrong = own.filter(({ type, path, values }) => fieldsOf.get(type)!.find(field => field.path === path && field.kind === 'choice' && field.options.toSorted().join() === values.toSorted().join()) === undefined)
+
+    expect(own.map(({ type, path }) => `${type}.${path}`).sort()).toEqual(['dropdown_menu.align', 'popover.align'])
+    expect(wrong).toEqual([])
+  })
+
   // A shared help line shows on every block with the setting, so it may not
   // name a choice some of them do not offer: the posts band's icon line named
   // its «Κάρτα με άρθρα» layout and showed on the footer columns (2026-11-13).
