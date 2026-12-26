@@ -7,6 +7,7 @@ import written from '../../shared/builder/nuxt-ui/elements.json'
 import type { UiElementData } from '../../shared/builder/nuxt-ui/data'
 import type { BuilderNode } from '../../shared/types/builder'
 import type { FakeDjangoHandler } from '../helpers/e2e'
+import { misfits } from './elementPages'
 import { DESIGNS, browserStoreUpstream, documentOf, sendSavedPage } from './store'
 import type { Design } from './store'
 import { startStorefront } from './storefront'
@@ -131,11 +132,7 @@ const findings = async (page: Page, rules: string[]): Promise<string[]> => {
 
 describe.concurrent.each(DESIGNS)('a free section in the design %s', (design) => {
   it.each(['long-sentences', 'long-words', 'long-extras', 'long-dotted', 'long-buttons', 'alerts-across', 'many-avatars', 'chosen-widths'])('never makes a phone scroll sideways, %s', async (name) => {
-    const { width, past } = await onPage(design, name, {}, page => page.evaluate(() => ({
-      width: document.documentElement.scrollWidth,
-      // What is wider than the page, named.
-      past: [...document.querySelectorAll('#main-content *')].filter(node => node.getBoundingClientRect().right > innerWidth + 0.5).map(node => node.outerHTML.slice(0, 160)).slice(0, 5),
-    })))
+    const { width, past } = await onPage(design, name, {}, misfits)
 
     expect({ width, past }).toEqual({ width: PHONE.width, past: [] })
   })

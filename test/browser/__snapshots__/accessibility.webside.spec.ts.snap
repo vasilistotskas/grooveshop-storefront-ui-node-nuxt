@@ -78,11 +78,11 @@ exports[`webside > features_grid_tiles > undecided contrast 1`] = `"desktop ligh
 
 exports[`webside > feedback_form > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
-exports[`webside > free_section > undecided contrast 1`] = `"desktop light 9, desktop dark 9, phone light 9, phone dark 9"`;
+exports[`webside > free_section > undecided contrast 1`] = `"desktop light 27, desktop dark 27, phone light 27, phone dark 27"`;
 
-exports[`webside > free_section_ink > undecided contrast 1`] = `"desktop light 9, desktop dark 9, phone light 9, phone dark 9"`;
+exports[`webside > free_section_ink > undecided contrast 1`] = `"desktop light 27, desktop dark 27, phone light 27, phone dark 27"`;
 
-exports[`webside > free_section_muted > undecided contrast 1`] = `"desktop light 9, desktop dark 9, phone light 9, phone dark 9"`;
+exports[`webside > free_section_muted > undecided contrast 1`] = `"desktop light 27, desktop dark 27, phone light 27, phone dark 27"`;
 
 exports[`webside > hero_banner > undecided contrast 1`] = `"desktop light 8, desktop dark 8, phone light 8, phone dark 8"`;
 
