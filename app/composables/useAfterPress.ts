@@ -5,9 +5,9 @@
  * finger then. What waited runs as it is let go of, before that click, so a
  * form sent by it has it all.
  *
- * A release ends a press, never a timer (a busy page runs the timer first). A
- * key and the end of a drag end it too: a drag and a menu of the browser's own
- * keep the release to themselves.
+ * A release ends a press, never a timer (a busy page runs the timer first). So
+ * do the end of a drag and the browser's own menu, which can keep the release
+ * to themselves, and a key.
  */
 export function useAfterPress() {
   const pressing = ref(false)
@@ -23,7 +23,7 @@ export function useAfterPress() {
   useEventListener('mousedown', () => {
     pressing.value = true
   }, { capture: true })
-  useEventListener(['mouseup', 'dragend', 'keydown'], letGo, { capture: true })
+  useEventListener(['mouseup', 'dragend', 'contextmenu', 'keydown'], letGo, { capture: true })
 
   return {
     pressing: readonly(pressing),

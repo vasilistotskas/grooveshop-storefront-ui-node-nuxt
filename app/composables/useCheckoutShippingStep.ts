@@ -262,8 +262,8 @@ export function useCheckoutShippingStep(inputs: CheckoutShippingStepInputs) {
     return carrier.readLockerId(formState.value) === null
   })
 
-  // UForm re-validates only on native input/change/blur events; picking a
-  // locker in the modal fires none, so the stale "pick a locker" error
+  // UForm checks a field again only as it is typed in or changed; picking a
+  // locker in the modal does neither, so the stale "pick a locker" error
   // would stick although the schema is now satisfied. Validate the locker
   // field after every selection.
   watch(

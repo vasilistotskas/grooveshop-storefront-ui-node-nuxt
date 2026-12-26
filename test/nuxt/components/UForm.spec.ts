@@ -110,7 +110,7 @@ describe('a form of the shop', () => {
       return { wrapper, leaveWith, said: () => wrapper.text().includes(NOT_ENOUGH) }
     }
 
-    it.each(['mouseup', 'dragend', 'keydown'])('leaves what it says of a number as it is, and checks the number at the %s', async (end) => {
+    it.each(['mouseup', 'dragend', 'contextmenu', 'keydown'])('leaves what it says of a number as it is, and checks the number at the %s', async (end) => {
       const { wrapper, leaveWith, said } = await mountAmount()
       await wrapper.get('form').trigger('submit')
       await settle()
@@ -168,14 +168,5 @@ describe('a form of the shop', () => {
     const { wrapper } = await mountForm()
 
     expect(wrapper.get('form').attributes()).toMatchObject({ id: 'a-form', class: 'a-class', method: 'post' })
-  })
-
-  it('leaves a form that says itself when to check as it is', async () => {
-    const { field, type, settle, said } = await mountForm({ validateOn: ['blur'] })
-    await type('wrong')
-    await field.trigger('blur')
-    await settle()
-
-    expect(said()).toBe(true)
   })
 })

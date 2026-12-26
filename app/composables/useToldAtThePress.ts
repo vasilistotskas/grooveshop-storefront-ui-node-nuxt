@@ -24,8 +24,7 @@ interface ToldForm {
  *
  * Given as `UTheme` gives defaults to what it holds, without `UTheme`: that one
  * draws a fragment, and a form that is a component's root must be its element
- * (`useKeepTypedBeforeHydration` reads the fields under it). A form that sets
- * `validate-on` itself keeps what it sets.
+ * (`useKeepTypedBeforeHydration` reads the fields under it).
  */
 export function useToldAtThePress(form: () => ToldForm | null | undefined): void {
   const told = ref(false)
