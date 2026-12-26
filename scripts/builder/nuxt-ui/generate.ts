@@ -8,13 +8,15 @@
  * - `table.txt` beside this file: every component and property (`table.ts`);
  * - `shared/builder/nuxt-ui/elements.json`: the elements offered, with their
  *   settings and slots, which `shared/builder/nuxt-ui/blocks.ts` makes blocks of;
- * - `app/utils/uiComponents.ts`: how the page loads and fills each.
+ * - `app/utils/uiComponents.ts`: how the page loads and fills each;
+ * - `shared/builder/nuxt-ui/upgrades.json`: the steps that bring what stores
+ *   have saved on, where this run takes something from an element (`upgrades.ts`).
  *
  * Run it after a Nuxt UI upgrade, a theme change or a change of a decision, and
  * review the diff. `test/unit/app/builder/nuxt-ui-table.spec.ts` fails until
- * the three are what it writes.
+ * the four are what it writes.
  */
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import process from 'node:process'
 import type { UiElementData, UiItemData, UiSettingData } from '../../../shared/builder/nuxt-ui/data.ts'
@@ -26,6 +28,8 @@ import { readNuxtUi } from './read.ts'
 import type { NuxtUiComponentFacts } from './read.ts'
 import { classify, tableOf } from './table.ts'
 import type { ClassifiedComponent, ClassifiedProp } from './table.ts'
+import { upgradesOf } from './upgrades.ts'
+import type { NuxtUiDefaults, NuxtUiElements, NuxtUiUpgrades } from './upgrades.ts'
 
 const snake = (name: string) => name.replaceAll(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase()
 const camel = (name: string) => name.replaceAll(/-(\w)/g, (_, letter: string) => letter.toUpperCase())
@@ -86,11 +90,6 @@ function itemsOf({ facts, props }: ClassifiedComponent, offered: OfferedComponen
 /** What draws it: what is said, else every setting it has that gives it something to show. */
 const needsOf = (said: OfferedComponent['needs'], settings: Readonly<Record<string, UiSettingData>>): UiElementData['needs'] =>
   said === 'always' ? said : [...said ?? Object.entries(settings).filter(([, [kind]]) => SHOWS.has(kind)).map(([setting]) => setting)]
-
-export interface NuxtUiElements {
-  groups: Record<string, Record<string, UiSettingData>>
-  elements: Record<string, UiElementData>
-}
 
 export function elementsOf(classified: readonly ClassifiedComponent[]): NuxtUiElements {
   const byName = new Map(classified.filter(({ facts }) => !facts.folder.startsWith('prose')).map(component => [component.facts.name, component]))
@@ -197,17 +196,35 @@ ${bindings.join('\n')}
 `
 }
 
+/** What each property is when it is left out, by the type of the block it is a setting of. */
+const defaultsOf = (classified: readonly ClassifiedComponent[]): NuxtUiDefaults => Object.fromEntries(classified.filter(({ facts }) => !facts.folder.startsWith('prose')).flatMap(({ facts, props }) =>
+  [undefined, ...Object.keys(facts.items)].map(item => [snake(item ?? facts.name), Object.fromEntries(props.filter(prop => prop.item === item).map(({ name, facts }) => [name, facts.default]))])))
+
+const ELEMENTS_FILE = 'shared/builder/nuxt-ui/elements.json'
+const UPGRADES_FILE = 'shared/builder/nuxt-ui/upgrades.json'
+
+/** The elements stores have saved so far and the steps written for them: the two files as they are. */
+export interface NuxtUiSaved { elements: NuxtUiElements, upgrades: NuxtUiUpgrades }
+
+export function readSaved(root: string): NuxtUiSaved {
+  const read = (path: string): unknown => JSON.parse(readFileSync(join(root, path), 'utf8'))
+  return { elements: read(ELEMENTS_FILE) as NuxtUiElements, upgrades: read(UPGRADES_FILE) as NuxtUiUpgrades }
+}
+
+const json = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`
+
 /** Every file this tool writes, by its path below the repository, with its text. */
-export function writtenFiles(components: readonly NuxtUiComponentFacts[]): Record<string, string> {
+export function writtenFiles(components: readonly NuxtUiComponentFacts[], saved: NuxtUiSaved): Record<string, string> {
   const classified = classify(components)
   const elements = elementsOf(classified)
   return {
     'scripts/builder/nuxt-ui/table.txt': tableOf(classified),
-    'shared/builder/nuxt-ui/elements.json': `${JSON.stringify(elements, null, 2)}\n`,
+    [ELEMENTS_FILE]: json(elements),
+    [UPGRADES_FILE]: json(upgradesOf(saved.elements, elements, saved.upgrades, defaultsOf(classified))),
     'app/utils/uiComponents.ts': componentsSource(elements),
   }
 }
 
 if (import.meta.main) {
-  for (const [path, text] of Object.entries(writtenFiles(readNuxtUi(process.cwd())))) writeFileSync(join(process.cwd(), path), text)
+  for (const [path, text] of Object.entries(writtenFiles(readNuxtUi(process.cwd()), readSaved(process.cwd())))) writeFileSync(join(process.cwd(), path), text)
 }

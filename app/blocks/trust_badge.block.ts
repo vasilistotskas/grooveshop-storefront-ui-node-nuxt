@@ -20,7 +20,16 @@ export default defineBlock({
     // The rule is stated in the catalogue too, so Django refuses it on save.
     .refine(badge => badge.image !== undefined || Boolean(badge.icon), { message: 'needs image or icon' })
     .meta({ anyOf: [{ required: ['image'] }, { required: ['icon'] }] }),
-  upgrade: { 1: keepingAMark(upgradeIconSetting, TRUST_BADGE_ICON), 2: keepingAMark(upgradeLeavingOut(['/imageUrl']), TRUST_BADGE_ICON) },
+  upgrade: {
+    1: [
+      { do: 'icon' },
+      { do: 'mark', icon: TRUST_BADGE_ICON },
+    ],
+    2: [
+      { do: 'drop', at: '/imageUrl' },
+      { do: 'mark', icon: TRUST_BADGE_ICON },
+    ],
+  },
   translatable: ['/label'],
   presets: [{ id: BUILDER_DEFAULT_PRESET, settings: { kind: 'custom', icon: TRUST_BADGE_ICON } }],
   editor: { title: ['label'] },

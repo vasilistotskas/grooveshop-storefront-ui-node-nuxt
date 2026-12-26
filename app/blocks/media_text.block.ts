@@ -34,13 +34,17 @@ export default defineBlock({
   translatable: ['/heading', '/body', '/eyebrow', '/note', '/emphasis'],
   static: { image: 'image', primaryButton: 'button' },
   upgrade: {
-    1: upgradeTitleIntoHeading,
-    2: upgradeLeavingOutDefaults({ '/surface': 'default', '/imagePosition': 'left', '/decor': 'none' }),
-    3: upgradeLeavingOut(['/imageUrl']),
-    4: upgradeIntoParts({
-      image: { type: 'image@1', settings: { image: '/image', decorative: '/imageDecorative' } },
-      primaryButton: { type: 'button@1', settings: { label: '/ctaText', to: '/ctaLink' } },
-    }),
+    1: [{ do: 'rename', at: '/title', to: '/heading' }],
+    2: [
+      { do: 'map', at: '/surface', values: { default: null } },
+      { do: 'map', at: '/imagePosition', values: { left: null } },
+      { do: 'map', at: '/decor', values: { none: null } },
+    ],
+    3: [{ do: 'drop', at: '/imageUrl' }],
+    4: [
+      { do: 'part', slot: 'image', type: 'image@1', settings: { image: '/image', decorative: '/imageDecorative' } },
+      { do: 'part', slot: 'primaryButton', type: 'button@1', settings: { label: '/ctaText', to: '/ctaLink' } },
+    ],
   },
   // Ten bullets and specs, two more buttons, and the two parts, which count among its blocks.
   limits: { maxBlocks: 14 },

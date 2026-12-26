@@ -35,7 +35,12 @@ export default defineBlock({
   }),
   translatable: ['/eyebrow', '/heading', '/subheading'],
   static: { seeAllButton: 'button' },
-  upgrade: { 1: upgradeBlogRail(3, 24), 2: upgradeIconSetting, 3: upgradeLeavingOutDefaults({ '/surface': 'default' }), 4: upgradeIntoParts({ seeAllButton: { type: 'button@1', settings: { label: '/ctaText', to: '/ctaLink' } } }) },
+  upgrade: {
+    1: [{ do: 'blogRail', limit: 3, most: 24 }],
+    2: [{ do: 'icon' }],
+    3: [{ do: 'map', at: '/surface', values: { default: null } }],
+    4: [{ do: 'part', slot: 'seeAllButton', type: 'button@1', settings: { label: '/ctaText', to: '/ctaLink' } }],
+  },
   presets: [{ id: BUILDER_DEFAULT_PRESET, settings: { posts: { mode: 'filter', ordering: 'newest', limit: 3 } } }],
   editor: {
     category: 'blog',

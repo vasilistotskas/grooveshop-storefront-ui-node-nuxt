@@ -9,7 +9,9 @@ export default defineBlock({
   schema: z.object({
     variant: z.enum(['thread']).optional(),
   }),
-  upgrade: { 1: upgradeLeavingOutDefaults({ '/variant': 'line' }) },
+  upgrade: {
+    1: [{ do: 'map', at: '/variant', values: { line: null } }],
+  },
   presets: [{ id: BUILDER_DEFAULT_PRESET }],
   editor: { category: 'layout' },
 })
