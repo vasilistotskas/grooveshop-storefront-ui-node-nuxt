@@ -1028,3 +1028,19 @@ button:disabled:active,
     var(--ui-secondary) 28px 42px
   );
 }
+
+/* Forced colours replace a mask's currentColor background with the canvas.
+   Keep the system text colour of the link, button or surrounding text and
+   protect only the drawing. Iconify's full-colour images need no fill. */
+@media (forced-colors: active) {
+  .iconify,
+  details.mce-accordion > summary::after,
+  .embed-facade > .embed-facade__play::after {
+    color: inherit;
+    forced-color-adjust: preserve-parent-color;
+  }
+
+  .embed-facade > .embed-facade__play::after {
+    background-color: currentColor;
+  }
+}
