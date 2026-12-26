@@ -432,7 +432,7 @@ export interface BuilderLibraryOffer {
  * takes, while nesting is allowed that deep, its own parts included. Only a block with a preset to
  * insert is offered, and a deprecated one never is, nor one that exists for
  * other designs only (`designs`; `design` is the store's), nor a page's
- * working part (`anchorOf`): its page holds it always, and no other takes it.
+ * working part (`anchorOf`): its page holds it always, and no other takes it; a section group's (`groupAnchor`) is left out the same way.
  *
  * Shown but refused: a block whose store feature is off (`featureOn`), one
  * the document already holds as many of as its `maxPerTemplate`, every
@@ -457,7 +457,7 @@ export function builderLibraryOffers(
     let sample = 0
     return height(builderPresetNode(definition, BUILDER_DEFAULT_PRESET, blocks, () => undefined, 'sample', () => String(++sample)))
   }
-  const candidates = [...blocks.values()].filter(definition => !definition.deprecated && definition.anchorOf === undefined && definition.presets?.length && (definition.designs === undefined || definition.designs.includes(design)) && (parent
+  const candidates = [...blocks.values()].filter(definition => !definition.deprecated && definition.anchorOf === undefined && definition.type !== builderDocumentAnchor(documentKey) && definition.presets?.length && (definition.designs === undefined || definition.designs.includes(design)) && (parent
     ? definition.kinds.includes('block') && parent.definition.children.allowed.includes(definition.type) && parent.childLevel + levelsOf(definition) - 1 <= parent.depthLimit
     : definition.kinds.includes('section') && builderPlacementAllowed(definition, documentKey)))
   const present = allNodes(copy.draft).map(({ node }) => builderBlockType(node))

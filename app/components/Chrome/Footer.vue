@@ -16,11 +16,24 @@ import type { FooterColumn } from '@nuxt/ui'
  * controls. The footer keeps clear of the floating tab bar by its own
  * bottom padding.
  *
- * Which links go where is `useFooterNavigation`. Store-level data only,
+ * Which links go where is `useFooterNavigation`; which parts the store leaves
+ * out are its settings (`footer_menu`). What the law wants on every page is
+ * none of them: the seller's identity, phone and email, the withdrawal link,
+ * the legal texts and the consent settings. Store-level data only,
  * so the footer renders identically for every visitor and stays inside
  * the cached anonymous page; the per-visitor controls — colour mode and
  * cookie settings — render on the client only.
  */
+defineProps<{
+  hideIntro?: boolean
+  hideNewsletter?: boolean
+  hideSocials?: boolean
+  hideHours?: boolean
+  hidePayments?: boolean
+  hideLanguages?: boolean
+  hideColorMode?: boolean
+}>()
+
 const { t, locale } = useStoreI18n('components/Chrome/Footer')
 const tenantStore = useTenantStore()
 // Resolved here, not in the tenant store: that store is created by the
@@ -31,6 +44,8 @@ const storeDescription = computed(() =>
   tenantStore.config ? localizedStoreDescription(tenantStore.config, locale.value) : '',
 )
 const { primary, secondary } = useFooterNavigation()
+/** Whether the store's own sections stand under the footer: they end the page then. */
+const { footerBelow } = useNavigation()
 const mark = useBuilderMark()
 const onCanvas = useBuilderSurface() === 'canvas'
 const { identity } = useMerchantIdentity()
@@ -82,6 +97,22 @@ const primaryColumns = computed<FooterColumn[]>(() =>
 /** The mark of each column's heading, which UFooterColumns draws from the column given it and hands back to its `column-label` slot. */
 const columnMarks = computed(() => new Map(primaryColumns.value.map((column, index) => [column, mark(primary.value[index])])))
 
+/** The column of the first two that the store chose for its legal details, else -1: they stay in the bottom bar. */
+const identityColumn = computed(() => primary.value.findIndex(column => column.showsMerchantIdentity))
+const COLUMN_UI = {
+  label: 'text-xs font-bold tracking-wider text-muted uppercase',
+  list: `
+    mt-3 space-y-3
+    max-sm:space-y-0
+  `,
+  link: `
+    text-[0.9375rem] font-semibold text-default
+    hover:text-highlighted
+    max-sm:flex max-sm:min-h-11 max-sm:items-center
+    lg:font-medium
+  `,
+}
+
 const currentYear = shopYear()
 const storeName = computed(() => tenantStore.storeName || '')
 </script>
@@ -93,18 +124,7 @@ const storeName = computed(() => tenantStore.storeName || '')
   <UFooter
     :class="[
       'border-t border-default bg-default',
-      // A page with a sticky buy bar (`data-action-bar`: the product
-      // page) reserves room for the bar too — above the tab bar on a
-      // phone, at the foot of the screen on a desktop.
-      mobileBottomNavEnabled
-        ? `
-          max-lg:pb-[calc(6.5rem+env(safe-area-inset-bottom))]
-          max-lg:[body:has([data-action-bar])_&]:pb-[calc(11.25rem+env(safe-area-inset-bottom))]
-        `
-        : `
-          max-lg:[body:has([data-action-bar])_&]:pb-[calc(6.5rem+env(safe-area-inset-bottom))]
-        `,
-      'lg:[body:has([data-action-bar])_&]:pb-22',
+      ...(footerBelow.length ? [] : footerDockClearance(mobileBottomNavEnabled)),
     ]"
     :ui="{
       top: `
@@ -147,6 +167,7 @@ const storeName = computed(() => tenantStore.storeName || '')
                  NuxtLinkLocale branch, which in a flex column makes the
                  logo's link span the column. -->
             <Anchor
+              v-if="!hideIntro"
               :to="'index'"
               :aria-label="storeName"
               class="w-auto!"
@@ -158,7 +179,7 @@ const storeName = computed(() => tenantStore.storeName || '')
               <span class="sr-only">{{ storeName }}</span>
             </Anchor>
             <p
-              v-if="storeDescription"
+              v-if="!hideIntro && storeDescription"
               class="
                 max-w-110 font-display text-3xl/[1.15] font-bold tracking-tight
                 text-balance text-highlighted
@@ -166,7 +187,7 @@ const storeName = computed(() => tenantStore.storeName || '')
             >
               {{ storeDescription }}
             </p>
-            <FooterHoursBadge />
+            <FooterHoursBadge v-if="!hideHours" />
             <div
               class="
                 flex flex-wrap gap-5 text-sm
@@ -202,9 +223,9 @@ const storeName = computed(() => tenantStore.storeName || '')
                 />{{ identity.email }}
               </a>
             </div>
-            <ChromeFooterSocials />
+            <ChromeFooterSocials v-if="!hideSocials" />
           </div>
-          <ChromeFooterNewsletter />
+          <ChromeFooterNewsletter v-if="!hideNewsletter" />
         </div>
 
         <!-- The design's row is Shop · Help · Pay with · Delivered by on
@@ -230,17 +251,7 @@ const storeName = computed(() => tenantStore.storeName || '')
               mt-0 hidden grid-cols-[1.3fr_1fr] items-start gap-8
               lg:grid
             `,
-            label: 'text-xs font-bold tracking-wider text-muted uppercase',
-            list: `
-              mt-3 space-y-3
-              max-sm:space-y-0
-            `,
-            link: `
-              text-[0.9375rem] font-semibold text-default
-              hover:text-highlighted
-              max-sm:flex max-sm:min-h-11 max-sm:items-center
-              lg:font-medium
-            `,
+            ...COLUMN_UI,
           }"
         >
           <!-- Only on the editor's preview, where a click on a heading picks its
@@ -251,13 +262,44 @@ const storeName = computed(() => tenantStore.storeName || '')
           >
             <span v-bind="columnMarks.get(column)">{{ column.label }}</span>
           </template>
+          <!-- The legal details under the store's chosen column: the
+               component draws links alone, so each column is one of its own. -->
+          <template
+            v-if="identityColumn !== -1"
+            #default
+          >
+            <div
+              v-for="(column, index) in primaryColumns"
+              :key="index"
+              class="flex flex-col gap-4"
+            >
+              <UFooterColumns
+                :columns="[column]"
+                :as="{ root: 'div', label: 'h2' }"
+                :ui="{ root: 'xl:block', ...COLUMN_UI }"
+              >
+                <template
+                  v-if="onCanvas"
+                  #column-label
+                >
+                  <span v-bind="columnMarks.get(column)">{{ column.label }}</span>
+                </template>
+              </UFooterColumns>
+              <MerchantIdentity
+                v-if="index === identityColumn"
+                class="text-xs/relaxed text-muted"
+              />
+            </div>
+          </template>
           <template #right>
             <ChromeFooterMarks
+              v-if="!hidePayments"
               :marks="paymentMarks"
               :label="t('pay_with')"
             />
             <div class="flex flex-col items-start gap-3.5">
               <ChromeFooterMarks
+                v-if="!hidePayments"
                 :marks="carrierMarks"
                 :label="t('delivered_by')"
               />
@@ -280,7 +322,7 @@ const storeName = computed(() => tenantStore.storeName || '')
           <!-- Open on the editor's preview, where a click on its button picks the
                footer and opens nothing: the links inside can be picked too. -->
           <UCollapsible
-            v-if="secondary.length"
+            v-if="secondary.length || tenantStore.hasOptionalServices"
             :default-open="onCanvas"
             :ui="{ content: 'pt-3' }"
           >
@@ -369,17 +411,19 @@ const storeName = computed(() => tenantStore.storeName || '')
             />
           </div>
 
-          <ChromeFooterSocials />
+          <ChromeFooterSocials v-if="!hideSocials" />
 
-          <FooterHoursBadge />
+          <FooterHoursBadge v-if="!hideHours" />
 
           <ChromeFooterMarks
+            v-if="!hidePayments"
             :marks="paymentMarks"
             :label="t('pay')"
             inline
           />
 
           <ChromeFooterMarks
+            v-if="!hidePayments"
             :marks="carrierMarks"
             :label="t('delivered')"
             inline
@@ -399,7 +443,7 @@ const storeName = computed(() => tenantStore.storeName || '')
 
     <template #left>
       <nav
-        v-if="secondary.length"
+        v-if="secondary.length || tenantStore.hasOptionalServices"
         :aria-label="t('footer.company_legal')"
         class="
           hidden flex-wrap items-center gap-2
@@ -432,7 +476,10 @@ const storeName = computed(() => tenantStore.storeName || '')
           </ULink>
         </template>
         <ClientOnly v-if="tenantStore.hasOptionalServices">
-          <span aria-hidden="true">·</span>
+          <span
+            v-if="secondary.length"
+            aria-hidden="true"
+          >·</span>
           <button
             type="button"
             class="
@@ -453,14 +500,16 @@ const storeName = computed(() => tenantStore.storeName || '')
         <!-- Seller identity: N. 4919/2022 art. 22 §4 requires it "σε
              εμφανές σημείο"; the footer is on every page, which is also
              what makes it "permanently accessible" under ECD art. 5(1). -->
-        <MerchantIdentity class="inline" />
-        <span
-          class="
-            hidden
-            lg:inline
-          "
-          aria-hidden="true"
-        > · </span>
+        <template v-if="identityColumn === -1">
+          <MerchantIdentity class="inline" />
+          <span
+            class="
+              hidden
+              lg:inline
+            "
+            aria-hidden="true"
+          > · </span>
+        </template>
         <span
           class="
             block
@@ -486,10 +535,11 @@ const storeName = computed(() => tenantStore.storeName || '')
     </template>
 
     <template #right>
-      <LanguageSwitcher v-if="tenantStore.availableLocales.length > 1" />
+      <LanguageSwitcher v-if="!hideLanguages && tenantStore.availableLocales.length > 1" />
       <!-- Content width, not the app config's form-field `w-full`. The
            select is client-only by itself, with a placeholder in SSR. -->
       <UColorModeSelect
+        v-if="!hideColorMode"
         color="neutral"
         size="sm"
         :ui="{ base: `

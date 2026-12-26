@@ -113,7 +113,15 @@ describe('navigationItems', () => {
 
   it('drops a footer column left with no visible link, instead of a bare heading', () => {
     expect(menus(footer(), nothing).footer)
-      .toEqual([{ nodeId: 'details', label: 'Στοιχεία', showsMerchantIdentity: true, children: [{ nodeId: 'contact', label: 'Επικοινωνία', to: '/contact' }] }])
+      .toEqual([{ nodeId: 'details', label: 'Στοιχεία', showsMerchantIdentity: true, place: 1, children: [{ nodeId: 'contact', label: 'Επικοινωνία', to: '/contact' }] }])
+  })
+
+  it('says what the store leaves out of its footer, and nothing when it leaves out nothing', () => {
+    const settled = footer()
+    settled.sections.menu!.settings = { hideNewsletter: true }
+
+    expect(menus(settled, everything).footerSettings).toEqual({ hideNewsletter: true })
+    expect(menus(footer(), everything)).not.toHaveProperty('footerSettings')
   })
 
   it('has no footer entry at all when no column is left, which the chrome reads as its built-in menu being used', () => {

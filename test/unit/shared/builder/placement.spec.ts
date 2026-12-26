@@ -30,6 +30,18 @@ describe('builderPlacementAllowed', () => {
     expect(builderPlacementAllowed({ type }, document)).toBe(allowed)
   })
 
+  // Django reads the same from the catalogue's `groupAccepts`.
+  it.each([
+    ['free_section', undefined, 'group:footer', true],
+    ['free_section', undefined, 'group:header', false],
+    ['free_section', undefined, 'template:home', true],
+    ['rich_text', undefined, 'group:footer', false],
+    ['footer_menu', ['footer'], 'group:footer', true],
+    ['footer_menu', ['footer'], 'template:home', false],
+  ])('lets %s (groups %j) in %s: %s', (type, groups, document, allowed) => {
+    expect(builderPlacementAllowed({ type, ...(groups && { groups }) }, document)).toBe(allowed)
+  })
+
   it('takes a page\'s own working part where only some sections go', () => {
     expect(builderPlacementAllowed({ type: 'message_result', anchorOf: ['message'] }, 'template:message')).toBe(true)
   })

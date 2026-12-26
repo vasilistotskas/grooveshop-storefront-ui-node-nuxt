@@ -3,6 +3,8 @@ defineRouteRules({
   robots: false,
 })
 definePageMeta({
+  // The store's own sections around its footer stay off a message.
+  footerSections: false,
   // Gift cards are bought from the catalogue: Django refuses them for a
   // store without one, so the page is gone with it.
   middleware: ['gift-cards-enabled', 'catalogue-enabled'],

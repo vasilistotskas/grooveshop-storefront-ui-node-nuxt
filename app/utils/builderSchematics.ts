@@ -112,7 +112,6 @@ export const BUILDER_SCHEMATICS: Readonly<Record<string, readonly BuilderSchemat
 
   // Navigation
   header_menu: [frame(0, 26, 120, 28), text(8, 37, 24, 6), text(44, 38, 14), text(62, 38, 14), text(80, 38, 14), shape('accent', 104, 36, 8, 8, true)],
-  footer_menu: [frame(0, 10, 120, 70), ...[0, 1, 2].flatMap(column => [text(10 + column * 36, 20, 24, 5), text(10 + column * 36, 32, 20), text(10 + column * 36, 40, 22), text(10 + column * 36, 48, 18)])],
   mobile_menu: [frame(34, 4, 52, 72), ...[14, 26, 38, 50].map(y => text(42, y, 34)), accent(42, 62, 28)],
 
   // Elements

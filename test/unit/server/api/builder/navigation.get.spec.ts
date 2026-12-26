@@ -111,7 +111,61 @@ describe('GET /api/builder/navigation', () => {
     const { body } = await get()
 
     expect(body.header).toEqual([{ nodeId: 'products', label: 'Προϊόντα', to: '/products' }])
-    expect(body.footer).toEqual([{ nodeId: 'shop', label: 'Κατάστημα', children: [{ nodeId: 'all', label: 'Όλα', to: '/products' }] }])
+    expect(body.footer).toEqual([{ nodeId: 'shop', label: 'Κατάστημα', place: 1, children: [{ nodeId: 'all', label: 'Όλα', to: '/products' }] }])
+  })
+
+  describe('the store\'s own sections around the footer', () => {
+    const words = (text: string, children: Record<string, TestNode> = {}) => node('free_section', { heading: text }, children)
+    const around = (sections: Record<string, TestNode>, order = Object.keys(sections)) => ({ footer: { key: 'group:footer', version: 1, sections, order } })
+    const MENU = FOOTER.sections.menu!
+
+    it('come above and below it, in their order, as a page\'s sections do', async () => {
+      serve({ groups: around({ one: words('Ένα'), two: words('Δύο'), menu: MENU, three: words('Τρία') }) })
+
+      const { body, headers } = await get()
+
+      expect(body.footerAbove.map(({ id, componentType, props }: { id: string, componentType: string, props: { heading: string } }) => [id, componentType, props.heading])).toEqual([['one', 'free_section', 'Ένα'], ['two', 'free_section', 'Δύο']])
+      expect(body.footerBelow.map(({ id }: { id: string }) => id)).toEqual(['three'])
+      expect(body.footer).toHaveLength(2)
+      expect(headers.get('cache-control')).not.toBe('no-store')
+    })
+
+    it('are above a footer the document has lost', async () => {
+      serve({ groups: around({ one: words('Ένα') }) })
+
+      const { body } = await get()
+
+      expect(body.footerAbove).toHaveLength(1)
+      expect(body).not.toHaveProperty('footerBelow')
+      expect(body).not.toHaveProperty('footer')
+    })
+
+    it('leaves out a section the footer does not take, or that this build cannot draw', async () => {
+      serve({ groups: around({ hero: node('rich_text', { content: '<p>Όχι εδώ</p>' }), newer: { type: 'free_section@99', settings: {} }, menu: MENU }) })
+
+      const { body } = await get()
+
+      expect(body).not.toHaveProperty('footerAbove')
+      expect(body.footer).toHaveLength(2)
+    })
+
+    it('answers a store with links alone as before: no key more, no read more', async () => {
+      serve()
+
+      const { body } = await get()
+
+      expect(Object.keys(body).sort()).toEqual(['footer', 'header', 'nodes'])
+      expect(new Set(backend.requests.map(({ path }) => path.replace(/^.*\/api\/v1/, '')))).toEqual(new Set(['/builder/published', '/content-page']))
+    })
+
+    it('is kept in no cache without the posts one of them shows', async () => {
+      serve({ groups: around({ news: words('Νέα', { posts: node('blog_posts', { posts: { mode: 'filter', ordering: 'newest', limit: 3 } }) }), menu: MENU }) })
+
+      const { body, headers } = await get()
+
+      expect(body.readFailed).toBe(true)
+      expect(headers.get('cache-control')).toBe('no-store')
+    })
   })
 
   describe('a link to a record', () => {

@@ -197,7 +197,7 @@
       "label": "Footer column"
     },
     "footer_menu": {
-      "label": "Footer menu"
+      "label": "Store footer"
     },
     "free_section": {
       "label": "Free section"
@@ -1384,6 +1384,29 @@
     "menu": {
       "label": "Which menu",
       "help": "Default: the header menu. You change the links in the menu itself, and they change everywhere."
+    },
+    "hideIntro": {
+      "label": "No logo and message",
+      "help": "Hides the logo and the message beside it."
+    },
+    "hideNewsletter": {
+      "label": "No newsletter form"
+    },
+    "hideSocials": {
+      "label": "No social networks"
+    },
+    "hideHours": {
+      "label": "No opening hours"
+    },
+    "hidePayments": {
+      "label": "No payment and delivery methods",
+      "help": "The cart and the checkout always show them."
+    },
+    "hideLanguages": {
+      "label": "No language choice"
+    },
+    "hideColorMode": {
+      "label": "No light or dark theme choice"
     }
   },
   "documentSettings": {
@@ -1777,6 +1800,11 @@
     "anchor_repeated": "The section \"{name}\" is what this page is for, and can be on it only once.",
     "section_not_accepted": "This page doesn't take the section \"{name}\"."
   },
+  "groupProblems": {
+    "anchor_missing": "The section \"{name}\" is missing: every page of the store needs it.",
+    "anchor_hidden": "The section \"{name}\" can't be hidden: every page of the store needs it.",
+    "anchor_repeated": "The section \"{name}\" is on every page of the store, and can be here only once."
+  },
   "styleParts": {
     "root": "All of it",
     "base": "All of it",
@@ -1997,5 +2025,23 @@
     "rocket": "Rocket",
     "sun": "Sun with rays",
     "moon": "Moon"
+  },
+  "standardFooter": {
+    "footer.term_of_use": "Terms of Use",
+    "footer.privacy_policy": "Privacy Policy",
+    "footer.cookies_policy": "Cookie Policy",
+    "footer.shop": "Shop",
+    "footer.all_products": "All products",
+    "offers": "Offers",
+    "gift_cards": "Gift Cards",
+    "footer.rewards_programme": "Rewards programme",
+    "footer.help": "Help",
+    "footer.contact.us": "Contact",
+    "footer.leave_feedback": "Leave feedback",
+    "footer.company_legal": "Company & legal",
+    "blog": "Blog",
+    "footer.terms_conditions": "Terms and Conditions",
+    "footer.help_center": "Help centre",
+    "footer.feedback": "Feedback & Comments"
   }
 }

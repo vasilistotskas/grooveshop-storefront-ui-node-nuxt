@@ -24,7 +24,6 @@ const tenantStore = useTenantStore()
 const { ogImageUrl } = useTenantBranding()
 
 const navbar = computed(() => resolveChrome('navbar', tenantStore.schemaName))
-const footer = computed(() => resolveChrome('footer', tenantStore.schemaName))
 const mobileNav = computed(() => resolveChrome('mobile_nav', tenantStore.schemaName))
 const accessibilityToolbar = computed(() => resolveOptionalChrome('accessibility_toolbar', tenantStore.schemaName))
 const mobileBottomNavEnabled = useStorePreference('mobileBottomNav')
@@ -207,10 +206,7 @@ const { page, sections } = props.error?.status === 404
       </StorefrontAnchoredPage>
     </UMain>
 
-    <component
-      :is="footer"
-      v-if="!bare"
-    />
+    <ChromeFooterGroup v-if="!bare" />
     <component
       :is="mobileNav"
       v-if="mobileBottomNavEnabled && !bare"

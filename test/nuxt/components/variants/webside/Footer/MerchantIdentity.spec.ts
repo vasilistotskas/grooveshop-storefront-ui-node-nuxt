@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
+import type { Component } from 'vue'
 import FooterDesktop from '~/components/variants/webside/Footer/Desktop.vue'
 import FooterMobile from '~/components/variants/webside/Footer/Mobile.vue'
 import { setTenant } from '~~/test/helpers/tenant'
@@ -49,7 +50,7 @@ registerEndpoint('/api/tenant/legal-identity', () => {
 })
 registerEndpoint('/api/content-pages', () => ({ count: 0, next: null, previous: null, results: [] }))
 
-async function mountFooter(C: typeof FooterDesktop | typeof FooterMobile) {
+async function mountFooter(C: Component) {
   const wrapper = await mountSuspended(C, { route: false })
   await vi.waitFor(() => expect(wrapper.find('address').exists()).toBe(true))
   await flushPromises()

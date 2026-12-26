@@ -6,6 +6,8 @@ defineRouteRules({
   robots: false,
 })
 definePageMeta({
+  // The store's own sections around its footer stay off a message.
+  footerSections: false,
   layout: 'default',
   // Its path is an unsubscribe token: no sign-in page's address carries it back.
   signInReturn: 'nowhere',
