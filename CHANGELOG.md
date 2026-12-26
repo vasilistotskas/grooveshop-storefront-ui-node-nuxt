@@ -1,3 +1,9 @@
+# [3.430.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.429.0...v3.430.0) (2026-12-26)
+
+### Features
+
+* **builder:** windows and menus opened from a page ([#936](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/936)) ([1752d6d](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/1752d6d10021aa788d5cdcfa38a94f8622b43327))
+
 # [3.429.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.428.1...v3.429.0) (2026-12-26)
 
 ### Features
