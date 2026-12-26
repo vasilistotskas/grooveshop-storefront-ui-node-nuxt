@@ -55,6 +55,12 @@ beforeEach(() => {
 })
 
 describe('the form of an element', () => {
+  it('says where a box starts beside its button, which may be any side of it, in words of its own', async () => {
+    const wrapper = await mountForm({ type: 'popover@1', settings: {}, blocks: { 'c-trigger': { type: 'button@1', settings: {} } }, blockOrder: ['c-trigger'] })
+
+    expect(wrapper.text()).toMatch(/ΠροεπιλογήΑρχήΤέλος/)
+  })
+
   it('shows what most merchants set, and keeps the rest closed under it', async () => {
     const wrapper = await mountForm({ type: 'badge@1', settings: { label: 'Νέο' } })
     const more = wrapper.get('details')

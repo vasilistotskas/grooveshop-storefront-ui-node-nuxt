@@ -77,6 +77,10 @@ const until = (check: () => Promise<void>) => vi.waitFor(check, { timeout: 10000
 const press = (page: Page, name: string) => page.locator('#main-content').getByRole('button', { name, exact: true, includeHidden: true })
 /** What is open over the page, by its name: a store's own menu waits closed in the page as a dialog too. */
 const shown = (page: Page) => page.locator('[role="dialog"], [role="menu"]').evaluateAll(all => all.filter(one => one.checkVisibility()).map(one => document.getElementById(one.getAttribute('aria-labelledby')!)!.textContent!.trim()))
+/** Once a button answers: Vue marks an element whose listeners it attached (`_vei`), each element's own script in its time. */
+const answering = async (page: Page, button: Locator) => {
+  await page.waitForFunction(element => Object.getOwnPropertySymbols(element!).some(({ description }) => description === '_vei'), await button.elementHandle())
+}
 /** Presses until it is answered: each element is started by its own script. */
 async function openBy(page: Page, button: Locator, key = 'Enter'): Promise<void> {
   await until(async () => {
@@ -168,6 +172,7 @@ describe.concurrent.each(DESIGNS)('what opens at a press, in the design %s', (de
     await onPage(design, 'plain', {}, async (page) => {
       const more = page.getByText('Το υπόλοιπο κείμενο')
       expect(await more.isVisible()).toBe(false)
+      await answering(page, press(page, 'Περισσότερα'))
       await press(page, 'Περισσότερα').click()
       await until(async () => expect([await more.isVisible(), await press(page, 'Περισσότερα').getAttribute('aria-expanded')]).toEqual([true, 'true']))
       await press(page, 'Περισσότερα').click()
