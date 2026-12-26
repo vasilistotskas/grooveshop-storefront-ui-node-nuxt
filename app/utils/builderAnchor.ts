@@ -70,19 +70,32 @@ export function withBuilderAnchor(documentKey: string, copy: BuilderWorkingCopy,
  * other. The editor keeps such a document so, for its list to say what is drawn.
  */
 export function withLeadingAnchor(documentKey: string, copy: BuilderWorkingCopy): BuilderWorkingCopy {
-  const anchor = builderDocumentAnchor(documentKey)
   const [held] = anchorIds(documentKey, copy.draft)
-  return anchor !== undefined && held !== undefined && anchorLeadsPage(anchor) ? moveNode(copy, held, 0) : copy
+  return held !== undefined && anchorStaysFirst(documentKey) ? moveNode(copy, held, 0) : copy
+}
+
+/** Whether a document's anchor stays above every other section, so nothing moves it and nothing goes over it. */
+function anchorStaysFirst(documentKey: string): boolean {
+  const anchor = builderDocumentAnchor(documentKey)
+  return anchor !== undefined && anchorLeadsPage(anchor)
+}
+
+/** The copy with a node at the place `to` among its siblings, or the copy itself where it cannot go: past an end (`canMoveNode`), or over an anchor that leads its page. */
+export function moveBuilderNode(documentKey: string, copy: BuilderWorkingCopy, nodeId: string, to: number): BuilderWorkingCopy {
+  if (!canMoveNode(copy, nodeId, to)) return copy
+  const next = withLeadingAnchor(documentKey, moveNode(copy, nodeId, to))
+  return sameWorkingCopy(copy, next) ? copy : next
 }
 
 /**
  * What may be done to a section as far as its page's anchor goes. The anchor
  * is never hidden, and never removed while it is the only one; one that is
  * hidden can be shown and a second one removed, which is how a document
- * Django refuses for either is put right.
+ * Django refuses for either is put right. `staysFirst` is one that nothing
+ * moves (`moveBuilderNode`), which is what the editor's words for it say.
  */
-export function builderAnchorRule(documentKey: string, draft: BuilderDocument, nodeId: string): { anchor: boolean, mayHide: boolean, mayRemove: boolean } {
+export function builderAnchorRule(documentKey: string, draft: BuilderDocument, nodeId: string): { anchor: boolean, staysFirst: boolean, mayHide: boolean, mayRemove: boolean } {
   const ids = anchorIds(documentKey, draft)
-  if (!ids.includes(nodeId)) return { anchor: false, mayHide: true, mayRemove: true }
-  return { anchor: true, mayHide: draft.sections[nodeId]!.disabled === true, mayRemove: ids.length > 1 }
+  if (!ids.includes(nodeId)) return { anchor: false, staysFirst: false, mayHide: true, mayRemove: true }
+  return { anchor: true, staysFirst: anchorStaysFirst(documentKey), mayHide: draft.sections[nodeId]!.disabled === true, mayRemove: ids.length > 1 }
 }

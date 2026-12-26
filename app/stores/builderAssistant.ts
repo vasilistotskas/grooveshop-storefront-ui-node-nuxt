@@ -111,7 +111,7 @@ export const useBuilderAssistantStore = defineStore('builderAssistant', () => {
     const ask = asked.value
     if (!ask || !offered.value) return []
     const root = builderDocumentRootsFor(tenant.schemaName)[parseBuilderDocumentKey(ask.documentKey).kind]
-    const all = builderAssistantChanges(ask.base, offered.value, { documentTranslatable: root?.translatable })
+    const all = builderAssistantChanges(ask.documentKey, ask.base, offered.value, { documentTranslatable: root?.translatable })
     return builderAssistantChangesWithin(all, ask.base, offered.value, ask.nodeId).filter(change => !settled.value.has(change.id))
   })
 
