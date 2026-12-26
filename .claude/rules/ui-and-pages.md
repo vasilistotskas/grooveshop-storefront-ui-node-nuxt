@@ -236,7 +236,32 @@ table lacks. The editor asks for the drafts' preview itself and sends the frame 
 `localePath`: it knows the page by its name and answers the page's own. The store's sections
 stand below the working part (`Storefront/PrivateSections.vue`): the short list
 `PRIVATE_PAGE_SECTIONS` alone, drawn in the browser, with a second for their document to
-arrive. Until a private page is a template, only the preview draws them.
+arrive. Until a private page is a template (the cart is), only the preview draws them.
+`PRIVATE_PAGES`' `states` are what the editor can show a page in (`?state=`,
+`privatePreviewState`); each one is a set of lines in `app/private-preview/samples.ts`. A
+private page has no share link: whoever opened it would see their own.
+
+**The cart is a template** (`template:cart`, `Storefront/CartPage.vue`, each design's
+`Storefront/Cart.vue` inside it). Its rules, for the private pages after it too:
+
+- **A document is never needed.** The server reads it for at most
+  `PRIVATE_SECTIONS_WITHIN_MS` (`useBuilderSections`' `within`); a cart nobody saved, one that
+  could not be read and one that is late are the design's own, byte for byte. So nothing in
+  `Cart.vue` may leave a mark when it has nothing to draw: a `v-if` that is false leaves a
+  comment, which is why `CartExtras` hands back the element it stands around.
+- **The anchor has no settings.** The lines, the stock warnings, the total, the checkout button
+  with the delivery and the payment, the reminder of an unpaid order and the empty state are
+  always drawn. `extras`, its open slot under the lines, stands in its own boundary.
+- **On a saved cart** (`Storefront/SavedCart.vue`) the browser draws the sections below, all
+  together, in a place the server's HTML keeps for them (`useKeptPlace`): nothing a visitor
+  sees moves when they come. The place is let go once its end is out of their sight. A section
+  that is not done in `PRIVATE_SECTIONS_TOGETHER_MS` keeps the others waiting no longer, and
+  only one that comes after that may move the ones under it.
+- **The suggestions are a section of a saved cart** and part of an unsaved one. The cart draws
+  `product_suggestions` its own way (`pageSections` in `componentRegistry.ts`), seeded with the
+  basket, since the product page's strip lives in that page's file; an answer that takes over a
+  second is not drawn.
+- `test/browser/cartPage.spec.ts` holds all of it in every design.
 
 **A template that every page of a record draws** (`STATIC_LAYOUT_ROUTES`' `record`: the
 product's, the category's, the blog post's, the blog category's, the author's and the store's texts') has one h1, the record's, as a message and the 404 have their own: the page says so

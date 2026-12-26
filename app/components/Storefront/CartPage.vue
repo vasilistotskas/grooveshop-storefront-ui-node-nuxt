@@ -12,16 +12,21 @@ import type { Component } from 'vue'
 defineProps<{ body: Component }>()
 
 const { page, sections } = await useBuilderSections('cart', { within: PRIVATE_SECTIONS_WITHIN_MS })
+/** What the store saved, once read: a later read that fails (`useStoreForm` asks again) leaves the page as it is. */
+const saved = shallowRef(page.value ? sections.value : undefined)
+watch(sections, (now) => {
+  if (page.value) saved.value = now
+})
 </script>
 
 <template>
   <component
     :is="body"
-    v-if="!page"
+    v-if="!saved"
   />
   <LazyStorefrontSavedCart
     v-else
     :body="body"
-    :sections="sections"
+    :sections="saved"
   />
 </template>
