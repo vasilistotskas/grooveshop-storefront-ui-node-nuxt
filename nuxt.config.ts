@@ -1057,12 +1057,12 @@ export default defineNuxtConfig({
     ],
     // Resolve icons against the locally-installed @iconify-json/*
     // packages (see dependencies in package.json) instead of hitting
-    // a public CDN. ``externalizeIconsJson: true`` keeps the icon JSONs
-    // out of the Nitro server bundle and loads them via dynamic import
-    // (`with { type: 'json' }`, kept by @nuxt/icon's Rollup plugin
-    // `output.importAttributesKey = 'with'`) on demand.
+    // a public CDN. Each set is a chunk of the server's own, read at the
+    // first icon asked of it. `externalizeIconsJson` stays off: it is
+    // experimental, says so in every build, and once answered 500 for every
+    // icon after a Node update; measured on 26 December 2026 it gave the same size,
+    // start and memory, and 20 ms on the first icon of the largest set (#914).
     serverBundle: {
-      externalizeIconsJson: true,
       collections: ['ant-design', 'circle-flags', 'fa-solid', 'fa6-solid', 'heroicons', 'lucide', 'heroicons-solid', 'heroicons-outline', 'mdi', 'unjs'],
     },
     // Force the CDN fallback (for icons outside the installed packs) to

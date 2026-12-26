@@ -1,4 +1,3 @@
-import { existsSync } from 'node:fs'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { sendJson } from '../helpers/e2e'
 import { DESIGNS, browserStoreUpstream, designOf, faults, sectionPath } from './store'
@@ -7,7 +6,7 @@ import { startStorefront } from './storefront'
 import type { Storefront } from './storefront'
 
 /**
- * The server caches of the production build (storefront #914):
+ * What the server of the production build keeps and serves (storefront #914):
  *
  * 1. `@nuxtjs/i18n` caches its server message trees (`cacheLifetime` on) and
  *    deep-freezes them. Concurrent SSR across all three stores in both
@@ -15,10 +14,8 @@ import type { Storefront } from './storefront'
  *    none — must each render their own words with zero server errors, never
  *    mutating or leaking the shared cached trees, and `/_i18n/.../messages.json`
  *    must carry the configured HTTP cache lifetime.
- * 2. `@nuxt/icon` externalizes its `@iconify-json/*` files out of the Nitro
- *    bundle (`serverBundle.externalizeIconsJson: true`), and the icon API
- *    must still serve icons from those JSON files under the production Node
- *    runtime.
+ * 2. `@nuxt/icon`'s route serves an icon of the installed sets, which only the
+ *    built server shows.
  */
 const OVERRIDES: Record<Design, { el: string, en: string } | null> = {
   default: { el: 'Μετάβαση (default EL)', en: 'Skip to content (default EN)' },
@@ -59,7 +56,7 @@ afterAll(async () => {
   await storefront?.stop()
 })
 
-describe('i18n server cache and externalized icon JSON on the production build', () => {
+describe('i18n server cache and icon sets on the production build', () => {
   it('renders concurrent multi-store, multi-language SSR pages without corrupting or leaking cached messages', async () => {
     const cases = DESIGNS.flatMap(design => ([
       { design, locale: 'el' as const, path: '/account/login' },
@@ -131,10 +128,7 @@ describe('i18n server cache and externalized icon JSON on the production build',
     await context.close()
   })
 
-  it('externalizes @iconify-json collections out of the Nitro bundle and serves them from /api/_nuxt_icon', async () => {
-    expect(existsSync('.output/server/node_modules/@iconify-json/lucide/icons.json')).toBe(true)
-    expect(existsSync('.output/server/node_modules/@iconify-json/circle-flags/icons.json')).toBe(true)
-
+  it('serves the icons of the installed sets from /api/_nuxt_icon', async () => {
     const [flag, cake] = await Promise.all([
       storefront.request('default', '/api/_nuxt_icon/circle-flags.json?icons=de', { accept: 'application/json' }),
       storefront.request('default', '/api/_nuxt_icon/lucide.json?icons=cake', { accept: 'application/json' }),
