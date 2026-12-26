@@ -66,7 +66,6 @@ describe('useAllAuthAuthentication', () => {
     ['deleteSession', 'DELETE', '/session', a => a.deleteSession(), undefined],
     ['login', 'POST', '/login', a => a.login({ email: 'shopper@example.com', password: 'secret' }), { email: 'shopper@example.com', password: 'secret' }],
     ['signup', 'POST', '/signup', a => a.signup({ email: 'new@example.com', password: 'secret' }), { email: 'new@example.com', password: 'secret' }],
-    ['getEmailVerify', 'GET', '/email/verify', a => a.getEmailVerify('verify-key'), undefined],
     ['emailVerify', 'POST', '/email/verify', a => a.emailVerify({ key: 'verify-key' }), { key: 'verify-key' }],
     ['reauthenticate', 'POST', '/reauthenticate', a => a.reauthenticate({ password: 'secret' }), { password: 'secret' }],
     ['passwordRequest', 'POST', '/password/request', a => a.passwordRequest({ email: 'shopper@example.com' }), { email: 'shopper@example.com' }],
@@ -131,7 +130,6 @@ describe('useAllAuthAuthentication', () => {
 
   describe('request headers', () => {
     it.each<[string, (a: Authentication) => Promise<unknown>, string, Record<string, string>]>([
-      ['getEmailVerify', a => a.getEmailVerify('verify-key'), '/email/verify', { 'X-Email-Verification-Key': 'verify-key' }],
       ['getPasswordReset', a => a.getPasswordReset('reset-key'), '/password/reset', { 'X-Password-Reset-Key': 'reset-key' }],
     ])('%s carries the key allauth reads from a header', async (_name, call, path, headers) => {
       await call(useAllAuthAuthentication())

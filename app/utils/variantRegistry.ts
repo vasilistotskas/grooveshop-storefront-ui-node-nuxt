@@ -69,7 +69,6 @@ export type PageKey
     | 'password-reset'
     | 'password-reset-key'
     | 'verify-email'
-    | 'verify-email-key'
     | 'provider-callback'
     | 'provider-signup'
     | '2fa-authenticate-totp'
@@ -170,7 +169,6 @@ const pageDefaults: Record<PageKey, Component> = {
   'password-reset': lazy(() => import('~/components/Storefront/Auth/PasswordReset.vue')),
   'password-reset-key': lazy(() => import('~/components/Storefront/Auth/PasswordResetKey.vue')),
   'verify-email': lazy(() => import('~/components/Storefront/Auth/VerifyEmail.vue')),
-  'verify-email-key': lazy(() => import('~/components/Storefront/Auth/VerifyEmailKey.vue')),
   'provider-callback': lazy(() => import('~/components/Storefront/Auth/ProviderCallback.vue')),
   'provider-signup': lazy(() => import('~/components/Storefront/Auth/ProviderSignup.vue')),
   '2fa-authenticate-totp': lazy(() => import('~/components/Storefront/Auth/TwoFactorTotp.vue')),
@@ -276,7 +274,6 @@ const variants: Record<string, Component> = {
   'page:password-reset@webside': lazy(() => import('~/components/variants/webside/Storefront/Auth/PasswordReset.vue')),
   'page:password-reset-key@webside': lazy(() => import('~/components/variants/webside/Storefront/Auth/PasswordResetKey.vue')),
   'page:verify-email@webside': lazy(() => import('~/components/variants/webside/Storefront/Auth/VerifyEmail.vue')),
-  'page:verify-email-key@webside': lazy(() => import('~/components/variants/webside/Storefront/Auth/VerifyEmailKey.vue')),
   'page:provider-callback@webside': lazy(() => import('~/components/variants/webside/Storefront/Auth/ProviderCallback.vue')),
   'page:provider-signup@webside': lazy(() => import('~/components/variants/webside/Storefront/Auth/ProviderSignup.vue')),
   'page:2fa-authenticate-totp@webside': lazy(() => import('~/components/variants/webside/Storefront/Auth/TwoFactorTotp.vue')),
