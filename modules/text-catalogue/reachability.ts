@@ -203,6 +203,7 @@ interface Registries {
   pageDefaults: Map<string, string>
   /** `schema` → `key` → file, per kind. */
   chromeVariants: Map<string, Map<string, string>>
+  optionalChromeVariants: Map<string, Map<string, string>>
   pageVariants: Map<string, Map<string, string>>
   partVariants: Map<string, Map<string, string>>
   sectionBase: Map<string, string>
@@ -235,6 +236,9 @@ function readRegistries(appDir: string): Registries {
   const chromeDefaults = files(registryImports(variantDeclared, 'chromeDefaults', VARIANT_REGISTRY, variantConsumed), variantFile)
   const pageDefaults = files(registryImports(variantDeclared, 'pageDefaults', VARIANT_REGISTRY, variantConsumed), variantFile)
   const variants = files(registryImports(variantDeclared, 'variants', VARIANT_REGISTRY, variantConsumed), variantFile)
+  const optionalChrome = variantDeclared.has('optionalChrome')
+    ? files(registryImports(variantDeclared, 'optionalChrome', VARIANT_REGISTRY, variantConsumed), variantFile)
+    : new Map<string, string>()
   const partDefaults = files(registryImports(variantDeclared, 'partDefaults', VARIANT_REGISTRY, variantConsumed), variantFile)
   const parts = files(registryImports(variantDeclared, 'partVariants', VARIANT_REGISTRY, variantConsumed), variantFile)
   const sections = files(registryImports(componentDeclared, 'componentRegistry', COMPONENT_REGISTRY, componentConsumed), componentFile)
@@ -258,6 +262,13 @@ function readRegistries(appDir: string): Registries {
     const defaults = kind === 'chrome' ? chromeDefaults : pageDefaults
     if (!defaults.has(name)) throw new Error(`${VARIANT_REGISTRY}: '${key}' overrides a ${kind} with no default`)
     addVariant(kind === 'chrome' ? chromeVariants : pageVariants, schema, name, file)
+  }
+  const optionalChromeVariants = new Map<string, Map<string, string>>()
+  for (const [key, file] of optionalChrome) {
+    const match = /^([\w-]+)@(\w+)$/.exec(key)
+    if (!match) throw new Error(`${VARIANT_REGISTRY}: optional chrome key '${key}' is not <key>@<schema>`)
+    const [, name, schema] = match as unknown as [string, string, string]
+    addVariant(optionalChromeVariants, schema, name, file)
   }
   const partVariants = new Map<string, Map<string, string>>()
   for (const [key, file] of parts) {
@@ -286,7 +297,7 @@ function readRegistries(appDir: string): Registries {
       return layout
     })
 
-  return { chromeDefaults, pageDefaults, partDefaults, chromeVariants, pageVariants, partVariants, sectionBase, sectionVariants, elements, designLayouts: layouts }
+  return { chromeDefaults, pageDefaults, partDefaults, chromeVariants, optionalChromeVariants, pageVariants, partVariants, sectionBase, sectionVariants, elements, designLayouts: layouts }
 }
 
 /** The `.vue` files the plugins under `app/plugins/` import, statically or lazily. */
@@ -428,6 +439,7 @@ export function reachableFiles(source: ReachabilitySource): Map<string, Readonly
 
   const schemas = new Set([
     ...registries.chromeVariants.keys(),
+    ...registries.optionalChromeVariants.keys(),
     ...registries.pageVariants.keys(),
     ...registries.partVariants.keys(),
     ...registries.sectionVariants.keys(),
@@ -470,6 +482,7 @@ export function reachableFiles(source: ReachabilitySource): Map<string, Readonly
   const rootsOf = (schema: string | null): string[] => {
     const designed = schema === null || resolveDesign(schema) !== null
     const chrome = schema ? registries.chromeVariants.get(schema) : undefined
+    const optionalChrome = schema ? registries.optionalChromeVariants.get(schema) : undefined
     const pages = schema ? registries.pageVariants.get(schema) : undefined
     const parts = schema ? registries.partVariants.get(schema) : undefined
     const sections = schema ? registries.sectionVariants.get(schema) : undefined
@@ -477,6 +490,7 @@ export function reachableFiles(source: ReachabilitySource): Map<string, Readonly
       ...shellFiles,
       ...layoutFiles(designed),
       ...[...registries.chromeDefaults].map(([key, file]) => chrome?.get(key) ?? file),
+      ...(optionalChrome ? [...optionalChrome.values()] : []),
       ...[...registries.pageDefaults].map(([key, file]) => pages?.get(key) ?? file),
       ...[...registries.partDefaults].map(([key, file]) => parts?.get(key) ?? file),
       ...[...new Set([...registries.sectionBase.keys(), ...(sections?.keys() ?? [])])]

@@ -20,6 +20,14 @@ mockNuxtImport('resolveChrome', () => (key: string) => defineComponent({
   name: `Chrome-${key}`,
   setup: () => () => h('div', { 'data-chrome': key }),
 }))
+mockNuxtImport('resolveOptionalChrome', () => (key: string, schema?: string | null) =>
+  schema === 'ekfyseosfyteias'
+    ? defineComponent({
+        name: `OptionalChrome-${key}`,
+        setup: () => () => h('div', { 'data-chrome': key }),
+      })
+    : null,
+)
 
 const error = (status: number) => createError({ status, statusText: 'x' })
 
@@ -54,6 +62,17 @@ describe('ErrorScreen', () => {
     const wrapper = await mountScreen()
 
     expect(wrapper.find('[data-chrome="mobile_nav"]').exists()).toBe(false)
+  })
+
+  it('mounts optional chrome for a design that offers it, and omits it when bare', async () => {
+    setTenant({ schemaName: 'ekfyseosfyteias' })
+
+    const full = await mountScreen()
+    expect(full.find('[data-chrome="accessibility_toolbar"]').exists()).toBe(true)
+
+    const bare = await mountSuspended(ErrorScreen, { route: false, props: { error: error(404), bare: true } })
+    await flushPromises()
+    expect(bare.find('[data-chrome="accessibility_toolbar"]').exists()).toBe(false)
   })
 
   it('names a 404 as such: the code, what happened, and a search', async () => {

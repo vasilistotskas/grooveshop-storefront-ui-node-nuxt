@@ -28,6 +28,13 @@ import type { AsyncComponentLoader, Component } from 'vue'
 
 export type ChromeKey = 'navbar' | 'footer' | 'mobile_nav' | 'checkout_header' | 'account_shell' | 'auth_frame' | 'cookie_consent' | 'assistant' | 'page_frame'
 
+/**
+ * Optional chrome: only designs listed in `optionalChrome` mount it;
+ * every other design gets `null` and downloads no chunk or stylesheet
+ * for it.
+ */
+export type OptionalChromeKey = 'accessibility_toolbar'
+
 export type PageKey
   = | 'home'
     | 'products'
@@ -322,6 +329,16 @@ const variants: Record<string, Component> = {
 }
 
 /**
+ * Optional chrome, keyed `<key>@<schema>`. Mounted at the app shell
+ * (`app.vue`, and `ErrorScreen.vue` for error pages) so every layout —
+ * checkout and sign-in included — gets it for the designs that offer it,
+ * while other designs download nothing for it.
+ */
+const optionalChrome: Record<string, Component> = {
+  'accessibility_toolbar@ekfyseosfyteias': lazy(() => import('~/components/Chrome/AccessibilityToolbar.vue')),
+}
+
+/**
  * PARTS: the pieces of a SHARED component that a design draws its own way.
  *
  * A shared section (the `hero_showcase` product card, `Product/Spotlight`)
@@ -539,6 +556,11 @@ export function resolveLayout(kind: LayoutKind, tenantSchema?: string | null): (
 /** The tenant's chrome for `key`, or the platform's. Always a component. */
 export function resolveChrome(key: ChromeKey, tenantSchema?: string | null): Component {
   return (tenantSchema && variants[`chrome:${key}@${tenantSchema}`]) || chromeDefaults[key]
+}
+
+/** The tenant's optional chrome for `key`, or `null` when the design does not offer it. */
+export function resolveOptionalChrome(key: OptionalChromeKey, tenantSchema?: string | null): Component | null {
+  return (tenantSchema && optionalChrome[`${key}@${tenantSchema}`]) || null
 }
 
 /** The tenant's page body for `key`, or the platform's. Always a component. */

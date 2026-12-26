@@ -83,7 +83,11 @@ in the layouts (`account_shell` is the signed-in account pages' frame: banner +
 sidebar; `auth_frame` is what `layouts/default.vue` draws around the sign-in,
 sign-up and re-authentication pages of a store that keeps the default layout:
 nothing on the platform, whose Volt sign-in frame is the `auth-split` layout,
-and webside's `AUTH_PANEL` photo beside the page). Never put `definePageMeta`/`defineRouteRules` in a body (they are
+and webside's `AUTH_PANEL` photo beside the page). Optional chrome that only
+some designs offer (`accessibility_toolbar` for `ekfyseosfyteias`) resolves
+through `resolveOptionalChrome` in `app.vue` (and `ErrorScreen.vue` for error
+pages), so every layout keeps it without other designs downloading its chunk or
+stylesheet. Never put `definePageMeta`/`defineRouteRules` in a body (they are
 inert outside `pages/`), and never put visitor-facing markup in a shell.
 ESLint enforces both across bodies and pages (`eslint.config.mjs`: page macros are banned under `app/components/**`, and a `useBuilderPage` or `useBuilderSections` anywhere in `app/**` that is awaited neither by itself nor in a `Promise.all`).
 
@@ -110,7 +114,7 @@ its place before it writes the head, so it leaves the page its title. Its block 
 In the editor (`app/utils/builderAnchor.ts`) it is a section with a lock: moved like any
 other, never hidden, copied or removed, and not in the library. A document saved before
 its page had one is opened with it (`withBuilderAnchor`), and a template nobody has saved is in
-the switcher and opens as the standard page, or empty where it has no anchor (`builderUnsavedPages`; Django lists only what
+the switcher (while its store feature is on, the store's design has it and no page of the store's own took its name) and opens as the standard page, or empty where it has no anchor (`builderUnsavedPages`; Django lists only what
 is stored, and creates it with the first save, `If-Match: 0`). Nobody has to publish either;
 both are saved before a publish, a schedule, a share link or a named version asks Django to
 judge the draft (`completed`, `settle`). "Start again" in the page settings is
@@ -173,7 +177,7 @@ page (`PageDrawing` in `Storefront/SavedPage.vue`), so the block needs no compon
 own in any design. A blog post draws its article among its own markup and the store's
 sections above and below it (`useSectionsAroundAnchor`, `PageSection/Stack.vue`), in the
 same frame its bands always had; `PageSection/AnchorMark.vue` marks it on the canvas.
-`blog-post-middle` stays a template of its own, inside the article's text.
+`blog-post-middle` stays a template of its own, inside the article's text; until it is saved the switcher lists it while the blog is on, and it opens empty.
 `BlogTemplates.spec.ts` and `test/browser/blogPages.spec.ts` hold them.
 
 **The offers, the gift cards, the loyalty programme and the store's texts are templates

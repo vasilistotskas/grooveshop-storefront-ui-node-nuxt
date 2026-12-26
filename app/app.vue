@@ -41,6 +41,16 @@ const cookieConsent = computed(() =>
   resolveChrome('cookie_consent', tenantStore.schemaName),
 )
 
+// The accessibility toolbar: only designs that offer one (`optionalChrome`
+// in app/utils/variantRegistry.ts). Mounted here rather than in a header
+// so every layout — checkout and sign-in included — loads its stylesheet,
+// runs its pre-paint head script and draws its button. A page of the store
+// drawn as a preview (a share link, the editor's canvas) has it too; only
+// the editor itself, a tool of the staff, does not.
+const accessibilityToolbar = computed(() =>
+  resolveOptionalChrome('accessibility_toolbar', tenantStore.schemaName),
+)
+
 // Tenant-aware SEO metadata. siteConfig is already overridden per
 // tenant by server/plugins/tenant-site-config.ts; tenantStore
 // exposes the branding fields (logo, store name) — the env-level
@@ -241,6 +251,10 @@ useSeoMeta({
     <component
       :is="cookieConsent"
       v-if="!builderSurface"
+    />
+    <component
+      :is="accessibilityToolbar"
+      v-if="accessibilityToolbar && builderSurface !== 'editor'"
     />
   </UApp>
 </template>

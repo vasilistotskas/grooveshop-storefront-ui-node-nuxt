@@ -1,3 +1,13 @@
+# [3.424.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.423.2...v3.424.0) (2026-12-26)
+
+### Bug Fixes
+
+* the accessibility choices reach the checkout and the sign-in, and a shared preview draws its menu once ([#923](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/923)) ([8053e7c](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/8053e7cdd91ef2dff8fc72897b2530eecab797c9))
+
+### Features
+
+* **builder:** a free section holds any simple element, with every setting ([#904](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/904)) ([8f1fed6](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/8f1fed6719099fcb69bc4fbdd933c98ce8ed475b))
+
 ## [3.423.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.423.1...v3.423.2) (2026-12-26)
 
 ### Bug Fixes
