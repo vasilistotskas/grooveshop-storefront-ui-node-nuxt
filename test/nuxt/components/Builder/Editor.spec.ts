@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 import { UApp } from '#components'
 import BuilderEditor from '~/components/Builder/Editor.vue'
 import BuilderLayout from '~/layouts/builder.vue'
@@ -40,6 +40,12 @@ import { makeEmptyBrandGuide } from '~~/test/fixtures/brandGuide'
  * the selection in the address, and switches pages from the top bar.
  */
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
+/** The size of the preview's pane, for a test that measures in it: happy-dom lays nothing out. */
+const pane = vi.hoisted(() => ({ size: undefined as { width: number, height: number } | undefined }))
+mockNuxtImport('useElementSize', original => (...given: Parameters<typeof original>) => {
+  const measured = original(...given)
+  return pane.size ? { ...measured, width: ref(pane.size.width), height: ref(pane.size.height) } : measured
+})
 mockNuxtImport('$api', () => api)
 // The record pickers read through `useLazyApi`, which fetches with Nuxt's `$fetch`.
 mockNuxtImport('$fetch', () => api)
@@ -492,6 +498,27 @@ describe('the preview', () => {
     tell({ type: 'boxes', hover: null, selected: null, changed: [], closes: [] })
     await flushPromises()
     expect(wrapper.find('[data-builder-outline]').exists()).toBe(false)
+  })
+
+  it.each([
+    // Its place is above the element at 443, as high as it may be, or lower where a closing button is.
+    ['off the button that closes a window over the element', { x: 200, y: 367 }, 473 + BUILDER_CANVAS_TOOLBAR.gap],
+    ['where it was, with that button beside it', { x: 100 + BUILDER_CANVAS_TOOLBAR.width, y: 367 }, 443 - BUILDER_CANVAS_TOOLBAR.height - BUILDER_CANVAS_TOOLBAR.gap],
+    ['where it was, with that button before it', { x: 68, y: 367 }, 443 - BUILDER_CANVAS_TOOLBAR.height - BUILDER_CANVAS_TOOLBAR.gap],
+  ])('stands the selection\'s toolbar %s', async (_, close, top) => {
+    pane.size = { width: 1200, height: 800 }
+    try {
+      const wrapper = await openWithCanvas('/_builder?node=template:home/hero&device=full')
+      tell({ type: 'boxes', hover: null, selected: { node: 'hero', x: 100, y: 443, width: 500, height: 30 }, changed: [], closes: [{ node: 'w-trigger', width: 32, height: 32, ...close }] })
+      await flushPromises()
+
+      const outline = wrapper.get('[data-builder-outline="selected"]').element
+      const over = wrapper.findAll<HTMLElement>('[role="toolbar"]').map(({ element }) => element.closest<HTMLElement>('[style*="top"]')).filter(place => place !== null && place !== outline)
+      expect(over.map(place => [place!.style.left, place!.style.top])).toEqual([['100px', `${top}px`]])
+    }
+    finally {
+      pane.size = undefined
+    }
   })
 
   it('outlines the selection for STAFF, with no toolbar to change it', async () => {

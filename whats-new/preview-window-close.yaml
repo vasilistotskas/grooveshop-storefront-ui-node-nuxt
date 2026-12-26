@@ -5,7 +5,7 @@ feature: null
 guide: /admin/content/free-section
 el:
   title: Το κουμπί που κλείνει ένα παράθυρο πατιέται πάντα στην προεπισκόπηση
-  body: Στο Page Builder, η γραμμή με τις ενέργειες ενός στοιχείου σκέπαζε καμιά φορά το Χ του παραθύρου που το έχει και το παράθυρο δεν έκλεινε. Τώρα στέκεται δίπλα στο στοιχείο χωρίς να το σκεπάζει.
+  body: Στο Page Builder, η γραμμή με τις ενέργειες ενός στοιχείου σκέπαζε καμιά φορά το Χ του παραθύρου που το έχει και το παράθυρο δεν έκλεινε. Τώρα η γραμμή δεν μπαίνει ποτέ πάνω στο Χ, που πατιέται πάντα.
 en:
   title: The button that closes a window can always be pressed in the preview
-  body: In the Page Builder, the actions of an element sometimes covered the X of the window it stands in, and the window did not close. They now stand beside the element without covering it.
+  body: In the Page Builder, the actions of an element sometimes covered the X of the window it stands in, and the window did not close. The actions now never cover the X, so you can always press it.

@@ -10,6 +10,7 @@ describe('builderToolbarTop', () => {
     ['under it with no room above', { top: 20, height: 100 }, 120 + gap],
     ['inside its top with room for neither', { top: 20, height: 790 }, 20 + gap],
     ['at the pane\'s top when its own is out of sight', { top: -300, height: 2000 }, gap],
+    ['at the pane\'s foot when it is under it, out of sight', { top: 900, height: 100 }, 800 - height - gap],
   ])('stands %s', (_, selected, top) => {
     expect(builderToolbarTop(selected, 800)).toBe(top)
   })
@@ -22,5 +23,25 @@ describe('builderToolbarTop', () => {
     ['under the button in a window as high as the pane', { top: 0, height: 800 }, { top: 16, height: 32 }, 48 + gap],
   ])('stands %s, never over the button that closes a window', (_, selected, close, top) => {
     expect(builderToolbarTop(selected, 800, [close])).toBe(top)
+  })
+
+  // A panel at the foot of the screen: what it holds ends near the pane's own end.
+  it.each([
+    ['with no room under the element', 800, { top: 752, height: 24 }, [{ top: 680, height: 32 }], 680 - height - gap],
+    ['with no room in it either', 720, { top: 690, height: 30 }, [{ top: 680, height: 32 }], 680 - height - gap],
+    ['with a window in a window, whose button is above that place', 800, { top: 752, height: 24 }, [{ top: 680, height: 32 }, { top: 580, height: 32 }], 580 - height - gap],
+    ['with the buttons of two windows at its top', 300, { top: 0, height: 300 }, [{ top: 16, height: 32 }, { top: 60, height: 32 }], 92 + gap],
+  ])('stays whole in the pane, off every closing button, %s', (_, room, selected, closes, top) => {
+    expect(builderToolbarTop(selected, room, closes)).toBe(top)
+  })
+
+  it('is whole in the pane and off the closing buttons wherever these and the element stand', () => {
+    const steps = (end: number, by: number) => Array.from({ length: Math.ceil(end / by) }, (_, at) => at * by)
+    const wrong = [400, 720].flatMap(room => steps(room, 24).flatMap(close => steps(room, 56).flatMap(other => [-300, ...steps(room + 200, 24)].flatMap(top => [24, 300, 900].flatMap((tall) => {
+      const closes = [{ top: close, height: 32 }, { top: other, height: 32 }]
+      const at = builderToolbarTop({ top, height: tall }, room, closes)
+      return at >= 0 && at + height <= room && closes.every(button => at + height <= button.top || at >= button.top + button.height) ? [] : [{ room, close, other, top, tall, at }]
+    })))))
+    expect(wrong).toEqual([])
   })
 })
