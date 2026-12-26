@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import type { Page } from 'playwright-core'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { STYLE_CLASSES } from '../../shared/builder/nuxt-ui/style'
 import written from '../../shared/builder/nuxt-ui/elements.json'
 import type { UiElementData } from '../../shared/builder/nuxt-ui/data'
@@ -26,9 +26,9 @@ const ELEMENTS = written.elements as unknown as Readonly<Record<string, UiElemen
 const SENTENCE = 'Δείτε τα προϊόντα της νέας χειμερινής συλλογής με δωρεάν αποστολή '.repeat(8)
 const WORD = 'Ηλεκτροεγκεφαλογραφήματα'.repeat(20)
 
-/** Every text of every element, as long as its setting takes. */
+/** Every text of every element and of every item of a list, as long as its setting takes. */
 const filledWith = (words: string): Record<string, Record<string, unknown>> => ({
-  ...Object.fromEntries(Object.entries(ELEMENTS).map(([type, { settings }]) => [type, Object.fromEntries(Object.entries(settings)
+  ...Object.fromEntries(Object.entries(ELEMENTS).flatMap(([type, element]) => [[type, element] as const, ...Object.entries(element.items ?? {})]).map(([type, { settings }]) => [type, Object.fromEntries(Object.entries(settings)
     .flatMap(([name, setting]) => setting[0] === 'text' ? [[name, words.slice(0, setting[1]).trim()]] : []))])),
   text: { content: `<h3>${words.slice(0, 90)}</h3><p>${words.slice(0, 300)}</p>` },
 })
@@ -164,10 +164,10 @@ describe.concurrent.each(DESIGNS)('a free section in the design %s', (design) =>
       const count = () => page.evaluate(() => document.querySelectorAll('#main-content section.py-12').length)
       const before = await count()
       // The press is answered once the page has started.
-      await expect.poll(async () => {
+      await vi.waitFor(async () => {
         await close.click({ timeout: 500 }).catch(() => undefined)
-        return notice.count()
-      }, { timeout: 10000 }).toBe(0)
+        expect(await notice.count()).toBe(0)
+      }, { timeout: 10000 })
       return [before, await count()]
     })
 

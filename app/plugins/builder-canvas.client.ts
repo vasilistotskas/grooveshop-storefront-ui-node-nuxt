@@ -11,10 +11,11 @@ export default defineNuxtPlugin({
   setup(nuxtApp) {
     if (useBuilderSurface() !== 'canvas' || window.parent === window) return
     const preview = useBuilderCanvasPreview()
+    const selection = useBuilderCanvasSelection()
     const design = resolveDesign(useTenant().value?.schemaName)
     onNuxtReady(async () => {
       const { startBuilderCanvas } = await import('~/builder/canvas/bridge')
-      startBuilderCanvas(nuxtApp, preview, design)
+      startBuilderCanvas(nuxtApp, preview, selection, design)
     })
   },
 })

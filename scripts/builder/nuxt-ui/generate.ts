@@ -21,10 +21,11 @@ import type { UiElementData, UiItemData, UiSettingData } from '../../../shared/b
 import { OWN_ITEMS } from './classify.ts'
 import type { PropDecision } from './classify.ts'
 import { GROUPS, OFFERED, VALUE_ORDER } from './offered.ts'
+import type { OfferedComponent } from './offered.ts'
 import { readNuxtUi } from './read.ts'
 import type { NuxtUiComponentFacts } from './read.ts'
 import { classify, tableOf } from './table.ts'
-import type { ClassifiedComponent } from './table.ts'
+import type { ClassifiedComponent, ClassifiedProp } from './table.ts'
 
 const snake = (name: string) => name.replaceAll(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase()
 const camel = (name: string) => name.replaceAll(/-(\w)/g, (_, letter: string) => letter.toUpperCase())
@@ -61,6 +62,30 @@ const settingsOf = (entries: readonly (readonly [name: string, setting: UiSettin
 /** The kinds of setting that give an element something to show. */
 const SHOWS = new Set(['text', 'icon', 'media', 'group'])
 
+/** The decision about a property as a setting, a choice without the value it is drawn with when it is left out: the form's own "Default" is that one. */
+const settingOfProp = (where: string, { decision, facts, values }: ClassifiedProp, offersDefaults = false) =>
+  settingOf(where, decision, offersDefaults ? values : values?.filter(value => value !== facts.default))
+
+/** The items of a component's list by the type of their block: the ones its table names (`TabsItem`), else the platform's own (`OWN_ITEMS`). */
+function itemsOf({ facts, props }: ClassifiedComponent, offered: OfferedComponent): Record<string, UiItemData> {
+  const own = (OWN_ITEMS[facts.name] ?? []).map(({ prop, type, settings }) => ({ prop, type, settings: settingsOf(Object.entries(settings)
+    .map(([setting, decision]) => [setting, settingOf(`${type}.${setting}`, decision, undefined)] as const)) }))
+  const named = props.filter(({ name, item, decision, facts: { of } }) => !item && decision.as === 'items' && of && facts.items[of] && !own.some(({ prop }) => prop === name))
+    .map(({ name: prop, facts: { of } }) => ({ prop, type: snake(of!), settings: settingsOf(props.filter(({ item }) => item === of)
+      .map(setting => [setting.name, settingOfProp(`${of}.${setting.name}`, setting)] as const)) }))
+  const all = [...own, ...named]
+  const stray = [...all.filter(({ type }) => !offered.items?.[type]), ...Object.keys(offered.items ?? {}).filter(type => !all.some(item => item.type === type)).map(type => ({ type }))]
+  if (stray.length > 0) throw new Error(`${facts.name}: the items it is offered with are not the ones of its table: ${stray.map(({ type }) => type).join(', ')}`)
+  return Object.fromEntries(all.map(({ prop, type, settings }): [string, UiItemData] => {
+    const { purpose, needs, requires, main } = offered.items![type]!
+    return [type, { prop, purpose, settings, needs: needsOf(needs, settings), ...(requires && { requires: [...requires] }), ...(main && { main }) }]
+  }))
+}
+
+/** What draws it: what is said, else every setting it has that gives it something to show. */
+const needsOf = (said: OfferedComponent['needs'], settings: Readonly<Record<string, UiSettingData>>): UiElementData['needs'] =>
+  said === 'always' ? said : [...said ?? Object.entries(settings).filter(([, [kind]]) => SHOWS.has(kind)).map(([setting]) => setting)]
+
 export interface NuxtUiElements {
   groups: Record<string, Record<string, UiSettingData>>
   elements: Record<string, UiElementData>
@@ -77,17 +102,14 @@ export function elementsOf(classified: readonly ClassifiedComponent[]): NuxtUiEl
     const { facts, props, slots } = component
     const settings = settingsOf([
       ...Object.entries(offered.own ?? {}).map(([own, { decision, values }]) => [own, settingOf(`${name}.${own}`, decision, values)] as const),
-      ...props.filter(({ name: prop, item }) => !item && !offered.later?.includes(prop)).map(prop => [prop.name, settingOf(`${name}.${prop.name}`, prop.decision, prop.values)] as const),
+      ...props.filter(({ name: prop, item }) => !item && !offered.later?.includes(prop)).map(prop => [prop.name, settingOfProp(`${name}.${prop.name}`, prop, offered.offersDefaults)] as const),
     ])
-    const items = (OWN_ITEMS[name] ?? []).map((item): [string, UiItemData] => [item.type, {
-      prop: item.prop,
-      settings: settingsOf(Object.entries(item.settings).map(([setting, decision]) => [setting, settingOf(`${item.type}.${setting}`, decision, undefined)] as const)),
-    }])
+    const items = itemsOf(component, offered)
     const taking = slots.filter(({ decision }) => decision.as === 'elements').map(slot => slot.name)
     const main = offered.main ?? (taking.includes('default') ? 'default' : undefined)
     if (offered.main && !taking.includes(offered.main)) throw new Error(`${name}: its slot ${offered.main} takes no elements`)
     const others = taking.filter(slot => slot !== main)
-    const needs = offered.needs ?? Object.entries(settings).filter(([, [kind]]) => SHOWS.has(kind)).map(([setting]) => setting)
+    const listed = Object.keys(items).length > 0
     return [snake(name), {
       component: name,
       ...(facts.folder && { folder: facts.folder }),
@@ -95,7 +117,8 @@ export function elementsOf(classified: readonly ClassifiedComponent[]): NuxtUiEl
       settings,
       // A slot of the theme that holds a size (`leadingAvatarSize`) is no place a class could go.
       parts: facts.themeSlots.filter(part => !part.endsWith('Size') && !offered.undrawn?.includes(part)),
-      needs: needs === 'always' ? needs : [...needs],
+      // One that is a list is drawn by its items.
+      needs: listed ? needsOf(offered.needs ?? [], settings) : needsOf(offered.needs, settings),
       ...(offered.requires && { requires: [...offered.requires] }),
       ...(main && { main }),
       ...(others.length > 0 && { slots: Object.fromEntries(others.map(slot => [camel(slot), slot])) }),
@@ -106,7 +129,7 @@ export function elementsOf(classified: readonly ClassifiedComponent[]): NuxtUiEl
       ...(offered.heading && { heading: offered.heading }),
       ...(offered.starts && { starts: offered.starts }),
       ...(offered.arrivesWith && { arrivesWith: [...offered.arrivesWith] }),
-      ...(items.length > 0 && { items: Object.fromEntries(items) }),
+      ...(listed && { items }),
     }]
   }))
   return { groups, elements }
@@ -121,13 +144,22 @@ const literal = (value: unknown): string => {
 
 export function componentsSource({ elements }: NuxtUiElements): string {
   const entries = Object.entries(elements)
-  const bindings = entries.map(([type, { needs, requires, main, slots, holds, wide, heading }]) => {
-    const binding = { needs, ...(requires && { requires }), ...(main && { main }), ...(slots && { slots }), ...(holds && { holds }), ...(wide && { wide }), ...(heading && { heading }) }
+  const bindings = entries.map(([type, { needs, requires, main, slots, holds, wide, heading, items }]) => {
+    const list = Object.values(items ?? {}).map(({ prop, needs, requires, main }) => ({ prop, needs, ...(requires && { requires }), ...(main && { main }) }))
+    const binding = { needs, ...(requires && { requires }), ...(list.length > 0 && { lists: list }), ...(main && { main }), ...(slots && { slots }), ...(holds && { holds }), ...(wide && { wide }), ...(heading && { heading }) }
     return `  ${type}: ${literal(binding)},`
   })
   return `// Written by \`node scripts/builder/nuxt-ui/generate.ts\`, never by hand.
 import type { Component } from 'vue'
 import { defineAsyncComponent } from 'vue'
+
+/** One list of a component: the prop that takes it, what an item needs to be drawn, and the slot its own elements go in. */
+export interface UiListBinding {
+  prop: string
+  needs: readonly string[] | 'always'
+  requires?: readonly string[]
+  main?: string
+}
 
 /** How a page fills a Nuxt UI component: what the block's settings do not say. */
 export interface UiBinding {
@@ -135,6 +167,8 @@ export interface UiBinding {
   needs: readonly string[] | 'always'
   /** The settings it cannot be drawn without, every one of them. */
   requires?: readonly string[]
+  /** The lists it is drawn from, each item by the same rule as an element. */
+  lists?: readonly UiListBinding[]
   /** The slot its own elements go in. */
   main?: string
   /** Its other slots that take elements: the block's part to the component's slot. */

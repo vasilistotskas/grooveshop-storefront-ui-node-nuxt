@@ -147,6 +147,17 @@ describe('what an element holds, in its form', () => {
     expect(useBuilderLibraryStore().target).toBeNull()
   })
 
+  it.each([['tabs', 'tabs_item'], ['accordion', 'accordion_item'], ['stepper', 'stepper_item'], ['timeline', 'timeline_item']] as const)('adds an item of %s with the words it starts with, and asks the library for what goes in it', async (type, item) => {
+    const list = await mountForm({ type: `${type}@1`, settings: {} })
+    await named(list, `Προσθήκη: ${labels.blocks[item].label}`).trigger('click')
+    const [[id, added]] = Object.entries(draft().blocks!) as [[string, BuilderNode]]
+    expect([added.type, added.settings]).toEqual([`${item}@1`, labels.presets[item].default])
+
+    const inside = await mountSuspended(defineComponent({ render: () => h(UApp, null, { default: () => h(BuilderSettingsForm, { documentKey: 'template:home', nodeId: id }) }) }))
+    await inside.getComponent(BuilderHeldList).findAll('button').at(-1)!.trigger('click')
+    expect(useBuilderLibraryStore().target).toMatchObject({ documentKey: 'template:home', parentId: id })
+  })
+
   it('asks the library where there are more kinds', async () => {
     const wrapper = await mountForm(card())
     await named(wrapper, 'Προσθήκη στοιχείου').trigger('click')

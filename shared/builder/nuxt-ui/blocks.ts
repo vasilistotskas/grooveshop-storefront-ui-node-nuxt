@@ -28,7 +28,7 @@ export const ELEMENT_TYPES: readonly string[] = [...Object.keys(ELEMENTS), 'imag
 const MAX_CHILDREN = 50
 
 /** What a form shows first, in this order; every other setting is behind "More settings", by name. */
-const FIRST = ['label', 'title', 'name', 'value', 'text', 'parts', 'description', 'action', 'to', 'src', 'light', 'dark', 'alt', 'icon', 'avatar', 'columns', 'color', 'variant', 'size', 'side', 'type', 'orientation', 'position', 'divide']
+const FIRST = ['label', 'date', 'title', 'name', 'value', 'text', 'parts', 'description', 'content', 'action', 'to', 'src', 'light', 'dark', 'alt', 'icon', 'avatar', 'columns', 'color', 'variant', 'size', 'side', 'type', 'orientation', 'position', 'divide']
 
 function schemaOf(setting: UiSettingData): ZodType {
   switch (setting[0]) {
@@ -72,14 +72,15 @@ const OWN: Readonly<Record<string, (shape: Record<string, ZodType>) => ZodObject
     .meta({ not: { required: ['to', 'action'] } }),
 }
 
-function itemBlock(type: string, owner: string, { settings }: UiItemData): BlockDefinition<ZodObject> {
+function itemBlock(type: string, { settings, purpose, main }: UiItemData): BlockDefinition<ZodObject> {
   return defineBlock({
     type,
-    purpose: `One item of a ${owner}, in the order it is given.`,
+    purpose,
     version: 1,
     kinds: ['block'],
     schema: z.object(shapeOf(settings)),
     translatable: textsOf(settings),
+    ...(main && { children: { allowed: ELEMENT_TYPES }, itemList: 'elements', limits: { maxBlocks: MAX_CHILDREN } }),
     presets: [{ id: BUILDER_DEFAULT_PRESET, settings: {} }],
     editor: editorOf(settings),
   })
@@ -113,7 +114,7 @@ function elementBlock(type: string, data: UiElementData): BlockDefinition<ZodObj
 export const nuxtUiBlocks: readonly BlockDefinition<ZodObject>[] = [
   ...Object.entries(ELEMENTS).flatMap(([type, data]) => [
     elementBlock(type, data),
-    ...Object.entries(data.items ?? {}).map(([item, itemData]) => itemBlock(item, type, itemData)),
+    ...Object.entries(data.items ?? {}).map(([item, itemData]) => itemBlock(item, itemData)),
   ]),
   defineBlock({
     type: ELEMENT_SLOT,
