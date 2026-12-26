@@ -1,5 +1,5 @@
 {
-  "hash": "cb841ffe1983f64f",
+  "hash": "403f1be0d39c6073",
   "blocks": [
     {
       "type": "accordion",
@@ -1510,7 +1510,7 @@
     {
       "type": "button",
       "version": 1,
-      "purpose": "A button or link button with a label, an icon, a colour, size and variant, and one thing it does: it follows a link (to), or it adds a product to the cart or to the favourites, or copies the code of an offer (action). It is the part sections use for their calls to action, one for each button a section has, such as a hero banner's primary and secondary button.",
+      "purpose": "A button or link button with a label, an icon, a colour, size and variant, and one thing it does: it follows a link (to), or it adds a product to the cart or to the favourites, copies the code of an offer, or opens a window (modal) or a panel (slideover) of the same page by its node id (action). It is the part sections use for their calls to action, one for each button a section has, such as a hero banner's primary and secondary button.",
       "accepts": [
         1
       ],
@@ -1530,7 +1530,8 @@
                 "enum": [
                   "addToCart",
                   "addToFavourites",
-                  "copyCode"
+                  "copyCode",
+                  "openWindow"
                 ]
               },
               "product": {
@@ -1545,6 +1546,14 @@
                   "kind": "promotion",
                   "onMissing": "empty"
                 }
+              },
+              "window": {
+                "type": "string",
+                "pattern": "^[\\w-]{1,64}$",
+                "x-builder-node": [
+                  "modal",
+                  "slideover"
+                ]
               }
             },
             "required": [
@@ -1558,7 +1567,8 @@
                   "kind": {
                     "const": "addToCart"
                   },
-                  "promotion": false
+                  "promotion": false,
+                  "window": false
                 },
                 "required": [
                   "product"
@@ -1569,7 +1579,8 @@
                   "kind": {
                     "const": "addToFavourites"
                   },
-                  "promotion": false
+                  "promotion": false,
+                  "window": false
                 },
                 "required": [
                   "product"
@@ -1580,10 +1591,23 @@
                   "kind": {
                     "const": "copyCode"
                   },
-                  "product": false
+                  "product": false,
+                  "window": false
                 },
                 "required": [
                   "promotion"
+                ]
+              },
+              {
+                "properties": {
+                  "kind": {
+                    "const": "openWindow"
+                  },
+                  "product": false,
+                  "promotion": false
+                },
+                "required": [
+                  "window"
                 ]
               }
             ]
@@ -2467,6 +2491,65 @@
       ]
     },
     {
+      "type": "collapsible",
+      "version": 1,
+      "purpose": "A button that shows more under it and hides it again: any elements. Its button is its part trigger, whose link does nothing. Use it for the rest of a long text; search engines read it closed too. For several titles, use an accordion.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "defaultOpen": {
+            "type": "boolean"
+          },
+          "style": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "root",
+                "content"
+              ]
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/s0b3b0e50"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxBlocks": 50
+      },
+      "children": {
+        "allowed": [
+          "@element"
+        ]
+      },
+      "static": {
+        "trigger": "button"
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {},
+          "blocks": [
+            {
+              "type": "text"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "type": "color_mode_avatar",
       "version": 1,
       "purpose": "An avatar with one picture for the light pages and another for the dark ones; with only one, that one is on both. Use it for a logo that would not show on one of them.",
@@ -2988,6 +3071,176 @@
       "presets": [
         {
           "id": "default"
+        }
+      ]
+    },
+    {
+      "type": "dropdown_menu",
+      "version": 1,
+      "purpose": "A button that opens a short menu of links. Its button is its part trigger, whose link does nothing. Use it for a few pages of one kind, such as the guides of a store; for two or three links, show them.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "align": {
+            "type": "string",
+            "enum": [
+              "start",
+              "end"
+            ]
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "xs",
+              "sm",
+              "lg",
+              "xl"
+            ]
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "top",
+              "right",
+              "left"
+            ]
+          },
+          "arrow": {
+            "type": "boolean"
+          },
+          "style": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "content",
+                "item",
+                "itemLeadingIcon",
+                "itemLeadingAvatar",
+                "itemLabel",
+                "itemDescription"
+              ]
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/s0b3b0e50"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxBlocks": 50
+      },
+      "children": {
+        "allowed": [
+          "dropdown_menu_item"
+        ]
+      },
+      "static": {
+        "trigger": "button"
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {},
+          "blocks": [
+            {
+              "type": "dropdown_menu_item"
+            },
+            {
+              "type": "dropdown_menu_item"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "dropdown_menu_item",
+      "version": 1,
+      "purpose": "One link of a menu: its words, where it leads, and an icon and a line under it if you want them.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "to": {
+            "$ref": "#/$defs/sd3286b7c"
+          },
+          "icon": {
+            "$ref": "#/$defs/saa4fabf0"
+          },
+          "avatar": {
+            "$ref": "#/$defs/sbf705a45"
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "secondary",
+              "success",
+              "info",
+              "warning",
+              "error",
+              "neutral"
+            ]
+          },
+          "rel": {
+            "type": "boolean"
+          },
+          "target": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/avatar/alt",
+        "/avatar/text",
+        "/description",
+        "/label"
+      ],
+      "refs": {},
+      "linkRefs": [
+        "/to"
+      ],
+      "data": {
+        "/avatar/src": {
+          "field": "ref",
+          "kind": "media",
+          "onMissing": "empty"
+        }
+      },
+      "limits": {},
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
         }
       ]
     },
@@ -5435,6 +5688,81 @@
       ]
     },
     {
+      "type": "modal",
+      "version": 1,
+      "purpose": "A window that opens over the middle of the page, or over all of it, at the press of a button: a title, a line of text and any elements, with a foot for buttons. Its own button is its part trigger, whose link does nothing; a button anywhere on the page opens it too, with the action openWindow. Use it for what a few shoppers want to see without leaving the page, such as a size guide; search engines do not read it, so what everyone needs belongs on the page.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "fullscreen": {
+            "type": "boolean"
+          },
+          "style": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "content",
+                "header",
+                "body",
+                "footer",
+                "title",
+                "description"
+              ]
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/s0b3b0e50"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/description",
+        "/title"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxBlocks": 50
+      },
+      "children": {
+        "allowed": [
+          "@element"
+        ]
+      },
+      "static": {
+        "trigger": "button",
+        "footer": "element_slot"
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {},
+          "blocks": [
+            {
+              "type": "text"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "type": "nav_link",
       "version": 3,
       "purpose": "One entry of a menu or footer column: a label, pointing at a built-in route, an external https address or a record of the store (a product, a category, a blog post, a blog category, a page type or a content page), with an optional icon drawn beside the label. A link to something that is gone, or that a switched-off store feature takes away, is hidden.",
@@ -6354,6 +6682,79 @@
             },
             {
               "type": "partner"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "popover",
+      "version": 1,
+      "purpose": "A small box that opens beside its button at a press, with a short text or a few small elements. Its button is its part trigger, whose link does nothing. Use it to explain a word or a price where it stands, such as what a guarantee covers.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "align": {
+            "type": "string",
+            "enum": [
+              "start",
+              "end"
+            ]
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "top",
+              "right",
+              "left"
+            ]
+          },
+          "arrow": {
+            "type": "boolean"
+          },
+          "style": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "content"
+              ]
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/s0b3b0e50"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxBlocks": 50
+      },
+      "children": {
+        "allowed": [
+          "@element"
+        ]
+      },
+      "static": {
+        "trigger": "button"
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {},
+          "blocks": [
+            {
+              "type": "text"
             }
           ]
         }
@@ -7778,6 +8179,89 @@
         {
           "id": "default",
           "settings": {}
+        }
+      ]
+    },
+    {
+      "type": "slideover",
+      "version": 1,
+      "purpose": "A panel that slides in from a side of the screen at the press of a button: a title, a line of text and any elements, with a foot for buttons. Its own button is its part trigger, whose link does nothing; a button anywhere on the page opens it too, with the action openWindow. Use it for longer information read beside the page, such as delivery terms; search engines do not read it.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "top",
+              "bottom",
+              "left"
+            ]
+          },
+          "inset": {
+            "type": "boolean"
+          },
+          "style": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "content",
+                "header",
+                "body",
+                "footer",
+                "title",
+                "description"
+              ]
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/s0b3b0e50"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/description",
+        "/title"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxBlocks": 50
+      },
+      "children": {
+        "allowed": [
+          "@element"
+        ]
+      },
+      "static": {
+        "trigger": "button",
+        "footer": "element_slot"
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {},
+          "blocks": [
+            {
+              "type": "text"
+            }
+          ]
         }
       ]
     },
@@ -14617,9 +15101,11 @@
       "chat_message",
       "chat_shimmer",
       "chip",
+      "collapsible",
       "color_mode_avatar",
       "color_mode_image",
       "container",
+      "dropdown_menu",
       "empty",
       "field_group",
       "icon",
@@ -14627,16 +15113,19 @@
       "kbd",
       "link",
       "marquee",
+      "modal",
       "page_columns",
       "page_feature",
       "page_grid",
       "page_list",
       "page_logos",
       "page_section",
+      "popover",
       "pricing_plans",
       "progress",
       "progress_group",
       "separator",
+      "slideover",
       "stepper",
       "table",
       "tabs",

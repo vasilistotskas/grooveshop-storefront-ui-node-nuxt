@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ZodType } from 'zod'
 import { builderNodeTitle } from '~/utils/builderOutline'
+import { builderSettingsFields } from '~/utils/builderSettingsFields'
 import { OFFERED } from '~~/scripts/builder/nuxt-ui/offered'
 import { readNuxtUi } from '~~/scripts/builder/nuxt-ui/read'
 import { classify } from '~~/scripts/builder/nuxt-ui/table'
@@ -9,6 +10,7 @@ import { parseDocument } from '~~/shared/builder/document'
 import { sectionProps } from '~~/shared/builder/props'
 import { BUILDER_MAX_NODE_DEPTH } from '~~/shared/constants/builder'
 import upgrades from '~~/shared/builder/nuxt-ui/upgrades.json'
+import { BUILDER_WINDOW_TYPES } from '~~/shared/constants/builderWindows'
 import type { BuilderNodeSkip } from '~~/shared/types/builder'
 import { realBlocks } from '~~/test/helpers/realBlocks'
 
@@ -30,6 +32,9 @@ const OWN: Record<string, readonly string[]> = {
   Progress: ['label'],
   Tree: ['label'],
   PageGrid: ['columns'],
+  // Which side of its button it opens on, which Nuxt UI takes in a program's object.
+  Popover: ['side', 'align'],
+  DropdownMenu: ['side', 'align'],
 }
 
 describe.each(Object.entries(OFFERED))('the element of %s', (name, offered) => {
@@ -146,6 +151,19 @@ describe('the blocks of the elements', () => {
     const item = (of: string, disabled = false) => ({ type: `${of}@1`, settings: {}, ...(disabled && { disabled }) })
     const node = { type: `${type}@1`, settings: {}, blocks: { r1: item(row), a: item(column, true), b: item(column), r2: item(row), c: item(column) }, blockOrder: ['r1', 'a', 'b', 'r2', 'c'] }
     expect(sectionProps(node, 'e', byType)).toEqual({ [columns]: [{ nodeId: 'b', place: 1 }, { nodeId: 'c', place: 2 }], [rows]: [{ nodeId: 'r1', place: 0 }, { nodeId: 'r2', place: 1 }] })
+  })
+
+  it('that open at a press have a button of their own, whose link and action the form leaves out', () => {
+    const opening = Object.entries(OFFERED).flatMap(([name, { opens }]) => opens ? [[typeOf(name), opens]] : [])
+    expect(opening).toEqual([['modal', 'window'], ['slideover', 'window'], ['popover', 'place'], ['dropdown_menu', 'place'], ['collapsible', 'place']])
+    for (const [type] of opening) {
+      const definition = byType.get(type!)!
+      expect(definition.static.trigger).toBe('button')
+      const offered = builderSettingsFields(byType.get('button')!, null, { parent: definition, slot: 'trigger' }).map(({ path }) => path)
+      expect(offered).toEqual(expect.arrayContaining(['label', 'icon', 'color', 'variant', 'size', 'style']))
+      expect(offered.filter(path => ['to', 'action', 'target', 'rel', 'disabled'].includes(path))).toEqual([])
+    }
+    expect(opening.flatMap(([type, how]) => how === 'window' ? [type] : [])).toEqual([...BUILDER_WINDOW_TYPES])
   })
 
   it('go in every place that takes elements', () => {

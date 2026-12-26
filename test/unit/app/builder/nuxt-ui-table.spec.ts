@@ -108,7 +108,7 @@ describe('the table of Nuxt UI', () => {
     ['Button', 'to', 'boolean', '  to (Changed): link'],
     ['Avatar', 'src', 'function', '  src (Changed): media'],
     ['Icon', 'name', 'object', '  name (Changed): icon'],
-    ['Modal', 'close', 'object', '  close (Changed): boolean'],
+    ['Modal', 'title', 'object', '  title (Changed): text, up to 200'],
   ] as const)('shows that %s.%s has another type', (component, prop, shape, line) => {
     expect(added(withProp(component, prop, { shape, is: 'Changed' }))).toEqual([line])
   })

@@ -154,6 +154,12 @@ export const BUILDER_SCHEMATICS: Readonly<Record<string, readonly BuilderSchemat
   stepper: [frame(24, 23, 72, 2), ...[0, 1, 2].flatMap(step => [shape(step ? 'text' : 'accent', 16 + step * 36, 16, 16, 16, true), text(10 + step * 36, 40, 28), text(12 + step * 36, 49, 24)])],
   tabs: [frame(10, 10, 100, 14), accent(12, 12, 32, 10), text(54, 15, 20), text(84, 15, 20), ...copy(14, 34, 92, 4)],
   timeline: [frame(19, 14, 2, 56), ...[10, 32, 54].flatMap((y, at) => [shape(at ? 'text' : 'accent', 15, y, 10, 10, true), text(34, y, 44, 5), text(34, y + 9, 64)])],
+  // Its button, and what opens at a press of it: over a page, from its side, beside the button, under it.
+  modal: [frame(4, 6, 112, 68), shape('text', 24, 16, 72, 48), frame(28, 20, 64, 40), text(34, 26, 34, 5), text(34, 37, 50), accent(34, 47, 22)],
+  slideover: [frame(4, 6, 112, 68), accent(12, 18, 26), shape('text', 66, 6, 50, 68), frame(68, 8, 46, 64), text(74, 16, 26, 5), text(74, 28, 34), text(74, 36, 28)],
+  popover: [accent(44, 14, 32, 12), shape('frame', 57, 31, 6, 6, true), frame(26, 34, 68, 32), text(34, 42, 40), text(34, 52, 50)],
+  dropdown_menu: [accent(38, 8, 44, 12), frame(30, 25, 60, 46), ...[32, 44, 56].flatMap(y => [shape('text', 36, y, 6, 6, true), text(48, y + 1, 32)])],
+  collapsible: [accent(12, 12, 40, 12), shape('text', 56, 16, 6, 4, true), ...[34, 44, 54].map((y, at) => text(12, y, at === 2 ? 56 : 92))],
   separator: [frame(8, 39, 40, 2), shape('text', 54, 36, 12, 8, true), frame(72, 39, 40, 2)],
 
   // Blocks inside a section
@@ -165,6 +171,7 @@ export const BUILDER_SCHEMATICS: Readonly<Record<string, readonly BuilderSchemat
   footer_column: [text(30, 14, 40, 6), text(30, 28, 50), text(30, 38, 44), text(30, 48, 52)],
   nav_link: [text(30, 34, 46, 6), shape('text', 82, 34, 8, 6, true)],
   accordion_item: [frame(10, 14, 100, 50), text(16, 22, 60), shape('text', 98, 22, 6, 4, true), text(16, 38, 84), text(16, 48, 66)],
+  dropdown_menu_item: [frame(18, 26, 84, 26), shape('text', 26, 35, 8, 8, true), text(42, 37, 46)],
   page_logo: [frame(34, 24, 52, 32)],
   partner: [frame(30, 22, 60, 36)],
   pricing_plan: [frame(30, 6, 60, 68), text(38, 13, 30), text(38, 23, 40, 10), ...[40, 48].flatMap(y => [shape('accent', 38, y, 4, 4, true), text(46, y, 34)]), accent(38, 58, 44, 10)],
