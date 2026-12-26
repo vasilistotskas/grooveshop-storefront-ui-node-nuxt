@@ -11,6 +11,12 @@ const isThemeNode = (value: unknown): value is ThemeNode =>
 const isClassValue = (value: unknown): value is string | unknown[] =>
   typeof value === 'string' || Array.isArray(value)
 
+/** The classes the theme `ui` has at `path` (`'input', 'slots', 'base'`), if any. */
+export function themeClasses(ui: unknown, ...path: string[]): string | undefined {
+  const at = path.reduce<unknown>((node, key) => isThemeNode(node) ? node[key] : undefined, ui)
+  return isClassValue(at) ? joinClasses(at) : undefined
+}
+
 /**
  * One class string, base first. Never an array: in a component with
  * slots, tailwind-variants reads an object-typed VARIANT value as a

@@ -14,6 +14,11 @@ export function parseBuilderPage(featureOn: (feature: StoreFeatureName) => boole
   return parseDocument(raw, 'page', builderBlocks, { featureOn, onSkip: logSkippedNode })
 }
 
+/** Whether a node is a form or holds one, at any depth. */
+function holdsForm(node: BuilderNode): boolean {
+  return parseVersionedType(node.type)?.type === 'form' || Object.values(node.blocks ?? {}).some(holdsForm)
+}
+
 /**
  * A parsed page made ready to render, as of now: the drawing of each icon the
  * app does not hold brought along (`resolveIcons`), its data settings read and
@@ -27,13 +32,14 @@ export function parseBuilderPage(featureOn: (feature: StoreFeatureName) => boole
  * function, so the preview draws what a release will. `keepHidden` is the
  * editor canvas, which keeps a node the page would leave out so the merchant
  * can see why it is empty; `staffHeaders`, the preview's, lets it show an
- * image nobody has published.
+ * image nobody has published. `source` is the published document it is, which
+ * a section with a form carries for the answer to name; the preview has none.
  */
 export async function renderBuilderPage(
   event: RequestEvent,
   parsed: BuilderDocument,
   embeddedVideos: readonly EmbeddedVideo[],
-  options: BuilderReadOptions = {},
+  options: BuilderReadOptions & { source?: BuilderFormSource } = {},
 ): Promise<BuilderPage> {
   const { document: withIcons, drawings } = resolveIcons(parsed, builderBlocks)
   const { document: withData, readFailed } = await resolveBuilderData(event, withIcons, options)
@@ -44,7 +50,7 @@ export async function renderBuilderPage(
     ...(Object.keys(drawings).length > 0 && { icons: drawings }),
     sections: document.order.map((id) => {
       const node = document.sections[id]!
-      return { id, componentType: parseVersionedType(node.type)!.type, props: sectionProps(node, id, builderBlocks), embeddedVideos }
+      return { id, componentType: parseVersionedType(node.type)!.type, props: sectionProps(node, id, builderBlocks), embeddedVideos, ...(options.source && holdsForm(node) && { formSource: options.source }) }
     }),
   }
 }
@@ -66,18 +72,20 @@ export async function builderPageOf(event: RequestEvent, resolved: { page: unkno
  *
  * The header and the footer may hold sections of the store's own over and under
  * their working part (`groupAccepts`). They are drawn as a page's are
- * (`renderBuilderPage`), and only a store that has some asks for them. The menus
- * read for their own links alone, never for those in a section.
+ * (`renderBuilderPage`), a form among them answered by the published document of
+ * its group (`sources`, by group; a preview has none), and only a store that has
+ * some asks for them. The menus read for their own links alone, never for those
+ * in a section.
  */
 export async function builderNavigationOf(
   event: RequestEvent,
   groups: Readonly<Record<string, unknown>>,
   embeddedVideos: readonly EmbeddedVideo[],
-  options: BuilderReadOptions = {},
+  { sources, ...options }: BuilderReadOptions & { sources?: Readonly<Partial<Record<string, BuilderFormSource>>> } = {},
 ): Promise<NavigationItems> {
   const featureOn = storeFeatureOf(event)
   const parsed = Object.entries(groups).map(([name, group]) => [name, parseDocument(group, 'group', builderBlocks, { featureOn, onSkip: logSkippedNode })] as const)
-  const around = Promise.all(ANCHORED_GROUPS.map(group => groupSectionsOf(event, group, parsed.find(([name]) => name === group)?.[1], embeddedVideos, options)))
+  const around = Promise.all(ANCHORED_GROUPS.map(group => groupSectionsOf(event, group, parsed.find(([name]) => name === group)?.[1], embeddedVideos, { ...options, source: sources?.[group] })))
   const resolved = parsed.map(([name, document]) => {
     const menus = document.order.filter(id => !groupAccepts(name).includes(sectionTypeOf(document, id)))
     return resolveIcons(onlySections(document, menus), builderBlocks)
@@ -122,7 +130,7 @@ async function groupSectionsOf(
   group: AnchoredGroup,
   document: BuilderDocument | undefined,
   embeddedVideos: readonly EmbeddedVideo[],
-  options: BuilderReadOptions,
+  options: BuilderReadOptions & { source?: BuilderFormSource },
 ): Promise<Pick<NavigationItems, `${AnchoredGroup}Above` | `${AnchoredGroup}Below` | 'icons' | 'readFailed'>> {
   if (!document) return {}
   const order = document.order.filter(id => groupAccepts(group).includes(sectionTypeOf(document, id)))

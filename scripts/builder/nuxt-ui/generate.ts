@@ -52,9 +52,9 @@ function settingOf(where: string, decision: PropDecision, values: readonly strin
     case 'choice':
       if (!values?.length) throw new Error(`${where} is a choice of nothing`)
       return ['choice', ...inOrder(values)]
-    case 'icon': case 'boolean': case 'link': case 'media': case 'newTab': case 'paidLink': return [decision.as]
+    case 'icon': case 'boolean': case 'link': case 'media': case 'newTab': case 'paidLink': case 'date': case 'time': return [decision.as]
     // A kind no element offered has yet: the stage that brings one brings its field.
-    case 'texts': case 'date': throw new Error(`${where} is a ${decision.as}, which no block takes yet`)
+    case 'texts': throw new Error(`${where} is a ${decision.as}, which no block takes yet`)
     default: return undefined
   }
 }
@@ -107,7 +107,8 @@ export function elementsOf(classified: readonly ClassifiedComponent[]): NuxtUiEl
 
   const elements = Object.fromEntries(Object.entries(OFFERED).map(([name, offered]): [string, UiElementData] => {
     const component = byName.get(name)
-    if (!component || !['element', 'container'].includes(component.decision.class)) throw new Error(`${name} is offered, but the table has no element or container of that name`)
+    if (!component || !['element', 'container', 'field'].includes(component.decision.class)) throw new Error(`${name} is offered, but the table has no element, container or field of that name`)
+    const field = component.decision.class === 'field'
     const { facts, props, slots } = component
     const settings = settingsOf([
       ...Object.entries(offered.own ?? {}).map(([own, { decision, values }]) => [own, settingOf(`${name}.${own}`, decision, values)] as const),
@@ -126,7 +127,8 @@ export function elementsOf(classified: readonly ClassifiedComponent[]): NuxtUiEl
       settings,
       drawn: drawnOf(props.filter(({ item }) => !item), settings),
       // A slot of the theme that holds a size (`leadingAvatarSize`) is no place a class could go.
-      parts: facts.themeSlots.filter(part => !part.endsWith('Size') && !offered.undrawn?.includes(part)),
+      // Every field of a form has the look of the design, so a form reads as one.
+      parts: field ? [] : facts.themeSlots.filter(part => !part.endsWith('Size') && !offered.undrawn?.includes(part)),
       // One that is a list is drawn by its items.
       needs: listed ? needsOf(offered.needs ?? [], settings) : needsOf(offered.needs, settings),
       ...(offered.requires && { requires: [...offered.requires] }),
@@ -141,6 +143,8 @@ export function elementsOf(classified: readonly ClassifiedComponent[]): NuxtUiEl
       ...(offered.upfront && { upfront: [...offered.upfront] }),
       ...(offered.starts && { starts: offered.starts }),
       ...(offered.arrivesWith && { arrivesWith: [...offered.arrivesWith] }),
+      ...(offered.presets && { presets: offered.presets }),
+      ...(field && { field }),
       ...(listed && { items }),
     }]
   }))
@@ -155,7 +159,8 @@ const literal = (value: unknown): string => {
 }
 
 export function componentsSource({ elements }: NuxtUiElements): string {
-  const entries = Object.entries(elements)
+  // A field of a form is drawn by the form's own component, so no page without one names it.
+  const entries = Object.entries(elements).filter(([, { field }]) => !field)
   const bindings = entries.map(([type, { needs, requires, main, slots, holds, wide, opens, heading, items }]) => {
     const list = Object.values(items ?? {}).map(({ prop, needs, requires, main, inner }) => ({ prop, needs, ...(requires && { requires }), ...(main && { main }), ...(inner && { inner }) }))
     const binding = { needs, ...(requires && { requires }), ...(list.length > 0 && { lists: list }), ...(main && { main }), ...(slots && { slots }), ...(holds && { holds }), ...(wide && { wide }), ...(opens && { opens }), ...(heading && { heading }) }

@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 const { t } = useStoreI18n('components/Builder/Library')
-const { blockLabel, blockDescription, blockTexts, mostText, categoryLabel, elementGroupLabel, featureLabel } = useBuilderLabels()
+const { blockLabel, blockOffer, presetOffer, formDesignOffer, mostText, categoryLabel, elementGroupLabel, featureLabel } = useBuilderLabels()
 const library = useBuilderLibraryStore()
 const store = useBuilderEditorStore()
 const tenantStore = useTenantStore()
@@ -25,12 +25,23 @@ const parent = computed(() => {
   return target?.parentId !== undefined && document ? findBuilderNode(document.copy.draft, target.parentId) : undefined
 })
 
-const offers = computed(() => {
+const parentType = computed(() => parent.value && builderBlockType(parent.value))
+
+/**
+ * The same list as before while it offers the same: a save that is answered
+ * hands the editor a new document, and the palette marks its first row again at
+ * every new list, under whoever is on another with the arrow keys.
+ */
+const offers = computed<BuilderLibraryOffer[]>((before) => {
+  const now = offersNow()
+  return before?.length === now.length && now.every(({ definition, refusal, room }, at) => definition === before[at]!.definition && refusal === before[at]!.refusal && room === before[at]!.room) ? before : now
+})
+function offersNow(): BuilderLibraryOffer[] {
   const target = library.target
   const document = target && store.opened[target.documentKey]
   if (!target || !document) return []
   return builderLibraryOffers(document.copy, target.documentKey, { parentId: target.parentId }, builderEditorBlocks, feature => storeFeatureOn(tenantStore.config, feature), tenantStore.schemaName)
-})
+}
 
 const query = ref('')
 const searchField = computed(() => ({ 'icon': 'i-lucide-search', 'aria-label': t('search') }))
@@ -38,32 +49,49 @@ watch(() => library.target, () => {
   query.value = ''
 })
 
-/** The palette's row of an offer. */
-const rowOf = (offer: BuilderLibraryOffer) => {
-  const type = offer.definition.type
-  return {
-    type,
-    label: blockLabel(type),
-    description: blockDescription(type),
-    refusal: refusalText(offer),
-    // Said, and not the palette's `disabled`: the arrow keys skip a disabled row, and its reason with it.
-    ...(offer.refusal && { 'aria-disabled': true }),
-    onSelect: (event: Event) => {
-      // The palette marks what is picked as chosen; here a row adds, or does nothing.
-      event.preventDefault()
-      void add(offer)
-    },
-  }
+/** What a row adds: a block as it comes, a ready kind of it (`presetNames` of the labels: an email of a form's line of text), or a ready form. */
+interface LibraryPick {
+  /** What the library remembers it by. */
+  key: string
+  said: ReturnType<typeof blockOffer>
+  preset?: string
+  design?: string
 }
+
+const picksOf = ({ definition: { type, presets }, room }: BuilderLibraryOffer): LibraryPick[] => [
+  { key: type, said: blockOffer(type) },
+  ...(presets ?? []).flatMap(({ id }) => {
+    const said = presetOffer(type, id)
+    return said ? [{ key: `${type}-${id}`, said, preset: id }] : []
+  }),
+  // A ready form goes deeper than the empty one: only where all of it fits.
+  ...(type === 'form' ? [...builderFormDesigns].filter(([, { node }]) => builderNodeLevels(node) <= room).map(([design]) => ({ key: `${type}-${design}`, said: formDesignOffer(design), design })) : []),
+]
+
+/** The palette's row of an offer. */
+const rowOf = (offer: BuilderLibraryOffer, pick: LibraryPick) => ({
+  key: pick.key,
+  type: offer.definition.type,
+  label: pick.said.label,
+  description: pick.said.description,
+  refusal: refusalText(offer),
+  // Said, and not the palette's `disabled`: the arrow keys skip a disabled row, and its reason with it.
+  ...(offer.refusal && { 'aria-disabled': true }),
+  onSelect: (event: Event) => {
+    // The palette marks what is picked as chosen; here a row adds, or does nothing.
+    event.preventDefault()
+    void add(offer, pick)
+  },
+})
 type LibraryRow = ReturnType<typeof rowOf>
 
 /** Everything offered here, by name, with the group it is listed under. */
 const entries = computed(() => offers.value
-  .map(offer => ({ row: rowOf(offer), group: offer.definition.editor.category ?? builderElementGroup(offer.definition.type) }))
+  .flatMap(offer => picksOf(offer).map(pick => ({ row: rowOf(offer, pick), texts: pick.said.texts, group: offer.definition.editor.category ?? builderElementGroup(offer.definition.type) })))
   .toSorted((a, b) => a.row.label.localeCompare(b.row.label)))
 
 /** The same with what each is found by, worked out at the first letter typed. */
-const searchable = computed(() => entries.value.map(({ row }) => ({ row, ...builderLibraryTerms(blockTexts(row.type)) })))
+const searchable = computed(() => entries.value.map(({ row, texts }) => ({ row, ...builderLibraryTerms(texts()) })))
 const found = computed(() => searchBuilderLibrary(searchable.value, query.value).map(({ row }) => row))
 
 /** The groups that offer something, in the library's order; what belongs to one element only has no heading. */
@@ -80,7 +108,7 @@ const groups = computed<{ id: string, label?: string, items: LibraryRow[] }[]>((
   const [only, ...others] = listed.value
   if (!only || others.length === 0) return only ? [{ ...only, label: undefined }] : []
   const rows = entries.value.map(({ row }) => row)
-  const recent = library.used.flatMap(type => rows.filter(row => row.type === type)).slice(0, RECENT)
+  const recent = library.used.flatMap(key => rows.filter(row => row.key === key)).slice(0, RECENT)
   return [
     { id: 'recent', label: t('recent'), items: recent },
     ...listed.value.map(group => ({ ...group, items: group.items.filter(row => !recent.includes(row)) })),
@@ -91,21 +119,25 @@ function refusalText(offer: BuilderLibraryOffer): string | undefined {
   switch (offer.refusal) {
     case 'feature': return t('refusal.feature', { feature: featureLabel(offer.definition.feature!) })
     case 'perTemplate': return t('refusal.perTemplate', { count: offer.definition.limits.maxPerTemplate })
-    case 'full': return t('refusal.full', { count: parent.value ? builderEditorBlocks.get(builderBlockType(parent.value))?.limits.maxBlocks : 0 })
+    case 'full': return t('refusal.full', { count: parentType.value ? builderEditorBlocks.get(parentType.value)?.limits.maxBlocks : 0 })
     case 'most': return mostText(offer.definition.type)
     case 'lists': return t('refusal.lists', { count: DATA_LIMITS.maxQueriesPerDocument })
     default: return undefined
   }
 }
 
-async function add(offer: BuilderLibraryOffer): Promise<void> {
+async function add(offer: BuilderLibraryOffer, { key, preset = BUILDER_DEFAULT_PRESET, design }: LibraryPick): Promise<void> {
   const target = library.target
   const document = target && store.opened[target.documentKey]
   if (!target || !document || offer.refusal || !store.canEdit) return
-  const id = crypto.randomUUID()
-  const node = builderPresetNode(offer.definition, BUILDER_DEFAULT_PRESET, builderEditorBlocks, builderPresetText, id, () => crypto.randomUUID())
-  store.change(target.documentKey, insertNode(document.copy, target, id, node))
-  library.remember(offer.definition.type)
+  const newId = () => crypto.randomUUID()
+  const form = design && builderFormFromDesign(builderFormDesigns.get(design)!, { blocks: builderEditorBlocks, locales: tenantStore.availableLocales, newId })
+  const id = form ? form.id : newId()
+  const node = form ? form.node : builderPresetNode(offer.definition, preset, builderEditorBlocks, builderPresetText, id, newId)
+  const copy = insertNode(document.copy, target, id, node)
+  for (const [locale, texts] of Object.entries(form ? form.i18n : {})) copy.i18n[locale] = { ...copy.i18n[locale], ...texts }
+  store.change(target.documentKey, copy)
+  library.remember(key)
   library.close()
   await select(builderNodeRef(target.documentKey, id))
 }
@@ -115,7 +147,7 @@ async function add(offer: BuilderLibraryOffer): Promise<void> {
   <UModal
     v-model:open="open"
     :fullscreen="isMobile"
-    :title="parent ? t('titleBlock', { name: blockLabel(builderBlockType(parent)) }) : t('titleSection')"
+    :title="parentType ? t('titleBlock', { name: blockLabel(parentType) }) : t('titleSection')"
     :description="t('description')"
     :ui="{
       content: isMobile ? '' : `

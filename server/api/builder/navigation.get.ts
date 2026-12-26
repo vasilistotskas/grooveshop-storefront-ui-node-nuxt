@@ -31,7 +31,8 @@ export default defineCachedRoute(async (event): Promise<NavigationItems> => {
     const tenantHost = requestTenantHost(event)
     const purged = await watchBuilderEpoch(event)
     const published = await readPublishedSummary(tenantHost, requestLocale(event))
-    const navigation = await builderNavigationOf(event, published.groups, published.embeddedVideos)
+    const sources = Object.fromEntries(Object.entries(published.groups).map(([name, { key, version }]) => [name, { document: key, version }]))
+    const navigation = await builderNavigationOf(event, published.groups, published.embeddedVideos, { sources })
     if (navigation.readFailed || await purged()) event.res.headers.set('Cache-Control', 'no-store')
     return navigation
   }
