@@ -15,9 +15,12 @@ export default defineBlock({
     aspect: z.enum(['banner', 'square']).optional(),
   }),
   upgrade: {
-    1: upgradeLeavingOutDefaults({ '/aspect': 'wide' }),
-    2: upgradeLeavingOut(['/images', '/mobileImages']),
-    3: upgradeArtworksIntoSlides,
+    1: [{ do: 'map', at: '/aspect', values: { wide: null } }],
+    2: [
+      { do: 'drop', at: '/images' },
+      { do: 'drop', at: '/mobileImages' },
+    ],
+    3: [{ do: 'artworks' }],
   },
   // The ten pictures a flat list held, beside the eight slides a carousel could hide.
   limits: { maxBlocks: 18 },

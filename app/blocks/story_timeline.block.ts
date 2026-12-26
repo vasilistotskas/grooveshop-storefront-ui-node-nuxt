@@ -15,7 +15,10 @@ export default defineBlock({
     look: z.enum(['magazine']).optional(),
   }),
   translatable: ['/heading', '/subheading'],
-  upgrade: { 1: upgradeTitleIntoHeading, 2: upgradeLeavingOutDefaults({ '/surface': 'default' }) },
+  upgrade: {
+    1: [{ do: 'rename', at: '/title', to: '/heading' }],
+    2: [{ do: 'map', at: '/surface', values: { default: null } }],
+  },
   limits: { maxBlocks: 20 },
   children: { allowed: ['timeline_entry'], maxDepth: 1 },
   childList: { timeline_entry: 'items' },

@@ -15,7 +15,9 @@ export default defineBlock({
   }),
   translatable: ['/title'],
   static: { search: 'search' },
-  upgrade: { 1: upgradeIntoParts({ search: { type: 'search@1', settings: {} } }) },
+  upgrade: {
+    1: [{ do: 'part', slot: 'search', type: 'search@1', settings: {} }],
+  },
   presets: [{ id: BUILDER_DEFAULT_PRESET }],
   editor: { title: ['title'], category: 'products' },
 })

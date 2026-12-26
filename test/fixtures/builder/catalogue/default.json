@@ -1,5 +1,5 @@
 {
-  "hash": "6a3a4b2f7d8c7c8a",
+  "hash": "403f1be0d39c6073",
   "blocks": [
     {
       "type": "accordion",
@@ -638,6 +638,37 @@
       "accepts": [
         4
       ],
+      "upgrade": {
+        "1": [
+          {
+            "do": "set",
+            "at": "/categories",
+            "value": {
+              "limit": 10
+            }
+          }
+        ],
+        "2": [
+          {
+            "do": "map",
+            "at": "/layout",
+            "values": {
+              "slider": null
+            }
+          }
+        ],
+        "3": [
+          {
+            "do": "part",
+            "slot": "seeAllButton",
+            "type": "button@1",
+            "settings": {
+              "label": "/ctaText",
+              "to": "/ctaLink"
+            }
+          }
+        ]
+      },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -812,6 +843,55 @@
       "accepts": [
         4
       ],
+      "upgrade": {
+        "1": [
+          {
+            "do": "rename",
+            "at": "/count",
+            "to": "/posts/limit"
+          },
+          {
+            "do": "rename",
+            "at": "/categoryId",
+            "to": "/posts/category"
+          },
+          {
+            "do": "set",
+            "at": "/posts/mode",
+            "value": "filter"
+          },
+          {
+            "do": "set",
+            "at": "/posts/ordering",
+            "value": "newest"
+          },
+          {
+            "do": "set",
+            "at": "/posts/limit",
+            "value": 6
+          }
+        ],
+        "2": [
+          {
+            "do": "map",
+            "at": "/surface",
+            "values": {
+              "default": null
+            }
+          }
+        ],
+        "3": [
+          {
+            "do": "part",
+            "slot": "seeAllButton",
+            "type": "button@1",
+            "settings": {
+              "label": "/ctaText",
+              "to": "/ctaLink"
+            }
+          }
+        ]
+      },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -936,6 +1016,60 @@
       "accepts": [
         5
       ],
+      "upgrade": {
+        "1": [
+          {
+            "do": "rename",
+            "at": "/count",
+            "to": "/posts/limit"
+          },
+          {
+            "do": "rename",
+            "at": "/categoryId",
+            "to": "/posts/category"
+          },
+          {
+            "do": "set",
+            "at": "/posts/mode",
+            "value": "filter"
+          },
+          {
+            "do": "set",
+            "at": "/posts/ordering",
+            "value": "newest"
+          },
+          {
+            "do": "set",
+            "at": "/posts/limit",
+            "value": 3
+          }
+        ],
+        "2": [
+          {
+            "do": "icon"
+          }
+        ],
+        "3": [
+          {
+            "do": "map",
+            "at": "/surface",
+            "values": {
+              "default": null
+            }
+          }
+        ],
+        "4": [
+          {
+            "do": "part",
+            "slot": "seeAllButton",
+            "type": "button@1",
+            "settings": {
+              "label": "/ctaText",
+              "to": "/ctaLink"
+            }
+          }
+        ]
+      },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -1092,6 +1226,60 @@
       "accepts": [
         4
       ],
+      "upgrade": {
+        "1": [
+          {
+            "do": "rename",
+            "at": "/pageSize",
+            "to": "/posts/limit"
+          },
+          {
+            "do": "rename",
+            "at": "/count",
+            "to": "/posts/limit"
+          },
+          {
+            "do": "rename",
+            "at": "/categoryId",
+            "to": "/posts/category"
+          },
+          {
+            "do": "set",
+            "at": "/posts/mode",
+            "value": "filter"
+          },
+          {
+            "do": "set",
+            "at": "/posts/ordering",
+            "value": "newest"
+          },
+          {
+            "do": "set",
+            "at": "/posts/limit",
+            "value": 3
+          }
+        ],
+        "2": [
+          {
+            "do": "map",
+            "at": "/surface",
+            "values": {
+              "default": null
+            }
+          }
+        ],
+        "3": [
+          {
+            "do": "part",
+            "slot": "seeAllButton",
+            "type": "button@1",
+            "settings": {
+              "label": "/ctaText",
+              "to": "/ctaLink"
+            }
+          }
+        ]
+      },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -1273,6 +1461,17 @@
       "accepts": [
         2
       ],
+      "upgrade": {
+        "1": [
+          {
+            "do": "map",
+            "at": "/surface",
+            "values": {
+              "default": null
+            }
+          }
+        ]
+      },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -2578,6 +2777,23 @@
       "accepts": [
         3
       ],
+      "upgrade": {
+        "1": [
+          {
+            "do": "rename",
+            "at": "/title",
+            "to": "/heading"
+          }
+        ],
+        "2": [
+          {
+            "do": "part",
+            "slot": "primaryButton",
+            "type": "button@1",
+            "settings": {}
+          }
+        ]
+      },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -2720,6 +2936,43 @@
       "accepts": [
         5
       ],
+      "upgrade": {
+        "1": [
+          {
+            "do": "rename",
+            "at": "/title",
+            "to": "/heading"
+          }
+        ],
+        "2": [
+          {
+            "do": "map",
+            "at": "/surface",
+            "values": {
+              "default": null
+            }
+          }
+        ],
+        "3": [
+          {
+            "do": "part",
+            "slot": "primaryButton",
+            "type": "button@1",
+            "settings": {
+              "label": "/buttonText",
+              "to": "/buttonLink"
+            }
+          }
+        ],
+        "4": [
+          {
+            "do": "part",
+            "slot": "extras",
+            "type": "element_group@1",
+            "settings": {}
+          }
+        ]
+      },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -2781,6 +3034,17 @@
       "accepts": [
         2
       ],
+      "upgrade": {
+        "1": [
+          {
+            "do": "map",
+            "at": "/variant",
+            "values": {
+              "line": null
+            }
+          }
+        ]
+      },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -3163,6 +3427,25 @@
       "accepts": [
         3
       ],
+      "upgrade": {
+        "1": [
+          {
+            "do": "map",
+            "at": "/surface",
+            "values": {
+              "default": null
+            }
+          }
+        ],
+        "2": [
+          {
+            "do": "part",
+            "slot": "contactButton",
+            "type": "button@1",
+            "settings": {}
+          }
+        ]
+      },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -3279,6 +3562,13 @@
       "accepts": [
         2
       ],
+      "upgrade": {
+        "1": [
+          {
+            "do": "icon"
+          }
+        ]
+      },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -3360,6 +3650,50 @@
       "accepts": [
         5
       ],
+      "upgrade": {
+        "1": [
+          {
+            "do": "productRail",
+            "ordering": "featured",
+            "limit": 8,
+            "most": 24
+          }
+        ],
+        "2": [
+          {
+            "do": "rename",
+            "at": "/title",
+            "to": "/heading"
+          }
+        ],
+        "3": [
+          {
+            "do": "map",
+            "at": "/surface",
+            "values": {
+              "default": null
+            }
+          },
+          {
+            "do": "map",
+            "at": "/products/stock",
+            "values": {
+              "any": null
+            }
+          }
+        ],
+        "4": [
+          {
+            "do": "part",
+            "slot": "seeAllButton",
+            "type": "button@1",
+            "settings": {
+              "label": "/ctaText",
+              "to": "/ctaLink"
+            }
+          }
+        ]
+      },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -3442,6 +3776,44 @@
       "accepts": [
         3
       ],
+      "upgrade": {
+        "1": [
+          {
+            "do": "map",
+            "at": "/surface",
+            "values": {
+              "default": null
+            }
+          },
+          {
+            "do": "map",
+            "at": "/decor",
+            "values": {
+              "none": null
+            }
+          }
+        ],
+        "2": [
+          {
+            "do": "part",
+            "slot": "seeAllButton",
+            "type": "button@1",
+            "settings": {
+              "label": "/ctaText",
+              "to": "/ctaLink"
+            }
+          },
+          {
+            "do": "part",
+            "slot": "promptButton",
+            "type": "button@1",
+            "settings": {
+              "label": "/prompt/ctaText",
+              "to": "/prompt/ctaLink"
+            }
+          }
+        ]
+      },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -3672,6 +4044,19 @@
       "accepts": [
         3
       ],
+      "upgrade": {
+        "1": [
+          {
+            "do": "icon"
+          }
+        ],
+        "2": [
+          {
+            "do": "drop",
+            "at": "/icon"
+          }
+        ]
+      },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -3850,6 +4235,18 @@
       "accepts": [
         2
       ],
+      "upgrade": {
+        "1": [
+          {
+            "do": "drop",
+            "at": "/src"
+          },
+          {
+            "do": "drop",
+            "at": "/alt"
+          }
+        ]
+      },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -3987,6 +4384,82 @@
       "accepts": [
         5
       ],
+      "upgrade": {
+        "1": [
+          {
+            "do": "rename",
+            "at": "/title",
+            "to": "/heading"
+          }
+        ],
+        "2": [
+          {
+            "do": "map",
+            "at": "/decor",
+            "values": {
+              "none": null
+            }
+          },
+          {
+            "do": "map",
+            "at": "/align",
+            "values": {
+              "center": null
+            }
+          },
+          {
+            "do": "map",
+            "at": "/theme",
+            "values": {
+              "auto": null
+            }
+          }
+        ],
+        "3": [
+          {
+            "do": "drop",
+            "at": "/imageUrl"
+          },
+          {
+            "do": "drop",
+            "at": "/mobileImageUrl"
+          },
+          {
+            "do": "drop",
+            "at": "/imageAlt"
+          }
+        ],
+        "4": [
+          {
+            "do": "part",
+            "slot": "primaryButton",
+            "type": "button@1",
+            "settings": {
+              "label": "/ctaText",
+              "to": "/ctaLink"
+            }
+          },
+          {
+            "do": "part",
+            "slot": "secondaryButton",
+            "type": "button@1",
+            "settings": {
+              "label": "/secondaryCtaText",
+              "to": "/secondaryCtaLink"
+            }
+          },
+          {
+            "do": "part",
+            "slot": "image",
+            "type": "image@1",
+            "settings": {
+              "image": "/image",
+              "mobileImage": "/mobileImage",
+              "decorative": "/imageDecorative"
+            }
+          }
+        ]
+      },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -4080,6 +4553,32 @@
       "accepts": [
         4
       ],
+      "upgrade": {
+        "1": [
+          {
+            "do": "map",
+            "at": "/aspect",
+            "values": {
+              "wide": null
+            }
+          }
+        ],
+        "2": [
+          {
+            "do": "drop",
+            "at": "/images"
+          },
+          {
+            "do": "drop",
+            "at": "/mobileImages"
+          }
+        ],
+        "3": [
+          {
+            "do": "artworks"
+          }
+        ]
+      },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -4135,6 +4634,58 @@
       "accepts": [
         4
       ],
+      "upgrade": {
+        "1": [
+          {
+            "do": "part",
+            "slot": "primaryButton",
+            "type": "button@1",
+            "settings": {
+              "label": "/ctaText",
+              "to": "/ctaLink"
+            }
+          },
+          {
+            "do": "part",
+            "slot": "secondaryButton",
+            "type": "button@1",
+            "settings": {
+              "label": "/secondaryCtaText",
+              "to": "/secondaryCtaLink"
+            }
+          }
+        ],
+        "2": [
+          {
+            "do": "part",
+            "slot": "image",
+            "type": "image@1",
+            "settings": {
+              "image": "/image",
+              "mobileImage": "/mobileImage",
+              "decorative": "/imageDecorative",
+              "link": "/imageLink"
+            }
+          },
+          {
+            "do": "part",
+            "slot": "search",
+            "type": "search@1",
+            "settings": {
+              "placeholder": "/searchPlaceholder"
+            },
+            "shownBy": "/showSearch"
+          }
+        ],
+        "3": [
+          {
+            "do": "part",
+            "slot": "extras",
+            "type": "element_group@1",
+            "settings": {}
+          }
+        ]
+      },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -4220,6 +4771,59 @@
       "accepts": [
         4
       ],
+      "upgrade": {
+        "1": [
+          {
+            "do": "rename",
+            "at": "/productId",
+            "to": "/product"
+          }
+        ],
+        "2": [
+          {
+            "do": "drop",
+            "at": "/imageUrl"
+          },
+          {
+            "do": "drop",
+            "at": "/mobileImageUrl"
+          },
+          {
+            "do": "drop",
+            "at": "/alt"
+          }
+        ],
+        "3": [
+          {
+            "do": "part",
+            "slot": "primaryButton",
+            "type": "button@1",
+            "settings": {
+              "label": "/ctaText",
+              "to": "/ctaLink"
+            }
+          },
+          {
+            "do": "part",
+            "slot": "secondaryButton",
+            "type": "button@1",
+            "settings": {
+              "label": "/secondaryCtaText",
+              "to": "/secondaryCtaLink"
+            }
+          },
+          {
+            "do": "part",
+            "slot": "image",
+            "type": "image@1",
+            "settings": {
+              "image": "/image",
+              "mobileImage": "/mobileImage",
+              "decorative": "/imageDecorative"
+            }
+          }
+        ]
+      },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -4386,6 +4990,17 @@
       "accepts": [
         2
       ],
+      "upgrade": {
+        "1": [
+          {
+            "do": "map",
+            "at": "/surface",
+            "values": {
+              "default": null
+            }
+          }
+        ]
+      },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -4572,6 +5187,17 @@
       "accepts": [
         2
       ],
+      "upgrade": {
+        "1": [
+          {
+            "do": "map",
+            "at": "/surface",
+            "values": {
+              "default": null
+            }
+          }
+        ]
+      },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -4624,6 +5250,28 @@
       "accepts": [
         2
       ],
+      "upgrade": {
+        "1": [
+          {
+            "do": "part",
+            "slot": "primaryButton",
+            "type": "button@1",
+            "settings": {
+              "label": "/ctaText",
+              "to": "/ctaLink"
+            }
+          },
+          {
+            "do": "part",
+            "slot": "secondaryButton",
+            "type": "button@1",
+            "settings": {
+              "label": "/secondaryCtaText",
+              "to": "/secondaryCtaLink"
+            }
+          }
+        ]
+      },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -4803,6 +5451,64 @@
       "accepts": [
         5
       ],
+      "upgrade": {
+        "1": [
+          {
+            "do": "rename",
+            "at": "/title",
+            "to": "/heading"
+          }
+        ],
+        "2": [
+          {
+            "do": "map",
+            "at": "/surface",
+            "values": {
+              "default": null
+            }
+          },
+          {
+            "do": "map",
+            "at": "/imagePosition",
+            "values": {
+              "left": null
+            }
+          },
+          {
+            "do": "map",
+            "at": "/decor",
+            "values": {
+              "none": null
+            }
+          }
+        ],
+        "3": [
+          {
+            "do": "drop",
+            "at": "/imageUrl"
+          }
+        ],
+        "4": [
+          {
+            "do": "part",
+            "slot": "image",
+            "type": "image@1",
+            "settings": {
+              "image": "/image",
+              "decorative": "/imageDecorative"
+            }
+          },
+          {
+            "do": "part",
+            "slot": "primaryButton",
+            "type": "button@1",
+            "settings": {
+              "label": "/ctaText",
+              "to": "/ctaLink"
+            }
+          }
+        ]
+      },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -5063,6 +5769,18 @@
       "accepts": [
         3
       ],
+      "upgrade": {
+        "1": [
+          {
+            "do": "icon"
+          }
+        ],
+        "2": [
+          {
+            "do": "navLink"
+          }
+        ]
+      },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -5117,6 +5835,24 @@
       "accepts": [
         3
       ],
+      "upgrade": {
+        "1": [
+          {
+            "do": "rename",
+            "at": "/title",
+            "to": "/heading"
+          }
+        ],
+        "2": [
+          {
+            "do": "map",
+            "at": "/surface",
+            "values": {
+              "muted": null
+            }
+          }
+        ]
+      },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -5268,6 +6004,47 @@
       "accepts": [
         5
       ],
+      "upgrade": {
+        "1": [
+          {
+            "do": "rename",
+            "at": "/limit",
+            "to": "/offers/limit"
+          },
+          {
+            "do": "set",
+            "at": "/offers/limit",
+            "value": 3
+          }
+        ],
+        "2": [
+          {
+            "do": "rename",
+            "at": "/title",
+            "to": "/heading"
+          }
+        ],
+        "3": [
+          {
+            "do": "map",
+            "at": "/surface",
+            "values": {
+              "ink": null
+            }
+          }
+        ],
+        "4": [
+          {
+            "do": "part",
+            "slot": "seeAllButton",
+            "type": "button@1",
+            "settings": {
+              "label": "/ctaText",
+              "to": "/ctaLink"
+            }
+          }
+        ]
+      },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -6136,6 +6913,39 @@
       "accepts": [
         4
       ],
+      "upgrade": {
+        "1": [
+          {
+            "do": "productCategories",
+            "limit": 8
+          }
+        ],
+        "2": [
+          {
+            "do": "map",
+            "at": "/surface",
+            "values": {
+              "default": null
+            }
+          },
+          {
+            "do": "map",
+            "at": "/layout",
+            "values": {
+              "tiles": null,
+              "grid": null
+            }
+          }
+        ],
+        "3": [
+          {
+            "do": "part",
+            "slot": "seeAllButton",
+            "type": "button@1",
+            "settings": {}
+          }
+        ]
+      },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -6406,6 +7216,50 @@
       "accepts": [
         5
       ],
+      "upgrade": {
+        "1": [
+          {
+            "do": "productRail",
+            "ordering": "featured",
+            "limit": 8,
+            "most": 24
+          }
+        ],
+        "2": [
+          {
+            "do": "rename",
+            "at": "/title",
+            "to": "/heading"
+          }
+        ],
+        "3": [
+          {
+            "do": "map",
+            "at": "/surface",
+            "values": {
+              "default": null
+            }
+          },
+          {
+            "do": "map",
+            "at": "/products/stock",
+            "values": {
+              "any": null
+            }
+          }
+        ],
+        "4": [
+          {
+            "do": "part",
+            "slot": "seeAllButton",
+            "type": "button@1",
+            "settings": {
+              "label": "/ctaText",
+              "to": "/ctaLink"
+            }
+          }
+        ]
+      },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -6579,6 +7433,50 @@
       "accepts": [
         5
       ],
+      "upgrade": {
+        "1": [
+          {
+            "do": "productRail",
+            "ordering": "newest",
+            "limit": 8,
+            "most": 24
+          }
+        ],
+        "2": [
+          {
+            "do": "rename",
+            "at": "/title",
+            "to": "/heading"
+          }
+        ],
+        "3": [
+          {
+            "do": "map",
+            "at": "/surface",
+            "values": {
+              "default": null
+            }
+          },
+          {
+            "do": "map",
+            "at": "/products/stock",
+            "values": {
+              "any": null
+            }
+          }
+        ],
+        "4": [
+          {
+            "do": "part",
+            "slot": "seeAllButton",
+            "type": "button@1",
+            "settings": {
+              "label": "/ctaText",
+              "to": "/ctaLink"
+            }
+          }
+        ]
+      },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -6962,6 +7860,15 @@
       "accepts": [
         2
       ],
+      "upgrade": {
+        "1": [
+          {
+            "do": "rename",
+            "at": "/title",
+            "to": "/heading"
+          }
+        ]
+      },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -7078,6 +7985,16 @@
       "accepts": [
         2
       ],
+      "upgrade": {
+        "1": [
+          {
+            "do": "part",
+            "slot": "search",
+            "type": "search@1",
+            "settings": {}
+          }
+        ]
+      },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -7355,6 +8272,17 @@
       "accepts": [
         2
       ],
+      "upgrade": {
+        "1": [
+          {
+            "do": "map",
+            "at": "/height",
+            "values": {
+              "md": null
+            }
+          }
+        ]
+      },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -7550,6 +8478,17 @@
       "accepts": [
         2
       ],
+      "upgrade": {
+        "1": [
+          {
+            "do": "map",
+            "at": "/surface",
+            "values": {
+              "muted": null
+            }
+          }
+        ]
+      },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -7764,6 +8703,17 @@
       "accepts": [
         2
       ],
+      "upgrade": {
+        "1": [
+          {
+            "do": "map",
+            "at": "/surface",
+            "values": {
+              "default": null
+            }
+          }
+        ]
+      },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -7813,6 +8763,24 @@
       "accepts": [
         3
       ],
+      "upgrade": {
+        "1": [
+          {
+            "do": "rename",
+            "at": "/title",
+            "to": "/heading"
+          }
+        ],
+        "2": [
+          {
+            "do": "map",
+            "at": "/surface",
+            "values": {
+              "default": null
+            }
+          }
+        ]
+      },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -8255,6 +9223,14 @@
       "accepts": [
         2
       ],
+      "upgrade": {
+        "1": [
+          {
+            "do": "drop",
+            "at": "/avatar"
+          }
+        ]
+      },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -8323,6 +9299,24 @@
       "accepts": [
         3
       ],
+      "upgrade": {
+        "1": [
+          {
+            "do": "rename",
+            "at": "/title",
+            "to": "/heading"
+          }
+        ],
+        "2": [
+          {
+            "do": "map",
+            "at": "/surface",
+            "values": {
+              "default": null
+            }
+          }
+        ]
+      },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -8535,6 +9529,13 @@
       "accepts": [
         2
       ],
+      "upgrade": {
+        "1": [
+          {
+            "do": "icon"
+          }
+        ]
+      },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -8805,6 +9806,27 @@
       "accepts": [
         3
       ],
+      "upgrade": {
+        "1": [
+          {
+            "do": "icon"
+          },
+          {
+            "do": "mark",
+            "icon": "i-lucide-shield-check"
+          }
+        ],
+        "2": [
+          {
+            "do": "drop",
+            "at": "/imageUrl"
+          },
+          {
+            "do": "mark",
+            "icon": "i-lucide-shield-check"
+          }
+        ]
+      },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -8896,6 +9918,24 @@
       "accepts": [
         3
       ],
+      "upgrade": {
+        "1": [
+          {
+            "do": "rename",
+            "at": "/title",
+            "to": "/heading"
+          }
+        ],
+        "2": [
+          {
+            "do": "map",
+            "at": "/surface",
+            "values": {
+              "default": null
+            }
+          }
+        ]
+      },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",

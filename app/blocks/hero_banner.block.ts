@@ -32,14 +32,22 @@ export default defineBlock({
   translatable: ['/heading', '/subheading', '/eyebrow'],
   static: { primaryButton: 'button', secondaryButton: 'button', image: 'image' },
   upgrade: {
-    1: upgradeTitleIntoHeading,
-    2: upgradeLeavingOutDefaults({ '/decor': 'none', '/align': 'center', '/theme': 'auto' }),
-    3: upgradeLeavingOut(['/imageUrl', '/mobileImageUrl', '/imageAlt']),
-    4: upgradeIntoParts({
-      primaryButton: { type: 'button@1', settings: { label: '/ctaText', to: '/ctaLink' } },
-      secondaryButton: { type: 'button@1', settings: { label: '/secondaryCtaText', to: '/secondaryCtaLink' } },
-      image: { type: 'image@1', settings: { image: '/image', mobileImage: '/mobileImage', decorative: '/imageDecorative' } },
-    }),
+    1: [{ do: 'rename', at: '/title', to: '/heading' }],
+    2: [
+      { do: 'map', at: '/decor', values: { none: null } },
+      { do: 'map', at: '/align', values: { center: null } },
+      { do: 'map', at: '/theme', values: { auto: null } },
+    ],
+    3: [
+      { do: 'drop', at: '/imageUrl' },
+      { do: 'drop', at: '/mobileImageUrl' },
+      { do: 'drop', at: '/imageAlt' },
+    ],
+    4: [
+      { do: 'part', slot: 'primaryButton', type: 'button@1', settings: { label: '/ctaText', to: '/ctaLink' } },
+      { do: 'part', slot: 'secondaryButton', type: 'button@1', settings: { label: '/secondaryCtaText', to: '/secondaryCtaLink' } },
+      { do: 'part', slot: 'image', type: 'image@1', settings: { image: '/image', mobileImage: '/mobileImage', decorative: '/imageDecorative' } },
+    ],
   },
   // Four stats and the three parts, which count among its blocks.
   limits: { maxBlocks: 7 },

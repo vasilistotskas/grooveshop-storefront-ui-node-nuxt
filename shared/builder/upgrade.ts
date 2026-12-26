@@ -1,5 +1,6 @@
 import { VERSIONED_BLOCK_TYPE_PATTERN } from '../constants/builder'
 import type { BlockDefinition, BuilderNode, BuilderNodeBody } from '../types/builder'
+import { runUpgradeSteps } from './upgradeSteps'
 
 /** A node's `type` split into the block type and its version, or `undefined` for a malformed one. */
 export function parseVersionedType(type: string): { type: string, version: number } | undefined {
@@ -15,8 +16,7 @@ export type BlockUpgradeFailure
   = | 'malformed_type' // not `<type>@<version>`
     | 'type_mismatch' // names another block
     | 'newer_version' // written by a newer build than this one
-    | 'no_upgrade_path' // an older version no upgrade function reaches
-    | 'invalid_result' // an upgrade function returned no settings object
+    | 'no_upgrade_path' // an older version no step reaches
 
 export class BlockUpgradeError extends Error {
   constructor(readonly code: BlockUpgradeFailure, message: string) {
@@ -27,11 +27,10 @@ export class BlockUpgradeError extends Error {
 
 /**
  * Brings a node written for an older version of its block up to the
- * current one by applying `definition.upgrade[n]` for each version from
- * the node's own up to the one before the current. `id` is the node's own,
+ * current one by running the steps of `definition.upgrade[n]` for each version
+ * from the node's own up to the one before the current. `id` is the node's own,
  * from which a step derives its static parts' ids. Pure: the node is
- * never touched (each function gets a copy), and one already current is
- * returned as it is.
+ * never touched, and one already current is returned as it is.
  *
  * Throws `BlockUpgradeError` for a node it cannot bring up: the callers
  * (`parseDocument` on the server, the editor on load) decide what that
@@ -59,14 +58,11 @@ export function upgradeNode(
   const { type: _, ...copy } = structuredClone(node)
   let body: BuilderNodeBody = copy
   for (let from = written.version; from < definition.version; from++) {
-    const step = definition.upgrade?.[from]
-    if (!step) {
+    const steps = definition.upgrade?.[from]
+    if (!steps) {
       throw new BlockUpgradeError('no_upgrade_path', `no upgrade from ${formatVersionedType(definition.type, from)}`)
     }
-    body = step(structuredClone(body), { id })
-    if (typeof body?.settings !== 'object' || body.settings === null) {
-      throw new BlockUpgradeError('invalid_result', `the upgrade from ${formatVersionedType(definition.type, from)} returned no settings`)
-    }
+    body = runUpgradeSteps(body, steps, id)
   }
   return { type: formatVersionedType(definition.type, definition.version), ...body }
 }

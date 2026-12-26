@@ -19,8 +19,8 @@ export default defineBlock({
   }),
   static: { contactButton: 'button' },
   upgrade: {
-    1: upgradeLeavingOutDefaults({ '/surface': 'default' }),
-    2: upgradeIntoParts({ contactButton: { type: 'button@1', settings: {} } }),
+    1: [{ do: 'map', at: '/surface', values: { default: null } }],
+    2: [{ do: 'part', slot: 'contactButton', type: 'button@1', settings: {} }],
   },
   translatable: ['/heading', '/subheading'],
   // Thirty questions and the contact part, which counts among its blocks.
