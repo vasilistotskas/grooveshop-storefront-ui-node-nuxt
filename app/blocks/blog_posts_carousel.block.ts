@@ -13,7 +13,17 @@ export default defineBlock({
   schema: z.object(builderField.blogRail(12)),
   translatable: ['/heading', '/subheading'],
   static: { seeAllButton: 'button' },
-  upgrade: { 1: upgradeBlogRail(6, 12), 2: upgradeLeavingOutDefaults({ '/surface': 'default' }), 3: upgradeIntoParts({ seeAllButton: { type: 'button@1', settings: { label: '/ctaText', to: '/ctaLink' } } }) },
+  upgrade: {
+    1: [
+      { do: 'rename', at: '/count', to: '/posts/limit' },
+      { do: 'rename', at: '/categoryId', to: '/posts/category' },
+      { do: 'set', at: '/posts/mode', value: 'filter' },
+      { do: 'set', at: '/posts/ordering', value: 'newest' },
+      { do: 'set', at: '/posts/limit', value: 6 },
+    ],
+    2: [{ do: 'map', at: '/surface', values: { default: null } }],
+    3: [{ do: 'part', slot: 'seeAllButton', type: 'button@1', settings: { label: '/ctaText', to: '/ctaLink' } }],
+  },
   presets: [{ id: BUILDER_DEFAULT_PRESET, settings: { posts: { mode: 'filter', ordering: 'newest', limit: 6 } } }],
   editor: { category: 'blog' },
 })

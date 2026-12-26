@@ -13,6 +13,11 @@ export default defineBlock({
     caption: builderField.text(200).optional(),
   }),
   translatable: ['/caption'],
-  upgrade: { 1: upgradeLeavingOut(['/src', '/alt']) },
+  upgrade: {
+    1: [
+      { do: 'drop', at: '/src' },
+      { do: 'drop', at: '/alt' },
+    ],
+  },
   editor: { title: ['caption'] },
 })

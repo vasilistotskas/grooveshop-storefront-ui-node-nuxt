@@ -38,7 +38,7 @@ const list = defineBlock({
   translatable: ['/title'],
   limits: { maxBlocks: 3 },
   children: { allowed: ['item'] },
-  upgrade: { 1: body => ({ ...body, settings: { title: String(body.settings.heading ?? '') } }) },
+  upgrade: { 1: [{ do: 'rename', at: '/heading', to: '/title' }] },
 })
 const hero = defineBlock({ type: 'hero', purpose: 'A block for a test.', version: 1, kinds: ['section'], schema: z.object({}), limits: { maxPerTemplate: 1 } })
 const blocks = new Map<string, BlockDefinition>([item, list, hero].map(block => [block.type, block]))

@@ -9,12 +9,13 @@ import {
   BUILDER_MAX_NODE_DEPTH,
   BUILDER_STATIC_SLOT_PATTERN,
 } from '../constants/builder'
-import type { BlockConfig, BlockDefinition, SettingsPointer } from '../types/builder'
+import type { BlockConfig, BlockDefinition, SettingsPointer, UndecidedStep, UpgradeStep } from '../types/builder'
 import { dataPointers } from './dataPointers'
 import { linkPointers } from './linkPointers'
 import { BUILDER_ICON_FORMAT } from './icons'
 import { markedPointers } from './markedPointers'
 import { parsePointer } from './pointers'
+import { UPGRADE_STEPS } from './upgradeSteps'
 
 /** Whether a schema has a setting at a path (`cells.c1`), through what may be left out. */
 function holdsSetting(schema: unknown, [name, ...rest]: readonly string[]): boolean {
@@ -84,6 +85,15 @@ export function defineBlock<Schema extends ZodObject>(config: BlockConfig<Schema
   }
   if (upgradeFrom.length > 0 && upgradeFrom.at(-1) !== config.version - 1) {
     fail(`upgrade must end with ${config.version - 1}, the step to version ${config.version}`)
+  }
+  for (const step of Object.values(config.upgrade ?? {}).flat() as (UpgradeStep | UndecidedStep)[]) {
+    if (step.do === 'decide') {
+      fail('between' in step
+        ? `${step.at} is gone, and ${step.between.join(' or ')} is new: say in its upgrade whether one took its place ({ "do": "rename" }, or "map" for a value) or not ({ "do": "drop" }, or null)`
+        : `${step.at} left out was drawn ${step.was ?? 'with no default'}, and is drawn ${step.is ?? 'with no default'} now: keep the look of the pages of before ({ "do": "set" } with what it was) or delete the step to take the new one`)
+    }
+    else if (!UPGRADE_STEPS.includes(step.do)) fail(`"${(step as UpgradeStep).do}" is no upgrade step`)
+    else if (step.do === 'part' && !BUILDER_STATIC_SLOT_PATTERN.test(step.slot)) fail(`an upgrade makes a part in "${step.slot}", which is no slot`)
   }
 
   const settings = new Set(Object.keys(config.schema.shape))

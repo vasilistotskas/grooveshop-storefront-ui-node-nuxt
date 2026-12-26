@@ -12,7 +12,7 @@ import { realBlocks } from '~~/test/helpers/realBlocks'
  * key is left out offered two entries for one look, and a merchant could not
  * tell them apart (storefront issue 469). So each block's choices name only
  * looks the default is not, and a value left out of a choice is taken out of
- * the stored documents by an upgrade of the block (`upgradeLeavingOutDefaults`).
+ * the stored documents by an upgrade of the block (a `map` step to `null`).
  *
  * What a component draws with the key left out cannot be read off the
  * catalogue, so `LEFT_OUT` states it, per block and setting pointer, for

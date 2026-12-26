@@ -14,7 +14,9 @@ export default defineBlock({
     rating: builderField.integer(1, 5).optional(),
   }),
   translatable: ['/name', '/text', '/role'],
-  upgrade: { 1: upgradeLeavingOut(['/avatar']) },
+  upgrade: {
+    1: [{ do: 'drop', at: '/avatar' }],
+  },
   presets: [{ id: BUILDER_DEFAULT_PRESET }],
   editor: { title: ['name'] },
 })

@@ -20,13 +20,17 @@ export default defineBlock({
   translatable: ['/eyebrow', '/heading', '/subheading'],
   static: { primaryButton: 'button', secondaryButton: 'button', image: 'image' },
   upgrade: {
-    1: upgradeHeroSlide,
-    2: upgradeLeavingOut(['/imageUrl', '/mobileImageUrl', '/alt']),
-    3: upgradeIntoParts({
-      primaryButton: { type: 'button@1', settings: { label: '/ctaText', to: '/ctaLink' } },
-      secondaryButton: { type: 'button@1', settings: { label: '/secondaryCtaText', to: '/secondaryCtaLink' } },
-      image: { type: 'image@1', settings: { image: '/image', mobileImage: '/mobileImage', decorative: '/imageDecorative' } },
-    }),
+    1: [{ do: 'rename', at: '/productId', to: '/product' }],
+    2: [
+      { do: 'drop', at: '/imageUrl' },
+      { do: 'drop', at: '/mobileImageUrl' },
+      { do: 'drop', at: '/alt' },
+    ],
+    3: [
+      { do: 'part', slot: 'primaryButton', type: 'button@1', settings: { label: '/ctaText', to: '/ctaLink' } },
+      { do: 'part', slot: 'secondaryButton', type: 'button@1', settings: { label: '/secondaryCtaText', to: '/secondaryCtaLink' } },
+      { do: 'part', slot: 'image', type: 'image@1', settings: { image: '/image', mobileImage: '/mobileImage', decorative: '/imageDecorative' } },
+    ],
   },
   editor: {
     title: ['heading'],

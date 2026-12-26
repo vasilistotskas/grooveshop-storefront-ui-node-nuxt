@@ -11,7 +11,7 @@
  * icon outside a block (a blog category's).
  *
  * It imports nothing: `nuxt.config.ts` reads it in Node, outside the app's
- * type graph (the upgrade is `iconUpgrades.ts`). It holds every icon the
+ * type graph (the upgrade is the `icon` step of `upgradeSteps.ts`). It holds every icon the
  * stores had published on 2026-11-13, the trust badge's preset, the icons the
  * bundle listed for database content before it, and the gamepad a store's
  * blog category drew as a picture (2026-11-21).

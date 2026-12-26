@@ -19,7 +19,10 @@ export default defineBlock({
     icon: builderField.icon().optional(),
     to: builderField.link(),
   }),
-  upgrade: { 1: upgradeIconSetting, 2: upgradeNavLinkTarget },
+  upgrade: {
+    1: [{ do: 'icon' }],
+    2: [{ do: 'navLink' }],
+  },
   translatable: ['/label'],
   presets: [{ id: BUILDER_DEFAULT_PRESET, settings: { to: { route: '/' } } }],
   editor: { title: ['label'] },
