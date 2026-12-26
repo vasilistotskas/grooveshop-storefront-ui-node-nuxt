@@ -4,6 +4,7 @@ import type { VueWrapper } from '@vue/test-utils'
 import { reactive } from 'vue'
 import DocumentChoice from '~/components/Checkout/DocumentChoice.vue'
 import WebsideDocumentChoice from '~/components/variants/webside/Checkout/DocumentChoice.vue'
+import { makeCheckoutForm } from '~~/test/fixtures/checkoutForm'
 import { autofill } from '~~/test/helpers/textEntry'
 import { trees } from '~~/test/helpers/trees'
 
@@ -40,13 +41,13 @@ function hasField(wrapper: VueWrapper, name: string): boolean {
   return wrapper.find(`[name="${name}"]`).exists()
 }
 
-function makeFormState(overrides: Record<string, unknown> = {}) {
-  return reactive<Record<string, any>>({
+function makeFormState(overrides: Partial<CheckoutFormState> = {}) {
+  return reactive(makeCheckoutForm({
     shippingMethod: 'home_delivery',
     documentType: 'RECEIPT',
     billingSameAsShipping: true,
     ...overrides,
-  })
+  }))
 }
 
 function makeProps(overrides: Record<string, unknown> = {}) {
@@ -248,7 +249,7 @@ describe.each(trees(DocumentChoice, WebsideDocumentChoice))('$tree Checkout/Docu
 
   // #767: a pickup order goes to the point, which is no company's address.
   describe('an invoice for a pickup order', () => {
-    it.each(['box_now_locker', 'acs_smartpoint'])('asks a %s invoice for the company\'s address, with no "same as delivery"', async (shippingMethod) => {
+    it.each<ShippingMethodKey>(['box_now_locker', 'acs_smartpoint'])('asks a %s invoice for the company\'s address, with no "same as delivery"', async (shippingMethod) => {
       const wrapper = await mount({ formState: makeFormState({ shippingMethod, documentType: 'INVOICE', billingSameAsShipping: true }) })
 
       expect(wrapper.text()).not.toContain(t('form.invoice.billing_same_label'))

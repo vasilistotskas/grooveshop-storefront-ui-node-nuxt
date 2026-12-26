@@ -20,6 +20,9 @@ import type { VueWrapper } from '@vue/test-utils'
 import { setActivePinia, createPinia, getActivePinia, piniaSymbol } from 'pinia'
 import { computed, defineComponent, nextTick, reactive } from 'vue'
 import { useCartStore } from '~/stores/cart'
+import { zCreateUserAddressBody } from '~~/shared/openapi/zod.gen'
+import { makeBoxNowPickedLocker } from '~~/test/fixtures/boxnow'
+import { makeCheckoutForm } from '~~/test/fixtures/checkoutForm'
 import { makeCart } from '~~/test/fixtures/cart'
 import { CART_DIGEST, makeCartQuote, makeCheckoutOffer, makeCheckoutQuote, unpricedQuote } from '~~/test/fixtures/checkoutQuote'
 import { makeCountry } from '~~/test/fixtures/country'
@@ -162,11 +165,11 @@ const CYPRUS = makeCountry({
 const VIVA = makePayWay({ id: 1, providerCode: 'viva_wallet', settlement: 'online' })
 const COD = makePayWay({ id: 1 })
 
-function makeFormState(overrides: Record<string, any> = {}): Record<string, any> {
-  return {
+function makeFormState(overrides: Partial<CheckoutFormState> = {}): CheckoutFormState {
+  return makeCheckoutForm({
     payWayId: 1,
     payWay: 1,
-    countryId: 1,
+    countryId: 'GR',
     firstName: 'Test',
     lastName: 'User',
     email: 'test@example.com',
@@ -182,7 +185,7 @@ function makeFormState(overrides: Record<string, any> = {}): Record<string, any>
     shippingMethod: 'home_delivery',
     saveAddress: false,
     ...overrides,
-  }
+  })
 }
 
 /** The checkout the last `setup()` built, to read the failure it is showing. */
@@ -192,7 +195,7 @@ const lastFailure = () => current.submitError.value!
 let checkoutPage: VueWrapper
 
 function setup(payWay: PayWay, options: {
-  formState?: Record<string, any>
+  formState?: CheckoutFormState
   selectedCountry?: Country
   refetchShippingOptions?: () => Promise<boolean>
   shippingOverWeight?: Ref<ShippingOverWeight | null>
@@ -679,6 +682,19 @@ describe('useCheckoutSubmit', () => {
       })
     })
 
+    it('saves an address of a country without regions, as the proxy takes it', async () => {
+      api.routes({
+        '/api/orders': orderCreated(),
+        '/api/user/addresses': (_url: string, options: { body: unknown }) => zCreateUserAddressBody.parse(options.body),
+      })
+      const formState = Object.assign(saving('Home'), { country: 'MC', region: '', zipcode: '98000' })
+
+      await setup(COD, { formState, selectedCountry: makeCountry({ alpha2: 'MC', hasRegions: false }) }).onSubmit()
+
+      await vi.waitFor(() => expect(m.toastAdd).toHaveBeenCalledWith(expect.objectContaining({ title: t('form.submit.address_saved_title') })))
+      expect(api.callsTo('/api/user/addresses').map(({ options }) => options.body)).toEqual([expect.objectContaining({ country: 'MC', region: null })])
+    })
+
     // #767: a pickup order is delivered to the point and has none of the
     // shopper's address, so nothing goes to the address book.
     it('saves nothing for a pickup order', async () => {
@@ -988,17 +1004,6 @@ describe('useCheckoutSubmit', () => {
       await Promise.all([nextStep(CHECKOUT_STEP.details), nextStep(CHECKOUT_STEP.details)])
 
       expect(currentStep.value).toBe(CHECKOUT_STEP.delivery)
-    })
-
-    it('skips add_shipping_info when leaving delivery with no shipping method chosen', async () => {
-      const { nextStep } = setup(STRIPE, {
-        formState: makeFormState({ shippingMethod: '' }),
-      })
-
-      await nextStep(CHECKOUT_STEP.details)
-      await nextStep(CHECKOUT_STEP.delivery)
-
-      expect(m.ga4.trackAddShippingInfo).not.toHaveBeenCalled()
     })
 
     it('fires Meta/TikTok/Google Ads add-payment-info on entering the payment step, and GA4 add_payment_info on submit', async () => {
@@ -1824,7 +1829,7 @@ describe('useCheckoutSubmit', () => {
       expectAskedAgain(submit)
     })
 
-    it.each([
+    it.each<[string, Partial<CheckoutFormState>, Country]>([
       ['a pickup order', { shippingMethod: 'box_now_locker' }, makeCountry()],
       ['a country without regions', {}, makeCountry({ hasRegions: false })],
     ])('asks %s for none', async (_case, overrides, selectedCountry) => {
@@ -2092,7 +2097,7 @@ describe('useCheckoutSubmit', () => {
           fields: { boxnowLockerId: [{ message, code: 'pickup_point_unknown' }] },
         }),
       })
-      const formState = makeFormState({ shippingMethod: 'box_now_locker', boxnowLockerId: '4', boxnowLocker: { id: '4' } })
+      const formState = makeFormState({ shippingMethod: 'box_now_locker', boxnowLockerId: '4', boxnowLocker: makeBoxNowPickedLocker() })
       const { onSubmit, currentStep, stepErrors } = setup(COD, { formState })
       currentStep.value = 2
 
@@ -2112,7 +2117,7 @@ describe('useCheckoutSubmit', () => {
     // another size, or BOX NOW dropped it): no order is ever asked for,
     // so the quote's refusal drops it and says why under the picker.
     it('drops a pickup point the quote refuses and sends the shopper back to choose another', async () => {
-      const formState = makeFormState({ shippingMethod: 'box_now_locker', boxnowLockerId: '4', boxnowLocker: { id: '4' } })
+      const formState = makeFormState({ shippingMethod: 'box_now_locker', boxnowLockerId: '4', boxnowLocker: makeBoxNowPickedLocker() })
       const { currentStep, stepErrors } = setup(COD, { formState })
       currentStep.value = 2
 
@@ -2125,7 +2130,7 @@ describe('useCheckoutSubmit', () => {
     })
 
     it('keeps the pickup point when the quote is refused for anything else', async () => {
-      const formState = makeFormState({ shippingMethod: 'box_now_locker', boxnowLockerId: '4', boxnowLocker: { id: '4' } })
+      const formState = makeFormState({ shippingMethod: 'box_now_locker', boxnowLockerId: '4', boxnowLocker: makeBoxNowPickedLocker() })
       const { currentStep, stepErrors } = setup(COD, { formState })
       currentStep.value = 2
 

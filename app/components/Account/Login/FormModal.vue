@@ -5,7 +5,7 @@
  * once the session arrives.
  */
 const { t } = useStoreI18n('components/Account/Login/FormModal')
-const isOpen = defineModel<boolean>()
+const isOpen = defineModel<boolean>({ default: false })
 
 useCloseOnSignIn(isOpen)
 </script>

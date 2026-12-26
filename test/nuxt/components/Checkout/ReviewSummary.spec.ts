@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import type { VueWrapper } from '@vue/test-utils'
 import ReviewSummary from '~/components/Checkout/ReviewSummary.vue'
+import { makeAcsStation } from '~~/test/fixtures/acs'
+import { makeCheckoutForm } from '~~/test/fixtures/checkoutForm'
 import { makeBoxNowPickedLocker } from '~~/test/fixtures/boxnow'
 
 /**
@@ -9,7 +11,7 @@ import { makeBoxNowPickedLocker } from '~~/test/fixtures/boxnow'
  * the order goes (an address, or the locker picked) and the document the
  * shopper gets. It reads `formState` and changes nothing.
  */
-const BASE = {
+const BASE: Partial<CheckoutFormState> = {
   email: 'demo@grooveshop.space',
   phone: '+306900000000',
   firstName: 'Δήμος',
@@ -22,8 +24,8 @@ const BASE = {
   documentType: 'RECEIPT',
 }
 
-const mountReview = (form: Record<string, unknown> = {}) =>
-  mountSuspended(ReviewSummary, { route: false, props: { formState: { ...BASE, ...form } } })
+const mountReview = (form: Partial<CheckoutFormState> = {}) =>
+  mountSuspended(ReviewSummary, { route: false, props: { formState: makeCheckoutForm({ ...BASE, ...form }) } })
 
 /** The delivery-step label the page shows for a method (global copy). */
 const method = (key: string) => useNuxtApp().$i18n.t(`shipping.method.${key}.label`)
@@ -70,7 +72,7 @@ describe('Checkout/ReviewSummary', () => {
   it('names the ACS Smartpoint picked', async () => {
     const wrapper = await mountReview({
       shippingMethod: 'acs_smartpoint',
-      acsStation: { name: 'ACS Smartpoint Άνω Πόλη', addressLine1: 'Ολυμπιάδος 3' },
+      acsStation: makeAcsStation({ name: 'ACS Smartpoint Άνω Πόλη', addressLine1: 'Ολυμπιάδος 3' }),
     })
 
     expect(blocks(wrapper)[1]).toEqual(['Παράδοση', method('acs_smartpoint'), 'ACS Smartpoint Άνω Πόλη · Ολυμπιάδος 3'])

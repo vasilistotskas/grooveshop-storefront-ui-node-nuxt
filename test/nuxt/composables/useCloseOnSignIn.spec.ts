@@ -23,7 +23,7 @@ mockNuxtImport('useUserSession', () => () => ({
 
 /** A dialog's open state, as the drawing that opened it holds it. */
 async function mountDialog() {
-  const isOpen = ref<boolean | undefined>(true)
+  const isOpen = ref(true)
   await mountSuspended(defineComponent({
     setup() {
       useCloseOnSignIn(isOpen)

@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { FormError, FormErrorWithId } from '@nuxt/ui'
 
-const formState = defineModel<Record<string, any>>('formState', { required: true })
+const formState = defineModel<CheckoutFormState>('formState', { required: true })
 
 const props = defineProps<{
   schema: any

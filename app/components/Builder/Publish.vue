@@ -166,8 +166,8 @@ const nextHour = () => toCalendarDateTime(now(timeZone).add({ hours: 2 }).set({ 
 const earliest = () => toCalendarDateTime(now(timeZone))
 
 const whenItems = computed(() => [
-  { label: t('when.now'), value: 'now' },
-  { label: t('when.later'), value: 'later' },
+  { label: t('when.now'), value: 'now' as const },
+  { label: t('when.later'), value: 'later' as const },
 ])
 
 /** Opens the dialog with the documents that have changes picked, and checks them. */

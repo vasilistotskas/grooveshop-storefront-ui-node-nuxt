@@ -6,6 +6,8 @@ import * as z from 'zod'
 import StepShipping from '~/components/Checkout/StepShipping.vue'
 import WebsideStepShipping from '~/components/variants/webside/Checkout/StepShipping.vue'
 import type { QuoteShippingOption, ShippingOption } from '~~/shared/openapi/types.gen'
+import { makeAcsStation } from '~~/test/fixtures/acs'
+import { makeCheckoutForm } from '~~/test/fixtures/checkoutForm'
 import { makeBoxNowPickedLocker } from '~~/test/fixtures/boxnow'
 import { makeCart } from '~~/test/fixtures/cart'
 import {
@@ -33,14 +35,14 @@ import { makeQuoteShippingOption } from '~~/test/fixtures/checkoutQuote'
 /** A Greek store: BoxNow (priority 5) first, then ACS home delivery. */
 const GREEK_ROWS = (): ShippingOption[] => [boxNowLockerOption(), acsHomeDeliveryOption()]
 
-function makeFormState(overrides: Record<string, unknown> = {}) {
-  return reactive<Record<string, any>>({
+function makeFormState(overrides: Partial<CheckoutFormState> = {}) {
+  return reactive(makeCheckoutForm({
     shippingMethod: 'home_delivery',
     country: 'GR',
     boxnowLockerId: '',
     boxnowLocker: null,
     ...overrides,
-  })
+  }))
 }
 
 function makeProps(overrides: Record<string, unknown> = {}) {
@@ -262,13 +264,13 @@ describe.each(trees(StepShipping, WebsideStepShipping))('$tree Checkout/StepShip
      * An orphan locker id left on the form would travel into the order
      * payload and route a home delivery to a locker.
      */
-    const withBothLockers = (shippingMethod: string) => makeFormState({
+    const withBothLockers = (shippingMethod: ShippingMethodKey) => makeFormState({
       shippingMethod,
       boxnowLockerId: '4',
       boxnowLocker: makeBoxNowPickedLocker(),
       acsStationExternalId: 'ACS-1',
       acsStationBranch: '12',
-      acsStation: { id: 'ACS-1' },
+      acsStation: makeAcsStation(),
     })
 
     it('drops both carriers\' lockers when the shopper switches to home delivery', async () => {
@@ -378,7 +380,7 @@ describe.each(trees(StepShipping, WebsideStepShipping))('$tree Checkout/StepShip
       }
     })
 
-    it.each(['box_now_locker', 'acs_smartpoint'])('asks a %s order for no address', async (shippingMethod) => {
+    it.each<ShippingMethodKey>(['box_now_locker', 'acs_smartpoint'])('asks a %s order for no address', async (shippingMethod) => {
       const wrapper = await mount({
         formState: makeFormState({ shippingMethod }),
         apiOptions: [...GREEK_ROWS(), acsSmartpointOption()],
@@ -412,7 +414,7 @@ describe.each(trees(StepShipping, WebsideStepShipping))('$tree Checkout/StepShip
   })
 
   describe('the invoice', () => {
-    const invoiceForm = (shippingMethod: string) => makeFormState({
+    const invoiceForm = (shippingMethod: ShippingMethodKey) => makeFormState({
       shippingMethod,
       documentType: 'INVOICE',
       billingSameAsShipping: true,

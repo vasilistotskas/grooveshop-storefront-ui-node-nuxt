@@ -7,6 +7,7 @@ import { defineComponent, effectScope, h, reactive } from 'vue'
 import { UForm } from '#components'
 import DeliveryAddress from '~/components/Checkout/DeliveryAddress.vue'
 import WebsideDeliveryAddress from '~/components/variants/webside/Checkout/DeliveryAddress.vue'
+import { makeCheckoutForm } from '~~/test/fixtures/checkoutForm'
 import { makeCountry } from '~~/test/fixtures/country'
 import { makeRegion } from '~~/test/fixtures/shippingPolicy'
 import { autofill, leave, typeText } from '~~/test/helpers/textEntry'
@@ -67,8 +68,8 @@ function hasField(wrapper: VueWrapper, name: string): boolean {
   return wrapper.find(`[name="${name}"]`).exists()
 }
 
-function makeFormState(overrides: Record<string, unknown> = {}) {
-  return reactive<Record<string, any>>({
+function makeFormState(overrides: Partial<CheckoutFormState> = {}) {
+  return reactive(makeCheckoutForm({
     street: '',
     streetNumber: '',
     zipcode: '',
@@ -76,7 +77,7 @@ function makeFormState(overrides: Record<string, unknown> = {}) {
     region: '',
     country: 'GR',
     ...overrides,
-  })
+  }))
 }
 
 function makeProps(overrides: Record<string, unknown> = {}) {
