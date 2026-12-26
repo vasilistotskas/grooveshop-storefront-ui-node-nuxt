@@ -87,14 +87,16 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
   }
 
   /** Where a node is drawn: its first marking element drawn at this width. */
-  function boxOf(node: string | null): BuilderCanvasBox | null {
+  function drawnMark(node: string | null) {
     if (!node) return null
     for (const element of marksOf(node)) {
       const box = boxOfMark(node, element)
-      if (box) return box
+      if (box) return { box, element }
     }
     return null
   }
+
+  const boxOf = (node: string | null) => drawnMark(node)?.box ?? null
 
   /** Says where the sections are, once per frame however many changes ask for it. */
   function measure(): void {
@@ -133,19 +135,26 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
     return bottom
   }
 
-  /**
-   * Brings what is selected into view when none of it shows below the
-   * store's pinned header, or less than half of something that would fit
-   * there whole, its top just under that header; then says where it is. The canvas's own window only: `scrollIntoView` would scroll the
-   * editor around the frame as well, since both are on the same origin.
-   */
+  /** Reveal in the nearest scrolling box, or below the store's pinned header.
+   * scrollIntoView would also scroll the editor around the same-origin frame. */
   function showSelected(): void {
-    const box = boxOf(selected)
-    const covered = pinnedTop()
-    const inSight = box ? Math.min(box.y + box.height, window.innerHeight) - Math.max(box.y, covered) : 0
-    const fits = box !== null && box.height <= window.innerHeight - covered
-    if (box && (inSight <= 0 || (fits && inSight < box.height / 2))) {
-      window.scrollTo({ top: window.scrollY + box.y - covered, behavior: 'smooth' })
+    const mark = drawnMark(selected)
+    if (mark) {
+      const { box, element } = mark
+      let parent = element.parentElement
+      while (parent && parent !== document.body) {
+        if (parent.scrollHeight > parent.clientHeight && ['auto', 'scroll'].includes(getComputedStyle(parent).overflowY)) break
+        parent = parent.parentElement
+      }
+      const scroller = parent === document.body ? null : parent
+      const top = scroller ? scroller.getBoundingClientRect().top + scroller.clientTop : pinnedTop()
+      const height = scroller ? scroller.clientHeight : window.innerHeight - top
+      const inSight = Math.min(box.y + box.height, top + height) - Math.max(box.y, top)
+      if (inSight <= 0 || (box.height <= height && inSight < box.height / 2)) {
+        const offset = box.y - top
+        if (scroller) scroller.scrollTo({ top: scroller.scrollTop + offset, behavior: 'smooth' })
+        else window.scrollTo({ top: window.scrollY + offset, behavior: 'smooth' })
+      }
     }
     measure()
   }
