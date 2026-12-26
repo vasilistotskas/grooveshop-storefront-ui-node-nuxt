@@ -23,6 +23,9 @@ const CARTS = {
 export type CartState = keyof typeof CARTS
 export const CART_STATES = Object.keys(CARTS) as CartState[]
 
+/** The cookie of whoever holds a cart, for a request without a browser. */
+export const cartCookie = (state: CartState) => `cart-id=${CARTS[state].uuid}`
+
 /** Gives `visitor` a cart in the store at `origin`. */
 export const holdCart = (visitor: BrowserContext, origin: string, state: CartState) =>
   visitor.addCookies([{ name: 'cart-id', value: CARTS[state].uuid, url: origin }])

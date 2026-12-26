@@ -70,8 +70,7 @@ export async function useBuilderSections(pageKey: string, { hold = true, within,
 
   // Before the wait: what is provided after one is lost where several reads are waited for together.
   providePageSections(() => sections.value)
-  // The band inside an article leads no page, so where the trail stands is not its to say.
-  const trail = providePageTrail(() => page.value, pageKey !== 'blog-post-middle')
+  const trail = providePageTrail(() => page.value, pageKey)
 
   const { data, status, error } = hold && browserWithin === undefined ? await request : request
   if (event && (error.value || data.value?.page?.readFailed)) markDegradedRender(event)

@@ -105,6 +105,14 @@ describe.each(['test', 'webside', 'ekfyseosfyteias'])('the cart in the design of
     expect(wrapper.find('a[href*="AAAAAAAAAAA"]').exists()).toBe(true)
   })
 
+  it('has its trail at the top, unless the store left it out', async () => {
+    const trails = async () => (await mount(schemaName)).findAll('nav[aria-label="διαδρομή πλοήγησης"], nav[aria-label="Διαδρομή"]').length
+    expect(await trails()).toBe(1)
+    clearNuxtData()
+    page = { page: { settings: { hideTrail: true }, sections: [cartMain()] } }
+    expect(await trails()).toBe(0)
+  })
+
   it('without a section for them has no suggestions', async () => {
     page = { page: { sections: [cartMain(), text('first')] } }
     const wrapper = await mount(schemaName)

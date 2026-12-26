@@ -6,8 +6,7 @@
  * (`useBuilderPreviewRecord`). A message is shown as the newsletter's: its
  * button sends the link's own token, which is no subscription's, so Django
  * changes nothing and the page says the link is not valid. A text of the store
- * that has a legal page is shown by that page's body. The map must cover every static page type but
- * the private ones (`PRIVATE_PAGES`), which no link shows: whoever opened it would see their own.
+ * that has a legal page is shown by that page's body. The map must cover every static page type.
  */
 const SHARE_BODIES = {
   'home': 'home',
@@ -26,6 +25,8 @@ const SHARE_BODIES = {
   'loyalty-program': 'loyalty-program',
   'content-page': 'info',
   'message': 'message-page',
+  // Somebody's own (`PRIVATE_PAGES`), so no link draws it: its address is a 404 (`pages/_builder-preview/[token].vue`).
+  'cart': 'error',
   'not-found': 'error',
   'contact': 'template-page',
   'feedback': 'template-page',
@@ -34,7 +35,7 @@ const SHARE_BODIES = {
   'vision': 'brand-page',
   'what-is-microlearning': 'brand-page',
   'why-microlearning': 'brand-page',
-} as const satisfies Record<Exclude<StaticLayoutPageType, PrivatePageKey>, PageKey>
+} as const satisfies Record<StaticLayoutPageType, PageKey>
 
 /** The props a body takes for the record it draws. */
 const RECORD_PROPS: Readonly<Record<LayoutRecordKind, (record: BuilderPreviewRecord) => Record<string, string | number>>> = {
@@ -53,7 +54,6 @@ const RECORD_PROPS: Readonly<Record<LayoutRecordKind, (record: BuilderPreviewRec
  */
 export function builderShareBody(page: string, record?: BuilderPreviewRecord | null): { key: PageKey, props: Record<string, unknown> } {
   if (!isStaticLayoutPageType(page)) return { key: 'custom-page', props: { slug: page } }
-  if (isPrivatePageKey(page)) throw pageError({ status: 404 })
   const key = SHARE_BODIES[page]
   switch (key) {
     case 'brand-page':

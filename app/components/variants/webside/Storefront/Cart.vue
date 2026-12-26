@@ -85,6 +85,8 @@ onMounted(() => {
     .catch(() => {})
 })
 
+// No `PageTrail` around it: the marks a slot leaves would be the only change to a cart nobody saved.
+const trail = usePageTrail()
 const breadcrumb = computed(() => [
   {
     label: t('home'),
@@ -129,6 +131,7 @@ useSeoMeta({
 <template>
   <WebsidePageWrapper class="max-w-6xl">
     <UBreadcrumb
+      v-if="trail?.atTop.value !== false"
       :items="breadcrumb"
       divider="chevron"
       class="mb-8"

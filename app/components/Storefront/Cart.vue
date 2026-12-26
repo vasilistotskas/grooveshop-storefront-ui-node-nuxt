@@ -80,6 +80,8 @@ onMounted(() => {
     .catch(() => {})
 })
 
+// No `PageTrail` around it: the marks a slot leaves would be the only change to a cart nobody saved.
+const trail = usePageTrail()
 const breadcrumb = computed(() => [{ label: t('shopping_cart') }])
 
 // Free delivery: the cart's own progress, Django's cheapest route to it.
@@ -125,7 +127,10 @@ useSeoMeta({
         lg:gap-8 lg:pb-22
       "
     >
-      <PageBreadcrumb :items="breadcrumb" />
+      <PageBreadcrumb
+        v-if="trail?.atTop.value !== false"
+        :items="breadcrumb"
+      />
 
       <header class="flex flex-col gap-2">
         <h1

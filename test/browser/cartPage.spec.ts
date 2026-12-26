@@ -1,6 +1,7 @@
 import type { BrowserContext, Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { CART_PAGES, CART_STATES, WORDS, cartStoreUpstream, holdCart, letGo } from './cartStore'
+import { BROWSER_ACCEPT, requestAs } from '../helpers/e2e'
+import { CART_PAGES, CART_STATES, WORDS, cartCookie, cartStoreUpstream, holdCart, letGo } from './cartStore'
 import type { CartState } from './cartStore'
 import { STORE_TEXT } from './listingStore'
 import { DESIGNS, faults } from './store'
@@ -97,9 +98,8 @@ const SCRIPTS = [
 describe.concurrent.each(DESIGNS)('the cart in the design %s', (design) => {
   it.each(CART_STATES)('that no store saved is the design\'s own when it is %s, and the same when its page cannot be read or is late', async (state) => {
     const html = async (word?: string) => {
-      const { visitor, address } = await visitorOf(design, word, state)
-      const body = await visitor.request.get(address).then(answer => answer.text())
-      await visitor.close()
+      const { hostname, port } = new URL(storefront.url(design, '/', word))
+      const { body } = await requestAs(new URL('/cart', `http://127.0.0.1:${port}`), hostname, { ...BROWSER_ACCEPT, cookie: cartCookie(state) })
       return mainOf(body)
     }
     const own = await html()
