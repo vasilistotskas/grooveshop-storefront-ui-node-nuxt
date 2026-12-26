@@ -258,7 +258,7 @@ private page has no share link: whoever opened it would see their own.
   that is not done in `PRIVATE_SECTIONS_TOGETHER_MS` keeps the others waiting no longer, and
   only one that comes after that may move the ones under it.
 - **The suggestions are a section of a saved cart** and part of an unsaved one. The cart draws
-  `product_suggestions` its own way (`pageSections` in `componentRegistry.ts`), seeded with the
+  `product_suggestions` its own way (`product_suggestions:cart` in `componentRegistry.ts`), seeded with the
   basket, since the product page's strip lives in that page's file; an answer that takes over a
   second is not drawn.
 - `test/browser/cartPage.spec.ts` holds all of it in every design.

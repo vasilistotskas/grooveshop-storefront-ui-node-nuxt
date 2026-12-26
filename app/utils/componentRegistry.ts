@@ -5,6 +5,7 @@ import { defineAsyncComponent, hydrateOnIdle, hydrateOnVisible } from 'vue'
  * Page-builder section registry.
  *
  * Keys are Django ``ComponentType`` values, optionally suffixed
+ * ``:<page-type>`` for the drawing one page has of its own, and
  * ``@<tenant-schema>`` for tenant-specific VARIANTS — ordinary
  * shared-bundle components under ``PageSection/variants/<schema>/``,
  * registered here under the suffixed key. ``defineAsyncComponent``
@@ -119,6 +120,9 @@ export const componentRegistry: Record<string, Component> = {
   'product_reviews@webside': eagerSection(() => import('~/components/variants/webside/Storefront/ProductDetail.vue').then(file => file.ProductReviewsBand)),
   'product_suggestions': eagerSection(() => import('~/components/Storefront/Product/Main.vue').then(file => file.ProductSuggestionsBand)),
   'product_suggestions@webside': eagerSection(() => import('~/components/variants/webside/Storefront/ProductDetail.vue').then(file => file.ProductSuggestionsBand)),
+  // The cart's go with its basket, not with a product, and that file is far too big to load for them.
+  'product_suggestions:cart': eagerSection(() => import('~/components/Cart/SuggestionsBand.vue')),
+  'product_suggestions:cart@webside': eagerSection(() => import('~/components/variants/webside/Cart/SuggestionsBand.vue')),
 
   // webside tenant variants — full-page marketing/content sections with
   // no props. Base (non-variant) entries deliberately do NOT exist for
@@ -152,22 +156,9 @@ export const elementRegistry: Record<string, Component> & { ui: Component } = {
 }
 
 /**
- * The sections one page draws its own way, by page type, with the keys of
- * `componentRegistry`. The products suggested on the cart go with its basket,
- * not with a product, and the product page's file, which holds that page's own
- * strip, is far too big to load for them.
- */
-const pageSections: Partial<Record<AnchoredPageType, Record<string, Component>>> = {
-  cart: {
-    'product_suggestions': eagerSection(() => import('~/components/Cart/SuggestionsBand.vue')),
-    'product_suggestions@webside': eagerSection(() => import('~/components/variants/webside/Cart/SuggestionsBand.vue')),
-  },
-}
-
-/**
  * Resolve a section component with the tenant-variant fallback chain:
  * ``<type>@<tenantSchema>`` → ``<type>`` → undefined (skipped by the
- * Renderer), first among the sections the page `pageType` draws its own way. The section's ``component_type`` stays generic in the
+ * Renderer), first in the page's own drawing of it, ``<type>:<pageType>``, with the same chain. The section's ``component_type`` stays generic in the
  * layout data — which RENDERING a tenant gets is a presentation
  * concern resolved here at runtime.
  */
@@ -176,7 +167,7 @@ export function resolveSectionComponent(
   tenantSchema?: string | null,
   pageType?: AnchoredPageType,
 ) {
-  const inRegistry = (registry: Record<string, Component> | undefined) =>
-    (tenantSchema && registry?.[`${componentType}@${tenantSchema}`]) || registry?.[componentType]
-  return inRegistry(pageType && pageSections[pageType]) || inRegistry(componentRegistry)
+  const drawing = (key: string) =>
+    (tenantSchema && componentRegistry[`${key}@${tenantSchema}`]) || componentRegistry[key]
+  return (pageType && drawing(`${componentType}:${pageType}`)) || drawing(componentType)
 }
