@@ -10,11 +10,11 @@ export const TRAIL_TYPE = 'page_trail'
  * What always shows what it holds. Everything else that may hold an element
  * keeps it back from someone (`trail.spec.ts` names each): a window and a
  * popover until they are opened, a tab, an accordion's row and a step until
- * they are picked, a slide until its turn.
+ * they are picked, a slide until its turn, a chat message until it is pointed at.
  */
 export const SHOWS_WHAT_IT_HOLDS: ReadonlySet<string> = new Set([
   'free_section', 'element_slot',
-  'container', 'card', 'page_section', 'page_grid', 'page_columns', 'page_list', 'timeline', 'timeline_item', 'empty', 'chat_message',
+  'container', 'card', 'page_section', 'page_grid', 'page_columns', 'page_list', 'timeline', 'timeline_item', 'empty',
 ])
 
 /** Whether the document `name` is a page whose own trail an element may draw: one that has a trail in the design, whichever key its store saved it under. */

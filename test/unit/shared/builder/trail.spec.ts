@@ -35,7 +35,7 @@ describe('withPlacedTrail', () => {
   })
 
   /** Every block of the build that may hold the trail, and does not always show it. */
-  const KEEPS_BACK = ['accordion_item', 'carousel', 'collapsible', 'modal', 'popover', 'slideover', 'stepper_item', 'tabs_item']
+  const KEEPS_BACK = ['accordion_item', 'carousel', 'chat_message', 'collapsible', 'modal', 'popover', 'slideover', 'stepper_item', 'tabs_item']
   it.each(KEEPS_BACK)('passes over one in a %s, which not everyone sees, for the next that shows', (type) => {
     const list = type.endsWith('_item') ? type.slice(0, -'_item'.length) : undefined
     const holder = node(type, { hidden: crumb() })

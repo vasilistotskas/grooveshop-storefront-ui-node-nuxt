@@ -179,6 +179,16 @@ describe('GET /api/builder/navigation', () => {
       expect(drawn.filter(({ formSource }) => formSource).map(({ id, formSource }) => [id, formSource])).toEqual([['asks', { document: `group:${name}`, version: name === 'header' ? 4 : 5 }]])
     })
 
+    it.each(['header', 'footer'] as const)('mark no page trail around the %s, so each page keeps its own at the top', async (name) => {
+      const sections = { crumbs: words('Πού είστε', { trail: node('page_trail', {}) }), menu: { header: HEADER.sections.menu!, footer: MENU }[name] }
+      serve({ groups: { [name]: { key: `group:${name}`, version: 1, sections, order: Object.keys(sections) } } })
+
+      const { body } = await get()
+
+      const [drawn] = body[`${name}Above`]
+      expect(drawn.props.elements).toEqual([expect.objectContaining({ type: 'page_trail', part: expect.not.objectContaining({ placed: true }) })])
+    })
+
     it('are above a footer the document has lost', async () => {
       serve({ groups: around({ one: words('Ένα') }) })
 
