@@ -157,7 +157,7 @@ if (onCanvas) {
 const Drawn = () => {
   const { type, part, look } = props
   const component = UI_COMPONENTS[type]
-  if (!component || !part || !draws({ type, part })) return undefined
+  if (!component || !part || !draws.stands({ type, part })) return undefined
   if (binding.value.opens) return h(Opener, { type, part })
   const slots = new Set([...Object.keys(binding.value.slots ?? {}), ...(binding.value.lists ?? []).map(({ prop }) => prop)])
   const context = { linkTo, pictureUrl, avatarPicture, slots }

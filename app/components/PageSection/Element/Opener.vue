@@ -60,13 +60,19 @@ if (props.type !== 'collapsible') {
 
 /** Over the page it is a step of the section, as its other buttons are; what opens where it stands is quieter. */
 const LOOKS = { window: FREE_LOOKS.button, place: { color: 'neutral', variant: 'outline', size: 'lg' } } as const satisfies Record<string, ButtonElementLook>
+/** On the editor's preview it opens by being picked, so a press on it picks what it opens (a menu has no other place to carry the mark), and it says so while a visitor sees nothing of it yet. */
+function calledOnPreview(own: ButtonElementProps): ButtonElement | undefined {
+  const name = own.label || props.part.title as string | undefined || t('builder_canvas.unnamed')
+  const label = draws({ type: props.type, part: props.part }) ? name : `${name}: ${t('builder_canvas.unfinished')}`
+  const drawn = read({ ...own, label }, LOOKS[binding.value.opens!], { opens: true })
+  return drawn && { ...drawn, mark: filled.value && props.type !== 'dropdown_menu' ? {} : mark(props.part) }
+}
 const button = computed(() => {
   const own = trigger.value && { ...trigger.value, to: undefined, action: undefined }
-  const drawn = over.value
+  if (onCanvas) return own && calledOnPreview(own)
+  return over.value
     ? read(own && { ...own, action: { kind: 'openWindow', window: props.part.nodeId } }, LOOKS.window)
     : read(own, LOOKS.place, { opens: true })
-  // On the editor's preview a press on it picks what it opens; a menu has no other place to carry the mark.
-  return drawn && { ...drawn, mark: filled.value && props.type !== 'dropdown_menu' ? {} : mark(props.part) }
 })
 
 /** Which way it opens, by the arrow at the button's end. */
@@ -99,9 +105,15 @@ const links = computed(() => {
   return (props.part[list.prop] as UiPart[] | undefined ?? []).filter(item => onCanvas || draws.item(list, item)).map(item => ({
     ...settingProps(props.type, item, { linkTo, avatarPicture, slots: new Set() }),
     source: item,
-    label: hasContent(item.label) ? item.label as string : t('builder_canvas.empty_element'),
+    label: hasContent(item.label) ? item.label as string : t('builder_canvas.unnamed'),
   }))
 })
+
+/** What the browser's own search found is in it: it opens, and so does each place around it, whichever of them the browser asked (`useElementItems`). */
+const openFound = (event: Event) => {
+  opened.value = true
+  if ((event.target as Element).parentElement === event.currentTarget) event.stopPropagation()
+}
 
 function placed(): VNode {
   const { side, align, arrow, size } = props.part
@@ -125,11 +137,11 @@ function placed(): VNode {
         ])],
       })
     default:
-      return h(component, { ...state, ...mark(props.part), unmountOnHide: false, onBeforematch: (event: Event) => event.stopPropagation() }, { default: drawnButton, content: () => [h('div', { class: 'pt-4' }, [held()])] })
+      return h(component, { ...state, ...mark(props.part), unmountOnHide: false, onBeforematchCapture: openFound }, { default: drawnButton, content: () => [h('div', { class: 'pt-4' }, [held()])] })
   }
 }
 
-const note = computed(() => t(isOpened(props.part.nodeId!) ? 'builder_canvas.window_opened_elsewhere' : 'builder_canvas.window_unopened', { name: props.part.title as string }))
+const note = computed(() => t(isOpened(props.part.nodeId!) ? 'builder_canvas.window_opened_elsewhere' : 'builder_canvas.window_unopened', { name: props.part.title as string || t('builder_canvas.unnamed') }))
 const Drawn = () => over.value
   ? [
       ...(button.value ? drawnButton() : [h(EmptyNote, filled.value ? {} : mark(props.part), { default: () => note.value })]),

@@ -23,6 +23,7 @@ const open = defineModel<boolean>('open', { default: true })
 const mark = useBuilderMark()
 const draws = useElementDraws()
 const linkTo = useLinkTo()
+const { t } = useI18n({ useScope: 'global' })
 const onCanvas = useBuilderSurface() === 'canvas'
 const Elements = resolveComponent('PageSectionElements')
 const Scroll = resolveComponent('PageSectionElementScroll')
@@ -61,6 +62,7 @@ const giveBack = (event: Event) => {
 const drawn = computed(() => onCanvas
   ? {
       ...settings.value,
+      title: props.part.title || t('builder_canvas.unnamed'),
       open: true,
       modal: false,
       transition: false,

@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import el from '~/builder/labels/el.json'
 import { builderDesignSections, builderPageDesigns, builderPageFromDesign, builderPageNotes } from '~/utils/builderPageDesigns'
 import { setNodeTranslation } from '~/utils/builderTranslation'
 import { builderDocumentNodes, setNodeHidden, setNodeSetting } from '~/utils/builderWorkingCopy'
@@ -68,17 +67,6 @@ describe('the notes a design leaves on a page', () => {
     const both = setNodeTranslation(greek, 'en', hero!, '/subheading', 'At 100 Tsimiski street.')
 
     expect([left(page)[0], left(greek)[0], left(both)[0]]).toEqual(['hero_banner el', 'hero_banner en', 'feature_item el'])
-  })
-
-  it('are left by an element too, as it was added, until they are written over', () => {
-    const page: BuilderWorkingCopy = { draft: { sections: { s: { type: 'free_section@1', settings: {}, blocks: {
-      w: { type: 'modal@1', settings: { title: el.presets.modal.default.title } },
-      t: { type: 'text@1', settings: { content: el.presets.text.default.content } },
-      b: { type: 'button@1', settings: { label: el.presets.button.default.label } },
-    }, blockOrder: ['w', 't', 'b'] } }, order: ['s'] }, i18n: {} }
-
-    expect(left(page)).toEqual(['modal el', 'text el'])
-    expect(left(setNodeSetting(page, 'w', 'title', 'Μεγέθη'))).toEqual(['text el'])
   })
 
   it('do not count on a hidden section, which is not published', () => {

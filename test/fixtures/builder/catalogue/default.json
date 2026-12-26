@@ -1,5 +1,5 @@
 {
-  "hash": "27320474c13a0105",
+  "hash": "713cd2d0b8aa0592",
   "blocks": [
     {
       "type": "accordion",
@@ -1778,6 +1778,14 @@
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
+          "ariaLabel": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "ariaDescription": {
+            "type": "string",
+            "maxLength": 2000
+          },
           "type": {
             "type": "string",
             "enum": [
@@ -1785,14 +1793,6 @@
               "bar",
               "donut"
             ]
-          },
-          "ariaDescription": {
-            "type": "string",
-            "maxLength": 2000
-          },
-          "ariaLabel": {
-            "type": "string",
-            "maxLength": 200
           },
           "aspectRatio": {
             "type": "integer",

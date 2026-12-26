@@ -49,6 +49,8 @@ function read({ target, currentTarget }: Event): void {
 }
 const KEYS = ['Enter', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown']
 function onKey(event: KeyboardEvent): void {
+  // To the ends of the text, as in any field: the library would jump to the smallest and the largest number allowed.
+  if (event.key === 'Home' || event.key === 'End') event.stopPropagation()
   if (KEYS.includes(event.key)) read(event)
 }
 </script>

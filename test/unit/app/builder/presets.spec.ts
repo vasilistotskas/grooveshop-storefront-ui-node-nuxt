@@ -69,6 +69,17 @@ describe('the presets the library inserts', () => {
     expect(misplaced).toEqual([])
   })
 
+  it('start no element of a free section with an instruction, a made-up name or a number: what an owner leaves as it is would be on the shop', () => {
+    const elements = blocks.get('free_section')!.children.allowed.flatMap(type => [type, ...blocks.get(type)!.children.allowed])
+    const words = Object.fromEntries([...new Set(elements)].sort().flatMap(type => presetText(type, BUILDER_DEFAULT_PRESET) ? [[type, Object.values(presetText(type, BUILDER_DEFAULT_PRESET)!)]] : []))
+    expect(words).toEqual({
+      badge: ['Νέο'], button: ['Δείτε τα προϊόντα'], ...Object.fromEntries(['modal', 'slideover', 'popover', 'dropdown_menu', 'collapsible'].map(type => [type, ['Δείτε περισσότερα']])), chat_message: ['Πότε θα λάβω την παραγγελία μου;'], chat_shimmer: ['Ετοιμάζεται τώρα'],
+      empty: ['Έρχεται σύντομα', 'Ετοιμάζουμε κάτι νέο.'], kbd: ['Enter'], link: ['Δείτε περισσότερα'], page_logos: ['Οι μάρκες μας'],
+    })
+    const numbers = [...new Set(elements)].filter(type => Object.entries(blocks.get(type)!.editor.starts ?? {}).some(([setting, value]) => setting !== 'size' && typeof value !== 'boolean' && typeof value !== 'string' && setting !== 'to'))
+    expect(numbers).toEqual([])
+  })
+
   /** The settings a text is one of: the block's, or those of the part whose slot it starts with (`trigger.label`). */
   const settingsAt = (block: BlockDefinition, path: string) => {
     const [slot] = path.split('.')
@@ -99,6 +110,6 @@ describe('the presets the library inserts', () => {
     const added = builderPresetNode(blocks.get(type)!, BUILDER_DEFAULT_PRESET, blocks, presetText, 'w', newId)
 
     expect(added.blocks![staticChildId('w', 'trigger')]!.settings).toEqual({ label: el.presets[type].default['trigger.label'] })
-    expect(added.settings).toEqual('title' in el.presets[type].default ? { title: el.presets[type].default.title } : {})
+    expect(added.settings).toEqual({})
   })
 })

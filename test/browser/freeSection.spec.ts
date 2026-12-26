@@ -33,6 +33,9 @@ describe.concurrent.each(DESIGNS)('a free section in the editor, in the design %
     await page.getByRole('button', { name: 'Προσθήκη στοιχείου' }).click()
     await library.getByRole('button', { name: /^Κάρτα/ }).click()
     await library.waitFor({ state: 'detached' })
+    // It arrives empty, a note for each part, and takes its words from the form.
+    await preview.locator('[data-slot="body"]').getByText('Κενό στοιχείο').waitFor()
+    await page.getByRole('textbox', { name: 'Τίτλος', exact: true }).fill('Τίτλος κάρτας')
     const title = preview.getByText('Τίτλος κάρτας', { exact: true })
     await title.waitFor()
 
@@ -115,10 +118,49 @@ describe.concurrent.each(DESIGNS)('a free section in the editor, in the design %
     await preview.locator('[data-slot="viewport"]').waitFor()
     await vi.waitFor(async () => expect(await inSight()).toEqual([true, false, false]), { timeout: 15000 })
 
-    await page.getByRole('region', { name: 'Τι περιέχει' }).getByRole('button', { name: 'Τίτλος κάρτας', exact: true }).nth(2).click()
+    await page.getByRole('region', { name: 'Τι περιέχει' }).getByRole('button', { name: 'Κάρτα', exact: true }).nth(2).click()
     await vi.waitFor(async () => expect(await inSight()).toEqual([false, false, true]), { timeout: 15000 })
     // The outline of what is picked follows it.
     await vi.waitFor(async () => expect(await page.locator('[data-builder-outline="selected"]').count()).toBe(1), { timeout: 15000 })
+    await visitor.close()
+  })
+
+  it('a table takes eight columns and says why it takes no ninth, and starts with nothing written in it', async () => {
+    const saved = editedPage(design, 'withdrawal')
+    const visitor = await storefront.browser.newContext({ locale: 'el-GR', viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
+    const page = await visitor.newPage()
+    page.setDefaultTimeout(15000)
+    await page.goto(storefront.url(design, '/_builder?ticket=once&doc=template:withdrawal'))
+    const library = page.getByRole('dialog')
+    const holds = page.getByRole('region', { name: 'Τι περιέχει' })
+    /** From a column back to its table: the section in the outline, then the table in what it holds. */
+    const back = async () => {
+      await page.getByRole('treeitem', { name: /^Ελεύθερη ενότητα/ }).click()
+      await holds.getByRole('button', { name: 'Πίνακας', exact: true }).click()
+    }
+
+    await page.getByRole('button', { name: 'Προσθήκη ενότητας: Αυτή η σελίδα' }).click()
+    await library.getByRole('button', { name: /^Ελεύθερη ενότητα/ }).click()
+    await library.waitFor({ state: 'detached' })
+    await page.getByRole('button', { name: 'Προσθήκη στοιχείου' }).click()
+    await library.getByRole('button', { name: /^Πίνακας/ }).click()
+    await library.waitFor({ state: 'detached' })
+    for (let column = 3; column <= 8; column++) {
+      await holds.getByRole('button', { name: 'Προσθήκη στοιχείου' }).click()
+      await library.getByRole('button', { name: /^Στήλη/ }).click()
+      await library.waitFor({ state: 'detached' })
+      await back()
+    }
+    await holds.getByRole('button', { name: 'Προσθήκη στοιχείου' }).click()
+    const ninth = library.getByRole('button', { name: /^Στήλη/ })
+    await ninth.waitFor()
+    expect([await ninth.getAttribute('aria-disabled'), await ninth.textContent()]).toEqual(['true', expect.stringContaining('Ένας πίνακας έχει έως 8 στήλες, γιατί κάθε γραμμή έχει 8 κείμενα.')])
+
+    await vi.waitFor(() => {
+      const { sections, order } = saved.draft!
+      const table = Object.values(sections[order.at(-1)!]!.blocks!).find(({ type }) => type === 'table@1')!
+      expect(Object.values(table.blocks!).map(({ type, settings }) => [type, settings]).filter(([type]) => type === 'table_column@1')).toEqual(Array.from({ length: 8 }, () => ['table_column@1', {}]))
+    }, { timeout: 15000 })
     await visitor.close()
   })
 
@@ -131,7 +173,7 @@ describe.concurrent.each(DESIGNS)('a free section in the editor, in the design %
     const frame = page.frameLocator('iframe')
     const preview = frame.locator('#main-content').first()
     const library = page.getByRole('dialog')
-    const window = frame.getByRole('dialog', { name: 'Τίτλος παραθύρου' })
+    const window = frame.getByRole('dialog', { name: /^(Χωρίς όνομα|Οδηγός μεγεθών)$/ })
     const outlined = (name: RegExp) => page.getByRole('treeitem', { name })
     const add = async (name: RegExp) => {
       await page.getByRole('button', { name: 'Προσθήκη στοιχείου' }).click()
@@ -146,19 +188,20 @@ describe.concurrent.each(DESIGNS)('a free section in the editor, in the design %
     // Added, it is picked, so it is open to be filled, and what is typed is typed: the preview takes no focus.
     await add(/^Παράθυρο/)
     await window.waitFor()
+    // Nothing is made up: it says what is missing, and that nobody sees it yet.
+    await preview.getByRole('button', { name: 'Δείτε περισσότερα: δεν φαίνεται ακόμη στη σελίδα, συμπλήρωσέ το' }).waitFor()
     const title = page.getByRole('textbox', { name: /^Τίτλος/ }).first()
     await title.click()
-    await title.press('End')
-    await title.pressSequentially(' μεγεθών')
-    await frame.getByRole('dialog', { name: 'Τίτλος παραθύρου μεγεθών' }).waitFor()
-    expect(await title.inputValue()).toBe('Τίτλος παραθύρου μεγεθών')
+    await title.pressSequentially('Οδηγός μεγεθών')
+    await frame.getByRole('dialog', { name: 'Οδηγός μεγεθών', exact: true }).waitFor()
+    expect(await title.inputValue()).toBe('Οδηγός μεγεθών')
     await add(/^Badge/)
     await window.getByText('Νέο', { exact: true }).waitFor()
 
     // Its closing button leaves it, for its own button; a press on that opens it again, and one on the page behind leaves it too.
     await window.locator('[data-slot="close"]').click()
     await window.waitFor({ state: 'detached' })
-    await preview.getByRole('button', { name: 'Δείτε περισσότερα' }).click()
+    await preview.getByRole('button', { name: 'Δείτε περισσότερα', exact: true }).click()
     await window.waitFor()
     await preview.getByRole('link', { name: 'Δείτε τα προϊόντα' }).click()
     await window.waitFor({ state: 'detached' })
@@ -167,7 +210,7 @@ describe.concurrent.each(DESIGNS)('a free section in the editor, in the design %
     await page.getByLabel('Τι κάνει', { exact: true }).click()
     await page.getByRole('option', { name: 'Ανοίγει ένα παράθυρο της σελίδας' }).click()
     await page.getByLabel('Ποιο παράθυρο').click()
-    await page.getByRole('option', { name: 'Τίτλος παραθύρου μεγεθών' }).click()
+    await page.getByRole('option', { name: 'Οδηγός μεγεθών' }).click()
     const section = (at: number) => {
       const { sections, order } = saved.draft!
       const { blocks = {}, blockOrder = [] } = sections[order.filter(id => sections[id]!.type.startsWith('free_section@'))[at]!] ?? {}
@@ -187,7 +230,7 @@ describe.concurrent.each(DESIGNS)('a free section in the editor, in the design %
     // Without its window the button says so on the preview, until the window is back.
     await preview.getByRole('button', { name: 'Δείτε περισσότερα' }).last().click()
     await window.waitFor()
-    await page.getByRole('toolbar', { name: /^Ενέργειες για: Τίτλος παραθύρου/ }).first().getByRole('button', { name: 'Αφαίρεση', exact: true }).click()
+    await page.getByRole('toolbar', { name: /^Ενέργειες για: Οδηγός μεγεθών/ }).first().getByRole('button', { name: 'Αφαίρεση', exact: true }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Αφαίρεση', exact: true }).click()
     await preview.getByText(/δεν ανοίγει τίποτα/).waitFor()
     await until(() => expect(section(1).window).toBeUndefined())

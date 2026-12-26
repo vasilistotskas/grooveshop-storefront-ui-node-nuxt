@@ -28,6 +28,16 @@ function createComposer() {
   }).global
 }
 
+/**
+ * The text a preset starts with, by setting path (`presets.<type>.<preset>`),
+ * in the language a draft is written in: the store's content, not the
+ * editor's interface, so it never follows the editor's language.
+ */
+export function builderPresetText(type: string, preset: string): Readonly<Record<string, string>> | undefined {
+  const presets: Readonly<Record<string, Readonly<Record<string, Readonly<Record<string, string>>>>>> = { el, en }[DEFAULT_LOCALE].presets
+  return presets[type]?.[preset]
+}
+
 /** The icons a shop looks for first, in the order the picker shows them: the ones named under `usualIcons` in the label files, by their name in the builder's set. */
 export const BUILDER_USUAL_ICONS: readonly string[] = Object.keys(el.usualIcons).map(name => `i-${BUILDER_ICON_SET}-${name}`)
 
@@ -54,6 +64,8 @@ export function useBuilderLabels() {
 
   return {
     blockLabel,
+    /** Why what holds a block takes no more of it (`editor.most`). */
+    mostText: (type: string) => read(`blocks.${type}.most`),
     /** What a static part of a section is called, by its slot (`primaryButton`): one name per slot, whichever section has it. */
     partLabel: (slot: string) => read(`parts.${slot}.label`),
     /** What a section or block is called: its own title where it has one, else what its type is called. */

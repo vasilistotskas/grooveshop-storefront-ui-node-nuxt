@@ -17,10 +17,12 @@ const NAMED_BY: Readonly<Record<string, string>> = { accordion: 'label', stepper
 
 /** What holds the panels of the elements that show one at a time: a panel of tabs is the component's, one of a step this module's own. */
 const PANELS: Readonly<Record<string, string>> = { stepper: '[data-held]', tabs: '[role="tabpanel"]' }
-/** The panels beside the one `event` came from, when that is this element's own and not of one inside it. */
-const panelsOf = (event: Event, own: string): Element[] => {
-  const panel = event.target as Element
-  return panel.closest('[data-slot="root"]') === event.currentTarget ? [...panel.parentElement!.children].filter(child => child.matches(PANELS[own]!)) : []
+/** What closes: those panels, and each title of an accordion with what is under it. */
+const PLACES: Readonly<Record<string, string>> = { ...PANELS, accordion: '[data-slot="item"]' }
+/** Which of the places of an element, given by the event's own, holds what was found: of its own places, not of one inside it. */
+const placeOf = ({ target, currentTarget }: Event, places: string): number => {
+  const root = currentTarget as Element
+  return [...root.querySelectorAll(places)].filter(place => place.closest('[data-slot="root"]') === root).findIndex(place => place.contains(target as Element))
 }
 /**
  * Lets the browser's own search find what a closed panel holds, and open it
@@ -106,7 +108,7 @@ export function useElementItems(type: () => string, part: () => UiPart | undefin
         ...settings,
         // The text of a timeline's moment is drawn with its elements.
         ...(main === 'description' && nodes.length > 0 && { description: undefined }),
-        ...(!hasContent(item[name]) && !draws.item(list.value!, item) && { [name]: t('builder_canvas.empty_element') }),
+        ...(!hasContent(item[name]) && !draws.item(list.value!, item) && { [name]: t('builder_canvas.unnamed') }),
         // The component asks for a slot of this name, for the items that have something in it.
         ...((nodes.length > 0 || onCanvas || own === 'stepper' || item === current) && { slot: slot() }),
         value: item.nodeId!,
@@ -137,12 +139,12 @@ export function useElementItems(type: () => string, part: () => UiPart | undefin
         // Steps that hold nothing have nothing to open: their circles are no buttons.
         ...(own === 'stepper' && !any && { disabled: true }),
         ...(['accordion', 'timeline'].includes(own) && mark.items(shown.value)),
-        // The browser asks each closed place around what it found, from the inside out. What is asked here is answered here: an accordion around it would take it for its own, and turn.
-        onBeforematch: (event: Event) => {
-          event.stopPropagation()
-          const at = PANELS[own] ? panelsOf(event, own).indexOf(event.target as Element) : -1
-          if (at >= 0) chosen.value = [shown.value[at]!.nodeId!]
-        },
+        // What the browser found is in one of these: it opens, and so does each place around it, whichever of them the browser asked (a link to a text asks the innermost alone). The one asked is this element's own: then nothing further is told, or an accordion would turn once more.
+        ...(PLACES[own] && { onBeforematchCapture: (event: Event) => {
+          const id = shown.value[placeOf(event, PLACES[own]!)]?.nodeId
+          if (id && !open.value.includes(id)) chosen.value = own === 'accordion' && part()?.type === 'multiple' ? [...open.value, id] : [id]
+          if ((event.target as Element).parentElement?.closest('[data-slot="root"]') === event.currentTarget) event.stopPropagation()
+        } }),
         // The circle of a step is its button, and small: a press on its words is one on it.
         ...(own === 'stepper' && any && { onClick: (event: MouseEvent) => {
           const step = (event.target as Element).closest('[data-slot="item"]')

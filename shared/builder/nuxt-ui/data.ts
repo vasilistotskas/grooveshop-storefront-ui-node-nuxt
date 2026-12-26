@@ -19,7 +19,8 @@ export interface UiItemData {
   main?: string
   /** The prop of an item that takes items of its own kind (a tree's). */
   inner?: string
-  starts?: Record<string, unknown>
+  /** How many of them the element has a place for. */
+  most?: number
 }
 
 /** One Nuxt UI component as an element of the builder, written by `scripts/builder/nuxt-ui/generate.ts`. */

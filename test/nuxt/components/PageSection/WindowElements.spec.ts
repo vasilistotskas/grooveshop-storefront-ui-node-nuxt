@@ -112,6 +112,16 @@ describe('what opens at a press, on the editor\'s preview', () => {
   })
 
   it.each([
+    ['a window', { type: 'modal', part: { nodeId: 'w', trigger: { nodeId: 'w-trigger' }, elements: [{ type: 'text', part: { nodeId: 't' } }] } }],
+    ['a box', { type: 'popover', part: { nodeId: 'w', trigger: { nodeId: 'w-trigger' }, elements: [{ type: 'text', part: { nodeId: 't' } }] } }],
+  ])('is %s nobody has filled in, which says so and opens to be filled', async (_, element) => {
+    await mountPage([element], true)
+    await until(() => expect(buttons()).toEqual(['Χωρίς όνομα: δεν φαίνεται ακόμη στη σελίδα, συμπλήρωσέ το']))
+    await pick('w')
+    await until(() => expect(dialog()?.textContent).toContain('Κενό στοιχείο'))
+  })
+
+  it.each([
     ['no button opens', [modal({}, '')], 'Παράθυρο «Μεγέθη»: κανένα κουμπί δεν το ανοίγει'],
     ['another button opens', [modal({}, ''), opener('w')], 'Παράθυρο «Μεγέθη»: το ανοίγει άλλο κουμπί της σελίδας'],
   ])('is a note in the place of a window that %s, to be picked', async (_, elements, words) => {

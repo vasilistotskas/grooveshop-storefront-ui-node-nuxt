@@ -77,9 +77,9 @@ function itemsOf({ facts, props }: ClassifiedComponent, offered: OfferedComponen
   const stray = [...all.filter(({ type }) => !offered.items?.[type]), ...Object.keys(offered.items ?? {}).filter(type => !all.some(item => item.type === type)).map(type => ({ type }))]
   if (stray.length > 0) throw new Error(`${facts.name}: the items it is offered with are not the ones of its table: ${stray.map(({ type }) => type).join(', ')}`)
   return Object.fromEntries(all.map(({ prop, type, inner, settings: given }): [string, UiItemData] => {
-    const { purpose, needs, requires, main, own = {}, starts } = offered.items![type]!
+    const { purpose, needs, requires, main, own = {}, most } = offered.items![type]!
     const settings = settingsOf([...Object.entries(given), ...Object.entries(own).map(([name, { decision, values }]) => [name, settingOf(`${type}.${name}`, decision, values)] as const)])
-    return [type, { prop, purpose, settings, needs: needsOf(needs, settings), ...(requires && { requires: [...requires] }), ...(main && { main }), ...(inner && { inner }), ...(starts && { starts }) }]
+    return [type, { prop, purpose, settings, needs: needsOf(needs, settings), ...(requires && { requires: [...requires] }), ...(main && { main }), ...(inner && { inner }), ...(most && { most }) }]
   }))
 }
 

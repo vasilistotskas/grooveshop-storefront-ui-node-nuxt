@@ -51,7 +51,7 @@ const PAGES: Record<string, () => Record<string, BuilderNode>> = {
   unbroken: () => section(all(UNBROKEN, UNBROKEN)),
   tall: () => section(all('Ψηλό', 'Ψηλό', Array.from({ length: 30 }, (_, at) => text(`Γραμμή ${at + 1}`)))),
   open: () => section([opening('collapsible', 'Ανοιχτό', { defaultOpen: true }, [text('Από την αρχή')])]),
-  answers: () => section([node('accordion', { defaultValue: 1 }, [node('accordion_item', { label: 'Απάντηση' }, [opening('collapsible', 'Μέσα στην απάντηση', {}, [text('Βαθιά κρυμμένο')])])])]),
+  answers: () => section([1, undefined].map(defaultValue => node('accordion', { defaultValue }, [node('accordion_item', { label: defaultValue ? 'Ανοιχτή απάντηση' : 'Κλειστή απάντηση' }, [opening('collapsible', 'Μέσα στην απάντηση', {}, [text(defaultValue ? 'Βαθιά στην ανοιχτή' : 'Βαθιά στην κλειστή')])])]))),
 }
 let storefront: Storefront
 const onPage = pageOpener(() => storefront)
@@ -166,15 +166,15 @@ describe.concurrent.each(DESIGNS)('what opens at a press, in the design %s', (de
     await onPage(design, 'open', {}, async page => expect(await page.getByText('Από την αρχή').isVisible()).toBe(true))
   })
 
-  it('opens for the browser\'s own search what a collapsible hides, and leaves the answer around it open', async () => {
+  it.each([['Ανοιχτή', 'Βαθιά στην ανοιχτή'], ['Κλειστή', 'Βαθιά στην κλειστή']])('opens for the browser\'s own search what a collapsible hides, with the answer around it: %s', async (answer, words) => {
     await onPage(design, 'answers', {}, async (page) => {
-      const found = page.getByText('Βαθιά κρυμμένο')
+      const found = page.getByText(words)
       await until(async () => {
         await found.evaluate(words => words.closest('[hidden]')?.dispatchEvent(new Event('beforematch', { bubbles: true })))
         await page.waitForTimeout(200)
         expect(await found.isVisible()).toBe(true)
       })
-      expect(await press(page, 'Απάντηση').getAttribute('aria-expanded')).toBe('true')
+      expect(await press(page, `${answer} απάντηση`).getAttribute('aria-expanded')).toBe('true')
     })
   })
 

@@ -189,7 +189,7 @@ describe('on the editor\'s preview', () => {
 
   it('notes what a tab lacks, its name or what is in it', async () => {
     const wrapper = await mountElement('tabs', [{ nodeId: 't1', label: 'Υλικά', content: 'Βαμβάκι' }, { nodeId: 't2', label: 'Άδεια' }, { nodeId: 't3', content: 'Ανώνυμη' }], {}, true)
-    expect(wrapper.findAll('[role="tab"]').map(tab => tab.text())).toEqual(['Υλικά', 'Άδεια', EMPTY])
+    expect(wrapper.findAll('[role="tab"]').map(tab => tab.text())).toEqual(['Υλικά', 'Άδεια', 'Χωρίς όνομα'])
     expect(wrapper.findAll('[role="tabpanel"]').map(panel => panel.text())).toEqual(['Βαμβάκι', EMPTY, 'Ανώνυμη'])
   })
 

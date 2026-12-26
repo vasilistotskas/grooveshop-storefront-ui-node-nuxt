@@ -118,6 +118,12 @@ export function removeNode(copy: BuilderWorkingCopy, nodeId: string): BuilderWor
   return next
 }
 
+/** Whether a node has as many children of a type as it has a place for (`editor.most`), the hidden ones counted. */
+const hasMost = (parent: BuilderNode, definition: BlockDefinition | undefined, type: string): boolean => {
+  const most = definition?.editor.most?.[type]
+  return most !== undefined && Object.values(parent.blocks ?? {}).filter(child => builderBlockType(child) === type).length >= most
+}
+
 /**
  * Whether one more copy of a node fits its document: its parent's `maxBlocks`,
  * the `maxPerTemplate` of every block type in it, as the catalogue states
@@ -129,6 +135,7 @@ export function canDuplicateNode(copy: BuilderWorkingCopy, nodeId: string, block
   if (!place || builderStaticSlot(copy, nodeId, blocks) !== undefined) return false
   const parentLimit = place.parent ? blocks.get(builderBlockType(place.parent))?.limits.maxBlocks : undefined
   if (parentLimit !== undefined && place.order.length >= parentLimit) return false
+  if (place.parent && hasMost(place.parent, blocks.get(builderBlockType(place.parent)), builderBlockType(place.node))) return false
   if (builderListCount(Object.values(copy.draft.sections), blocks) + builderListCount([place.node], blocks) > DATA_LIMITS.maxQueriesPerDocument) return false
   const added = subtree(place.node, nodeId).map(({ node }) => builderBlockType(node))
   const present = allNodes(copy.draft).map(({ node }) => builderBlockType(node))
@@ -416,7 +423,7 @@ export function relocateNode(copy: BuilderWorkingCopy, nodeId: string, at: Build
 }
 
 /** Why the library shows a block it cannot add there now. */
-export type BuilderLibraryRefusal = 'feature' | 'perTemplate' | 'full' | 'lists'
+export type BuilderLibraryRefusal = 'feature' | 'perTemplate' | 'full' | 'most' | 'lists'
 
 export interface BuilderLibraryOffer {
   definition: BlockDefinition
@@ -436,7 +443,7 @@ export interface BuilderLibraryOffer {
  *
  * Shown but refused: a block whose store feature is off (`featureOn`), one
  * the document already holds as many of as its `maxPerTemplate`, every
- * block when the parent holds its `maxBlocks`, and one whose preset's lists
+ * block when the parent holds its `maxBlocks`, one of which it holds its `most`, and one whose preset's lists
  * would take the document past `DATA_LIMITS.maxQueriesPerDocument`
  * (`builderListCount`). Django checks all of it again
  * on save; this is what the merchant is offered.
@@ -478,9 +485,11 @@ export function builderLibraryOffers(
       ? 'feature'
       : full
         ? 'full'
-        : limit !== undefined && present.filter(type => type === definition.type).length >= limit
-          ? 'perTemplate'
-          : lists + listsOf(definition) > DATA_LIMITS.maxQueriesPerDocument ? 'lists' : undefined
+        : parent && hasMost(parent.node, parent.definition, definition.type)
+          ? 'most'
+          : limit !== undefined && present.filter(type => type === definition.type).length >= limit
+            ? 'perTemplate'
+            : lists + listsOf(definition) > DATA_LIMITS.maxQueriesPerDocument ? 'lists' : undefined
     return refusal ? { definition, refusal } : { definition }
   })
 }

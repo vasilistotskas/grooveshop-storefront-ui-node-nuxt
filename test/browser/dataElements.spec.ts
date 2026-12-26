@@ -124,7 +124,7 @@ describe.concurrent.each(DESIGNS)('the data elements in the design %s', (design)
         if (await button.innerText() === 'Παύση') await button.click()
         expect(await button.innerText()).toBe('Συνέχεια')
       })
-      expect(await states(page)).toEqual(['paused'])
+      await until(async () => expect(await states(page)).toEqual(['paused']))
       return before
     })
     expect(seen).toEqual(['running'])
