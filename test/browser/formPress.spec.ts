@@ -38,6 +38,8 @@ interface Place {
   open?: (page: Page) => Promise<void>
   /** Where the form is, for a page with others. */
   within?: string
+  /** The field that is left is right without words, so there is nothing to tell. */
+  mayBeEmpty?: boolean
   /** Whether a design has it there. */
   only?: (design: Design, width: Width) => boolean
 }
@@ -54,7 +56,7 @@ const PLACES: Record<string, Place> = {
     open: async (page) => {
       const next = page.locator(MAIN).getByRole('button', { name: 'Επόμενο' })
       await next.click()
-      await page.locator(MAIN).getByRole('radio').nth(4).click()
+      await page.locator(MAIN).getByRole('radio').nth(4).press(' ')
       await next.click()
       await page.locator(MAIN).locator('textarea').waitFor()
     },
@@ -64,10 +66,10 @@ const PLACES: Record<string, Place> = {
   'the newsletter of the footer': { address: '/contact', as: 'visitor', within: 'footer', only: (design, width) => design === 'default' || (design === 'webside' && width === 1280) },
   'the sign-in': { address: '/account/login', as: 'visitor' },
   // Its button waits for the terms.
-  'the sign-up': { address: '/account/signup', as: 'visitor', open: async page => page.locator(MAIN).getByRole('checkbox').first().click() },
+  'the sign-up': { address: '/account/signup', as: 'visitor', open: async page => page.locator(MAIN).getByRole('checkbox', { name: /όρους/i }).press(' ') },
   'the password reset': { address: '/account/password/reset', as: 'visitor' },
   'the checkout\'s details': { address: '/checkout', as: 'buyer', within: `#${CHECKOUT_STEP_FORM_ID[CHECKOUT_STEP.details]}` },
-  'the settings': { address: '/account/settings', as: 'shopper' },
+  'the settings': { address: '/account/settings', as: 'shopper', mayBeEmpty: true },
   'the new address': { address: '/account/addresses/new', as: 'shopper' },
   'the new email': {
     address: '/account/email',
@@ -142,7 +144,7 @@ async function press(page: Page, button: Locator): Promise<string> {
 
 describe.concurrent.each(DESIGNS)('the first press on a form\'s button, in the design %s', (design) => {
   describe.each([1280, 390] as const)('at %i px', (width) => {
-    it.each(Object.entries(PLACES).filter(([, { only }]) => only?.(design, width) ?? true))('reaches %s from a field left wrong', async (_name, { address, as, open, within = MAIN }) => {
+    it.each(Object.entries(PLACES).filter(([, { only }]) => only?.(design, width) ?? true))('reaches %s from a field left wrong', async (_name, { address, as, open, within = MAIN, mayBeEmpty = false }) => {
       const visitor = await visitorOf(design, width, as)
       const page = await visitor.newPage()
       page.setDefaultTimeout(15000)
@@ -158,7 +160,7 @@ describe.concurrent.each(DESIGNS)('the first press on a form\'s button, in the d
       const under = await press(page, button)
 
       await vi.waitFor(async () => expect(await page.evaluate(() => 'pressed' in window), under).toBe(true), { timeout: 2000 })
-      await vi.waitFor(async () => expect(await page.evaluate(() => 'told' in window || document.querySelector('[aria-invalid="true"]') !== null)).toBe(true), { timeout: 2000 })
+      await vi.waitFor(async () => expect(await page.evaluate(() => 'told' in window || document.querySelector('[aria-invalid="true"]') !== null)).toBe(!mayBeEmpty), { timeout: 2000 })
       await visitor.close()
     })
   })
