@@ -1,5 +1,5 @@
 {
-  "hash": "03cca97a73f91c8b",
+  "hash": "157ffa8c57b7f62b",
   "blocks": [
     {
       "type": "about_content",
@@ -878,9 +878,29 @@
       "upgrade": {
         "1": [
           {
-            "do": "blogRail",
-            "limit": 6,
-            "most": 12
+            "do": "rename",
+            "at": "/count",
+            "to": "/posts/limit"
+          },
+          {
+            "do": "rename",
+            "at": "/categoryId",
+            "to": "/posts/category"
+          },
+          {
+            "do": "set",
+            "at": "/posts/mode",
+            "value": "filter"
+          },
+          {
+            "do": "set",
+            "at": "/posts/ordering",
+            "value": "newest"
+          },
+          {
+            "do": "set",
+            "at": "/posts/limit",
+            "value": 6
           }
         ],
         "2": [
@@ -1031,9 +1051,29 @@
       "upgrade": {
         "1": [
           {
-            "do": "blogRail",
-            "limit": 3,
-            "most": 24
+            "do": "rename",
+            "at": "/count",
+            "to": "/posts/limit"
+          },
+          {
+            "do": "rename",
+            "at": "/categoryId",
+            "to": "/posts/category"
+          },
+          {
+            "do": "set",
+            "at": "/posts/mode",
+            "value": "filter"
+          },
+          {
+            "do": "set",
+            "at": "/posts/ordering",
+            "value": "newest"
+          },
+          {
+            "do": "set",
+            "at": "/posts/limit",
+            "value": 3
           }
         ],
         "2": [
@@ -1221,9 +1261,34 @@
       "upgrade": {
         "1": [
           {
-            "do": "blogRail",
-            "limit": 3,
-            "most": 24
+            "do": "rename",
+            "at": "/pageSize",
+            "to": "/posts/limit"
+          },
+          {
+            "do": "rename",
+            "at": "/count",
+            "to": "/posts/limit"
+          },
+          {
+            "do": "rename",
+            "at": "/categoryId",
+            "to": "/posts/category"
+          },
+          {
+            "do": "set",
+            "at": "/posts/mode",
+            "value": "filter"
+          },
+          {
+            "do": "set",
+            "at": "/posts/ordering",
+            "value": "newest"
+          },
+          {
+            "do": "set",
+            "at": "/posts/limit",
+            "value": 3
           }
         ],
         "2": [

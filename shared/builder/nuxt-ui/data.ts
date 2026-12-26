@@ -13,6 +13,8 @@ export interface UiItemData {
   purpose: string
   settings: Record<string, UiSettingData>
   /** As an element's. */
+  drawn: Record<string, string>
+  /** As an element's. */
   needs: string[] | 'always'
   requires?: string[]
   /** The slot of the component its own elements go in, for an item that holds any. */
@@ -33,6 +35,8 @@ export interface UiElementData {
   folder?: string
   purpose: string
   settings: Record<string, UiSettingData>
+  /** What the component draws for each of its settings left out, where it says, as its file writes it. A change of it is a step of an upgrade. */
+  drawn: Record<string, string>
   /** The parts of the component a style can be set on (its theme's slots). */
   parts: string[]
   /** The settings without which it draws nothing, or `always`. */

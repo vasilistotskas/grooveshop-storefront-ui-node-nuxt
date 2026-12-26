@@ -61,6 +61,15 @@ describe('upgradeNode', () => {
     })
   })
 
+  it('gives each node its own copy of what a `set` states', () => {
+    const definition = { type: 'promo', version: 2, upgrade: { 1: [{ do: 'set' as const, at: '/posts' as const, value: { limit: 10 } }] } }
+    const first = upgradeNode({ type: 'promo@1', settings: {} }, definition, 'a')
+
+    ;(first.settings.posts as { limit: number }).limit = 99
+
+    expect(upgradeNode({ type: 'promo@1', settings: {} }, definition, 'b').settings).toEqual({ posts: { limit: 10 } })
+  })
+
   it('is pure: the node it was given stays untouched', () => {
     const node: BuilderNode = { type: 'promo@1', settings: { prompt: { text: 'a', title: 'b' } }, blocks: {}, blockOrder: [] }
     const before = structuredClone(node)

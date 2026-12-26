@@ -106,19 +106,19 @@ export type UpgradeStep
     | { do: 'navLink' }
     /** `ordering`, `categoryId` and `pageSize` are the one list `products`; without them, what the component drew. */
     | { do: 'productRail', ordering: string, limit: number, most: number }
-    /** `categoryId` and `pageSize` or `count` are the one list `posts`. */
-    | { do: 'blogRail', limit: number, most: number }
     /** `parentId` and `limit` are the one list `categories`. */
     | { do: 'productCategories', limit: number }
     /** The hero carousel's flat lists of pictures are slides. */
     | { do: 'artworks' }
 
 /**
- * What the generator of the Nuxt UI elements writes where only a person can
- * say: a setting (or a value of one, `at` ending in it) went and others of its
- * kind came. `defineBlock` refuses it, so nothing builds until it is a step.
+ * A step the generator of Nuxt UI's blocks leaves for a person. With `between`,
+ * a setting (or a value of one, `at` ending in it) went and others of its kind
+ * came. With `was` and `is`, the setting at `at` is drawn another way when it
+ * is left out (`null`: the component says of none). `defineBlock` refuses
+ * either, so nothing builds until it is a step or is deleted.
  */
-export interface UndecidedStep { do: 'decide', at: string, between: readonly string[] }
+export type UndecidedStep = { do: 'decide', at: string } & ({ between: readonly string[] } | { was: string | null, is: string | null })
 
 export interface BlockLimits {
   /** Most children one node of this type holds. */

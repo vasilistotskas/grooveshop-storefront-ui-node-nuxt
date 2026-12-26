@@ -8,6 +8,7 @@ import { ELEMENT_SLOT, ELEMENT_TYPES, nuxtUiBlocks } from '~~/shared/builder/nux
 import { parseDocument } from '~~/shared/builder/document'
 import { sectionProps } from '~~/shared/builder/props'
 import { BUILDER_MAX_NODE_DEPTH } from '~~/shared/constants/builder'
+import upgrades from '~~/shared/builder/nuxt-ui/upgrades.json'
 import type { BuilderNodeSkip } from '~~/shared/types/builder'
 import { realBlocks } from '~~/test/helpers/realBlocks'
 
@@ -99,8 +100,9 @@ describe.each(ITEMS)('the item %s of %s', (type, name, offered) => {
 })
 
 describe('the blocks of the elements', () => {
-  it('are blocks inside a section, at version 1, each type once', () => {
-    expect(nuxtUiBlocks.filter(({ kinds, version }) => kinds.join() !== 'block' || version !== 1)).toEqual([])
+  it('are blocks inside a section, at version 1 until an update gives them steps, each type once', () => {
+    const stepped = upgrades as Readonly<Record<string, unknown>>
+    expect(nuxtUiBlocks.filter(({ type, kinds, version }) => kinds.join() !== 'block' || (!Object.hasOwn(stepped, type) && version !== 1))).toEqual([])
     expect(new Set(nuxtUiBlocks.map(({ type }) => type)).size).toBe(nuxtUiBlocks.length)
   })
 

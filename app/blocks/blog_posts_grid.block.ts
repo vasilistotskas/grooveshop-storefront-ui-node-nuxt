@@ -36,7 +36,13 @@ export default defineBlock({
   translatable: ['/eyebrow', '/heading', '/subheading'],
   static: { seeAllButton: 'button' },
   upgrade: {
-    1: [{ do: 'blogRail', limit: 3, most: 24 }],
+    1: [
+      { do: 'rename', at: '/count', to: '/posts/limit' },
+      { do: 'rename', at: '/categoryId', to: '/posts/category' },
+      { do: 'set', at: '/posts/mode', value: 'filter' },
+      { do: 'set', at: '/posts/ordering', value: 'newest' },
+      { do: 'set', at: '/posts/limit', value: 3 },
+    ],
     2: [{ do: 'icon' }],
     3: [{ do: 'map', at: '/surface', values: { default: null } }],
     4: [{ do: 'part', slot: 'seeAllButton', type: 'button@1', settings: { label: '/ctaText', to: '/ctaLink' } }],

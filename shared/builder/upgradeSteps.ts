@@ -69,7 +69,8 @@ const SETTINGS_STEPS: SettingsSteps = {
     const next = step.values[value]
     return next === null ? without(settings, parsePointer(step.at)) : withValue(settings, parsePointer(step.at), next)
   },
-  set: (settings, step) => at(settings, step.at).length > 0 ? settings : withValue(settings, parsePointer(step.at), step.value),
+  // A copy: what a step states is its block's, and what a node holds is the node's own.
+  set: (settings, step) => at(settings, step.at).length > 0 ? settings : withValue(settings, parsePointer(step.at), structuredClone(step.value)),
 
   // An icon was free text: a name of the list of then (`BUILDER_ICONS`) is written as its entry, any other goes.
   icon: (settings) => {
@@ -94,15 +95,6 @@ const SETTINGS_STEPS: SettingsSteps = {
       ...(typeof categoryId === 'number' && { categories: [categoryId] }),
       ordering: FIRST_ORDERINGS[typeof ordering === 'string' && Object.hasOwn(FIRST_ORDERINGS, ordering) ? ordering : step.ordering],
       limit: Math.min(numberOr(pageSize, step.limit), step.most),
-    },
-  }),
-  blogRail: ({ categoryId, count, pageSize, ...kept }, step) => ({
-    ...kept,
-    posts: {
-      mode: 'filter',
-      ...(typeof categoryId === 'number' && { category: categoryId }),
-      ordering: 'newest',
-      limit: Math.min(numberOr(pageSize, numberOr(count, step.limit)), step.most),
     },
   }),
   productCategories: ({ parentId, limit, ...kept }, step) => ({

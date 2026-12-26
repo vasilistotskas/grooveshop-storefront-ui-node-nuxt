@@ -7,7 +7,8 @@
  *
  * - `table.txt` beside this file: every component and property (`table.ts`);
  * - `shared/builder/nuxt-ui/elements.json`: the elements offered, with their
- *   settings and slots, which `shared/builder/nuxt-ui/blocks.ts` makes blocks of;
+ *   settings and slots, which `shared/builder/nuxt-ui/blocks.ts` makes blocks of,
+ *   and what each setting is drawn with when it is left out, for the next run;
  * - `app/utils/uiComponents.ts`: how the page loads and fills each;
  * - `shared/builder/nuxt-ui/upgrades.json`: the steps that bring what stores
  *   have saved on, where this run takes something from an element (`upgrades.ts`).
@@ -29,7 +30,7 @@ import type { NuxtUiComponentFacts } from './read.ts'
 import { classify, tableOf } from './table.ts'
 import type { ClassifiedComponent, ClassifiedProp } from './table.ts'
 import { upgradesOf } from './upgrades.ts'
-import type { NuxtUiDefaults, NuxtUiElements, NuxtUiUpgrades } from './upgrades.ts'
+import type { NuxtUiElements, NuxtUiUpgrades } from './upgrades.ts'
 
 const snake = (name: string) => name.replaceAll(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase()
 const camel = (name: string) => name.replaceAll(/-(\w)/g, (_, letter: string) => letter.toUpperCase())
@@ -63,6 +64,11 @@ const settingsOf = (entries: readonly (readonly [name: string, setting: UiSettin
   Object.fromEntries(entries.filter((entry): entry is readonly [string, UiSettingData] => entry[1] !== undefined)
     .toSorted(([a], [b]) => a < b ? -1 : 1))
 
+/** What each of `settings` is drawn with when it is left out, for those the component says it of. */
+const drawnOf = (props: readonly ClassifiedProp[], settings: Readonly<Record<string, UiSettingData>>) =>
+  Object.fromEntries(props.flatMap(({ name, facts }) => Object.hasOwn(settings, name) && facts.default !== undefined ? [[name, facts.default] as const] : [])
+    .toSorted(([a], [b]) => a < b ? -1 : 1))
+
 /** The kinds of setting that give an element something to show. */
 const SHOWS = new Set(['text', 'icon', 'media', 'group'])
 
@@ -73,17 +79,20 @@ const settingOfProp = (where: string, { decision, facts, values }: ClassifiedPro
 /** The items of a component's list by the type of their block: the ones its table names (`TabsItem`), else the platform's own (`OWN_ITEMS`). */
 function itemsOf({ facts, props }: ClassifiedComponent, offered: OfferedComponent): Record<string, UiItemData> {
   const own = (OWN_ITEMS[facts.name] ?? []).map(({ prop, type, settings }) => ({ prop, type, settings: settingsOf(Object.entries(settings)
-    .map(([setting, decision]) => [setting, settingOf(`${type}.${setting}`, decision, CHOICES[`${type}.${setting}`])] as const)) }))
+    .map(([setting, decision]) => [setting, settingOf(`${type}.${setting}`, decision, CHOICES[`${type}.${setting}`])] as const)), drawn: {} }))
   const named = props.filter(({ name, item, decision, facts: { of } }) => !item && decision.as === 'items' && of && facts.items[of] && !own.some(({ prop }) => prop === name))
-    .map(({ name: prop, facts: { of } }) => ({ prop, type: snake(of!), inner: props.find(({ item, decision, facts }) => item === of && decision.as === 'items' && facts.of === of)?.name, settings: settingsOf(props.filter(({ item }) => item === of)
-      .map(setting => [setting.name, settingOfProp(`${of}.${setting.name}`, setting)] as const)) }))
-  const all: { prop: string, type: string, inner?: string, settings: Record<string, UiSettingData> }[] = [...own, ...named]
+    .map(({ name: prop, facts: { of } }) => {
+      const held = props.filter(({ item }) => item === of)
+      const settings = settingsOf(held.map(setting => [setting.name, settingOfProp(`${of}.${setting.name}`, setting)] as const))
+      return { prop, type: snake(of!), inner: props.find(({ item, decision, facts }) => item === of && decision.as === 'items' && facts.of === of)?.name, settings, drawn: drawnOf(held, settings) }
+    })
+  const all: (Pick<UiItemData, 'prop' | 'inner' | 'settings' | 'drawn'> & { type: string })[] = [...own, ...named]
   const stray = [...all.filter(({ type }) => !offered.items?.[type]), ...Object.keys(offered.items ?? {}).filter(type => !all.some(item => item.type === type)).map(type => ({ type }))]
   if (stray.length > 0) throw new Error(`${facts.name}: the items it is offered with are not the ones of its table: ${stray.map(({ type }) => type).join(', ')}`)
-  return Object.fromEntries(all.map(({ prop, type, inner, settings: given }): [string, UiItemData] => {
+  return Object.fromEntries(all.map(({ prop, type, inner, settings: given, drawn }): [string, UiItemData] => {
     const { purpose, needs, requires, main, only, max, own = {}, upfront, most } = offered.items![type]!
     const settings = settingsOf([...Object.entries(given), ...Object.entries(own).map(([name, { decision, values }]) => [name, settingOf(`${type}.${name}`, decision, values)] as const)])
-    return [type, { prop, purpose, settings, needs: needsOf(needs, settings), ...(requires && { requires: [...requires] }), ...(main && { main }), ...(only && { only: [...only] }), ...(max && { max }), ...(upfront && { upfront: [...upfront] }), ...(inner && { inner }), ...(most && { most }) }]
+    return [type, { prop, purpose, settings, drawn, needs: needsOf(needs, settings), ...(requires && { requires: [...requires] }), ...(main && { main }), ...(only && { only: [...only] }), ...(max && { max }), ...(upfront && { upfront: [...upfront] }), ...(inner && { inner }), ...(most && { most }) }]
   }))
 }
 
@@ -115,6 +124,7 @@ export function elementsOf(classified: readonly ClassifiedComponent[]): NuxtUiEl
       ...(facts.folder && { folder: facts.folder }),
       purpose: offered.purpose,
       settings,
+      drawn: drawnOf(props.filter(({ item }) => !item), settings),
       // A slot of the theme that holds a size (`leadingAvatarSize`) is no place a class could go.
       parts: facts.themeSlots.filter(part => !part.endsWith('Size') && !offered.undrawn?.includes(part)),
       // One that is a list is drawn by its items.
@@ -197,10 +207,6 @@ ${bindings.join('\n')}
 `
 }
 
-/** What each property is when it is left out, by the type of the block it is a setting of. */
-const defaultsOf = (classified: readonly ClassifiedComponent[]): NuxtUiDefaults => Object.fromEntries(classified.filter(({ facts }) => !facts.folder.startsWith('prose')).flatMap(({ facts, props }) =>
-  [undefined, ...Object.keys(facts.items)].map(item => [snake(item ?? facts.name), Object.fromEntries(props.filter(prop => prop.item === item).map(({ name, facts }) => [name, facts.default]))])))
-
 const ELEMENTS_FILE = 'shared/builder/nuxt-ui/elements.json'
 const UPGRADES_FILE = 'shared/builder/nuxt-ui/upgrades.json'
 
@@ -221,7 +227,7 @@ export function writtenFiles(components: readonly NuxtUiComponentFacts[], saved:
   return {
     'scripts/builder/nuxt-ui/table.txt': tableOf(classified),
     [ELEMENTS_FILE]: json(elements),
-    [UPGRADES_FILE]: json(upgradesOf(saved.elements, elements, saved.upgrades, defaultsOf(classified))),
+    [UPGRADES_FILE]: json(upgradesOf(saved.elements, elements, saved.upgrades)),
     'app/utils/uiComponents.ts': componentsSource(elements),
   }
 }

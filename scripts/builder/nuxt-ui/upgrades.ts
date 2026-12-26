@@ -6,7 +6,9 @@
  * reviewed and may be corrected until they are released.
  *
  * Only a person can say whether something new took the place of something gone,
- * so there it writes `decide` with the candidates, which `defineBlock` refuses.
+ * so there it writes `decide` with the candidates, and whether the pages of
+ * before keep their look where a setting is drawn another way when left out, so
+ * there it writes `decide` with both defaults. `defineBlock` refuses either.
  * It stops on a loss no step can mend: decide the part back in, or write the
  * step it needs, here and in Django.
  */
@@ -21,11 +23,10 @@ export interface NuxtUiElements {
 type WrittenStep = UpgradeStep | UndecidedStep
 /** By block type, then by the version the steps lead on from. */
 export type NuxtUiUpgrades = Record<string, Record<string, WrittenStep[]>>
-/** What each choice is drawn with when it is left out, by block type and setting. */
-export type NuxtUiDefaults = Readonly<Record<string, Readonly<Record<string, string | undefined>>>>
 
 type Settings = Readonly<Record<string, UiSettingData>>
-type Shape = Pick<UiItemData, 'settings' | 'main'> & Partial<Pick<UiElementData, 'parts' | 'slots' | 'only' | 'max'>>
+type Drawn = UiItemData['drawn']
+type Shape = Pick<UiItemData, 'settings' | 'drawn' | 'main'> & Partial<Pick<UiElementData, 'parts' | 'slots' | 'only' | 'max'>>
 
 const missing = <T>(of: readonly T[], from: readonly T[]) => of.filter(entry => !from.includes(entry))
 /** Every kind that is stored as yes or no. */
@@ -41,7 +42,7 @@ function narrower([kind, ...was]: UiSettingData, [other, ...is]: UiSettingData):
 const blocksOf = ({ elements }: NuxtUiElements): Record<string, Shape> =>
   Object.fromEntries(Object.entries(elements).flatMap(([type, element]): [string, Shape][] => [[type, element], ...Object.entries(element.items ?? {})]))
 
-export function upgradesOf(before: NuxtUiElements, after: NuxtUiElements, known: NuxtUiUpgrades, defaults: NuxtUiDefaults): NuxtUiUpgrades {
+export function upgradesOf(before: NuxtUiElements, after: NuxtUiElements, known: NuxtUiUpgrades): NuxtUiUpgrades {
   const problems: string[] = []
 
   /** A setting, or a part of the style, that went: dropped, unless one of `came` may be what it is called now. */
@@ -49,7 +50,11 @@ export function upgradesOf(before: NuxtUiElements, after: NuxtUiElements, known:
     ? { do: 'decide', at, between: came }
     : { do: 'drop', at: at as SettingsPointer }
 
-  const settingSteps = (type: string, was: Settings, is: Settings, under = ''): WrittenStep[] => {
+  /** What a node without the setting at `at` draws, where that is not what it drew. */
+  const redrawn = (at: string, was: string | undefined, is: string | undefined): WrittenStep[] =>
+    was === is ? [] : [{ do: 'decide', at, was: was ?? null, is: is ?? null }]
+
+  const settingSteps = (type: string, was: Settings, is: Settings, wasDrawn: Drawn = {}, isDrawn: Drawn = {}, under = ''): WrittenStep[] => {
     const names = Object.keys(is).filter(name => !Object.hasOwn(was, name))
     return Object.entries(was).flatMap(([name, setting]): WrittenStep[] => {
       const at = `${under}/${name}`
@@ -57,17 +62,20 @@ export function upgradesOf(before: NuxtUiElements, after: NuxtUiElements, known:
       if (!now) {
         const came = names.filter(other => kindOf(is[other]!) === kindOf(setting))
         problems.push(...came.flatMap(other => narrower(setting, is[other]!) ? [`${type}${at} may be ${under}/${other} now, which ${narrower(setting, is[other]!)}`] : []))
-        return [gone(at, came.map(other => `${under}/${other}`))]
+        // Whichever took its place may be drawn another way than it was.
+        return [gone(at, came.map(other => `${under}/${other}`)), ...came.flatMap(other => redrawn(`${under}/${other}`, wasDrawn[name], isDrawn[other]))]
       }
-      if (setting[0] === 'group' && now[0] === 'group') return settingSteps(type, before.groups[setting[1]]!, after.groups[now[1]]!, at)
+      if (setting[0] === 'group' && now[0] === 'group') return settingSteps(type, before.groups[setting[1]]!, after.groups[now[1]]!, {}, {}, at)
+      // Before the steps of its values: a `set` in its place gives the nodes that have none what they drew.
       if (setting[0] === 'choice' && now[0] === 'choice') {
         const [, ...values] = setting
         const [, ...offered] = now
         const came = missing(offered, values)
         const lost = missing(values, offered)
         // Drawn without the setting now, or with nothing new it could be called: its component's default.
-        const mended = lost.filter(value => came.length === 0 || value === defaults[type]?.[name])
+        const mended = lost.filter(value => came.length === 0 || value === isDrawn[name])
         return [
+          ...redrawn(at, wasDrawn[name], isDrawn[name]),
           ...(mended.length > 0 ? [{ do: 'map' as const, at: at as SettingsPointer, values: Object.fromEntries(mended.map(value => [value, null])) }] : []),
           ...missing(lost, mended).map(value => ({ do: 'decide' as const, at: `${at}/${value}`, between: came })),
         ]
@@ -75,7 +83,7 @@ export function upgradesOf(before: NuxtUiElements, after: NuxtUiElements, known:
       if (narrower(setting, now)) problems.push(`${type}${at} ${narrower(setting, now)}`)
       const numbers = [setting[0], now[0]].every(kind => kind === 'number' || kind === 'decimal')
       if (!numbers && kindOf(setting) !== kindOf(now)) return [gone(at, [])]
-      return []
+      return redrawn(at, wasDrawn[name], isDrawn[name])
     })
   }
 
@@ -85,7 +93,7 @@ export function upgradesOf(before: NuxtUiElements, after: NuxtUiElements, known:
     if (places.length > 0) problems.push(`${type} has no place any more for what stores put in ${places.join(', ')}`)
     if ((is.max ?? Infinity) < (was.max ?? Infinity) || (is.only && missing(was.only ?? ['any other element'], is.only).length > 0)) problems.push(`${type} takes less than stores have put in it`)
     return [
-      ...settingSteps(type, was.settings, is.settings),
+      ...settingSteps(type, was.settings, is.settings, was.drawn, is.drawn),
       ...missing(was.parts ?? [], is.parts ?? []).map(part => gone(`/style/${part}`, parts.map(other => `/style/${other}`))),
       // A place is a static part of the block, which every stored one has to have.
       ...missing(Object.keys(is.slots ?? {}), Object.keys(was.slots ?? {})).map((slot): UpgradeStep => ({ do: 'part', slot, type: 'element_slot@1', settings: {} })),

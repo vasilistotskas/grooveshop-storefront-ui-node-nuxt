@@ -132,6 +132,13 @@
           "subtle"
         ]
       },
+      "drawn": {
+        "close": "false",
+        "closeIcon": "appConfig.ui.icons.close",
+        "color": "primary",
+        "orientation": "vertical",
+        "variant": "solid"
+      },
       "parts": [
         "root",
         "wrapper",
@@ -197,6 +204,10 @@
           10
         ]
       },
+      "drawn": {
+        "color": "neutral",
+        "size": "md"
+      },
       "parts": [
         "root",
         "image",
@@ -241,6 +252,10 @@
           "2xl",
           "3xl"
         ]
+      },
+      "drawn": {
+        "color": "neutral",
+        "size": "md"
       },
       "parts": [
         "root",
@@ -307,6 +322,11 @@
           "soft",
           "subtle"
         ]
+      },
+      "drawn": {
+        "color": "primary",
+        "size": "md",
+        "variant": "solid"
       },
       "parts": [
         "base",
@@ -389,6 +409,11 @@
           "link"
         ]
       },
+      "drawn": {
+        "color": "primary",
+        "size": "md",
+        "variant": "solid"
+      },
       "parts": [
         "base",
         "label",
@@ -427,6 +452,9 @@
           "soft",
           "subtle"
         ]
+      },
+      "drawn": {
+        "variant": "outline"
       },
       "parts": [
         "root",
@@ -492,6 +520,12 @@
           "naked"
         ]
       },
+      "drawn": {
+        "color": "neutral",
+        "compact": "false",
+        "side": "left",
+        "variant": "naked"
+      },
       "parts": [
         "root",
         "container",
@@ -526,6 +560,10 @@
           "text",
           200
         ]
+      },
+      "drawn": {
+        "duration": "2",
+        "spread": "2"
       },
       "parts": [],
       "needs": [
@@ -576,6 +614,13 @@
           10
         ]
       },
+      "drawn": {
+        "color": "primary",
+        "inset": "false",
+        "position": "top-right",
+        "size": "md",
+        "standalone": "false"
+      },
       "parts": [
         "root",
         "base"
@@ -599,6 +644,7 @@
       "component": "Container",
       "purpose": "An invisible box as wide as the store's pages, with the elements inside it one after the other. Use it to space or colour a group of elements together.",
       "settings": {},
+      "drawn": {},
       "parts": [
         "base"
       ],
@@ -645,6 +691,10 @@
           "naked"
         ]
       },
+      "drawn": {
+        "size": "md",
+        "variant": "outline"
+      },
       "parts": [
         "root",
         "header",
@@ -686,6 +736,10 @@
           "xl"
         ]
       },
+      "drawn": {
+        "orientation": "horizontal",
+        "size": "md"
+      },
       "parts": [
         "base"
       ],
@@ -713,6 +767,7 @@
           256
         ]
       },
+      "drawn": {},
       "parts": [],
       "needs": [
         "name"
@@ -754,6 +809,11 @@
           "subtle"
         ]
       },
+      "drawn": {
+        "color": "neutral",
+        "size": "md",
+        "variant": "outline"
+      },
       "parts": [
         "base"
       ],
@@ -782,6 +842,7 @@
           "link"
         ]
       },
+      "drawn": {},
       "parts": [],
       "needs": [
         "label"
@@ -813,6 +874,7 @@
           4
         ]
       },
+      "drawn": {},
       "parts": [
         "base"
       ],
@@ -836,6 +898,7 @@
           4
         ]
       },
+      "drawn": {},
       "parts": [
         "base"
       ],
@@ -856,6 +919,9 @@
         "divide": [
           "boolean"
         ]
+      },
+      "drawn": {
+        "divide": "false"
       },
       "parts": [
         "base"
@@ -885,6 +951,9 @@
           200
         ]
       },
+      "drawn": {
+        "marquee": "false"
+      },
       "parts": [
         "root",
         "title",
@@ -910,6 +979,7 @@
               "media"
             ]
           },
+          "drawn": {},
           "needs": [
             "src",
             "icon"
@@ -939,6 +1009,9 @@
           "text",
           200
         ]
+      },
+      "drawn": {
+        "reverse": "false"
       },
       "parts": [
         "root",
@@ -996,6 +1069,9 @@
           "link"
         ]
       },
+      "drawn": {
+        "orientation": "horizontal"
+      },
       "parts": [
         "root",
         "wrapper",
@@ -1021,6 +1097,9 @@
           "choice",
           "vertical"
         ]
+      },
+      "drawn": {
+        "orientation": "horizontal"
       },
       "parts": [
         "base"
@@ -1083,6 +1162,7 @@
               "subtle"
             ]
           },
+          "drawn": {},
           "needs": [
             "price",
             "description",
@@ -1156,6 +1236,13 @@
           "dotted"
         ]
       },
+      "drawn": {
+        "color": "neutral",
+        "orientation": "horizontal",
+        "position": "center",
+        "size": "xs",
+        "type": "solid"
+      },
       "parts": [
         "root",
         "border",
@@ -1208,6 +1295,10 @@
         "to": [
           "link"
         ]
+      },
+      "drawn": {
+        "orientation": "horizontal",
+        "size": "md"
       },
       "parts": [
         "root",
@@ -1270,6 +1361,10 @@
           10
         ]
       },
+      "drawn": {
+        "color": "neutral",
+        "size": "md"
+      },
       "parts": [
         "root",
         "image",
@@ -1293,6 +1388,7 @@
           "media"
         ]
       },
+      "drawn": {},
       "parts": [],
       "needs": [
         "light",
@@ -1321,6 +1417,12 @@
           "choice",
           "multiple"
         ]
+      },
+      "drawn": {
+        "collapsible": "true",
+        "disabled": "false",
+        "trailingIcon": "appConfig.ui.icons.chevronDown",
+        "type": "single"
       },
       "parts": [
         "root",
@@ -1358,6 +1460,7 @@
               "icon"
             ]
           },
+          "drawn": {},
           "needs": [
             "content"
           ],
@@ -1445,6 +1548,26 @@
         "wheelGestures": [
           "boolean"
         ]
+      },
+      "drawn": {
+        "align": "center",
+        "arrows": "false",
+        "autoHeight": "false",
+        "autoScroll": "false",
+        "autoplay": "false",
+        "containScroll": "trimSnaps",
+        "dots": "false",
+        "dragFree": "false",
+        "duration": "25",
+        "fade": "false",
+        "loop": "false",
+        "nextIcon": "appConfig.ui.icons.arrowRight",
+        "orientation": "horizontal",
+        "prevIcon": "appConfig.ui.icons.arrowLeft",
+        "skipSnaps": "false",
+        "slidesToScroll": "1",
+        "startIndex": "0",
+        "wheelGestures": "false"
       },
       "parts": [
         "root",
@@ -1537,6 +1660,17 @@
           200
         ]
       },
+      "drawn": {
+        "curve": "linear",
+        "grid": "true",
+        "points": "false",
+        "thickness": "24",
+        "tooltip": "true",
+        "transition": "true",
+        "type": "line",
+        "xAxis": "true",
+        "yAxis": "true"
+      },
       "parts": [
         "root",
         "base",
@@ -1576,6 +1710,7 @@
               200
             ]
           },
+          "drawn": {},
           "needs": [
             "label"
           ],
@@ -1597,6 +1732,7 @@
               "values"
             ]
           },
+          "drawn": {},
           "needs": [
             "values"
           ],
@@ -1628,6 +1764,13 @@
         "reverse": [
           "boolean"
         ]
+      },
+      "drawn": {
+        "orientation": "horizontal",
+        "overlay": "true",
+        "pauseOnHover": "false",
+        "repeat": "4",
+        "reverse": "false"
       },
       "parts": [
         "root",
@@ -1698,6 +1841,13 @@
           "boolean"
         ]
       },
+      "drawn": {
+        "color": "primary",
+        "inverted": "false",
+        "modelValue": "null",
+        "orientation": "horizontal",
+        "size": "md"
+      },
       "parts": [
         "root",
         "base",
@@ -1747,6 +1897,12 @@
           "boolean"
         ]
       },
+      "drawn": {
+        "color": "primary",
+        "max": "100",
+        "orientation": "horizontal",
+        "size": "md"
+      },
       "parts": [
         "root",
         "base",
@@ -1788,6 +1944,9 @@
               0,
               1000000
             ]
+          },
+          "drawn": {
+            "color": "primary"
           },
           "needs": [
             "label"
@@ -1835,6 +1994,12 @@
           "xl"
         ]
       },
+      "drawn": {
+        "color": "primary",
+        "linear": "true",
+        "orientation": "horizontal",
+        "size": "md"
+      },
       "parts": [
         "root",
         "header",
@@ -1879,6 +2044,7 @@
               200
             ]
           },
+          "drawn": {},
           "needs": [
             "title"
           ],
@@ -1898,6 +2064,7 @@
           200
         ]
       },
+      "drawn": {},
       "parts": [
         "root",
         "base",
@@ -1927,6 +2094,7 @@
               200
             ]
           },
+          "drawn": {},
           "needs": [
             "label"
           ],
@@ -1944,6 +2112,7 @@
               "cells"
             ]
           },
+          "drawn": {},
           "needs": [
             "cells"
           ]
@@ -1988,6 +2157,14 @@
           "link"
         ]
       },
+      "drawn": {
+        "activationMode": "automatic",
+        "color": "primary",
+        "defaultValue": "0",
+        "orientation": "horizontal",
+        "size": "md",
+        "variant": "pill"
+      },
       "parts": [
         "root",
         "list",
@@ -2028,6 +2205,7 @@
               200
             ]
           },
+          "drawn": {},
           "needs": [
             "content"
           ],
@@ -2069,6 +2247,12 @@
           "icon"
         ]
       },
+      "drawn": {
+        "collapsedIcon": "appConfig.ui.icons.folder",
+        "expandedIcon": "appConfig.ui.icons.folderOpen",
+        "size": "md",
+        "trailingIcon": "appConfig.ui.icons.chevronDown"
+      },
       "parts": [
         "root",
         "item",
@@ -2107,6 +2291,7 @@
               "icon"
             ]
           },
+          "drawn": {},
           "needs": [
             "label"
           ],
@@ -2154,6 +2339,11 @@
           "3xl"
         ]
       },
+      "drawn": {
+        "color": "primary",
+        "orientation": "vertical",
+        "size": "md"
+      },
       "parts": [
         "root",
         "item",
@@ -2197,6 +2387,7 @@
               200
             ]
           },
+          "drawn": {},
           "needs": [
             "date",
             "title",

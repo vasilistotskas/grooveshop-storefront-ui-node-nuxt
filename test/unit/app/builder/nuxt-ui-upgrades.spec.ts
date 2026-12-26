@@ -112,10 +112,41 @@ describe('the steps the generator writes by itself', () => {
     expect(addedTo('badge', updated({ Badge: change }))).toEqual(steps.length > 0 ? [steps] : [])
   })
 
-  // Its form offers no default, so the value that is one now goes and the one that was joins: left out, it is drawn as it was.
-  it('leave out a value that is the default now', () => {
+  // Its form offers no default, so the value that is one now goes and the one that was joins. A node with no size is drawn another way, which a person has to say.
+  it('leave out a value that is the default now, and ask what the nodes without one should look like', () => {
     expect(saved.elements.elements.timeline!.settings.size).not.toContain('md')
-    expect(addedTo('timeline', updated({ Timeline: ({ props }) => ({ props: { ...props, size: { ...props.size!, default: 'xs' } } }) }))).toEqual([[{ do: 'map', at: '/size', values: { xs: null } }]])
+    expect(addedTo('timeline', updated({ Timeline: ({ props }) => ({ props: { ...props, size: { ...props.size!, default: 'xs' } } }) }))).toEqual([[
+      { do: 'decide', at: '/size', was: 'md', is: 'xs' },
+      { do: 'map', at: '/size', values: { xs: null } },
+    ]])
+  })
+
+  it.each<[string, string, Change, unknown[]]>([
+    ['a switch', 'decorative', ({ props }) => ({ props: { ...props, decorative: { ...props.decorative!, default: 'false' } } }), [{ do: 'decide', at: '/decorative', was: null, is: 'false' }]],
+    ['a property renamed to one drawn otherwise', 'position', ({ props }) => ({ props: { ...without(props, 'position'), place: { ...props.position!, default: 'start' } } }), [
+      { do: 'decide', at: '/position', between: ['/place'] },
+      { do: 'decide', at: '/place', was: 'center', is: 'start' },
+    ]],
+  ])('ask about a changed default of %s', (_, setting, change, steps) => {
+    expect(saved.elements.elements.separator!.settings).toHaveProperty(setting)
+    expect(addedTo('separator', updated({ Separator: change }))).toEqual([steps])
+  })
+
+  it('build nothing on a changed default until it is said, and keep the look once it is', async () => {
+    const update = updated({ Timeline: ({ props }) => ({ props: { ...props, size: { ...props.size!, default: 'xs' } } }) })
+    const written = generated(update)
+    const from = Object.keys(saved.upgrades.timeline ?? {}).length + 1
+
+    await expect(blocksOf(written)).rejects.toThrow('defineBlock(timeline): /size left out was drawn md, and is drawn xs now')
+
+    written.upgrades.timeline![from] = [{ do: 'set', at: '/size', value: 'md' }, written.upgrades.timeline![from]![1]!]
+    const timeline = (await blocksOf(written)).get('timeline')!
+    const settingsOf = (settings: Record<string, unknown>) => upgradeNode({ type: `timeline@${from}`, settings }, timeline, 'node').settings
+
+    expect(settingsOf({})).toEqual({ size: 'md' })
+    // Stored as the value that is the default now: left out, it is drawn as it was.
+    expect(settingsOf({ size: 'xs' })).toEqual({})
+    expect(settingsOf({ size: 'lg' })).toEqual({ size: 'lg' })
   })
 
   it('stand beside the ones there are, as the version after them', () => {

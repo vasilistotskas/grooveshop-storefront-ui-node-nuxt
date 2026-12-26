@@ -88,7 +88,9 @@ export function defineBlock<Schema extends ZodObject>(config: BlockConfig<Schema
   }
   for (const step of Object.values(config.upgrade ?? {}).flat() as (UpgradeStep | UndecidedStep)[]) {
     if (step.do === 'decide') {
-      fail(`${step.at} is gone, and ${step.between.join(' or ')} is new: say in its upgrade whether one took its place ({ "do": "rename" }, or "map" for a value) or not ({ "do": "drop" }, or null)`)
+      fail('between' in step
+        ? `${step.at} is gone, and ${step.between.join(' or ')} is new: say in its upgrade whether one took its place ({ "do": "rename" }, or "map" for a value) or not ({ "do": "drop" }, or null)`
+        : `${step.at} left out was drawn ${step.was ?? 'with no default'}, and is drawn ${step.is ?? 'with no default'} now: keep the look of the pages of before ({ "do": "set" } with what it was) or delete the step to take the new one`)
     }
     else if (!UPGRADE_STEPS.includes(step.do)) fail(`"${(step as UpgradeStep).do}" is no upgrade step`)
     else if (step.do === 'part' && !BUILDER_STATIC_SLOT_PATTERN.test(step.slot)) fail(`an upgrade makes a part in "${step.slot}", which is no slot`)
