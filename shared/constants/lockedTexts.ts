@@ -185,6 +185,12 @@ export const LOCKED_TEXTS: readonly LockedTextRule[] = [
     reason: 'Marketing refusal wording',
   },
   {
+    // What that choice did, said as it is switched.
+    namespace: GLOBAL,
+    key: /^email_preferences_notifications\.by_purchases_/,
+    reason: 'Marketing refusal wording',
+  },
+  {
     // Where the store delivers, any limit, and how it takes payment, said
     // before the order (Directive 2011/83 art. 8(3)): a reworded one could
     // drop a limit.
