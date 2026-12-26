@@ -81,6 +81,18 @@ describe('the canvas bridge', () => {
     expect(tells).toHaveBeenCalledWith({ channel: BUILDER_CANVAS_CHANNEL, type: 'ready' }, window.location.origin)
   })
 
+  it('draws a preview the editor asked for itself, without asking', async () => {
+    send({ channel: BUILDER_CANVAS_CHANNEL, type: 'preview', preview: ANSWER })
+    await flushPromises()
+
+    expect(preview.value).toEqual(ANSWER)
+    expect(told()).toEqual(['ready', 'drawn'])
+    expect(api.callsTo('/api/builder/preview')).toEqual([])
+    send({ channel: BUILDER_CANVAS_CHANNEL, type: 'preview', preview: 'nothing' })
+    await flushPromises()
+    expect(preview.value).toEqual(ANSWER)
+  })
+
   it('draws the copies it is sent, and says so', async () => {
     send(documents())
     await settle()

@@ -1365,6 +1365,7 @@ export default defineNuxtConfig({
       // The page builder's staff shell: `robots: false` on the page too.
       '/_builder',
       '/_builder/preview/**',
+      '/_builder/template/**',
       '/cart',
       '/checkout',
       '/feedback',

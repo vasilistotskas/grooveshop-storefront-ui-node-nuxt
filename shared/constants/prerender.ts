@@ -1,6 +1,7 @@
 import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from '../../i18n/locales.ts'
 import { localizedPath, splitLocale } from '../i18n/localeFromPath.ts'
 import { isCustomPageSlug } from '../utils/customPageSlug.ts'
+import { BUILDER_PRIVATE_ROUTE } from './builderEditor.ts'
 
 /**
  * What a cached page's key varies on: the store, the device class the
@@ -124,6 +125,10 @@ export const SWR_ROUTE_PATTERN_RULES: Readonly<Record<string, number>> = {
   // (only ``pages/info/[slug].vue``), and @nuxtjs/sitemap lists route-rule
   // paths, so a bare rule put a 404 into every store's sitemap.
   '/info/**': CONTENT_SWR_TTL,
+  // The private pages as the page editor previews them (`PRIVATE_PAGES`): cached
+  // for the cached render's sake, which is handed no cookie, so that nobody is
+  // behind them. Never at the edge or in a browser (`isBuilderCanvasResponse`).
+  [`${BUILDER_PRIVATE_ROUTE}/**`]: CATALOG_SWR_TTL,
 }
 
 /**

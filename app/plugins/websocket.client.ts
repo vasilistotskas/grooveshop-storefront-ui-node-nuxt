@@ -33,6 +33,8 @@ export default defineNuxtPlugin({
   name: 'websocket',
   parallel: true,
   async setup(nuxtApp) {
+    // No socket, and no word to the browser's other tabs, on a private page's preview (`PRIVATE_PAGES`).
+    if (usePrivatePreview()) return { provide: { websocket: () => null } }
     const config = useRuntimeConfig()
     const locale = (nuxtApp.$i18n as Composer).locale
     const toast = useToast()
