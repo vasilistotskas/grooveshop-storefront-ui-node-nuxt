@@ -5,7 +5,6 @@ import { builderOutline } from '~/utils/builderOutline'
 import { upgradeNodeTranslations } from '~/utils/builderTranslation'
 import { builderStaticSlot, canDuplicateNode, duplicateNode, upgradeOverlay } from '~/utils/builderWorkingCopy'
 import { defineBlock } from '~~/shared/builder/defineBlock'
-import { upgradeIntoParts } from '~~/shared/builder/partUpgrades'
 import { BUILDER_DEFAULT_PRESET } from '~~/shared/constants/builderEditor'
 import type { BlockDefinition, BuilderNode } from '~~/shared/types/builder'
 import type { BuilderWorkingCopy } from '~~/shared/types/builderEditor'
@@ -28,7 +27,7 @@ const showcase = defineBlock({
   schema: z.object({ heading: z.string().optional() }),
   translatable: ['/heading'],
   static: { primaryButton: 'button' },
-  upgrade: { 1: upgradeIntoParts({ primaryButton: { type: 'button@1', settings: { label: '/ctaText' } } }) },
+  upgrade: { 1: [{ do: 'part', slot: 'primaryButton', type: 'button@1', settings: { label: '/ctaText' } }] },
   presets: [{ id: BUILDER_DEFAULT_PRESET, settings: {} }],
 })
 const blocks = new Map<string, BlockDefinition>([button, showcase].map(block => [block.type, block]))
@@ -124,7 +123,7 @@ describe('translations moved into a part', () => {
       kinds: ['block'],
       schema: z.object({ text: z.string().optional() }),
       translatable: ['/text'],
-      upgrade: { 1: body => ({ ...body, settings: { text: body.settings.label } }) },
+      upgrade: { 1: [{ do: 'rename', at: '/label', to: '/text' }] },
       presets: [{ id: BUILDER_DEFAULT_PRESET, settings: {} }],
     })
     const current = new Map<string, BlockDefinition>([renamed, showcase].map(block => [block.type, block]))

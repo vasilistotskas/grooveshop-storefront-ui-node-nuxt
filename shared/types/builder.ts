@@ -75,21 +75,50 @@ export interface BuilderDocument {
 
 // ── The definition ─────────────────────────────────────────────────
 
-/** What an upgrade knows of a node beside its body: its id, which its static parts' ids derive from (`staticChildId`). */
-export interface BlockUpgradeContext {
-  id: string
-}
+/**
+ * One step of an upgrade, as data: what `runUpgradeSteps` does here and Django
+ * on what it stores (`src/builder/upgrade_steps.py`). Every place in the
+ * settings is a JSON pointer (`/title`, `/prompt/title` inside an object
+ * setting). A language's translations follow by themselves: what a language
+ * reads is upgraded as the draft is (`upgradeNodeTranslations`).
+ */
+export type UpgradeStep
+  /** The setting goes, whatever it holds. */
+  = | { do: 'drop', at: SettingsPointer }
+    /** The setting is called `to` now. Where both hold something, `to` stays. */
+    | { do: 'rename', at: SettingsPointer, to: SettingsPointer }
+    /** A choice's values, each to what it is called now, or to `null`: the setting goes, and its component's default is drawn. One not listed stays. */
+    | { do: 'map', at: SettingsPointer, values: Readonly<Record<string, string | null>> }
+    /** A setting the node does not have gets this value. */
+    | { do: 'set', at: SettingsPointer, value: unknown }
+    /**
+     * The node gets a static part (`BlockConfig.static`) under its derived id: `type` is the part's block at the version current when the step was
+     * written (`button@1`), and `settings` the node's settings each of its own takes, which leave the node. With `shownBy`, a boolean
+     * setting of the node that leaves it too, the part is hidden unless that held `true`.
+     */
+    | { do: 'part', slot: string, type: string, settings: Readonly<Record<string, SettingsPointer>>, shownBy?: SettingsPointer }
+    // What the first versions of a few blocks need, each a shape of its own.
+    /** `icon` was free text. */
+    | { do: 'icon' }
+    /** A node this version's steps left with neither `image` nor `icon` gets this icon: its block refuses one without a mark. */
+    | { do: 'mark', icon: string }
+    /** `page`, `contentPage`, `route` or `href` is the one link setting `to`. */
+    | { do: 'navLink' }
+    /** `ordering`, `categoryId` and `pageSize` are the one list `products`; without them, what the component drew. */
+    | { do: 'productRail', ordering: string, limit: number, most: number }
+    /** `parentId` and `limit` are the one list `categories`. */
+    | { do: 'productCategories', limit: number }
+    /** The hero carousel's flat lists of pictures are slides. */
+    | { do: 'artworks' }
 
 /**
- * Turns a node written for version `n` into one for version `n + 1`.
- * Pure: it gets a copy and returns the new body. A step may move settings
- * into the node's static parts (`context.id` names them); a language's
- * translations follow (`upgradeNodeTranslations`).
+ * A step the generator of Nuxt UI's blocks leaves for a person. With `between`,
+ * a setting (or a value of one, `at` ending in it) went and others of its kind
+ * came. With `was` and `is`, the setting at `at` is drawn another way when it
+ * is left out (`null`: the component says of none). `defineBlock` refuses
+ * either, so nothing builds until it is a step or is deleted.
  */
-export type BlockUpgrade = (body: BuilderNodeBody, context: BlockUpgradeContext) => BuilderNodeBody
-
-/** An upgrade that reads the node's body alone, as most do: a `BlockUpgrade` that needs no context. */
-export type BodyUpgrade = (body: BuilderNodeBody) => BuilderNodeBody
+export type UndecidedStep = { do: 'decide', at: string } & ({ between: readonly string[] } | { was: string | null, is: string | null })
 
 export interface BlockLimits {
   /** Most children one node of this type holds. */
@@ -156,8 +185,8 @@ export interface BlockConfig<Schema extends ZodObject = ZodObject> {
   designs?: readonly string[]
   /** Still renders and upgrades, but the editor no longer offers it. */
   deprecated?: boolean
-  /** `upgrade[n]` turns a version `n` node into one for version `n + 1`. */
-  upgrade?: Readonly<Record<number, BlockUpgrade>>
+  /** `upgrade[n]` are the steps, in order, that turn a version `n` node into one for version `n + 1`: Django runs them too, from the catalogue. */
+  upgrade?: Readonly<Record<number, readonly UpgradeStep[]>>
   presets?: readonly BlockPreset[]
   /**
    * How a section component gets its children: `childList[childType]` is the
@@ -221,7 +250,7 @@ export interface BlockEditorConfig {
    * `defineBlock` checks.
    */
   title?: readonly string[]
-  /** The tab of the add-section library a section is listed under (`BUILDER_BLOCK_CATEGORIES`); a block that only sits inside another has none. */
+  /** The group of the editor's library a section is listed under (`BUILDER_BLOCK_CATEGORIES`); a block that only sits inside another has none. */
   category?: (typeof BUILDER_BLOCK_CATEGORIES)[number]
   /**
    * The settings a design's own component draws, by design: the tenant
@@ -281,6 +310,8 @@ export interface CatalogueBlock {
   purpose: string
   /** The versions Django accepts in a save. */
   accepts: number[]
+  /** The steps from each older version to the next, by that version, when it has any (`BlockConfig.upgrade`): Django runs them on what it stores. */
+  upgrade?: Record<string, UpgradeStep[]>
   /** JSON Schema (draft 2020-12) of the settings object; closed. */
   schema: Record<string, unknown>
   translatable: string[]
@@ -328,6 +359,18 @@ export interface CatalogueDataLimits {
   maxQueriesPerDocument: number
 }
 
+/**
+ * One static template's route facts as the catalogue states them to Django
+ * (IndexNow and friends): where it is served, which store features must be
+ * on (`src/tenant/features.py`, snake_case) and whether search engines may
+ * index it.
+ */
+export interface CatalogueTemplateRoute {
+  path: `/${string}`
+  features: string[]
+  indexed: boolean
+}
+
 export interface BlockCatalogue {
   hash: string
   blocks: CatalogueBlock[]
@@ -345,6 +388,13 @@ export interface BlockCatalogue {
    * as the ones laid out on every blog post: a link cannot lead to one.
    */
   templatesWithoutAddress: string[]
+  /**
+   * Each template with an address of its own: its path, the store features it
+   * needs (Django's snake_case names, `src/tenant/features.py`) and whether
+   * search engines may index it. Templates in `templatesWithoutAddress` are
+   * omitted.
+   */
+  templateRoutes: Record<string, CatalogueTemplateRoute>
   /**
    * The document of each template that holds an anchor, as a store that saved
    * none has it: what the page draws, and what an editor starts from.

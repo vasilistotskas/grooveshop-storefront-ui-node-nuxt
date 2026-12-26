@@ -62,8 +62,15 @@ export function useBuilderLabels() {
    */
   const blockLabel = (type: string) => labels.te(`blocks.${type}.label`, DEFAULT_LOCALE) ? read(`blocks.${type}.label`) : type
 
+  /** A text of a block in every language of the editor, to be found by. */
+  const everywhere = (type: string, text: 'label' | 'words' | 'description') => SUPPORTED_LOCALES.map(code => labels.t(`blocks.${type}.${text}`, {}, { locale: code }))
+
   return {
     blockLabel,
+    /** What a block the library offers is, in a line. */
+    blockDescription: (type: string) => read(`blocks.${type}.description`),
+    /** What the library finds a block by, whichever language the editor is in. */
+    blockTexts: (type: string): BuilderLibraryTexts => ({ names: everywhere(type, 'label'), words: everywhere(type, 'words'), descriptions: everywhere(type, 'description') }),
     /** Why what holds a block takes no more of it (`editor.most`). */
     mostText: (type: string) => read(`blocks.${type}.most`),
     /** What a static part of a section is called, by its slot (`primaryButton`): one name per slot, whichever section has it. */
@@ -73,8 +80,9 @@ export function useBuilderLabels() {
     groupLabel: (group: BuilderEditorGroup) => read(`groups.${group}`),
     /** What a page type of the storefront's static routes is called (`template:<name>`; Django holds no other). */
     templateLabel: (name: StaticLayoutPageType) => read(`templates.${name}`),
-    /** What a tab of the add-section library is called. */
+    /** What a group of sections in the library is called, and a group of elements. */
     categoryLabel: (category: (typeof BUILDER_BLOCK_CATEGORIES)[number]) => read(`categories.${category}`),
+    elementGroupLabel: (group: BuilderElementGroup) => read(`elementGroups.${group}`),
     /** What a design a new page can start from is called (`builderPageDesigns`), and what it is for. */
     pageDesignLabel: (name: string) => read(`pageDesigns.${name}.label`),
     pageDesignDescription: (name: string) => read(`pageDesigns.${name}.description`),
@@ -112,8 +120,11 @@ export function useBuilderLabels() {
     /** What a scale of the style is called, and each of its steps (`STYLE_CLASSES`). */
     styleScaleLabel: (scale: string) => read(`styleScales.${scale}.label`),
     styleStepLabel: (scale: string, step: string) => read(`styleScales.${scale}.steps.${step}`),
-    /** What a choice of a setting is called, by the setting's own name (the last part of its path). */
-    optionLabel: (path: string, value: string) => read(`options.${path.split('.').at(-1)}.${value}`),
+    /** What a choice of a setting is called in the form of a block of `type`: the block's own word for it, else the one every block shares, by the setting's own name (the last part of its path). */
+    optionLabel: (type: string, path: string, value: string) => {
+      const key = `options.${path.split('.').at(-1)}.${value}`
+      return read(labels.te(`blocks.${type}.${key}`, DEFAULT_LOCALE) ? `blocks.${type}.${key}` : key)
+    },
     /** What an icon is called, whichever setting holds it: the editor's name for one the stores use most (`builderIconKey`), else its own in its set, which is English. */
     iconLabel: (icon: string): { label: string, lang?: string } => {
       const key = builderIconKey(icon)

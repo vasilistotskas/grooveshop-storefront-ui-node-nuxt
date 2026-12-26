@@ -12,7 +12,10 @@ export default defineBlock({
     marquee: builderField.boolean().optional(),
   }),
   translatable: ['/heading'],
-  upgrade: { 1: upgradeTitleIntoHeading, 2: upgradeLeavingOutDefaults({ '/surface': 'default' }) },
+  upgrade: {
+    1: [{ do: 'rename', at: '/title', to: '/heading' }],
+    2: [{ do: 'map', at: '/surface', values: { default: null } }],
+  },
   limits: { maxBlocks: 12 },
   children: { allowed: ['trust_badge'], maxDepth: 1 },
   childList: { trust_badge: 'items' },

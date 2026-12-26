@@ -16,6 +16,9 @@ const contents = () => node('page_contents')
 const menus = () => [node('store_menu'), node('store_menu', { orientation: 'vertical' }), node('store_menu', { menu: 'footer' })]
 const ALL = () => [posts(), posts({ orientation: 'vertical', variant: 'soft' }), contents(), ...menus(), node('language_select'), node('search', { placeholder: 'Τι ψάχνετε;' })]
 const text = () => node('text', { content: `<p>${LONG}</p>` })
+const held = (heading: string) => node('free_section', { heading }, [text()])
+/** A section with a heading that shows a new visitor nothing: what they looked at. */
+const seen = () => node('recently_viewed', { heading: 'Είδατε πρόσφατα' })
 /** A page of the parts, with two sections more for its contents to lead to. */
 const page = (settings: Record<string, unknown> = {}, held = ALL()): Record<string, BuilderNode> => ({
   ...section(held, { heading: 'Αρχή', ...settings }),
@@ -28,6 +31,9 @@ const PAGES: Record<string, () => Record<string, BuilderNode>> = {
   muted: () => page({ surface: 'muted' }),
   narrow: () => page({}, [node('page_grid', { columns: 4 }, ALL().map(held => node('card', { title: 'Κάρτα' }, [held])))]),
   plain: () => section([text()]),
+  visits: () => ({ ...section([contents()], { heading: 'Αρχή' }), sizes: held('Μεγέθη'), seen: seen(), returns: held('Επιστροφές') }),
+  sparse: () => ({ ...section([contents()]), sizes: held('Μεγέθη'), seen: seen() }),
+  bare: () => ({ sizes: held('Μεγέθη'), seen: seen() }),
 }
 
 /** What the server asked Django for, by store and path. */
@@ -90,6 +96,23 @@ describe.concurrent.each(DESIGNS)('the parts of the store in the design %s', (de
     })
   })
 
+  // A link to a box of no height goes nowhere.
+  it('lead only to the sections that show something', async () => {
+    await onPage(design, 'visits', { width: 1280 }, async (page) => {
+      const links = page.getByRole('navigation', { name: 'Σε αυτή τη σελίδα' }).getByRole('link')
+      await until(async () => expect(await links.allInnerTexts()).toEqual(['Μεγέθη', 'Επιστροφές']))
+      // Nor does its box keep a gap of the page's grid.
+      await until(async () => expect(await page.locator('#section-seen').evaluate(box => getComputedStyle(box).display)).toBe('none'))
+    })
+    // A list of one is no list, and the band that held it goes with it: the page is the one without it.
+    const bands = (page: Page) => page.locator('#main-content section').count()
+    const without = await onPage(design, 'bare', { width: 1280 }, bands)
+    await onPage(design, 'sparse', { width: 1280 }, async (page) => {
+      await until(async () => expect(await bands(page)).toBe(without))
+      expect(await page.locator('#main-content nav').count()).toBe(0)
+    })
+  })
+
   it('keep the picture of a post beside its title in half a desk, and over it on a phone', async () => {
     const placed = (width: number) => onPage(design, 'parts', { width }, page => page.locator('#main-content article[data-orientation="horizontal"]').first().evaluate((post) => {
       const [picture, words] = ['header', 'body'].map(slot => post.querySelector(`[data-slot="${slot}"]`)!.getBoundingClientRect())
@@ -104,16 +127,20 @@ describe.concurrent.each(DESIGNS)('the parts of the store in the design %s', (de
     expect(hrefs.length).toBeGreaterThan(5)
   })
 
-  it('change the language from the page', async () => {
-    await onPage(design, 'parts', { width: 1280 }, async (page) => {
+  it('change the language from the page, staying at the same part of it', async () => {
+    await onPage(design, 'parts#section-sizes', { width: 1280 }, async (page) => {
       const main = page.locator('#main-content')
       const link = main.locator('a[hreflang="en"]')
-      if (await link.count() > 0) await link.click()
+      if (await link.count() > 0) {
+        // The server knows no part of an address: the link names it once it is live.
+        await link.scrollIntoViewIfNeeded()
+        await main.locator('a[hreflang="en"][href="/en/parts#section-sizes"]').click()
+      }
       else {
         await main.getByRole('button', { name: /Αλλαγή γλώσσας/ }).click()
         await page.getByRole('option', { name: 'English' }).click()
       }
-      await page.waitForURL('**/en/parts')
+      await page.waitForURL('**/en/parts#section-sizes')
       expect(await page.locator('html').getAttribute('lang')).toMatch(/^en/)
     })
   })

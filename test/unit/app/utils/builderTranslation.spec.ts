@@ -91,10 +91,7 @@ describe('upgradeNodeTranslations', () => {
     schema: z.object({ heading: z.string().optional(), note: z.string().optional(), prompt: z.object({ text: z.string().optional() }).optional() }),
     translatable: ['/heading', '/note', '/prompt/text'],
     upgrade: {
-      1: ({ settings: { title, heading, dropped: _dropped, ...kept }, ...body }) => ({
-        ...body,
-        settings: { ...kept, ...((heading ?? title) !== undefined && { heading: heading ?? title }) },
-      }),
+      1: [{ do: 'rename', at: '/title', to: '/heading' }, { do: 'drop', at: '/dropped' }],
     },
   })
 

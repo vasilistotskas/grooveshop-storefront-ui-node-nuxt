@@ -14,7 +14,7 @@ const PAGE_TRAIL: InjectionKey<PageTrailState> = Symbol('page-trail')
 
 /** Where the store of a page has its trail: at the top of every page that says nothing of it. Handed down to what the page draws, but by a band that leads no page. */
 export function providePageTrail(page: () => BuilderPage | null, leads: boolean): PageTrailState {
-  const placed = computed(() => page()?.sections.some(({ props }) => holdsElementType(props, 'page_trail')) ?? false)
+  const placed = computed(() => page()?.sections.some(({ props }) => holdsType(props, 'page_trail')) ?? false)
   const trail: PageTrailState = { placed, atTop: computed(() => !placed.value && page()?.settings?.hideTrail !== true), crumbs: shallowRef() }
   if (leads) provide(PAGE_TRAIL, trail)
   return trail

@@ -11,7 +11,9 @@ export default defineBlock({
     heading: builderField.text(200).optional(),
   }),
   translatable: ['/heading'],
-  upgrade: { 1: upgradeTitleIntoHeading },
+  upgrade: {
+    1: [{ do: 'rename', at: '/title', to: '/heading' }],
+  },
   presets: [{ id: BUILDER_DEFAULT_PRESET }],
   editor: {
     title: ['heading'],

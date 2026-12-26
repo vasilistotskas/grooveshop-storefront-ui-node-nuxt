@@ -22,7 +22,10 @@ export default defineBlock({
   }),
   translatable: ['/heading', '/description', '/placeholder', '/buttonText'],
   refs: { '/topic': 'topic' },
-  upgrade: { 1: upgradeTitleIntoHeading, 2: upgradeLeavingOutDefaults({ '/surface': 'muted' }) },
+  upgrade: {
+    1: [{ do: 'rename', at: '/title', to: '/heading' }],
+    2: [{ do: 'map', at: '/surface', values: { muted: null } }],
+  },
   presets: [{ id: BUILDER_DEFAULT_PRESET }],
   editor: { title: ['heading'], category: 'store' },
 })

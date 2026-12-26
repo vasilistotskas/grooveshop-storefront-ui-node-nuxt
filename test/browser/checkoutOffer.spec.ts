@@ -1,6 +1,6 @@
 import type { Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { fixtureUuid } from '../fixtures/product'
+import { fixtureUuid, makePricePerUnit } from '../fixtures/product'
 import { makeCart } from '../fixtures/cart'
 import { makeCheckoutOffer, unpricedQuote } from '../fixtures/checkoutQuote'
 import { sendJson } from '../helpers/e2e'
@@ -15,7 +15,7 @@ import type { Storefront } from './storefront'
  * whose cart and quote follow the add: only a browser takes the focus away
  * with a removed button, and only the whole page shows the summary moving.
  */
-const OFFER = makeCheckoutOffer()
+const OFFER = makeCheckoutOffer({ pricePerUnit: makePricePerUnit(5, { priorPrice: 10 }) })
 const REFUSAL = 'Δεν υπάρχει αρκετό απόθεμα για «Κλιπ». Διαθέσιμα: 0.'
 
 interface OfferCart { added: number, soldOut: boolean }
@@ -62,6 +62,13 @@ afterAll(async () => {
 const ROW = '[data-testid="checkout-offer"]'
 const plain = (text: string | null) => text?.replaceAll('\u00A0', ' ').trim()
 
+/** The line of the two prices as the eye reads it, without the words for a screen reader. */
+const prices = (page: Page) => page.locator(`${ROW} p`).nth(2).evaluate((line) => {
+  const seen = line.cloneNode(true) as HTMLElement
+  seen.querySelectorAll('.sr-only').forEach(words => words.remove())
+  return seen.textContent!.replace(/\s+/g, ' ').trim()
+})
+
 /** The checkout of a shopper with a cart of their own, once it is live. */
 async function checkout(design: Design, { path = '/checkout', width = 1440 } = {}): Promise<{ page: Page, cart: OfferCart }> {
   const cart = { added: 0, soldOut: false }
@@ -95,7 +102,7 @@ describe.each(DESIGNS)('%s: the offer of the checkout', (design) => {
     const { page, cart } = await checkout(design)
     const summary = page.locator('#checkout-sidebar')
     expect(cart.added).toBe(0)
-    expect(plain(await page.locator(`${ROW} p`).nth(2).textContent())).toBe('5,00 € μαζί με την παραγγελία σας, μόνο του 10,00 €')
+    expect(await prices(page)).toBe('5,00 € (6,67 €/λίτρο) μαζί με την παραγγελία σας, μόνο του 10,00 € (13,33 €/λίτρο)')
 
     await page.getByRole('button', { name: 'Προσθήκη: Κλιπ' }).focus()
     await page.keyboard.press('Enter')
@@ -125,7 +132,7 @@ describe.each(DESIGNS)('%s: the offer of the checkout', (design) => {
   it('fits a phone, in English too', async () => {
     const { page } = await checkout(design, { path: '/en/checkout', width: 360 })
 
-    expect(plain(await page.locator(`${ROW} p`).nth(2).textContent())).toBe('€5.00 with your order, €10.00 on its own')
+    expect(await prices(page)).toBe('€5.00 (€6.67/litre) with your order, €10.00 (€13.33/litre) on its own')
     expect((await page.getByRole('button', { name: 'Add: Κλιπ' }).boundingBox())!.height).toBeGreaterThanOrEqual(44)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
     await page.context().close()

@@ -359,6 +359,21 @@ describe('the canvas bridge', () => {
         expect(scrolled).not.toHaveBeenCalled()
       })
 
+      it.each([
+        ['a small one of which less than half shows', -20, 60, true],
+        ['a small one of which half shows', -30, 60, false],
+        ['a tall one of which a little shows', -20, 5000, false],
+      ])('brings into view, or leaves, %s at the bottom', async (_, below, height, scrolls) => {
+        drawSections({ faq: new DOMRect(0, window.innerHeight + below, 800, height) })
+        pinHeader(96)
+        const scrolled = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+
+        send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'faq' })
+        await nextTick()
+
+        expect(scrolled.mock.calls).toEqual(scrolls ? [[{ top: window.scrollY + window.innerHeight + below - 96, behavior: 'smooth' }]] : [])
+      })
+
       it('takes nothing that reaches past half the viewport for a header', async () => {
         drawSections({ faq: new DOMRect(0, 2400, 800, 300) })
         pinHeader(window.innerHeight)

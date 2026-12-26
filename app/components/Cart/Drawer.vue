@@ -17,7 +17,7 @@
  */
 const { t, n, locale } = useStoreI18n('components/Cart/Drawer')
 const localePath = useLocalePath()
-const { open, added, desktop, close } = useCartDrawer()
+const { open, added, desktop, close, restoreFocus } = useCartDrawer()
 const cartStore = useCartStore()
 const { cart, loaded, hasStockIssues, getCartProductIds } = storeToRefs(cartStore)
 const suggestionsFeature = useStoreFeature('productSuggestions')
@@ -78,6 +78,7 @@ const UDrawer = resolveComponent('UDrawer')
   <component
     :is="desktop ? USlideover : UDrawer"
     v-model:open="open"
+    :content="{ onCloseAutoFocus: restoreFocus }"
     :title="count ? t('title_count', { count }, count) : t('title')"
     :description="t('description')"
     v-bind="desktop ? { side: 'right' } : { direction: 'bottom', handle: true }"

@@ -30,15 +30,15 @@ export default defineBlock({
   translatable: ['/eyebrow', '/heading', '/headingAccent', '/subheading'],
   static: { primaryButton: 'button', secondaryButton: 'button', image: 'image', search: 'search', extras: 'element_group' },
   upgrade: {
-    1: upgradeIntoParts({
-      primaryButton: { type: 'button@1', settings: { label: '/ctaText', to: '/ctaLink' } },
-      secondaryButton: { type: 'button@1', settings: { label: '/secondaryCtaText', to: '/secondaryCtaLink' } },
-    }),
-    2: upgradeIntoParts({
-      image: { type: 'image@1', settings: { image: '/image', mobileImage: '/mobileImage', decorative: '/imageDecorative', link: '/imageLink' } },
-      search: { type: 'search@1', settings: { placeholder: '/searchPlaceholder' }, shownBy: '/showSearch' },
-    }),
-    3: upgradeIntoParts({ extras: { type: 'element_group@1', settings: {} } }),
+    1: [
+      { do: 'part', slot: 'primaryButton', type: 'button@1', settings: { label: '/ctaText', to: '/ctaLink' } },
+      { do: 'part', slot: 'secondaryButton', type: 'button@1', settings: { label: '/secondaryCtaText', to: '/secondaryCtaLink' } },
+    ],
+    2: [
+      { do: 'part', slot: 'image', type: 'image@1', settings: { image: '/image', mobileImage: '/mobileImage', decorative: '/imageDecorative', link: '/imageLink' } },
+      { do: 'part', slot: 'search', type: 'search@1', settings: { placeholder: '/searchPlaceholder' }, shownBy: '/showSearch' },
+    ],
+    3: [{ do: 'part', slot: 'extras', type: 'element_group@1', settings: {} }],
   },
   // A section's preset holds no starter text (the house pattern: only child
   // blocks do, `presets` in the labels). Its static `search` part is created

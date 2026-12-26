@@ -2,7 +2,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { isCustomPageSlug } from '~~/shared/utils/customPageSlug'
-import { STATIC_LAYOUT_ROUTES, layoutOutletPreview, layoutRecordKind, staticLayoutPath } from '~~/shared/utils/staticLayoutRoutes'
+import { STATIC_LAYOUT_ROUTES, layoutOutletPreview, layoutRecordKind, staticLayoutIndexed, staticLayoutPath } from '~~/shared/utils/staticLayoutRoutes'
 import { RECORD_ROUTES } from '~~/shared/utils/entityPaths'
 import type { StaticLayoutPageType } from '~~/shared/utils/staticLayoutRoutes'
 import {
@@ -11,11 +11,14 @@ import {
   REPO,
   appLabel,
   callsIn,
+  propertyOf,
   readSource,
+  sfcScript,
   sfcTemplate,
   staticText,
   vueFiles,
   walkElements,
+  withoutComments,
 } from '../../helpers/sourceText'
 
 /**
@@ -181,5 +184,37 @@ describe('static routes and the custom pages beside them', () => {
         requiresLayout !== rendered.some(entry => entry.pageType === pageType && entry.brandPage))
       .map(([pageType]) => pageType)
     expect(wrong).toEqual([])
+  })
+
+  // Django's IndexNow reads `noindex` from the builder catalogue instead of
+  // keeping a table of its own, so `STATIC_LAYOUT_ROUTES` and the page files'
+  // `defineRouteRules({ robots: false })` must agree both ways.
+  it('marks noindex exactly for the static routes whose page sets robots: false', () => {
+    const pageFileFor = (path: `/${string}`): string => {
+      const page = path === '/' ? 'index' : path.slice(1)
+      const direct = resolve(PAGES, `${page}.vue`)
+      return existsSync(direct) ? direct : resolve(PAGES, page, 'index.vue')
+    }
+    const pageNoindex = (file: string): boolean => {
+      const script = withoutComments(sfcScript(file))
+      const looseMentions = (script.match(/\b(robots|useRobotsRule)\b/g) ?? []).length
+      const rules = callsIn(file, /^defineRouteRules$/)
+        .map(({ call }) => propertyOf(call.arguments[0], 'robots'))
+        .filter(node => node !== undefined)
+      // Fail closed if a page writes `robots` in a form this check does not parse.
+      expect(rules.length, appLabel(file)).toBe(looseMentions)
+      for (const node of rules) {
+        expect(node.type, `${appLabel(file)} robots must be a boolean literal`).toBe('BooleanLiteral')
+      }
+      return rules.some(node => node.value === false)
+    }
+
+    const withPath = pageTypes.filter(pageType => staticLayoutPath(pageType) !== undefined)
+    const noindexInPages = withPath.filter(pageType => pageNoindex(pageFileFor(staticLayoutPath(pageType)!))).sort()
+    const noindexInRoutes = withPath.filter(pageType => !staticLayoutIndexed(pageType)).sort()
+
+    // Canary: the walk must actually find the noindex pages on disk.
+    expect(noindexInPages.length).toBeGreaterThanOrEqual(4)
+    expect(noindexInRoutes).toEqual(noindexInPages)
   })
 })

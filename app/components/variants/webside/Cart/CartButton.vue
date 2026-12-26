@@ -68,7 +68,7 @@ const displayCount = computed<string | number>(() => {
           hover:bg-transparent
         `,
       }"
-      @click="() => { if (drawerReady) showDrawer() }"
+      @click="(event: MouseEvent) => { if (drawerReady) showDrawer(event.currentTarget) }"
     />
   </UChip>
 </template>
@@ -76,4 +76,6 @@ const displayCount = computed<string | number>(() => {
 <i18n lang="yaml">
 el:
   cart: Καλάθι
+en:
+  cart: Cart
 </i18n>

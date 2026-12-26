@@ -1496,7 +1496,7 @@ describe.each([
     const wrapper = await mountSuspended(Component, { route: false })
     await flushPromises()
 
-    // Webside's own labels (its Greek-only <i18n> block).
+    // Webside's own labels (its <i18n> block).
     const sections = ['Περιγραφή', 'Προδιαγραφές'].map(label =>
       wrapper.findAll('button[aria-expanded]').find(button => button.text() === label)?.attributes('aria-expanded'))
     expect(sections).toEqual(['true', 'true'])

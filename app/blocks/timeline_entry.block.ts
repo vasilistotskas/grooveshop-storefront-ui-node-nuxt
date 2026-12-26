@@ -12,7 +12,9 @@ export default defineBlock({
     text: builderField.text(500).optional(),
     icon: builderField.icon().optional(),
   }),
-  upgrade: { 1: upgradeIconSetting },
+  upgrade: {
+    1: [{ do: 'icon' }],
+  },
   translatable: ['/title', '/date', '/text'],
   presets: [{ id: BUILDER_DEFAULT_PRESET }],
   editor: { title: ['title'] },

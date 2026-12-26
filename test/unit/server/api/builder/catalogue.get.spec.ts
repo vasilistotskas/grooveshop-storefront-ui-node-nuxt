@@ -87,7 +87,9 @@ describe('GET /api/builder/catalogue', () => {
       expect(types(unknown)).toEqual(['promo_banner', 'promo_item'])
       expect(plain.body.blocks[0]).toMatchObject({ type: 'about_content', designs: ['webside'] })
       expect(webside.body.templates).toContain('why-microlearning')
+      expect(webside.body.templateRoutes['why-microlearning']).toEqual({ path: '/why-microlearning', features: [], indexed: true })
       expect(fyteia.body.templates).not.toContain('why-microlearning')
+      expect(fyteia.body.templateRoutes).not.toHaveProperty('why-microlearning')
       expect(fyteia.body.templates).toContain('about')
       expect(new Set([plain, webside, fyteia, unknown].map(response => response.headers.get('etag'))).size).toBe(4)
     })
@@ -114,7 +116,7 @@ describe('GET /api/builder/catalogue', () => {
     const response = await get({}, undefined, emptyHandler)
 
     expect(response.status).toBe(200)
-    expect(response.body).toEqual({ hash: expect.stringMatching(/^[0-9a-f]{16}$/), blocks: [], dataLimits: { maxPickedIds: 24, maxFilterIds: 5, maxQueryLimit: 24, maxQueriesPerDocument: 12 }, documentKinds: expect.any(Object), templates: expect.any(Array), templatesWithoutAddress: expect.any(Array), templateDefaults: {}, templatesAnchorFirst: [], templateAccepts: {}, groupAnchors: {}, groupDefaults: {}, groupAccepts: {}, reservedSegments: expect.any(Array), pageSlugPattern: expect.any(String), icons: expect.any(Array), iconSets: { 'fa6-solid': expect.any(Array), 'heroicons': expect.any(Array), 'lucide': expect.any(Array) }, $defs: {}, childGroups: {} })
+    expect(response.body).toEqual({ hash: expect.stringMatching(/^[0-9a-f]{16}$/), blocks: [], dataLimits: { maxPickedIds: 24, maxFilterIds: 5, maxQueryLimit: 24, maxQueriesPerDocument: 12 }, documentKinds: expect.any(Object), templates: expect.any(Array), templatesWithoutAddress: expect.any(Array), templateRoutes: expect.any(Object), templateDefaults: {}, templatesAnchorFirst: [], templateAccepts: {}, groupAnchors: {}, groupDefaults: {}, groupAccepts: {}, reservedSegments: expect.any(Array), pageSlugPattern: expect.any(String), icons: expect.any(Array), iconSets: { 'fa6-solid': expect.any(Array), 'heroicons': expect.any(Array), 'lucide': expect.any(Array) }, $defs: {}, childGroups: {} })
     expect(response.headers.get('etag')).toBe(`"${response.body.hash}"`)
   })
 })

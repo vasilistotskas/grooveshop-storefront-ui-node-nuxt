@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import * as z from 'zod'
 import { defineBlock } from '~~/shared/builder/defineBlock'
-import type { BlockConfig, BlockUpgrade } from '~~/shared/types/builder'
+import type { BlockConfig, UpgradeStep } from '~~/shared/types/builder'
 
 const schema = z.object({ title: z.string(), items: z.array(z.string()).optional() })
 
@@ -128,7 +128,7 @@ describe('defineBlock', () => {
   })
 
   describe('upgrade', () => {
-    const step: BlockUpgrade = body => body
+    const step: UpgradeStep[] = [{ do: 'drop', at: '/old' }]
 
     it('takes consecutive steps ending at the step to the current version', () => {
       expect(() => define({ version: 3, upgrade: { 1: step, 2: step } })).not.toThrow()
@@ -139,6 +139,14 @@ describe('defineBlock', () => {
       expect(() => define({ version: 4, upgrade: { 1: step, 3: step } })).toThrow(/consecutive/)
       expect(() => define({ version: 2, upgrade: { 2: step } })).toThrow(/consecutive versions below 2/)
       expect(() => define({ version: 3, upgrade: { 1: step } })).toThrow(/must end with 2/)
+    })
+
+    it.each([
+      ['a kind of step there is not', { do: 'toString' }, /"toString" is no upgrade step/],
+      ['a part in a place that is no slot', { do: 'part', slot: 'Not a slot', type: 'button@1', settings: {} }, /"Not a slot", which is no slot/],
+      ['what the generator left for a person to say', { do: 'decide', at: '/old', between: ['/new'] }, /\/old is gone, and \/new is new/],
+    ])('refuses %s', (_, wrong, message) => {
+      expect(() => define({ version: 2, upgrade: { 1: [wrong as unknown as UpgradeStep] } })).toThrow(message)
     })
   })
 

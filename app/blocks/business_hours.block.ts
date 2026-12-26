@@ -10,7 +10,9 @@ export default defineBlock({
     title: builderField.text(200).optional(),
     surface: builderField.surface().optional(),
   }),
-  upgrade: { 1: upgradeLeavingOutDefaults({ '/surface': 'default' }) },
+  upgrade: {
+    1: [{ do: 'map', at: '/surface', values: { default: null } }],
+  },
   translatable: ['/title'],
   presets: [{ id: BUILDER_DEFAULT_PRESET }],
   editor: { title: ['title'], category: 'store' },

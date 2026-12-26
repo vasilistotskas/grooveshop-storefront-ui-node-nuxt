@@ -121,7 +121,8 @@ export function useBottomNavItems(options: BottomNavOptions = {}) {
           label: t('cart.title'),
           icon: icon(tab),
           ...(drawerReady.value
-            ? { onSelect: () => showDrawer() }
+            // Reka UI hands its own event, which holds the press.
+            ? { onSelect: (event: Event) => showDrawer((event as CustomEvent<{ originalEvent: Event }>).detail.originalEvent.target) }
             : { to: localePath('cart'), exact: true }),
           active: isActive('cart'),
           chip: !cartPending.value && cartCount.value > 0

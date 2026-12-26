@@ -22,6 +22,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useStoreI18n('components/Checkout/ProgressSteps')
+const progress = useTemplateRef<HTMLElement>('progress')
 
 const items = computed(() => {
   const reviewReached = props.current === 2 && props.paymentChosen
@@ -39,10 +40,18 @@ const items = computed(() => {
     current: item.key !== 'review' && item.page === props.current,
   }))
 })
+// The selected button becomes a div. Focus the new step after it renders,
+// leaving the checkout page in charge of scrolling.
+watch(() => props.current, () => {
+  progress.value?.querySelector<HTMLElement>('[aria-current="step"]')?.focus({ preventScroll: true })
+}, { flush: 'post' })
 </script>
 
 <template>
-  <nav :aria-label="t('label')">
+  <nav
+    ref="progress"
+    :aria-label="t('label')"
+  >
     <ol
       class="
         grid grid-cols-4 gap-2
@@ -57,10 +66,12 @@ const items = computed(() => {
           :is="item.selectable ? 'button' : 'div'"
           :type="item.selectable ? 'button' : undefined"
           :aria-current="item.current ? 'step' : undefined"
+          :tabindex="item.current ? -1 : undefined"
           :class="[
             'flex w-full flex-col gap-2 text-start',
-            item.selectable && `
-              cursor-pointer rounded-sm
+            item.selectable && 'cursor-pointer',
+            (item.selectable || item.current) && `
+              rounded-sm
               focus-visible:outline-2 focus-visible:outline-offset-4
               focus-visible:outline-primary
             `,
@@ -92,8 +103,9 @@ const items = computed(() => {
               class="font-mono"
             >{{ item.number }}</span>
             <span class="truncate">{{ t(item.key) }}</span>
+            <!-- Not on the open step, which the focus lands on: "current" and "done" at once says neither. -->
             <span
-              v-if="item.done"
+              v-if="item.done && !item.current"
               class="sr-only"
             >{{ t('done') }}</span>
           </span>

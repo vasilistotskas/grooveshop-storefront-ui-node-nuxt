@@ -287,4 +287,40 @@ el:
       account-verify-email:
         label: Επιβεβαίωση
         icon: i-heroicons-envelope-open
+en:
+  title: Confirm Email
+  description: We sent you a code. Enter it here within 5 minutes and your account is created. Keep this page open.
+  key: Code
+  code_hint: Enter the 6-digit code from your email
+  info_text: No code? Read the email we sent you, and check your spam folder.
+  wrong_address: Wrong email?
+  change: Change it
+  new_email: Correct email
+  change_submit: Change and resend
+  changed: We sent a new code to {email}.
+  change_limit: You can't change the address again. Please start over.
+  added:
+    description: We sent a code to {email}. Enter it within 5 minutes. Once confirmed, it takes the place of your current email and your other devices are signed out.
+    description_unnamed: We sent a code to your new address. Enter it within 5 minutes. Once confirmed, it takes the place of your current email and your other devices are signed out.
+  success:
+    description: Your email has been confirmed successfully!
+  error:
+    title: That code is not valid
+    description: The code you entered is not valid or has expired.
+  validation:
+    email_required: An email is required
+    email: Enter a valid email
+    code:
+      length: The code must be 6 digits
+  breadcrumb:
+    items:
+      account-email:
+        label: Email
+        icon: i-heroicons-envelope
+      account-login:
+        label: Sign in
+        icon: i-heroicons-arrow-right-on-rectangle
+      account-verify-email:
+        label: Confirm
+        icon: i-heroicons-envelope-open
 </i18n>

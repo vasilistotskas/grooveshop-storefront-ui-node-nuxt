@@ -131,6 +131,8 @@ useHead({
 // The headings get anchors, and the table of contents links to them.
 const article = computed(() => anchorHeadings(blogPostBody.value))
 const split = computed(() => middleSections.value.length ? splitBlogArticle(article.value.html) : null)
+// What `page_contents` lists, in page order; the middle ones stand only where the article is split for them.
+provideHeadingSections(() => [...above.value, ...(split.value ? middleSections.value : []), ...below.value])
 
 // Home is the crumb's own. The category links to its page, and the post
 // is the current page — the last crumb always is (PageBreadcrumb), so

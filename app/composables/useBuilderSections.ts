@@ -57,6 +57,7 @@ export async function useBuilderSections(pageKey: string, { hold = true }: { hol
   const sections = computed(() => page.value?.sections ?? [])
 
   // Before the wait: what is provided after one is lost where several reads are waited for together.
+  providePageSections(() => sections.value)
   // The band inside an article leads no page, so where the trail stands is not its to say.
   const trail = providePageTrail(() => page.value, pageKey !== 'blog-post-middle')
 

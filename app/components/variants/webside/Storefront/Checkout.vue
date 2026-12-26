@@ -202,9 +202,14 @@ const showSidebarCta = computed(() => !awaitsOnlinePayment.value)
 // the stepper, so the user landed slightly below the page top. A
 // plain ``window.scrollTo(0, 0)`` puts them at the unambiguous top
 // of the page (just under the sticky header) every time.
+//
+// The focus goes to the open step of the stepper: a "Back" in a step leaves
+// with it, and "Continue" stays at the end of a phone's page.
+const main = useTemplateRef<HTMLElement>('main')
 watch(currentStep, async () => {
   if (!import.meta.client) return
   await nextTick()
+  main.value?.querySelector<HTMLElement>('[aria-current] button')?.focus({ preventScroll: true })
   window.scrollTo({ top: 0, behavior: 'smooth' })
 })
 
@@ -241,7 +246,10 @@ useSeoMeta({
       "
     >
       <!-- Main Content -->
-      <div class="flex-1">
+      <div
+        ref="main"
+        class="flex-1"
+      >
         <OrderAwaitingPaymentReminder class="mb-6" />
 
         <!-- Stock Error Alert -->

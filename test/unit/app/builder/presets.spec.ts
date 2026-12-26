@@ -3,7 +3,7 @@ import el from '~/builder/labels/el.json'
 import { builderPresetNode } from '~/utils/builderLibrary'
 import { staticChildId, staticSlotOf } from '~~/shared/builder/staticParts'
 import { BUILDER_DEFAULT_PRESET } from '~~/shared/constants/builderEditor'
-import type { BuilderNode } from '~~/shared/types/builder'
+import type { BlockDefinition, BuilderNode } from '~~/shared/types/builder'
 import { realBlocks } from '~~/test/helpers/realBlocks'
 
 /**
@@ -63,7 +63,7 @@ describe('the presets the library inserts', () => {
     expect(withoutPreset).toEqual(AWAITING_MEDIA)
   })
 
-  it('lists every section under a tab of the library, and a block that only sits inside another under none', () => {
+  it('lists every section under a group of the library, and a block that only sits inside another under none', () => {
     const misplaced = offered.filter(block => Boolean(block.editor.category) !== block.kinds.includes('section')).map(block => block.type)
 
     expect(misplaced).toEqual([])
@@ -73,19 +73,26 @@ describe('the presets the library inserts', () => {
     const elements = blocks.get('free_section')!.children.allowed.flatMap(type => [type, ...blocks.get(type)!.children.allowed])
     const words = Object.fromEntries([...new Set(elements)].sort().flatMap(type => presetText(type, BUILDER_DEFAULT_PRESET) ? [[type, Object.values(presetText(type, BUILDER_DEFAULT_PRESET)!)]] : []))
     expect(words).toEqual({
-      badge: ['Νέο'], button: ['Δείτε τα προϊόντα'], chat_message: ['Πότε θα λάβω την παραγγελία μου;'], chat_shimmer: ['Ετοιμάζεται τώρα'],
+      badge: ['Νέο'], button: ['Δείτε τα προϊόντα'], ...Object.fromEntries(['modal', 'slideover', 'popover', 'dropdown_menu', 'collapsible'].map(type => [type, ['Δείτε περισσότερα']])), chat_message: ['Πότε θα λάβω την παραγγελία μου;'], chat_shimmer: ['Ετοιμάζεται τώρα'],
       empty: ['Έρχεται σύντομα', 'Ετοιμάζουμε κάτι νέο.'], kbd: ['Enter'], link: ['Δείτε περισσότερα'], page_logos: ['Οι μάρκες μας'],
     })
     const numbers = [...new Set(elements)].filter(type => Object.entries(blocks.get(type)!.editor.starts ?? {}).some(([setting, value]) => setting !== 'size' && typeof value !== 'boolean' && typeof value !== 'string' && setting !== 'to'))
     expect(numbers).toEqual([])
   })
 
+  /** The settings a text is one of: the block's, or those of the part whose slot it starts with (`trigger.label`). */
+  const settingsAt = (block: BlockDefinition, path: string) => {
+    const [slot] = path.split('.')
+    const part = block.static[slot!]
+    return part ? { [slot!]: blocks.get(part)!.schema.shape[path.slice(slot!.length + 1)] } : block.schema.shape
+  }
+
   it('names text only for presets and settings that exist', () => {
     const stray = Object.entries(el.presets as Record<string, Record<string, Record<string, string>>>).flatMap(([type, presets]) =>
       Object.entries(presets).flatMap(([preset, settings]) => {
         const block = blocks.get(type)
         if (!block?.presets?.some(({ id }) => id === preset)) return [`${type}.${preset}`]
-        return Object.keys(settings).filter(path => !(path.split('.')[0]! in block.schema.shape)).map(path => `${type}.${preset}.${path}`)
+        return Object.keys(settings).filter(path => !(path.split('.')[0]! in settingsAt(block, path))).map(path => `${type}.${preset}.${path}`)
       }))
 
     expect(stray).toEqual([])
@@ -97,5 +104,12 @@ describe('the presets the library inserts', () => {
 
     expect(added.settings).toEqual({ label: el.presets.button.default.label, to: { route: '/products' } })
     expect(hero.blocks![staticChildId('h', 'primaryButton')]!.settings).toEqual({})
+  })
+
+  it.each(['modal', 'slideover', 'popover', 'dropdown_menu', 'collapsible'] as const)('give %s a button with words on it, and nothing of them to itself', (type) => {
+    const added = builderPresetNode(blocks.get(type)!, BUILDER_DEFAULT_PRESET, blocks, presetText, 'w', newId)
+
+    expect(added.blocks![staticChildId('w', 'trigger')]!.settings).toEqual({ label: el.presets[type].default['trigger.label'] })
+    expect(added.settings).toEqual({})
   })
 })

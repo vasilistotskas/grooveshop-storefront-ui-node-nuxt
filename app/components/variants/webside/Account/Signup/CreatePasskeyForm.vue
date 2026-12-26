@@ -107,4 +107,20 @@ el:
   validation:
     required: Απαιτείται όνομα
     max: Το όνομα δεν μπορεί να υπερβαίνει τους {max} χαρακτήρες
+en:
+  name_label: Key name
+  name_hint: Use a descriptive name to recognize this device
+  name_placeholder: e.g. My iPhone, Work laptop
+  device_hint: The name helps identify this device when managing your keys.
+  or: or
+  using_password: Sign up with password
+  success:
+    title: Done
+    description: Your passkey was created successfully.
+  error:
+    title: Creation failed
+    description: We could not create the key. Make sure your device supports passkeys.
+  validation:
+    required: A name is required
+    max: The name cannot be longer than {max} characters
 </i18n>
