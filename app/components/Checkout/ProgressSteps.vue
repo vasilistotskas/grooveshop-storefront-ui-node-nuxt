@@ -103,8 +103,9 @@ watch(() => props.current, () => {
               class="font-mono"
             >{{ item.number }}</span>
             <span class="truncate">{{ t(item.key) }}</span>
+            <!-- Not on the open step, which the focus lands on: "current" and "done" at once says neither. -->
             <span
-              v-if="item.done"
+              v-if="item.done && !item.current"
               class="sr-only"
             >{{ t('done') }}</span>
           </span>

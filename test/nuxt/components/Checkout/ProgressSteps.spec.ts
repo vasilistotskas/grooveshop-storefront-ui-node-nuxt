@@ -58,7 +58,10 @@ describe('Checkout/ProgressSteps', () => {
     expect(states(before)[3]).toEqual({ reached: false, done: false, control: false })
     expect(states(before)[2]!.done).toBe(false)
     expect(states(after)[3]).toEqual({ reached: true, done: false, control: false })
-    expect(states(after)[2]!.done).toBe(true)
+    // Ticked for the eye; read as the current step alone, which the focus lands on.
+    expect(steps(before)[2]!.text()).toBe('3Πληρωμή')
+    expect(steps(after)[2]!.text()).toBe('Πληρωμή')
+    expect(states(after)[2]!.done).toBe(false)
   })
 
   it('marks the page on screen as the current step', async () => {
