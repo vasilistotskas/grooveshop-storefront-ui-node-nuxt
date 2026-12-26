@@ -475,7 +475,7 @@ Collapsible: container
   as (any, default div): out: the renderer chooses the tag, so headings keep their order
   class (any): look
   ui (object): look
-  disabled (boolean): boolean
+  disabled (boolean): out: a button that opens nothing
   unmountOnHide (boolean, default true): out: what is closed stays in the page, so a search engine reads it and the browser's own search can open it
   open (boolean): out: the component's own state while it is used
   defaultOpen (boolean): boolean
@@ -542,75 +542,8 @@ Container: container
   ui (object): look
   parts a style can be set on: base
   #default: elements
-ContextMenu: container
-  size (choice, default md): choice of lg, md, sm, xl, xs
-  items (list of ContextMenuItem or list of list): items
-  checkedIcon (icon, any, default appConfig.ui.icons.check): icon
-  loadingIcon (icon, any, default appConfig.ui.icons.loading): out: shown by itself while its action runs
-  externalIcon (icon, any, default true): icon
-  content (object): out: a program's options for the panel that opens
-  portal (HTMLElement or boolean or string, default true): out: where it is put in the page's DOM
-  labelKey (DotPathKeys or string, default label): out: names the fields of a program's own objects: the builder's items have one shape
-  descriptionKey (DotPathKeys or string, default description): out: names the fields of a program's own objects: the builder's items have one shape
-  disabled (boolean): boolean
-  class (any): look
-  ui (object): look
-  open (boolean): out: the component's own state while it is used
-  pressOpenDelay (number, default 700): number, 300 to 2000
-  modal (boolean, default true): out: an overlay always holds the keyboard inside it
-  ContextMenuItem.label (string): text, up to 200
-  ContextMenuItem.description (string): text, up to 2000
-  ContextMenuItem.icon (icon, any): icon
-  ContextMenuItem.color (choice): choice of error, info, neutral, primary, secondary, success, warning
-  ContextMenuItem.avatar (AvatarProps): group of settings (avatar)
-  ContextMenuItem.content (object): text, up to 2000
-  ContextMenuItem.kbds (list of KbdProps or list of string): list of texts, up to 20 each
-  ContextMenuItem.type (choice, default link): out: names the fields of a program's own objects: the builder's items have one shape
-  ContextMenuItem.slot (string): out: names the fields of a program's own objects: the builder's items have one shape
-  ContextMenuItem.loading (boolean): out: shown by itself while its action runs
-  ContextMenuItem.disabled (boolean): boolean
-  ContextMenuItem.checked (boolean): out: the component's own state while it is used
-  ContextMenuItem.open (boolean): out: the component's own state while it is used
-  ContextMenuItem.defaultOpen (boolean): boolean
-  ContextMenuItem.children (list of ContextMenuItem or list of list): items
-  ContextMenuItem.onSelect (function): action
-  ContextMenuItem.onUpdateChecked (function): out: a function: a page holds data, never code
-  ContextMenuItem.class (any): look
-  ContextMenuItem.ui (Partial): look
-  ContextMenuItem.replace (boolean): out: how the router loads a link: one rule for every link of the store
-  ContextMenuItem.as (any, default button): out: the renderer chooses the tag, so headings keep their order
-  ContextMenuItem.to (RouteLocationAsPathGeneric or RouteLocationAsRelativeGeneric or string): link
-  ContextMenuItem.activeClass (string): out: the look of the link to the current page: the design's
-  ContextMenuItem.exactActiveClass (string): out: the look of the link to the current page: the design's
-  ContextMenuItem.ariaCurrentValue (choice, default page): out: the look of the link to the current page: the design's
-  ContextMenuItem.viewTransition (boolean): out: how the router loads a link: one rule for every link of the store
-  ContextMenuItem.href (RouteLocationAsPathGeneric or RouteLocationAsRelativeGeneric or string): out: another setting says it
-  ContextMenuItem.rel (choice or string): yes or no: a paid or affiliate link (the platform's own, comes with #892)
-  ContextMenuItem.target (choice or string): yes or no: opens in a new tab
-  ContextMenuItem.active (boolean): out: the component's own state while it is used
-  ContextMenuItem.exact (boolean): out: the look of the link to the current page: the design's
-  ContextMenuItem.exactQuery (boolean or choice): out: the look of the link to the current page: the design's
-  ContextMenuItem.exactHash (boolean): out: the look of the link to the current page: the design's
-  ContextMenuItem.inactiveClass (string): out: the look of the link to the current page: the design's
-  ContextMenuItem.locale (boolean or string): out: the language of the page decides it
-  ContextMenuItem.external (boolean): out: how the router loads a link: one rule for every link of the store
-  ContextMenuItem.noRel (boolean): out: another setting says it
-  ContextMenuItem.prefetchedClass (string): out: the look of the link to the current page: the design's
-  ContextMenuItem.prefetch (boolean): out: how the router loads a link: one rule for every link of the store
-  ContextMenuItem.prefetchOn (Partial or choice): out: how the router loads a link: one rule for every link of the store
-  ContextMenuItem.noPrefetch (boolean): out: how the router loads a link: one rule for every link of the store
-  ContextMenuItem.trailingSlash (choice): out: how the router loads a link: one rule for every link of the store
-  HTML attributes, passed through and out: autofocus, download, form, formaction, formenctype, formmethod, formnovalidate, formtarget, hreflang, media, name, ping, referrerpolicy
-  parts a style can be set on: content, group, item, itemDescription, itemLabel, itemLabelExternalIcon, itemLeadingAvatar, itemLeadingAvatarSize, itemLeadingIcon, itemTrailing, itemTrailingIcon, itemTrailingKbds, itemTrailingKbdsSize, itemWrapper, label, separator, viewport
-  #default: trigger
-  #item: items
-  #item-leading: items
-  #item-label: items
-  #item-description: items
-  #item-trailing: items
-  #content-top: elements
-  #content-bottom: elements
-  @update:open: out: the component keeps its own state
+ContextMenu: out (opens with a right click, which nobody looks for and a phone does not have: `dropdown_menu` has a button)
+  has checkedIcon, class, content, descriptionKey, disabled, externalIcon, items, labelKey, loadingIcon, modal, open, portal, pressOpenDelay, size, ui
 ContextMenuContent: out (a part another component draws, not exported for use)
   has alignFlip, alignOffset, avoidCollisions, checkedIcon, class, collisionBoundary, collisionPadding, descriptionKey, disableUpdateOnLayoutShift, externalIcon, hideShiftedArrow, hideWhenDetached, items, labelKey, loadingIcon, loop, memoDependencies, portal, positionStrategy, prioritizePosition, reference, sideFlip, sticky, sub, ui, uiOverride
 DashboardGroup: out (part of an app's dashboard shell (fixed panes that share one state): the editor's own, a store's page has no such shell)
@@ -633,93 +566,47 @@ DashboardSidebarToggle: out (part of an app's dashboard shell (fixed panes that 
   has activeColor, activeVariant, as, autofocus, avatar, block, class, color, disabled, exactActiveClass, form, formaction, formenctype, formmethod, formnovalidate, formtarget, icon, label, leading, leadingIcon, loading, loadingAuto, loadingIcon, name, onClick, side, size, square, trailing, trailingIcon, type, ui, variant, viewTransition
 DashboardToolbar: out (part of an app's dashboard shell (fixed panes that share one state): the editor's own, a store's page has no such shell)
   has as, class, ui
-Drawer: container
-  as (any, default div): out: the renderer chooses the tag, so headings keep their order
-  title (string): text, up to 200
-  description (string): text, up to 2000
-  inset (boolean, default false): boolean
-  content (object): out: a program's options for the panel that opens
-  overlay (boolean, default true): boolean
-  handle (boolean, default true): boolean
-  portal (HTMLElement or boolean or string, default true): out: where it is put in the page's DOM
-  nested (boolean, default false): out: a form inside a form: a page has no use for one
-  close (Omit or boolean, default false): boolean
-  closeIcon (icon, any, default appConfig.ui.icons.close): icon
-  class (any): look
-  ui (object): look
-  fixed (boolean): out: keeps an iPhone from zooming in: the design's, on every field
-  open (boolean): out: the component's own state while it is used
-  defaultOpen (boolean, default false): boolean
-  direction (choice, default bottom): choice of bottom, left, right, top
-  modal (boolean, default true): out: an overlay always holds the keyboard inside it
-  dismissible (boolean, default true): boolean
-  activeSnapPoint (number or string): out: the component's own state while it is used
-  closeThreshold (number, default 0.25): number, 0 to 1
-  shouldScaleBackground (boolean): boolean
-  setBackgroundColorOnScale (boolean, default true): boolean
-  scrollLockTimeout (number, default 500ms): number, 0 to 2000
-  noBodyStyles (boolean): boolean
-  handleOnly (boolean, default false): boolean
-  preventScrollRestoration (boolean): boolean
-  snapPoints (list of number/string): out: it opens at the height of what it holds
-  parts a style can be set on: actions, body, close, container, content, description, footer, handle, header, overlay, title, wrapper
-  #default: trigger
-  #content: out: replaces the whole component, its title for a screen reader included: `body` holds the elements
-  #header: elements
-  #title: out: the setting of the same name fills it
-  #description: out: the setting of the same name fills it
-  #actions: elements
-  #close: out: the setting of the same name fills it
-  #body: elements
-  #footer: elements
-  @after:leave: out: something the component tells a program: a page has none
-  @after:enter: out: something the component tells a program: a page has none
-  @close:prevent: out: something the component tells a program: a page has none
-  @drag: out: something the component tells a program: a page has none
-  @release: out: something the component tells a program: a page has none
-  @close: out: something the component tells a program: a page has none
-  @update:open: out: the component keeps its own state
-  @update:activeSnapPoint: out: the component keeps its own state
-  @animationEnd: out: something the component tells a program: a page has none
+Drawer: out (to a store it is a `slideover` that comes from the bottom: it differs by a drag of the finger, and brings a library for it)
+  has activeSnapPoint, as, class, close, closeIcon, closeThreshold, content, defaultOpen, description, direction, dismissible, fixed, handle, handleOnly, inset, modal, nested, noBodyStyles, open, overlay, portal, preventScrollRestoration, scrollLockTimeout, setBackgroundColorOnScale, shouldScaleBackground, snapPoints, title, ui
 DropdownMenu: container
   size (choice, default md): choice of lg, md, sm, xl, xs
   items (list of DropdownMenuItem or list of list): items
-  checkedIcon (icon, any, default appConfig.ui.icons.check): icon
+  checkedIcon (icon, any, default appConfig.ui.icons.check): out: nothing is ticked in the menu of a page
   loadingIcon (icon, any, default appConfig.ui.icons.loading): out: shown by itself while its action runs
-  externalIcon (icon, any, default true): icon
-  content (object, default { side: 'bottom', sideOffset: 8, collisionPadding: 8 }): out: a program's options for the panel that opens: the merchant sets `side` and `align`, the platform's own
+  externalIcon (icon, any, default true): out: the mark of a link that opens in a new tab is the design's
+  content (object, default { side: 'bottom', sideOffset: 8, collisionPadding: 8 }): out: a program's options for the panel that opens: the merchant sets `side` and `align`, the platform's own (`offered.ts`)
   arrow (Omit or boolean, default false): boolean
   portal (HTMLElement or boolean or string, default true): out: where it is put in the page's DOM
   labelKey (DotPathKeys or string, default label): out: names the fields of a program's own objects: the builder's items have one shape
   descriptionKey (DotPathKeys or string, default description): out: names the fields of a program's own objects: the builder's items have one shape
-  filter (Omit or boolean, default false): boolean
+  filter (Omit or boolean, default false): out: a menu of a page is short: `command_palette` searches the store
   filterFields (list of string, default [labelKey]): out: names the fields of a program's own objects: the builder's items have one shape
   ignoreFilter (boolean, default false): out: names the fields of a program's own objects: the builder's items have one shape
-  disabled (boolean): boolean
+  disabled (boolean): out: a button that opens nothing
   class (any): look
   ui (object): look
   open (boolean): out: the component's own state while it is used
-  defaultOpen (boolean): boolean
+  defaultOpen (boolean): out: a window nobody asked for covers the page, and search engines count it against it: an `alert` says it in its place
   modal (boolean, default true): out: an overlay always holds the keyboard inside it
   DropdownMenuItem.label (string): text, up to 200
   DropdownMenuItem.description (string): text, up to 2000
   DropdownMenuItem.icon (icon, any): icon
   DropdownMenuItem.color (choice): choice of error, info, neutral, primary, secondary, success, warning
   DropdownMenuItem.avatar (AvatarProps): group of settings (avatar)
-  DropdownMenuItem.content (object): text, up to 2000
-  DropdownMenuItem.kbds (list of KbdProps or list of string): list of texts, up to 20 each
+  DropdownMenuItem.content (object): out: a program's options for the panel that opens: the merchant sets `side` and `align`, the platform's own (`offered.ts`)
+  DropdownMenuItem.kbds (list of KbdProps or list of string): out: names a key that would do nothing
   DropdownMenuItem.type (choice, default link): out: names the fields of a program's own objects: the builder's items have one shape
   DropdownMenuItem.slot (string): out: names the fields of a program's own objects: the builder's items have one shape
   DropdownMenuItem.loading (boolean): out: shown by itself while its action runs
-  DropdownMenuItem.disabled (boolean): boolean
+  DropdownMenuItem.disabled (boolean): out: a link that leads nowhere is left out
   DropdownMenuItem.checked (boolean): out: the component's own state while it is used
   DropdownMenuItem.open (boolean): out: the component's own state while it is used
-  DropdownMenuItem.defaultOpen (boolean): boolean
-  DropdownMenuItem.filter (Omit or boolean): boolean
+  DropdownMenuItem.defaultOpen (boolean): out: it opens nothing
+  DropdownMenuItem.filter (Omit or boolean): out: it opens nothing
   DropdownMenuItem.filterFields (list of string): out: names the fields of a program's own objects: the builder's items have one shape
   DropdownMenuItem.ignoreFilter (boolean): out: names the fields of a program's own objects: the builder's items have one shape
-  DropdownMenuItem.children (list of DropdownMenuItem or list of list): items
-  DropdownMenuItem.onSelect (function): action
+  DropdownMenuItem.children (list of DropdownMenuItem or list of list): out: a menu in a menu has no room on a phone: `tree` has levels
+  DropdownMenuItem.onSelect (function): out: it follows its link
   DropdownMenuItem.onUpdateChecked (function): out: a function: a page holds data, never code
   DropdownMenuItem.class (any): look
   DropdownMenuItem.ui (Partial): look
@@ -746,8 +633,6 @@ DropdownMenu: container
   DropdownMenuItem.prefetchOn (Partial or choice): out: how the router loads a link: one rule for every link of the store
   DropdownMenuItem.noPrefetch (boolean): out: how the router loads a link: one rule for every link of the store
   DropdownMenuItem.trailingSlash (choice): out: how the router loads a link: one rule for every link of the store
-  + side: choice of top, right, bottom, left (the platform's own, comes with #894)
-  + align: choice of start, center, end (the platform's own, comes with #894)
   HTML attributes, passed through and out: autofocus, download, form, formaction, formenctype, formmethod, formnovalidate, formtarget, hreflang, media, name, ping, referrerpolicy
   parts a style can be set on: arrow, content, empty, group, input, item, itemDescription, itemLabel, itemLabelExternalIcon, itemLeadingAvatar, itemLeadingAvatarSize, itemLeadingIcon, itemTrailing, itemTrailingIcon, itemTrailingKbds, itemTrailingKbdsSize, itemWrapper, label, separator, viewport
   #default: trigger
@@ -757,8 +642,8 @@ DropdownMenu: container
   #item-description: items
   #item-trailing: items
   #empty: out: a working part of the component
-  #content-top: elements
-  #content-bottom: elements
+  #content-top: out: inside a menu, where a screen reader is told there are its links alone
+  #content-bottom: out: inside a menu, where a screen reader is told there are its links alone
   @update:open: out: the component keeps its own state
 DropdownMenuContent: out (a part another component draws, not exported for use)
   has align, alignFlip, alignOffset, arrowPadding, avoidCollisions, checkedIcon, class, collisionBoundary, collisionPadding, descriptionKey, disableUpdateOnLayoutShift, externalIcon, filter, filterFields, hideShiftedArrow, hideWhenDetached, ignoreFilter, items, labelKey, loadingIcon, loop, memoDependencies, portal, positionStrategy, prioritizePosition, reference, searchTerm, side, sideFlip, sideOffset, size, sticky, sub, ui, uiOverride, updatePositionStrategy
@@ -1165,27 +1050,27 @@ Modal: container
   title (string): text, up to 200
   description (string): text, up to 2000
   content (object): out: a program's options for the panel that opens
-  overlay (boolean, default true): boolean
-  scrollable (boolean, default false): boolean
-  transition (boolean, default true): boolean
+  overlay (boolean, default true): out: the page behind is always dimmed: what takes the press beside the window
+  scrollable (boolean, default false): out: what it holds scrolls in it, so its title and the way out stay in sight
+  transition (boolean, default true): out: it moves as every window of the store does, and not at all for a visitor who asked for less motion
   fullscreen (boolean, default false): boolean
   portal (HTMLElement or boolean or string, default true): out: where it is put in the page's DOM
-  close (Omit or boolean, default true): boolean
-  closeIcon (icon, any, default appConfig.ui.icons.close): icon
-  dismissible (boolean, default true): boolean
+  close (Omit or boolean, default true): out: there is always a way out of it: the button, Escape and a press beside it
+  closeIcon (icon, any, default appConfig.ui.icons.close): out: the same on every page of every store
+  dismissible (boolean, default true): out: there is always a way out of it: the button, Escape and a press beside it
   class (any): look
   ui (object): look
   open (boolean): out: the component's own state while it is used
-  defaultOpen (boolean): boolean
+  defaultOpen (boolean): out: a window nobody asked for covers the page, and search engines count it against it: an `alert` says it in its place
   modal (boolean, default true): out: an overlay always holds the keyboard inside it
   unmountOnHide (boolean, default true): out: what is closed stays in the page, so a search engine reads it and the browser's own search can open it
   parts a style can be set on: body, close, content, description, footer, header, overlay, title, wrapper
   #default: trigger
   #content: out: replaces the whole component, its title for a screen reader included: `body` holds the elements
-  #header: elements
+  #header: out: it would take the place of the texts and the buttons
   #title: out: the setting of the same name fills it
   #description: out: the setting of the same name fills it
-  #actions: elements
+  #actions: out: it would take the place of the texts and the buttons
   #close: out: the setting of the same name fills it
   #body: elements
   #footer: elements
@@ -1367,22 +1252,20 @@ Pagination: working (the list it stands under)
 PinInput: out (for a code the store has sent, and a form sends none)
   has as, autofocus, autofocusDelay, class, color, defaultValue, disabled, fixed, highlight, id, length, mask, modelValue, name, otp, placeholder, required, separator, size, type, ui, variant
 Popover: container
-  mode (choice, default click): choice of click, hover
-  content (object, default { side: 'bottom', sideOffset: 8, collisionPadding: 8 }): out: a program's options for the panel that opens: the merchant sets `side` and `align`, the platform's own
+  mode (choice, default click): out: what opens under the mouse is not there for a finger: it opens at a press
+  content (object, default { side: 'bottom', sideOffset: 8, collisionPadding: 8 }): out: a program's options for the panel that opens: the merchant sets `side` and `align`, the platform's own (`offered.ts`)
   arrow (Omit or boolean, default false): boolean
   portal (HTMLElement or boolean or string, default true): out: where it is put in the page's DOM
   reference (Element or VirtualElement): out: where it is put in the page's DOM
-  dismissible (boolean, default true): boolean
+  dismissible (boolean, default true): out: there is always a way out of it: the button, Escape and a press beside it
   class (any): look
   ui (object): look
-  defaultOpen (boolean): boolean
+  defaultOpen (boolean): out: a window nobody asked for covers the page, and search engines count it against it: an `alert` says it in its place
   open (boolean): out: the component's own state while it is used
   modal (boolean, default false): out: an overlay always holds the keyboard inside it
-  openDelay (number, default 0): number, 0 to 2000
-  closeDelay (number, default 0): number, 0 to 2000
-  enableTouch (boolean): boolean
-  + side: choice of top, right, bottom, left (the platform's own, comes with #894)
-  + align: choice of start, center, end (the platform's own, comes with #894)
+  openDelay (number, default 0): out: only for what opens under the mouse
+  closeDelay (number, default 0): out: only for what opens under the mouse
+  enableTouch (boolean): out: only for what opens under the mouse
   parts a style can be set on: arrow, content
   #default: trigger
   #content: elements
@@ -1625,27 +1508,27 @@ Slideover: container
   title (string): text, up to 200
   description (string): text, up to 2000
   content (object): out: a program's options for the panel that opens
-  overlay (boolean, default true): boolean
-  transition (boolean, default true): boolean
+  overlay (boolean, default true): out: the page behind is always dimmed: what takes the press beside the window
+  transition (boolean, default true): out: it moves as every window of the store does, and not at all for a visitor who asked for less motion
   side (choice, default right): choice of bottom, left, right, top
   inset (boolean, default false): boolean
   portal (HTMLElement or boolean or string, default true): out: where it is put in the page's DOM
-  close (Omit or boolean, default true): boolean
-  closeIcon (icon, any, default appConfig.ui.icons.close): icon
-  dismissible (boolean, default true): boolean
+  close (Omit or boolean, default true): out: there is always a way out of it: the button, Escape and a press beside it
+  closeIcon (icon, any, default appConfig.ui.icons.close): out: the same on every page of every store
+  dismissible (boolean, default true): out: there is always a way out of it: the button, Escape and a press beside it
   class (any): look
   ui (object): look
   open (boolean): out: the component's own state while it is used
-  defaultOpen (boolean): boolean
+  defaultOpen (boolean): out: a window nobody asked for covers the page, and search engines count it against it: an `alert` says it in its place
   modal (boolean, default true): out: an overlay always holds the keyboard inside it
   unmountOnHide (boolean, default true): out: what is closed stays in the page, so a search engine reads it and the browser's own search can open it
   parts a style can be set on: body, close, content, description, footer, header, overlay, title, wrapper
   #default: trigger
   #content: out: replaces the whole component, its title for a screen reader included: `body` holds the elements
-  #header: elements
+  #header: out: it would take the place of the texts and the buttons
   #title: out: the setting of the same name fills it
   #description: out: the setting of the same name fills it
-  #actions: elements
+  #actions: out: it would take the place of the texts and the buttons
   #close: out: the setting of the same name fills it
   #body: elements
   #footer: elements
@@ -1884,28 +1767,8 @@ Toggle: out (a yes or no, as `checkbox`, which says by its words what is agreed 
   has activeClass, activeColor, activeVariant, as, autofocus, avatar, block, class, color, defaultValue, disabled, exactActiveClass, form, formaction, formenctype, formmethod, formnovalidate, formtarget, icon, id, inactiveClass, label, leading, leadingIcon, loading, loadingIcon, modelValue, name, onClick, required, size, square, trailing, trailingIcon, ui, variant, viewTransition
 ToggleGroup: out (one or several of a list, as `select`, `radio_group` and `checkbox_group`)
   has activeColor, activeVariant, as, attached, class, color, defaultValue, disabled, items, labelKey, loop, modelValue, name, orientation, required, rovingFocus, size, type, ui, valueKey, variant
-Tooltip: container
-  text (string): text, up to 200
-  kbds (list of KbdProps or list of string): list of texts, up to 20 each
-  content (object, default { side: 'bottom', sideOffset: 8, collisionPadding: 8 }): out: a program's options for the panel that opens: the merchant sets `side` and `align`, the platform's own
-  arrow (Omit or boolean, default false): boolean
-  portal (HTMLElement or boolean or string, default true): out: where it is put in the page's DOM
-  reference (Element or VirtualElement): out: where it is put in the page's DOM
-  class (any): look
-  ui (object): look
-  defaultOpen (boolean): boolean
-  open (boolean): out: the component's own state while it is used
-  delayDuration (number, default 700): number, 0 to 2000
-  disableHoverableContent (boolean): boolean
-  disableClosingTrigger (boolean, default false): boolean
-  disabled (boolean, default false): boolean
-  ignoreNonKeyboardFocus (boolean, default false): boolean
-  + side: choice of top, right, bottom, left (the platform's own, comes with #894)
-  + align: choice of start, center, end (the platform's own, comes with #894)
-  parts a style can be set on: arrow, content, kbds, kbdsSize, text
-  #default: trigger
-  #content: elements
-  @update:open: out: the component keeps its own state
+Tooltip: out (opens under the mouse, so nobody reads it on a phone: `popover` says the same at a press)
+  has arrow, class, content, defaultOpen, delayDuration, disableClosingTrigger, disableHoverableContent, disabled, ignoreNonKeyboardFocus, kbds, open, portal, reference, text, ui
 Tree: element
   as (any, default ul): out: the renderer chooses the tag, so headings keep their order
   color (choice, default primary): out: nothing is chosen in the tree of a page: an item opens, or leads somewhere

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ZodType } from 'zod'
 import { builderNodeTitle } from '~/utils/builderOutline'
+import { builderSettingsFields } from '~/utils/builderSettingsFields'
 import { OFFERED } from '~~/scripts/builder/nuxt-ui/offered'
 import { readNuxtUi } from '~~/scripts/builder/nuxt-ui/read'
 import { classify } from '~~/scripts/builder/nuxt-ui/table'
@@ -10,6 +11,7 @@ import { sectionProps } from '~~/shared/builder/props'
 import { BUILDER_FIELD_PATTERNS } from '~~/shared/builder/fields'
 import { blockSettingsJsonSchema } from '~~/shared/builder/jsonSchema'
 import { BUILDER_MAX_NODE_DEPTH } from '~~/shared/constants/builder'
+import { BUILDER_WINDOW_TYPES } from '~~/shared/constants/builderWindows'
 import type { BuilderNodeSkip } from '~~/shared/types/builder'
 import { realBlocks } from '~~/test/helpers/realBlocks'
 
@@ -31,6 +33,9 @@ const OWN: Record<string, readonly string[]> = {
   Progress: ['label'],
   Tree: ['label'],
   PageGrid: ['columns'],
+  // Which side of its button it opens on, which Nuxt UI takes in a program's object.
+  Popover: ['side', 'align'],
+  DropdownMenu: ['side', 'align'],
 }
 
 describe.each(Object.entries(OFFERED))('the element of %s', (name, offered) => {
@@ -157,6 +162,19 @@ describe('the blocks of the elements', () => {
     for (const field of FIELD_TYPES) expect([...byType.values()].filter(({ children }) => children.allowed.includes(field)).map(({ type }) => type), field).toEqual(['form'])
     expect(byType.get('form')!.children.allowed).toEqual([...FIELD_TYPES, 'alert', 'separator', 'text'])
     expect(ELEMENT_TYPES).toContain('form')
+  })
+
+  it('that open at a press have a button of their own, whose link and action the form leaves out', () => {
+    const opening = Object.entries(OFFERED).flatMap(([name, { opens }]) => opens ? [[typeOf(name), opens]] : [])
+    expect(opening).toEqual([['modal', 'window'], ['slideover', 'window'], ['popover', 'place'], ['dropdown_menu', 'place'], ['collapsible', 'place']])
+    for (const [type] of opening) {
+      const definition = byType.get(type!)!
+      expect(definition.static.trigger).toBe('button')
+      const offered = builderSettingsFields(byType.get('button')!, null, { parent: definition, slot: 'trigger' }).map(({ path }) => path)
+      expect(offered).toEqual(expect.arrayContaining(['label', 'icon', 'color', 'variant', 'size', 'style']))
+      expect(offered.filter(path => ['to', 'action', 'target', 'rel', 'disabled'].includes(path))).toEqual([])
+    }
+    expect(opening.flatMap(([type, how]) => how === 'window' ? [type] : [])).toEqual([...BUILDER_WINDOW_TYPES])
   })
 
   it('go in every place that takes elements', () => {

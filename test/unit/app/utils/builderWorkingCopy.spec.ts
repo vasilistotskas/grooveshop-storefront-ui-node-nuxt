@@ -5,6 +5,7 @@ import { builderField } from '~~/shared/builder/fields'
 import { BUILDER_DOCUMENT_NODE_ID, DATA_LIMITS } from '~~/shared/constants/builder'
 import {
   canDuplicateNode,
+  builderNodeShown,
   builderNodeSiblings,
   canMoveNode,
   builderLibraryOffers,
@@ -21,8 +22,9 @@ import {
   settingAt,
   upgradeDraft,
   upgradeOverlay,
+  withFreshIds,
 } from '~/utils/builderWorkingCopy'
-import type { BlockDefinition, BuilderNode } from '~~/shared/types/builder'
+import type { BlockDefinition, BuilderDocument, BuilderNode } from '~~/shared/types/builder'
 import type { BuilderWorkingCopy } from '~~/shared/types/builderEditor'
 import { realBlocks } from '~~/test/helpers/realBlocks'
 
@@ -425,6 +427,43 @@ describe('the elements of a free section, by the real blocks', () => {
     expect(at(7)).toContain('badge')
     expect(at(7).filter(type => ['card', 'container', 'page_grid', 'page_logos'].includes(type))).toEqual([])
     expect(at(8)).toEqual([])
+  })
+})
+
+describe('a button that opens a window, by the real blocks', () => {
+  const real = new Map(realBlocks.map(block => [block.type, block]))
+  const opener = (window: string): BuilderNode => ({ type: 'button@1', settings: { label: 'Μεγέθη', action: { kind: 'openWindow', window } } })
+  const window: BuilderNode = { type: 'modal@1', settings: { title: 'Μεγέθη' } }
+  const copy: BuilderWorkingCopy = { draft: { sections: {
+    a: { type: 'free_section@1', settings: {}, blocks: { own: opener('w'), other: opener('v'), w: window }, blockOrder: ['own', 'other', 'w'] },
+    b: { type: 'free_section@1', settings: {}, blocks: { v: window }, blockOrder: ['v'] },
+  }, order: ['a', 'b'] }, i18n: {} }
+  const targets = (draft: BuilderDocument, id: string) => draft.sections[id]!.blockOrder!.slice(0, 2).map(child => (draft.sections[id]!.blocks![child]!.settings.action as { window: string }).window)
+  const counted = () => {
+    let next = 0
+    return () => `n${++next}`
+  }
+
+  it('opens in a copied section the window copied with it, and one of another section still', () => {
+    const { copy: next, nodeId } = duplicateNode(copy, 'a', counted(), real)
+
+    expect(targets(next.draft, nodeId)).toEqual([next.draft.sections[nodeId]!.blockOrder![2], 'v'])
+    expect(targets(next.draft, 'a')).toEqual(['w', 'v'])
+  })
+
+  it('opens the first window still when the button alone is copied', () => {
+    const { copy: next, nodeId } = duplicateNode(copy, 'own', counted(), real)
+    expect(next.draft.sections.a!.blocks![nodeId]!.settings.action).toEqual({ kind: 'openWindow', window: 'w' })
+  })
+
+  it('opens the windows of its own page in a page made of another', () => {
+    const { draft } = withFreshIds(copy, counted(), real)
+    const [a, b] = draft.order.map(id => draft.sections[id]!)
+    expect(targets(draft, draft.order[0]!)).toEqual([a!.blockOrder![2], b!.blockOrder![0]])
+  })
+
+  it('knows a window that is hidden, with what it stands in or alone', () => {
+    expect([builderNodeShown(copy.draft, 'v'), builderNodeShown(setNodeHidden(copy, 'v', true).draft, 'v'), builderNodeShown(setNodeHidden(copy, 'b', true).draft, 'v'), builderNodeShown(copy.draft, 'gone')]).toEqual([true, false, false, false])
   })
 })
 

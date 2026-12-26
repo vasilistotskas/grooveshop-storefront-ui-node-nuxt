@@ -35,6 +35,7 @@ const mark = useBuilderMark()
 const localePath = useLocalePath()
 const chatEnabled = useStoreFeature('chatWidget')
 const buttonElement = useButtonElement()
+useFoundBeforeHydration()
 
 const contact = computed(() => buttonElement(
   props.contactButton,

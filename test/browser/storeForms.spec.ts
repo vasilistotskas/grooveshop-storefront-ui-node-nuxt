@@ -57,6 +57,11 @@ const PAGES: Record<string, () => Record<string, BuilderNode>> = {
   quote: () => ready(quote.node),
   visit: () => ready(visit.node),
   small: () => page(small),
+  window: () => ({ section: node('free_section', {}, { modal: node('modal', { title: 'Ζητήστε προσφορά' }, {
+    ...page(small).section.blocks,
+    'modal-trigger': node('button', { label: 'Άνοιγμα' }),
+    'modal-footer': node('element_slot'),
+  }) }) }),
 }
 
 /** What Django has got, by the name the visitor wrote, and what it says to each of these. */
@@ -221,6 +226,23 @@ describe.concurrent.each(DESIGNS)('a form of the store in the design %s', (desig
     await page.getByRole('status').filter({ hasText: 'Σε ευχαριστούμε.' }).waitFor()
     expect(from(name)).toHaveLength(1)
     await visitor.close()
+  })
+
+  it('in a window keeps what was typed when it closes, and is sent from it', async () => {
+    const name = `window-${design}`
+    const read = await onPage(design, 'window', {}, async (page) => {
+      const opened = page.getByRole('dialog', { name: 'Ζητήστε προσφορά' })
+      await page.getByRole('button', { name: 'Άνοιγμα' }).click()
+      await opened.getByLabel('Ονοματεπώνυμο').fill(name)
+      await page.keyboard.press('Escape')
+      await opened.waitFor({ state: 'detached' })
+      await page.getByRole('button', { name: 'Άνοιγμα' }).click()
+      await opened.getByRole('button', { name: 'Στείλτε το' }).click()
+      await opened.getByRole('status').filter({ hasText: 'Σε ευχαριστούμε.' }).waitFor()
+      return focused(page)
+    })
+    expect(read).toBe('Σε ευχαριστούμε. Λάβαμε όσα μας έστειλες.')
+    expect(from(name)).toEqual([expect.objectContaining({ document: 'page:window', version: 7, form: 'form', values: { name } })])
   })
 
   it('asks the server nothing of the form until it is sent', async () => {

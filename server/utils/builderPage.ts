@@ -24,7 +24,8 @@ function holdsForm(node: BuilderNode): boolean {
  * app does not hold brought along (`resolveIcons`), its data settings read and
  * applied (`resolveBuilderData`: a product rail becomes the products it
  * lists, a missing record the status its component draws), its links answered
- * as the addresses they have now (`resolveLinks`), each section as its block
+ * as the addresses they have now (`resolveLinks`), a button that opens a window
+ * left without one that is not there (`withoutLostWindows`), each section as its block
  * type and its component's props (`sectionProps`).
  *
  * The published page and the editor's preview of it go through this one
@@ -42,7 +43,7 @@ export async function renderBuilderPage(
 ): Promise<BuilderPage> {
   const { document: withIcons, drawings } = resolveIcons(parsed, builderBlocks)
   const { document: withData, readFailed } = await resolveBuilderData(event, withIcons, options)
-  const document = resolveLinks(withData, await readLinkTargets(event, collectLinkRefs(withData, builderBlocks)), builderBlocks)
+  const document = withoutLostWindows(resolveLinks(withData, await readLinkTargets(event, collectLinkRefs(withData, builderBlocks)), builderBlocks), builderBlocks)
   return {
     ...(document.settings && { settings: document.settings }),
     ...(readFailed && { readFailed }),

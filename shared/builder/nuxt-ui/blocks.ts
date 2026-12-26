@@ -7,6 +7,7 @@ import { defineBlock } from '../defineBlock'
 import { builderField } from '../fields'
 import type { UiElementData, UiItemData, UiSettingData } from './data'
 import written from './elements.json'
+import { TRIGGER_SLOT } from '../staticParts'
 import { styleSetting } from './style'
 
 /**
@@ -21,6 +22,9 @@ const ELEMENTS = written.elements as unknown as Readonly<Record<string, UiElemen
 /** The part of an element that holds what a merchant puts in one of its places (a card's foot). */
 export const ELEMENT_SLOT = 'element_slot'
 
+/** What the button of an element that opens at a press is given: any setting of a button but where it leads and what else it does. */
+const TRIGGER_SETTINGS = Object.keys(ELEMENTS.button!.settings).filter(setting => !['to', 'target', 'rel', 'disabled'].includes(setting))
+
 const typesOf = (field: boolean) => Object.entries(ELEMENTS).filter(([, data]) => (data.field === true) === field).map(([type]) => type)
 
 /** Everything that goes where elements go: the group `element` of the catalogue (`childGroups`). `form`, `image` and `text` are the platform's own. */
@@ -33,7 +37,7 @@ export const FIELD_TYPES: readonly string[] = typesOf(true)
 const MAX_CHILDREN = 50
 
 /** What a form shows first, in this order; every other setting is behind "More settings", by name. */
-const FIRST = ['caption', 'ariaLabel', 'ariaDescription', 'label', 'date', 'headline', 'title', 'name', 'value', 'text', 'parts', 'description', 'price', 'billingPeriod', 'billingCycle', 'features', 'terms', 'highlight', 'content', 'action', 'to', 'src', 'light', 'dark', 'alt', 'icon', 'avatar', 'modelValue', 'cells', 'values', 'align', 'columns', 'autocomplete', 'required', 'fromToday', 'minValue', 'maxValue', 'min', 'max', 'length', 'width', 'color', 'variant', 'size', 'side', 'type', 'orientation', 'position', 'divide']
+const FIRST = ['caption', 'ariaLabel', 'ariaDescription', 'label', 'date', 'headline', 'title', 'name', 'value', 'text', 'parts', 'description', 'price', 'billingPeriod', 'billingCycle', 'features', 'terms', 'highlight', 'content', 'action', 'to', 'src', 'light', 'dark', 'alt', 'icon', 'avatar', 'modelValue', 'cells', 'values', 'align', 'columns', 'autocomplete', 'required', 'fromToday', 'minValue', 'maxValue', 'min', 'max', 'length', 'width', 'color', 'variant', 'size', 'side', 'type', 'orientation', 'position', 'divide', 'fullscreen', 'defaultOpen']
 
 function schemaOf(setting: UiSettingData): ZodType {
   switch (setting[0]) {
@@ -97,7 +101,7 @@ function itemBlock(type: string, { settings, purpose, main, only, max, inner, up
 }
 
 function elementBlock(type: string, data: UiElementData): BlockDefinition<ZodObject> {
-  const { settings, parts, items } = data
+  const { settings, parts, items, opens } = data
   /** A list arrives with two items to fill in. */
   const arriving = data.arrivesWith ?? Object.keys(items ?? {}).flatMap(item => [item, item])
   const most = Object.fromEntries(Object.entries(items ?? {}).flatMap(([item, { most }]) => most ? [[item, most]] : []))
@@ -115,14 +119,14 @@ function elementBlock(type: string, data: UiElementData): BlockDefinition<ZodObj
       ...(Object.keys(items).length > 1 && { childPlaces: true as const }),
     }),
     ...(data.main && { children: { allowed: data.only ?? ELEMENT_TYPES }, itemList: 'elements' }),
-    static: Object.fromEntries(Object.keys(data.slots ?? {}).map(slot => [slot, ELEMENT_SLOT])),
+    static: { ...(opens && { [TRIGGER_SLOT]: 'button' }), ...Object.fromEntries(Object.keys(data.slots ?? {}).map(slot => [slot, ELEMENT_SLOT])) },
     ...((data.main || data.slots || items) && { limits: { maxBlocks: data.max ?? MAX_CHILDREN } }),
     // Its words come from the editor's labels (`presets.<type>`).
     presets: [
       { id: BUILDER_DEFAULT_PRESET, settings: {}, ...(arriving.length > 0 && { blocks: arriving.map(child => ({ type: child })) }) },
       ...Object.entries(data.presets ?? {}).map(([id, settings]) => ({ id, settings })),
     ],
-    editor: { ...editorOf(settings, { others: parts.length > 0 ? ['style'] : [], upfront: data.upfront }), ...(data.starts && { starts: data.starts }), ...(Object.keys(most).length > 0 && { most }) },
+    editor: { ...editorOf(settings, { others: parts.length > 0 ? ['style'] : [], upfront: data.upfront }), ...(data.starts && { starts: data.starts }), ...(Object.keys(most).length > 0 && { most }), ...(opens && { partSettings: { [TRIGGER_SLOT]: [...TRIGGER_SETTINGS, 'style'] } }) },
   })
 }
 

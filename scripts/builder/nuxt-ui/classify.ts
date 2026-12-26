@@ -40,11 +40,11 @@ export const COMPONENTS: Readonly<Record<string, ComponentDecision>> = {
   ColorModeImage: { class: 'element' }, ColorModeAvatar: { class: 'element' },
   // Containers
   Accordion: { class: 'container' }, AvatarGroup: { class: 'container' }, Card: { class: 'container' }, Carousel: { class: 'container' },
-  Chip: { class: 'container' }, Collapsible: { class: 'container' }, Container: { class: 'container' }, ContextMenu: { class: 'container' }, Drawer: { class: 'container' }, DropdownMenu: { class: 'container' },
+  Chip: { class: 'container' }, Collapsible: { class: 'container' }, Container: { class: 'container' }, DropdownMenu: { class: 'container' },
   Empty: { class: 'container' }, FieldGroup: { class: 'container' }, Marquee: { class: 'container' }, Modal: { class: 'container' },
   PageColumns: { class: 'container' }, PageFeature: { class: 'container' }, PageGrid: { class: 'container' },
   PageList: { class: 'container' }, PageSection: { class: 'container' }, Popover: { class: 'container' }, PricingPlan: { class: 'container' }, PricingPlans: { class: 'container' }, ScrollArea: { class: 'container' }, Slideover: { class: 'container' },
-  Splitter: { class: 'container' }, Stepper: { class: 'container' }, Tabs: { class: 'container' }, Tooltip: { class: 'container' }, Header: { class: 'container', note: CHROME }, Footer: { class: 'container', note: CHROME },
+  Splitter: { class: 'container' }, Stepper: { class: 'container' }, Tabs: { class: 'container' }, Header: { class: 'container', note: CHROME }, Footer: { class: 'container', note: CHROME },
   Form: { class: 'container', note: 'the platform\'s own block `form`: what it asks, why and what it says at the end is no property of the component' },
   // Parts of a page the builder has already, or a shop's page has no use for: a second one beside the first would only ask an owner which to take
   PageHero: { class: 'out', note: 'the top of a page is `hero_banner`, `hero_showcase` or `hero_carousel`' },
@@ -102,6 +102,9 @@ export const COMPONENTS: Readonly<Record<string, ComponentDecision>> = {
   Main: { class: 'out', note: 'the page\'s one main landmark, drawn by the layout' },
   Skeleton: { class: 'out', note: 'a stand-in while something loads: each element draws its own' },
   Sidebar: { class: 'out', note: 'fixed to the window\'s edge over the store\'s header: `slideover` does it inside a page' },
+  ContextMenu: { class: 'out', note: 'opens with a right click, which nobody looks for and a phone does not have: `dropdown_menu` has a button' },
+  Drawer: { class: 'out', note: 'to a store it is a `slideover` that comes from the bottom: it differs by a drag of the finger, and brings a library for it' },
+  Tooltip: { class: 'out', note: 'opens under the mouse, so nobody reads it on a phone: `popover` says the same at a press' },
   LinkBase: { class: 'out', note: INTERNAL },
   ContextMenuContent: { class: 'out', note: INTERNAL },
   DropdownMenuContent: { class: 'out', note: INTERNAL },
@@ -191,7 +194,12 @@ const WHY = {
   loading: 'shown by itself while its action runs',
   format: 'the language of the page decides it',
   panel: 'a program\'s options for the panel that opens',
-  placed: 'a program\'s options for the panel that opens: the merchant sets `side` and `align`, the platform\'s own',
+  placed: 'a program\'s options for the panel that opens: the merchant sets `side` and `align`, the platform\'s own (`offered.ts`)',
+  mouse: 'only for what opens under the mouse',
+  way: 'there is always a way out of it: the button, Escape and a press beside it',
+  dimmed: 'the page behind is always dimmed: what takes the press beside the window',
+  unasked: 'a window nobody asked for covers the page, and search engines count it against it: an `alert` says it in its place',
+  moving: 'it moves as every window of the store does, and not at all for a visitor who asked for less motion',
   under: 'a program\'s options for the list that opens: always under its field, or over it where there is no room',
   same: 'the same on every page of every store',
   part: 'a button inside the component: its icon and switch are settings, its look follows the component',
@@ -240,7 +248,7 @@ const BY_NAME: Readonly<Record<string, PropDecision>> = {
   class: { as: 'look' }, ui: { as: 'look' }, style: out(WHY.replaced), crossorigin: out(WHY.attribute),
   as: out(WHY.tag), unmountOnHide: out(WHY.kept),
   // State
-  modelValue: out(WHY.state), modelModifiers: out('how a typed value is cleaned: the field\'s kind decides it'), open: out(WHY.state), active: out(WHY.state), checked: out(WHY.state), expanded: out(WHY.state), activeSnapPoint: out(WHY.state), collapsed: out(WHY.state), status: { as: 'boolean' },
+  modelValue: out(WHY.state), modelModifiers: out('how a typed value is cleaned: the field\'s kind decides it'), open: out(WHY.state), active: out(WHY.state), checked: out(WHY.state), expanded: out(WHY.state), collapsed: out(WHY.state), status: { as: 'boolean' },
   loading: out(WHY.loading), loadingAuto: out(WHY.loading), loadingIcon: out(WHY.loading), loadingColor: out(WHY.loading), loadingAnimation: out(WHY.loading),
   // A table's, a list's and a palette's programs
   labelKey: out(WHY.keys), valueKey: out(WHY.keys), descriptionKey: out(WHY.keys), by: out(WHY.keys), getKey: out(WHY.keys), slot: out(WHY.keys), value: out(WHY.keys), trueValue: out(WHY.keys), falseValue: out(WHY.keys), nullableValue: out(WHY.keys), filterFields: out(WHY.keys), index: out(WHY.keys), categories: out(WHY.keys), id: out(WHY.name), name: out(WHY.name),
@@ -259,6 +267,11 @@ const BY_NAME: Readonly<Record<string, PropDecision>> = {
   // Forms
   schema: out('each field\'s own rules make it'), state: out(WHY.state), validate: out(WHY.code), validateOn: out(WHY.same), validateOnInputDelay: out(WHY.same), eagerValidation: out(WHY.same), errorPattern: out(WHY.name), transform: out(WHY.code), nested: out('a form inside a form: a page has no use for one'), delimiter: out(WHY.code), otp: { as: 'boolean' },
   accept: { as: 'choice' }, kbds: { as: 'texts', max: 20 }, date: { as: 'date' }, defaultValue: out('a field starts empty, so the visitor\'s answer is their own'), autocomplete: out('each field says its own'), type: { as: 'choice' },
+}
+
+/** What a window that opens over the page leaves to the platform, whichever side it comes from. */
+const WINDOW: Readonly<Record<string, PropDecision>> = {
+  overlay: out(WHY.dimmed), transition: out(WHY.moving), close: out(WHY.way), closeIcon: out(WHY.same), dismissible: out(WHY.way), defaultOpen: out(WHY.unasked),
 }
 
 /** Decisions for one component's prop where its name means something else there. */
@@ -280,8 +293,8 @@ const BY_COMPONENT: Readonly<Record<string, Readonly<Record<string, PropDecision
   ContentNavigation: { level: number(0, 3), defaultOpen: { as: 'boolean' } },
   ContentToc: { links: { as: 'data' }, title: text(SHORT_TEXT) },
   CheckboxGroup: { max: number(1, 50), legend: out(WHY.fieldLabel) },
-  DropdownMenu: { items: { as: 'items' }, content: out(WHY.placed) },
-  Drawer: { snapPoints: out('it opens at the height of what it holds') },
+  Collapsible: { disabled: out('a button that opens nothing') },
+  DropdownMenu: { items: { as: 'items' }, content: out(WHY.placed), checkedIcon: out('nothing is ticked in the menu of a page'), externalIcon: out('the mark of a link that opens in a new tab is the design\'s'), filter: out('a menu of a page is short: `command_palette` searches the store'), disabled: out('a button that opens nothing'), defaultOpen: out(WHY.unasked) },
   Error: { redirect: { as: 'link' } },
   FooterColumns: { columns: { as: 'data' } },
   Header: { to: { as: 'link' }, title: text(SHORT_TEXT), menu: out(WHY.part) },
@@ -293,7 +306,8 @@ const BY_COMPONENT: Readonly<Record<string, Readonly<Record<string, PropDecision
   InputRating: { length: number(2, 10), step: out('whole stars') },
   Kbd: { value: text(20) },
   Link: { type: out(WHY.attribute), disabled: { as: 'boolean' } },
-  Popover: { content: out(WHY.placed) },
+  Modal: { ...WINDOW, scrollable: out('what it holds scrolls in it, so its title and the way out stay in sight') },
+  Popover: { content: out(WHY.placed), mode: out('what opens under the mouse is not there for a finger: it opens at a press'), openDelay: out(WHY.mouse), closeDelay: out(WHY.mouse), enableTouch: out(WHY.mouse), dismissible: out(WHY.way), defaultOpen: out(WHY.unasked) },
   Marquee: { repeat: number(2, 10) },
   NavigationMenu: { items: { as: 'data' }, delayDuration: out(WHY.same), skipDelayDuration: out(WHY.same) },
   PageAnchors: { links: { as: 'data' } },
@@ -311,13 +325,13 @@ const BY_COMPONENT: Readonly<Record<string, Readonly<Record<string, PropDecision
   LocaleSelect: { content: out(WHY.under) },
   RadioGroup: { legend: out(WHY.fieldLabel) },
   Select: { content: out(WHY.under), multiple: out('`checkbox_group` asks for several, all in sight') },
+  Slideover: WINDOW,
   Splitter: { items: { as: 'items' }, storage: out(WHY.state), keyboardResizeBy: number(1, 50) },
   Stepper: { defaultValue: number(1, 50) },
   Table: { empty: out('a table with no rows is not drawn'), meta: out(WHY.rows), sticky: out('a table of a page is shown whole: it has no height of its own to scroll in'), state: out(WHY.rows), defaultColumn: out(WHY.rows), data: { as: 'items' }, columns: { as: 'items' }, onSelect: out(WHY.rows) },
   Tabs: { content: out('tabs that show nothing when they are pressed'), defaultValue: number(1, 50) },
   Textarea: { rows: number(2, 20), minlength: number(1, 5000) },
   Timeline: { defaultValue: number(1, 50) },
-  Tooltip: { content: out(WHY.placed), delayDuration: number(0, 2000) },
   Tree: { onToggle: out(WHY.code), defaultExpanded: out('each item has its own switch'), defaultValue: out(WHY.state), nested: out('two ways of writing the same list in the page'), multiple: out(WHY.chosen), color: out(WHY.chosen), onSelect: out(WHY.chosen) },
   // A person's, not a field's.
   User: { name: text(SHORT_TEXT) },
@@ -330,6 +344,7 @@ const BY_ITEM: Readonly<Record<string, PropDecision>> = {
   order: out('the order of the items'), sizeUnit: out('always percent, so the panels keep their proportions on every screen'), minSize: number(0, 100), maxSize: number(0, 100), defaultSize: number(0, 100), collapsedSize: number(0, 100), title: text(SHORT_TEXT), features: { as: 'items' }, onUpdateChecked: out(WHY.code), onSelect: { as: 'action' }, onToggle: out(WHY.code), button: { as: 'group', of: 'button' }, tiers: { as: 'texts', max: SHORT_TEXT }, checked: out(WHY.state), chip: { as: 'boolean' }, tooltip: { as: 'text', max: SHORT_TEXT }, popover: out(WHY.part),
 }
 const BY_ITEM_TYPE: Readonly<Record<string, Readonly<Record<string, PropDecision>>>> = {
+  DropdownMenuItem: { content: out(WHY.placed), kbds: out('names a key that would do nothing'), children: out('a menu in a menu has no room on a phone: `tree` has levels'), disabled: out('a link that leads nowhere is left out'), defaultOpen: out('it opens nothing'), filter: out('it opens nothing'), onSelect: out('it follows its link') },
   ProgressGroupItem: { value: number(0, 1_000_000), color: { as: 'choice' } },
   TreeItem: { onSelect: out(WHY.chosen) },
   CheckboxGroupItem: { icon: out(WHY.bare) },
@@ -362,7 +377,7 @@ const FIELD_LACKS: Readonly<Record<string, string>> = {
 
 const NUMBERS: Readonly<Record<string, PropDecision>> = {
   duration: number(0, 10_000), closeDelay: number(0, 2000), openDelay: number(0, 2000), delayDuration: number(0, 2000), pressOpenDelay: number(300, 2000), numberOfMonths: number(1, 3), maximumDays: number(1, 365), yearsPerPage: number(4, 24), autoresizeDelay: number(0, 1000),
-  rows: number(1, 20), maxrows: number(1, 40), spacingOffset: number(0, 200), siblingCount: number(0, 3), closeThreshold: number(0, 1), scrollLockTimeout: number(0, 2000), dragThreshold: number(0, 100), inViewThreshold: number(0, 1), length: number(1, 20),
+  rows: number(1, 20), maxrows: number(1, 40), spacingOffset: number(0, 200), siblingCount: number(0, 3), dragThreshold: number(0, 100), inViewThreshold: number(0, 1), length: number(1, 20),
 }
 
 /** Embla's, TanStack's and TipTap's own options, which a Nuxt UI component takes and passes on. */
@@ -420,13 +435,16 @@ const SLOT_ELEMENTS = new Set(['default', 'header', 'body', 'footer', 'top', 'bo
 /** Containers that hand each of their slots to the component they repeat. */
 const PROXIED: Readonly<Record<string, string>> = { PricingPlans: 'plan' }
 /** Overlays and disclosures: their default slot is what opens them. */
-const TRIGGERED = new Set(['Modal', 'Slideover', 'Drawer', 'Popover', 'Tooltip', 'DropdownMenu', 'ContextMenu', 'Collapsible'])
+const TRIGGERED = new Set(['Modal', 'Slideover', 'Popover', 'DropdownMenu', 'Collapsible'])
 
 /** Slots that would take the place of what the settings say, or of another slot. */
 const REPLACING: Readonly<Record<string, readonly string[]>> = {
   Card: ['header'],
   ChatMessage: ['header', 'body'],
   Empty: ['header', 'body'],
+  // The title is what a window is called, and beside it stands the way out alone.
+  Modal: ['header', 'actions'],
+  Slideover: ['header', 'actions'],
 }
 
 /** Slots nothing is put in, though they would take elements, with why. */
@@ -444,11 +462,12 @@ export function decideSlot(component: NuxtUiComponentFacts, decision: ComponentD
   if (component.name === 'Table' && name.startsWith('body-')) return { as: 'out', why: 'between the rows of a table only rows may stand' }
   if (component.name === 'Tabs' && name.startsWith('list-')) return { as: 'out', why: 'inside the list of tabs, where a screen reader is told there are tabs alone' }
   if (REPLACING[component.name]?.includes(name)) return { as: 'out', why: 'it would take the place of the texts and the buttons' }
+  if (component.name === 'DropdownMenu' && name.startsWith('content-')) return { as: 'out', why: 'inside a menu, where a screen reader is told there are its links alone' }
   if (decision.class === 'field') return { as: 'out', why: 'the field\'s settings fill it' }
   if (name === 'default' && TRIGGERED.has(component.name)) return { as: 'trigger' }
   if (name === 'content') {
     if (component.name === 'Chip') return { as: 'out', why: 'its text fills it' }
-    return ['Popover', 'Tooltip', 'Collapsible'].includes(component.name)
+    return ['Popover', 'Collapsible'].includes(component.name)
       ? { as: 'elements' }
       : Object.hasOwn(component.props, 'items') ? { as: 'items' } : { as: 'out', why: 'replaces the whole component, its title for a screen reader included: `body` holds the elements' }
   }
@@ -489,18 +508,6 @@ export const CHOICES: Readonly<Record<string, readonly string[]>> = {
   'ProgressGroupItem.color': ['primary', 'secondary', 'success', 'info', 'warning', 'error', 'neutral'],
 }
 
-/**
- * Settings the platform gives a component for what Nuxt UI takes only as a
- * program's object, each with the stage of the epic (storefront #886) that
- * brings it: the table names them, so none is lost on the way.
- */
-export const OWN_SETTINGS: Readonly<Record<string, Readonly<Record<string, { values: readonly string[], comesWith: string }>>>> = Object.fromEntries(
-  ['Popover', 'Tooltip', 'DropdownMenu'].map(name => [name, {
-    side: { values: ['top', 'right', 'bottom', 'left'], comesWith: '#894' },
-    align: { values: ['start', 'center', 'end'], comesWith: '#894' },
-  }]),
-)
-
 /** Items a component takes only as a program's objects (a table's column definitions), with the settings the builder gives them. */
 export const OWN_ITEMS: Readonly<Record<string, readonly { prop: string, type: string, settings: Readonly<Record<string, PropDecision>> }[]>> = {
   Table: [
@@ -531,7 +538,6 @@ export function staleDecisions(components: readonly NuxtUiComponentFacts[]): str
   }
   report('', Object.keys(COMPONENTS), name => byName.has(name))
   report('prose/', Object.keys(PROSE), name => components.some(component => component.folder.startsWith('prose') && component.name === name))
-  report('', Object.keys(OWN_SETTINGS), name => byName.has(name))
   report('', Object.keys(BY_COMPONENT), name => byName.has(name))
   for (const [component, props] of Object.entries(BY_COMPONENT)) report(`${component}.`, Object.keys(props), name => byName.get(component)?.props[name] !== undefined)
   report('', Object.keys(FIELD_SETTINGS), name => byName.has(name))

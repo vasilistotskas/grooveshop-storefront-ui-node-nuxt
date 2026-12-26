@@ -778,6 +778,91 @@
         }
       }
     },
+    "modal": {
+      "label": "Window",
+      "settings": {
+        "title": {
+          "help": "People who cannot see the page hear it. It is the title you find the window by when you connect it to a button."
+        },
+        "description": {
+          "help": "A line under the title. Search engines do not read what is in the window."
+        }
+      }
+    },
+    "slideover": {
+      "label": "Side panel",
+      "settings": {
+        "title": {
+          "help": "People who cannot see the page hear it. It is the title you find the panel by when you connect it to a button."
+        },
+        "description": {
+          "help": "A line under the title. Search engines do not read what is in the panel."
+        },
+        "side": {
+          "label": "Where it opens from",
+          "help": "Default: from the right."
+        },
+        "inset": {
+          "label": "Away from the edges",
+          "help": "It leaves a little room around it."
+        }
+      }
+    },
+    "popover": {
+      "label": "Pop-up box",
+      "settings": {
+        "side": {
+          "label": "Which side of the button it opens on",
+          "help": "Default: under it. Where there is no room, it opens on the other side."
+        },
+        "align": {
+          "label": "Lined up with the button",
+          "help": "Default: in its middle. Start: both begin at the same place. End: both end at the same place."
+        }
+      },
+      "options": {
+        "align": {
+          "start": "Start",
+          "end": "End"
+        }
+      }
+    },
+    "dropdown_menu": {
+      "label": "Button menu",
+      "settings": {
+        "side": {
+          "label": "Which side of the button it opens on",
+          "help": "Default: under it. Where there is no room, it opens on the other side."
+        },
+        "align": {
+          "label": "Lined up with the button",
+          "help": "Default: in its middle. Start: both begin at the same place. End: both end at the same place."
+        },
+        "size": {
+          "label": "Size of its links"
+        }
+      },
+      "options": {
+        "align": {
+          "start": "Start",
+          "end": "End"
+        }
+      }
+    },
+    "dropdown_menu_item": {
+      "label": "Menu link",
+      "settings": {
+        "label": {
+          "label": "Words"
+        },
+        "description": {
+          "help": "A line under its words."
+        }
+      }
+    },
+    "collapsible": {
+      "label": "Button that shows more"
+    },
     "form": {
       "label": "Form",
       "settings": {
@@ -913,7 +998,7 @@
   "settings": {
     "action": {
       "label": "What it does",
-      "help": "Opens a link, or does something on the page itself. If the product or the offer is gone, the button is not shown."
+      "help": "Opens a link, or does something on the page itself. If the product, the offer or the window is gone, the button is not shown."
     },
     "address": {
       "label": "Address"
@@ -1519,6 +1604,15 @@
     "tagline": {
       "label": "A few words over the button"
     },
+    "arrow": {
+      "label": "Arrow towards the button"
+    },
+    "fullscreen": {
+      "label": "On the whole screen"
+    },
+    "defaultOpen": {
+      "label": "Open from the start"
+    },
     "purpose": {
       "label": "Purpose"
     },
@@ -1759,7 +1853,9 @@
     },
     "side": {
       "right": "Right",
-      "left": "Left"
+      "left": "Left",
+      "top": "Top",
+      "bottom": "Bottom"
     },
     "activationMode": {
       "manual": "With Enter or Space"
@@ -1894,6 +1990,31 @@
         "label": "A promise to the shopper"
       }
     },
+    "modal": {
+      "default": {
+        "trigger.label": "See more"
+      }
+    },
+    "slideover": {
+      "default": {
+        "trigger.label": "See more"
+      }
+    },
+    "popover": {
+      "default": {
+        "trigger.label": "See more"
+      }
+    },
+    "dropdown_menu": {
+      "default": {
+        "trigger.label": "See more"
+      }
+    },
+    "collapsible": {
+      "default": {
+        "trigger.label": "See more"
+      }
+    },
     "input": {
       "name": {
         "label": "Full name"
@@ -1976,6 +2097,9 @@
     "body": {
       "label": "Under the text"
     },
+    "trigger": {
+      "label": "The button that opens it"
+    },
     "submitButton": {
       "label": "Send button"
     }
@@ -2033,9 +2157,9 @@
     "tooltipValue": "The number in the box",
     "segment": "Each share",
     "status": "The percentage",
-    "itemLeadingIcon": "Icon of the share",
+    "itemLeadingIcon": "Icon of each share or link",
     "itemLeadingDot": "Dot of the share",
-    "itemLabel": "Name of the share",
+    "itemLabel": "Name of each share or link",
     "itemTrailing": "Percentage of the share",
     "caption": "Title of the table",
     "thead": "The column names together",
@@ -2050,7 +2174,9 @@
     "linkTrailingIcon": "Icon after the name",
     "listWithChildren": "The names of a level",
     "itemWithChildren": "Each name further in",
-    "headline": "The eyebrow"
+    "headline": "The eyebrow",
+    "itemLeadingAvatar": "Avatar of each link",
+    "itemDescription": "Line under each link"
   },
   "styleScales": {
     "padding": {

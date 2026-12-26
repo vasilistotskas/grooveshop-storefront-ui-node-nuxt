@@ -80,7 +80,7 @@ const choiceItems = computed(() => {
   const field = props.field
   if (field.kind !== 'choice') return []
   const items = field.options.map(option => ({
-    label: optionLabel(field.path, option),
+    label: optionLabel(props.blockType, field.path, option),
     value: option,
   }))
   return field.required ? items : [{ label: t('default'), value: UNSET }, ...items]

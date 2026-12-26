@@ -41,6 +41,8 @@ export interface OfferedComponent {
   holds?: 'cells' | 'list' | 'copies' | 'slides'
   /** It takes the whole width of its place; any other is as wide as what it says. */
   wide?: true
+  /** It has a button of its own (the part `trigger`), which opens it: over the page (`window`), which a button anywhere on the page can open too, or where it stands (`place`). */
+  opens?: 'window' | 'place'
   /** Its title is a heading, whose level follows from its place in the page. */
   heading?: true
   /** Parts of its theme that nothing a page draws has, or whose ground is the component's to choose, since what is written on it reads on no other. */
@@ -68,6 +70,11 @@ const PLACES = { cells: 8, values: 6 } as const
 const LABEL = { label: { decision: { as: 'text', max: 200 } } } as const
 const FIELD = { ...LABEL, description: { decision: { as: 'text', max: 500 } } } as const
 const HALF = { width: { decision: { as: 'choice' }, values: ['half'] } } as const
+/** Where what a button opens stands: under it and in its middle, left out. */
+const PLACED: OfferedComponent['own'] = {
+  side: { decision: { as: 'choice' }, values: ['top', 'right', 'left'] },
+  align: { decision: { as: 'choice' }, values: ['start', 'end'] },
+}
 
 const QUIET = ['icon', 'badge', 'avatar', 'kbd'] as const
 
@@ -99,7 +106,7 @@ export const OFFERED: Readonly<Record<string, OfferedComponent>> = {
     needs: ['label', 'icon', 'trailingIcon', 'avatar'],
   },
   Button: {
-    purpose: 'A button or link button with a label, an icon, a colour, size and variant, and one thing it does: it follows a link (to), or it adds a product to the cart or to the favourites, or copies the code of an offer (action). It is the part sections use for their calls to action, one for each button a section has, such as a hero banner\'s primary and secondary button.',
+    purpose: 'A button or link button with a label, an icon, a colour, size and variant, and one thing it does: it follows a link (to), or it adds a product to the cart or to the favourites, copies the code of an offer, or opens a window (modal) or a panel (slideover) of the same page by its node id (action). It is the part sections use for their calls to action, one for each button a section has, such as a hero banner\'s primary and secondary button.',
     offersDefaults: true,
     starts: { to: { route: '/products' } },
   },
@@ -338,6 +345,50 @@ export const OFFERED: Readonly<Record<string, OfferedComponent>> = {
     },
     wide: true,
     arrivesWith: ['timeline_item', 'timeline_item', 'timeline_item'],
+  },
+  Modal: {
+    purpose: 'A window that opens over the middle of the page, or over all of it, at the press of a button: a title, a line of text and any elements, with a foot for buttons. Its own button is its part trigger, whose link does nothing; a button anywhere on the page opens it too, with the action openWindow. Use it for what a few shoppers want to see without leaving the page, such as a size guide; search engines do not read it, so what everyone needs belongs on the page.',
+    opens: 'window',
+    needs: ['description'],
+    requires: ['title'],
+    main: 'body',
+    undrawn: ['wrapper', 'close', 'overlay'],
+    arrivesWith: ['text'],
+  },
+  Slideover: {
+    purpose: 'A panel that slides in from a side of the screen at the press of a button: a title, a line of text and any elements, with a foot for buttons. Its own button is its part trigger, whose link does nothing; a button anywhere on the page opens it too, with the action openWindow. Use it for longer information read beside the page, such as delivery terms; search engines do not read it.',
+    opens: 'window',
+    needs: ['description'],
+    requires: ['title'],
+    main: 'body',
+    undrawn: ['wrapper', 'close', 'overlay'],
+    arrivesWith: ['text'],
+  },
+  Popover: {
+    purpose: 'A small box that opens beside its button at a press, with a short text or a few small elements. Its button is its part trigger, whose link does nothing. Use it to explain a word or a price where it stands, such as what a guarantee covers.',
+    opens: 'place',
+    needs: [],
+    main: 'content',
+    own: PLACED,
+    undrawn: ['arrow'],
+    arrivesWith: ['text'],
+  },
+  DropdownMenu: {
+    purpose: 'A button that opens a short menu of links. Its button is its part trigger, whose link does nothing. Use it for a few pages of one kind, such as the guides of a store; for two or three links, show them.',
+    opens: 'place',
+    own: PLACED,
+    items: {
+      dropdown_menu_item: { purpose: 'One link of a menu: its words, where it leads, and an icon and a line under it if you want them.', needs: ['label'], requires: ['label', 'to'] },
+    },
+    undrawn: ['arrow', 'input', 'empty', 'label', 'separator', 'group', 'viewport', 'itemTrailing', 'itemTrailingIcon', 'itemTrailingKbds', 'itemWrapper', 'itemLabelExternalIcon'],
+  },
+  Collapsible: {
+    purpose: 'A button that shows more under it and hides it again: any elements. Its button is its part trigger, whose link does nothing. Use it for the rest of a long text; search engines read it closed too. For several titles, use an accordion.',
+    opens: 'place',
+    needs: [],
+    main: 'content',
+    wide: true,
+    arrivesWith: ['text'],
   },
   // The fields of a form, which stand in one alone.
   Input: {
