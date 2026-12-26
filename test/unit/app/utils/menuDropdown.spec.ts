@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { currentMark, menuDropdownFor, withDropdownToggles } from '~/utils/menuDropdown'
+import { currentMark, isUnderLink, menuDropdownFor, withDropdownToggles } from '~/utils/menuDropdown'
 
 /**
  * Which header link opens a dropdown of live categories: the listing and
@@ -27,6 +27,17 @@ describe('menuDropdownFor', () => {
     { path: '/offers' },
   ])('opens none from $path', ({ path }) => {
     expect(menuDropdownFor(path)).toBeUndefined()
+  })
+})
+
+describe('isUnderLink', () => {
+  it.each([
+    ['/offers', '/offers', true], ['/offers', '/en/offers', true], ['/en/offers', '/offers', true],
+    ['/products', '/en/products/category/1/charging', true], ['/products', '/products-guide', false],
+    ['/', '/', true], ['/', '/en', true], ['/', '/offers', false],
+    ['https://example.com', '/', false], [undefined, '/', false],
+  ])('a link to %s, on the page %s: %s', (link, page, under) => {
+    expect(isUnderLink(link, page)).toBe(under)
   })
 })
 

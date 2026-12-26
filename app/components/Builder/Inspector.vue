@@ -206,8 +206,8 @@ const translating = computed(() => locale.value === DEFAULT_LOCALE ? undefined :
       color="neutral"
       variant="subtle"
       icon="i-lucide-lock"
-      :title="t(selection.everyPage ? 'locked.titleGroup' : 'locked.title')"
-      :description="t(selection.everyPage ? 'locked.descriptionGroup' : 'locked.description')"
+      :title="t(selection.group ? 'locked.titleGroup' : 'locked.title')"
+      :description="t(selection.group ? `locked.${selection.group}` : 'locked.description')"
     />
     <BuilderSettingsForm
       :key="`${selection.documentKey}/${selection.nodeId}`"
@@ -232,7 +232,8 @@ el:
     title: Η σελίδα τη χρειάζεται
     description: Αυτή η ενότητα είναι ο σκοπός της σελίδας, γι' αυτό είναι πάντα εκεί, μία φορά. Μπορείτε μόνο να τη μετακινήσετε. Βάλτε άλλες ενότητες πάνω ή κάτω από αυτήν.
     titleGroup: Κάθε σελίδα τη χρειάζεται
-    descriptionGroup: Τα στοιχεία της επιχείρησης, οι όροι, η υπαναχώρηση και οι ρυθμίσεις cookies είναι πάντα εδώ, όπως ζητά ο νόμος. Τα υπόλοιπα τα βγάζετε από εδώ κάτω.
+    header: Το λογότυπο και το μενού, και όπου τα έχει το κατάστημα η αναζήτηση, ο λογαριασμός και το καλάθι, είναι πάντα εδώ, αλλιώς ο πελάτης δεν βρίσκει τον δρόμο του. Βάλτε άλλες ενότητες πάνω ή κάτω από αυτήν.
+    footer: Τα στοιχεία της επιχείρησης, οι όροι, η υπαναχώρηση και οι ρυθμίσεις cookies είναι πάντα εδώ, όπως ζητά ο νόμος. Τα υπόλοιπα τα βγάζετε από εδώ κάτω.
   pageSettings: Ρυθμίσεις σελίδας
   theme: Θέμα του καταστήματος
   brandVoice: Οδηγός επωνυμίας
@@ -257,7 +258,8 @@ en:
     title: The page needs it
     description: This section is what the page is for, so it is always there, once. You can only move it. Add other sections above or below it.
     titleGroup: Every page needs it
-    descriptionGroup: The business details, the terms, withdrawal and the cookie settings are always here, as the law asks. You can leave out the rest below.
+    header: The logo and the menu, and where the store has them the search, the account and the cart, are always here, or customers could not find their way. Add other sections above or below it.
+    footer: The business details, the terms, withdrawal and the cookie settings are always here, as the law asks. You can leave out the rest below.
   pageSettings: Page settings
   theme: Store theme
   brandVoice: Brand voice

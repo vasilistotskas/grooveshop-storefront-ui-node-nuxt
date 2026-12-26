@@ -70,21 +70,22 @@ export async function builderPageOf(event: RequestEvent, resolved: { page: unkno
  * are (`resolveIcons`). The published menus and the editor's
  * preview of them go through this one function.
  *
- * The footer may hold sections of the store's own over and under its working
- * part (`groupAccepts`). They are drawn as a page's are (`renderBuilderPage`),
- * a form among them answered by the footer's own document (`source`, a
- * published footer's alone), and only a store that has some asks for them. The menus read for their own
- * links alone, never for those in a section.
+ * The header and the footer may hold sections of the store's own over and under
+ * their working part (`groupAccepts`). They are drawn as a page's are
+ * (`renderBuilderPage`), a form among them answered by the published document of
+ * its group (`sources`, by group; a preview has none), and only a store that has
+ * some asks for them. The menus read for their own links alone, never for those
+ * in a section.
  */
 export async function builderNavigationOf(
   event: RequestEvent,
   groups: Readonly<Record<string, unknown>>,
   embeddedVideos: readonly EmbeddedVideo[],
-  options: BuilderReadOptions & { source?: BuilderFormSource } = {},
+  { sources, ...options }: BuilderReadOptions & { sources?: Readonly<Partial<Record<string, BuilderFormSource>>> } = {},
 ): Promise<NavigationItems> {
   const featureOn = storeFeatureOf(event)
   const parsed = Object.entries(groups).map(([name, group]) => [name, parseDocument(group, 'group', builderBlocks, { featureOn, onSkip: logSkippedNode })] as const)
-  const around = footerSectionsOf(event, parsed.find(([name]) => name === 'footer')?.[1], embeddedVideos, options)
+  const around = Promise.all(ANCHORED_GROUPS.map(group => groupSectionsOf(event, group, parsed.find(([name]) => name === group)?.[1], embeddedVideos, { ...options, source: sources?.[group] })))
   const resolved = parsed.map(([name, document]) => {
     const menus = document.order.filter(id => !groupAccepts(name).includes(sectionTypeOf(document, id)))
     return resolveIcons(onlySections(document, menus), builderBlocks)
@@ -94,11 +95,12 @@ export async function builderNavigationOf(
   const menus = documents.map(document => navigationItems(resolveLinks(document, targets, builderBlocks), builderBlocks))
   const icons: IconDrawings = Object.assign({}, ...resolved.map(({ drawings }) => drawings))
   const nodes = Object.assign({}, ...menus.map(menu => menu.nodes))
-  const { icons: sectionIcons, ...sections } = await around
-  Object.assign(icons, sectionIcons)
+  const sections = (await around).map(({ icons: drawings, ...held }) => {
+    Object.assign(icons, drawings)
+    return held
+  })
   return {
-    ...Object.assign({}, ...menus),
-    ...sections,
+    ...Object.assign({}, ...menus, ...sections),
     ...(Object.keys(nodes).length > 0 && { nodes }),
     ...(Object.keys(icons).length > 0 && { icons }),
   }
@@ -114,7 +116,7 @@ const onlySections = (document: BuilderDocument, ids: string[]): BuilderDocument
 })
 
 /**
- * The store's own sections around the footer's working part, in the order
+ * The store's own sections around the working part of `group`, in the order
  * saved: those before it above, the others below, and all of them above where
  * a document has none, since a missing one is drawn last (`with_anchor` in
  * Django stores it there). A section the group does not take is left out.
@@ -123,31 +125,32 @@ const onlySections = (document: BuilderDocument, ids: string[]): BuilderDocument
  * says so (`readFailed`): the menus do not wait on it, and no cache keeps an
  * answer without them.
  */
-async function footerSectionsOf(
+async function groupSectionsOf(
   event: RequestEvent,
-  footer: BuilderDocument | undefined,
+  group: AnchoredGroup,
+  document: BuilderDocument | undefined,
   embeddedVideos: readonly EmbeddedVideo[],
   options: BuilderReadOptions & { source?: BuilderFormSource },
-): Promise<Pick<NavigationItems, 'footerAbove' | 'footerBelow' | 'icons' | 'readFailed'>> {
-  if (!footer) return {}
-  const order = footer.order.filter(id => groupAccepts('footer').includes(sectionTypeOf(footer, id)))
+): Promise<Pick<NavigationItems, `${AnchoredGroup}Above` | `${AnchoredGroup}Below` | 'icons' | 'readFailed'>> {
+  if (!document) return {}
+  const order = document.order.filter(id => groupAccepts(group).includes(sectionTypeOf(document, id)))
   if (order.length === 0) return {}
-  const anchor = footer.order.findIndex(id => sectionTypeOf(footer, id) === groupAnchor('footer'))
+  const anchor = document.order.findIndex(id => sectionTypeOf(document, id) === groupAnchor(group))
   let page: BuilderPage
   try {
-    page = await renderBuilderPage(event, onlySections(footer, order), embeddedVideos, options)
+    page = await renderBuilderPage(event, onlySections(document, order), embeddedVideos, options)
   }
   catch (error) {
-    log.error({ action: 'builder:footer-sections', error })
+    log.error({ action: 'builder:group-sections', group, error })
     return { readFailed: true }
   }
   const { sections, icons, readFailed } = page
-  const isAbove = ({ id }: BuilderSection) => anchor === -1 || footer.order.indexOf(id) < anchor
+  const isAbove = ({ id }: BuilderSection) => anchor === -1 || document.order.indexOf(id) < anchor
   const above = sections.filter(isAbove)
   const below = sections.filter(section => !isAbove(section))
   return {
-    ...(above.length > 0 && { footerAbove: above }),
-    ...(below.length > 0 && { footerBelow: below }),
+    ...(above.length > 0 && { [`${group}Above`]: above }),
+    ...(below.length > 0 && { [`${group}Below`]: below }),
     ...(icons && { icons }),
     ...(readFailed && { readFailed }),
   }

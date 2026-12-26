@@ -47,6 +47,17 @@ const RESOLVED = {
   groups: {},
 }
 
+/** Drafts of the header and the footer, each with a form beside its working part. */
+const ASKING = Object.fromEntries([['header', 'header_menu'], ['footer', 'footer_menu']].map(([name, menu]) => [name, {
+  key: `group:${name}`,
+  version: 0,
+  sections: {
+    asks: { type: 'free_section@1', settings: {}, blocks: { form: { type: 'form@1', settings: { name: 'Ερώτηση', purpose: 'Για να απαντήσουμε.' }, blocks: { email: { type: 'input@1', settings: { label: 'Email' } } }, blockOrder: ['email'] } }, blockOrder: ['form'] },
+    menu: { type: `${menu}@1`, settings: {} },
+  },
+  order: ['asks', 'menu'],
+}]))
+
 function serve(opened: () => unknown = () => RESOLVED) {
   backend.reply(({ path }) => {
     if (path.includes('/builder/preview/')) return opened()
@@ -64,6 +75,15 @@ const open = (token = TOKEN, query = '?page=home', locale = 'el') => callRoute(h
 })
 
 describe('GET /api/builder/shared/<token>', () => {
+  it('gives a form around the header or the footer nothing to be answered by', async () => {
+    serve(() => ({ ...RESOLVED, groups: ASKING }))
+
+    const { body } = await open()
+    const { headerAbove, footerAbove } = body.navigation
+
+    expect([...headerAbove, ...footerAbove].map(({ id, formSource }) => [id, formSource])).toEqual([['asks', undefined], ['asks', undefined]])
+  })
+
   it('opens the link at Django with no credential but the token, in the language of the request', async () => {
     serve()
 

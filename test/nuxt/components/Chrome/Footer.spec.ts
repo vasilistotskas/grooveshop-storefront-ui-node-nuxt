@@ -5,6 +5,7 @@ import ChromeFooter from '~/components/Chrome/Footer.vue'
 import footerSocialsSource from '~/components/Chrome/FooterSocials.vue?raw'
 import { makePayWay } from '~~/test/fixtures/payWay'
 import type { TenantConfig } from '~~/shared/openapi/types.gen'
+import type { HeaderSettings } from '~~/shared/types/navigation'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 import { componentTexts } from '~~/test/helpers/componentTexts'
 
@@ -28,6 +29,7 @@ const { state } = vi.hoisted(() => ({
     cookieModal: { value: false },
     secondary: [] as { label: string, to: string, icon?: string }[],
     below: [] as unknown[],
+    header: {} as HeaderSettings,
   },
 }))
 
@@ -35,7 +37,7 @@ mockNuxtImport('useFooterNavigation', () => () => ({
   primary: computed(() => [{ label: 'Κατάστημα', children: [{ label: 'Όλα', to: '/products', icon: 'i-heroicons-shopping-bag' }, { label: 'Προσφορές', to: '/offers' }] }]),
   secondary: computed(() => state.secondary),
 }))
-mockNuxtImport('useNavigation', () => () => ({ footerBelow: computed(() => state.below) }))
+mockNuxtImport('useNavigation', () => () => ({ regions: { header: { settings: computed(() => state.header) }, footer: { below: computed(() => state.below) } } }))
 mockNuxtImport('useMerchantIdentity', () => () => ({
   identity: computed(() => state.identity),
 }))
@@ -78,6 +80,7 @@ describe('Chrome/Footer', () => {
     state.cookieModal.value = false
     state.secondary = [{ label: 'Όροι χρήσης', to: '/terms-of-use', icon: 'i-heroicons-lock-closed' }, { label: 'Απόρρητο', to: '/privacy-policy' }]
     state.below = []
+    state.header = {}
     setTenant({ giftCardsEnabled: false, agentCommerceEnabled: false, availableLocales: ['el'], metaPixelId: '123' })
     setTenantFeatures({ giftCards: false })
   })
@@ -97,6 +100,20 @@ describe('Chrome/Footer', () => {
     finally {
       await i18n.setLocale('el')
     }
+  })
+
+  it.each([
+    ['hideLanguages', 'language-switcher-stub'],
+    ['hideColorMode', 'u-color-mode-select-stub'],
+  ] as const)('leaves out what %s names only while the header has it: a desktop always has one of the two', async (setting, control) => {
+    setTenant({ availableLocales: ['el', 'en'] })
+    const has = async (footer: boolean, header: boolean) => {
+      state.header = { [setting]: header }
+      const wrapper = await mountSuspended(ChromeFooter, { route: false, props: { [setting]: footer }, global: { stubs: { ...stubs, UColorModeSelect: true } } })
+      return wrapper.find(control).exists()
+    }
+
+    expect([await has(false, false), await has(true, false), await has(false, true), await has(true, true)]).toEqual([true, false, true, true])
   })
 
   it('draws the icon a link was given, in the shop column and in both rows of legal links', async () => {

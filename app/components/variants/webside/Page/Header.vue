@@ -1,7 +1,12 @@
 <script lang="ts" setup>
+/** `scrollsAway`: the header goes up with the page, in place of following it. */
+defineProps<{ scrollsAway?: boolean }>()
+
 defineSlots<{
   default(props: object): any
 }>()
+
+const BAR = 'z-50 h-auto bg-default/75 backdrop-blur-sm'
 </script>
 
 <template>
@@ -18,7 +23,8 @@ defineSlots<{
        it will pull the drawer stack in with it. -->
   <header
     data-slot="root"
-    class="sticky top-0 z-50 h-auto bg-default/75 backdrop-blur-sm"
+    :data-scrolls-away="scrollsAway ? '' : undefined"
+    :class="[scrollsAway ? 'relative' : 'sticky top-0', BAR]"
   >
     <div
       data-slot="container"

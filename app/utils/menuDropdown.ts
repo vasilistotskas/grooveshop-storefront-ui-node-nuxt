@@ -25,6 +25,14 @@ export function menuDropdownFor(path: string | undefined): MenuDropdown | undefi
   return DROPDOWN_BY_PATH[splitLocale(path).route]
 }
 
+/** Whether the page at `currentPath` is the one a menu's link `path` leads to, or one under it, in any language: a store's menus hold paths without a language, the page's own may have one. */
+export function isUnderLink(path: string | undefined, currentPath: string): boolean {
+  if (!path?.startsWith('/')) return false
+  const target = splitLocale(path).route
+  const current = splitLocale(currentPath).route
+  return current === target || (target !== '/' && current.startsWith(`${target}/`))
+}
+
 /**
  * What `aria-current` a navigation entry carries, the one rule for every
  * menu that marks a section active on the pages under it (the headers,

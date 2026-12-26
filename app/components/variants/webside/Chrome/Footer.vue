@@ -8,6 +8,9 @@ defineProps<{
   hidePayments?: boolean
 }>()
 
+// A setting of the group this design does not draw is no attribute of its markup.
+defineOptions({ inheritAttrs: false })
+
 const { isMobileOrTablet } = useDevice()
 </script>
 

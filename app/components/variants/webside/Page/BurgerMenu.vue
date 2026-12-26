@@ -69,9 +69,9 @@ const coveredBySection = (path: string | undefined) => {
 }
 
 /**
- * The store's own links: its Mobile menu (else its Header menu), or the
- * built-in ones for a store that configured neither. Either way without
- * the links the shop and blog sections already stand for.
+ * The store's own links: its Mobile menu, or the built-in ones for a store
+ * that made none, whatever its header holds (`phoneMenuFollowsHeader`).
+ * Either way without the links the shop and blog sections already stand for.
  */
 const storeLinks = computed<NavigationMenuItem[]>(() => {
   const configured = mobileLinks.value

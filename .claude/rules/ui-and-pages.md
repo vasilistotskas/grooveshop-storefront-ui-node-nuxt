@@ -83,9 +83,9 @@ in the layouts (`account_shell` is the signed-in account pages' frame: banner +
 sidebar; `auth_frame` is what `layouts/default.vue` draws around the sign-in,
 sign-up and re-authentication pages of a store that keeps the default layout:
 nothing on the platform, whose Volt sign-in frame is the `auth-split` layout,
-and webside's `AUTH_PANEL` photo beside the page). The footer is placed by
-`Chrome/FooterGroup.vue` alone, in the layout and on the error page ("The footer",
-below). Optional chrome that only
+and webside's `AUTH_PANEL` photo beside the page). The header and the footer are placed by
+`Chrome/SectionGroup.vue` alone, in the default layout and on the error page ("The
+header and the footer", below). Optional chrome that only
 some designs offer (`accessibility_toolbar` for `ekfyseosfyteias`) resolves
 through `resolveOptionalChrome` in `app.vue` (and `ErrorScreen.vue` for error
 pages), so every layout keeps it without other designs downloading its chunk or
@@ -227,39 +227,56 @@ first heading or the store's name. A section type that draws an h1 belongs in
 `HEADING_SECTION_TYPES` (`shared/pageSections.ts`). `test/browser/pageDescriptions.spec.ts`
 reads both from the production build's HTML in every design.
 
-**The footer is a section group with a working part** (`group:footer`,
-`shared/utils/sectionGroups.ts`). `Chrome/FooterGroup.vue` draws the store's own
-sections above and below its footer (`groupAccepts`: `free_section`) and the footer
-itself, `footer_menu`, once, in the store's design (`resolveChrome('footer')`),
-whatever the store saved: no document, an empty or unreadable one, or one of a newer
-build gives the standard footer, whose columns are one table for the pages and the
-editor (`shared/utils/standardFooter.ts`, `useStandardFooter`, `builderStandardFooter`).
-- **What the law wants on every page is in it and is no setting**: the seller's
-  identity (N. 4919/2022 art. 22) with a phone and an email (Directive 2000/31/EC
-  art. 5(1)(c)), the withdrawal link (Directive 2011/83/EU art. 11a), the terms, the
-  privacy and the cookie policy, which a menu that leaves them out gets back
-  (`unlinkedFooterPages`; a link whose label shows no word in the page's language is
-  no link, in every menu and in the list of content pages: `hasVisibleWord`), the
-  cookie settings (GDPR art. 7(3)), and ekfyseosfyteias's
-  EU funding banner. The strip above the header is the layout's own, in no document.
-  `test/nuxt/components/Chrome/FooterGroup.spec.ts` holds them in every design with
-  everything else left out: a new design's footer is added there.
-- What a store may leave out is a `hide…` setting of `footer_menu`, absent while the
-  part shows. Each design's footer takes them as props and the block's
-  `editor.designSettings` lists those it draws (`block-design-settings.spec.ts`).
-- The column that `showsMerchantIdentity` has the legal details under its links, in
+**The header and the footer are section groups with a working part** (`group:header`,
+`group:footer`; `shared/utils/sectionGroups.ts`). `Chrome/SectionGroup.vue` draws the
+store's own sections above and below it (`groupAccepts`: `free_section`) and the part
+itself, `header_menu` or `footer_menu`, once, in the store's design
+(`resolveChrome('navbar' | 'footer')`), whatever the store saved: no document, an empty
+or unreadable one, or one of a newer build gives the design's standard one. Its links
+are one table for the pages and the editor (`shared/utils/standardHeader.ts`,
+`standardFooter.ts`; `useStandardHeader`, `useStandardFooter`; `builderStandardGroups.ts`).
+- **What is always there is no setting.** In the header, the ways through the store: the
+  logo, the menu, the search, the cart and the account, each where the store has the
+  feature; in webside's also the language and the colour mode and in ekfyseosfyteias's
+  both and the call, which have no other place in that design. In the footer, what the
+  law wants on every page: the seller's identity (N. 4919/2022 art. 22) with a phone and
+  an email (Directive 2000/31/EC art. 5(1)(c)), the withdrawal link (Directive 2011/83/EU
+  art. 11a), the terms, the privacy and the cookie policy, which a menu that leaves them
+  out gets back (`unlinkedFooterPages`; a link whose label shows no word in the page's
+  language is no link, in every menu and in the list of content pages:
+  `hasVisibleWord`), the cookie settings (GDPR art. 7(3)), and
+  ekfyseosfyteias's EU funding banner. The strip above the header is the layout's own, in
+  no document, and first after the skip link.
+  `test/nuxt/components/Chrome/SectionGroup.spec.ts` holds them in every design with
+  everything else left out: a new design's header and footer are added there.
+- What a store may leave out is a `hide…` setting of the part, absent while it shows;
+  `scrollsAway` lets a header that follows the page go up with it (`data-scrolls-away`,
+  which `main.css` reads to reserve no room). Each design takes them as props and the
+  block's `editor.designSettings` lists those it draws (`block-design-settings.spec.ts`).
+  The language and the colour mode the header leaves out are in the default footer
+  whatever its own settings say: a desktop has no other place for them.
+- The notice bar stays the store's `ANNOUNCEMENT_BAR` setting, inside each design's header.
+- The phone's menu is `group:mobile`, without a working part: empty, a phone lists the
+  header's links beside what each design's panel always holds, but in webside, whose
+  phone menu has links of its own (`phoneMenuFollowsHeader`).
+- The footer column that `showsMerchantIdentity` has the legal details under its links, in
   every design; in the default one only of its first two columns.
-- The sections travel with the menus (`footerAbove`, `footerBelow` of
+- The sections travel with the menus (`headerAbove`, `footerBelow`, … of
   `/api/builder/navigation`), and only a store that has some gets the keys, the reads
   and the script. A read only they need that fails leaves them out, never the menus.
-  They are a page of their own to what they hold (`providePageSections`): a button over
-  the footer opens a window under it, never one of the page.
+  Each group's are a page of their own to what they hold (`providePageSections`): a button
+  over the header opens a window under it, never one of the page or of the footer.
 - They are off every address that holds a secret (`isPrivateUrl`), off a page that
-  says so itself (`footerSections: false` in its meta, for a message whose address
-  holds none), and off every error page but the 404 (`FooterGroup`'s `alone`).
-- In the editor a store that never saved its footer finds the standard one
-  (`builderUnsavedGroups`), and Django creates it with the first change.
-`test/browser/footer.spec.ts` holds the region in every design.
+  says so itself (`groupSections: false` in its meta, for a message whose address
+  holds none), and off every error page but the 404 (`SectionGroup`'s `alone`). The
+  checkout and the sign-in have headers of their own and neither region.
+- In the editor a store finds each group as it stands though it never saved it
+  (`builderUnsavedGroups`), in the words its pages have, the store's own texts in every
+  language included (`standardGroupWords`), and Django creates it with the first change.
+  A section added there changes nothing else a visitor sees (`Chrome/FirstSave.spec.ts`).
+- A section over the header is the first thing on the page: its pictures are asked for at
+  once (`above-header`, `usePictureLoading`), without the LCP hints of the page's hero.
+`test/browser/header.spec.ts` and `footer.spec.ts` hold the regions in every design.
 
 **An entity page's `[slug]` is decorative, and a stale one is redirected.** The
 id names the record, so `/products/2/any-slug` would render. A page that

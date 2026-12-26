@@ -257,12 +257,25 @@
       "words": "links menu"
     },
     "footer_menu": {
-      "label": "Store footer"
+      "label": "Store footer",
+      "settings": {
+        "hideLanguages": {
+          "help": "It always shows here while the header leaves it out."
+        },
+        "hideColorMode": {
+          "help": "It always shows here while the header leaves it out."
+        }
+      }
     },
     "free_section": {
       "label": "Free section",
       "description": "An empty section you fill with any elements you like.",
-      "words": "empty blank custom elements"
+      "words": "empty blank custom elements",
+      "settings": {
+        "heading": {
+          "help": "Above the header, use a heading that fits on one line, on a phone too: a longer one may move the page as its font loads."
+        }
+      }
     },
     "gallery_image": {
       "label": "Image"
@@ -271,9 +284,15 @@
       "label": "Gift card purchase"
     },
     "header_menu": {
-      "label": "Header menu",
-      "description": "The links at the top of every page.",
-      "words": "links top navigation"
+      "label": "Store header",
+      "settings": {
+        "hideLanguages": {
+          "help": "It stays in the phone menu and in the footer."
+        },
+        "hideColorMode": {
+          "help": "It stays in the phone menu and in the footer."
+        }
+      }
     },
     "hero_banner": {
       "label": "Hero banner",
@@ -1884,6 +1903,14 @@
       "label": "No logo and message",
       "help": "Hides the logo and the message beside it."
     },
+    "hideFavourites": {
+      "label": "No favourites",
+      "help": "Customers always find them in their account."
+    },
+    "scrollsAway": {
+      "label": "Scrolls away with the page",
+      "help": "Otherwise it stays at the top of the screen as the customer scrolls down."
+    },
     "hideNewsletter": {
       "label": "No newsletter form"
     },
@@ -2682,7 +2709,7 @@
     "sun": "Sun with rays",
     "moon": "Moon"
   },
-  "standardFooter": {
+  "standardGroups": {
     "footer.term_of_use": "Terms of Use",
     "footer.privacy_policy": "Privacy Policy",
     "footer.cookies_policy": "Cookie Policy",
@@ -2698,7 +2725,9 @@
     "blog": "Blog",
     "footer.terms_conditions": "Terms and Conditions",
     "footer.help_center": "Help centre",
-    "footer.feedback": "Feedback & Comments"
+    "footer.feedback": "Feedback & Comments",
+    "shop": "Shop",
+    "loyalty": "Rewards"
   },
   "presetNames": {
     "input": {

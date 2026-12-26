@@ -48,7 +48,7 @@ export function builderPageSettingFields(documentKey: string): BuilderPageSettin
 export function builderPageSettingsHold(documentKey: string, canEdit: boolean): { texts: boolean, standard: boolean, deletion: boolean } {
   return {
     texts: builderPageSettingFields(documentKey).length > 0,
-    standard: canEdit && builderDocumentAnchor(documentKey) !== undefined,
+    standard: canEdit && builderPageKind(documentKey) && builderDocumentAnchor(documentKey) !== undefined,
     deletion: canEdit && parseBuilderDocumentKey(documentKey).kind === 'page',
   }
 }

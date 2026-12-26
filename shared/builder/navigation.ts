@@ -1,5 +1,5 @@
 import type { BlockDefinition, BuilderDocument } from '../types/builder'
-import type { FooterSettings, NavigationItems, NavigationSlot, NavLink } from '../types/navigation'
+import type { FooterSettings, HeaderSettings, NavigationItems, NavigationSlot, NavLink } from '../types/navigation'
 import { hasVisibleWord } from '../utils/translations'
 import { BUILDER_FIELD_PATTERNS } from './fields'
 import { sectionProps } from './props'
@@ -47,7 +47,8 @@ function visibleLink({ nodeId, label, icon, to }: LinkProps): NavLink | undefine
  * (`nodeId`, and `nodes` for the menus themselves) for the editor's preview to
  * pick. A hidden link is dropped, and a footer column left with no visible
  * link goes with them: a bare heading is noise. A disabled menu is not there.
- * What the store leaves out of its footer comes along (`footerSettings`).
+ * What the store leaves out of its header and its footer, or chooses for them,
+ * comes along (`headerSettings`, `footerSettings`).
  */
 export function navigationItems(
   document: BuilderDocument,
@@ -59,10 +60,10 @@ export function navigationItems(
     const slot = node && !node.disabled ? MENU_SLOTS[parseVersionedType(node.type)?.type ?? ''] : undefined
     if (!node || !slot) continue
     // Parsed props: the blocks' own schemas have already vouched for these shapes.
-    const props = sectionProps(node, id, registry) as { links?: LinkProps[], columns?: ColumnProps[] } & FooterSettings
+    const props = sectionProps(node, id, registry) as { links?: LinkProps[], columns?: ColumnProps[] }
     items.nodes = { ...items.nodes, [slot]: id }
+    if (slot !== 'mobile' && Object.keys(node.settings).length > 0) items[`${slot}Settings`] = node.settings as HeaderSettings & FooterSettings
     if (slot === 'footer') {
-      if (Object.keys(node.settings).length > 0) items.footerSettings = node.settings
       let drawn = 0
       items.footer = (props.columns ?? []).flatMap((column, place) => {
         const children = (column.children ?? []).flatMap(link => visibleLink(link) ?? [])

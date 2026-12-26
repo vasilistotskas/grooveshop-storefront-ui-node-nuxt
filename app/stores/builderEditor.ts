@@ -23,7 +23,7 @@ export interface BuilderEditorDocument {
    * `copy` was completed as it was opened, so Django does not hold it: its
    * draft lacks the page's anchor (`withBuilderAnchor`) or has it out of its
    * place (`withLeadingAnchor`), or there is none, for a template nobody has
-   * saved (`builderStandardPage`, or empty where it has no anchor). Nobody
+   * saved (`builderStandardPage`, `builderStandardGroup`, or empty where it has no anchor). Nobody
    * changed anything, so nothing is offered to publish for it; but Django
    * would refuse what it holds, so `copy` is saved before Django is asked to
    * judge it (`settle`).
@@ -82,6 +82,7 @@ export const useBuilderEditorStore = defineStore('builderEditor', () => {
 
   const documents = ref<BuilderEditorListed[]>([])
   const tenant = useTenantStore()
+  const { $i18n } = useNuxtApp()
   const opened = shallowRef<Readonly<Record<string, BuilderEditorDocument>>>({})
   const status = ref<BuilderEditorStatus>('idle')
 
@@ -93,7 +94,7 @@ export const useBuilderEditorStore = defineStore('builderEditor', () => {
   /** What the page switcher offers: the templates of the storefront's pages and the pages the store made. */
   const pages = computed(() => documents.value.filter(({ kind }) => kind === 'template' || kind === 'page'))
 
-  /** The section groups the editor holds, in the order the storefront draws them: those the store saved, and the footer, which every page has. */
+  /** The section groups of every page, in the order the storefront draws them, saved or not (`builderUnsavedGroups`). */
   const groups = computed(() => BUILDER_EDITOR_GROUPS.flatMap((group) => {
     const key = builderDocumentKey('group', group)
     return documents.value.some(document => document.key === key) ? [{ group, key }] : []
@@ -101,8 +102,8 @@ export const useBuilderEditorStore = defineStore('builderEditor', () => {
 
   /**
    * Of those, the ones that are more than the standard of a group nobody has
-   * saved: what a share link freezes. An untouched footer is drawn from the
-   * page's own standard, and freezing it would save a draft nobody made.
+   * saved: what a share link freezes. An untouched header is drawn from the
+   * design's own standard, and freezing it would save a draft nobody made.
    */
   const madeGroups = computed(() => groups.value.filter(({ key }) => {
     const document = opened.value[key]
@@ -119,16 +120,25 @@ export const useBuilderEditorStore = defineStore('builderEditor', () => {
     return [...stored, ...unsaved].sort((a, b) => a.key < b.key ? -1 : 1)
   }
 
-  /** A template or the footer nobody has saved, opened as the store draws it (or empty where it has no working part of its own): Django creates it with the first save, made against no revision. */
-  function unsavedDocument(key: string): BuilderEditorDocument | undefined {
+  /** A template or a section group nobody has saved, opened as the store draws it (or empty where it has no working part of its own): Django creates it with the first save, made against no revision. */
+  async function unsavedDocument(key: string, storeWords: () => Promise<StandardGroupWords>): Promise<BuilderEditorDocument | undefined> {
     const { kind, name } = parseBuilderDocumentKey(key)
     const known = kind === 'group'
-      ? builderDocumentAnchor(key) !== undefined
+      ? name !== undefined && isBuilderEditorGroup(name)
       : kind === 'template' && staticLayoutPageTypesFor(tenant.schemaName).includes(name as StaticLayoutPageType)
     if (!known) return undefined
-    const copy = builderStandardPage(key, builderEditorBlocks, tenant.schemaName) ?? { draft: { sections: {}, order: [] }, i18n: {} }
+    const copy = (kind === 'group' && isAnchoredGroup(name)
+      ? builderStandardGroup(name, builderEditorBlocks, tenant.schemaName, await storeWords())
+      : builderStandardPage(key, builderEditorBlocks, tenant.schemaName)) ?? { draft: { sections: {}, order: [] }, i18n: {} }
     const meta = { draftRevision: BUILDER_NEW_DOCUMENT_REVISION, publishedVersion: null, hasUnpublishedChanges: false }
     return { meta, copy, saved: copy, completed: true }
+  }
+
+  /** The words of the standard header and footer as the store's pages have them, its own texts among them in every language. */
+  async function readStoreWords(): Promise<StandardGroupWords> {
+    const texts = await Promise.all(STANDARD_GROUP_LOCALES.map(async language =>
+      [language, await $api('/api/texts/overrides', { query: { language } })] as const))
+    return standardGroupWords(Object.fromEntries(texts), text => $i18n.rt(text))
   }
 
   /** A document as Django answered it, opened: its working copy, with its page's anchor. `undefined` for one this build cannot open. */
@@ -175,8 +185,11 @@ export const useBuilderEditorStore = defineStore('builderEditor', () => {
         return
       }
       const wanted = documentsWith(key).filter(wantedKey => !opened.value[wantedKey])
+      // Read once for the header and the footer, and by no store that saved both.
+      let words: Promise<StandardGroupWords> | undefined
+      const storeWords = () => words ??= readStoreWords()
       const fetched = await Promise.all(wanted.map(async wantedKey =>
-        [wantedKey, stored.some(document => document.key === wantedKey) ? await read(wantedKey) : unsavedDocument(wantedKey)] as const))
+        [wantedKey, stored.some(document => document.key === wantedKey) ? await read(wantedKey) : await unsavedDocument(wantedKey, storeWords)] as const))
       const readable = fetched.filter((entry): entry is readonly [string, BuilderEditorDocument] => entry[1] !== undefined)
       if (readable.length < fetched.length) {
         status.value = 'unreadable'
