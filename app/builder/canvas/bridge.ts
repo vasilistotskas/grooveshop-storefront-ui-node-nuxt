@@ -22,7 +22,9 @@ import type { NuxtApp } from '#app'
  *   section, the selection changes, the page scrolls, resizes or is redrawn.
  *   The editor draws the outlines and the toolbar over the frame, in its own
  *   look; the store's page is never painted on. Its `changed` are the
- *   sections the assistant changed (`changed` command), outlined the same way.
+ *   sections the assistant changed (`changed` command), outlined the same way,
+ *   and its `closes` the closing buttons of open windows, which the toolbar
+ *   keeps off: what is over the frame takes the press.
  * - Ctrl+K / Cmd+K is the editor's assistant, not the store's search: the
  *   canvas tells the editor to open it.
  *
@@ -108,6 +110,10 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
         selected: boxOf(selected),
         changed: changed.flatMap((node) => {
           const box = boxOf(node)
+          return box ? [box] : []
+        }),
+        closes: [...document.querySelectorAll<HTMLElement>(`[${BUILDER_CANVAS_CLOSE_ATTRIBUTE}]`)].flatMap((element) => {
+          const box = boxOfMark(element.getAttribute(BUILDER_CANVAS_NODE_ATTRIBUTE)!, element)
           return box ? [box] : []
         }),
       })

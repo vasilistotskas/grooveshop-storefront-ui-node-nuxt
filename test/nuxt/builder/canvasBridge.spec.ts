@@ -228,7 +228,20 @@ describe('the canvas bridge', () => {
         hover: null,
         selected: { node: 'grid', x: 0, y: 400, width: 800, height: 300 },
         changed: [],
+        closes: [],
       }))
+    })
+
+    it('says where the closing button of an open window is', async () => {
+      drawSections({ hero: new DOMRect(0, 0, 800, 400) })
+      const close = document.querySelector('a')!
+      close.setAttribute(BUILDER_CANVAS_NODE_ATTRIBUTE, 'window-trigger')
+      close.setAttribute(BUILDER_CANVAS_CLOSE_ATTRIBUTE, '')
+      vi.spyOn(close, 'getBoundingClientRect').mockReturnValue(new DOMRect(740, 20, 32, 32))
+
+      send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'hero' })
+
+      await vi.waitFor(() => expect(boxesTold().at(-1)).toMatchObject({ closes: [{ node: 'window-trigger', x: 740, y: 20, width: 32, height: 32 }] }))
     })
 
     // A static part (a hero's button) marks its own element inside its

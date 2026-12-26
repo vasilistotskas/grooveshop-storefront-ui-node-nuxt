@@ -139,6 +139,9 @@ export const BUILDER_CANVAS_NODE_ATTRIBUTE = 'data-builder-node'
  */
 export const BUILDER_CANVAS_ITEMS_ATTRIBUTE = 'data-builder-items'
 
+/** The attribute that marks the closing button of a window open on the canvas: nothing of the editor's is drawn over it. */
+export const BUILDER_CANVAS_CLOSE_ATTRIBUTE = 'data-builder-close'
+
 /** The key of the state that holds what the canvas or a share link draws in place of the published store (`useBuilderCanvasPreview`). */
 export const BUILDER_CANVAS_PREVIEW_STATE = 'builder-canvas-preview'
 
