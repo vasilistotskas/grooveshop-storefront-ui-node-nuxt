@@ -38,21 +38,18 @@ const linkTo = useLinkTo()
 const avatarPicture = { img: resolveComponent('ImgWithFallback') }
 const NO_SLOTS: ReadonlySet<string> = new Set()
 
-/** The section's own, then what else the merchant set: a style joins the section's part by part, and the merchant's step is the one that shows. */
+/** What every button has, by its part: it keeps to its place, and its words take the lines they need. */
+const FITS: Readonly<Record<string, string>> = {
+  base: 'max-w-full wrap-anywhere',
+  label: 'overflow-visible text-center whitespace-normal',
+}
+
+/** The section's own, then what else the merchant set: a style joins the section's part by part, over what every button has, and the merchant's step is the one that shows. */
 const dressed = computed(() => {
-  const { ui = {}, ...more } = settingProps('button', props.button.more ?? {}, { linkTo, avatarPicture, slots: NO_SLOTS })
-  const given = (attrs.ui ?? {}) as Record<string, unknown>
-  const own = ui as Record<string, unknown>
-  return {
-    ...attrs,
-    ...more,
-    class: ['max-w-full wrap-anywhere', attrs.class],
-    ui: {
-      ...given,
-      ...Object.fromEntries(Object.entries(own).map(([part, classes]) => [part, [given[part], classes]])),
-      label: ['overflow-visible text-center whitespace-normal', given.label, own.label],
-    },
-  }
+  const { ui, ...more } = settingProps('button', props.button.more ?? {}, { linkTo, avatarPicture, slots: NO_SLOTS })
+  const layers = [FITS, attrs.ui, ui] as (Record<string, unknown> | undefined)[]
+  const parts = new Set(layers.flatMap(layer => Object.keys(layer ?? {})))
+  return { ...attrs, ...more, ui: Object.fromEntries([...parts].map(part => [part, layers.map(layer => layer?.[part])])) }
 })
 
 /** Off by the merchant's word, whatever its action would allow. */

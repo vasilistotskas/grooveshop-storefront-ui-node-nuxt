@@ -5,7 +5,7 @@ import { zThemeSettings } from '~~/shared/theme/settings'
 import { contrastRatio } from '~~/shared/utils/contrast'
 import { mixToward } from '~~/shared/theme/compile'
 import { mixOklab } from '~~/shared/utils/oklch'
-import type { ContrastRule } from '~~/shared/types/builder'
+import type { ContrastRule, ContrastSide } from '~~/shared/types/builder'
 
 /**
  * The contrast of a theme, as the editor shows it and Django enforces it.
@@ -26,7 +26,7 @@ describe('contrastRatio', () => {
 describe('a mix', () => {
   it.each(contrast.mixes.map(entry => [entry.why, entry] as const))('gives the shared colour and ratio for %s', (_why, { mix, toward, percent, space, mixed, against, ratio }) => {
     expect((space === 'srgb' ? mixToward : mixOklab)(mix, toward, percent)).toBe(mixed)
-    expect(contrastSideColor({}, { mix, toward, percent, ...(space === 'srgb' && { space }) })).toBe(mixed)
+    expect(contrastSideColor({}, { mix, toward, percent, ...(space && { space }) } as ContrastSide)).toBe(mixed)
     expect(contrastRatio(mixed, against).toFixed(2)).toBe(ratio)
   })
 })

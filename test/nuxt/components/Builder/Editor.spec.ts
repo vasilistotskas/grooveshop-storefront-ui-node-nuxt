@@ -1093,7 +1093,8 @@ describe('editing the structure of a page', () => {
       await openPublish(wrapper)
       const dialog = () => document.querySelector('[role="dialog"]')!.textContent!
       const boxes = () => [...document.querySelectorAll<HTMLElement>('[role="dialog"] [role="checkbox"]')]
-      expect(boxes().map(box => box.getAttribute('aria-checked'))).toEqual(['false', 'true', 'false'])
+      // The page, the header, the phone's menu nobody has made, the footer.
+      expect(boxes().map(box => box.getAttribute('aria-checked'))).toEqual(['false', 'true', 'false', 'false'])
       expect(dialog()).toContain(texts.t('blank.item'))
       expect(dialog()).not.toContain(texts.t('blank.description'))
 
