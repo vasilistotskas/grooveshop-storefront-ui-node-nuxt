@@ -1,3 +1,9 @@
+# [3.436.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.435.0...v3.436.0) (2026-12-26)
+
+### Features
+
+* **builder:** the header in the page editor, with the store's own sections around it ([#951](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/951)) ([2238bad](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/2238bad4d411d5aca028a12ed701408fea16e0b4)), references [#938](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/938)
+
 # [3.435.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.434.0...v3.435.0) (2026-12-26)
 
 ### Features

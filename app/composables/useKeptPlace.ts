@@ -5,8 +5,9 @@
  *
  * The box is a window high, so what follows it (the footer) starts below the
  * fold. Once filled it is as high as what it holds, and at least what of it was
- * in the window, so that what follows does not come up into it; and a visitor already scrolled to where the
- * box ends keeps it as it is until its end is out of their sight.
+ * in the window, so that what follows does not come up into it; and a visitor
+ * already scrolled to where the box ends keeps it as it is until its end is out
+ * of their sight.
  *
  * The editor's preview keeps none: what it draws changes with every edit.
  */

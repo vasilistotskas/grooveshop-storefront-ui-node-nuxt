@@ -64,7 +64,14 @@ async function open(visitor: BrowserContext, address: string) {
   await ready(page)
   return page
 }
-const shiftsOf = (page: Page) => page.evaluate(() => (window as unknown as { shifts: string[] }).shifts)
+/** Once what was just done to the page is drawn, and the frame's layout shifts are told. */
+const drawn = (page: Page) => page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve)))))
+/** Once the room kept for the sections is let go. */
+const placeLetGo = (page: Page) => page.locator('.h-lvh').waitFor({ state: 'detached' })
+async function shiftsOf(page: Page) {
+  await drawn(page)
+  return page.evaluate(() => (window as unknown as { shifts: string[] }).shifts)
+}
 /** What the page's main part says, a line each. */
 const wordsOf = async (page: Page) => (await page.locator('#main-content').innerText()).split('\n').map(line => line.trim()).filter(Boolean)
 /** The words of `wanted` the page has, in its order. */
@@ -126,9 +133,8 @@ describe.concurrent.each(DESIGNS)('the cart in the design %s', (design) => {
       expect(await shiftsOf(page)).toEqual([])
       // No room is left once the visitor has read to the end.
       await page.locator('footer').last().scrollIntoViewIfNeeded()
-      await page.waitForTimeout(300)
+      await placeLetGo(page)
       expect(await shiftsOf(page)).toEqual([])
-      expect(await page.locator('.h-lvh').count()).toBe(0)
       const words = await wordsOf(page)
       // The extras of a cart that holds nothing are not drawn.
       expect(among(words, [WORDS.badge, WORDS.below, WORDS.last])).toEqual([
@@ -144,19 +150,19 @@ describe.concurrent.each(DESIGNS)('the cart in the design %s', (design) => {
     const { visitor, address } = await visitorOf(design, 'waits', 'empty', 'phone')
     // The suggestions hold the sections up for a second.
     const page = await visitor.newPage()
+    const suggested = page.waitForResponse('**/api/recommendations?**')
     await page.goto(address, { waitUntil: 'commit' })
     await page.locator('footer').last().waitFor()
     await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
     await page.getByText(WORDS.last).waitFor({ state: 'attached' })
-    await page.waitForTimeout(500)
     expect(await shiftsOf(page)).toEqual([])
     await page.evaluate(() => window.scrollTo(0, 0))
-    await page.waitForTimeout(300)
+    await placeLetGo(page)
     expect(await shiftsOf(page)).toEqual([])
-    expect(await page.locator('.h-lvh').count()).toBe(0)
     // Those that came too late are not pushed in.
-    await page.waitForTimeout(1500)
+    await (await suggested).finished()
+    await drawn(page)
     expect(await page.locator('[id^="product-suggestions"]').count()).toBe(0)
     await visitor.close()
   }, 30000)
@@ -170,7 +176,7 @@ describe.concurrent.each(DESIGNS)('the cart in the design %s', (design) => {
       const { cart } = window.useNuxtApp!().$pinia.state.value as { cart: { cart: { items: unknown[] } } }
       cart.cart.items = cart.cart.items.slice(0, 1)
     })
-    await page.waitForTimeout(200)
+    await drawn(page)
     expect(among(await wordsOf(page), [WORDS.below, WORDS.last])).toEqual([WORDS.below, WORDS.last])
     expect(await page.locator(`#main-content ${CHECKOUT}`).count()).toBe(1)
     await visitor.close()

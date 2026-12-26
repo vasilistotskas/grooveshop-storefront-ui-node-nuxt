@@ -81,6 +81,8 @@ const HOME = detail('template:home', 'template', {
   },
   order: ['hero', 'grid', 'news'],
 })
+/** The page's tree in the outline, under the header's and the phone menu's. */
+const PAGE_TREE = 2
 const HEADER = detail('group:header', 'group', { sections: { menu: { type: 'header_menu@1', settings: {} } }, order: ['menu'] })
 const FOOTER = detail('group:footer', 'group', { sections: { menu: { type: 'footer_menu@1', settings: {} } }, order: ['menu'] })
 const ABOUT = detail('page:summer-sale', 'page', { sections: {}, order: [] })
@@ -166,7 +168,8 @@ describe('the page editor', () => {
     const wrapper = await open()
 
     expect(outline(wrapper)).toEqual([
-      { heading: 'Κεφαλίδα, σε κάθε σελίδα', rows: ['Μενού κεφαλίδας'] },
+      { heading: 'Κεφαλίδα, σε κάθε σελίδα', rows: ['Κεφαλίδα του καταστήματος, κλειδωμένη: τη χρειάζεται κάθε σελίδα, γι\' αυτό μόνο μετακινείται'] },
+      { heading: 'Μενού κινητού, σε κάθε σελίδα', rows: [] },
       { heading: 'Αυτή η σελίδα', rows: ['Ενέργεια για όλη τη μέρα, Κεντρικό banner', 'Πλέγμα προϊόντων', 'Εγγραφή στο newsletter, Κρυφό'] },
       { heading: 'Υποσέλιδο, σε κάθε σελίδα', rows: ['Υποσέλιδο του καταστήματος, κλειδωμένη: τη χρειάζεται κάθε σελίδα, γι\' αυτό μόνο μετακινείται'] },
     ])
@@ -195,7 +198,7 @@ describe('the page editor', () => {
   it('says a page has no sections yet', async () => {
     const wrapper = await open('/_builder?doc=page:summer-sale')
 
-    expect(outline(wrapper)[1]).toEqual({ heading: 'Αυτή η σελίδα', rows: [] })
+    expect(outline(wrapper)[PAGE_TREE]).toEqual({ heading: 'Αυτή η σελίδα', rows: [] })
     expect(wrapper.text()).toContain('Δεν έχει ενότητες ακόμη.')
   })
 
@@ -267,7 +270,7 @@ describe('the page editor', () => {
     it('still lets them browse the outline', async () => {
       const wrapper = await open('/_builder', staffSession)
 
-      expect(outline(wrapper).map(tree => tree.heading)).toEqual(['Κεφαλίδα, σε κάθε σελίδα', 'Αυτή η σελίδα', 'Υποσέλιδο, σε κάθε σελίδα'])
+      expect(outline(wrapper).map(tree => tree.heading)).toEqual(['Κεφαλίδα, σε κάθε σελίδα', 'Μενού κινητού, σε κάθε σελίδα', 'Αυτή η σελίδα', 'Υποσέλιδο, σε κάθε σελίδα'])
     })
   })
 
@@ -326,7 +329,7 @@ describe('the preview', () => {
     const wrapper = await openWithCanvas('/_builder?node=template:home/hero')
 
     tell({ type: 'ready' })
-    expect(sentKeys()).toEqual([['template:home', 'group:header', 'group:footer']])
+    expect(sentKeys()).toEqual([['template:home', 'group:header', 'group:mobile', 'group:footer']])
     expect(sent.mock.calls[0]![1]).toBe(window.location.origin)
 
     await wrapper.get('button[aria-label="Μετακίνηση κάτω"]').trigger('click')
@@ -573,7 +576,7 @@ describe('editing the structure of a page', () => {
   const HERO = '/_builder?node=template:home/hero'
 
   /** The rows of "This page". */
-  const pageRows = (wrapper: Awaited<ReturnType<typeof open>>) => outline(wrapper)[1]!.rows
+  const pageRows = (wrapper: Awaited<ReturnType<typeof open>>) => outline(wrapper)[PAGE_TREE]!.rows
 
   const button = (wrapper: Awaited<ReturnType<typeof open>>, label: string) => wrapper.get(`button[aria-label="${label}"]`)
 
@@ -938,7 +941,7 @@ describe('editing the structure of a page', () => {
   describe('dragging in the outline', () => {
     /** The page's tree, its rows' list items, and the Sortable.js instance on it. */
     function pageTree(wrapper: Awaited<ReturnType<typeof open>>) {
-      const list = wrapper.findAll('nav[aria-label="Δομή σελίδας"] section')[1]!.get('[role="tree"]').element as HTMLElement
+      const list = wrapper.findAll('nav[aria-label="Δομή σελίδας"] section')[PAGE_TREE]!.get('[role="tree"]').element as HTMLElement
       const sortable = Sortable.get(list)!
       return { list, rows: () => [...list.children] as HTMLElement[], options: sortable.options }
     }
@@ -1029,7 +1032,7 @@ describe('editing the structure of a page', () => {
       await openPublish(wrapper)
       const picked = [...document.querySelectorAll<HTMLElement>('[role="dialog"] [role="checkbox"]')].map(box => box.getAttribute('aria-checked'))
       // The page (changed), the header and the footer (unchanged, so not picked).
-      expect(picked).toEqual(['true', 'false', 'false'])
+      expect(picked).toEqual(['true', 'false', 'false', 'false'])
       dialogButton('Δημοσίευση τώρα').click()
       await vi.waitFor(() => expect(api.callsTo(PUBLISH_URL)).toHaveLength(1))
       await flushPromises()
@@ -1290,7 +1293,7 @@ describe('editing the structure of a page', () => {
 
         await openPublish(wrapper)
         expect(entries().at(-1)).toEqual([THEME_LABEL, 'true'])
-        expect(entries().slice(0, -1).map(([, checked]) => checked)).toEqual(['false', 'false', 'false'])
+        expect(entries().slice(0, -1).map(([, checked]) => checked)).toEqual(['false', 'false', 'false', 'false'])
         await vi.waitFor(() => expect(dialogButton('Δημοσίευση τώρα').disabled).toBe(false))
         dialogButton('Δημοσίευση τώρα').click()
         await vi.waitFor(() => expect(api.callsTo(PUBLISH_URL)).toHaveLength(1))
@@ -1322,7 +1325,7 @@ describe('editing the structure of a page', () => {
         const wrapper = await open()
 
         await openPublish(wrapper)
-        expect(entries().map(([, checked]) => checked)).toEqual(['false', 'false', 'false', 'true'])
+        expect(entries().map(([, checked]) => checked)).toEqual(['false', 'false', 'false', 'false', 'true'])
         expect(document.querySelector('[role="dialog"] section')?.textContent).toContain(THEME_LABEL)
         ;[...document.querySelectorAll<HTMLElement>('[role="dialog"] [role="radio"]')].find(radio => radio.closest('[data-slot="item"]')?.textContent?.includes('Σε συγκεκριμένη ώρα'))!.click()
         await flushPromises()
@@ -1345,7 +1348,7 @@ describe('editing the structure of a page', () => {
 
         await openPublish(wrapper)
         await vi.waitFor(() => expect(document.body.textContent).toContain(`${THEME_LABEL}: ${problem.message}`))
-        expect(entries().map(([, checked]) => checked)).toEqual(['false', 'false', 'false', 'true'])
+        expect(entries().map(([, checked]) => checked)).toEqual(['false', 'false', 'false', 'false', 'true'])
         expect(dialogButton('Δημοσίευση τώρα').disabled).toBe(true)
         dialogButton('Εμφάνιση').click()
 
@@ -2006,7 +2009,7 @@ describe('editing the structure of a page', () => {
         const wrapper = await open()
 
         await openHistory(wrapper)
-        expect(await showHistoryOf(THEME_LABEL)).toEqual(['Αρχική σελίδα', labels.groups.header, labels.groups.footer, THEME_LABEL])
+        expect(await showHistoryOf(THEME_LABEL)).toEqual(['Αρχική σελίδα', labels.groups.header, labels.groups.mobile, labels.groups.footer, THEME_LABEL])
         await vi.waitFor(() => expect(api.callsTo(THEME_VERSIONS)).toHaveLength(1))
         await flushPromises()
 
@@ -2037,7 +2040,7 @@ describe('editing the structure of a page', () => {
 
         expect(previewFrame()!.getAttribute('src')).toBe('/?builder-canvas')
         expect(canvas.commands('theme').at(-1).settings).toEqual(earlier)
-        expect(Object.keys(canvas.commands('documents').at(-1).documents)).toEqual(['template:home', 'group:header', 'group:footer'])
+        expect(Object.keys(canvas.commands('documents').at(-1).documents)).toEqual(['template:home', 'group:header', 'group:mobile', 'group:footer'])
         expect(useBuilderEditorStore().theme!.copy.draft.settings).toEqual(themeDefaultsFor(design))
       })
 

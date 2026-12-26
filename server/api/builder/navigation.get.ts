@@ -17,7 +17,8 @@
  * names the group when a linked record changes, and the next render must read
  * Django.
  *
- * The footer's own sections (`footerAbove`, `footerBelow`) hold data too: a
+ * The store's own sections around its header and its footer (`headerAbove`,
+ * `footerBelow`, ...) hold data too: a
  * post or a product they show that changes names the group in the purge, and
  * an answer without what one of them shows is not stored either.
  *
@@ -30,8 +31,8 @@ export default defineCachedRoute(async (event): Promise<NavigationItems> => {
     const tenantHost = requestTenantHost(event)
     const purged = await watchBuilderEpoch(event)
     const published = await readPublishedSummary(tenantHost, requestLocale(event))
-    const { footer } = published.groups
-    const navigation = await builderNavigationOf(event, published.groups, published.embeddedVideos, footer && { source: { document: footer.key, version: footer.version } })
+    const sources = Object.fromEntries(Object.entries(published.groups).map(([name, { key, version }]) => [name, { document: key, version }]))
+    const navigation = await builderNavigationOf(event, published.groups, published.embeddedVideos, { sources })
     if (navigation.readFailed || await purged()) event.res.headers.set('Cache-Control', 'no-store')
     return navigation
   }

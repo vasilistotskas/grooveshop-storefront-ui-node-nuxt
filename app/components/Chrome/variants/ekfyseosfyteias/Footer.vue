@@ -36,6 +36,9 @@ defineProps<{
   hideHours?: boolean
 }>()
 
+// A setting of the group this design does not draw is no attribute of its markup.
+defineOptions({ inheritAttrs: false })
+
 const { t } = useStoreI18n('components/Chrome/variants/ekfyseosfyteias/Footer')
 const tenantStore = useTenantStore()
 const { identity } = useMerchantIdentity()

@@ -9,6 +9,7 @@ import inspectorSource from '~/components/Builder/Inspector.vue?raw'
 import BuilderNodeActions from '~/components/Builder/NodeActions.vue'
 import actionsSource from '~/components/Builder/NodeActions.vue?raw'
 import BuilderOutlineTree from '~/components/Builder/OutlineTree.vue'
+import outlineSource from '~/components/Builder/OutlineTree.vue?raw'
 import BuilderPageSettings from '~/components/Builder/PageSettings.vue'
 import settingsSource from '~/components/Builder/PageSettings.vue?raw'
 import BuilderCanvas from '~/components/Builder/Canvas.vue'
@@ -37,6 +38,7 @@ const TEXT = { type: 'rich_text@1', settings: { content: '<p>Γεια</p>' } }
 const NAME = labels.blocks.contact_form.label
 const actions = componentTexts(actionsSource, 'NodeActions.vue')
 const settings = componentTexts(settingsSource, 'PageSettings.vue')
+const outline = componentTexts(outlineSource, 'OutlineTree.vue')
 const inspector = componentTexts(inspectorSource, 'Inspector.vue')
 
 const detail = (sections: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({
@@ -84,6 +86,15 @@ describe('the outline', () => {
       `${NAME}, κλειδωμένη: η σελίδα τη χρειάζεται, γι' αυτό μόνο μετακινείται`,
     ])
     expect(rows.every(row => row.find('[data-builder-drag]').exists())).toBe(true)
+  })
+})
+
+describe('the phone menu nobody has made', () => {
+  it.each([['test', 'phoneFollows'], ['webside', 'phoneOwn'], ['ekfyseosfyteias', 'phoneFollows']])('says what a phone lists in the design %s', async (schemaName, line) => {
+    setTenant({ schemaName })
+    const { wrapper } = await mount(BuilderOutlineTree, { props: { documentKey: 'group:mobile', label: 'Μενού κινητού' } })
+
+    expect(wrapper.text()).toBe(outline.t(line))
   })
 })
 

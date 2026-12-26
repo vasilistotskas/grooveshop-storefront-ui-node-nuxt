@@ -207,7 +207,7 @@ export const PRIVATE_SECTIONS_TOGETHER_MS = 5000
 /** What the keys of a page's sections begin with in the app's data (`useBuilderSections`): a form that changed while it was filled in reads them again. */
 export const BUILDER_PAGE_DATA = 'builder-page-'
 
-/** The same of the store's menus and the sections around its footer (`useNavigation`), where a form may stand too. */
+/** The same of the store's menus and the sections around its header and footer (`useNavigation`), where a form may stand too. */
 export const BUILDER_NAVIGATION_DATA = 'builder-navigation-'
 
 /**

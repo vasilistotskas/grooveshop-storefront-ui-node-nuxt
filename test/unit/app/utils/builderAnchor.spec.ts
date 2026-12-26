@@ -39,7 +39,7 @@ describe('withBuilderAnchor', () => {
 
     expect(withBuilderAnchor('template:contact', whole, blocks)).toBe(whole)
     expect(withBuilderAnchor('template:home', home, blocks)).toBe(home)
-    expect(withBuilderAnchor('group:header', home, blocks)).toBe(home)
+    expect(withBuilderAnchor('group:mobile', home, blocks)).toBe(home)
   })
 
   it('adds the standard page\'s own, keeps the translations, and takes no id a nested block has', () => {
@@ -107,9 +107,9 @@ describe('the footer', () => {
   const words = node('free_section@1')
   const footer = node('footer_menu@1')
 
-  it('is offered until the store saves one, and no other group is', () => {
-    expect(builderUnsavedGroups(['template:home', 'group:header'])).toEqual(['group:footer'])
-    expect(builderUnsavedGroups(['group:footer'])).toEqual([])
+  it('is offered until the store saves one, with the header and the phone\'s menu', () => {
+    expect(builderUnsavedGroups(['template:home', 'group:header'])).toEqual(['group:mobile', 'group:footer'])
+    expect(builderUnsavedGroups(['group:footer', 'group:header', 'group:mobile'])).toEqual([])
   })
 
   it('is moved, never hidden or removed', () => {
@@ -117,7 +117,9 @@ describe('the footer', () => {
 
     expect(builderAnchorRule('group:footer', draft, 'menu')).toEqual({ anchor: true, mayHide: false, mayRemove: false })
     expect(builderAnchorRule('group:footer', draft, 'words')).toEqual({ anchor: false, mayHide: true, mayRemove: true })
-    expect(builderAnchorRule('group:header', copyOf([['menu', node('header_menu@1')]]).draft, 'menu')).toEqual({ anchor: false, mayHide: true, mayRemove: true })
+    expect(builderAnchorRule('group:header', copyOf([['menu', node('header_menu@1')]]).draft, 'menu')).toEqual({ anchor: true, mayHide: false, mayRemove: false })
+    // The phone's menu may go: the phone lists the header's links then, or its design's own.
+    expect(builderAnchorRule('group:mobile', copyOf([['menu', node('mobile_menu@1')]]).draft, 'menu')).toEqual({ anchor: false, mayHide: true, mayRemove: true })
   })
 
   it('is given to a document that lost it, last, as Django stores it, and leaves one that has it alone', () => {

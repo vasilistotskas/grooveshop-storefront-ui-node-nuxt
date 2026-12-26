@@ -11,6 +11,7 @@ const props = defineProps<{
 }>()
 
 const read = useImageElement()
+const loading = usePictureLoading()
 const { isMobileOrTablet } = useDevice()
 
 const picture = computed(() => read(props.part))
@@ -36,7 +37,7 @@ const frame = computed(() => (link.value ? resolveComponent('NuxtLink') : 'div')
       :height="shown.height"
       sizes="xs:100vw md:50vw"
       class="block h-auto max-w-full rounded-lg"
-      loading="lazy"
+      :loading="loading"
     />
   </component>
 </template>

@@ -1,0 +1,12 @@
+kind: new
+area: content
+audience: staff
+feature: null
+requires:
+  - grooveshop-django-api#1449
+el:
+  title: Η κεφαλίδα φτιάχνεται στον επεξεργαστή σελίδων
+  body: Βάλτε δικές σας ενότητες πάνω ή κάτω από την κεφαλίδα, αλλάξτε τους συνδέσμους της και διαλέξτε αν θα ακολουθεί την κύλιση. Φτιάξτε και ξεχωριστό μενού για το κινητό. Λογότυπο, μενού, αναζήτηση, λογαριασμός και καλάθι μένουν πάντα. Αν δεν αλλάξετε κάτι, μένει όπως είναι.
+en:
+  title: Build your header in the page editor
+  body: Put sections of your own above or below the header, change its links, and choose whether it follows the page. You can also make a separate menu for phones. The logo, menu, search, account and cart always stay. If you change nothing, the header stays as it is.
