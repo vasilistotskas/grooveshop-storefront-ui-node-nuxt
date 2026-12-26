@@ -28,6 +28,8 @@ export interface ClassifiedComponent {
   events: { name: string, decision: EventDecision }[]
 }
 
+/** Whether its own settings and slots are the merchant's: not one that is out, nor one an element of the platform draws. */
+const isPlaced = (decision: ComponentDecision) => !['out', 'working'].includes(decision.class)
 const NOT_PLACED = { as: 'out', why: 'its component is not for a page' } as const
 
 /** The item type a list prop holds, when the package names its properties (`TabsItem`). */
@@ -43,7 +45,7 @@ export function classify(components: readonly NuxtUiComponentFacts[]): Classifie
       problems.push(`${component.folder ? `${component.folder}/` : ''}${component.name}: a component without a decision`)
       return []
     }
-    const placed = decision.class !== 'out'
+    const placed = isPlaced(decision)
     const props: ClassifiedProp[] = []
     const decide = (name: string, facts: NuxtUiPropFacts, item?: string) => {
       const made = placed ? decideProp(component.name, name, facts, item) : NOT_PLACED
@@ -113,7 +115,7 @@ export function tableOf(classified: readonly ClassifiedComponent[]): string {
     const name = component.folder ? `${component.folder}/${component.name}` : component.name
     lines.push(`${name}: ${decision.class}${decision.note ? ` (${decision.note})` : ''}`)
     // One that is not for a page: what it has, by name, since a change of it could be a reason to look again.
-    if (decision.class === 'out') {
+    if (!isPlaced(decision)) {
       if (props.length > 0) lines.push(`  has ${props.map(({ name }) => name).toSorted().join(', ')}`)
       continue
     }

@@ -42,6 +42,8 @@ const closedIds = (node: BuilderNode, inside = false): string[] => Object.entrie
 
 /** What a merchant adds to a preset for the block to show anything: a picture, a link, words. */
 const FILL: Record<string, Record<string, unknown>> = {
+  // Read by the page route: here, a store with no post.
+  blog_posts: { posts: { status: 'empty', items: [], total: 0, descriptor: {} } },
   button: { label: 'Αγορά', to: '/products' },
   link: { to: '/products' },
   dropdown_menu_item: { to: '/products' },

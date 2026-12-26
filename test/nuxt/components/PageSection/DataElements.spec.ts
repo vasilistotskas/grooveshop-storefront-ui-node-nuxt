@@ -228,7 +228,9 @@ describe('what moves by itself', () => {
     expect(wrapper.findAll('[inert]')).toHaveLength(0)
 
     const button = wrapper.findAll('button').find(node => node.text() === 'Παύση')!
-    const still = () => contents[0]!.classes().includes('[animation-play-state:paused]!')
+    // The row's class never changes: hydration would keep the server's. The box above it says that it is stopped.
+    expect(contents[0]!.classes()).toContain('group-data-paused/moving:[animation-play-state:paused]!')
+    const still = () => contents[0]!.element.closest('.group\\/moving')!.hasAttribute('data-paused')
     expect(still()).toBe(false)
     await button.trigger('click')
     expect([still(), button.text()]).toEqual([true, 'Συνέχεια'])
