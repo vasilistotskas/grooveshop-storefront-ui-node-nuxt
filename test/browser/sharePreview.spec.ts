@@ -1,0 +1,139 @@
+import type { Page } from 'playwright-core'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { PAGE_ANCHORS } from '../../shared/utils/staticLayoutRoutes'
+import { sendJson } from '../helpers/e2e'
+import { listingStoreUpstream } from './listingStore'
+import { DESIGNS, faults, sendSavedPage } from './store'
+import { startStorefront } from './storefront'
+import type { Storefront } from './storefront'
+
+/**
+ * A shared preview (`/_builder/preview/<token>/<page>`) is drawn with one
+ * header menu on both the server and the browser: no hydration mismatch, and
+ * the menu does not change once the page wakes up, on the first visit or any
+ * later one (once the server has cached the store's published menus).
+ */
+let storefront: Storefront
+
+const SHARE_TOKEN = 'share-preview-menu-token-0000'
+const EMPTY_MENUS_TOKEN = 'share-preview-empty-menu-0000'
+const PREVIEW_LINK = 'Πρόχειρη επικοινωνία'
+
+const PREVIEW_HEADER = {
+  key: 'group:header',
+  version: 1,
+  sections: {
+    menu: {
+      type: 'header_menu@1',
+      settings: {},
+      blocks: {
+        contact: { type: 'nav_link@1', settings: { label: PREVIEW_LINK, route: '/contact' } },
+      },
+      blockOrder: ['contact'],
+    },
+  },
+  order: ['menu'],
+}
+
+const CONTACT_PAGE = {
+  key: 'template:contact',
+  version: 1,
+  settings: {},
+  sections: { form: { type: `${PAGE_ANCHORS.contact}@1`, settings: {} } },
+  order: ['form'],
+}
+
+beforeAll(async () => {
+  faults.clear()
+  storefront = await startStorefront({
+    upstream: (req, res, url) => {
+      const path = url.pathname.replace('/api/v1', '')
+      if (path === `/builder/preview/${SHARE_TOKEN}/contact`) {
+        return sendJson(res, {
+          release: 1,
+          locale: 'el',
+          embeddedVideos: [],
+          theme: null,
+          groups: { header: PREVIEW_HEADER },
+          page: CONTACT_PAGE,
+        })
+      }
+      if (path === `/builder/preview/${EMPTY_MENUS_TOKEN}/contact`) {
+        return sendSavedPage(res, 'contact', CONTACT_PAGE.sections)
+      }
+      return listingStoreUpstream(req, res, url)
+    },
+  })
+})
+
+afterAll(async () => {
+  await storefront?.stop()
+})
+
+const live = (page: Page) => page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
+
+const headerNavTexts = (page: Page) =>
+  page.locator('header nav').first().locator('a').evaluateAll(links =>
+    links.map(link => link.textContent?.trim() ?? '').filter(Boolean),
+  )
+
+describe.each(DESIGNS)('in the design %s', (design) => {
+  it('draws the preview header menu with no hydration mismatch across three visits', async () => {
+    const path = `/_builder/preview/${SHARE_TOKEN}/contact`
+    for (const visit of [1, 2, 3]) {
+      const ssr = await storefront.request(design, path)
+      expect(ssr.statusCode, `visit ${visit}`).toBe(200)
+      const ssrHeader = ssr.body.match(/<header[\s\S]*?<\/header>/)?.[0] ?? ''
+      expect(ssrHeader, `visit ${visit}`).toContain(PREVIEW_LINK)
+
+      const page = await storefront.browser.newPage({ viewport: { width: 1440, height: 900 } })
+      const warnings: string[] = []
+      page.on('console', (message) => {
+        if (message.type() === 'warning' || message.type() === 'error') {
+          warnings.push(`${message.type()}: ${message.text()}`)
+        }
+      })
+      page.on('pageerror', error => warnings.push(`pageerror: ${error.message}`))
+
+      await page.goto(storefront.url(design, path))
+      await live(page)
+      // Hover the header navigation so lazily hydrated menus (`LazyUNavigationMenu`) hydrate too.
+      const nav = page.locator('header nav').first()
+      if (await nav.isVisible()) await nav.hover()
+
+      expect(warnings, `visit ${visit}`).toEqual([])
+      expect(await headerNavTexts(page), `visit ${visit}`).toEqual([PREVIEW_LINK])
+      await page.close()
+    }
+    expect([...faults]).toEqual([])
+  })
+
+  it('draws no hydration mismatch and one menu across three visits when the link carries no draft menus', async () => {
+    const path = `/_builder/preview/${EMPTY_MENUS_TOKEN}/contact`
+    const menusSeen: string[][] = []
+
+    for (const visit of [1, 2, 3]) {
+      const page = await storefront.browser.newPage({ viewport: { width: 1440, height: 900 } })
+      const warnings: string[] = []
+      page.on('console', (message) => {
+        if (message.type() === 'warning' || message.type() === 'error') {
+          warnings.push(`${message.type()}: ${message.text()}`)
+        }
+      })
+      page.on('pageerror', error => warnings.push(`pageerror: ${error.message}`))
+
+      await page.goto(storefront.url(design, path))
+      await live(page)
+      const nav = page.locator('header nav').first()
+      if (await nav.isVisible()) await nav.hover()
+
+      expect(warnings, `visit ${visit}`).toEqual([])
+      menusSeen.push(await headerNavTexts(page))
+      await page.close()
+    }
+
+    expect(menusSeen[1]).toEqual(menusSeen[0])
+    expect(menusSeen[2]).toEqual(menusSeen[0])
+    expect([...faults]).toEqual([])
+  })
+})

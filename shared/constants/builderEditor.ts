@@ -139,7 +139,7 @@ export const BUILDER_CANVAS_NODE_ATTRIBUTE = 'data-builder-node'
  */
 export const BUILDER_CANVAS_ITEMS_ATTRIBUTE = 'data-builder-items'
 
-/** The key of the state that holds what the canvas draws in place of the published store (`useBuilderCanvasPreview`). */
+/** The key of the state that holds what the canvas or a share link draws in place of the published store (`useBuilderCanvasPreview`). */
 export const BUILDER_CANVAS_PREVIEW_STATE = 'builder-canvas-preview'
 
 /**
