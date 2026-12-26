@@ -50,7 +50,7 @@ export const builderBlockType = (node: BuilderNode): string => parseVersionedTyp
  */
 export function builderNodeTitle(node: BuilderNode, blocks: ReadonlyMap<string, BlockDefinition>): string | undefined {
   return blocks.get(builderBlockType(node))?.editor.title
-    ?.map(setting => node.settings[setting])
+    ?.map(setting => settingAt(node.settings, setting))
     .find((value): value is string => typeof value === 'string' && value.trim() !== '')
     ?.trim()
 }

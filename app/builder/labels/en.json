@@ -602,7 +602,7 @@
       "settings": {
         "label": {
           "label": "What it shows",
-          "help": "Not shown: it is read out to who cannot see the page, such as \"Pictures of the store\"."
+          "help": "Not shown: it is read out to people who cannot see the page, such as \"Pictures of the store\"."
         },
         "columns": {
           "label": "How many are in sight",
@@ -717,7 +717,7 @@
       "settings": {
         "label": {
           "label": "What it shows",
-          "help": "Not shown: it is read out to who cannot see the page."
+          "help": "Not shown: it is read out to people who cannot see the page."
         },
         "disabled": {
           "help": "Nothing opens or closes."
@@ -1163,12 +1163,12 @@
       "help": "The moments under the current one are in colour, not the ones over it. The order is yours to set."
     },
     "ariaDescription": {
-      "label": "Description for who cannot see the chart",
+      "label": "Description for people who cannot see the chart",
       "help": "What it shows, in a sentence or two."
     },
     "ariaLabel": {
       "label": "Name of the chart",
-      "help": "Not shown: it is read out to who cannot see the chart. Empty: the names of the series."
+      "help": "Not shown: it is read out to people who cannot see the chart. Empty: the names of the series."
     },
     "arrows": {
       "label": "Arrows",
@@ -1183,11 +1183,11 @@
     },
     "autoplay": {
       "label": "Changes by itself",
-      "help": "A shopper stops it with a button. It does not move for who asked for less motion."
+      "help": "A shopper stops it with a button. It does not move for visitors who asked for less motion."
     },
     "autoScroll": {
       "label": "Scrolls all the time",
-      "help": "A shopper stops it with a button. It does not move for who asked for less motion."
+      "help": "A shopper stops it with a button. It does not move for visitors who asked for less motion."
     },
     "cells": {
       "label": "The texts of the row",

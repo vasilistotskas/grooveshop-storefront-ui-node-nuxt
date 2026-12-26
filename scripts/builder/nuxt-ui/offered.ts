@@ -228,6 +228,8 @@ export const OFFERED: Readonly<Record<string, OfferedComponent>> = {
     undrawn: ['center'],
     wide: true,
     arrivesWith: ['chart_series', 'chart_point', 'chart_point', 'chart_point'],
+    // Fifty points beside its series.
+    max: 50 + 6,
   },
   Marquee: {
     purpose: 'A row of small elements that moves by itself without an end, which a visitor can stop. Use it for logos, badges or a few words; not for what a shopper has to read or press.',
@@ -269,6 +271,8 @@ export const OFFERED: Readonly<Record<string, OfferedComponent>> = {
     },
     undrawn: ['empty', 'loading', 'tfoot'],
     wide: true,
+    // Fifty rows beside its columns.
+    max: 50 + 8,
   },
   Tabs: {
     purpose: 'A row of tabs with one panel under it, which shows the text and the elements of the tab that is pressed. Use it for two to five things a shopper chooses between, such as sizes, materials or shipping.',

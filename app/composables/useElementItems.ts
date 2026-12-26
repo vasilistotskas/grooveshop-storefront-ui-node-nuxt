@@ -37,10 +37,6 @@ function findable({ el }: VNode): void {
   else panel.setAttribute('tabindex', '0')
 }
 
-/** Whether the node `id` is `part` or stands anywhere in it. */
-const holdsNode = (part: unknown, id: string): boolean => typeof part === 'object' && part !== null
-  && ((part as UiPart).nodeId === id || Object.values(part).some(inner => holdsNode(inner, id)))
-
 /**
  * The items of an element that opens one of them (tabs, an accordion, steps)
  * or shows them along a line (a timeline): what each is called, what it holds,

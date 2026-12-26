@@ -58,7 +58,8 @@ const SLIDE_WIDTH: Readonly<Record<number, string>> = { 2: '@md:basis-1/2', 3: '
 export const MARQUEE_COPIES = 4
 /** Stopped by its button, and while something in it has the keyboard. The class of the movement sets the play state too, so these outrank it. */
 const PAUSED = '[animation-play-state:paused]!'
-const STILL = 'group-focus-within:[animation-play-state:paused]! motion-reduce:w-full motion-reduce:min-w-0 motion-reduce:flex-wrap motion-reduce:justify-start motion-reduce:not-first:hidden'
+/** While the keyboard is in a moving row it stands at its start, so what has the focus is where it can be seen (`Element/Moving`). */
+const STILL = 'group-focus-within:[animation-play-state:paused]! group-has-focus-visible:animate-none! **:scroll-m-2 motion-reduce:w-full motion-reduce:min-w-0 motion-reduce:flex-wrap motion-reduce:justify-start motion-reduce:not-first:hidden'
 /** The space between the things of a moving row, which its movement counts too. */
 const MOVING_GAPS: Readonly<Record<string, string>> = { none: '0px', sm: '0.5rem', md: '1rem', lg: '2rem', xl: '3rem' }
 const movingGap = (style: ElementStyle | undefined) => {
@@ -133,7 +134,8 @@ const ADAPTED: Readonly<Record<string, (props: Record<string, unknown>, part: Ui
         viewport: ['p-0.5', chosen?.viewport],
         container: [upright && 'h-80 items-stretch', chosen?.container],
         item: [!fade && !upright && SLIDE_WIDTH[columns as number], chosen?.item],
-        controls: ['mt-4 flex flex-wrap items-center justify-center gap-4', chosen?.controls],
+        // The dots come once it has started: their room is kept.
+        controls: ['mt-4 flex min-h-3 flex-wrap items-center justify-center gap-4', chosen?.controls],
         arrows: 'flex gap-2',
         prev: ['static translate-none sm:static', chosen?.prev],
         next: ['static translate-none sm:static', chosen?.next],
@@ -152,7 +154,7 @@ const ADAPTED: Readonly<Record<string, (props: Record<string, unknown>, part: Ui
     const upright = orientation === 'vertical'
     return { overlay: false, style: movingGap(style), ui: {
       ...(ui as object),
-      root: ['w-full motion-reduce:h-auto motion-reduce:mask-none', upright && 'h-80', overlay !== false && (upright ? 'mask-y-from-85%' : 'mask-x-from-85%'), chosen?.root],
+      root: ['w-full has-focus-visible:mask-none motion-reduce:h-auto motion-reduce:mask-none', upright && 'h-80', overlay !== false && (upright ? 'mask-y-from-85%' : 'mask-x-from-85%'), chosen?.root],
       content: [STILL, paused && PAUSED, pauseOnHover === true && 'group-hover:[animation-play-state:paused]!', chosen?.content],
     } }
   },
@@ -292,7 +294,7 @@ const ADAPTED: Readonly<Record<string, (props: Record<string, unknown>, part: Ui
   page_logos: ({ ui, marquee }, { style }, { paused }) => {
     const chosen = styleClasses(style)
     return marquee === true
-      ? { marquee: { repeat: MARQUEE_COPIES, overlay: false, style: movingGap(style), ui: { root: 'mask-x-from-85% motion-reduce:mask-none', content: [STILL, paused && PAUSED] } }, ui: { ...(ui as object), logos: [chosen?.logos] } }
+      ? { marquee: { repeat: MARQUEE_COPIES, overlay: false, style: movingGap(style), ui: { root: 'mask-x-from-85% has-focus-visible:mask-none motion-reduce:mask-none', content: [STILL, paused && PAUSED] } }, ui: { ...(ui as object), logos: [chosen?.logos] } }
       : { ui: { ...(ui as object), logos: ['flex-wrap gap-y-8', chosen?.logos] } }
   },
 }

@@ -270,17 +270,15 @@ function moveListItem(index: number, delta: -1 | 1): void {
       :disabled="locked"
       @update="(next: BuilderQueryDescriptor) => set(next)"
     />
-    <UInputNumber
+    <BuilderNumberInput
       v-else-if="field.kind === 'number'"
-      :model-value="number"
+      :value="number"
       :min="field.min"
       :max="field.max"
       :step="step"
-      :step-snapping="field.integer"
-      :format-options="field.integer ? undefined : { maximumFractionDigits: 10 }"
+      :integer="field.integer"
       :disabled="locked"
-      class="w-full"
-      @update:model-value="(next: number | null | undefined) => set(next ?? undefined)"
+      @update="set"
     />
     <div
       v-else-if="field.kind === 'color'"

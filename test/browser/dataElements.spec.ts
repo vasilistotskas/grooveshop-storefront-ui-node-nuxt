@@ -46,6 +46,12 @@ const PAGES: Record<string, () => Record<string, BuilderNode>> = {
   colours: () => section(COLOURS.flatMap(color => [progress({ color }), shares({ color })])),
   ink: () => section([SIZES, chart(), tree(), progress(), shares(), marquee(), carousel({ dots: true })], { surface: 'ink' }),
   muted: () => section([SIZES, chart(), tree(), progress(), shares(), marquee(), carousel({ dots: true })], { surface: 'muted' }),
+  linked: () => section([{}, upright].map(settings => node('marquee', settings, Array.from({ length: 8 }, (_, at) => link(`Σύνδεσμος ${at + 1}`))))),
+  // What stands in a slide and moves by itself: a table wider than a phone, and tabs.
+  slides: () => section([node('carousel', { label: 'Οδηγός' }, [WIDE, node('tabs', {}, ['Ένα', 'Δύο'].map(label => node('tabs_item', { label, content: `Κείμενο ${label}` }))), card('Τρίτη')])]),
+  dotted: () => section([node('carousel', { dots: true, arrows: false }, [card('Πρώτη'), card('Δεύτερη')]), node('text', { content: '<p>Κάτω</p>' })]),
+  single: () => section([undefined, 'area'].map(type => chart({ type, legend: false }, ['Ιαν']))),
+  ring: () => section([chart({ type: 'donut' }, Array.from({ length: 14 }, (_, at) => `Μέρος ${at + 1}`))]),
   hovered: () => section([marquee({ pauseOnHover: true })]),
   spaced: () => section(['none', 'xl'].map(gap => node('marquee', { style: { content: { gap } } }, ['α', 'β'].map(label => node('badge', { label: `${label} ${gap}` }))))),
 }
@@ -64,15 +70,19 @@ const chartsDrawn = (page: Page) => page.waitForFunction(() => [...document.quer
 const until = (check: () => Promise<void>) => vi.waitFor(check, { timeout: 10000, interval: 200 })
 
 describe.concurrent.each(DESIGNS)('the data elements in the design %s', (design) => {
-  it.each(['data', 'moving', 'long', 'narrow'].flatMap(name => WIDTHS.map(width => [name, width] as const)))('keep to their place with every word in sight, %s at %i px', async (name, width) => {
+  it.each(['data', 'moving', 'long', 'narrow', 'slides', 'ring', 'single'].flatMap(name => WIDTHS.map(width => [name, width] as const)))('keep to their place with every word in sight, %s at %i px', async (name, width) => {
     expect(await onPage(design, name, { width }, async (page) => {
       await chartsDrawn(page)
       return misfits(page)
     })).toEqual({ width, past: [], cut: [] })
   })
 
-  it.each((['light', 'dark'] as const).flatMap(scheme => ['data', 'moving', 'colours', 'ink', 'muted'].map(name => [name, scheme] as const)))('have no accessibility finding, %s on a %s page', async (name, colorScheme) => {
-    expect(await onPage(design, name, { width: 1280, colorScheme }, findings)).toEqual([])
+  it.each((['light', 'dark'] as const).flatMap(scheme => ['data', 'moving', 'colours', 'ink', 'muted', 'slides', 'dotted'].map(name => [name, scheme] as const)))('have no accessibility finding, %s on a %s page', async (name, colorScheme) => {
+    expect(await onPage(design, name, { width: 1280, colorScheme }, async (page) => {
+      // A list with levels has marked its closed ones.
+      await page.waitForFunction(() => !document.querySelector('[role="tree"] ul[hidden=""]'))
+      return findings(page)
+    })).toEqual([])
   })
 
   it('a table wider than a phone scrolls in its own place, by the keyboard too', async () => {
@@ -138,7 +148,8 @@ describe.concurrent.each(DESIGNS)('the data elements in the design %s', (design)
       await row.locator('a').first().focus()
       return [before, under, after, await state()]
     })
-    expect(states).toEqual(['running', 'paused', 'running', 'paused'])
+    // Under the keyboard the row stands at its start, with no movement at all.
+    expect(states).toEqual(['running', 'paused', 'running', undefined])
   })
 
   it('the keyboard meets what a moving row holds once', async () => {
@@ -164,6 +175,152 @@ describe.concurrent.each(DESIGNS)('the data elements in the design %s', (design)
       await page.locator('[data-slot="next"]').first().click()
       await until(async () => expect(await inSight(page, 0)).toEqual(['Δεύτερη']))
     })
+  })
+
+  it.each(['Enter', 'Space'])('a link of a list with levels opens its page at the key %s', async (key) => {
+    await onPage(design, 'data', { width: 1280 }, async (page) => {
+      await page.locator('[role="tree"] ul[hidden="until-found"]').waitFor({ state: 'attached' })
+      await page.locator('[role="tree"] a').first().focus()
+      await page.keyboard.press(key)
+      await page.waitForURL('**/products')
+      expect(new URL(page.url()).pathname).toBe('/products')
+    })
+  })
+
+  it('the server sends what is in a closed level, which takes no room and no key until it is opened', async () => {
+    expect((await storefront.request(design, '/data')).body).toMatch(/<ul [^>]*hidden[^>]*>(?:(?!<\/ul>).)*Μέσα/s)
+    const level = await onPage(design, 'data', { width: 1280 }, async (page) => {
+      const closed = page.locator('[role="tree"] ul[hidden="until-found"]')
+      const before = await closed.evaluate(node => node.getBoundingClientRect().height)
+      await page.getByRole('treeitem', { name: 'Κλειστό' }).click()
+      await page.getByRole('treeitem', { name: 'Μέσα' }).waitFor()
+      return [before, await closed.count()]
+    })
+    expect(level).toEqual([0, 0])
+  })
+
+  it.each([0, 1])('what the keyboard reaches in a moving row is in sight, whole (row %i)', async (row) => {
+    await onPage(design, 'linked', { width: 390, reducedMotion: 'no-preference' }, async (page) => {
+      const links = page.locator('.overflow-hidden:has(> [data-slot="content"])').nth(row).locator('[data-slot="content"]:first-child a')
+      // Well into its movement.
+      await links.first().evaluate(node => node.closest('.overflow-hidden')!.querySelectorAll('[data-slot="content"]').forEach(content => content.getAnimations().forEach((moving) => {
+        moving.currentTime = 15000
+      })))
+      await links.first().evaluate(node => (node as HTMLElement).focus({ focusVisible: true } as FocusOptions))
+      const seen: boolean[] = []
+      for (let at = 0; at < 8; at++) {
+        if (at > 0) await page.keyboard.press('Tab')
+        seen.push(await links.nth(at).evaluate((node) => {
+          const [box, room] = [node, node.closest('.overflow-hidden')!].map(one => one!.getBoundingClientRect())
+          return node === document.activeElement && box!.left >= Math.max(room!.left, 0) && box!.right <= room!.right && box!.top >= room!.top - 1 && box!.bottom <= room!.bottom + 1
+        }))
+      }
+      expect(seen).toEqual(Array.from({ length: 8 }, () => true))
+    })
+  })
+
+  describe('in a carousel', () => {
+    const at = (page: Page) => page.evaluate(() => {
+      const viewport = document.querySelector('[data-slot="viewport"]')!.getBoundingClientRect()
+      return [...document.querySelectorAll('[data-slot="item"][aria-roledescription]')].findIndex(item => Math.abs(item.getBoundingClientRect().left - viewport.left) < 20)
+    })
+    const started = (page: Page) => page.waitForFunction(() => document.querySelector<HTMLButtonElement>('[data-slot="next"]')?.disabled === false)
+    const swipe = async (page: Page, over: string) => {
+      await page.locator(over).first().scrollIntoViewIfNeeded()
+      const box = (await page.locator(over).first().boundingBox())!
+      const [x, y] = [box.x + box.width * 0.85, box.y + box.height / 2]
+      const session = await page.context().newCDPSession(page)
+      await session.send('Emulation.setTouchEmulationEnabled', { enabled: true })
+      await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+      // Past the middle, so the slide changes however fast it was.
+      for (let step = 1; step <= 25; step++) await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x - step * box.width * 0.028, y }] })
+      await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    }
+
+    it('a table wider than its slide keeps its arrow keys and its swipes', async () => {
+      await onPage(design, 'slides', { width: 390 }, async (page) => {
+        await started(page)
+        const table = page.locator('[data-slot="viewport"] .overflow-x-auto[tabindex="0"]')
+        const scrolled = () => table.evaluate(node => node.scrollLeft)
+        await table.focus()
+        await page.keyboard.press('ArrowRight')
+        await until(async () => expect(await scrolled()).toBeGreaterThan(0))
+        expect(await at(page)).toBe(0)
+
+        const before = await scrolled()
+        await swipe(page, '[data-slot="viewport"] .overflow-x-auto')
+        await until(async () => expect(await scrolled()).toBeGreaterThan(before))
+        expect(await at(page)).toBe(0)
+      })
+    })
+
+    it('tabs keep their arrow keys, and the carousel its own; a swipe on anything else moves it', async () => {
+      await onPage(design, 'slides', { width: 390 }, async (page) => {
+        await started(page)
+        await page.getByRole('region', { name: 'Οδηγός' }).focus()
+        await page.keyboard.press('ArrowRight')
+        await until(async () => expect(await at(page)).toBe(1))
+        await page.getByRole('tab', { name: 'Ένα' }).focus()
+        await page.keyboard.press('ArrowRight')
+        await until(async () => expect(await page.getByRole('tab', { name: 'Δύο' }).getAttribute('aria-selected')).toBe('true'))
+        expect(await at(page)).toBe(1)
+        await swipe(page, '[data-slot="viewport"] [role="tabpanel"]:not([hidden])')
+        await until(async () => expect(await at(page)).toBe(2))
+      })
+    })
+
+    it('the dots move nothing when they come', async () => {
+      const moved = await onPage(design, 'dotted', { width: 390 }, async (page) => {
+        await page.locator('[data-slot="dot"]').nth(1).waitFor()
+        const [drawn, sent] = await page.evaluate(() => {
+          const controls = document.querySelector<HTMLElement>('[data-slot="controls"]')!
+          const drawn = controls.getBoundingClientRect().height
+          controls.querySelectorAll('[data-slot="dot"]').forEach(dot => dot.remove())
+          return [drawn, controls.getBoundingClientRect().height]
+        })
+        return drawn! - sent!
+      })
+      expect(moved).toBe(0)
+    })
+  })
+
+  it('a chart of one point shows it as a dot, a line and an area alike', async () => {
+    const dots = await onPage(design, 'single', { width: 390 }, async (page) => {
+      await chartsDrawn(page)
+      return page.evaluate(() => [...document.querySelectorAll('.ts-chart')].map(chart => [...chart.querySelectorAll('circle')].filter(dot => dot.getBoundingClientRect().width > 3).length))
+    })
+    expect(dots).toEqual([2, 2])
+  })
+
+  it.each((['light', 'dark'] as const).flatMap(scheme => ['data', 'ring', 'muted', 'ink'].map(name => [name, scheme] as const)))('every colour of a chart stands out from its ground by 3:1, %s on a %s page', async (name, colorScheme) => {
+    const faint = await onPage(design, name, { width: 1280, colorScheme }, async (page) => {
+      await chartsDrawn(page)
+      return page.evaluate(() => {
+        const brush = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
+        const rgb = (color: string) => {
+          brush.clearRect(0, 0, 1, 1)
+          brush.fillStyle = color
+          brush.fillRect(0, 0, 1, 1)
+          return [...brush.getImageData(0, 0, 1, 1).data]
+        }
+        const light = (color: string) => rgb(color).slice(0, 3).map(part => part / 255).map(part => part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4).reduce((sum, part, at) => sum + part * [0.2126, 0.7152, 0.0722][at]!, 0)
+        const probe = document.createElement('i')
+        return [...document.querySelectorAll('.ts-chart')].flatMap((chart) => {
+          const root = chart.closest<HTMLElement>('[data-slot="root"]')!
+          let ground: Element = root
+          while (rgb(getComputedStyle(ground).backgroundColor)[3]! < 255) ground = ground.parentElement!
+          root.append(probe)
+          const under = light(getComputedStyle(ground).backgroundColor)
+          return [...root.style].filter(property => property.startsWith('--ts-chart-')).flatMap((property) => {
+            probe.style.color = `var(${property})`
+            const drawn = light(getComputedStyle(probe).color)
+            const ratio = (Math.max(drawn, under) + 0.05) / (Math.min(drawn, under) + 0.05)
+            return ratio < 3 ? [`${property} ${ratio.toFixed(2)}`] : []
+          })
+        })
+      })
+    })
+    expect(faint).toEqual([])
   })
 
   it('a moving row leaves the space a merchant chose, also from its end to its start again', async () => {

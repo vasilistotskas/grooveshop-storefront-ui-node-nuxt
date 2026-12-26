@@ -1363,6 +1363,7 @@
         "tooltipValue"
       ],
       "needs": [],
+      "max": 56,
       "wide": true,
       "arrivesWith": [
         "chart_series",
@@ -1734,6 +1735,7 @@
         "separator"
       ],
       "needs": [],
+      "max": 58,
       "wide": true,
       "items": {
         "table_column": {

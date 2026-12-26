@@ -24,6 +24,17 @@ export function hasContent(value: unknown): boolean {
   return typeof value === 'number' || (typeof value === 'string' && value.trim() !== '')
 }
 
+/** Whether the node `id` is `part` or stands anywhere in it. */
+export const holdsNode = (part: unknown, id: string): boolean => typeof part === 'object' && part !== null
+  && ((part as UiPart).nodeId === id || Object.values(part).some(inner => holdsNode(inner, id)))
+
+/** What a point of a chart says for a series. */
+export const chartNumber = (point: UiPart, series: UiPart | undefined) => (point.values as Record<string, number | undefined> | undefined)?.[`v${(series?.place as number) + 1}`]
+/** The one series a ring shows: the first with a name. */
+export const ringSeries = (chart: UiPart) => (chart.categories as UiPart[] | undefined)?.find(({ label }) => hasContent(label))
+/** Whether a point has a part in a ring: more than nothing, since there is no drawing of less. */
+export const ringShare = (chart: UiPart, point: UiPart) => (chartNumber(point, ringSeries(chart)) ?? 0) > 0
+
 /** The classes of a style, by the part of the component they go on: its `ui`. */
 export function styleClasses(style: ElementStyle | undefined): Record<string, string> | undefined {
   if (!style) return undefined

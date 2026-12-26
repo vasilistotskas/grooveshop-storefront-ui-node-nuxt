@@ -1,6 +1,6 @@
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, nextTick } from 'vue'
 import { UApp } from '#components'
 import FreeSection from '~/components/PageSection/FreeSection.vue'
 import { BUILDER_CANVAS_NODE_ATTRIBUTE } from '~~/shared/constants/builderEditor'
@@ -92,6 +92,29 @@ describe('a chart', () => {
     expect(chart.props('ariaLabel')).toBe('Ανά μήνα')
   })
 
+  it.each([['line', undefined], ['area', 'area']])('draws a number that stands alone as a dot, in a chart of type %s', async (_, type) => {
+    const drawnAs = async (values: (Record<string, number> | undefined)[]) => {
+      const wrapper = await mountElement('chart', { type, categories: SERIES, data: values.map((values, place) => ({ nodeId: `p${place}`, place, label: `${place}`, values })) })
+      await drawn(wrapper, 'details')
+      const chart = wrapper.findComponent({ name: 'UChart' })
+      return [chart.props('type'), chart.props('points')]
+    }
+    const joined = [type ?? 'line', false]
+    expect(await drawnAs([{ v1: 1 }])).toEqual(['line', true])
+    // The second series has two numbers with none between them.
+    expect(await drawnAs([{ v1: 1, v2: 5 }, { v1: 2 }, { v1: 3, v2: 6 }])).toEqual(['line', true])
+    expect(await drawnAs([{ v1: 1 }, { v1: 2 }])).toEqual(joined)
+  })
+
+  it('of type ring is not drawn when nothing in it is more than zero, and is a note on the editor\'s preview', async () => {
+    const part = { type: 'donut', categories: SERIES, data: [{ nodeId: 'p1', place: 0, label: 'Ιαν', values: { v1: 0, v2: 9 } }, { nodeId: 'p2', place: 1, label: 'Φεβ', values: { v1: -2 } }] }
+    expect((await mountElement('chart', part)).find('section').exists()).toBe(false)
+
+    const canvas = await mountElement('chart', part, true)
+    await vi.waitFor(() => expect(canvas.text()).toContain(EMPTY))
+    expect(canvas.findComponent({ name: 'UChart' }).exists()).toBe(false)
+  })
+
   it('is not drawn without a number', async () => {
     expect((await mountElement('chart', { categories: SERIES, data: [{ nodeId: 'p', place: 0, label: 'Ιαν' }] })).find('section').exists()).toBe(false)
   })
@@ -115,6 +138,35 @@ describe('a tree', () => {
     await wrapper.findAll('button').at(-1)!.trigger('click')
     expect(names().at(-1)).toEqual(['DIV', 'Μέσα'])
     expect(wrapper.findAll('[aria-selected="true"]')).toHaveLength(0)
+  })
+
+  it('keeps what is in a closed level in the page, hidden, and opens it for the browser\'s own search', async () => {
+    const wrapper = await mountElement('tree', { items: [{ nodeId: 't1', label: 'Οδηγός', children: [{ nodeId: 't2', label: 'Μεγέθη', children: [{ nodeId: 't3', label: 'Ρούχα', to: '/products' }] }] }] })
+    await drawn(wrapper, '[role="tree"]')
+    const closed = () => wrapper.findAll('ul[hidden]')
+
+    expect(closed().map(level => [level.attributes('hidden'), level.text()])).toEqual([['until-found', 'ΜεγέθηΡούχα'], ['until-found', 'Ρούχα']])
+    expect(wrapper.get('ul[hidden] a').attributes('href')).toBe('/products')
+    expect(wrapper.findAll('[role="treeitem"]')).toHaveLength(1)
+
+    // The browser asks the inner level first, then the one around it.
+    for (const level of closed().toReversed()) level.element.dispatchEvent(new Event('beforematch', { bubbles: true }))
+    await nextTick()
+    expect(wrapper.findAll('[role="treeitem"]').map(item => item.text())).toEqual(['Οδηγός', 'Μεγέθη', 'Ρούχα'])
+    expect(closed()).toHaveLength(0)
+  })
+
+  it.each(['Enter', ' '])('follows a link at the key "%s"', async (key) => {
+    const wrapper = await mountElement('tree', { items: ITEMS })
+    await drawn(wrapper, '[role="tree"]')
+    const followed = vi.fn((event: Event) => event.preventDefault())
+    const link = wrapper.get('a')
+    link.element.addEventListener('click', followed)
+
+    await link.trigger('keydown', { key })
+    expect(followed).toHaveBeenCalledTimes(1)
+    await wrapper.findAll('[role="treeitem"]')[2]!.trigger('keydown', { key })
+    expect(followed).toHaveBeenCalledTimes(1)
   })
 
   it('is open whole on the editor\'s preview, each name to be picked', async () => {
@@ -175,6 +227,34 @@ describe('what moves by itself', () => {
     await carousel().trigger('pointerdown')
     expect(carousel().props('autoplay')).toBe(false)
     expect(moving.text()).toContain('Συνέχεια')
+  })
+
+  it.each(['autoplay', 'autoScroll'])('a carousel stands still for who asked for less motion, %s too', async (setting) => {
+    const matches = vi.spyOn(window, 'matchMedia').mockImplementation(query => Object.assign(new EventTarget(), { matches: query.includes('reduce'), media: query, onchange: null, addListener: vi.fn(), removeListener: vi.fn() }))
+    try {
+      const wrapper = await mountElement('carousel', { elements: [badge('Ένα'), badge('Δύο')], [setting]: true })
+      await drawn(wrapper, '[data-slot="arrows"]')
+      expect(wrapper.findComponent({ name: 'UCarousel' }).props(setting)).toBe(false)
+    }
+    finally {
+      matches.mockRestore()
+    }
+  })
+
+  it('a carousel of one slide has nothing to move it, and does not move', async () => {
+    const wrapper = await mountElement('carousel', { elements: [badge('Ένα')], dots: true, autoplay: true })
+    await drawn(wrapper, '[data-slot="viewport"]')
+    expect([wrapper.find('[data-slot="controls"]').exists(), wrapper.text()]).toEqual([false, 'Ένα'])
+  })
+
+  it('an arrow key pressed in a slide stays there, and stops a carousel that moves', async () => {
+    const wrapper = await mountElement('carousel', { elements: [link('Ένα'), link('Δύο')], autoplay: true })
+    await vi.waitFor(() => expect(wrapper.text()).toContain('Παύση'))
+    const carousel = wrapper.getComponent({ name: 'UCarousel' })
+    const heard = vi.fn()
+    carousel.element.addEventListener('keydown', heard)
+    await wrapper.get('a').trigger('keydown', { key: 'ArrowRight' })
+    expect([heard.mock.calls.length, wrapper.text().includes('Συνέχεια')]).toEqual([0, true])
   })
 
   it('stands still on the editor\'s preview', async () => {

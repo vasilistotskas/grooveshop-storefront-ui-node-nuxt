@@ -24,7 +24,7 @@ export const ELEMENT_SLOT = 'element_slot'
 /** Everything that goes where elements go: the group `element` of the catalogue (`childGroups`). `image` and `text` are the platform's own. */
 export const ELEMENT_TYPES: readonly string[] = [...Object.keys(ELEMENTS), 'image', 'text'].toSorted()
 
-/** How many children one element takes: Django's own cap (`BUILDER_MAX_BLOCKS_PER_NODE`). */
+/** How many children one element takes, unless it is offered with room for more (`max`); Django caps them all (`BUILDER_MAX_BLOCKS_PER_NODE`). */
 const MAX_CHILDREN = 50
 
 /** What a form shows first, in this order; every other setting is behind "More settings", by name. */
@@ -60,7 +60,8 @@ function textsOf(settings: Readonly<Record<string, UiSettingData>>, under = ''):
 }
 
 const editorOf = (settings: Readonly<Record<string, UiSettingData>>, others: readonly string[] = []): BlockConfig['editor'] => ({
-  title: ['label', 'title', 'name', 'text', 'parts', 'value', 'alt'].filter(name => settings[name]?.[0] === 'text').slice(0, 1),
+  // A row of a table has no name: it is called by its first text.
+  title: settings.cells ? ['cells.c1'] : ['label', 'title', 'name', 'text', 'parts', 'value', 'alt'].filter(name => settings[name]?.[0] === 'text').slice(0, 1),
   more: [...Object.keys(settings).filter(name => !FIRST.includes(name)), ...others],
 })
 

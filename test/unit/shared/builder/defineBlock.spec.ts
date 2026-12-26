@@ -232,6 +232,9 @@ describe('defineBlock', () => {
 
   it('refuses an editor title that names no setting', () => {
     expect(() => define({ editor: { title: ['title', 'heading'] } })).toThrow(/editor.title names "heading"/)
+    const schema = z.object({ cells: z.strictObject({ c1: z.string() }).optional() })
+    expect(() => define({ schema, translatable: [], refs: {}, editor: { title: ['cells.c2'] } })).toThrow(/editor.title names "cells.c2"/)
+    expect(define({ schema, translatable: [], refs: {}, editor: { title: ['cells.c1'] } }).editor.title).toEqual(['cells.c1'])
   })
 
   it('refuses a repeated preset id', () => {

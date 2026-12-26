@@ -211,7 +211,8 @@ export interface BlockEditorConfig {
    * The text settings that name a node in the editor's outline, in order:
    * the first one with text wins ("New arrivals" rather than "Product
    * grid"). A node with none of them shows the block's name. Each must be
-   * a setting of the schema (`defineBlock` checks).
+   * a setting of the schema, or the path of one inside it (`cells.c1`):
+   * `defineBlock` checks.
    */
   title?: readonly string[]
   /** The tab of the add-section library a section is listed under (`BUILDER_BLOCK_CATEGORIES`); a block that only sits inside another has none. */

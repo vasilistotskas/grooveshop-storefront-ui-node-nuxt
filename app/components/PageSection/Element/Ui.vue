@@ -46,17 +46,28 @@ const stopped = ref(onCanvas)
 const calm = import.meta.client ? useMediaQuery('(prefers-reduced-motion: reduce)') : ref(false)
 const moves = computed(() => {
   const { autoplay, autoScroll, marquee } = props.part ?? {}
-  return props.type === 'marquee' || (props.type === 'page_logos' && marquee === true) || (props.type === 'carousel' && (autoplay === true || autoScroll === true))
+  return props.type === 'marquee' || (props.type === 'page_logos' && marquee === true) || (slides.value.length > 1 && (autoplay === true || autoScroll === true))
 })
 /** One object each, since a new one starts the carousel again. A press in it stops it for good, by the button's own switch. */
 const PLAYS = { stopOnInteraction: false, stopOnMouseEnter: true, stopOnFocusIn: true }
+const slides = computed(() => props.type === 'carousel' ? (props.part?.elements ?? []).filter(item => onCanvas || draws(item)) : [])
+/** A press in a carousel that moves stops it. */
+const stop = () => {
+  if (moves.value) stopped.value = true
+}
+/** The arrow keys in a slide are for what stands there (tabs, a table that scrolls); on the carousel itself they move it. */
+const keepArrows = (event: KeyboardEvent) => {
+  if (!event.key.startsWith('Arrow')) return
+  event.stopPropagation()
+  stop()
+}
 const carouselProps = () => {
   const playing = !stopped.value && !calm.value && PLAYS
-  const stop = () => {
-    if (moves.value) stopped.value = true
-  }
   return {
-    'items': (props.part?.elements ?? []).filter(item => onCanvas || draws(item)),
+    'items': slides.value,
+    // One slide has nowhere to go.
+    ...(slides.value.length < 2 && { arrows: false, dots: false }),
+    'watchDrag': swipesCarousel,
     'autoplay': props.part?.autoplay === true && playing,
     'autoScroll': props.part?.autoScroll === true && playing,
     'aria-label': props.part?.label || t('elements.carousel'),
@@ -107,7 +118,7 @@ function slotsOf(part: UiPart): Record<string, Slot> {
     return { default: part.marquee === true ? repeated(logos, MARQUEE_COPIES) : logos }
   }
   // One slide each, laid out as anything alone in its place.
-  if (props.type === 'carousel') return { default: scope => [h(Elements, { key: scope!.item.part.nodeId, elements: [scope!.item] })] }
+  if (props.type === 'carousel') return { default: scope => [h(Elements, { key: scope!.item.part.nodeId, elements: [scope!.item], onKeydown: keepArrows })] }
   if (props.type === 'link') return { default: () => [h('span', { class: ['inline-flex max-w-full flex-wrap items-center gap-2 underline underline-offset-4', ELEMENTS_FIT] }, [part.label as string, ...held(own ?? [], 'default', 'cells')()])] }
   return {
     ...(main && own && { [main]: held(own, main, holds) }),
@@ -129,6 +140,19 @@ const onPaused = (next: boolean) => {
   stopped.value = next
 }
 
+/** On the editor's preview the slide that holds what is being edited comes into view. */
+const carousel = shallowRef<CarouselMoves | null>(null)
+const setCarousel = (drawn: unknown) => {
+  carousel.value = drawn as CarouselMoves | null
+}
+if (onCanvas) {
+  const selected = useBuilderCanvasSelection()
+  watch([selected, () => carousel.value?.emblaApi], ([node, embla]) => {
+    const at = node ? slides.value.findIndex(({ part }) => holdsNode(part, node)) : -1
+    if (embla && at >= 0) embla.scrollTo(embla.internalEngine().slideRegistry.findIndex(group => group.includes(at)), true)
+  })
+}
+
 const Drawn = () => {
   const { type, part, look } = props
   const component = UI_COMPONENTS[type]
@@ -145,7 +169,7 @@ const Drawn = () => {
     ...(!boxed && mark(part)),
     ...look,
     ...uiElementProps(type, part, context, { holds: binding.value.main !== undefined && binding.value.main in filled, count: list.count.value, paused: stopped.value }),
-    ...(type === 'carousel' && carouselProps()),
+    ...(type === 'carousel' && { ...carouselProps(), ref: setCarousel }),
     ...(type === 'marquee' && { repeat: part.repeat ?? MARQUEE_COPIES }),
     ...items?.props,
     ...figures?.props,

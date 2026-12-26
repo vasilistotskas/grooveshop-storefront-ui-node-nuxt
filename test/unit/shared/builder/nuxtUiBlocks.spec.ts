@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ZodType } from 'zod'
+import { builderNodeTitle } from '~/utils/builderOutline'
 import { OFFERED } from '~~/scripts/builder/nuxt-ui/offered'
 import { readNuxtUi } from '~~/scripts/builder/nuxt-ui/read'
 import { classify } from '~~/scripts/builder/nuxt-ui/table'
@@ -121,6 +122,16 @@ describe('the blocks of the elements', () => {
     const skipped: BuilderNodeSkip[] = []
     parseDocument({ sections: { s: { type: 'free_section@1', settings: {}, blocks: { c: nested(BUILDER_MAX_NODE_DEPTH) }, blockOrder: ['c'] } }, order: ['s'] }, 'page', byType, { featureOn: () => true, onSkip: skip => skipped.push(skip) })
     expect(skipped.map(({ path, reason }) => [path.split('/').length, reason])).toEqual([[BUILDER_MAX_NODE_DEPTH + 1, 'not_allowed']])
+  })
+
+  it.each([['table', 'table_row', 8], ['chart', 'chart_point', 6]])('a %s holds fifty of its rows (%s) beside its columns', (type, _, columns) => {
+    expect(byType.get(type)!.limits.maxBlocks).toBe(50 + columns)
+  })
+
+  it('a row of a table is called by its first text', () => {
+    const row = { type: 'table_row@1', settings: { cells: { c1: 'Μέγεθος S', c2: '88 cm' } } }
+    expect(builderNodeTitle(row, byType)).toBe('Μέγεθος S')
+    expect(builderNodeTitle({ ...row, settings: { cells: { c2: '88 cm' } } }, byType)).toBeUndefined()
   })
 
   // A row's second text is the second column's, whether or not the first is hidden.

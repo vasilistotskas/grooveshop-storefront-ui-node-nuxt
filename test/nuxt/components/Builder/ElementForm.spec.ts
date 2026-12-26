@@ -158,13 +158,40 @@ describe('what an element holds, in its form', () => {
     expect(useBuilderLibraryStore().target).toMatchObject({ documentKey: 'template:home', parentId: id })
   })
 
-  it('keeps a number of a chart as it was typed, with the comma of the language', async () => {
-    const form = await mountForm({ type: 'chart_point@1', settings: { label: 'Ιαν' } })
-    const input = form.findAllComponents(UInputNumber)[0]!.get('input')
-    await input.setValue('1.234,56')
-    await input.trigger('blur')
+  const numberOf = async (node: BuilderNode, typed: string, leave: (input: ReturnType<Awaited<ReturnType<typeof mountForm>>['get']>) => Promise<void> = input => input.trigger('blur')) => {
+    const form = await mountForm(node)
+    const input = form.findAllComponents(UInputNumber)[0]!.get<HTMLInputElement>('input')
+    await input.setValue(typed)
+    await leave(input)
     await flushPromises()
-    expect(draft().settings).toEqual({ label: 'Ιαν', values: { v1: 1234.56 } })
+    return { form, input }
+  }
+
+  it.each([['1.234,56', 1234.56, '1.234,56'], ['1.5', 1.5, '1,5'], ['1,5', 1.5, '1,5'], ['1.500', 1500, '1.500']])('keeps "%s" typed for a chart in Greek as %s', async (typed, value, shown) => {
+    const { input, form } = await numberOf({ type: 'chart_point@1', settings: { label: 'Ιαν' } }, typed)
+    expect(draft().settings).toEqual({ label: 'Ιαν', values: { v1: value } })
+    expect([input.element.value, form.find('[role="alert"]').exists()]).toEqual([shown, false])
+  })
+
+  it.each([['Enter', 1.5], ['ArrowUp', 2.5]])('reads what is typed before the key %s takes it', async (key, value) => {
+    await numberOf({ type: 'chart_point@1', settings: { label: 'Ιαν' } }, '1.5', input => input.trigger('keydown', { key }))
+    expect(draft().settings.values).toEqual({ v1: value })
+  })
+
+  it('refuses with a sentence what is no number, and keeps the one before', async () => {
+    const point = { type: 'chart_point@1', settings: { label: 'Ιαν', values: { v1: 7 } } }
+    const refused = await numberOf(point, '1.5.2')
+    expect(draft().settings).toEqual(point.settings)
+    expect([refused.input.element.value, refused.form.get('[role="alert"]').text()]).toEqual(['7', 'Το «1.5.2» δεν είναι αριθμός. Γράψτε, για παράδειγμα, 1,5.'])
+  })
+
+  it('refuses with a sentence what is no whole number where one is asked for, until something else is typed', async () => {
+    const carousel = { type: 'carousel@1', settings: { columns: 2 } }
+    const whole = await numberOf(carousel, '1.5')
+    expect(draft().settings).toEqual(carousel.settings)
+    expect([whole.input.element.value, whole.form.get('[role="alert"]').text()]).toEqual(['2', 'Το «1.5» δεν χωράει εδώ: γράψτε ακέραιο αριθμό.'])
+    await whole.input.setValue('3')
+    expect(whole.form.find('[role="alert"]').exists()).toBe(false)
   })
 
   it('asks the library where there are more kinds', async () => {

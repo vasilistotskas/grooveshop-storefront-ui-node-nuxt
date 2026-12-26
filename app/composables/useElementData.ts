@@ -13,6 +13,21 @@ interface DrawnData {
 
 /** An item of a tree as `UTree` takes it. */
 interface TreeNode extends Record<string, unknown> { value: string, source: UiPart, children?: TreeNode[] }
+/** What `UTree` tells of an item that is drawn, and the classes of its parts. */
+interface TreeRow { item: TreeNode, expanded?: boolean, ui: Record<string, (given?: object) => string> }
+/** Enter and Space on an item reach the tree, which follows no link by itself; a press on a link is the browser's. */
+const followLink = (event: CustomEvent<{ originalEvent: Event }>) => {
+  event.preventDefault()
+  const { originalEvent: { type, target } } = event.detail
+  if (type === 'keydown') (target as HTMLElement).closest('a')?.click()
+}
+/** The browser's own search finds what is in a closed level, and opens it, where the browser can. */
+const findable = ({ el }: VNode) => (el as HTMLElement).setAttribute('hidden', 'until-found')
+
+/** The colours of the library for what a merchant gave none, and how much of each is left: with the colour of a title mixed in they stand out from any ground of a section, light or dark. */
+const CHART_COLORS = 6
+const COLOR_LEFT = 70
+const standingOut = (color: string, left = COLOR_LEFT) => `color-mix(in oklab, ${color} ${left}%, var(--ui-text-highlighted))`
 
 /** How many columns a row has a text for, and how many series a point has a number for (`GROUPS`). */
 const PLACES = { cells: 8, values: 6 } as const
@@ -27,6 +42,9 @@ export function useElementData(type: () => string, part: () => UiPart | undefine
   const mark = useBuilderMark()
   const draws = useElementDraws()
   const onCanvas = useBuilderSurface() === 'canvas'
+  const { icons } = useAppConfig().ui
+  /** The levels of a tree that are open, once the visitor has opened or closed one. */
+  const opened = shallowRef<string[]>()
   const calm = import.meta.client ? useMediaQuery('(prefers-reduced-motion: reduce)') : ref(false)
 
   const drawnOf = (list: UiListBinding, items: unknown) => (items as UiPart[] | undefined ?? []).filter(item => onCanvas || draws.item(list, item))
@@ -58,9 +76,9 @@ export function useElementData(type: () => string, part: () => UiPart | undefine
       }
     },
     chart: () => {
-      const series = listOf('categories').filter(({ place }) => (place as number) < PLACES.values)
+      const all = listOf('categories').filter(({ place }) => (place as number) < PLACES.values)
       const points = listOf('data')
-      const label = part()?.ariaLabel as string | undefined || series.map(({ label }) => label).join(', ')
+      const label = part()?.ariaLabel as string | undefined || all.map(({ label }) => label).join(', ')
       /** Two points of one name are two points: the chart tells them apart by it, so the later ones get a mark nobody sees. */
       const names = new Map<string, number>()
       const nameOf = (words: string) => {
@@ -68,18 +86,25 @@ export function useElementData(type: () => string, part: () => UiPart | undefine
         names.set(words, before + 1)
         return `${words}${'\u200B'.repeat(before)}`
       }
-      // A ring shows how one whole is shared: its first series, and no part of less than nothing, which there is no drawing of. All the numbers are in the table.
+      // A ring shows how one whole is shared: one series, and what has a part in it. All the numbers are in the table.
       const ring = part()?.type === 'donut'
-      const shares = ({ values }: UiPart) => !ring || ((values as Record<string, number> | undefined)?.[`v${(series[0]?.place as number) + 1}`] ?? 0) > 0
+      const series = ring ? [ringSeries(part()!)!] : all
+      const shown = ring ? points.filter(point => ringShare(part()!, point)) : points
+      // A line needs two numbers beside each other: one that stands alone is a dot, or it would not be seen.
+      const says = (at: number, one: UiPart) => shown[at] !== undefined && chartNumber(shown[at], one) !== undefined
+      const alone = !ring && part()?.type !== 'bar' && series.some(one => shown.some((_, at) => says(at, one) && !says(at - 1, one) && !says(at + 1, one)))
       return {
         props: {
           index: 'name',
-          categories: (ring ? series.slice(0, 1) : series).map(({ place, label, color }) => ({ key: `v${(place as number) + 1}`, label: named(label), color })),
-          data: points.filter(shares).map(({ label, values }) => ({ name: nameOf(named(label)), ...values as object })),
+          categories: series.map(({ place, label, color }) => ({ key: `v${(place as number) + 1}`, label: named(label), color: color && color !== 'neutral' ? standingOut(`var(--ui-${color})`) : color })),
+          // A ring has a colour for each part: each time round the colours are nearer to the title's.
+          colors: Array.from({ length: Math.max(CHART_COLORS, ring ? shown.length : 0) }, (_, at) => standingOut(`var(--ui-chart-${at % CHART_COLORS + 1})`, Math.round(COLOR_LEFT * 0.65 ** Math.floor(at / CHART_COLORS)))),
+          ...(alone && { type: 'line', points: true }),
+          data: shown.map(({ label, values }) => ({ name: nameOf(named(label)), ...values as object })),
           ariaLabel: label,
           transition: part()?.transition !== false && !calm.value,
         },
-        around: drawn => h('div', { class: 'flex w-full flex-col gap-3' }, [drawn, h(Numbers as ConcreteComponent, { series, points, label })]),
+        around: drawn => h('div', { class: 'flex w-full flex-col gap-3' }, [drawn, h(Numbers as ConcreteComponent, { series: all, points, label })]),
       }
     },
     tree: (settingsOf) => {
@@ -92,35 +117,58 @@ export function useElementData(type: () => string, part: () => UiPart | undefine
           label: named(label),
           value: item.nodeId!,
           source: item,
-          ...(children.length > 0 ? { children } : { slot: 'end' }),
+          ...(children.length > 0 && { children }),
           // Nothing is chosen in it: a press opens an item, or follows its link.
-          onSelect: (event: Event) => event.preventDefault(),
+          onSelect: followLink,
         }
       })
       const items = nodesOf(part()?.items)
-      const everyOne = (nodes: TreeNode[]): string[] => nodes.flatMap(({ value, children = [] }) => [value, ...everyOne(children)])
+      const everyOne = (nodes: TreeNode[]): TreeNode[] => nodes.flatMap(node => [node, ...everyOne(node.children ?? [])])
+      const open = onCanvas ? everyOne(items) : everyOne(items).filter(({ defaultExpanded }) => defaultExpanded)
+      const expanded = (!onCanvas && opened.value) || open.map(({ value }) => value)
+      const { style, disabled, trailingIcon = icons.chevronDown, expandedIcon = icons.folderOpen, collapsedIcon = icons.folder } = part() as UiPart & Partial<Record<string, string>>
+      const chosen = styleClasses(style)
+      const iconOf = (name: unknown, className: string) => name ? [h(Icon as ConcreteComponent, { name, class: className })] : []
+
+      /** One that holds others opens them; one that holds none is a link where it leads somewhere, and else a line of text: no button that does nothing. */
+      const rowOf = ({ item, expanded, ui }: TreeRow, opens = item.children !== undefined) => {
+        const off = !!(item.disabled || disabled)
+        const inside = [
+          ...iconOf(item.icon ?? (item.children && (expanded ? expandedIcon : collapsedIcon)), ui.linkLeadingIcon!({ class: chosen?.linkLeadingIcon })),
+          h('span', { ...mark(item.source), class: ui.linkLabel!({ class: ['whitespace-normal wrap-anywhere', chosen?.linkLabel] }) }, item.label as string),
+          h('span', { class: ui.linkTrailing!({ class: chosen?.linkTrailing }) }, iconOf(item.trailingIcon ?? (item.children && trailingIcon), ui.linkTrailingIcon!({ class: chosen?.linkTrailingIcon }))),
+        ]
+        const linked = !item.children && item.to !== undefined && !off
+        const classes = ui.link!({ class: ['text-start', linked && 'underline underline-offset-4', chosen?.link], selected: false, disabled: off })
+        if (linked) return h(Link as ConcreteComponent, { to: item.to as string, class: classes }, { default: () => inside })
+        return opens ? h('button', { type: 'button', disabled: off, class: classes }, inside) : h('div', { class: classes }, inside)
+      }
+      /** A level that is closed stays in the page, hidden, as the closed panels of tabs do. */
+      const closed = (parent: TreeNode, ui: TreeRow['ui']): VNode => h('ul', {
+        key: 'closed',
+        // No part of the tree until it is opened.
+        role: 'presentation',
+        hidden: true,
+        onVnodeMounted: findable,
+        onVnodeUpdated: findable,
+        onBeforematch: ({ target, currentTarget }: Event) => {
+          if (target === currentTarget) opened.value = [...opened.value ?? expanded, parent.value]
+        },
+      }, parent.children!.map(item => h('li', { key: item.value }, [rowOf({ item, ui }, false), ...(item.children ? [closed(item, ui)] : [])])))
+
       return {
         props: {
           items,
           'label': undefined,
           'aria-label': part()?.label || t('elements.tree'),
           'getKey': ({ value }: TreeNode) => value,
-          ...(onCanvas && { expanded: everyOne(items) }),
+          expanded,
+          'onUpdate:expanded': (next: string[]) => {
+            opened.value = next
+          },
         },
         slots: {
-          // One that holds no other is a link where it leads somewhere, and else a line of text: no button that does nothing.
-          'end-wrapper': ({ item, ui }: { item: TreeNode, ui: Record<string, (given?: object) => string> }) => {
-            const chosen = styleClasses(part()?.style)
-            const inside = [
-              ...(item.icon ? [h(Icon as ConcreteComponent, { name: item.icon as string, class: ui.linkLeadingIcon!({ class: chosen?.linkLeadingIcon }) })] : []),
-              h('span', { ...mark(item.source), class: ui.linkLabel!({ class: ['whitespace-normal wrap-anywhere', chosen?.linkLabel] }) }, item.label as string),
-              ...(item.trailingIcon ? [h(Icon as ConcreteComponent, { name: item.trailingIcon as string, class: ui.linkTrailingIcon!({ class: ['ms-auto', chosen?.linkTrailingIcon] }) })] : []),
-            ]
-            const linked = item.to !== undefined && !item.disabled
-            const classes = ui.link!({ class: [linked && 'underline underline-offset-4', chosen?.link], selected: false, disabled: item.disabled })
-            return [linked ? h(Link as ConcreteComponent, { to: item.to as string, class: classes }, { default: () => inside }) : h('div', { class: classes }, inside)]
-          },
-          ...(onCanvas && { 'item-label': ({ item }: { item: TreeNode }) => picked(item.source, item.label) }),
+          'item-wrapper': (row: TreeRow) => [rowOf(row), ...(row.item.children && !row.expanded ? [closed(row.item, row.ui)] : [])],
         },
       }
     },

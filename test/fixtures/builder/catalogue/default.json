@@ -1,5 +1,5 @@
 {
-  "hash": "ccfc55a593d436b0",
+  "hash": "768a6d896b3b53ef",
   "blocks": [
     {
       "type": "accordion",
@@ -1855,7 +1855,7 @@
       "refs": {},
       "linkRefs": [],
       "limits": {
-        "maxBlocks": 50
+        "maxBlocks": 56
       },
       "children": {
         "allowed": [
@@ -7128,7 +7128,7 @@
       "refs": {},
       "linkRefs": [],
       "limits": {
-        "maxBlocks": 50
+        "maxBlocks": 58
       },
       "children": {
         "allowed": [
