@@ -52,6 +52,7 @@ const PARTS: Record<string, { finished: UiPart, unfinished: UiPart }> = {
   page_columns: HOLDS,
   page_grid: HOLDS,
   page_list: HOLDS,
+  page_feature: { finished: { title: 'Αποστολή' }, unfinished: { icon: 'i-lucide-truck', description: 'Από 40 €', to: '/products' } },
   page_logos: { finished: { items: [{ nodeId: 'l', src: PICTURE }] }, unfinished: { title: 'Μάρκες', items: [{ nodeId: 'l', alt: 'Acme' }, { nodeId: 'k', src: { status: 'missing' }, alt: 'Χαμένο' }] } },
   popover: { finished: { ...HOLDS.finished, ...TRIGGER }, unfinished: { ...HOLDS.unfinished, ...TRIGGER } },
   progress: { finished: { label: 'Πρόοδος', modelValue: 0 }, unfinished: { modelValue: 60 } },
@@ -59,6 +60,8 @@ const PARTS: Record<string, { finished: UiPart, unfinished: UiPart }> = {
   // One whose own button is hidden stands nowhere on the page.
   slideover: { finished: { title: 'Παράδοση', description: 'Σε δύο ημέρες', ...TRIGGER }, unfinished: { title: 'Παράδοση', description: 'Σε δύο ημέρες' } },
   stepper: { finished: { items: [{ nodeId: 's', title: 'Διαλέγετε' }] }, unfinished: { items: [{ nodeId: 's', description: 'Από όλα', content: 'Κείμενο' }] } },
+  page_section: { finished: { description: 'Σε δύο μέρες.' }, unfinished: { icon: 'i-lucide-info', body: { nodeId: 'b' }, elements: [{ type: 'badge', part: { nodeId: 'x' } }] } },
+  pricing_plans: { finished: { plans: [{ nodeId: 'p', title: 'Βασικό', price: '45 €' }] }, unfinished: { plans: [{ nodeId: 'p', title: 'Βασικό' }, { nodeId: 'q', price: '45 €' }] } },
   table: { finished: { columns: [{ nodeId: 'k', label: 'Μέγεθος' }], data: [{ nodeId: 'r', cells: { c1: 'S' } }] }, unfinished: { caption: 'Μετρήσεις', columns: [{ nodeId: 'k', label: 'Μέγεθος' }], data: [{ nodeId: 'r', cells: {} }] } },
   tabs: { finished: { items: [{ nodeId: 't', label: 'Υλικά', elements: [BADGE] }] }, unfinished: { items: [{ nodeId: 't', label: 'Υλικά', icon: 'i-lucide-info' }], color: 'success' } },
   text: { finished: { content: '<p>Λόγια</p>' }, unfinished: { content: '<p></p>' } },

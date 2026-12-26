@@ -17,6 +17,10 @@ export interface UiItemData {
   requires?: string[]
   /** The slot of the component its own elements go in, for an item that holds any. */
   main?: string
+  /** As an element's. */
+  only?: string[]
+  max?: number
+  upfront?: string[]
   /** The prop of an item that takes items of its own kind (a tree's). */
   inner?: string
   /** How many of them the element has a place for. */
@@ -48,6 +52,8 @@ export interface UiElementData {
   /** Its button, a static part of the block (`trigger`), opens it: over the page, or where it stands. */
   opens?: 'window' | 'place'
   heading?: true
+  /** Settings its form shows before "More settings", beside the ones every form does. */
+  upfront?: string[]
   /** What one added from the library starts with, beside its words. */
   starts?: Record<string, unknown>
   /** The elements one added from the library arrives with. */

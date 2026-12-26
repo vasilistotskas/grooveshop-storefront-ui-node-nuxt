@@ -16,7 +16,10 @@ export interface OfferedItem {
   /** The slot of the component in which an item's own elements stand; left out, it holds none. */
   main?: string
   /** As a component's. */
+  only?: OfferedComponent['only']
+  max?: number
   own?: OfferedComponent['own']
+  upfront?: OfferedComponent['upfront']
   /** How many of them the element has a place for: a row's texts and a point's numbers are that many. */
   most?: number
 }
@@ -44,6 +47,8 @@ export interface OfferedComponent {
   heading?: true
   /** Parts of its theme that nothing a page draws has, or whose ground is the component's to choose, since what is written on it reads on no other. */
   undrawn?: readonly string[]
+  /** Settings its form shows before "More settings", though the same name is folded there on others (`blocks.ts: FIRST`). */
+  upfront?: readonly string[]
   /** What one added from the library starts with beside its words (`presets` of the editor's labels): settings that are no text. Nothing a shopper would take for the store's own word: no number, no name. */
   starts?: Readonly<Record<string, unknown>>
   /** The elements it arrives with, so there is something to fill in. */
@@ -192,6 +197,32 @@ export const OFFERED: Readonly<Record<string, OfferedComponent>> = {
     },
     wide: true,
     heading: true,
+  },
+  PageSection: {
+    purpose: 'Words on one side, with a small line over the title, a title, a text and buttons, and any elements on the other: a table, tabs, a carousel, pictures. On a phone they stand one under the other. Use it to explain something beside what shows it; for one picture beside a text, the media_text section is simpler.',
+    main: 'default',
+    needs: ['title', 'description', 'headline'],
+    undrawn: ['features', 'footer', 'links'],
+    upfront: ['reverse'],
+    wide: true,
+    heading: true,
+    arrivesWith: ['image'],
+  },
+  PageFeature: {
+    purpose: 'An icon with a title and a line of text beside or under it, and a link over all of it if you want one. Use a few in a grid, in a card or beside a picture, for what the store offers.',
+    requires: ['title'],
+    needs: ['title'],
+    wide: true,
+    heading: true,
+  },
+  PricingPlans: {
+    purpose: 'The packages of a service side by side, each with a name, a price in words, what it includes and a button. Use it for repairs, lessons, rentals or subscriptions; never for products, whose price, reduction and price per unit are the product\'s own.',
+    items: {
+      pricing_plan: { purpose: 'One package of a service: its name, its price as it should be read, what it includes with one point on each line, and a button. Never an earlier price or a reduction.', requires: ['title'], needs: ['price', 'description', 'features'], main: 'button', only: ['button'], max: 2, upfront: ['badge'] },
+    },
+    max: 6,
+    wide: true,
+    arrivesWith: ['pricing_plan', 'pricing_plan', 'pricing_plan'],
   },
   Separator: {
     purpose: 'A thin line, solid, dashed or dotted, in a colour and thickness, with an optional label or icon in it, that divides parts inside a section; a vertical one stands between two small elements of a row, as tall as they are. For a rule between two sections, use the divider.',

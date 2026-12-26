@@ -20,7 +20,7 @@ export const node = (type: string, settings: Record<string, unknown> = {}, held:
 /** The parts an element is always saved with, by slot. */
 const OPENING = { trigger: 'button' }
 const PARTS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
-  card: { footer: 'element_slot' }, modal: { ...OPENING, footer: 'element_slot' }, slideover: { ...OPENING, footer: 'element_slot' }, popover: OPENING, dropdown_menu: OPENING, collapsible: OPENING,
+  card: { footer: 'element_slot' }, page_section: { body: 'element_slot' }, modal: { ...OPENING, footer: 'element_slot' }, slideover: { ...OPENING, footer: 'element_slot' }, popover: OPENING, dropdown_menu: OPENING, collapsible: OPENING,
 }
 /** What a test says of the parts of an element (`opening`), under its slot until its id is known. */
 const said = new WeakMap<BuilderNode, Record<string, BuilderNode>>()
@@ -30,11 +30,14 @@ export const opening = (type: string, label: string | undefined, settings: Recor
   said.set(own, { trigger: { ...node('button', label === undefined ? {} : { label }), ...(label === undefined && { disabled: true }) }, footer: node('element_slot', {}, foot) })
   return own
 }
-/** An element with its parts, whose ids follow from its own. */
+/** An element with its parts, whose ids follow from its own. The `element_slot` a card or a section was given is the one it holds. */
 const footed = (id: string, own: BuilderNode): BuilderNode => {
-  const parts = Object.entries(PARTS[own.type.split('@')[0]!] ?? {}).map(([slot, type]) => [staticChildId(id, slot), said.get(own)?.[slot] ?? node(type)] as const)
-  const blocks = Object.fromEntries([...Object.entries(own.blocks ?? {}), ...parts].map(([childId, child]) => [childId, footed(childId, child)]))
-  return { ...own, blocks, blockOrder: [...own.blockOrder ?? [], ...parts.map(([partId]) => partId)] }
+  const slots = Object.entries(PARTS[own.type.split('@')[0]!] ?? {})
+  const held = Object.entries(own.blocks ?? {})
+  const given = held.find(([, { type }]) => slots.length > 0 && type === 'element_slot@1')
+  const parts = slots.map(([slot, type]) => [staticChildId(id, slot), said.get(own)?.[slot] ?? (type === 'element_slot' ? given?.[1] : undefined) ?? node(type)] as const)
+  const all = [...held.filter(child => child !== given), ...parts]
+  return { ...own, blocks: Object.fromEntries(all.map(([childId, child]) => [childId, footed(childId, child)])), blockOrder: all.map(([childId]) => childId) }
 }
 /** The sections of a page of one free section, or of the section `id` of several. */
 export const section = (held: BuilderNode[], settings: Record<string, unknown> = {}, id = 'section'): Record<string, BuilderNode> => ({ [id]: footed(id, node('free_section', settings, held)) })
