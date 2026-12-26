@@ -1,41 +1,65 @@
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { describe, expect, it, vi } from 'vitest'
+import { ELEMENT_TYPES } from '~~/shared/builder/nuxt-ui/blocks'
 import { makeResolvedImage } from '~~/test/fixtures/media'
 import { elementReader } from '~~/test/helpers/elementReader'
 
 /**
- * Whether an element draws is decided once, by its own `use<Type>Element`
- * reader: the element component and every section's band and content check
- * (`useElementGroup`) read it there, so they cannot disagree. Every type of
- * the registry has a finished part that draws and an unfinished one that does
- * not (the table fails to compile for a type left out).
+ * Whether an element draws is decided once (`useElementDraws`): the open slot,
+ * the free section and every section's content check read it there, so they
+ * cannot disagree. Every type of element has a finished part that draws and an
+ * unfinished one that does not.
  */
+const PICTURE = makeResolvedImage('media/shop_a/uploads/shop.jpg', 'Η βιτρίνα')
+const BADGE: ElementItem = { type: 'badge', part: { nodeId: 'in', label: 'Νέο' } }
+const EMPTY_BADGE: ElementItem = { type: 'badge', part: { nodeId: 'in' } }
+const HOLDS = { finished: { elements: [BADGE] }, unfinished: { elements: [EMPTY_BADGE] } }
 /** A separator is a plain line with no setting: it has no unfinished state. */
-const PARTS: { [T in Exclude<ElementType, 'separator'>]: { finished: ElementParts[T], unfinished: ElementParts[T] } } = {
-  badge: { finished: { label: 'Νέο' }, unfinished: { color: 'success' } },
+const PARTS: Record<string, { finished: UiPart, unfinished: UiPart }> = {
   alert: { finished: { title: 'Καθυστέρηση' }, unfinished: { icon: 'i-lucide-info' } },
   avatar: { finished: { text: 'ΑΠ' }, unfinished: { src: { status: 'missing' } } },
+  avatar_group: HOLDS,
+  badge: { finished: { label: 'Νέο' }, unfinished: { color: 'success' } },
   button: { finished: { label: 'Αγορές', to: '/products' }, unfinished: { label: 'Αγορές' } },
-  image: { finished: { image: makeResolvedImage('media/shop_a/uploads/shop.jpg', 'Η βιτρίνα') }, unfinished: { image: { status: 'missing' } } },
+  // Its foot alone is enough.
+  card: { finished: { footer: { nodeId: 'f', elements: [BADGE] } }, unfinished: { variant: 'soft', footer: { nodeId: 'f', elements: [EMPTY_BADGE] } } },
+  chat_message: { finished: { parts: 'Πότε έρχεται;' }, unfinished: { icon: 'i-lucide-info' } },
+  chat_shimmer: { finished: { text: 'Τώρα' }, unfinished: { duration: 3 } },
+  chip: { finished: { elements: [BADGE] }, unfinished: { text: '3' } },
+  color_mode_avatar: { finished: { light: PICTURE }, unfinished: { alt: 'Λογότυπο' } },
+  color_mode_image: { finished: { dark: PICTURE }, unfinished: { light: { status: 'missing' } } },
+  container: HOLDS,
+  empty: { finished: { title: 'Σύντομα' }, unfinished: { size: 'lg' } },
+  field_group: HOLDS,
+  icon: { finished: { name: 'i-lucide-info' }, unfinished: { size: 32 } },
+  image: { finished: { image: PICTURE }, unfinished: { image: { status: 'missing' } } },
+  kbd: { finished: { value: 'Enter' }, unfinished: { value: ' ' } },
+  link: { finished: { label: 'Περισσότερα', to: '/products' }, unfinished: { to: '/products' } },
+  page_columns: HOLDS,
+  page_grid: HOLDS,
+  page_list: HOLDS,
+  page_logos: { finished: { items: [{ nodeId: 'l', src: PICTURE }] }, unfinished: { title: 'Μάρκες', items: [{ nodeId: 'l' }] } },
+  text: { finished: { content: '<p>Λόγια</p>' }, unfinished: { content: '<p></p>' } },
+  user: { finished: { name: 'Άννα' }, unfinished: { avatar: { src: { status: 'missing' } } } },
 }
 
 const device = vi.hoisted(() => ({ mobile: { value: false } }))
 mockNuxtImport('useDevice', () => () => ({ isMobileOrTablet: device.mobile }))
 
-const types = Object.keys(PARTS) as Array<keyof typeof PARTS>
-const group = (type: ElementType, part: ElementParts[ElementType]): ElementGroupProps =>
-  ({ nodeId: 'slot', elements: [{ type, part: { nodeId: 'e1', ...part } } as ElementItem] })
+const types = Object.keys(PARTS)
+const group = (type: string, part: UiPart): ElementGroupProps =>
+  ({ nodeId: 'slot', elements: [{ type, part: { nodeId: 'e1', ...part } }] })
 
 describe('useElementGroup', () => {
-  it('has a case for every type of the element registry', () => {
-    expect([...types, 'separator'].sort()).toEqual(Object.keys(elementRegistry).sort())
+  it('has a case for every type of element', () => {
+    expect([...types, 'separator'].sort()).toEqual(ELEMENT_TYPES)
   })
 
   it.each(types)('keeps a finished %s and leaves out an unfinished one', async (type) => {
     const read = await elementReader(useElementGroup)
 
-    expect(read(group(type, PARTS[type].finished)).map(item => item.type)).toEqual([type])
-    expect(read(group(type, PARTS[type].unfinished))).toEqual([])
+    expect(read(group(type, PARTS[type]!.finished)).map(item => item.type)).toEqual([type])
+    expect(read(group(type, PARTS[type]!.unfinished))).toEqual([])
   })
 
   it('keeps a separator with no setting: it is a plain line', async () => {

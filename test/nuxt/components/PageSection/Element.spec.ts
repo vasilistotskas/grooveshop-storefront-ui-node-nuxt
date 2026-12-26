@@ -10,20 +10,20 @@ import { setTenant } from '~~/test/helpers/tenant'
  * design of the platform, inside a section that holds it and gives it its look.
  */
 const PLATFORM_PATH = 'https://assets.platform.test/media_stream-image'
-const BADGE_LOOK: BadgeElementLook = { color: 'neutral', variant: 'subtle', size: 'sm' }
-const SEPARATOR_LOOK: SeparatorElementLook = { color: 'neutral', size: 'xs', type: 'solid', orientation: 'horizontal', position: 'center' }
-const ALERT_LOOK: AlertElementLook = { color: 'info', variant: 'soft' }
-const AVATAR_LOOK: AvatarElementLook = { color: 'neutral', size: 'md' }
-const BUTTON_LOOK: ButtonElementLook = { color: 'secondary', variant: 'outline', size: 'lg' }
+const BADGE_LOOK: ElementLook = { color: 'neutral', variant: 'subtle', size: 'sm' }
+const SEPARATOR_LOOK: ElementLook = { color: 'neutral', size: 'xs', type: 'solid', orientation: 'horizontal', position: 'center' }
+const ALERT_LOOK: ElementLook = { color: 'info', variant: 'soft' }
+const AVATAR_LOOK: ElementLook = { color: 'neutral', size: 'md' }
+const BUTTON_LOOK: ElementLook = { color: 'secondary', variant: 'outline', size: 'lg' }
 
 /** A section of the page holding one element. */
-function section<T extends ElementType>(type: T, part: ElementParts[T] | undefined, look: ElementLooks[T]) {
+function section(type: string, part: UiPart | undefined, look: ElementLook | undefined) {
   return defineComponent({
     setup: () => () => h('section', { 'data-test': 'section' }, [h(Element, { type, part, look })]),
   })
 }
 
-const mountElement = <T extends ElementType>(type: T, part: ElementParts[T] | undefined, look: ElementLooks[T]) =>
+const mountElement = (type: string, part: UiPart | undefined, look: ElementLook | undefined) =>
   mountSuspended(section(type, part, look), { route: false })
 
 describe.each([

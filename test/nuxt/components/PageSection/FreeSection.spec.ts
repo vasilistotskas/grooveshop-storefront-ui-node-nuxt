@@ -1,0 +1,171 @@
+import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { defineComponent, h } from 'vue'
+import FreeSection from '~/components/PageSection/FreeSection.vue'
+import { BUILDER_CANVAS_NODE_ATTRIBUTE } from '~~/shared/constants/builderEditor'
+import { makeResolvedImage } from '~~/test/fixtures/media'
+import { setTenant } from '~~/test/helpers/tenant'
+
+/** A free section draws what a merchant put in it, each element with its own settings, whatever holds it. */
+const PLATFORM_PATH = 'https://assets.platform.test/media_stream-image'
+const picture = (alt: string) => makeResolvedImage('media/shop_a/uploads/team/anna.jpg', alt)
+const badge = (nodeId: string, label = nodeId): ElementItem => ({ type: 'badge', part: { nodeId, label } })
+const button = (nodeId: string, part: Partial<UiPart> = {}): ElementItem => ({ type: 'button', part: { nodeId, label: nodeId, to: '/products', ...part } })
+
+async function mountSection(elements: ElementItem[], props: Record<string, unknown> = {}, canvas = false) {
+  if (canvas) vi.spyOn(useNuxtApp(), '$builderSurface', 'get').mockReturnValue('canvas')
+  const wrapper = await mountSuspended(defineComponent({
+    setup() {
+      if (canvas) provideBuilderMark()
+      return () => h(FreeSection, { elements, ...props })
+    },
+  }), { route: false })
+  return wrapper
+}
+
+beforeEach(() => {
+  vi.restoreAllMocks()
+  useRuntimeConfig().public.mediaStreamPath = PLATFORM_PATH
+  setTenant({ schemaName: 'test', assetsDomain: '' })
+})
+
+describe('PageSection/FreeSection', () => {
+  it('puts small elements in a row at their own width, and gives a wide one a row of its own', async () => {
+    const wrapper = await mountSection([button('Πρώτο'), button('Δεύτερο'), { type: 'card', part: { nodeId: 'c', title: 'Κάρτα' } }])
+    await vi.waitFor(() => expect(wrapper.text()).toContain('Κάρτα'))
+
+    const row = wrapper.get('a').element.parentElement!
+    expect(row.className).toContain('flex-wrap')
+    expect([...row.children].map(child => child.className.split(' ').includes('w-full'))).toEqual([false, false, true])
+  })
+
+  it('draws the heading row of a band, and the titles inside under it, level by level', async () => {
+    const card = (title: string, elements: ElementItem[] = []): ElementItem => ({ type: 'card', part: { nodeId: title, title, elements } })
+    const headings = (wrapper: { findAll: (selector: string) => { element: Element, text: () => string }[] }) => wrapper.findAll('h2, h3, h4, h5, h6').map(node => [node.element.tagName, node.text()])
+    const inside = [card('Έξω', [card('Μέσα')])]
+
+    const named = await mountSection(inside, { heading: 'Ενότητα' })
+    await vi.waitFor(() => expect(headings(named)).toEqual([['H2', 'Ενότητα'], ['H3', 'Έξω'], ['H4', 'Μέσα']]))
+    const unnamed = await mountSection(inside)
+    await vi.waitFor(() => expect(headings(unnamed)).toEqual([['H2', 'Έξω'], ['H3', 'Μέσα']]))
+  })
+
+  it('puts a card\'s elements in the places they were given', async () => {
+    const wrapper = await mountSection([{ type: 'card', part: { nodeId: 'c', title: 'Κάρτα', elements: [badge('σώμα')], footer: { nodeId: 'c-footer', elements: [badge('πόδι')] }, header: { nodeId: 'c-header' } } }])
+    await vi.waitFor(() => expect(wrapper.text()).toContain('πόδι'))
+
+    expect(wrapper.get('[data-slot="header"]').text()).toBe('Κάρτα')
+    expect(wrapper.get('[data-slot="body"]').text()).toBe('σώμα')
+    expect(wrapper.get('[data-slot="footer"]').text()).toBe('πόδι')
+  })
+
+  it('gives a grid its cells bare and its columns, and a list its items', async () => {
+    const wrapper = await mountSection([
+      { type: 'page_grid', part: { nodeId: 'g', columns: 4, elements: [badge('α'), badge('β')] } },
+      { type: 'page_list', part: { nodeId: 'l', elements: [badge('γ'), badge('δ')] } },
+    ])
+    await vi.waitFor(() => expect(wrapper.text()).toContain('δ'))
+
+    const grid = wrapper.findAll('div').find(node => node.classes().includes('lg:grid-cols-4'))!
+    expect([...grid.element.children].map(child => child.textContent)).toEqual(['α', 'β'])
+    expect(grid.classes()).not.toContain('lg:grid-cols-3')
+    expect(wrapper.get('[role="list"]').findAll(':scope > [role="listitem"]').map(item => item.text())).toEqual(['γ', 'δ'])
+  })
+
+  it('counts the avatars of a group that do not fit', async () => {
+    const wrapper = await mountSection([{ type: 'avatar_group', part: { nodeId: 'g', max: 2, elements: ['ΑΑ', 'ΒΒ', 'ΓΓ', 'ΔΔ'].map(text => ({ type: 'avatar', part: { nodeId: text, text } })) } }])
+
+    await vi.waitFor(() => expect(wrapper.findAll('[data-slot="fallback"]').map(node => node.text())).toEqual(['+2', 'ΒΒ', 'ΑΑ']))
+  })
+
+  it('sets a style on the part it was chosen for, over the design\'s own', async () => {
+    const wrapper = await mountSection([{ type: 'card', part: { nodeId: 'c', title: 'Κάρτα', style: { root: { radius: 'none', background: 'muted' }, title: { textSize: 'xxl' } } } }])
+    await vi.waitFor(() => expect(wrapper.text()).toContain('Κάρτα'))
+
+    expect(wrapper.get('[data-slot="root"]').classes()).toEqual(expect.arrayContaining(['rounded-none', 'bg-muted']))
+    expect(wrapper.get('[data-slot="root"]').classes()).not.toContain('rounded-lg')
+    expect(wrapper.get('[data-slot="title"]').classes()).toContain('text-4xl')
+  })
+
+  it('draws a person with their picture from the store\'s media, as one link', async () => {
+    const wrapper = await mountSection([{ type: 'user', part: { nodeId: 'u', name: 'Άννα', description: 'Στο ταμείο', avatar: { src: picture('Η Άννα') }, to: '/about' } }])
+    await vi.waitFor(() => expect(wrapper.find('img').exists()).toBe(true))
+
+    expect(wrapper.get('img').attributes('src')).toMatch(new RegExp(`^${PLATFORM_PATH}/media/shop_a/uploads/team/anna\\.jpg/`))
+    expect(wrapper.get('img').attributes('alt')).toBe('Η Άννα')
+    expect(wrapper.findAll('a').map(link => [link.attributes('href'), link.attributes('aria-label')])).toEqual([['/about', 'Άννα']])
+  })
+
+  it('draws a picture for each colour mode from the store\'s media', async () => {
+    const wrapper = await mountSection([{ type: 'color_mode_image', part: { nodeId: 'p', light: picture('Μέρα'), dark: picture('Μέρα') } }])
+    await vi.waitFor(() => expect(wrapper.findAll('img')).toHaveLength(2))
+
+    for (const image of wrapper.findAll('img')) {
+      expect(image.attributes('src')).toContain(`${PLATFORM_PATH}/media/shop_a/uploads/team/anna.jpg/`)
+      expect(image.attributes()).toMatchObject({ alt: 'Μέρα', width: '1600' })
+    }
+    expect(wrapper.findAll('img').map(image => image.classes().find(name => /dark:/.test(name)))).toEqual(['dark:hidden', 'dark:block'])
+  })
+
+  it('draws the logos whole, each with its name', async () => {
+    const wrapper = await mountSection([{ type: 'page_logos', part: { nodeId: 'p', title: 'Μάρκες', items: [{ nodeId: 'l1', src: picture('Από τη βιβλιοθήκη') }, { nodeId: 'l2', src: picture('x'), alt: 'Acme' }, { nodeId: 'l3' }] } }])
+    await vi.waitFor(() => expect(wrapper.findAll('img')).toHaveLength(2))
+
+    expect(wrapper.findAll('img').map(image => image.attributes('alt'))).toEqual(['Από τη βιβλιοθήκη', 'Acme'])
+    expect(wrapper.get('img').classes()).toContain('object-contain')
+  })
+
+  it('says what a link is: a new tab, a paid one', async () => {
+    const wrapper = await mountSection([{ type: 'link', part: { nodeId: 'k', label: 'Συνεργάτης', to: 'https://partner.example/', target: true, rel: true } }])
+    await vi.waitFor(() => expect(wrapper.find('a').exists()).toBe(true))
+
+    expect(wrapper.get('a').attributes()).toMatchObject({ href: 'https://partner.example/', target: '_blank', rel: 'sponsored noopener noreferrer' })
+    expect(wrapper.get('a').text()).toBe('Συνεργάτης')
+  })
+
+  it('gives a button everything a merchant set of it', async () => {
+    const wrapper = await mountSection([button('Αγορές', { block: true, trailingIcon: 'i-lucide-zap', rel: true, style: { base: { radius: 'none' } } })])
+    await vi.waitFor(() => expect(wrapper.find('a').exists()).toBe(true))
+
+    expect(wrapper.get('a').classes()).toEqual(expect.arrayContaining(['w-full', 'rounded-none']))
+    expect(wrapper.get('a').attributes('rel')).toContain('sponsored')
+    expect(wrapper.find('[data-slot="trailingIcon"]').exists()).toBe(true)
+  })
+
+  it('takes a notice away when the visitor closes it', async () => {
+    const wrapper = await mountSection([{ type: 'alert', part: { nodeId: 'n', title: 'Κλειστά', close: true, elements: [button('Ώρες')] } }])
+    await vi.waitFor(() => expect(wrapper.find('[data-slot="close"]').exists()).toBe(true))
+    expect(wrapper.get('[data-slot="actions"]').text()).toContain('Ώρες')
+
+    await wrapper.get('[data-slot="close"]').trigger('click')
+
+    expect(wrapper.text()).not.toContain('Κλειστά')
+  })
+
+  it('draws a message with its words', async () => {
+    const wrapper = await mountSection([{ type: 'chat_message', part: { nodeId: 'm', parts: 'Πότε έρχεται;', side: 'right' } }])
+
+    await vi.waitFor(() => expect(wrapper.get('article').text()).toBe('Πότε έρχεται;'))
+  })
+
+  it('leaves out what has nothing to show, and is no band when that is all there is', async () => {
+    const some = await mountSection([{ type: 'badge', part: { nodeId: 'a' } }, badge('b')])
+    await vi.waitFor(() => expect(some.text()).toBe('b'))
+
+    const none = await mountSection([{ type: 'badge', part: { nodeId: 'a' } }, { type: 'card', part: { nodeId: 'c' } }])
+    expect(none.find('section').exists()).toBe(false)
+  })
+
+  it('shows on the editor\'s preview what has nothing yet, marked to be picked', async () => {
+    const wrapper = await mountSection([{ type: 'badge', part: { nodeId: 'a' } }, { type: 'card', part: { nodeId: 'c' } }, badge('b')], {}, true)
+
+    await vi.waitFor(() => expect(wrapper.findAll(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`).map(node => node.attributes(BUILDER_CANVAS_NODE_ATTRIBUTE))).toEqual(['a', 'c', 'b']))
+    expect(wrapper.text()).toContain('Κενό στοιχείο')
+  })
+
+  it('shows on the editor\'s preview a section with nothing in it', async () => {
+    const wrapper = await mountSection([], {}, true)
+
+    await vi.waitFor(() => expect(wrapper.text()).toContain('Κενό στοιχείο'))
+  })
+})

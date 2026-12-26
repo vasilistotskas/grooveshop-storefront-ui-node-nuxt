@@ -55,21 +55,21 @@ export interface ButtonElement {
   ownSize: boolean
   /**
    * What else the merchant set of the button (its width, an icon at its end, a
-   * picture, its style), which stands over whatever the section passes besides.
-   * Nothing of the kind is an empty object.
+   * picture, its style), if anything: `PageSection/Button` puts it over
+   * whatever the section passes besides.
    */
-  chosen: Record<string, unknown>
+  more?: UiPart
   /** Marks the part on the editor's preview (`useBuilderMark`). */
   mark: Record<string, string>
 }
 
-/** The settings a button's drawing names one by one. */
-const SETTLED: ReadonlySet<string> = new Set(['label', 'to', 'action', 'color', 'variant', 'size', 'icon'])
-const NO_SLOTS: ReadonlySet<string> = new Set()
+/** The settings a button's drawing names one by one, and its id. */
+const NAMED: ReadonlySet<string> = new Set(['nodeId', 'label', 'to', 'action', 'color', 'variant', 'size', 'icon'])
 
-/** What the merchant set beside what every section's look settles. */
-function chosenOf(part: ButtonElementProps): UiPart {
-  return Object.fromEntries(Object.entries(part).filter(([name]) => !SETTLED.has(name)))
+/** What the merchant set of a button beside those; nothing when they set none. */
+function moreOf(part: ButtonElementProps): UiPart | undefined {
+  const more = Object.entries(part).filter(([name, value]) => !NAMED.has(name) && value !== undefined)
+  return more.length > 0 ? Object.fromEntries(more) : undefined
 }
 
 /**
@@ -89,7 +89,6 @@ function chosenOf(part: ButtonElementProps): UiPart {
 export function useButtonElement(): (part: ButtonElementProps | undefined, look: ButtonElementLook, given?: ButtonElementGiven) => ButtonElement | undefined {
   const linkTo = useLinkTo()
   const mark = useBuilderMark()
-  const avatarPicture = { img: resolveComponent('ImgWithFallback') }
   return (part, look, given) => {
     if (!part) return undefined
     const action = part.action && readyButtonAction(part.action)
@@ -98,6 +97,7 @@ export function useButtonElement(): (part: ButtonElementProps | undefined, look:
     const to = action ? undefined : part.to ? linkTo(part.to) : given?.to
     if (!action && !(label && to)) return undefined
     const soldOut = action?.kind === 'addToCart' && isSoldOut(action.product)
+    const more = moreOf(part)
     const ownLook = part.color === undefined && part.variant === undefined && !soldOut
     return {
       ...(label && { label }),
@@ -110,7 +110,7 @@ export function useButtonElement(): (part: ButtonElementProps | undefined, look:
       ownLook,
       arrow: ownLook && !action,
       ownSize: part.size === undefined,
-      chosen: uiElementProps('button', chosenOf(part), { linkTo, avatarPicture, slots: NO_SLOTS }),
+      ...(more && { more }),
       mark: mark(part),
     }
   }

@@ -3,7 +3,7 @@
  * A section's button as it is drawn, in every section and design: the one
  * place that binds a `button` element (`useButtonElement`) to `UButton`. What
  * a section passes besides (a class, an arrow, a `ui`) goes on top of it, and
- * what the merchant set of the button's own on top of both (`chosen`).
+ * what the merchant set of the button's own on top of both (`more`).
  *
  * A link is a link. A button with an action (`BUILDER_ACTION_TARGETS`) is a
  * `<button>` with the section's look, and the action's own component, which
@@ -26,11 +26,17 @@ const ACTIONS = {
 }
 
 const attrs = useAttrs()
-/** The section's own, then the merchant's: a style joins the section's part by part, and the merchant's step is the one that shows. */
+const linkTo = useLinkTo()
+const avatarPicture = { img: resolveComponent('ImgWithFallback') }
+const NO_SLOTS: ReadonlySet<string> = new Set()
+
+/** The section's own, then what else the merchant set: a style joins the section's part by part, and the merchant's step is the one that shows. */
 const dressed = computed(() => {
-  const { ui, ...chosen } = props.button.chosen as { ui?: Record<string, unknown> }
+  if (!props.button.more) return attrs
+  const { ui, ...more } = uiElementProps('button', props.button.more, { linkTo, avatarPicture, slots: NO_SLOTS })
+  if (!ui) return { ...attrs, ...more }
   const given = attrs.ui as Record<string, unknown> | undefined
-  return { ...attrs, ...chosen, ...(ui && { ui: { ...given, ...Object.fromEntries(Object.entries(ui).map(([part, classes]) => [part, [given?.[part], classes]])) } }) }
+  return { ...attrs, ...more, ui: { ...given, ...Object.fromEntries(Object.entries(ui).map(([part, classes]) => [part, [given?.[part], classes]])) } }
 })
 
 const drawn = computed(() => {
