@@ -3,7 +3,7 @@ import { privateSamples, sampleCart, sampleOrder } from '~/private-preview/sampl
 import { PRIVATE_PAGES } from '~~/shared/utils/privatePreview'
 import type { PrivatePageKey } from '~~/shared/utils/privatePreview'
 import { zAllAuthAuthenticatedResponse } from '~~/shared/openapi-allauth/zod.gen'
-import { zCart, zCartQuote, zGetCartShippingResponse, zOrder, zOrderStatus, zUserDetails } from '~~/shared/openapi/zod.gen'
+import { zCart, zCartQuote, zGetCartShippingResponse, zLoyaltySummary, zOrder, zOrderStatus, zRecommendationResponse, zUserDetails } from '~~/shared/openapi/zod.gen'
 import { problems } from '~~/test/unit/fixtures/strictSchema'
 
 /**
@@ -19,6 +19,8 @@ describe.each(['el', 'en'])('the samples in %s', (locale) => {
     expect(problems(zCartQuote, samples.quote)).toEqual([])
     expect(problems(zGetCartShippingResponse, samples.shippingEstimate)).toEqual([])
     expect(problems(zUserDetails, samples.customer)).toEqual([])
+    expect(problems(zRecommendationResponse, samples.suggestions)).toEqual([])
+    expect(problems(zLoyaltySummary, samples.loyalty)).toEqual([])
     expect(problems(zAllAuthAuthenticatedResponse, samples.allAuthSession)).toEqual([])
     expect(samples.orders.flatMap(order => problems(zOrder, order))).toEqual([])
   })

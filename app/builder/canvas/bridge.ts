@@ -241,7 +241,7 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
       tell({ channel: BUILDER_CANVAS_CHANNEL, type: 'pick', node })
       return
     }
-    // A private page is a picture whole: its buttons would empty a cart that is not there (`PRIVATE_PAGES`).
+    // A private page is a picture whole: no button of it changes a cart that is not there (`PRIVATE_PAGES`).
     if (nuxtApp.$privatePreview) {
       event.preventDefault()
       event.stopPropagation()
@@ -252,6 +252,14 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
     const target = new URL(link.href, window.location.href)
     if (target.origin === origin) tell({ channel: BUILDER_CANVAS_CHANNEL, type: 'navigate', path: target.pathname })
   }, { capture: true, signal })
+
+  // Some act before the click (a quantity on the press, a list on a key). The
+  // shortcut below still hears its key: it listens here too.
+  if (nuxtApp.$privatePreview) {
+    for (const type of ['pointerdown', 'mousedown', 'touchstart', 'keydown']) {
+      document.addEventListener(type, event => event.stopPropagation(), { capture: true, passive: true, signal })
+    }
+  }
 
   // The store's own search answers Ctrl+K / Cmd+K and does not on the canvas
   // (`useSearchShortcut`): the editor's assistant does, wherever the focus is.

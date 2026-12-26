@@ -206,6 +206,31 @@ and no purge, and have no search-engine copy.
 
 `InfoTemplates.spec.ts` and `test/browser/infoPages.spec.ts` hold them all.
 
+**The private pages are previewed on sample data** (`PRIVATE_PAGES`,
+`shared/utils/privatePreview.ts`: the cart, the checkout, the account, the sign-in), at
+`/_builder/template/<key>`, never at their own address. That address is an `alias` of the
+real page file, so the preview is that page: shell, layout, middleware and route name. Nobody
+is behind it, by three rules, each with a test in `test/browser/privatePreview.spec.ts` that
+fails without it:
+1. **It is a page Nitro caches** (`SWR_ROUTE_PATTERN_RULES`), so the render gets no cookie.
+   Asked for past the cache there is no page (`app/private-preview/server.ts`).
+2. **The browser sends no cookie and reads nothing of its own** (`guard.ts`, the page's first
+   script). `setup.ts`, `auth.ts` and `websocket.client.ts` do not start; the server seats the
+   sample visitor through the stores' own actions (`seatSampleVisitor`).
+3. **Every request is answered from a table** (`requests.ts`): a sample (`samples.ts`), or a
+   read of the store that says the same to everyone. Anything else throws, is logged as
+   `private-preview:refused`, and the editor names it. A private page that asks for something
+   new gets its line there; put a route in `STORE_READS` only when its answer never depends on
+   who asks.
+
+A new private page is a key in `PRIVATE_PAGES`, the `alias` on its page file and the lines the
+table lacks. The editor asks for the drafts' preview itself and sends the frame the answer
+(`preview` command), since the frame holds no session. Never build the address with
+`localePath`: it knows the page by its name and answers the page's own. The store's sections
+stand below the working part (`Storefront/PrivateSections.vue`): the short list
+`PRIVATE_PAGE_SECTIONS` alone, drawn in the browser, with a second for their document to
+arrive. Until a private page is a template, only the preview draws them.
+
 **A template that every page of a record draws** (`STATIC_LAYOUT_ROUTES`' `record`: the
 product's, the category's, the blog post's, the blog category's, the author's and the store's texts') has one h1, the record's, as a message and the 404 have their own: the page says so
 (`provideRecordHeading`; a page with an anchor through `providePageAnchor`) and a hero there draws its heading as an h2 (`useHeroHeading`).

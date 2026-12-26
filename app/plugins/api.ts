@@ -28,7 +28,7 @@ export default defineNuxtPlugin({
     if (!previewed) return fetchers($fetch as $Fetch)
     if (import.meta.server) {
       const { drawPrivatePreview } = await import('~/private-preview/server')
-      const answers = nuxtApp.runWithContext(() => drawPrivatePreview(previewed))
+      const answers = await nuxtApp.runWithContext(() => drawPrivatePreview(previewed))
       return fetchers(answers, answers)
     }
     const { openPrivatePreview } = await import('~/private-preview/browser')

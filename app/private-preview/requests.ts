@@ -20,7 +20,14 @@ const SAMPLES: Readonly<Record<string, (samples: PrivateSamples) => unknown>> = 
   'GET /api/orders/my-orders': ({ orders }) => page(orders),
   'GET /api/cart': ({ cart }) => cart,
   'POST /api/cart/quote': ({ quote }) => quote,
+  'GET /api/cart/coupons': () => [],
   'GET /api/shipping/cart': ({ shippingEstimate }) => shippingEstimate,
+  'GET /api/recommendations': ({ suggestions }) => suggestions,
+  // The showing of those suggestions, which nobody counts.
+  'POST /api/analytics/recommendation-event': () => ({ detail: '', impressionId: '00000000-0000-4000-8000-000000000000' }),
+  'GET /api/loyalty/summary': ({ loyalty }) => loyalty,
+  'GET /api/notification/user/unseen-count': () => ({ count: 0 }),
+  'GET /api/user/account/*/notifications': () => page([]),
 }
 
 /** One page of a list, as Django answers it. */
@@ -37,11 +44,13 @@ const page = <T>(results: readonly T[]) => ({
 /** The reads that answer every visitor the same: the store's own settings, texts, menus and lists. */
 const STORE_READS: readonly string[] = [
   '/api/_allauth/app/v1/config',
+  '/api/blog/categories',
   '/api/builder/navigation',
   '/api/builder/pages/*',
   '/api/content-pages',
   '/api/content-pages/*',
   '/api/countries',
+  '/api/loyalty/tiers',
   '/api/pay-way',
   '/api/products/categories/all',
   '/api/promotions',

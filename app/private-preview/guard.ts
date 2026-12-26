@@ -18,38 +18,46 @@
  * what it fetches by itself (the document, the payload it preloads, scripts,
  * pictures) is anonymous by the first rule, not by this one.
  *
+ * It also asks for nothing ahead (`connection.saveData`): the links Nuxt would
+ * preload go out as `<link>` tags, past `fetch`, with the person's cookies.
+ *
  * Whatever is refused is told to the editor, which names it.
  *
- * It travels as its own source, so it uses nothing from outside itself.
+ * It travels as its own source, so it uses nothing from outside itself, and
+ * reaches the page through `globalThis` alone: Nuxt's server build writes
+ * `undefined` for a bare `window`, `document`, `navigator` or `location`.
  */
 export function guardPrivatePreview(channel: string): void {
-  const nativeFetch = window.fetch.bind(window)
+  const page = globalThis
+  const nativeFetch = page.fetch.bind(page)
   const refuse = (request: string): Error => {
-    if (window.parent !== window) window.parent.postMessage({ channel, type: 'refused', request }, window.location.origin)
+    if (page.parent !== page) page.parent.postMessage({ channel, type: 'refused', request }, page.location.origin)
     return new Error(`The private preview refused ${request}`)
   }
   const replace = (target: object, name: string, value: unknown) => Object.defineProperty(target, name, { value, configurable: true })
 
-  replace(window, 'fetch', (input: RequestInfo | URL, init?: RequestInit) => {
+  replace(page, 'fetch', (input: RequestInfo | URL, init?: RequestInit) => {
     const { method, url } = input instanceof Request ? input : { method: 'GET', url: String(input) }
     const verb = (init?.method ?? method).toUpperCase()
-    if (verb !== 'GET' && verb !== 'HEAD') return Promise.reject(refuse(`${verb} ${new URL(url, window.location.href).pathname}`))
+    if (verb !== 'GET' && verb !== 'HEAD') return Promise.reject(refuse(`${verb} ${new URL(url, page.location.href).pathname}`))
     return nativeFetch(input, { ...init, credentials: 'omit' })
   })
   for (const name of ['XMLHttpRequest', 'WebSocket', 'EventSource']) {
-    replace(window, name, function () {
+    replace(page, name, function () {
       throw refuse(name)
     })
   }
-  replace(navigator, 'sendBeacon', () => {
+  replace(page.navigator, 'sendBeacon', () => {
     refuse('sendBeacon')
     return false
   })
 
-  Object.defineProperty(document, 'cookie', { get: () => '', set: () => {}, configurable: true })
+  replace(page.navigator, 'connection', { saveData: true })
+
+  Object.defineProperty(page.document, 'cookie', { get: () => '', set: () => {}, configurable: true })
   for (const name of ['localStorage', 'sessionStorage']) {
     const kept = new Map<string, string>()
-    replace(window, name, {
+    replace(page, name, {
       get length() {
         return kept.size
       },
@@ -64,6 +72,6 @@ export function guardPrivatePreview(channel: string): void {
       clear: () => kept.clear(),
     })
   }
-  for (const name of ['BroadcastChannel', 'cookieStore', 'indexedDB', 'caches', 'SharedWorker']) Reflect.deleteProperty(window, name)
-  Reflect.deleteProperty(Navigator.prototype, 'serviceWorker')
+  for (const name of ['BroadcastChannel', 'cookieStore', 'indexedDB', 'caches', 'SharedWorker']) Reflect.deleteProperty(page, name)
+  Reflect.deleteProperty(page.Navigator.prototype, 'serviceWorker')
 }

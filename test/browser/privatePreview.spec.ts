@@ -43,7 +43,7 @@ const upstream: FakeDjangoHandler = (req, res, url) => {
     const { end } = res
     res.end = ((body: string) => end.call(res, JSON.stringify({ ...JSON.parse(body) as object, metaPixelId: '1234567890', tiktokPixelId: 'TIKTOKPIXEL', gaTrackingId: 'G-TEST', clarityProjectId: 'clarity' }), 'utf8')) as typeof res.end
   }
-  if (url.pathname.includes('/builder/')) return editorStoreUpstream(req, res, url)
+  if (/\/(?:builder|whats-new)\//.test(url.pathname)) return editorStoreUpstream(req, res, url)
   return accountStoreUpstream(req, res, url)
 }
 
@@ -79,7 +79,9 @@ async function open(visitor: BrowserContext, address: string) {
   const response = await page.goto(address)
   await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
   await page.waitForLoadState('networkidle')
-  return { page, requests, sockets, status: response!.status(), html: await response!.text() }
+  // The same answer once more, as the person's browser asks for it: Chrome lets go of a document's own body.
+  const html = await visitor.request.get(address).then(answer => answer.text())
+  return { page, requests, sockets, status: response!.status(), html }
 }
 const callsOf = (requests: Request[]) => requests.filter(request => new URL(request.url()).pathname.startsWith('/api/'))
 const refusedOf = (page: Page) => page.evaluate(() => (window.useNuxtApp!().payload.state['$sprivate-preview-refused'] as string[] | undefined) ?? [])
@@ -210,7 +212,7 @@ describe('the address of a private page\'s preview', () => {
   })
 
   it('is no page for a name that is not one', async () => {
-    expect((await storefront.request('default', '/_builder/template/orders')).status).toBe(404)
+    expect((await storefront.request('default', '/_builder/template/orders')).statusCode).toBe(404)
   })
 })
 
@@ -222,7 +224,8 @@ describe.each(DESIGNS)('the page editor on a private page, in the design %s', (d
     // The editor's own page frames the preview, as `Builder/Canvas.vue` does, and hands it what Django answered.
     await editor.goto(storefront.url(design, '/_builder?ticket=once&doc=template:home'))
     await editor.locator('iframe').waitFor()
-    asked.length = 0
+    const requests: Request[] = []
+    editor.on('request', request => requests.push(request))
     await editor.evaluate(async (path) => {
       const told: { type: string, request?: string }[] = []
       Object.assign(window, { told })
@@ -256,8 +259,8 @@ describe.each(DESIGNS)('the page editor on a private page, in the design %s', (d
     expect(text).not.toContain('Δεν χωρά εδώ')
     expect(THEIRS.filter(word => text.includes(word))).toEqual([])
 
-    // A button of the page does nothing, and a section is picked.
-    const frame = editor.frames().find(({ url }) => url().includes('/_builder/template/'))!
+    // A press on the page does nothing, not even on a quantity, which acts before the click; and a section is picked.
+    const frame = editor.frames().find(frame => frame.url().includes('/_builder/template/'))!
     await main.locator('button').first().click()
     await main.getByText('Το κείμενο του καταστήματος').click()
     await frame.evaluate(() => fetch('/api/user/addresses').catch(() => undefined))
@@ -268,7 +271,11 @@ describe.each(DESIGNS)('the page editor on a private page, in the design %s', (d
     }, { timeout: 5000 })
     expect(told.filter(({ type }) => type === 'refused').map(({ request }) => request)).toEqual(['GET /api/user/addresses'])
     expect(told.filter(({ type }) => type === 'pick').map(({ node }) => node)).toEqual(['mine'])
-    expect(asked.filter(({ keyed, method }) => keyed || !['GET', 'DELETE'].includes(method)).filter(({ path }) => !path.includes('/builder/'))).toEqual([])
+    // Framed by a signed-in person who is staff too, the frame's own calls carry neither.
+    const calls = callsOf(requests.filter(request => request.frame() === frame))
+    expect(calls.map(request => request.method())).toEqual(calls.map(() => 'GET'))
+    expect(calls.length).toBeGreaterThan(0)
+    expect((await Promise.all(calls.map(request => request.allHeaders()))).filter(({ cookie }) => cookie !== undefined)).toEqual([])
     await visitor.close()
   }, 60000)
 

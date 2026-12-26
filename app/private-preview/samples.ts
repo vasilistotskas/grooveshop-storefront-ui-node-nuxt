@@ -20,6 +20,8 @@ export interface PrivateSamples {
   cart: Cart
   quote: CartQuote
   shippingEstimate: GetCartShippingResponse
+  suggestions: RecommendationResponse
+  loyalty: LoyaltySummary
   orders: Order[]
 }
 
@@ -62,6 +64,8 @@ const wordsOf = (locale: string) => WORDS[languageOf(locale)]
 const PRODUCTS = [
   { el: 'Κεραμική κούπα (δείγμα)', en: 'Ceramic mug (sample)', slug: 'sample-mug', net: 10, grams: 350 },
   { el: 'Λινή τσάντα (δείγμα)', en: 'Linen bag (sample)', slug: 'sample-bag', net: 20, grams: 200 },
+  { el: 'Ξύλινος δίσκος (δείγμα)', en: 'Wooden tray (sample)', slug: 'sample-tray', net: 15, grams: 600 },
+  { el: 'Κερί σόγιας (δείγμα)', en: 'Soy candle (sample)', slug: 'sample-candle', net: 8, grams: 250 },
 ] as const
 
 export function sampleProduct(index: number): Product {
@@ -324,6 +328,7 @@ export function privateSamples(key: PrivatePageKey, locale: string): PrivateSamp
     sampleOrder(locale, { status: 'PROCESSING', number: 2 }),
     sampleOrder(locale, { status: 'COMPLETED', number: 1 }),
   ]
+  const loyalty = { pointsBalance: 240, totalXp: 240, level: 1, tier: null, pointsToNextTier: 60 }
   return {
     session: PRIVATE_PAGES[key].visitor === 'customer' ? { id: 'sample', user: customer } : {},
     allAuthSession: {
@@ -335,7 +340,9 @@ export function privateSamples(key: PrivatePageKey, locale: string): PrivateSamp
       meta: { is_authenticated: true },
     },
     customer,
-    summary: { ordersCount: orders.length, loyalty: null, giftCardBalance: null, businessStatus: null },
+    loyalty,
+    suggestions: { surface: 'cart', items: [2, 3].map(index => ({ product: sampleProduct(index), reason: { strategy: 'curated', relationType: null, score: 1 } })) },
+    summary: { ordersCount: orders.length, loyalty: { pointsBalance: loyalty.pointsBalance, tier: loyalty.tier }, giftCardBalance: null, businessStatus: null },
     cart: sampleCart(),
     quote: sampleQuote(),
     shippingEstimate: { estimate: { countryCode: 'GR', price: DELIVERY, currency: 'EUR', free: false } },
