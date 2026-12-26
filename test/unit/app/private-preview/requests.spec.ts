@@ -5,7 +5,7 @@ import { STORE_READS, privatePreviewFetch } from '~/private-preview/requests'
 import { privateSamples } from '~/private-preview/samples'
 
 const ORIGIN = 'https://store.example'
-const samples = privateSamples('account', 'el')
+const samples = privateSamples('account', 'el', 'full')
 const read = vi.fn<typeof fetch>()
 const onRefused = vi.fn<(request: string) => void>()
 const answer = privatePreviewFetch({ origin: ORIGIN, samples, read, onRefused })

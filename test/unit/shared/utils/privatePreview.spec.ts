@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { hasExtractedPayload, isCachedSsrRoute } from '~~/shared/constants/prerender'
 import { builderDocumentOutlet, builderDocumentPrivate, builderSurfaceOf } from '~~/shared/utils/builderEditor'
-import { PRIVATE_PAGES, privatePreviewOf, privatePreviewPath } from '~~/shared/utils/privatePreview'
+import { PRIVATE_PAGES, privatePageStates, privatePreviewOf, privatePreviewPath, privatePreviewState } from '~~/shared/utils/privatePreview'
 import { callsIn, propertyOf, staticText, vueFiles, APP } from '../../../helpers/sourceText'
 
 const KEYS = Object.keys(PRIVATE_PAGES)
@@ -21,6 +21,14 @@ describe('the address of a private page\'s preview', () => {
   it.each(['/cart', '/checkout', '/account', '/_builder', '/_builder/template', '/_builder/template/', '/_builder/template/orders', '/_builder/template/cart/more', '/_builder/template/constructor', '/en/cart?x=/_builder/template/cart'])('is not %s', (path) => {
     expect(privatePreviewOf(path)).toBeUndefined()
     expect(builderSurfaceOf(path)).not.toBe('canvas')
+  })
+
+  it('names one of the states its page has, or the first', () => {
+    expect(privatePageStates('cart')).toEqual(['full', 'empty', 'sold-out'])
+    expect([...KEYS.filter(key => key !== 'cart'), 'contact'].flatMap(privatePageStates)).toEqual([])
+    const states = ['', '?state=empty&builder-canvas', '?builder-canvas&state=sold-out#x', '?state=other', '?x=?state=empty'].map(query => privatePreviewState(`/en/_builder/template/cart${query}`))
+    expect(states).toEqual(['full', 'empty', 'sold-out', 'full', 'full'])
+    expect([privatePreviewState('/_builder/template/checkout?state=empty'), privatePreviewState('/cart?state=empty')]).toEqual(['full', 'full'])
   })
 
   it('belongs to a template alone', () => {

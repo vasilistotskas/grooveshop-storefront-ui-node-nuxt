@@ -29,7 +29,7 @@ export function drawPrivatePreview(key: PrivatePageKey): $Fetch {
   const refused = usePrivatePreviewRefused()
   const fetch = privatePreviewFetch({
     origin: useRequestURL().origin,
-    samples: privateSamples(key, localeFromPath(event.path)),
+    samples: privateSamples(key, localeFromPath(event.path), privatePreviewState(event.path)),
     read: ((input: string, init?: RequestInit) => event.fetch(input, init)) as typeof fetch,
     onRefused: (request) => {
       if (!refused.value.includes(request)) refused.value.push(request)
@@ -42,7 +42,8 @@ export function drawPrivatePreview(key: PrivatePageKey): $Fetch {
 /** Who the page is drawn for: the stores a visitor's own page has, filled from the samples through their own actions. */
 export async function seatSampleVisitor(key: PrivatePageKey): Promise<void> {
   const { session } = useUserSession()
-  session.value = privateSamples(key, localeFromPath(useRequestEvent()!.path)).session
+  const { path } = useRequestEvent()!
+  session.value = privateSamples(key, localeFromPath(path), privatePreviewState(path)).session
   const auth = useAuthStore()
   await Promise.all([auth.setupConfig(), auth.setupSession(), useUserStore().setupAccount(), useCartStore().setupCart()])
 }

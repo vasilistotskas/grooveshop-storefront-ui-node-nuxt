@@ -125,6 +125,13 @@ export const sampleLines = (): SampleLine[] => [
   { product: sampleProduct(1), quantity: 1 },
 ]
 
+/** The lines of the sample cart in each state it is shown in. Of what ran out, one has fewer left than the cart asks for, the other none. */
+const LINES: Readonly<Record<PrivatePageState, () => SampleLine[]>> = {
+  'full': sampleLines,
+  'empty': () => [],
+  'sold-out': () => sampleLines().map(({ product, quantity }, index) => ({ product: { ...product, stock: index === 0 ? quantity - 1 : 0 }, quantity })),
+}
+
 const totalOf = (lines: readonly SampleLine[]) => cents(lines.reduce((sum, { product, quantity }) => sum + product.finalPrice * quantity, 0))
 const gramsOf = ({ product, quantity }: SampleLine) => (product.weight?.value ?? 0) * quantity
 
@@ -324,8 +331,9 @@ export function sampleOrder(locale: string, { status = 'PROCESSING', number = 1 
   }
 }
 
-/** The samples a private page draws, in the page's language, for the visitor it is drawn for (`PRIVATE_PAGES`). */
-export function privateSamples(key: PrivatePageKey, locale: string): PrivateSamples {
+/** The samples a private page draws, in the page's language and in the state it is asked for, for the visitor it is drawn for (`PRIVATE_PAGES`). */
+export function privateSamples(key: PrivatePageKey, locale: string, state: PrivatePageState): PrivateSamples {
+  const lines = LINES[state]()
   const words = wordsOf(locale)
   const customer = sampleCustomer(locale)
   const orders = [
@@ -345,10 +353,10 @@ export function privateSamples(key: PrivatePageKey, locale: string): PrivateSamp
     },
     customer,
     loyalty,
-    suggestions: { surface: 'cart', items: [2, 3].map(index => ({ product: sampleProduct(index), reason: { strategy: 'curated', relationType: null, score: 1 } })) },
+    suggestions: { surface: lines.length ? 'cart' : 'empty_cart', items: [2, 3].map(index => ({ product: sampleProduct(index), reason: { strategy: 'curated', relationType: null, score: 1 } })) },
     summary: { ordersCount: orders.length, loyalty: { pointsBalance: loyalty.pointsBalance, tier: loyalty.tier }, giftCardBalance: null, businessStatus: null },
-    cart: sampleCart(),
-    quote: sampleQuote(),
+    cart: sampleCart(lines),
+    quote: sampleQuote(lines),
     shippingEstimate: { estimate: { countryCode: 'GR', price: DELIVERY, currency: 'EUR', free: false } },
     // The one delivery the sample quote is priced with.
     shippingOptions: [{

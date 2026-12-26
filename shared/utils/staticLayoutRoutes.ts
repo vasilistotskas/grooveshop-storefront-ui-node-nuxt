@@ -83,12 +83,14 @@ export interface RecordLayoutTemplate {
 
 /**
  * A template drawn at addresses no link of the store can name: the messages a
- * mail's or a payment's own address opens (`Storefront/MessagePage.vue`), and
- * the page of an address nobody serves (`ErrorScreen.vue`). Such a page is in no
- * cache, no sitemap and no search engine, and has no search-engine copy.
+ * mail's or a payment's own address opens (`Storefront/MessagePage.vue`), the
+ * page of an address nobody serves (`ErrorScreen.vue`), and a page that is
+ * somebody's own (`PRIVATE_PAGES`), which is previewed on sample data at an
+ * address of its own. Such a page is in no cache, no sitemap and no search
+ * engine, and has no search-engine copy.
  */
 export interface OutletLayoutTemplate {
-  /** An address that draws it for the editor's preview: a message's with a key no mail ever held, or one the catch-all refuses. */
+  /** An address that draws it for the editor's preview: a message's with a key no mail ever held, one the catch-all refuses, or a private page's own (`privatePreviewPath`). */
   readonly preview: `/${string}`
   readonly requiresLayout: false
   readonly designs?: undefined
@@ -102,6 +104,8 @@ export interface OutletLayoutTemplate {
   readonly anchorLeads?: true
   /** The only sections it takes besides its anchor, by block type, as the catalogue tells Django (`templateAccepts`). */
   readonly accepts?: readonly string[]
+  /** As `RecordLayoutTemplate.standard`. */
+  readonly standard?: readonly string[]
 }
 
 /** Any template of the storefront's own routes. */
@@ -171,6 +175,17 @@ export const STATIC_LAYOUT_ROUTES = {
     // promises, none that loads another site, reads who is there or asks for more.
     accepts: PRIVATE_PAGE_SECTIONS,
   },
+  // The page of whoever holds the cart: the same short list, and the products
+  // suggested with it.
+  'cart': {
+    preview: '/_builder/template/cart',
+    requiresLayout: false,
+    anchor: 'cart_main',
+    anchorFirst: true,
+    anchorLeads: true,
+    accepts: [...PRIVATE_PAGE_SECTIONS, 'product_suggestions'],
+    standard: ['cart_main', 'product_suggestions'],
+  },
   'not-found': { preview: '/not-found', requiresLayout: false, anchor: 'not_found', anchorFirst: true },
   'contact': { path: '/contact', requiresLayout: false, anchor: 'contact_form' },
   'feedback': { path: '/feedback', requiresLayout: false, anchor: 'feedback_form', noindex: true },
@@ -201,7 +216,9 @@ const ANCHOR_TYPES: ReadonlySet<string> = new Set(Object.values(PAGE_ANCHORS))
  */
 export function standardPageTypes(pageType: AnchoredPageType, design?: string | null): readonly string[] {
   const route: LayoutTemplate = STATIC_LAYOUT_ROUTES[pageType]
-  const named = 'record' in route ? (design && route.standardIn?.[design]) || route.standard : undefined
+  const named = 'record' in route
+    ? (design && route.standardIn?.[design]) || route.standard
+    : 'preview' in route ? route.standard : undefined
   return named ?? [PAGE_ANCHORS[pageType]]
 }
 

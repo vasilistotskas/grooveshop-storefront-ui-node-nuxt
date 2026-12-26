@@ -102,6 +102,7 @@ const selectItem = useItemListTracking(() => titleId, () => 'Product suggestions
 <template>
   <section
     v-if="hasItems"
+    ref="suggestionStrip"
     :aria-labelledby="hideTitle ? undefined : titleId"
     :aria-label="hideTitle ? t(`title.${surface}`) : undefined"
     class="w-full max-w-full space-y-4"

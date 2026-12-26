@@ -20,5 +20,7 @@
   { "name": "the 404's message comes before what the store adds", "anchor": "not_found", "sections": [["products", "products_slider@3"]], "drawn": ["not_found", "products"], "stored": ["not_found", "products"] },
   { "name": "the gift cards' anchor goes under the store's sections", "anchor": "gift_card_purchase", "sections": [["text", "rich_text@1"]], "drawn": ["text", "gift_card_purchase"], "stored": ["text", "gift_card_purchase"] },
   { "name": "a message comes before what the store adds", "anchor": "message_result", "sections": [["text", "rich_text@1"]], "drawn": ["message_result", "text"], "stored": ["message_result", "text"] },
-  { "name": "a message is drawn first wherever the store placed it", "anchor": "message_result", "sections": [["text", "rich_text@1"], ["news", "message_result@1"], ["faq", "faq@1"]], "drawn": ["news", "text", "faq"], "stored": ["text", "news", "faq"] }
+  { "name": "a message is drawn first wherever the store placed it", "anchor": "message_result", "sections": [["text", "rich_text@1"], ["news", "message_result@1"], ["faq", "faq@1"]], "drawn": ["news", "text", "faq"], "stored": ["text", "news", "faq"] },
+  { "name": "the cart comes before what the store adds", "anchor": "cart_main", "sections": [["text", "rich_text@1"]], "drawn": ["cart_main", "text"], "stored": ["cart_main", "text"] },
+  { "name": "the cart is drawn first wherever the store placed it", "anchor": "cart_main", "sections": [["text", "rich_text@1"], ["cart", "cart_main@1"], ["more", "product_suggestions@1"]], "drawn": ["cart", "text", "more"], "stored": ["text", "cart", "more"] }
 ]

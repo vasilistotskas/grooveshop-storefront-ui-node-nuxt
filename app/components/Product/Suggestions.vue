@@ -61,6 +61,7 @@ useItemListTracking(() => titleId, () => 'Product suggestions', () => products.v
   <component
     :is="root"
     v-if="hasItems"
+    ref="suggestionStrip"
     :heading="band && !hideTitle ? title : undefined"
     :aria-labelledby="band || hideTitle ? undefined : titleId"
     :aria-label="hideTitle ? title : undefined"
