@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import type { FormErrorEvent } from '@nuxt/ui'
+import type { FormErrorEvent, FormInputEvents } from '@nuxt/ui'
 
 /**
  * The `form` element: a form the store made. Its fields and the small texts
@@ -9,12 +9,14 @@ import type { FormErrorEvent } from '@nuxt/ui'
  * art. 13), and the button.
  * `useStoreForm` sends it, and says what may not get lost.
  *
- * Its button submits it natively, as the browser of a phone's app expects; not
- * before the page is live, when a submit would post the answers to the page.
+ * Its button submits it natively, as the browser of a phone's app expects. It
+ * is off until the page is live, and looks it: a submit before would post the
+ * answers to the page, which no press and no Enter in a field does then.
  *
  * Nothing of an answer leaves for a tracker: a recording of the visit reads no
- * word of it (`data-clarity-mask`), and stops from the first touch, since a mask
- * hides words and not which box was ticked (`useRecordingHold`).
+ * word of it (`data-clarity-mask`), and stops from the first touch and while
+ * anything is filled in, since a mask hides words and not which box was ticked
+ * (`useRecordingHold`).
  */
 const props = defineProps<{ part: UiPart | undefined }>()
 
@@ -22,7 +24,10 @@ const { t } = useStoreI18n('components/PageSection/Element/Form')
 const localePath = useLocalePath()
 const mark = useBuilderMark()
 const { holdWhile } = useRecordingHold()
-const { questions, values, trap, sending, sent, failure, check, send } = useStoreForm(() => props.part, { t })
+/** A date or a time with a part missing, or a day no month has, is empty to a script: only the browser tells it from one left alone. */
+const root = useTemplateRef<HTMLElement>('root')
+const unread = () => [...root.value?.querySelectorAll<HTMLInputElement>('input[type="date"], input[type="time"]') ?? []].filter(({ validity }) => validity.badInput).map(({ name }) => name)
+const { questions, values, filled, trap, sending, sent, failure, check, send } = useStoreForm(() => props.part, { t, unread })
 
 const live = ref(false)
 const today = ref<string>()
@@ -30,10 +35,10 @@ onHydrated(() => {
   live.value = true
   today.value = shopDay(new Date())
 })
-useKeepTypedBeforeHydration(values)
+useKeepTypedBeforeHydration(values.value)
 
 const touched = ref(false)
-holdWhile(() => touched.value && !sent.value)
+holdWhile(() => (touched.value || filled.value) && !sent.value)
 
 /** For how long the store keeps an answer (GDPR art. 13); not said while the store's settings could not be read. */
 const { values: settings } = useStoreSettings()
@@ -51,9 +56,19 @@ const form = useTemplateRef<ApiErrorForm>('form')
 const alert = useTemplateRef<HTMLElement>('alert')
 const thanks = useTemplateRef<HTMLElement>('thanks')
 
+/**
+ * What is wrong is told at the press and, from then on, as it is typed: never as
+ * a field is left, which a press on the button does. The line that came or went
+ * would move the button away under the finger, and the browser sends no such press.
+ */
+const VALIDATE_ON: FormInputEvents[] = ['input']
+const refusedOnce = ref(false)
+
 /** Nuxt UI knows no element for a question with its answers in sight: the field it is drawn in is it. */
-const goToFirst = ({ errors }: Pick<FormErrorEvent, 'errors'>) =>
+function goToFirst({ errors }: Pick<FormErrorEvent, 'errors'>) {
+  refusedOnce.value = true
   scrollToFirstFormError({ errors: errors.map(error => ({ ...error, id: error.id ?? storeFormFieldId(error.name ?? '') })) })
+}
 
 async function submit() {
   const refused = await send()
@@ -67,12 +82,14 @@ async function submit() {
   else if (failure.value) alert.value?.focus()
 }
 
-const HALF = '@md:col-span-1'
+/** Two beside each other share the rows of their words and of their boxes, so the boxes stand level whatever each one says above its own. */
+const HALF = '@md:col-span-1 @md:row-span-2 @md:grid @md:grid-cols-1 @md:grid-rows-subgrid @md:gap-y-0'
 </script>
 
 <template>
   <div
     v-if="part"
+    ref="root"
     class="@container w-full max-w-3xl"
     data-clarity-mask="true"
     v-bind="mark(part)"
@@ -100,6 +117,7 @@ const HALF = '@md:col-span-1'
       ref="form"
       :state="values"
       :validate="check"
+      :validate-on="VALIDATE_ON"
       :loading-auto="false"
       novalidate
       class="
@@ -120,6 +138,7 @@ const HALF = '@md:col-span-1'
           :part="field"
           :closed="closed"
           :today="today"
+          :eager="refusedOnce"
           :class="[`
             min-w-0
             @md:col-span-2
@@ -212,8 +231,8 @@ const HALF = '@md:col-span-1'
         </div>
         <UButton
           v-bind="{ ...look, ...mark(button) }"
-          :type="live ? 'submit' : 'button'"
-          :disabled="closed || questions.length === 0"
+          type="submit"
+          :disabled="!live || closed || questions.length === 0"
           :aria-busy="sending || undefined"
           :loading-icon="undefined"
           :ui="{ base: 'max-w-full', label: `
@@ -233,8 +252,8 @@ el:
   sending: Αποστολή…
   thanks: Σε ευχαριστούμε. Λάβαμε όσα μας έστειλες.
   privacy: Πολιτική απορρήτου
-  kept: 'Κρατάμε την απάντησή σου για {days} ημέρα. | Κρατάμε την απάντησή σου για {days} ημέρες.'
-  kept_always: Κρατάμε την απάντησή σου χωρίς χρονικό όριο.
+  kept: 'Κρατάμε τις απαντήσεις για {days} ημέρα. | Κρατάμε τις απαντήσεις για {days} ημέρες.'
+  kept_always: Κρατάμε τις απαντήσεις χωρίς χρονικό όριο.
   closed: Η φόρμα δεν δέχεται απαντήσεις αυτή τη στιγμή.
   contact: Επικοινώνησε με το κατάστημα
   failed: Η φόρμα δεν στάλθηκε
@@ -256,6 +275,9 @@ el:
     too_early: 'Διάλεξε από {limit} και μετά.'
     too_late: 'Διάλεξε έως {limit}.'
     too_many: 'Διάλεξε έως {limit}.'
+    year: Γράψε το έτος με τέσσερα ψηφία.
+    half_date: Η ημερομηνία δεν είναι ολόκληρη ή δεν υπάρχει.
+    half_time: Η ώρα δεν είναι ολόκληρη.
 en:
   send: Send
   sending: Sending…
@@ -284,4 +306,7 @@ en:
     too_early: 'Choose {limit} or later.'
     too_late: 'Choose {limit} or earlier.'
     too_many: 'Choose at most {limit}.'
+    year: Write the year with four digits.
+    half_date: The date is incomplete or does not exist.
+    half_time: The time is incomplete.
 </i18n>

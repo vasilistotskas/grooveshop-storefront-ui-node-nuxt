@@ -75,4 +75,12 @@ describe('POST /api/forms/answers', () => {
     expect((await send({ ...ANSWER, ...wrong })).status).toBe(400)
     expect(backend.requests).toEqual([])
   })
+
+  it('reads no more than Django takes, and asks it nothing', async () => {
+    const said = (length: number) => ({ ...ANSWER, values: { full_name: 'x'.repeat(length) } })
+    backend.reply(taken)
+    expect((await send(said(127 * 1024))).status).toBe(200)
+    expect((await send(said(128 * 1024))).status).toBe(413)
+    expect(backend.requests).toHaveLength(1)
+  })
 })

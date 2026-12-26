@@ -5,7 +5,7 @@ import { computed, defineComponent, h, nextTick, shallowRef } from 'vue'
 import PageSectionElement from '~/components/PageSection/Element.vue'
 import StoreForm from '~/components/PageSection/Element/Form.vue'
 import { failWith } from '~~/test/helpers/api'
-import { fillBeforeHydration } from '~~/test/helpers/hydration'
+import { drawnByTheServer, fillBeforeHydration } from '~~/test/helpers/hydration'
 import { setTenant } from '~~/test/helpers/tenant'
 
 /**
@@ -67,7 +67,7 @@ beforeEach(() => {
   surface.current = null
   settings.value = { formAnswersRetentionDays: 365 }
   holds.length = 0
-  useState('store-forms-unsent').value = {}
+  useState(STORE_FORMS_STATE).value = {}
   api.routes({ [URL]: (_url: string, { body }: { body: { answerId: string } }) => ({ answerId: body.answerId }) })
 })
 afterEach(() => {
@@ -102,7 +102,7 @@ describe('what a visitor is told', () => {
     expect(sent()[0].values).toEqual({ topic: 'id-Επισκευή', extras: ['id-Α'] })
   })
 
-  it.each([[365, 'Κρατάμε την απάντησή σου για 365 ημέρες.'], [1, 'Κρατάμε την απάντησή σου για 1 ημέρα.'], [0, 'Κρατάμε την απάντησή σου χωρίς χρονικό όριο.']])('for how long an answer is kept, by the store\'s own setting (%i), between why it is asked and the privacy policy', async (formAnswersRetentionDays, said) => {
+  it.each([[365, 'Κρατάμε τις απαντήσεις για 365 ημέρες.'], [1, 'Κρατάμε τις απαντήσεις για 1 ημέρα.'], [0, 'Κρατάμε τις απαντήσεις χωρίς χρονικό όριο.']])('for how long an answer is kept, by the store\'s own setting (%i), between why it is asked and the privacy policy', async (formAnswersRetentionDays, said) => {
     settings.value = { formAnswersRetentionDays }
     const wrapper = await form()
     expect(wrapper.find('a').element.parentElement!.textContent!.trim().replaceAll(/\s+/g, ' ')).toBe(`Για να σας απαντήσουμε. ${said} Πολιτική απορρήτου`)
@@ -142,6 +142,36 @@ describe('what a visitor is told', () => {
     vi.useRealTimers()
   })
 
+  it('a year of two digits is asked for whole, where the browser reads the year 27', async () => {
+    const wrapper = await form({ elements: [field('input_date', 'day')] })
+    await input(wrapper, 'day').setValue('0027-04-03')
+    await press(wrapper)
+    expect(wrong(wrapper)).toEqual(['Γράψε το έτος με τέσσερα ψηφία.'])
+    expect(sent()).toEqual([])
+  })
+
+  it.each([['input_date', 'Η ημερομηνία δεν είναι ολόκληρη ή δεν υπάρχει.'], ['input_time', 'Η ώρα δεν είναι ολόκληρη.']])('of a %s with a part missing, which a script reads as empty, that it is not whole, though it need not be given', async (type, said) => {
+    const wrapper = await form({ elements: [field(type, 'when')] })
+    const half = vi.spyOn(input(wrapper, 'when').element, 'validity', 'get').mockReturnValue({ badInput: true } as ValidityState)
+    await press(wrapper)
+    expect(wrong(wrapper)).toEqual([said])
+    expect(document.activeElement).toBe(input(wrapper, 'when').element)
+    expect(sent()).toEqual([])
+
+    half.mockRestore()
+    await press(wrapper)
+    expect(sent()).toHaveLength(1)
+  })
+
+  it('that it takes nothing yet, until the page is live', async () => {
+    const page = await drawnByTheServer(StoreForm, { part: PART })
+    const button = page.container.querySelector<HTMLButtonElement>('[type="submit"]')!
+    expect(button.disabled).toBe(true)
+    await page.takeOver()
+    expect(button.disabled).toBe(false)
+    page.remove()
+  })
+
   it('a form the store closed shows, and takes nothing', async () => {
     const wrapper = await form({ disabled: true })
     expect(wrapper.text()).toContain('Η φόρμα δεν δέχεται απαντήσεις αυτή τη στιγμή.')
@@ -172,6 +202,30 @@ describe('sending', () => {
     expect(document.getElementById(input(wrapper, 'name').attributes('aria-describedby')!)!.textContent).toContain('Συμπλήρωσε')
     expect(document.activeElement).toBe(input(wrapper, 'name').element)
     expect(sent()).toEqual([])
+  })
+
+  it('tells it at the press and from then on as it is typed, never as a field is left: a line that comes or goes takes the button from under the press', async () => {
+    const wrapper = await form()
+    const email = input(wrapper, 'email')
+    const type = async (text: string) => {
+      email.element.value = text
+      await email.trigger('input')
+      await new Promise(resolve => setTimeout(resolve, 400))
+    }
+    const leave = async () => {
+      await email.trigger('change')
+      await email.trigger('blur')
+      await flushPromises()
+    }
+    await input(wrapper, 'name').setValue('Μαρία')
+    await type('maria')
+    await leave()
+    expect(wrong(wrapper)).toEqual([])
+
+    await press(wrapper)
+    expect(wrong(wrapper)).toEqual(['Γράψε ένα έγκυρο email.'])
+    await type('maria@example.com')
+    expect(wrong(wrapper)).toEqual([])
   })
 
   it.each([['radio_group', '[role="radio"]'], ['checkbox_group', '[role="checkbox"]'], ['input_rating', '[role="radio"], button']])('goes to the first answer of a %s that must be answered', async (type, answer) => {
@@ -307,6 +361,91 @@ describe('what was typed', () => {
     await press(second)
     second.unmount()
     expect(input(await form(), 'name').element.value).toBe('')
+  })
+
+  it('goes again under the same id from a window that was closed after an answer that never came', async () => {
+    api.routes({ [URL]: () => {
+      throw Object.assign(new Error('Gateway Timeout'), { status: 504, request: URL, options: { method: 'POST' } })
+    } })
+    const first = await mountForm()
+    await input(first, 'name').setValue('Μαρία')
+    await press(first)
+    first.unmount()
+    const wrapper = await form()
+    expect(alert(wrapper)).toContain('δεν θα καταχωριστεί δεύτερη φορά')
+    await press(wrapper)
+    expect(sent()).toHaveLength(2)
+    expect(sent()[1].answerId).toBe(sent()[0].answerId)
+  })
+
+  describe('in a form that was closed while it was on its way', () => {
+    let done!: (answer: unknown) => void
+    beforeEach(async () => {
+      api.routes({ [URL]: () => new Promise(resolve => done = resolve) })
+      const first = await mountForm()
+      await input(first, 'name').setValue('Μαρία')
+      await press(first)
+      first.unmount()
+    })
+
+    it('is gone once Django has it, though no form is there to hear it', async () => {
+      done({})
+      await flushPromises()
+      expect(input(await form(), 'name').element.value).toBe('')
+    })
+
+    it('is still on its way where the form opens again before, and thanked for there', async () => {
+      const wrapper = await form()
+      expect(wrapper.find('button[type="submit"]').text()).toBe('Αποστολή…')
+      await press(wrapper)
+      done({})
+      await flushPromises()
+      expect(wrapper.find('[role="status"]').exists()).toBe(true)
+      expect(sent()).toHaveLength(1)
+    })
+  })
+
+  it('belongs to its page: one made from it, with the same ids, starts empty', async () => {
+    const first = await mountForm()
+    await input(first, 'name').setValue('Μαρία')
+    first.unmount()
+    expect(input(await form({}, { ...SOURCE, document: 'page:copy' }), 'name').element.value).toBe('')
+  })
+
+  it('goes with the session of who signs out, from a form in sight and from one that closed', async () => {
+    const closed = await mountForm({ nodeId: 'form_2' })
+    await input(closed, 'name').setValue('Μαρία')
+    closed.unmount()
+    const wrapper = await form()
+    await input(wrapper, 'name').setValue('Μαρία')
+    clearNuxtState(STORE_FORMS_STATE)
+    await flushPromises()
+    expect(input(wrapper, 'name').element.value).toBe('')
+    wrapper.unmount()
+    expect(input(await form({ nodeId: 'form_2' }), 'name').element.value).toBe('')
+  })
+
+  it.each([['taken away', []], ['closed', [{ nodeId: 'id-Β', label: 'Β', disabled: true }]]])('is not a choice the store has %s since: it is not sent, and nobody is stuck with it', async (_, left) => {
+    const elements = (options: UiPart[]) => [field('checkbox_group', 'extras', { required: true, max: 1, items: options }), field('select', 'hour', { items: options })]
+    const wrapper = await form({ elements: elements(items('Α', 'Β')) })
+    await vi.waitFor(() => expect(wrapper.findAll('[role="checkbox"]')).toHaveLength(2))
+    await wrapper.findAll('[role="checkbox"]')[1]!.trigger('click')
+    wrapper.shown.value = { ...wrapper.shown.value, part: { ...PART, elements: elements([...items('Α'), ...left]) } }
+    await flushPromises()
+    await press(wrapper)
+    expect(wrong(wrapper)).toEqual(['Συμπλήρωσε αυτό το πεδίο.'])
+    await wrapper.findAll('[role="checkbox"]')[0]!.trigger('click')
+    await press(wrapper)
+    expect(sent().map(({ values }) => values)).toEqual([{ extras: ['id-Α'] }])
+  })
+
+  it('stops a recording at once where the form opens with a box ticked', async () => {
+    const first = await mountForm()
+    await first.find('[role="checkbox"]').trigger('click')
+    first.unmount()
+    holds.length = 0
+    await form()
+    expect(holds.map(active => active())).toEqual([true])
   })
 
   it('leaves for no tracker: a recording reads none of it and stops at the first touch, and GA4 hears only that a form was sent', async () => {

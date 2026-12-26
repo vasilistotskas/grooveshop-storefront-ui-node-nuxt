@@ -11,6 +11,16 @@ export interface StoreFormFailure {
 
 type Values = Record<string, StoreFormValue>
 
+/** A form as a visitor left it, or has it in front of them. */
+interface OpenForm {
+  values: Values
+  /** What was last sent, and the id it went under. */
+  attempt?: { said: string, answerId: string }
+  sending: boolean
+  sent: boolean
+  failure?: StoreFormFailure
+}
+
 /** The store would not have room for the answer, whoever sends it. */
 const FULL = 'form_answers_full'
 /** The form was published again, too long ago for the one on the page to be answered. */
@@ -29,10 +39,15 @@ const CHANGED = 'form_changed'
  *
  * Nothing typed is lost: a refusal leaves it, the fields a refusal names are
  * `refused`, a form that changed meanwhile is read again in place, under what was
- * typed, and what stands in a window or a page that closed is there when it opens
- * again in the same visit. It is kept in memory, never in the browser's storage.
+ * typed, and a window or a page that closed opens again in the same visit as it
+ * was left: what was typed with the id it went under, a send on its way, and why
+ * one was refused. Django's yes ends it, whether the form is still there or not,
+ * and so does a sign-out (`plugins/auth.ts`). It is kept in memory, never in the
+ * browser's storage.
+ *
+ * `unread` names the fields that show something the browser gives no value of.
  */
-export function useStoreForm(form: () => UiPart | undefined, { t }: { t: ReturnType<typeof useI18n>['t'] }) {
+export function useStoreForm(form: () => UiPart | undefined, { t, unread }: { t: ReturnType<typeof useI18n>['t'], unread: () => readonly string[] }) {
   const { locale } = useI18n({ useScope: 'global' })
   const { describe } = useApiError()
   const { trackLead } = useGA4()
@@ -43,31 +58,38 @@ export function useStoreForm(form: () => UiPart | undefined, { t }: { t: ReturnT
 
   const id = form()?.nodeId ?? ''
   const questions = computed(() => storeFormQuestions(form()?.elements))
-  const values = reactive<Values>({})
-  // Every field has its place from the start: what was typed before the page was live goes in it (`useKeepTypedBeforeHydration`).
-  watch(questions, (asked) => {
-    for (const { part } of asked) if (!Object.hasOwn(values, part.nodeId!)) values[part.nodeId!] = undefined
-  }, { immediate: true, flush: 'sync' })
+  const trap = ref('')
 
   // The browser's alone: the server has nothing to keep, and the page would carry it to everybody.
-  const unsent = import.meta.client ? useState<Record<string, Values>>('store-forms-unsent', () => ({})) : undefined
-  if (!nuxtApp.isHydrating) Object.assign(values, unsent?.value[id])
+  const open = import.meta.client ? useState<Record<string, OpenForm> | undefined>(STORE_FORMS_STATE, () => ({})) : ref<Record<string, OpenForm>>()
+  // A page made from another holds the same ids, and is not the same form.
+  const key = `${source()?.document ?? ''}#${id}`
+  const kept = (): OpenForm => {
+    open.value ??= {}
+    open.value[key] ??= { values: {}, sending: false, sent: false }
+    return open.value[key]
+  }
+  const current = shallowRef(kept())
+  // Taken away under the visitor who signed out: the next one starts anew. One that was sent stays, for its thanks.
+  watch(() => open.value?.[key], (left) => {
+    if (!left && !current.value.sent) current.value = kept()
+  }, { flush: 'sync' })
+  const values = computed(() => current.value.values)
 
-  const sending = ref(false)
-  const sent = ref(false)
-  const failure = shallowRef<StoreFormFailure>()
-  const trap = ref('')
-  let attempt: { said: string, answerId: string } | undefined
-
-  onBeforeUnmount(() => {
-    if (unsent) unsent.value[id] = sent.value ? {} : { ...toRaw(values) }
-  })
+  // Every field has its place from the start, where what was typed before the page was live goes (`useKeepTypedBeforeHydration`), and no choice the form no longer offers.
+  watch([questions, values], ([asked, given]) => {
+    for (const { type, part } of asked) given[part.nodeId!] = storeFormOffered({ type, part }, given[part.nodeId!])
+  }, { immediate: true, flush: 'sync' })
+  /** Something is filled in, whoever is looking at it by now. */
+  const filled = computed(() => storeFormFilled(questions.value, values.value))
 
   /** What Django would refuse, as `UForm` takes it. */
   function check(): FormError[] {
     const today = shopDay(new Date())
+    const halfGiven = unread()
     return questions.value.flatMap((item) => {
-      const problem = storeFormProblem(item, values[item.part.nodeId!], today)
+      if (halfGiven.includes(item.part.nodeId!)) return [{ name: item.part.nodeId!, message: t(`problem.${item.type === 'input_time' ? 'half_time' : 'half_date'}`) }]
+      const problem = storeFormProblem(item, values.value[item.part.nodeId!], today)
       if (!problem) return []
       const { code, limit } = problem
       const said = item.type === 'input_date' && limit !== undefined ? formatDate(limit, { dateStyle: 'long' }) : limit ?? ''
@@ -81,20 +103,23 @@ export function useStoreForm(form: () => UiPart | undefined, { t }: { t: ReturnT
   /** Sends it, and answers the fields Django refused, if any. */
   async function send(): Promise<FormError[]> {
     const from = source()
-    failure.value = undefined
-    if (sending.value || sent.value) return []
+    // The one that is sent, whatever stands here when its answer comes.
+    const mine = current.value
+    if (mine.sending || mine.sent) return []
+    mine.failure = undefined
     if (!from) {
-      failure.value = { title: t('preview') }
+      mine.failure = { title: t('preview') }
       return []
     }
-    const answers = storeFormAnswers(questions.value, values)
+    const answers = storeFormAnswers(questions.value, mine.values)
     const said = JSON.stringify(answers)
-    if (attempt?.said !== said) attempt = { said, answerId: crypto.randomUUID() }
-    const body: FormAnswerBody = { ...from, answerId: attempt.answerId, form: id, locale: locale.value, path: route.path, values: answers, trap: trap.value }
-    sending.value = true
+    if (mine.attempt?.said !== said) mine.attempt = { said, answerId: crypto.randomUUID() }
+    const body: FormAnswerBody = { ...from, answerId: mine.attempt.answerId, form: id, locale: locale.value, path: route.path, values: answers, trap: trap.value }
+    mine.sending = true
     try {
       await $api('/api/forms/answers', { method: 'POST', body })
-      sent.value = true
+      mine.sent = true
+      if (open.value?.[key] === mine) Reflect.deleteProperty(open.value, key)
     }
     catch (error) {
       const described = describe(error, { title: t('failed') })
@@ -104,14 +129,14 @@ export function useStoreForm(form: () => UiPart | undefined, { t }: { t: ReturnT
       })
       if (described.code === CHANGED) await readAgain()
       if (refused.length === 0) {
-        failure.value = described.code === CHANGED
+        mine.failure = described.code === CHANGED
           ? { title: t('changed.title'), description: t('changed.description') }
           : { title: described.title, description: described.unanswered ? t('again') : described.description, ...(described.code === FULL && { contact: true }) }
       }
       return refused
     }
     finally {
-      sending.value = false
+      mine.sending = false
     }
     try {
       trackLead()
@@ -123,5 +148,10 @@ export function useStoreForm(form: () => UiPart | undefined, { t }: { t: ReturnT
     return []
   }
 
-  return { questions, values, trap, sending, sent, failure, check, send }
+  return {
+    questions, values, filled, trap, check, send,
+    sending: computed(() => current.value.sending),
+    sent: computed(() => current.value.sent),
+    failure: computed(() => current.value.failure),
+  }
 }

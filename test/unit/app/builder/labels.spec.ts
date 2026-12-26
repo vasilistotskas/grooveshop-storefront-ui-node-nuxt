@@ -85,6 +85,12 @@ describe.each(SUPPORTED_LOCALES)('the editor labels in %s', (locale) => {
     expect(named).toEqual(settingPaths)
   })
 
+  it('say the least and the most a text may have as limits, never as "fewer" and "more"', () => {
+    const { minlength, maxlength } = labels.settings
+
+    expect([minlength.label, maxlength.label]).toEqual({ el: ['Τουλάχιστον (χαρακτήρες)', 'Το πολύ (χαρακτήρες)'], en: ['Fewest characters', 'Most characters'] }[locale])
+  })
+
   it('name and explain every text a page or template holds of its own, and only those', () => {
     const roots = [BUILDER_DOCUMENT_ROOTS.page, BUILDER_DOCUMENT_ROOTS.template].flatMap(root => root ? root.translatable : [])
     const keys = [...new Set(roots.map(pointer => pointer.slice(1)))].sort()

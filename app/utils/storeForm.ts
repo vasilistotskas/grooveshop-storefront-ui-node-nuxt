@@ -25,11 +25,26 @@ export const storeFormAsks = ({ type, part }: ElementItem): boolean =>
 export const storeFormQuestions = (elements: readonly ElementItem[] | undefined): ElementItem[] =>
   (elements ?? []).filter(item => storeFormAsks(item) && item.part.disabled !== true)
 
+/** The options of a choice that can be picked, Django's `field.choices`: none the store closed. */
+const offeredOptions = ({ items }: UiPart): ReadonlySet<string> => new Set(((items ?? []) as UiPart[]).filter(({ disabled }) => disabled !== true).map(({ nodeId }) => nodeId!))
+
+/** `value` without the options the store took away or closed since it was given: Django refuses them, and none has a box left to untick. */
+export function storeFormOffered({ type, part }: ElementItem, value: StoreFormValue): StoreFormValue {
+  if (!CHOICES.has(type)) return value
+  const offered = offeredOptions(part)
+  if (Array.isArray(value)) return value.every(option => offered.has(option)) ? value : value.filter(option => offered.has(option))
+  return typeof value === 'string' && offered.has(value) ? value : undefined
+}
+
 const isEmpty = (value: StoreFormValue): boolean =>
   value === undefined || value === null || value === false || value === 0 || (typeof value === 'string' && value.trim() === '') || (Array.isArray(value) && value.length === 0)
 
 /** A field left as it was. A number of zero is an answer; no stars, and a box with no tick, are none. */
 const leftEmpty = (type: string, value: StoreFormValue): boolean => type === 'input_number' ? value === undefined || value === null : isEmpty(value)
+
+/** Whether a visitor gave anything to any of the fields. */
+export const storeFormFilled = (questions: readonly ElementItem[], values: Readonly<Record<string, StoreFormValue>>): boolean =>
+  questions.some(({ type, part }) => !leftEmpty(type, values[part.nodeId!]))
 
 /** An address on the web as a visitor writes it: `shop.gr` is one, and Django takes it whole. */
 const wholeAddress = (text: string): string => /^[a-z][a-z\d+.-]*:/i.test(text) ? text : `https://${text}`
@@ -51,7 +66,7 @@ export function storeFormAnswers(questions: readonly ElementItem[], values: Read
 
 /** Why an answer would be refused, with the limit it passes: Django's own codes, and `tick` for a box that must be ticked. */
 export interface StoreFormProblem {
-  code: 'required' | 'tick' | 'email' | 'phone' | 'url' | 'min_length' | 'max_length' | 'min_value' | 'max_value' | 'too_early' | 'too_late' | 'too_many'
+  code: 'required' | 'tick' | 'email' | 'phone' | 'url' | 'min_length' | 'max_length' | 'min_value' | 'max_value' | 'too_early' | 'too_late' | 'too_many' | 'year'
   limit?: string | number
 }
 
@@ -71,8 +86,9 @@ const SHAPES: Readonly<Record<string, [code: 'email' | 'phone' | 'url', shape: R
 
 /**
  * What is wrong with an answer, told before it is sent, by the rules Django
- * holds it to (`forms.values`); nothing here is stricter. What only Django can
- * tell comes back from it under the same field.
+ * holds it to (`forms.values`). One is stricter: a browser reads a year of two
+ * digits (`27`) as the year 27, which Django takes and nobody means. What only
+ * Django can tell comes back from it under the same field.
  */
 export function storeFormProblem(item: ElementItem, value: StoreFormValue, today?: string): StoreFormProblem | undefined {
   const { type, part } = item
@@ -95,6 +111,7 @@ export function storeFormProblem(item: ElementItem, value: StoreFormValue, today
     }
     case 'input_date':
     case 'input_time': {
+      if (type === 'input_date' && !/^[1-9]\d{3}-/.test(value as string)) return { code: 'year' }
       const { min, max } = storeFormBounds(part, today)
       if (min !== undefined && (value as string) < min) return { code: 'too_early', limit: min }
       return max !== undefined && (value as string) > max ? { code: 'too_late', limit: max } : undefined

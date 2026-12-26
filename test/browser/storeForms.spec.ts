@@ -111,8 +111,8 @@ afterAll(async () => {
 const from = (name: string) => got.filter(answer => (answer.values as Record<string, string>).name === name)
 const form = (page: Page) => page.locator('#main-content form')
 const send = (page: Page) => form(page).getByRole('button', { name: 'Στείλτε το' })
-/** Until the section is live: a press before does nothing, and a person presses again. */
-const live = (page: Page) => form(page).locator('button[type="submit"]').waitFor()
+/** Until the section is live: its button is off before. */
+const live = (page: Page) => form(page).locator('button[type="submit"]:enabled').waitFor()
 const until = (check: () => Promise<void> | void) => vi.waitFor(check, { timeout: 10000, interval: 100 })
 const focused = (page: Page) => page.evaluate(() => document.activeElement?.textContent?.trim() || document.activeElement?.getAttribute('name') || document.activeElement?.tagName)
 
@@ -138,6 +138,45 @@ describe.concurrent.each(DESIGNS)('a form of the store in the design %s', (desig
       })))
     expect(boxes).toHaveLength(5)
     expect([...new Set(boxes)]).toHaveLength(1)
+  })
+
+  it.each(['every', 'visit'])('stands the boxes of two fields beside each other level, whatever is said above each: %s', async (name) => {
+    const tops = await onPage(design, name, { width: 1280 }, page => form(page).locator('input:not([name="fax_extension"]), [role="combobox"]').evaluateAll((fields) => {
+      const boxes = fields.map(field => field.getBoundingClientRect()).filter(({ width }) => width > 20)
+      return boxes.slice(1).flatMap((box, at) => boxes[at]!.right <= box.left ? [Math.round(box.top - boxes[at]!.top)] : [])
+    }))
+    expect(tops).toEqual(name === 'every' ? [0, 0, 0] : [0, 0])
+  })
+
+  it('does not thank for a date that was only begun, and says so at it', async () => {
+    const name = `half-${design}`
+    const read = await onPage(design, 'every', { width: 1280 }, async (page) => {
+      await live(page)
+      await form(page).getByLabel('Ονοματεπώνυμο').fill(name)
+      await form(page).getByRole('radio', { name: /Στέγη/ }).click()
+      await form(page).getByLabel('Ημέρα').focus()
+      await page.keyboard.type('04')
+      await form(page).locator('input[name="time"]').focus()
+      await page.keyboard.type('10')
+      await send(page).click()
+      await form(page).locator('input[name="day"]:focus').waitFor()
+      return page.locator('[data-slot="error"]').allInnerTexts()
+    })
+    expect(read).toEqual(['Η ημερομηνία δεν είναι ολόκληρη ή δεν υπάρχει.', 'Η ώρα δεν είναι ολόκληρη.'])
+    expect(from(name)).toEqual([])
+  })
+
+  it('takes the first press on its button, on its upper edge too, from a field that is wrong', async () => {
+    const read = await onPage(design, 'every', { width: 1280 }, async (page) => {
+      await live(page)
+      await form(page).getByLabel('Ονοματεπώνυμο').fill('press')
+      await form(page).getByRole('radio', { name: /Στέγη/ }).click()
+      await form(page).getByLabel('Email').fill('maria')
+      await send(page).click({ position: { x: 40, y: 6 }, delay: 90 })
+      await form(page).locator('input[name="email"]:focus').waitFor()
+      return page.locator('[data-slot="error"]').allInnerTexts()
+    })
+    expect(read).toEqual(['Γράψε ένα έγκυρο email.'])
   })
 
   it('is filled in with the keyboard alone and sent once, and says so where the reader is', async () => {
@@ -221,11 +260,12 @@ describe.concurrent.each(DESIGNS)('a form of the store in the design %s', (desig
     page.on('request', request => request.method() === 'POST' && !/\/api\/(?!forms)/.test(request.url()) && asked.push(new URL(request.url()).pathname))
     await page.goto(storefront.url(design, '/small'), { waitUntil: 'commit' })
     await form(page).getByLabel('Ονοματεπώνυμο').fill(name)
-    await send(page).click()
+    expect(await send(page).isDisabled()).toBe(true)
+    await send(page).click({ force: true })
     await form(page).getByLabel('Ονοματεπώνυμο').press('Enter')
-    expect(asked).toEqual([])
+    expect([asked, new URL(page.url()).pathname]).toEqual([[], '/small'])
     release()
-    await until(async () => expect(await send(page).getAttribute('type')).toBe('submit'))
+    await live(page)
     expect(await form(page).getByLabel('Ονοματεπώνυμο').inputValue()).toBe(name)
     await send(page).click()
     await page.getByRole('status').filter({ hasText: 'Σε ευχαριστούμε.' }).waitFor()
@@ -256,7 +296,8 @@ describe.concurrent.each(DESIGNS)('a form of the store in the design %s', (desig
   it('asks the server nothing of the form until it is sent', async () => {
     const { body } = await storefront.request(design, '/small')
     // All of the notice is in the page as it is sent.
-    expect(body.replaceAll(/<[^>]*>/g, '').replaceAll(/\s+/g, ' ')).toContain('Για να σας απαντήσουμε. Κρατάμε την απάντησή σου για 365 ημέρες. Πολιτική απορρήτου')
+    const said = await onPage(design, 'small', {}, page => page.evaluate(html => new DOMParser().parseFromString(html, 'text/html').querySelector('#main-content form')!.textContent, body))
+    expect(said.replaceAll(/\s+/g, ' ')).toContain('Για να σας απαντήσουμε. Κρατάμε τις απαντήσεις για 365 ημέρες. Πολιτική απορρήτου')
     expect(body).not.toContain('Μόνο για εμάς</')
     const asked = await onPage(design, 'small', {}, async page => page.evaluate(() => performance.getEntriesByType('resource').map(({ name }) => name).filter(name => name.includes('/api/forms'))))
     expect(asked).toEqual([])

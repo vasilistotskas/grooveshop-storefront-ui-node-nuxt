@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { longestAnswer, storeFormAnswers, storeFormAsks, storeFormBounds, storeFormProblem, storeFormQuestions } from '~/utils/storeForm'
+import { longestAnswer, storeFormAnswers, storeFormAsks, storeFormBounds, storeFormFilled, storeFormOffered, storeFormProblem, storeFormQuestions } from '~/utils/storeForm'
 import type { StoreFormValue } from '~/utils/storeForm'
 
 /** What a form asks, sends and refuses by itself, by the rules Django holds an answer to (`forms.values`, `builder.forms`). */
@@ -43,7 +43,26 @@ describe('what a form sends', () => {
   })
 })
 
+describe('what a form holds', () => {
+  it('is no option the store took away or closed', () => {
+    const closed = { items: [...OPTIONS.items, { nodeId: 'c', label: 'Γ', disabled: true }] }
+    expect(storeFormOffered(field('checkbox_group', closed), ['b', 'c', 'gone'])).toEqual(['b'])
+    expect(['a', 'c', 'gone', undefined].map(value => storeFormOffered(field('radio_group', closed), value))).toEqual(['a', undefined, undefined, undefined])
+    expect(storeFormOffered(field('input'), 'gone')).toBe('gone')
+  })
+
+  it('is something once one field is filled in', () => {
+    const asked = [field('input'), field('checkbox'), field('input_number')]
+    expect([{}, { input: ' ', checkbox: false }, { checkbox: true }, { input_number: 0 }].map(values => storeFormFilled(asked, values))).toEqual([false, false, true, true])
+  })
+})
+
 describe('what a form refuses before it is sent', () => {
+  it('is a year that is not of four digits, though a limit of the field would let it by', () => {
+    expect(['0027-04-03', '12027-04-03', '2027-04-03'].map(day => problem(field('input_date'), day))).toEqual([{ code: 'year' }, { code: 'year' }, undefined])
+    expect(problem(field('input_date', { fromToday: true }), '0027-04-03')).toEqual({ code: 'year' })
+  })
+
   it.each(['input', 'textarea', 'select', 'radio_group', 'checkbox_group', 'input_number', 'input_date', 'input_time', 'input_rating'])('is a required %s left empty, and an optional one is fine', (type) => {
     expect(problem(field(type, { required: true }), undefined)).toEqual({ code: 'required' })
     expect(problem(field(type), undefined)).toBeUndefined()

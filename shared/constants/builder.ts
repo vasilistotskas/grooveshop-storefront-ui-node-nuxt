@@ -200,3 +200,10 @@ export const DATA_CACHE_SECONDS = 60
 
 /** What the keys of a page's sections begin with in the app's data (`useBuilderSections`): a form that changed while it was filled in reads them again. */
 export const BUILDER_PAGE_DATA = 'builder-page-'
+
+/**
+ * What a visitor typed in the forms of the store's pages and has not sent yet
+ * (`useStoreForm`), by document and form: memory of the tab, cleared with the
+ * session of whoever signs out.
+ */
+export const STORE_FORMS_STATE = 'store-forms-unsent'
