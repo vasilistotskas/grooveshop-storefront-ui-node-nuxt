@@ -2,7 +2,7 @@ type SchemaProduct = Pick<
   ProductRetrieve,
   'id' | 'stock' | 'finalPrice' | 'effectivePrice' | 'priorPrice'
   | 'announcedDiscountPercent' | 'reductionStartedAt' | 'reviewCount' | 'reviewAverage'
-  | 'brandName' | 'weight' | 'attributes' | 'gtin' | 'mpn'
+  | 'brandName' | 'weight' | 'attributes' | 'gtin' | 'mpn' | 'pricePerUnit'
 >
 
 /** The product's variant group: the other variants, each on its own page. */
@@ -53,11 +53,27 @@ const WEIGHT_UNIT_CODES: Record<string, string> = {
   tonne: 'TNE',
 }
 
-/** The product's weight, when the store has set one. */
+/**
+ * The units of a net quantity that Google's structured data knows: UN/CEFACT
+ * codes, and `ct`, its own word for a count (Merchant Center, "Unit pricing
+ * measure"). It has none for a wash or a dose, so those are left out.
+ */
+const QUANTITY_UNIT_CODES: Partial<Record<NetQuantityUnitEnum, string>> = {
+  g: 'GRM',
+  kg: 'KGM',
+  ml: 'MLT',
+  l: 'LTR',
+  m: 'MTR',
+  m2: 'MTK',
+  m3: 'MTQ',
+  piece: 'ct',
+}
+
 function partition<T>(items: readonly T[], test: (item: T) => boolean): [T[], T[]] {
   return [items.filter(test), items.filter(item => !test(item))]
 }
 
+/** The product's weight, when the store has set one. */
 function weightOf(weight: SchemaProduct['weight']) {
   const unitCode = weight?.unit ? WEIGHT_UNIT_CODES[weight.unit] : undefined
   if (!weight?.value || !unitCode) return undefined
@@ -91,6 +107,28 @@ function storeAnswer(answer: ReviewAnswer) {
   }
 }
 
+/**
+ * The price with what the pack holds and the unit it is compared by, as
+ * Google has unit pricing: the price of the pack, and how many of the unit
+ * that is (`referenceQuantity`), never the amount per unit.
+ */
+function unitPricing(price: string, currency: string, perUnit: SchemaProduct['pricePerUnit']) {
+  const unitCode = perUnit && QUANTITY_UNIT_CODES[perUnit.unit]
+  const baseCode = perUnit && QUANTITY_UNIT_CODES[perUnit.per]
+  if (!unitCode || !baseCode) return []
+  return [{
+    '@type': 'UnitPriceSpecification' as const,
+    'price': price,
+    'priceCurrency': currency,
+    'referenceQuantity': {
+      '@type': 'QuantitativeValue' as const,
+      'value': String(perUnit.quantity),
+      unitCode,
+      'valueReference': { '@type': 'QuantitativeValue' as const, 'value': '1', 'unitCode': baseCode },
+    },
+  }]
+}
+
 function availability(stock: number): string {
   if (stock === 0) return 'https://schema.org/OutOfStock'
   if (stock <= LIMITED_STOCK) return 'https://schema.org/LimitedAvailability'
@@ -116,6 +154,21 @@ export function productSchemaOrg(input: ProductSchemaInput) {
     product.attributes,
     attribute => PRODUCT_PROPERTIES.has(attribute.schemaProperty),
   )
+
+  const price = productCurrentPrice(product).toFixed(2)
+  const priceSpecification = [
+    ...unitPricing(price, input.currency, product.pricePerUnit),
+    // A strikethrough price is an announcement: only the prior price
+    // of a reduction that may be announced.
+    ...(announcement
+      ? [{
+          '@type': 'UnitPriceSpecification' as const,
+          'priceType': 'https://schema.org/StrikethroughPrice',
+          'price': announcement.priorPrice.toFixed(2),
+          'priceCurrency': input.currency,
+        }]
+      : []),
+  ]
 
   return {
     name: input.name,
@@ -146,18 +199,9 @@ export function productSchemaOrg(input: ProductSchemaInput) {
       : undefined,
     offers: {
       '@type': 'Offer' as const,
-      'price': productCurrentPrice(product).toFixed(2),
+      'price': price,
       'priceCurrency': input.currency,
-      // A strikethrough price is an announcement: only the prior price
-      // of a reduction that may be announced.
-      'priceSpecification': announcement
-        ? [{
-            '@type': 'UnitPriceSpecification' as const,
-            'priceType': 'https://schema.org/StrikethroughPrice',
-            'price': announcement.priorPrice.toFixed(2),
-            'priceCurrency': input.currency,
-          }]
-        : undefined,
+      'priceSpecification': priceSpecification.length > 0 ? priceSpecification : undefined,
       // The sale price holds from when the reduction started: never an
       // invented end date (the schema.org module adds one, which
       // `dropInventedPriceEndDate` takes out), and nothing for a price that

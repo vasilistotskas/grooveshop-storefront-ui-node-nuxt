@@ -20,6 +20,8 @@ export interface RecentlyViewedProduct {
   name: string
   mainImagePath?: string | null
   finalPrice?: number | null
+  /** `finalPrice` for one kilogram, litre and so on, as Django worked it out then. */
+  pricePerUnit?: PricePerUnit | null
   /** Epoch ms of the view — used for recency sorting. */
   addedAt: number
 }

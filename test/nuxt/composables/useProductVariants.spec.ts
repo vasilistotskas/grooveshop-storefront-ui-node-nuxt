@@ -8,7 +8,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import type { ProductVariant, ProductVariantsResponse } from '~~/shared/openapi/types.gen'
-import { FIXTURE_TIMESTAMP } from '~~/test/fixtures/product'
+import { FIXTURE_TIMESTAMP, makePricePerUnit } from '~~/test/fixtures/product'
 import { wholesalePricing } from '~~/test/helpers/wholesale'
 
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
@@ -144,6 +144,28 @@ describe('useProductVariants', () => {
 
     expect(registerB2BPrice).toHaveBeenLastCalledWith([103, 101, 102])
     expect(prices).toEqual([[480, false], [510, false], [480, true]])
+  })
+
+  it('gives a value the price per unit of the pack its price is for, not the lowest one', async () => {
+    // Red is 500 for a kilogram and 600 for three: the card says 500, so 500 a kilogram.
+    const packs: Record<number, number> = { 101: 1, 102: 3, 103: 2 }
+    api.routes({ '/api/products/*': { ...PHONES, variants: PHONES.variants.map(phone => ({ ...phone, pricePerUnit: makePricePerUnit(phone.finalPrice, { quantity: packs[phone.id], unit: 'kg' }) })) } })
+
+    const { perUnitForValue } = await useProductVariants(102, 7)
+
+    expect(perUnitForValue(COLOUR, RED)?.amount).toBe(500)
+    expect(perUnitForValue(COLOUR, BLUE)?.amount).toBe(260)
+    expect(perUnitForValue(COLOUR, 999)).toBeUndefined()
+  })
+
+  it('takes the pack a pick opens when two cost the same', async () => {
+    const same = [[103, 2], [101, 1], [102, 4]] as const
+    api.routes({ '/api/products/*': { ...PHONES, variants: same.map(([id, quantity]) => ({ ...PHONES.variants.find(phone => phone.id === id)!, finalPrice: 400, effectivePrice: 400, pricePerUnit: makePricePerUnit(400, { quantity, unit: 'kg' }) })) } })
+
+    const { perUnitForValue, resolveTarget } = await useProductVariants(102, 7)
+
+    expect(resolveTarget(COLOUR, RED)?.id).toBe(102)
+    expect(perUnitForValue(COLOUR, RED)?.amount).toBe(100)
   })
 
   it('renders image cards only for an axis whose values look different', async () => {

@@ -69,6 +69,7 @@ const {
   displayFinalPrice,
   wasPrice,
   announcement,
+  perUnit,
   favouriteId,
   assurances,
 } = useProductPage()
@@ -269,6 +270,18 @@ const productAccordionItems = computed<AccordionItem[]>(() => [
                 >
                   {{ formatProductPrice(wasPrice) }}
                 </s>
+                <ProductPricePerUnit
+                  v-if="perUnit"
+                  :amount="perUnit.amount"
+                  :prior-amount="perUnit.priorAmount"
+                  :per="perUnit.per"
+                  prior-class="text-[1.4375rem] text-muted lg:text-[1.6875rem]"
+                  class="
+                    basis-full font-mono text-[1.875rem] text-highlighted
+                    tabular-nums
+                    lg:text-4xl
+                  "
+                />
               </div>
               <UBadge
                 v-if="saving > 0"
@@ -579,16 +592,34 @@ const productAccordionItems = computed<AccordionItem[]>(() => [
             />
           </span>
           <div class="flex min-w-0 flex-1 flex-col">
-            <p class="truncate text-[0.8125rem] font-semibold text-highlighted">
+            <!-- The bar's height is fixed: with a price per unit, its three
+                 lines stand closer, and smaller on a phone. -->
+            <p
+              class="truncate text-[0.8125rem] font-semibold text-highlighted"
+              :class="perUnit && 'leading-tight'"
+            >
               {{ productName }}
             </p>
             <p
               class="
                 font-mono text-base font-bold text-highlighted tabular-nums
               "
+              :class="perUnit && `
+                leading-tight
+                max-sm:text-sm/tight
+              `"
             >
               {{ formatProductPrice(displayFinalPrice) }}
             </p>
+            <ProductPricePerUnit
+              v-if="perUnit"
+              :amount="perUnit.amount"
+              :per="perUnit.per"
+              class="
+                font-mono text-base/none text-highlighted tabular-nums
+                max-sm:text-sm/none
+              "
+            />
           </div>
           <ButtonProductAddToCart
             :product="product"

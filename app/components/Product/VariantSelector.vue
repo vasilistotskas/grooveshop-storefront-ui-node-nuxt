@@ -28,6 +28,7 @@ const {
   variantForValue,
   resolveTarget,
   minPriceForValue,
+  perUnitForValue,
   valueHasPriceRange,
   axisHasDistinctImages,
 } = await useProductVariants(() => props.product.id, () => props.product.variantGroup)
@@ -54,6 +55,7 @@ const axisGroups = computed(() =>
           price: valueHasPriceRange(axis.id, value.id)
             ? t('from_price', { price: n(price ?? 0, 'currency') })
             : n(price ?? 0, 'currency'),
+          perUnit: perUnitForValue(axis.id, value.id),
           soldOut: (variant?.stock ?? 0) <= 0,
         }
       }),
@@ -150,6 +152,12 @@ const LEGEND = 'mb-3 text-sm font-bold text-highlighted'
               `"
             >{{ item.label }}</span>
             <span class="font-mono text-xs text-muted">{{ item.price }}</span>
+            <ProductPricePerUnit
+              v-if="item.perUnit"
+              :amount="item.perUnit.amount"
+              :per="item.perUnit.per"
+              class="font-mono text-xs text-muted"
+            />
             <span
               v-if="item.soldOut"
               class="sr-only"

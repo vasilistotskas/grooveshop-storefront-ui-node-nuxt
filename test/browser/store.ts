@@ -16,7 +16,7 @@ import { makeCountry } from '../fixtures/country'
 import { makeTier } from '../fixtures/loyalty'
 import { makeResolvedAsset } from '../fixtures/media'
 import { makePayWay } from '../fixtures/payWay'
-import { makeProductCard } from '../fixtures/product'
+import { makePricePerUnit, makeProductCard } from '../fixtures/product'
 import { makeCategory } from '../fixtures/productFilters'
 import { makePromotion } from '../fixtures/promotion'
 import { makePublicValues } from '../fixtures/publicValues'
@@ -107,6 +107,7 @@ const CARD = { icon: 'i-lucide-shield-check', image: PICTURE_ID, to: LINK }
 export const DRESSED: Record<string, { type: string, settings: Record<string, unknown>, parts?: Record<string, Record<string, unknown>>, bare?: readonly string[] }> = {
   // Slides that are pictures alone, which a design may draw its own way.
   hero_carousel_pictures: { type: 'hero_carousel', settings: {}, bare: ['hero_slide', 'button'] },
+  hero_showcase_bold: { type: 'hero_showcase', settings: { look: 'bold' } },
   // Every element on the grounds a free section can stand on.
   free_section_ink: { type: 'free_section', settings: { surface: 'ink', align: 'center', width: 'medium' }, parts: { avatar: { src: undefined, text: 'ΑΒ' } } },
   free_section_muted: { type: 'free_section', settings: { surface: 'muted' }, parts: { avatar: { src: undefined, text: 'ΑΒ' } } },
@@ -217,6 +218,9 @@ const product = (id: number) => makeProductCard({
   potentialPoints: 24,
   ...(id % 3 === 1 && { stock: 0 }),
   ...(id % 3 === 0 && { discountPercent: 20, priorPrice: 62, announcedDiscountPercent: 20, reviewAverage: 9, reviewCount: 12 }),
+  // Two of three say what a unit costs; the plain one is a mug, which has none.
+  ...(id % 3 === 1 && { pricePerUnit: makePricePerUnit(62, { quantity: 24, unit: 'piece' }) }),
+  ...(id % 3 === 0 && { pricePerUnit: makePricePerUnit(52, { priorPrice: 62 }) }),
 })
 const categories = () => ids(4).map(id => makeCategory({ id, mainImagePath: PICTURE.mainImagePath }))
 
@@ -232,7 +236,7 @@ const menus = () => Object.fromEntries(['header', 'mobile', 'footer'].map(group 
 /** What Django answers each read of a visitor's page with, by path. */
 const ANSWERS: Record<string, (query: URLSearchParams) => unknown> = {
   '/_allauth/app/v1/config': () => makeAllAuthConfig(),
-  '/cart': () => makeCart(),
+  '/cart': () => makeCart({ items: [{ product: { pricePerUnit: makePricePerUnit(62) } }] }),
   '/cart/coupons': () => [],
   '/cart/quote': () => makeCartQuote(),
   '/content-page/privacy': () => makeContentPage({ slug: 'privacy' }),

@@ -127,16 +127,28 @@ export const useProductVariants = async (
   const pricesForValue = (axisId: number, valueId: number): number[] =>
     variantsWithValue(axisId, valueId).map(v => pricingOf(v.id, v).price)
 
+  // The lowest-priced sibling carrying a value, the one a pick opens on a tie.
+  const pricingForValue = (axisId: number, valueId: number) => {
+    const target = variantForValue(axisId, valueId)
+    return variantsWithValue(axisId, valueId)
+      .toSorted((a, b) => Number(b.id === target?.id) - Number(a.id === target?.id))
+      .map(v => pricingOf(v.id, v))
+      .reduce<ShopperPricing | undefined>((best, next) => best && best.price <= next.price ? best : next, undefined)
+  }
+
   // Lowest price across the siblings carrying a value — the "από" price
   // on a card when the value spans several combinations (e.g. a colour that
   // exists in several memory sizes).
   const minPriceForValue = (
     axisId: number,
     valueId: number,
-  ): number | undefined => {
-    const prices = pricesForValue(axisId, valueId)
-    return prices.length ? Math.min(...prices) : undefined
-  }
+  ): number | undefined => pricingForValue(axisId, valueId)?.price
+
+  // The price per unit of the pack that lowest price is for.
+  const perUnitForValue = (
+    axisId: number,
+    valueId: number,
+  ): ShopperPricePerUnit | undefined => pricingForValue(axisId, valueId)?.perUnit
 
   // Whether a value maps to more than one price → show the "από" (from) prefix.
   const valueHasPriceRange = (axisId: number, valueId: number): boolean =>
@@ -169,6 +181,7 @@ export const useProductVariants = async (
     variantForValue,
     resolveTarget,
     minPriceForValue,
+    perUnitForValue,
     valueHasPriceRange,
     axisHasDistinctImages,
   }

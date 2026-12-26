@@ -106,7 +106,7 @@ watch(products, (named) => {
 /** Each slide's chip, or `undefined` where it has no product. */
 const chips = computed(() => products.value.map((product) => {
   if (!product) return undefined
-  const { price, wasPrice, announcement } = pricingOf(product.id, product)
+  const { price, wasPrice, announcement, perUnit } = pricingOf(product.id, product)
   return {
     to: localePath({ path: productUrl(product.id, product.slug) }),
     image: product.mainImagePath,
@@ -114,6 +114,7 @@ const chips = computed(() => products.value.map((product) => {
     price: formatPrice(price),
     wasPrice,
     announcement,
+    perUnit,
   }
 }))
 
@@ -345,6 +346,14 @@ const promotion = usePromotionTracking(() => props.title)
                       class="font-mono text-xs text-muted tabular-nums"
                     >{{ formatPrice(chips[index]!.wasPrice!) }}</s>
                   </span>
+                  <ProductPricePerUnit
+                    v-if="chips[index]!.perUnit"
+                    :amount="chips[index]!.perUnit!.amount"
+                    :prior-amount="chips[index]!.perUnit!.priorAmount"
+                    :per="chips[index]!.perUnit!.per"
+                    prior-class="text-xs text-muted"
+                    class="font-mono text-base text-highlighted tabular-nums"
+                  />
                 </span>
               </NuxtLink>
             </div>

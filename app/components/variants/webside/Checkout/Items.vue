@@ -77,6 +77,15 @@ const { productUrl } = useUrls()
         >
           {{ item.quantity }} × {{ $i18n.n(item.finalPrice, 'currency') }}
         </p>
+        <ProductPricePerUnit
+          v-if="item.pricePerUnit"
+          :amount="item.pricePerUnit.amount"
+          :per="item.pricePerUnit.per"
+          class="
+            relative text-sm text-primary-950
+            dark:text-primary-50
+          "
+        />
       </div>
       <span
         v-if="item.finalPrice"

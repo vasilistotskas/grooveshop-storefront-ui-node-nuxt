@@ -57,6 +57,8 @@ export function makeCartItem(overrides: CartItemOverrides = {}): CartItem {
     createdAt: FIXTURE_TIMESTAMP,
     updatedAt: FIXTURE_TIMESTAMP,
     uuid: fixtureUuid(3, id),
+    // The line strikes no price, so it has none per unit from before.
+    ...(product.pricePerUnit && { pricePerUnit: { ...product.pricePerUnit, priorAmount: null } }),
     ...rest,
   }
 }

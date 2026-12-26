@@ -1,0 +1,13 @@
+kind: new
+area: catalog
+audience: staff
+feature: null
+guide: /admin/catalog/products
+requires:
+  - grooveshop-django-api#1430
+el:
+  title: Δίπλα σε κάθε τιμή φαίνεται πια και η τιμή ανά κιλό ή λίτρο
+  body: Σε λίστες, σελίδα προϊόντος, αναζήτηση, καλάθι και ολοκλήρωση αγοράς φαίνεται δίπλα στην τιμή και η τιμή ανά κιλό, λίτρο, μέτρο, πλύση ή τεμάχιο. Στις εκπτώσεις φαίνεται και η προηγούμενη. Ισχύει για όσα προϊόντα γράψατε τι περιέχει η συσκευασία («Τιμή ανά μονάδα μέτρησης»).
+en:
+  title: Your shop shows the price per kilogram or litre beside every price
+  body: Wherever a product's price appears (lists, product page, search, cart, checkout), the price per kilogram, litre, metre, wash or piece stands beside it, and in a sale the earlier one too. It shows only for products where you wrote what the pack holds, on the "Price per unit" tab.

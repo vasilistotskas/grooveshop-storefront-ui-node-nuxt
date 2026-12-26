@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { productSchemaOrg } from '~/utils/productSchemaOrg'
-import { makeProduct, makeProductReview, makeReviewAnswer } from '~~/test/fixtures/product'
+import { makePricePerUnit, makeProduct, makeProductReview, makeReviewAnswer } from '~~/test/fixtures/product'
 
 const base = {
   name: 'Powerbank',
@@ -38,6 +38,45 @@ describe('productSchemaOrg', () => {
 
     expect(announced.offers.priceSpecification?.[0]?.price).toBe('49.48')
     expect(plain.offers.priceSpecification).toBeUndefined()
+  })
+
+  it.each([
+    ['ml', 'MLT', 'LTR'],
+    ['g', 'GRM', 'KGM'],
+    ['m2', 'MTK', 'MTK'],
+    ['piece', 'ct', 'ct'],
+  ] as const)('states what a pack in %s holds, and the unit it is compared by', (unit, unitCode, baseCode) => {
+    const product = makeProduct({ finalPrice: 6, effectivePrice: 6, pricePerUnit: makePricePerUnit(6, { quantity: 750, unit }) })
+
+    // The price is the pack's, as Google has it: never the amount per unit.
+    expect(productSchemaOrg({ ...base, product }).offers).toMatchObject({
+      price: '6.00',
+      priceSpecification: [{
+        '@type': 'UnitPriceSpecification',
+        'price': '6.00',
+        'priceCurrency': 'EUR',
+        'referenceQuantity': {
+          '@type': 'QuantitativeValue',
+          'value': '750',
+          unitCode,
+          'valueReference': { '@type': 'QuantitativeValue', 'value': '1', 'unitCode': baseCode },
+        },
+      }],
+    })
+  })
+
+  it.each(['wash', 'dose'] as const)('leaves out a price per %s, a unit Google does not know', (unit) => {
+    const product = makeProduct({ pricePerUnit: makePricePerUnit(62, { quantity: 40, unit }) })
+
+    expect(productSchemaOrg({ ...base, product }).offers.priceSpecification).toBeUndefined()
+  })
+
+  it('keeps the struck-through price beside the unit pricing', () => {
+    const product = makeProduct({ priorPrice: 80, announcedDiscountPercent: 22, pricePerUnit: makePricePerUnit(62, { priorPrice: 80 }) })
+    const [unitPricing, struck] = productSchemaOrg({ ...base, product }).offers.priceSpecification!
+
+    expect(unitPricing).toMatchObject({ price: '62.00', referenceQuantity: { value: '750' } })
+    expect(struck).toEqual({ '@type': 'UnitPriceSpecification', 'priceType': 'https://schema.org/StrikethroughPrice', 'price': '80.00', 'priceCurrency': 'EUR' })
   })
 
   it('dates an announced sale price from when the reduction started', () => {

@@ -395,6 +395,19 @@ YouTube's developer policies bind every page with one of its players. `sanitizeR
 
 The price, the struck-through number and the "−N%" beside a product are the ones THIS shopper gets, a wholesale price included: `useShopperPrice` for one product, `useB2BPricing`'s `register` and `pricingOf` for a list. Never read `finalPrice`, `effectivePrice` or `priorPrice` off the product, or call `productCurrentPrice` or `productAnnouncement`, to show one. `test/unit/source-rules/prices-are-the-shoppers.spec.ts` refuses it and names the files that read them for something else (analytics, structured data, a cart line's own price).
 
+## The price per unit (`ProductPricePerUnit`)
+
+Wherever a product's price is offered, what a kilogram, a litre, a metre and so on of it costs stands with it: «8,67 €/λίτρο» (Directive 98/6/EC; decision 91354/2017 art. 2Δ and 78; Django's `docs/price-per-unit.md` quotes them). One component for every design, `app/components/Product/PricePerUnit.vue`, drawn where the price is, and only for a product whose store wrote what the pack holds (`pricePerUnit`, optional and nullable): without it a page is what it was. Its words are locked (`shared/constants/lockedTexts.ts`).
+
+- **It belongs to the price THIS shopper sees**: `perUnit` of `useShopperPrice` and `pricingOf`, the wholesale one under a wholesale price. A cart line shows its own `pricePerUnit`. Django works the amounts out; the app never does.
+- **In bold and as large as the price**: the caller gives it the price's own classes. A struck-through price has its own per unit beside it (`prior-amount`, `prior-class`): the prior price's, or the retail one above a wholesale price. A place that strikes no price passes none.
+- **It may break after the slash and is never cut.** A box of fixed height (the bars that follow the shopper) makes room for it only while there is one.
+- A variant's card shows the one of the pack its price is for, which need not be the lowest per unit.
+- The structured data states what the pack holds as Google has unit pricing (`referenceQuantity`), for the units Google knows: not for a wash or a dose.
+- An order, its emails and the price history show none: they offer nothing. The checkout's offer shows none yet, because the quote does not carry it.
+
+`test/unit/source-rules/prices-show-their-unit-price.spec.ts` fails for a file that prints a product's price without it, and `test/browser/pricePerUnit.spec.ts` measures it in every design from 320 to 1280 px: a new place is added to its list.
+
 ## A date on the page (`ShopTime`, `useShopDate`)
 
 Every date and time is written in the shop's time zone (`SHOP_TIME_ZONE`, Django's `TIME_ZONE`, one for every store), wherever the visitor is: `<ShopTime>` in a template, with `NuxtTime`'s props but the zone, `useShopDate` in a script, `shopDay` for a calendar day. Without a zone the server writes its own and the browser the visitor's: another day abroad, and a hydration mismatch (#863). `test/unit/source-rules/dates-are-the-shops.spec.ts` refuses any other way. The page editor is the exception: it writes the staff member's own time, and names the zone where they pick one.

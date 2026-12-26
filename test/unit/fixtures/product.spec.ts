@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { zPaginatedProductAlertList, zProduct, zProductAlert, zProductCard, zProductCategory, zProductReview, zReviewAnswer } from '~~/shared/openapi/zod.gen'
-import { FIXTURE_TIMESTAMP, makeProduct, makeProductAlert, makeProductAlertPage, makeProductCard, makeProductCategory, makeProductReview, makeReviewAnswer } from '~~/test/fixtures/product'
+import { zPaginatedProductAlertList, zProduct, zProductAlert, zProductCard, zProductCategory, zProductReview, zPricePerUnit, zReviewAnswer } from '~~/shared/openapi/zod.gen'
+import { FIXTURE_TIMESTAMP, makeProduct, makeProductAlert, makeProductAlertPage, makeProductCard, makeProductCategory, makeProductReview, makePricePerUnit, makeReviewAnswer } from '~~/test/fixtures/product'
 import { problems } from '~~/test/unit/fixtures/strictSchema'
 
 /**
@@ -112,5 +112,17 @@ describe('makeProductAlert', () => {
 
     expect(problems(zPaginatedProductAlertList, page)).toEqual([])
     expect(problems(zPaginatedProductAlertList, makeProductAlertPage([]))).toEqual([])
+  })
+})
+
+describe('makePricePerUnit', () => {
+  it('parses through zPricePerUnit, with and without a price before a reduction', () => {
+    expect(problems(zPricePerUnit, makePricePerUnit(6))).toEqual([])
+    expect(problems(zPricePerUnit, makePricePerUnit(6, { priorPrice: 7.5 }))).toEqual([])
+  })
+
+  it('works the amounts out as Django does', () => {
+    expect(makePricePerUnit(6, { priorPrice: 7.5 })).toEqual({ amount: 8, priorAmount: 10, per: 'l', quantity: 750, unit: 'ml' })
+    expect(makePricePerUnit(12.9, { quantity: 40, unit: 'wash' })).toEqual({ amount: 0.32, priorAmount: null, per: 'wash', quantity: 40, unit: 'wash' })
   })
 })

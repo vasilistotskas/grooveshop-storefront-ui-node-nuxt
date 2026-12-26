@@ -156,11 +156,6 @@ export function useB2BPricing() {
 
   const promotionsCombine = () => cart.value?.b2bPricing?.allowPromotions === true
 
-  /** What this shopper pays when retail costs *retail*: a price of its own. */
-  function finalPriceOf<R extends number | null | undefined>(productId: number, retail: R): R | number {
-    return shopperFinalPrice(retail, priceFor(productId), promotionsCombine())
-  }
-
   /** What this shopper pays for *product*, and what to say beside it. */
   function pricingOf<F extends number | null | undefined>(
     productId: number | undefined,
@@ -172,7 +167,6 @@ export function useB2BPricing() {
   return {
     active,
     register,
-    finalPriceOf,
     pricingOf,
   }
 }
