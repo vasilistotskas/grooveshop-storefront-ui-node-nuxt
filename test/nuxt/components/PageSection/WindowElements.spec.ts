@@ -60,6 +60,15 @@ describe('a window on the page of a store', () => {
     expect((await mountPage([window])).find('section').exists()).toBe(false)
   })
 
+  it.each([
+    ['empty', []],
+    ['pointing back', [opener('w')]],
+  ] as const)('leaves out a window whose only button leads to a panel that is %s', async (_, elements) => {
+    const panel = opening('slideover', 'v', { title: 'Υλικά', elements: [...elements] })
+    await mountPage([modal({ elements: [opener('v')] }), panel, modal({ nodeId: 'live' }, 'Ενεργό')])
+    await until(() => expect(buttons()).toEqual(['Ενεργό']))
+  })
+
   it('removes the foot with its last notice and keeps the window open', async () => {
     const footer = { elements: [{ type: 'alert', part: { nodeId: 'n', title: 'Κλειστά', close: true } }] }
     const wrapper = await mountPage([modal({ footer })])

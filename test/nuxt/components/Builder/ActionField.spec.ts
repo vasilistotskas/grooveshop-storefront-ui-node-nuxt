@@ -163,6 +163,8 @@ describe('a button that opens a window', () => {
     ['has none to open', { go: node('button') }, undefined, 'Προσθέστε πρώτα «Παράθυρο» ή «Πλαϊνό πάνελ»'],
     ['lost the one it had', { go: node('button'), b: node('modal') }, 'gone', 'δεν υπάρχει πια'],
     ['opens one with nothing in it', { go: node('button'), a: node('modal', { title: 'Μεγέθη' }, { t: node('text') }) }, 'a', 'δεν έχει ακόμη τίτλο ή περιεχόμενο'],
+    ['opens one with only a button without a link', { go: node('button'), a: node('modal', { title: 'Μεγέθη' }, { b: node('button', { label: 'Αγορές' }) }) }, 'a', 'δεν έχει ακόμη τίτλο ή περιεχόμενο'],
+    ['opens one leading only to an empty panel', { go: node('button'), a: node('modal', { title: 'Μεγέθη' }, { b: node('button', { action: { kind: 'openWindow', window: 'c' } }) }), c: node('slideover', { title: 'Υλικά' }) }, 'a', 'δεν έχει ακόμη τίτλο ή περιεχόμενο'],
     ['opens one without a title', { go: node('button'), a: node('modal', { description: 'Σε εκατοστά' }) }, 'a', 'δεν έχει ακόμη τίτλο ή περιεχόμενο'],
     ['opens one that is hidden', { go: node('button'), a: node('modal', {}, {}, true) }, 'a', 'Αυτό το παράθυρο είναι κρυφό'],
     ['opens one in something hidden', { go: node('button'), c: node('card', {}, { a: node('modal') }, true) }, 'a', 'Αυτό το παράθυρο είναι κρυφό'],

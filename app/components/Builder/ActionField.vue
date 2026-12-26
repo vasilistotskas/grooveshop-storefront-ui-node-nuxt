@@ -60,12 +60,13 @@ const windows = computed(() => {
   const ref = selected.value ? parseBuilderNodeRef(selected.value) : undefined
   const draft = ref && store.opened[ref.documentKey]?.copy.draft
   if (!draft) return []
+  const openable = openableWindows(draft)
   const found = builderDocumentNodes(draft).filter(({ id, node }) => (BUILDER_WINDOW_TYPES as readonly string[]).includes(builderBlockType(node)) && !builderSubtreeIds(draft, id).includes(ref.nodeId))
   const names = found.map(({ node }) => nodeLabel(node))
   return found.map(({ id, node }, index) => {
     const name = names[index]!
     const same = names.slice(0, index).filter(other => other === name).length
-    return { value: id, label: names.indexOf(name) === names.lastIndexOf(name) ? name : `${name} (${same + 1})`, hidden: !builderNodeShown(draft, id), empty: !windowOpens(id, node) }
+    return { value: id, label: names.indexOf(name) === names.lastIndexOf(name) ? name : `${name} (${same + 1})`, hidden: !builderNodeShown(draft, id), empty: !openable.has(id) }
   })
 })
 const windowId = computed(() => stored.value?.kind === 'openWindow' && mode.value === 'openWindow' ? stored.value.id as string | undefined : undefined)

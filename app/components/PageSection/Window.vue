@@ -30,7 +30,7 @@ const Scroll = resolveComponent('PageSectionElementScroll')
 // Its title is the heading of all it holds, whatever stands around its button.
 provideElementHeading(() => 3)
 // What a visitor closes in it is closed here alone, or the window would go with it.
-const draws = useElementDraws(provideClosedElements())
+const { draws } = usePageWindows(provideClosedElements())
 
 const NO_PICTURE = { img: resolveComponent('ImgWithFallback') }
 const binding = computed(() => UI_BINDINGS[props.type]!)
