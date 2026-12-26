@@ -26,8 +26,8 @@ const zFont = z.enum(Object.keys(FONT_ALLOWLIST) as [string, ...string[]])
  *
  * `ground` and `ink` are the grounds a store may give its bands: the muted one
  * and the dark one (`bandGroundClass`). They alone are optional: left out, a
- * band keeps the ground its design paints, which a design's stylesheet may set
- * for itself and no default could state.
+ * band keeps the ground its design paints, which is the design's own
+ * and no default could state.
  */
 const zColorScheme = z.object({
   primary: zColorScale,

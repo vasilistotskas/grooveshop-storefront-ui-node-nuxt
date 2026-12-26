@@ -17,13 +17,18 @@ import type { Storefront } from './storefront'
 let storefront: Storefront
 
 /** Nothing of that id or slug is in the store; `down` is what Django cannot read. A store under `bare.` has no offers and no English. */
-const GONE = /\/(?:999|gone|down|about)(?:\/|$)/
+const GONE = /\/(?:998|999|gone|down|about)(?:\/|$)/
 
 function upstream(req: IncomingMessage, res: ServerResponse, url: URL): void {
   const path = url.pathname.replace('/api/v1', '')
   const domain = url.searchParams.get('domain') ?? ''
   if (path === '/tenant/resolve' && domain.startsWith('bare.')) {
     return sendJson(res, { ...storeWithFeatures(['promotions'], domain), schemaName: SCHEMA[designOf(domain)!], availableLocales: ['el'] })
+  }
+  if (path === '/redirects') {
+    return sendJson(res, {
+      '/products/998/old-lamp': { to: '/products', permanent: true },
+    })
   }
   if (!GONE.test(path)) return blogStoreUpstream(req, res, url)
   if (path.endsWith('/down')) return sendJson(res, { detail: 'Service unavailable.' }, 503)
@@ -49,12 +54,14 @@ describe.concurrent.each(DESIGNS)('a link inside the store of %s', (design) => {
   /** The page of an address opened directly: what the server says of it. */
   async function direct(address: string) {
     const page = await storefront.browser.newPage()
+    const heads: string[] = []
+    page.on('request', req => req.method() === 'HEAD' && heads.push(req.url()))
     const response = await page.goto(storefront.url(design, address))
     await settled(page)
     const found = await shown(page)
     const fatal = await page.evaluate(() => (window.useNuxtApp!().payload.error as { fatal?: boolean } | undefined)?.fatal ?? false)
     await page.close()
-    return { status: response!.status(), fatal, ...found }
+    return { status: response!.status(), fatal, heads, ...found }
   }
 
   it.each([
@@ -68,8 +75,8 @@ describe.concurrent.each(DESIGNS)('a link inside the store of %s', (design) => {
     ['an author', '/blog/author/999'],
   ])('to %s that is gone shows the 404 the address itself does, and back works', async (_what, address) => {
     const own = await direct(address)
-    // The server says so without a fault of its own in its log.
-    expect(own).toEqual({ status: 404, fatal: false, heading: expect.stringMatching(/\S/), code: '404' })
+    // The server says so without a fault of its own in its log, and hydration does not ask again.
+    expect(own).toEqual({ status: 404, fatal: false, heads: [], heading: expect.stringMatching(/\S/), code: '404' })
 
     const page = await storefront.browser.newPage()
     await page.goto(storefront.url(design, '/contact'))
@@ -81,6 +88,27 @@ describe.concurrent.each(DESIGNS)('a link inside the store of %s', (design) => {
     await vi.waitFor(async () => expect(await shown(page)).toEqual({ heading: own.heading, code: '404' }), { timeout: 15000, interval: 100 })
     expect(new URL(page.url()).pathname).toBe(address)
     await page.goBack()
+    await vi.waitFor(async () => expect(await shown(page)).toEqual(before), { timeout: 15000, interval: 100 })
+    await page.close()
+  })
+
+  it('to a removed product the store redirects lands on the new page, and back works', async () => {
+    const page = await storefront.browser.newPage()
+    await page.goto(storefront.url(design, '/contact'))
+    await settled(page)
+    const before = await shown(page)
+
+    await page.evaluate(() => void window.useNuxtApp!().$router.push('/products/998/old-lamp?utm_source=menu#top').catch(() => undefined))
+
+    await vi.waitFor(() => {
+      const landed = new URL(page.url())
+      expect([landed.pathname, landed.search, landed.hash]).toEqual(['/products', '?utm_source=menu', '#top'])
+    }, { timeout: 15000, interval: 100 })
+    await settled(page)
+    await vi.waitFor(async () => expect(await shown(page)).toEqual({ heading: expect.stringMatching(/\S/), code: undefined }), { timeout: 15000, interval: 100 })
+
+    await page.goBack()
+    await settled(page)
     await vi.waitFor(async () => expect(await shown(page)).toEqual(before), { timeout: 15000, interval: 100 })
     await page.close()
   })
