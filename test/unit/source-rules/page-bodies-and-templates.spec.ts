@@ -136,6 +136,16 @@ describe('page bodies and templates', () => {
     expect(wrong).toEqual([])
   })
 
+  it('draws the sections of an account page in its frame, in every design, never in the page, and loads their code once there are some', () => {
+    const frames = [...registry.matchAll(/\baccount_shell(?:@\w+)?'?: lazy\(\(\) => import\('~\/(components\/[^']+)'\)/g)].map(([, file]) => file!)
+    expect(frames.map(file => [file, /<StorefrontAccountPage>\s*<slot \/>\s*<\/StorefrontAccountPage>/.test(readSource(resolve(APP, file)))])).toEqual([
+      ['components/Chrome/AccountShell.vue', true],
+      ['components/variants/webside/Chrome/AccountShell.vue', true],
+    ])
+    expect(bodies.filter(([key, file]) => /^account(?:-|$)/.test(key) && readsSections(file))).toEqual([])
+    expect(readSource(resolve(APP, 'components/Storefront/AccountSections.vue')).match(/<(?:Lazy)?PageSection\w+/g)).toEqual(['<LazyPageSectionStack'])
+  })
+
   // Every visitor of every page downloads what a page file imports (`route-boot`, `shared/constants/clientChunks.ts`).
   it('loads a page\'s body through the registry, never with the page file', () => {
     const files = vueFiles(resolve(APP, 'pages'))

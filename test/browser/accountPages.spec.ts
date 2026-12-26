@@ -76,7 +76,9 @@ async function htmlOf(design: Design, path: string, cookie: string, word?: strin
   const { statusCode, body, headers } = await requestAs(new URL(path, `http://127.0.0.1:${port}`), hostname, { ...BROWSER_ACCEPT, cookie })
   return { statusCode, main: mainOf(body), body, cached: headers['cache-control'] }
 }
-const PLACE = /<div class="h-lvh overflow-clip">.*?<\/div>/s
+/** The room the server keeps for the sections. */
+const PLACE = /<div class="h-lvh overflow-clip"[^>]*><span><\/span><\/div>/
+/** Goes to `path` from inside the store: from a page no cache holds, which knows the shopper from its first moment. */
 const enter = async (visitor: BrowserContext, address: string, path: string) => {
   const page = await openLive(visitor, address)
   await goInside(page, path)
@@ -102,16 +104,15 @@ describe.concurrent.each(DESIGNS)('the account in the design %s', (design) => {
   it('has every page as it is, with the place of the store\'s sections after it, in no cache and out of every search engine', async () => {
     const [cookie, plain] = await Promise.all(['short', undefined].map(word => shopperCookie(storefront.url(design, '/', word))))
     const noApp = await shopperCookie(storefront.url(design, '/', NO_APP))
-    const answers = await Promise.all(ACCOUNT_PAGES.map(async (path) => {
-      // The page that sets an app up is there for who has none, so its own look is that of the pages beside it.
-      if (path.endsWith('/totp/activate')) return { path, saved: await htmlOf(design, path, noApp, NO_APP), own: undefined }
-      return { path, saved: await htmlOf(design, path, cookie!, 'short'), own: await htmlOf(design, path, plain!) }
-    }))
-    for (const { path, saved } of answers) {
+    for (const path of ACCOUNT_PAGES) {
+      // The page that sets an app up is there for who has none, in one store: its own look is that of the pages beside it.
+      const setsUp = path.endsWith('/totp/activate')
+      const saved = await (setsUp ? htmlOf(design, path, noApp, NO_APP) : htmlOf(design, path, cookie!, 'short'))
+      const own = setsUp ? saved.main.replace(PLACE, '<!---->') : (await htmlOf(design, path, plain!)).main
       expect([path, saved.statusCode, saved.main.match(PLACE)?.length, saved.cached]).toEqual([path, 200, 1, 'private, no-store'])
       expect(saved.body).toMatch(/<meta name="robots" content="[^"]*noindex/)
+      expect(saved.main.replace(PLACE, '<!---->')).toBe(own)
     }
-    for (const { saved, own } of answers.filter(({ own }) => own)) expect(saved.main.replace(PLACE, '<!---->')).toBe(own!.main)
   }, 60000)
 
   it.each(SAVED)('has its page once and first, as saved: %s', async (word) => {
@@ -191,7 +192,7 @@ describe.concurrent.each(DESIGNS)('the account in the design %s', (design) => {
   it('is live, by its address and from a link, on the scripts of an account no store saved alone', async () => {
     /** From a link, then by the address, where the way out of the contract is pressed. */
     const visit = async (visitor: BrowserContext, at: (path: string) => string) => {
-      const inside = await enter(visitor, at('/blog'), ORDER)
+      const inside = await enter(visitor, at('/cart'), ORDER)
       await inside.getByRole('button', { name: WITHDRAW }).waitFor()
       const page = await openLive(visitor, at(ORDER))
       await page.getByRole('button', { name: WITHDRAW }).click()
@@ -213,18 +214,22 @@ describe.concurrent.each(DESIGNS)('the account in the design %s', (design) => {
   it('has them from a link as by its address, the same ones from page to page, and none when their document is late', async () => {
     for (const [word, sections] of [['long', true], ['never', false], ['slow-inside', false]] as const) {
       const { visitor, at } = await shopperOf(design, word)
-      const page = await enter(visitor, at('/contact'), '/account')
+      const page = await enter(visitor, at('/cart'), '/account')
       await page.locator('#main-content h1').waitFor()
-      if (sections) await page.getByText(WORDS.last).waitFor({ state: 'attached' })
+      const gaveUp = word === 'slow-inside' && page.waitForEvent('requestfailed', request => request.url().includes('/api/builder/pages/account-page'))
+      const mark = (name: string) => page.getByText(WORDS.last).evaluate((words, name) => words.setAttribute(name, ''), name)
+      if (sections) await mark('data-overview')
       await goInside(page, '/account/orders')
       await page.waitForURL('**/account/orders')
       if (sections) {
-        await page.getByText(WORDS.last).waitFor({ state: 'attached' })
-        // The same drawing of them stands below the next page.
-        await page.getByText(WORDS.last).evaluate(words => words.setAttribute('data-seen', ''))
+        // The overview's own go, and those of the page that came stay below the one after it.
+        await page.locator('[data-overview]').waitFor({ state: 'detached' })
+        await mark('data-seen')
       }
       await goInside(page, ORDER)
       await page.getByRole('button', { name: WITHDRAW }).waitFor()
+      // The browser gives their document a second, and then does without it: one that comes later changes nothing.
+      await gaveUp
       if (word === 'slow-inside') letGo(design, word)
       await drawn(page)
       const found = await wordsOf(page)

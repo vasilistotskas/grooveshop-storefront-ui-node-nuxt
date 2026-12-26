@@ -21,7 +21,8 @@ saved.value = await useBuilderSections(props.pageType, { hold: false, within: PR
 
 <template>
   <StorefrontSectionsBelow v-if="drawn.length">
-    <PageSectionStack
+    <!-- Lazy: an account no store saved loads nothing of the sections. -->
+    <LazyPageSectionStack
       :sections="drawn"
       placement="below-content"
     />

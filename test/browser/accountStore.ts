@@ -40,6 +40,7 @@ const ANSWERS: Record<string, (query: URLSearchParams) => unknown> = {
   ] }),
   'GET /_allauth/app/v1/account/authenticators': () => ({ status: 200, data: [makeAuthenticator('webauthn'), makeAuthenticator('totp'), makeAuthenticator('recovery_codes')] }),
   'GET /_allauth/app/v1/account/authenticators/recovery-codes': () => ({ status: 200, data: { ...makeAuthenticator('recovery_codes'), unused_codes: Array.from({ length: 10 }, (_, index) => `1234567${index}`) } }),
+  'GET /_allauth/app/v1/account/authenticators/totp/svg': () => ({ status: 200, data: makeAuthenticator('totp') }),
   [`GET /user/account/${USER_ID}`]: () => makeUserDetails({ id: USER_ID, country: 'GR' }),
   [`GET /user/account/${USER_ID}/favourite_products`]: () => paged([PRODUCTS.offered, PRODUCTS.soldOut].map(favourite)),
   [`GET /user/account/${USER_ID}/liked_blog_posts`]: () => paged([1, 2].map(id => makeBlogPost({ id, ...PICTURE }))),
@@ -76,7 +77,6 @@ const ANSWERS: Record<string, (query: URLSearchParams) => unknown> = {
 
 /** The store, by its first word, whose shopper has no app for the second step yet: the page that sets one up is theirs alone. */
 export const NO_APP = 'no-app'
-const TOTP_SVG = '/_allauth/app/v1/account/authenticators/totp/svg'
 
 /** Every page of the account that its frame holds, the overview first. The one that sets up an app is drawn in the store of `NO_APP`. */
 export const ACCOUNT_PAGES = [
@@ -92,7 +92,7 @@ export const ACCOUNT_PAGES = [
 export function accountStoreUpstream(req: IncomingMessage, res: ServerResponse, url: URL): void {
   const path = url.pathname.replace('/api/v1', '')
   if (wordOf(req) === NO_APP) {
-    if (path === TOTP_SVG) return sendJson(res, { status: 404, meta: { secret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', totp_url: 'otpauth://totp/store', totp_svg: '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200"/></svg>' } }, 404)
+    if (path === '/_allauth/app/v1/account/authenticators/totp/svg') return sendJson(res, { status: 404, meta: { secret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', totp_url: 'otpauth://totp/store', totp_svg: '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200"/></svg>' } }, 404)
     if (path === '/_allauth/app/v1/account/authenticators' && req.method === 'GET') return sendJson(res, { status: 200, data: [makeAuthenticator('webauthn')] })
   }
   const answer = ANSWERS[`${req.method} ${path}`]
