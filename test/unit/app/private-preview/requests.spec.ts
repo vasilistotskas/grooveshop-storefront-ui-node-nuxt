@@ -71,7 +71,7 @@ describe('the reads of the store a preview lets through', () => {
   const WHO = /getAllAuthHeaders|readUserSession|AccessToken|getCartIdentityHeaders|useCartSession|requireBuilderStaff|getCookie/
   const files = STORE_READS.map((read) => {
     const route = resolve(import.meta.dirname, '../../../../server', `.${read}`)
-    const file = [`${route}.get.ts`, `${route}/index.get.ts`, ...['pageKey', 'slug'].map(name => route.replace('*', `[${name}].get.ts`))].find(existsSync)
+    const file = [`${route}.get.ts`, `${route}/index.get.ts`, ...['pageKey', 'slug'].map(name => route.replaceAll('*', `[${name}].get.ts`))].find(existsSync)
     return [read, file && readFileSync(file, 'utf8')] as const
   })
 
