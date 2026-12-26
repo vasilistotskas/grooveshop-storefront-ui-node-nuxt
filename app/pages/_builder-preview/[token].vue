@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { localeFromPath } from '~~/shared/i18n/localeFromPath'
+
 // A share-preview link (`/_builder/preview/<token>?page=<slug>`): opened, it
 // moves to the page's own address, `/_builder/preview/<token>/<slug>`, because a
 // list and the search write their state in the query, `?page=2` included, and
@@ -13,13 +15,19 @@ definePageMeta({
   // Its path is a preview's share token: no sign-in page's address carries it back.
   signInReturn: 'nowhere',
   path: '/_builder/preview/:token/:page?',
-  middleware: (to) => {
-    if ('page' in to.params && to.params.page) return
-    const { [BUILDER_SHARE_PAGE_QUERY]: page, ...query } = to.query
-    const slug = typeof page === 'string' && page ? page : 'home'
-    // The link's own path, its language with it.
-    const path = [to.path, encodeURIComponent(slug)].join('/')
-    return navigateTo({ path, query }, { replace: true })
+  middleware: async (to) => {
+    if (!('page' in to.params && to.params.page)) {
+      const { [BUILDER_SHARE_PAGE_QUERY]: page, ...query } = to.query
+      const slug = typeof page === 'string' && page ? page : 'home'
+      // The link's own path, its language with it.
+      const path = [to.path, encodeURIComponent(slug)].join('/')
+      return navigateTo({ path, query }, { replace: true })
+    }
+    // Read BEFORE the layout draws: the header and footer call `useNavigation`,
+    // which reads `useBuilderCanvasPreview`. Setting it in the page's setup ran
+    // after the layout's navbar had already rendered the published menu on the
+    // server while the browser hydrated with the preview from the payload.
+    await useBuilderSharePreview(String(to.params.token), String(to.params.page), localeFromPath(to.path), { fromMiddleware: true })
   },
 })
 defineRouteRules({
@@ -39,16 +47,8 @@ const page = String(route.params.page)
 const recordKind = layoutRecordKind(page)
 const { record, status: recordStatus, refresh: refreshRecord, loaded } = useBuilderPreviewRecord(recordKind)
 
-// The answer is what `POST /api/builder/preview` gives the editor's canvas, so
-// it goes where the canvas puts it: `useBuilderPage` and `useNavigation` read
-// it from there. It is set before the body is set up (this awaits), and it
-// travels in the server payload, so the page hydrates as rendered.
-const preview = useBuilderCanvasPreview()
-const { data, error } = await useApi<BuilderPreviewResponse>(`/api/builder/shared/${encodeURIComponent(token)}`, {
-  key: `builder-share-${token}-${page}-${locale.value}`,
-  query: { [BUILDER_SHARE_PAGE_QUERY]: page },
-})
-preview.value = data.value ?? null
+// Reuses the entry the route middleware above already settled before the layout drew.
+const { error } = await useBuilderSharePreview(token, page, locale.value)
 
 const gone = computed(() => error.value !== undefined && error.value !== null)
 // The share route's two refusals mean this link shows nothing: 404 (Django's
@@ -61,7 +61,7 @@ const refused = computed(() => LINK_REFUSALS.has(error.value?.status ?? 0))
 const body = computed(() => builderShareBody(page, record.value))
 const component = computed(() => resolvePage(body.value.key, tenantStore.schemaName))
 
-// Asked for beside the link, before either is awaited.
+// Asked for once the link has answered: the middleware reads that before this page is set up.
 await loaded
 // The record such a template is shown on is still being read (a retry), could
 // not be read, or the store has none: a failure says so and offers another

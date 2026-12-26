@@ -26,6 +26,7 @@ const { ogImageUrl } = useTenantBranding()
 const navbar = computed(() => resolveChrome('navbar', tenantStore.schemaName))
 const footer = computed(() => resolveChrome('footer', tenantStore.schemaName))
 const mobileNav = computed(() => resolveChrome('mobile_nav', tenantStore.schemaName))
+const accessibilityToolbar = computed(() => resolveOptionalChrome('accessibility_toolbar', tenantStore.schemaName))
 const mobileBottomNavEnabled = useStorePreference('mobileBottomNav')
 
 const showDebug = import.meta.dev || Boolean((config.public as Record<string, unknown>).debug)
@@ -214,6 +215,10 @@ const { page, sections } = props.error?.status === 404
       :is="mobileNav"
       v-if="mobileBottomNavEnabled && !bare"
       :include-cart="true"
+    />
+    <component
+      :is="accessibilityToolbar"
+      v-if="accessibilityToolbar && !bare"
     />
     <!-- `app.vue`'s frame does not render here: without it what a section says
          (a product that was not added to the cart) is never shown. -->

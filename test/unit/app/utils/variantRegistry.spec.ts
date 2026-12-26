@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   resolveChrome,
   resolveLayout,
+  resolveOptionalChrome,
   resolvePage,
   type ChromeKey,
   type PageKey,
@@ -123,6 +124,14 @@ describe('variantRegistry', () => {
     expect(resolveChrome('navbar', 'demo')).toBe(resolveChrome('navbar', null))
     // Chrome only: the mobile tab bar and the rest stay the platform's.
     expect(resolveChrome('mobile_nav', 'ekfyseosfyteias')).toBe(resolveChrome('mobile_nav', null))
+  })
+
+  it('resolves optional chrome only for the designs that offer it', () => {
+    expect(resolveOptionalChrome('accessibility_toolbar', 'ekfyseosfyteias')).toBeTruthy()
+    expect(resolveOptionalChrome('accessibility_toolbar', 'webside')).toBeNull()
+    expect(resolveOptionalChrome('accessibility_toolbar', 'demo')).toBeNull()
+    expect(resolveOptionalChrome('accessibility_toolbar', null)).toBeNull()
+    expect(resolveOptionalChrome('accessibility_toolbar', undefined)).toBeNull()
   })
 
   it('gives ekfyseosfyteias its own blog index and post, and no other page or tenant', () => {
