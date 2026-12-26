@@ -23,7 +23,7 @@ const items = computed(() => [
 </script>
 
 <template>
-  <div
+  <PageTrail
     class="
       mx-auto mt-2 max-w-7xl
       sm:px-6
@@ -45,5 +45,5 @@ const items = computed(() => [
       }"
       class="mb-5"
     />
-  </div>
+  </PageTrail>
 </template>

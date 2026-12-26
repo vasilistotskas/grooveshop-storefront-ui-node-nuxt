@@ -49,20 +49,22 @@ const { page, sections } = await useBuilderPage('blog')
         :text="t('title')"
         class="sr-only"
       />
-      <UBreadcrumb
-        :items="items"
-        :ui="{
-          item: `
-            text-primary-950
-            dark:text-primary-50
-          `,
-          root: `
-            text-xs
-            md:text-base
-          `,
-        }"
-        class="mb-5"
-      />
+      <PageTrail>
+        <UBreadcrumb
+          :items="items"
+          :ui="{
+            item: `
+              text-primary-950
+              dark:text-primary-50
+            `,
+            root: `
+              text-xs
+              md:text-base
+            `,
+          }"
+          class="mb-5"
+        />
+      </PageTrail>
     </template>
 
     <template #default="{ above, below }">

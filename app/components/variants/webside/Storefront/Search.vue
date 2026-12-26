@@ -127,13 +127,9 @@ const selectItem = useItemListTracking(
           lg:py-8
         "
       >
-        <UBreadcrumb
-          :items="[
-            { label: t('page.breadcrumb.home'), to: '/' },
-            { label: t('page.breadcrumb.search') },
-          ]"
-          class="mb-6"
-        />
+        <PageTrail>
+          <WebsideStorefrontSearchTrail class="mb-6" />
+        </PageTrail>
 
         <div class="mb-6">
           <component
@@ -485,9 +481,6 @@ el:
     results_count: "{count} αποτελέσματα για \"{query}\""
     relaxed_notice: "— εμφανίζονται αποτελέσματα για \"{query}\""
     per_page: "Ανά σελίδα"
-    breadcrumb:
-      home: "Αρχική"
-      search: "Αναζήτηση"
     tabs:
       all: "Όλα"
       products_label: "Προϊόντα"
@@ -518,9 +511,6 @@ en:
     results_count: "{count} results for \"{query}\""
     relaxed_notice: "— showing results for \"{query}\""
     per_page: "Per page"
-    breadcrumb:
-      home: "Home"
-      search: "Search"
     tabs:
       all: "All"
       products_label: "Products"

@@ -39,14 +39,15 @@ const breadcrumb = computed(() => [
     :sections="sections"
   >
     <template #trail>
-      <UContainer
+      <PageTrail
+        contained
         class="
           pt-5
           lg:pt-9
         "
       >
         <PageBreadcrumb :items="breadcrumb" />
-      </UContainer>
+      </PageTrail>
     </template>
 
     <StorefrontProductListing />
