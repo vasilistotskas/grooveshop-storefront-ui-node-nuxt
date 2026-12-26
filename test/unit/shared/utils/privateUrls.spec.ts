@@ -25,6 +25,33 @@ describe('isPrivateUrl', () => {
     '/checkout/checking?s=1234567890123456#/x',
     '/account/login?next=/cart/recover/abc#/x',
     '/account/login?next=%2Fcart%2Frecover%2Fabc%23%2Fx',
+    // As the router matches it, in any letter case.
+    '/Newsletter/Confirm/abc',
+    '/EN/Newsletter/Confirm/abc',
+    '/account/login?next=/Cart/Recover/abc',
+    // As the browser resolves it.
+    '/x/../newsletter/confirm/abc',
+    ' /newsletter/confirm/abc',
+    '/account/login?next=/x/../cart/recover/abc',
+    '/account/login?next=/x/%2e%2e/cart/recover/abc',
+    '/account/login?next=%20/cart/recover/abc',
+    '/account/login?next=+/cart/recover/abc',
+    '/account/login?next=/\tcart/recover/abc',
+    '/account/login?next=\\cart\\recover\\abc',
+    '/account/login?next=https://shop.test/cart/recover/abc',
+    // More than one of a name.
+    '/account/login?next=/products&next=/cart/recover/abc',
+    '/account/login?next=/products&redirect=/cart/recover/abc',
+    // Encoded, once more than it need be.
+    '/newsletter/c%6Fnfirm/abc',
+    '/newsletter%2Fconfirm%2Fabc',
+    '/account/login?next=%252Fcart%252Frecover%252Fabc',
+    '/account/login%3Fnext%3D%252Fcart%252Frecover%252Fabc',
+    // An address in the address of an address.
+    '/account/login?next=/account/signup%3Fnext=/cart/recover/abc',
+    // What nobody can follow is not known to be free of a secret.
+    '//',
+    `/account/login?next=%${'25'.repeat(8)}2Fproducts`,
   ])('holds %s private', (path) => {
     expect(isPrivateUrl(path)).toBe(true)
   })
@@ -48,6 +75,13 @@ describe('isPrivateUrl', () => {
     '/gift-cards?purchase=abc',
     '/products#/newsletter/confirm/abc',
     '/products#?next=/cart/recover/abc',
+    '/products?query=100%',
+    '/products?query=100%25&page=2',
+    '/en/search?query=%CE%BA%CE%B1%CF%86%CE%AD%CF%82',
+    '/account/login?next=%2Fsearch%3Fquery%3D%25CE%25BA%25CE%25B1',
+    '/products/2/%CE%BA%CE%B1%CF%86%CE%AD',
+    '/cart/recover/abc/../../../products',
+    '/newsletter/confirm/abc/more',
   ])('leaves %s alone', (path) => {
     expect(isPrivateUrl(path)).toBe(false)
   })
