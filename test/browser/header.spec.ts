@@ -6,7 +6,7 @@ import type { BuilderDocument, BuilderNode } from '../../shared/types/builder'
 import { BROWSER_ACCEPT, requestAs, sendJson } from '../helpers/e2e'
 import type { FakeDjangoHandler } from '../helpers/e2e'
 import { editedGroup, editorStoreUpstream } from './editorStore'
-import { node, section } from './elementPages'
+import { answering, node, opening, section, under } from './elementPages'
 import { TOKEN, infoStoreUpstream } from './infoStore'
 import { DESIGNS, faults, wordOf } from './store'
 import type { Design } from './store'
@@ -19,7 +19,7 @@ import type { Storefront } from './storefront'
  * and the header whatever its document holds or whether it can be read.
  */
 const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
-// Short, as words over a header should be: a heading that wraps moves the page as the store's font arrives.
+// Short, as words over a header should be: a line that wraps moves the page as the store's font arrives.
 const WORDS = { above: 'Δωρεάν αποστολή', below: 'Νέα συλλογή' }
 const LABELS = ['Πάνω από την κεφαλίδα', 'Κάτω από την κεφαλίδα']
 const REGION = `section:is(${LABELS.map(label => `[aria-label="${label}"]`).join(', ')})`
@@ -42,6 +42,11 @@ const around = (settings: Record<string, unknown> = {}) => documentOf({
 const HEADERS = new Map<string, BuilderDocument>(Object.entries({
   built: around({ hideFavourites: true, hideLanguages: true, hideColorMode: true }),
   loose: around({ scrollsAway: true }),
+  opens: documentOf({
+    above: freeSection(WORDS.above, [node('button', { label: 'Πότε έρχεται', action: { kind: 'openWindow', window: 'delivery' } })]),
+    menu: menu(),
+    below: freeSection(WORDS.below, [under('delivery', opening('modal', 'Παράδοση', { title: 'Η παράδοση' }, [node('text', { content: '<p>Σε δύο ημέρες.</p>' })])), node('store_menu')]),
+  }),
   today: documentOf({ menu: menu() }),
   // A newer storefront's header and section, which this one leaves out.
   newer: documentOf({ later: { type: 'free_section@99', settings: {} }, menu: { ...menu(), type: 'header_menu@99' } }),
@@ -125,6 +130,25 @@ describe.concurrent.each(DESIGNS)('the header in the design %s', (design) => {
     expect(seen).toEqual({ regions: 2, width, still: true, findings: [] })
   })
 
+  it('opens a window under it from a button over it, and lists the store\'s menu in its sections', async () => {
+    const seen = await onPage(design, 'opens', {}, async (page) => {
+      const [above, below] = [page.locator(REGION).first(), page.locator(REGION).last()]
+      const opener = above.getByRole('button', { name: 'Πότε έρχεται' })
+      await answering(page, opener)
+      await opener.click()
+      const window = page.getByRole('dialog', { name: 'Η παράδοση' })
+      await window.getByText('Σε δύο ημέρες.').waitFor()
+      await page.keyboard.press('Escape')
+      await window.waitFor({ state: 'hidden' })
+      return {
+        focusBack: await opener.evaluate(button => button === document.activeElement),
+        menu: await below.getByRole('link', { name: 'Όλα μας τα προϊόντα' }).getAttribute('href'),
+      }
+    })
+
+    expect(seen).toEqual({ focusBack: true, menu: '/products' })
+  })
+
   it.each([390, 1280])('leads the keyboard past itself and its sections with the skip link, at %i px', async (width) => {
     const main = await onPage(design, 'built', { width }, async (page) => {
       await page.keyboard.press('Tab')
@@ -193,13 +217,13 @@ describe.concurrent.each(DESIGNS)('the header in the design %s', (design) => {
     expect([header.revision, phone.revision]).toEqual([0, 0])
 
     await page.getByRole('button', { name: 'Προσθήκη ενότητας: Κεφαλίδα, σε κάθε σελίδα' }).click()
-    await page.getByRole('dialog').getByRole('button', { name: /^Ελεύθερη ενότητα/ }).click()
+    await page.getByRole('dialog').getByRole('option', { name: /^Ελεύθερη ενότητα/ }).click()
     await vi.waitFor(() => expect(header.saves.map(order => order.length)).toEqual([2]), { timeout: 15000 })
     expect(header.saves[0]![0]).toBe('header_menu')
     await preview.locator(REGION).first().waitFor()
 
     await page.getByRole('button', { name: 'Προσθήκη ενότητας: Μενού κινητού, σε κάθε σελίδα' }).click()
-    await page.getByRole('dialog').getByRole('button', { name: /^Μενού κινητού/ }).click()
+    await page.getByRole('dialog').getByRole('option', { name: /^Μενού κινητού/ }).click()
     await vi.waitFor(() => expect(phone.saves.map(order => order.length)).toEqual([1]), { timeout: 15000 })
 
     await visitor.close()
