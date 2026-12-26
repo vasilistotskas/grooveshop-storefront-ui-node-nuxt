@@ -1,5 +1,5 @@
 {
-  "hash": "aeec0e1aeb856792",
+  "hash": "585fc944dec228e5",
   "blocks": [
     {
       "type": "about_content",
@@ -30,6 +30,144 @@
       "presets": [
         {
           "id": "default"
+        }
+      ]
+    },
+    {
+      "type": "accordion",
+      "version": 1,
+      "purpose": "Titles one under the other that open to show what is under each: a text and any elements. Use it for questions, care instructions or details that not every shopper needs to read.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "multiple"
+            ]
+          },
+          "collapsible": {
+            "type": "boolean"
+          },
+          "defaultValue": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "trailingIcon": {
+            "$ref": "#/$defs/s3305a5ae"
+          },
+          "style": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "root",
+                "item",
+                "header",
+                "trigger",
+                "content",
+                "body",
+                "leadingIcon",
+                "trailingIcon",
+                "label"
+              ]
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/s0b3b0e50"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxBlocks": 50
+      },
+      "children": {
+        "allowed": [
+          "accordion_item"
+        ]
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {},
+          "blocks": [
+            {
+              "type": "accordion_item"
+            },
+            {
+              "type": "accordion_item"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "accordion_item",
+      "version": 1,
+      "purpose": "One title of an accordion, with the text and the elements it opens to.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "icon": {
+            "$ref": "#/$defs/s3305a5ae"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "trailingIcon": {
+            "$ref": "#/$defs/s3305a5ae"
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/content",
+        "/label"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxBlocks": 50
+      },
+      "children": {
+        "allowed": [
+          "@element"
+        ]
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
         }
       ]
     },
@@ -4582,7 +4720,7 @@
     {
       "type": "page_logo",
       "version": 1,
-      "purpose": "One item of a page_logos, in the order it is given.",
+      "purpose": "One logo of a row of logos, in the order it is given.",
       "accepts": [
         1
       ],
@@ -5947,6 +6085,168 @@
       ]
     },
     {
+      "type": "stepper",
+      "version": 1,
+      "purpose": "Numbered steps in a row on a desk and one under the other on a phone, each with a title and a line of text; a step may hold more, which shows when it is pressed. Use it for how something is done, such as how to order or to return.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "color": {
+            "type": "string",
+            "enum": [
+              "secondary",
+              "success",
+              "info",
+              "warning",
+              "error",
+              "neutral"
+            ]
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "xs",
+              "sm",
+              "lg",
+              "xl"
+            ]
+          },
+          "orientation": {
+            "type": "string",
+            "enum": [
+              "vertical"
+            ]
+          },
+          "defaultValue": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "linear": {
+            "type": "boolean"
+          },
+          "style": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "root",
+                "header",
+                "item",
+                "container",
+                "trigger",
+                "icon",
+                "separator",
+                "wrapper",
+                "title",
+                "description",
+                "content"
+              ]
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/s0b3b0e50"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxBlocks": 50
+      },
+      "children": {
+        "allowed": [
+          "stepper_item"
+        ]
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {},
+          "blocks": [
+            {
+              "type": "stepper_item"
+            },
+            {
+              "type": "stepper_item"
+            },
+            {
+              "type": "stepper_item"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "stepper_item",
+      "version": 1,
+      "purpose": "One step of a stepper: its title, a line under it, an icon in place of its number, and what it shows when it is pressed.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "icon": {
+            "$ref": "#/$defs/s3305a5ae"
+          },
+          "disabled": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/content",
+        "/description",
+        "/title"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxBlocks": 50
+      },
+      "children": {
+        "allowed": [
+          "@element"
+        ]
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
+        }
+      ]
+    },
+    {
       "type": "store_assurances",
       "version": 2,
       "purpose": "The store's shopping promises, delivery, free shipping, returns and ways to pay, read from the store's own data, never typed in, as a band or, with the card layout, one raised card over the band above it. Use it near a hero or the cart to reassure; a browse-only store has no delivery to promise, so it draws nothing there.",
@@ -6062,6 +6362,180 @@
               "type": "timeline_entry"
             }
           ]
+        }
+      ]
+    },
+    {
+      "type": "tabs",
+      "version": 1,
+      "purpose": "A row of tabs with one panel under it, which shows the text and the elements of the tab that is pressed. Use it for two to five things a shopper chooses between, such as sizes, materials or shipping.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "color": {
+            "type": "string",
+            "enum": [
+              "secondary",
+              "success",
+              "info",
+              "warning",
+              "error",
+              "neutral"
+            ]
+          },
+          "variant": {
+            "type": "string",
+            "enum": [
+              "link"
+            ]
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "xs",
+              "sm",
+              "lg",
+              "xl"
+            ]
+          },
+          "orientation": {
+            "type": "string",
+            "enum": [
+              "vertical"
+            ]
+          },
+          "activationMode": {
+            "type": "string",
+            "enum": [
+              "manual"
+            ]
+          },
+          "defaultValue": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "style": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "root",
+                "list",
+                "trigger",
+                "leadingIcon",
+                "leadingAvatar",
+                "label",
+                "trailingBadge",
+                "content"
+              ]
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/s0b3b0e50"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxBlocks": 50
+      },
+      "children": {
+        "allowed": [
+          "tabs_item"
+        ]
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {},
+          "blocks": [
+            {
+              "type": "tabs_item"
+            },
+            {
+              "type": "tabs_item"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "tabs_item",
+      "version": 1,
+      "purpose": "One tab: its name, with an icon or a small label beside it if you want one, and the text and the elements of its panel.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "icon": {
+            "$ref": "#/$defs/s3305a5ae"
+          },
+          "avatar": {
+            "$ref": "#/$defs/sd47432cb"
+          },
+          "badge": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "disabled": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/avatar/alt",
+        "/avatar/text",
+        "/badge",
+        "/content",
+        "/label"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "data": {
+        "/avatar/src": {
+          "field": "ref",
+          "kind": "media",
+          "onMissing": "empty"
+        }
+      },
+      "limits": {
+        "maxBlocks": 50
+      },
+      "children": {
+        "allowed": [
+          "@element"
+        ]
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
         }
       ]
     },
@@ -6242,6 +6716,110 @@
       ]
     },
     {
+      "type": "timeline",
+      "version": 1,
+      "purpose": "Moments one after the other along a line, each with a date, a title, a text and any elements. Use it for how something goes on in time, such as the days of a delivery or the years of a store.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "color": {
+            "type": "string",
+            "enum": [
+              "secondary",
+              "success",
+              "info",
+              "warning",
+              "error",
+              "neutral"
+            ]
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "3xs",
+              "2xs",
+              "xs",
+              "sm",
+              "lg",
+              "xl",
+              "2xl",
+              "3xl"
+            ]
+          },
+          "orientation": {
+            "type": "string",
+            "enum": [
+              "horizontal"
+            ]
+          },
+          "defaultValue": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "reverse": {
+            "type": "boolean"
+          },
+          "style": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "root",
+                "item",
+                "container",
+                "indicator",
+                "separator",
+                "wrapper",
+                "date",
+                "title",
+                "description"
+              ]
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/s0b3b0e50"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxBlocks": 50
+      },
+      "children": {
+        "allowed": [
+          "timeline_item"
+        ]
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {},
+          "blocks": [
+            {
+              "type": "timeline_item"
+            },
+            {
+              "type": "timeline_item"
+            },
+            {
+              "type": "timeline_item"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "type": "timeline_entry",
       "version": 2,
       "purpose": "One moment of a story timeline: a date, a title and what happened, with an optional icon. Add one per moment.",
@@ -6291,6 +6869,72 @@
       "presets": [
         {
           "id": "default"
+        }
+      ]
+    },
+    {
+      "type": "timeline_item",
+      "version": 1,
+      "purpose": "One moment of a timeline: its date, title and text, an icon or a picture on the line, and any elements under them.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "icon": {
+            "$ref": "#/$defs/s3305a5ae"
+          },
+          "avatar": {
+            "$ref": "#/$defs/sd47432cb"
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/avatar/alt",
+        "/avatar/text",
+        "/date",
+        "/description",
+        "/title"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "data": {
+        "/avatar/src": {
+          "field": "ref",
+          "kind": "media",
+          "onMissing": "empty"
+        }
+      },
+      "limits": {
+        "maxBlocks": 50
+      },
+      "children": {
+        "allowed": [
+          "@element"
+        ]
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
         }
       ]
     },
@@ -9195,6 +9839,7 @@
   },
   "childGroups": {
     "element": [
+      "accordion",
       "alert",
       "avatar",
       "avatar_group",
@@ -9218,7 +9863,10 @@
       "page_list",
       "page_logos",
       "separator",
+      "stepper",
+      "tabs",
       "text",
+      "timeline",
       "user"
     ]
   }

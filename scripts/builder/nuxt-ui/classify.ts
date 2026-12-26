@@ -170,6 +170,7 @@ const WHY = {
   part: 'a button inside the component: its icon and switch are settings, its look follows the component',
   deprecated: 'deprecated by Nuxt UI',
   replaced: 'another setting says it',
+  kept: 'what is closed stays in the page, so a search engine reads it and a search in the page finds it',
 } as const
 
 const LONG_TEXT = 2000
@@ -196,7 +197,7 @@ const BY_NAME: Readonly<Record<string, PropDecision>> = {
   onClick: { as: 'action' }, onSubmit: { as: 'action' }, onSelect: { as: 'action' },
   // Looks
   class: { as: 'look' }, ui: { as: 'look' }, style: out(WHY.replaced), crossorigin: out(WHY.attribute),
-  as: out(WHY.tag),
+  as: out(WHY.tag), unmountOnHide: out(WHY.kept),
   // State
   modelValue: out(WHY.state), modelModifiers: out('how a typed value is cleaned: the field\'s kind decides it'), open: out(WHY.state), active: out(WHY.state), checked: out(WHY.state), expanded: out(WHY.state), activeSnapPoint: out(WHY.state), collapsed: out(WHY.state), status: { as: 'boolean' },
   loading: out(WHY.loading), loadingAuto: out(WHY.loading), loadingIcon: out(WHY.loading), loadingColor: out(WHY.loading), loadingAnimation: out(WHY.loading),
@@ -279,7 +280,7 @@ const BY_COMPONENT: Readonly<Record<string, Readonly<Record<string, PropDecision
   Stepper: { defaultValue: number(1, 50) },
   Switch: { defaultValue: out('never pre-ticked: consent is the visitor\'s to give') },
   Table: { meta: out(WHY.rows), sticky: { as: 'choice' }, state: out(WHY.rows), defaultColumn: out(WHY.rows), data: { as: 'items' }, columns: { as: 'items' }, onSelect: out(WHY.rows) },
-  Tabs: { content: { as: 'boolean' }, defaultValue: number(1, 50) },
+  Tabs: { content: out('tabs that show nothing when they are pressed'), defaultValue: number(1, 50) },
   Textarea: { rows: number(1, 20), maxrows: number(1, 40) },
   Timeline: { defaultValue: number(1, 50) },
   Toggle: { defaultValue: out('a field starts empty, so the visitor\'s answer is their own') },
@@ -349,7 +350,7 @@ export type SlotDecision
     | { as: 'items' } // drawn once per item: the item's own settings and elements
     | { as: 'out', why: string }
 
-const SLOT_ELEMENTS = new Set(['default', 'header', 'body', 'footer', 'top', 'bottom', 'left', 'right', 'actions', 'links', 'features', 'button', 'files-top', 'files-bottom', 'content-top', 'content-bottom', 'list-leading', 'list-trailing', 'body-top', 'body-bottom', 'validation'])
+const SLOT_ELEMENTS = new Set(['default', 'header', 'body', 'footer', 'top', 'bottom', 'left', 'right', 'actions', 'links', 'features', 'button', 'files-top', 'files-bottom', 'content-top', 'content-bottom', 'body-top', 'body-bottom', 'validation'])
 /** Containers that hand each of their slots to the component they repeat. */
 const PROXIED: Readonly<Record<string, string>> = { PricingPlans: 'plan', ChangelogVersions: 'version' }
 /** Overlays and disclosures: their default slot is what opens them. */
@@ -363,6 +364,7 @@ const REPLACING: Readonly<Record<string, readonly string[]>> = {
 }
 
 export function decideSlot(component: NuxtUiComponentFacts, decision: ComponentDecision, name: string): SlotDecision {
+  if (component.name === 'Tabs' && name.startsWith('list-')) return { as: 'out', why: 'inside the list of tabs, where a screen reader is told there are tabs alone' }
   if (REPLACING[component.name]?.includes(name)) return { as: 'out', why: 'it would take the place of the texts and the buttons' }
   if (decision.class === 'field') return { as: 'out', why: 'the field\'s settings fill it' }
   if (name === 'default' && TRIGGERED.has(component.name)) return { as: 'trigger' }

@@ -15,6 +15,15 @@ export function useBuilderCanvasPreview() {
 }
 
 /**
+ * The node picked in the editor, as the canvas bridge was told it: what shows
+ * one of its parts at a time (tabs) opens the one that holds it. Read on the
+ * canvas only.
+ */
+export function useBuilderCanvasSelection() {
+  return useState<string | null>(BUILDER_CANVAS_SELECTION_STATE, () => null)
+}
+
+/**
  * The preview of the page of `pageKey`, when the canvas draws one: the
  * store's own page of that key first, then the template, as Django serves
  * a key that is both (`src/builder/published.py: _page_document_key`).

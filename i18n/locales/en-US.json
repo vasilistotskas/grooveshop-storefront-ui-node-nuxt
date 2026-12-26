@@ -601,5 +601,8 @@
       "title": "This section cannot be shown",
       "description": "Only in the editor: on your store the page shows without it. Change its settings or remove it."
     }
+  },
+  "elements": {
+    "step": "Step {step} of {total}: {name}"
   }
 }

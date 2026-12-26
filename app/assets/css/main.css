@@ -14,6 +14,20 @@
    `short:` tightens the cookie banners there, so the text keeps a window. */
 @custom-variant short (@media (max-height: 30rem));
 
+/* Things across (steps, a timeline) in a box too narrow for them: they go one
+   under the other. The box is the `@container` around them, so a narrow card on
+   a desk does as a phone does. `data-many` on it: more than four of them. */
+@custom-variant stacked {
+  @container (width < 36rem) {
+    @slot;
+  }
+  @container (width < 56rem) {
+    &:where([data-many] *) {
+      @slot;
+    }
+  }
+}
+
 /* High contrast (`accessibility.css`) is white on black in either colour mode,
    so a page in it takes the `dark:` side of every class: a fixed light shade
    (`text-primary-950`) would be black on black. Replaces Nuxt UI's variant. */

@@ -142,6 +142,9 @@ export const BUILDER_CANVAS_ITEMS_ATTRIBUTE = 'data-builder-items'
 /** The key of the state that holds what the canvas draws in place of the published store (`useBuilderCanvasPreview`). */
 export const BUILDER_CANVAS_PREVIEW_STATE = 'builder-canvas-preview'
 
+/** The state that holds the node picked in the editor, on the canvas (`useBuilderCanvasSelection`). */
+export const BUILDER_CANVAS_SELECTION_STATE = 'builder-canvas-selection'
+
 /**
  * The most working copies one preview asks for: the page shown and the
  * section groups drawn around it (`BUILDER_EDITOR_GROUPS`).

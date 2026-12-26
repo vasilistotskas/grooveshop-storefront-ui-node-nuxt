@@ -822,14 +822,13 @@
         "logos",
         "logo"
       ],
-      "needs": [
-        "items"
-      ],
+      "needs": [],
       "wide": true,
       "heading": true,
       "items": {
         "page_logo": {
           "prop": "items",
+          "purpose": "One logo of a row of logos, in the order it is given.",
           "settings": {
             "alt": [
               "text",
@@ -841,7 +840,11 @@
             "src": [
               "media"
             ]
-          }
+          },
+          "needs": [
+            "src",
+            "icon"
+          ]
         }
       }
     },
@@ -1041,6 +1044,342 @@
         "light",
         "dark"
       ]
+    },
+    "accordion": {
+      "component": "Accordion",
+      "purpose": "Titles one under the other that open to show what is under each: a text and any elements. Use it for questions, care instructions or details that not every shopper needs to read.",
+      "settings": {
+        "collapsible": [
+          "boolean"
+        ],
+        "defaultValue": [
+          "number",
+          1,
+          50
+        ],
+        "disabled": [
+          "boolean"
+        ],
+        "trailingIcon": [
+          "icon"
+        ],
+        "type": [
+          "choice",
+          "multiple"
+        ]
+      },
+      "parts": [
+        "root",
+        "item",
+        "header",
+        "trigger",
+        "content",
+        "body",
+        "leadingIcon",
+        "trailingIcon",
+        "label"
+      ],
+      "needs": [],
+      "wide": true,
+      "items": {
+        "accordion_item": {
+          "prop": "items",
+          "purpose": "One title of an accordion, with the text and the elements it opens to.",
+          "settings": {
+            "content": [
+              "text",
+              2000
+            ],
+            "disabled": [
+              "boolean"
+            ],
+            "icon": [
+              "icon"
+            ],
+            "label": [
+              "text",
+              200
+            ],
+            "trailingIcon": [
+              "icon"
+            ]
+          },
+          "needs": [
+            "content"
+          ],
+          "requires": [
+            "label"
+          ],
+          "main": "body"
+        }
+      }
+    },
+    "stepper": {
+      "component": "Stepper",
+      "purpose": "Numbered steps in a row on a desk and one under the other on a phone, each with a title and a line of text; a step may hold more, which shows when it is pressed. Use it for how something is done, such as how to order or to return.",
+      "settings": {
+        "color": [
+          "choice",
+          "secondary",
+          "success",
+          "info",
+          "warning",
+          "error",
+          "neutral"
+        ],
+        "defaultValue": [
+          "number",
+          1,
+          50
+        ],
+        "disabled": [
+          "boolean"
+        ],
+        "linear": [
+          "boolean"
+        ],
+        "orientation": [
+          "choice",
+          "vertical"
+        ],
+        "size": [
+          "choice",
+          "xs",
+          "sm",
+          "lg",
+          "xl"
+        ]
+      },
+      "parts": [
+        "root",
+        "header",
+        "item",
+        "container",
+        "trigger",
+        "icon",
+        "separator",
+        "wrapper",
+        "title",
+        "description",
+        "content"
+      ],
+      "needs": [],
+      "wide": true,
+      "arrivesWith": [
+        "stepper_item",
+        "stepper_item",
+        "stepper_item"
+      ],
+      "items": {
+        "stepper_item": {
+          "prop": "items",
+          "purpose": "One step of a stepper: its title, a line under it, an icon in place of its number, and what it shows when it is pressed.",
+          "settings": {
+            "content": [
+              "text",
+              2000
+            ],
+            "description": [
+              "text",
+              2000
+            ],
+            "disabled": [
+              "boolean"
+            ],
+            "icon": [
+              "icon"
+            ],
+            "title": [
+              "text",
+              200
+            ]
+          },
+          "needs": [
+            "title"
+          ],
+          "requires": [
+            "title"
+          ],
+          "main": "content"
+        }
+      }
+    },
+    "tabs": {
+      "component": "Tabs",
+      "purpose": "A row of tabs with one panel under it, which shows the text and the elements of the tab that is pressed. Use it for two to five things a shopper chooses between, such as sizes, materials or shipping.",
+      "settings": {
+        "activationMode": [
+          "choice",
+          "manual"
+        ],
+        "color": [
+          "choice",
+          "secondary",
+          "success",
+          "info",
+          "warning",
+          "error",
+          "neutral"
+        ],
+        "defaultValue": [
+          "number",
+          1,
+          50
+        ],
+        "orientation": [
+          "choice",
+          "vertical"
+        ],
+        "size": [
+          "choice",
+          "xs",
+          "sm",
+          "lg",
+          "xl"
+        ],
+        "variant": [
+          "choice",
+          "link"
+        ]
+      },
+      "parts": [
+        "root",
+        "list",
+        "trigger",
+        "leadingIcon",
+        "leadingAvatar",
+        "label",
+        "trailingBadge",
+        "content"
+      ],
+      "needs": [],
+      "wide": true,
+      "items": {
+        "tabs_item": {
+          "prop": "items",
+          "purpose": "One tab: its name, with an icon or a small label beside it if you want one, and the text and the elements of its panel.",
+          "settings": {
+            "avatar": [
+              "group",
+              "avatar"
+            ],
+            "badge": [
+              "text",
+              50
+            ],
+            "content": [
+              "text",
+              2000
+            ],
+            "disabled": [
+              "boolean"
+            ],
+            "icon": [
+              "icon"
+            ],
+            "label": [
+              "text",
+              200
+            ]
+          },
+          "needs": [
+            "content"
+          ],
+          "requires": [
+            "label"
+          ],
+          "main": "content"
+        }
+      }
+    },
+    "timeline": {
+      "component": "Timeline",
+      "purpose": "Moments one after the other along a line, each with a date, a title, a text and any elements. Use it for how something goes on in time, such as the days of a delivery or the years of a store.",
+      "settings": {
+        "color": [
+          "choice",
+          "secondary",
+          "success",
+          "info",
+          "warning",
+          "error",
+          "neutral"
+        ],
+        "defaultValue": [
+          "number",
+          1,
+          50
+        ],
+        "orientation": [
+          "choice",
+          "horizontal"
+        ],
+        "reverse": [
+          "boolean"
+        ],
+        "size": [
+          "choice",
+          "3xs",
+          "2xs",
+          "xs",
+          "sm",
+          "lg",
+          "xl",
+          "2xl",
+          "3xl"
+        ]
+      },
+      "parts": [
+        "root",
+        "item",
+        "container",
+        "indicator",
+        "separator",
+        "wrapper",
+        "date",
+        "title",
+        "description"
+      ],
+      "needs": [],
+      "wide": true,
+      "arrivesWith": [
+        "timeline_item",
+        "timeline_item",
+        "timeline_item"
+      ],
+      "items": {
+        "timeline_item": {
+          "prop": "items",
+          "purpose": "One moment of a timeline: its date, title and text, an icon or a picture on the line, and any elements under them.",
+          "settings": {
+            "avatar": [
+              "group",
+              "avatar"
+            ],
+            "date": [
+              "text",
+              50
+            ],
+            "description": [
+              "text",
+              2000
+            ],
+            "icon": [
+              "icon"
+            ],
+            "title": [
+              "text",
+              200
+            ]
+          },
+          "needs": [
+            "date",
+            "title",
+            "description"
+          ],
+          "main": "description"
+        }
+      }
     }
   }
 }
