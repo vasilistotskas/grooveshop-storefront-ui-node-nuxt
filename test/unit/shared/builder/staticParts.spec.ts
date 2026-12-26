@@ -3,11 +3,11 @@ import * as z from 'zod'
 import { buildBlockCatalogue } from '~~/server/utils/builderCatalogue'
 import { defineBlock } from '~~/shared/builder/defineBlock'
 import { parseDocument } from '~~/shared/builder/document'
-import { upgradeIntoParts } from '~~/shared/builder/partUpgrades'
+import { runUpgradeSteps } from '~~/shared/builder/upgradeSteps'
 import { sectionProps } from '~~/shared/builder/props'
 import { staticChildId, staticSlotOf } from '~~/shared/builder/staticParts'
 import { upgradeNode } from '~~/shared/builder/upgrade'
-import type { BlockDefinition, BuilderNode } from '~~/shared/types/builder'
+import type { BlockDefinition, BuilderNode, BuilderNodeBody, UpgradeStep } from '~~/shared/types/builder'
 import { realBlocks } from '~~/test/helpers/realBlocks'
 
 /**
@@ -26,8 +26,10 @@ const showcase = defineBlock({
   children: { allowed: ['card'] },
   childList: { card: 'cards' },
   static: { primaryButton: 'button' },
-  upgrade: { 1: upgradeIntoParts({ primaryButton: { type: 'button@1', settings: { label: '/ctaText' } } }) },
+  upgrade: { 1: [{ do: 'part', slot: 'primaryButton', type: 'button@1', settings: { label: '/ctaText' } }] },
 })
+/** The step that makes one part of a node's settings. */
+const making = (part: Omit<Extract<UpgradeStep, { do: 'part' }>, 'do'>) => (body: BuilderNodeBody, id: string) => runUpgradeSteps(body, [{ do: 'part', ...part }], id)
 const registry = new Map<string, BlockDefinition>([button, card, showcase].map(block => [block.type, block]))
 
 const withPart = (part: Partial<BuilderNode> = {}, children: Record<string, BuilderNode> = {}): BuilderNode => ({
@@ -93,10 +95,10 @@ describe('a static part', () => {
   })
 
   it('is made from a setting inside an object setting, which keeps its other keys', () => {
-    const step = upgradeIntoParts({ promptButton: { type: 'button@1', settings: { label: '/prompt/ctaText', to: '/prompt/ctaLink' } } })
+    const step = making({ slot: 'promptButton', type: 'button@1', settings: { label: '/prompt/ctaText', to: '/prompt/ctaLink' } })
     const body = { settings: { heading: 'Νέα', prompt: { title: 'Δεν το βρήκες;', ctaText: 'Γράψε μας', ctaLink: 'https://example.com' } } }
 
-    expect(step(body, { id: 's' })).toEqual({
+    expect(step(body, 's')).toEqual({
       settings: { heading: 'Νέα', prompt: { title: 'Δεν το βρήκες;' } },
       blocks: { 's-promptButton': { type: 'button@1', settings: { label: 'Γράψε μας', to: 'https://example.com' } } },
       blockOrder: ['s-promptButton'],
@@ -104,12 +106,10 @@ describe('a static part', () => {
   })
 
   describe('shownBy', () => {
-    const step = upgradeIntoParts({
-      search: { type: 'search@1', settings: { placeholder: '/searchPlaceholder' }, shownBy: '/showSearch' },
-    })
+    const step = making({ slot: 'search', type: 'search@1', settings: { placeholder: '/searchPlaceholder' }, shownBy: '/showSearch' })
 
     it('makes an enabled part and drops the toggle when the setting is true', () => {
-      expect(step({ settings: { heading: 'Νέα', showSearch: true, searchPlaceholder: 'Αναζήτηση' } }, { id: 's' })).toStrictEqual({
+      expect(step({ settings: { heading: 'Νέα', showSearch: true, searchPlaceholder: 'Αναζήτηση' } }, 's')).toStrictEqual({
         settings: { heading: 'Νέα' },
         blocks: { 's-search': { type: 'search@1', settings: { placeholder: 'Αναζήτηση' } } },
         blockOrder: ['s-search'],
@@ -117,7 +117,7 @@ describe('a static part', () => {
     })
 
     it('makes a disabled part and drops the toggle when the setting is false', () => {
-      expect(step({ settings: { heading: 'Νέα', showSearch: false, searchPlaceholder: 'Αναζήτηση' } }, { id: 's' })).toStrictEqual({
+      expect(step({ settings: { heading: 'Νέα', showSearch: false, searchPlaceholder: 'Αναζήτηση' } }, 's')).toStrictEqual({
         settings: { heading: 'Νέα' },
         blocks: { 's-search': { type: 'search@1', settings: { placeholder: 'Αναζήτηση' }, disabled: true } },
         blockOrder: ['s-search'],
@@ -125,7 +125,7 @@ describe('a static part', () => {
     })
 
     it('makes a disabled part when the setting is absent', () => {
-      expect(step({ settings: { heading: 'Νέα' } }, { id: 's' })).toStrictEqual({
+      expect(step({ settings: { heading: 'Νέα' } }, 's')).toStrictEqual({
         settings: { heading: 'Νέα' },
         blocks: { 's-search': { type: 'search@1', settings: {}, disabled: true } },
         blockOrder: ['s-search'],
@@ -133,11 +133,9 @@ describe('a static part', () => {
     })
 
     it('drops a nested shownBy key while keeping its sibling keys', () => {
-      const nested = upgradeIntoParts({
-        search: { type: 'search@1', settings: {}, shownBy: '/bar/show' },
-      })
+      const nested = making({ slot: 'search', type: 'search@1', settings: {}, shownBy: '/bar/show' })
 
-      expect(nested({ settings: { bar: { show: true, title: 'Αναζήτηση' } } }, { id: 's' })).toStrictEqual({
+      expect(nested({ settings: { bar: { show: true, title: 'Αναζήτηση' } } }, 's')).toStrictEqual({
         settings: { bar: { title: 'Αναζήτηση' } },
         blocks: { 's-search': { type: 'search@1', settings: {} } },
         blockOrder: ['s-search'],

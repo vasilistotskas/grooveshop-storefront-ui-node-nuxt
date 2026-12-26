@@ -33,11 +33,14 @@ export default defineBlock({
     }).optional(),
   }),
   upgrade: {
-    1: upgradeLeavingOutDefaults({ '/surface': 'default', '/decor': 'none' }),
-    2: upgradeIntoParts({
-      seeAllButton: { type: 'button@1', settings: { label: '/ctaText', to: '/ctaLink' } },
-      promptButton: { type: 'button@1', settings: { label: '/prompt/ctaText', to: '/prompt/ctaLink' } },
-    }),
+    1: [
+      { do: 'map', at: '/surface', values: { default: null } },
+      { do: 'map', at: '/decor', values: { none: null } },
+    ],
+    2: [
+      { do: 'part', slot: 'seeAllButton', type: 'button@1', settings: { label: '/ctaText', to: '/ctaLink' } },
+      { do: 'part', slot: 'promptButton', type: 'button@1', settings: { label: '/prompt/ctaText', to: '/prompt/ctaLink' } },
+    ],
   },
   translatable: ['/eyebrow', '/heading', '/body', '/prompt/title', '/prompt/text'],
   static: { seeAllButton: 'button', promptButton: 'button' },

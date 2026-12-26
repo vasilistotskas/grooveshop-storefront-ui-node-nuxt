@@ -2,22 +2,30 @@ import * as z from 'zod'
 import type { ZodObject, ZodType } from 'zod'
 
 import { BUILDER_DEFAULT_PRESET } from '../../constants/builderEditor'
-import type { BlockConfig, BlockDefinition, SettingsPointer } from '../../types/builder'
+import type { BlockConfig, BlockDefinition, SettingsPointer, UpgradeStep } from '../../types/builder'
 import { defineBlock } from '../defineBlock'
 import { builderField } from '../fields'
 import type { UiElementData, UiItemData, UiSettingData } from './data'
 import written from './elements.json'
 import { TRIGGER_SLOT } from '../staticParts'
 import { styleSetting } from './style'
+import upgrades from './upgrades.json'
 
 /**
  * The blocks of the Nuxt UI elements the builder offers, made from
  * `elements.json` (`scripts/builder/nuxt-ui/generate.ts`): ordinary
  * definitions, so the catalogue, Django, the editor, the outline and the AI
  * tools read them as any other. No element has a file of its own.
+ * `upgrades.json` holds the steps from each older version of one to the next.
  */
 const GROUPS = written.groups as unknown as Readonly<Record<string, Readonly<Record<string, UiSettingData>>>>
 const ELEMENTS = written.elements as unknown as Readonly<Record<string, UiElementData>>
+
+/** The version of an element or an item of one, and the steps that lead to it. */
+function versionOf(type: string): Pick<BlockConfig, 'version' | 'upgrade'> {
+  const upgrade = (upgrades as unknown as Readonly<Record<string, Readonly<Record<number, readonly UpgradeStep[]>>>>)[type]
+  return upgrade ? { version: Object.keys(upgrade).length + 1, upgrade } : { version: 1 }
+}
 
 /** The part of an element that holds what a merchant puts in one of its places (a card's foot). */
 export const ELEMENT_SLOT = 'element_slot'
@@ -89,7 +97,7 @@ function itemBlock(type: string, { settings, purpose, main, only, max, inner, up
   return defineBlock({
     type,
     purpose,
-    version: 1,
+    ...versionOf(type),
     kinds: ['block'],
     schema: z.object(shapeOf(settings)),
     translatable: textsOf(settings),
@@ -109,7 +117,7 @@ function elementBlock(type: string, data: UiElementData): BlockDefinition<ZodObj
   return defineBlock({
     type,
     purpose: data.purpose,
-    version: 1,
+    ...versionOf(type),
     kinds: ['block'],
     schema: OWN[type]?.(shape) ?? z.object(shape),
     translatable: textsOf(settings),

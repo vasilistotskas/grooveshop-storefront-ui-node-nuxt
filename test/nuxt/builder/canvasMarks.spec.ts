@@ -118,7 +118,7 @@ describe('the canvas marks every node a section draws', () => {
         return ['sec', ...nodeIds(props)].filter(id => !left.includes(id) && !marked.includes(id) && !items.includes(id))
       }
       const closed = closedIds(node)
-      await vi.waitFor(() => expect(missing().filter(id => !closed.includes(id))).toEqual([]), { timeout: 4000 })
+      await vi.waitFor(() => expect(missing().filter(id => !closed.includes(id))).toEqual([]), { timeout: 12000 })
       // Each that is closed shows itself, and all it holds with it, when it is picked.
       const seen = new Set<string>()
       for (const id of closed.filter(id => !left.includes(id))) {
@@ -128,6 +128,7 @@ describe('the canvas marks every node a section draws', () => {
         for (const other of closed) if (!missing().includes(other)) seen.add(other)
       }
       useBuilderCanvasSelection().value = null
-    })
+    // A free section holds every element there is, each a chunk of its own.
+    }, 20_000)
   })
 })

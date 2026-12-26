@@ -22,10 +22,10 @@ export default defineBlock({
   translatable: ['/heading', '/description'],
   static: { primaryButton: 'button', extras: 'element_group' },
   upgrade: {
-    1: upgradeTitleIntoHeading,
-    2: upgradeLeavingOutDefaults({ '/surface': 'default' }),
-    3: upgradeIntoParts({ primaryButton: { type: 'button@1', settings: { label: '/buttonText', to: '/buttonLink' } } }),
-    4: upgradeIntoParts({ extras: { type: 'element_group@1', settings: {} } }),
+    1: [{ do: 'rename', at: '/title', to: '/heading' }],
+    2: [{ do: 'map', at: '/surface', values: { default: null } }],
+    3: [{ do: 'part', slot: 'primaryButton', type: 'button@1', settings: { label: '/buttonText', to: '/buttonLink' } }],
+    4: [{ do: 'part', slot: 'extras', type: 'element_group@1', settings: {} }],
   },
   presets: [{ id: BUILDER_DEFAULT_PRESET }],
   editor: {
