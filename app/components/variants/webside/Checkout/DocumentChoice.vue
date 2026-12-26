@@ -4,7 +4,7 @@
  * the delivery address only for a home delivery (``billingSharesDelivery``).
  * Shown when the store issues invoices (the ``b2bInvoicing`` feature).
  */
-const formState = defineModel<Record<string, any>>('formState', { required: true })
+const formState = defineModel<CheckoutFormState>('formState', { required: true })
 
 const { t } = useI18n()
 </script>

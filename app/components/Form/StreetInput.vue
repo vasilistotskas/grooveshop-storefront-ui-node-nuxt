@@ -40,11 +40,11 @@ const props = defineProps<{
   icon?: string
 }>()
 
-const street = defineModel<string>()
-const streetNumber = defineModel<string>('streetNumber')
-const addressLine2 = defineModel<string | null>('addressLine2')
+const street = defineModel<string>({ default: '' })
+const streetNumber = defineModel<string>('streetNumber', { default: '' })
+const addressLine2 = defineModel<string>('addressLine2', { default: '' })
 /** What this field put on the second line, for a form that keeps that line longer than it draws this field. */
-const movedRest = defineModel<MovedRest | null>('movedRest')
+const movedRest = defineModel<MovedRest | null>('movedRest', { default: null })
 
 const { t } = useStoreI18n('components/Form/StreetInput')
 const formBus = inject(formBusInjectionKey, undefined)
@@ -68,14 +68,14 @@ let guessedFor = ''
 let typing = false
 // What this field put on the second address line, taken back with the address it
 // came with, as last left. The model of it reads the last render's, as above.
-let moved = movedRest.value ?? null
+let moved = movedRest.value
 function remember(next: MovedRest | null) {
   moved = next
   movedRest.value = next
 }
 // The courier's suggestion moves such a text too.
 watch(movedRest, (outside) => {
-  moved = outside ?? null
+  moved = outside
 })
 // The line around the number the shopper was done with: what a correction in
 // the number's input keeps.
@@ -90,12 +90,12 @@ let written = { street: '', streetNumber: '' }
 const errorOf = (name: string) => formErrors?.value.find(error => error.name === name)?.message
 
 /** The street is there and its number is not: what the form refuses is ours to ask. */
-const numberMissing = computed(() => /\p{L}/u.test(street.value ?? '') && !streetNumber.value?.trim())
+const numberMissing = computed(() => /\p{L}/u.test(street.value) && !streetNumber.value.trim())
 const asksForNumber = computed(() => numberMissing.value && Boolean(errorOf(props.numberName)))
 const asking = computed(() => asked.value || asksForNumber.value)
 const holdsDigit = computed(() => /\d/.test(line.value))
 // The number carries what follows it where there is no second line, so its limit is about that text.
-const restTooLong = computed(() => (streetNumber.value?.length ?? 0) > STREET_NUMBER_MAX_LENGTH && Boolean(errorOf(props.numberName)))
+const restTooLong = computed(() => streetNumber.value.length > STREET_NUMBER_MAX_LENGTH && Boolean(errorOf(props.numberName)))
 const error = computed(() => {
   const ofStreet = errorOf(props.name)
   if (ofStreet) return ofStreet
@@ -139,7 +139,7 @@ function setAnswer(value: string) {
 }
 
 watch([street, streetNumber], () => {
-  const outside = { street: street.value ?? '', streetNumber: streetNumber.value ?? '' }
+  const outside = { street: street.value, streetNumber: streetNumber.value }
   if (outside.street === written.street && outside.streetNumber === written.streetNumber) return
   written = outside
   settled = null
@@ -280,7 +280,7 @@ function moveRest() {
 /** Puts a text on the second address line in place of what this field put there before; null only takes that back. */
 function putRest(next: MovedRest | null) {
   if (!props.addressLine2Name) return
-  const held = addressLine2.value ?? ''
+  const held = addressLine2.value
   const put = replaceRest(next, moved, held)
   remember(put.moved)
   if (put.addressLine2 === held) return

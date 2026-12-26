@@ -90,7 +90,7 @@ const { status, totpSecret, totpSvg, code, loading, isCodeComplete, copySecret: 
             </label>
 
             <UInput
-              v-model="totpSecret"
+              :model-value="totpSecret"
               :ui="{
                 root: 'w-full',
                 base: 'cursor-pointer text-center font-mono tracking-wider',

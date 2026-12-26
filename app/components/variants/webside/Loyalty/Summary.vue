@@ -385,7 +385,7 @@ const handleRetry = () => {
                 </span>
               </div>
               <UProgress
-                v-model="xpProgressPercentage"
+                :model-value="xpProgressPercentage"
                 color="secondary"
                 size="xl"
                 :animation="undefined"

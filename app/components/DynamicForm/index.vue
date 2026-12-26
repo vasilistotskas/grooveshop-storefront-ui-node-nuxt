@@ -241,7 +241,7 @@ function getSelectOptions(field: DynamicFormSchemaField): SelectOption[] {
   <div v-if="schema.steps && schema.steps.length > 0" class="space-y-6" v-bind="$attrs">
     <Steps
       ref="stepper"
-      v-model="currentStepIndex"
+      :model-value="currentStepIndex"
       :items="stepperItems"
       @update:model-value="handleStepChange"
     >

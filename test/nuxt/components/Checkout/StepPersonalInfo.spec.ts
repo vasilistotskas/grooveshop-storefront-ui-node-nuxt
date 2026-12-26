@@ -9,6 +9,7 @@ import * as z from 'zod'
 import StepPersonalInfo from '~/components/Checkout/StepPersonalInfo.vue'
 import WebsideStepPersonalInfo from '~/components/variants/webside/Checkout/StepPersonalInfo.vue'
 import type { UserAddressDetail } from '~~/shared/openapi/types.gen'
+import { makeCheckoutForm } from '~~/test/fixtures/checkoutForm'
 import { FIXTURE_TIMESTAMP, fixtureUuid } from '~~/test/fixtures/product'
 import { makeCountry } from '~~/test/fixtures/country'
 import { makeCart } from '~~/test/fixtures/cart'
@@ -116,8 +117,8 @@ function makeAddress(id: number): UserAddressDetail {
   }
 }
 
-function makeFormState(overrides: Record<string, unknown> = {}) {
-  return reactive<Record<string, any>>({
+function makeFormState(overrides: Partial<CheckoutFormState> = {}) {
+  return reactive(makeCheckoutForm({
     firstName: '',
     lastName: '',
     email: '',
@@ -125,7 +126,7 @@ function makeFormState(overrides: Record<string, unknown> = {}) {
     country: '',
     marketingOptOut: false,
     ...overrides,
-  })
+  }))
 }
 
 function makeProps(overrides: Record<string, unknown> = {}) {

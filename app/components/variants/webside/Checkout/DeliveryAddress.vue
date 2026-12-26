@@ -5,7 +5,7 @@
  * the details step's; the region, the street and the postcode are here,
  * since only a home delivery is priced and sent with them.
  */
-const formState = defineModel<Record<string, any>>('formState', { required: true })
+const formState = defineModel<CheckoutFormState>('formState', { required: true })
 
 const props = defineProps<{
   regionOptions: Array<{ label: string, value: string }>

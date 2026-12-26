@@ -56,7 +56,7 @@ const props = defineProps({
   },
 })
 
-const open = defineModel<boolean>('open')
+const open = defineModel<boolean>('open', { default: false })
 
 const emit = defineEmits([
   'add-existing-review',

@@ -292,6 +292,56 @@ describe.each(trees(NewAddressPage, WebsideNewAddressPage))('$tree account/addre
     })
   })
 
+  // Zod stops at a field never filled in, unless the form's own rules say otherwise.
+  describe('what is wrong is said at every field at once', () => {
+    /** Submits an address of Greece with only its postcode and what `fill` adds; each field's message by its name. */
+    async function errorsOf(fill: (wrapper: VueWrapper) => Promise<void> = async () => {}) {
+      mockApi.mockReset().mockResolvedValue({})
+      const wrapper = await mountSuspended(C)
+      await flushPromises()
+      await wrapper.get('select[autocomplete="country"]').setValue('GR')
+      await wrapper.get('input[name="zipcode"]').setValue('15')
+      await fill(wrapper)
+      await flushPromises()
+      await wrapper.find('form').trigger('submit')
+      await flushPromises()
+
+      expect(mockApi).not.toHaveBeenCalled()
+      return Object.fromEntries(wrapper.findAllComponents({ name: 'UFormField' })
+        .filter(field => field.find('[data-slot="error"]').exists())
+        .map(field => [field.props('name'), field.get('[data-slot="error"]').text()]))
+    }
+    const t = (key: string, params: Record<string, unknown> = {}) => useNuxtApp().$i18n.t(key, params)
+    const untouched = () => Object.fromEntries(['title', 'firstName', 'lastName', 'street', 'city', 'region'].map(name => [name, t('validation.required')]))
+
+    it('with a wrong postcode and a wrong phone among fields left empty', async () => {
+      expect(await errorsOf(wrapper => wrapper.get('input[type="tel"]').setValue('123'))).toEqual({
+        ...untouched(),
+        zipcode: t('validation.zipcode.invalid_example', { example: GR.postalCodeExample }),
+        phone: t('validation.phone.invalid_example', { example: GR.phoneMetadata!.exampleMobile }),
+      })
+    })
+
+    it('with a phone left empty too, which is asked for and not called wrong', async () => {
+      expect(await errorsOf()).toEqual({
+        ...untouched(),
+        zipcode: t('validation.zipcode.invalid_example', { example: GR.postalCodeExample }),
+        phone: t('validation.required'),
+      })
+    })
+
+    it('with a street that has no number, asked for in the street\'s own field', async () => {
+      const errors = await errorsOf(wrapper => autofill(wrapper.get('input[name="street"]'), 'Πλατεία Χωριού'))
+
+      expect(errors).toEqual({
+        ...untouched(),
+        street: STREET.t('number_missing'),
+        zipcode: t('validation.zipcode.invalid_example', { example: GR.postalCodeExample }),
+        phone: t('validation.required'),
+      })
+    })
+  })
+
   // storefront #767: one field on the page, the two the API keeps in the request.
   describe('the street and its number', () => {
     async function saveWith(line: string, answer: (wrapper: VueWrapper) => Promise<void> = async () => {}) {

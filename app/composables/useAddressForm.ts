@@ -58,7 +58,7 @@ export async function useAddressForm(options: {
     // The phone is E.164, built by ``FormPhoneInput`` from the country picked
     // in the field (it follows the form's country until then).
     const phoneCountry = resolvePhoneCountry(phoneCountries.value?.results, phonePick.value) ?? country
-    if (!isPlausiblePhone(data.phone, phoneCountry)) {
+    if (data.phone && !isPlausiblePhone(data.phone, phoneCountry)) {
       ctx.addIssue({
         path: ['phone'],
         code: 'custom',
@@ -67,7 +67,9 @@ export async function useAddressForm(options: {
           : t('validation.phone.invalid'),
       })
     }
-  })
+    // Asked with the other fields, not once they are all filled in: any of
+    // them may still be undefined here, and says so itself.
+  }, { when: () => true })
 
   type Schema = z.output<typeof schema>
 
@@ -147,7 +149,7 @@ export async function useAddressForm(options: {
     )
   })
 
-  const floorOptions = computed(() => [
+  const floorOptions = computed<{ label: string, value: FloorEnum }[]>(() => [
     { label: t('form.floor_options.BASEMENT'), value: 'BASEMENT' },
     { label: t('form.floor_options.GROUND_FLOOR'), value: 'GROUND_FLOOR' },
     { label: t('form.floor_options.FIRST_FLOOR'), value: 'FIRST_FLOOR' },
@@ -158,7 +160,7 @@ export async function useAddressForm(options: {
     { label: t('form.floor_options.SIXTH_FLOOR_PLUS'), value: 'SIXTH_FLOOR_PLUS' },
   ])
 
-  const locationTypeOptions = computed(() => [
+  const locationTypeOptions = computed<{ label: string, value: LocationTypeEnum }[]>(() => [
     { label: t('form.location_type_options.HOME'), value: 'HOME' },
     { label: t('form.location_type_options.OFFICE'), value: 'OFFICE' },
     { label: t('form.location_type_options.OTHER'), value: 'OTHER' },
@@ -179,6 +181,12 @@ export async function useAddressForm(options: {
       ...event.data,
       // Canonical form, the same one Django stores.
       zipcode: normalizePostcode(event.data.zipcode),
+      // Django keeps the saved value of a field the request leaves out: one
+      // that is empty here is sent empty. A region kept so would be the old
+      // country's, which Django refuses.
+      floor: event.data.floor ?? '',
+      locationType: event.data.locationType ?? '',
+      region: event.data.region ?? null,
     }
     try {
       if (edit) {
