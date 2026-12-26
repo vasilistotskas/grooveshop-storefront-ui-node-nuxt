@@ -34,7 +34,7 @@ export function useNavigation() {
   const { data, error } = useApi<NavigationItems>(
     '/api/builder/navigation',
     {
-      key: () => `builder-navigation-${locale.value}`,
+      key: () => `${BUILDER_NAVIGATION_DATA}${locale.value}`,
       // Read by the header, the burger menu and the footer in the same
       // render: with the default 'cancel' each reader re-issued the
       // request (3x per page in the crawl logs). See useStoreSettings.

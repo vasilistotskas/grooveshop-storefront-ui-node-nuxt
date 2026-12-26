@@ -20,9 +20,10 @@ const given = (value: unknown): boolean => typeof value === 'string'
   ? value.trim() !== ''
   : isRecord(value) ? !('status' in value) || value.status === 'ok' ? Object.values(value).some(given) : false : value !== undefined
 
+const ELEMENTS = elements.elements as unknown as Readonly<Record<string, UiElementData | undefined>>
 const NEEDS = Object.fromEntries(Object.entries(elements.elements as unknown as Record<string, UiElementData>)
   .flatMap(([type, element]) => [[type, element.needs], ...Object.entries(element.items ?? {}).map(([item, { needs }]) => [item, needs])])) as Readonly<Record<string, UiElementData['needs'] | undefined>>
-/** What the platform's own elements are drawn from. The store fills the last five, so only the page knows whether there is something: a menu, posts, a second language. The page's trail is none: it never stands in a window (`withPlacedTrail`). */
+/** What the platform's own elements are drawn from, but prose and a form (`says`). The store fills the last five, so only the page knows whether there is something: a menu, posts, a second language. The page's trail is none: it never stands in a window (`withPlacedTrail`). */
 const OWN_NEEDS: Readonly<Record<string, UiElementData['needs']>> = {
   button: ['label', 'action'],
   image: ['image', 'mobileImage'],
@@ -33,9 +34,17 @@ const OWN_NEEDS: Readonly<Record<string, UiElementData['needs']>> = {
   store_menu: 'always',
 }
 
+/** Whether a field of a form asks something, as the page has it (`storeFormAsks`): it has words, and a choice something to choose. */
+const asks = (node: BuilderNode): boolean => {
+  const element = ELEMENTS[typeOf(node)]
+  return element?.field === true && given(node.settings.label) && (!element.items || shown(node).some(([, option]) => given(option.settings.label)))
+}
+
 /** Whether an element says something, or anything in it does. Where the page knows better (a picture for a phone alone), it is the page that decides (`useElementDraws`): never stricter than it. */
 const says = (node: BuilderNode): boolean => {
   if (typeOf(node) === 'text') return hasVisibleContent(node.settings.content as string | undefined)
+  // Its button and its small texts alone draw no form.
+  if (typeOf(node) === 'form') return shown(node).some(([, child]) => asks(child))
   const needs = OWN_NEEDS[typeOf(node)] ?? NEEDS[typeOf(node)] ?? []
   return needs === 'always' || needs.some(name => given(node.settings[name])) || shown(node).some(([, child]) => says(child))
 }

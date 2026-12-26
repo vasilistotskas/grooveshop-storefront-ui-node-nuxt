@@ -33,17 +33,22 @@ export const ELEMENT_SLOT = 'element_slot'
 /** What the button of an element that opens at a press is given: any setting of a button but where it leads and what else it does. */
 const TRIGGER_SETTINGS = Object.keys(ELEMENTS.button!.settings).filter(setting => !['to', 'target', 'rel', 'disabled'].includes(setting))
 
-/** The platform's own elements (`app/blocks/<type>.block.ts`): a picture, prose, and the ones that draw what the store has already. */
-const PLATFORM_ELEMENTS = ['blog_posts', 'image', 'language_select', 'page_contents', 'page_trail', 'search', 'store_menu', 'text']
+const typesOf = (field: boolean) => Object.entries(ELEMENTS).filter(([, data]) => (data.field === true) === field).map(([type]) => type)
+
+/** The platform's own elements (`app/blocks/<type>.block.ts`): a form, a picture, prose, and the ones that draw what the store has already. */
+const PLATFORM_ELEMENTS = ['blog_posts', 'form', 'image', 'language_select', 'page_contents', 'page_trail', 'search', 'store_menu', 'text']
 
 /** Everything that goes where elements go: the group `element` of the catalogue (`childGroups`). */
-export const ELEMENT_TYPES: readonly string[] = [...Object.keys(ELEMENTS), ...PLATFORM_ELEMENTS].toSorted()
+export const ELEMENT_TYPES: readonly string[] = [...typesOf(false), ...PLATFORM_ELEMENTS].toSorted()
+
+/** The fields of a form, in the order the generator offers them: a form alone holds one. */
+export const FIELD_TYPES: readonly string[] = typesOf(true)
 
 /** How many children one element takes, unless it is offered with room for more (`max`); Django caps them all (`BUILDER_MAX_BLOCKS_PER_NODE`). */
 const MAX_CHILDREN = 50
 
 /** What a form shows first, in this order; every other setting is behind "More settings", by name. */
-const FIRST = ['caption', 'ariaLabel', 'ariaDescription', 'label', 'date', 'headline', 'title', 'name', 'value', 'text', 'parts', 'description', 'price', 'billingPeriod', 'billingCycle', 'features', 'terms', 'highlight', 'content', 'action', 'to', 'src', 'light', 'dark', 'alt', 'icon', 'avatar', 'modelValue', 'cells', 'values', 'align', 'columns', 'color', 'variant', 'size', 'side', 'type', 'orientation', 'position', 'divide', 'fullscreen', 'defaultOpen']
+const FIRST = ['caption', 'ariaLabel', 'ariaDescription', 'label', 'date', 'headline', 'title', 'name', 'value', 'text', 'parts', 'description', 'price', 'billingPeriod', 'billingCycle', 'features', 'terms', 'highlight', 'content', 'action', 'to', 'src', 'light', 'dark', 'alt', 'icon', 'avatar', 'modelValue', 'cells', 'values', 'align', 'columns', 'autocomplete', 'required', 'fromToday', 'minValue', 'maxValue', 'min', 'max', 'length', 'width', 'color', 'variant', 'size', 'side', 'type', 'orientation', 'position', 'divide', 'fullscreen', 'defaultOpen']
 
 function schemaOf(setting: UiSettingData): ZodType {
   switch (setting[0]) {
@@ -53,6 +58,8 @@ function schemaOf(setting: UiSettingData): ZodType {
     case 'choice': return z.enum(setting.slice(1) as [string, ...string[]])
     case 'icon': return builderField.icon()
     case 'link': return builderField.link()
+    case 'date': return builderField.date()
+    case 'time': return builderField.time()
     case 'media': return builderField.ref('media', { onMissing: 'empty' })
     case 'boolean': case 'newTab': case 'paidLink': return builderField.boolean()
     case 'group': return z.strictObject(shapeOf(GROUPS[setting[1]]!))
@@ -126,7 +133,10 @@ function elementBlock(type: string, data: UiElementData): BlockDefinition<ZodObj
     static: { ...(opens && { [TRIGGER_SLOT]: 'button' }), ...Object.fromEntries(Object.keys(data.slots ?? {}).map(slot => [slot, ELEMENT_SLOT])) },
     ...((data.main || data.slots || items) && { limits: { maxBlocks: data.max ?? MAX_CHILDREN } }),
     // Its words come from the editor's labels (`presets.<type>`).
-    presets: [{ id: BUILDER_DEFAULT_PRESET, settings: {}, ...(arriving.length > 0 && { blocks: arriving.map(child => ({ type: child })) }) }],
+    presets: [
+      { id: BUILDER_DEFAULT_PRESET, settings: {}, ...(arriving.length > 0 && { blocks: arriving.map(child => ({ type: child })) }) },
+      ...Object.entries(data.presets ?? {}).map(([id, settings]) => ({ id, settings })),
+    ],
     editor: { ...editorOf(settings, { others: parts.length > 0 ? ['style'] : [], upfront: data.upfront }), ...(data.starts && { starts: data.starts }), ...(Object.keys(most).length > 0 && { most }), ...(opens && { partSettings: { [TRIGGER_SLOT]: [...TRIGGER_SETTINGS, 'style'] } }) },
   })
 }

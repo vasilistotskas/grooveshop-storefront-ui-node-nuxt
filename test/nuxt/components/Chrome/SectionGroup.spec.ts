@@ -204,7 +204,8 @@ describe('Chrome/SectionGroup, the footer', () => {
     await vi.waitFor(() => expect(wrapper.find('section[aria-label] nav a[href="/products"]').exists()).toBe(true))
     await opener()!.trigger('click')
 
-    await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Σε δύο ημέρες'))
+    // The header's own menu waits in the page as a dialog too.
+    await vi.waitFor(() => expect([...document.querySelectorAll('[role="dialog"]')].filter(dialog => dialog.textContent.includes('Σε δύο ημέρες'))).toHaveLength(1))
   })
 
   it('marks the footer on the editor\'s preview, and nothing on a store\'s page', async () => {

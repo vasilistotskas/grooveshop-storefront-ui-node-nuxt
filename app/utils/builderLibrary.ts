@@ -66,7 +66,7 @@ function setPath(settings: Record<string, unknown>, path: string, value: unknown
 /**
  * The elements of the library by what they are for, in the order it shows the
  * groups. Every element that may stand among others (in a free section, a
- * card, a section's open slot) is in one; a part of one element only (a row of
+ * card, a section's open slot) or in a form is in one; a part of one element only (a row of
  * a table) is in none. A section has its category instead
  * (`BUILDER_BLOCK_CATEGORIES`).
  */
@@ -78,6 +78,7 @@ export const BUILDER_ELEMENT_GROUPS = {
   reveal: ['page_list', 'accordion', 'tabs', 'stepper', 'timeline', 'tree'],
   windows: ['modal', 'slideover', 'popover', 'dropdown_menu', 'collapsible'],
   figures: ['table', 'chart', 'progress', 'progress_group', 'pricing_plans'],
+  forms: ['form', 'input', 'textarea', 'radio_group', 'select', 'checkbox_group', 'checkbox', 'input_number', 'input_date', 'input_time', 'input_rating'],
   store_data: ['blog_posts', 'store_menu', 'page_contents', 'page_trail', 'search', 'language_select'],
 } as const satisfies Record<string, readonly string[]>
 export type BuilderElementGroup = keyof typeof BUILDER_ELEMENT_GROUPS

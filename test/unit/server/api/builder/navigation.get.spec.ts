@@ -163,6 +163,22 @@ describe('GET /api/builder/navigation', () => {
       expect(body.header).toHaveLength(3)
     })
 
+    it.each(['header', 'footer'] as const)('hand a form around the %s the published document of that group, which its answers name, and no other section', async (name) => {
+      const asks = words('Γράψτε μας', { form: node('form', { name: 'Ερώτηση', purpose: 'Για να απαντήσουμε.' }, { email: node('input', { label: 'Email' }) }) })
+      const menus = { header: HEADER.sections.menu!, footer: MENU }
+      const groups = Object.fromEntries((['header', 'footer'] as const).map((key, at) => {
+        const sections: Record<string, TestNode> = { [`${key}-plain`]: words('Ένα'), menu: menus[key], ...(key === name && { asks }) }
+        return [key, { key: `group:${key}`, version: 4 + at, sections, order: Object.keys(sections) }]
+      }))
+      serve({ groups })
+
+      const { body } = await get()
+
+      const drawn = [body.headerAbove, body.headerBelow, body.footerAbove, body.footerBelow].flatMap(sections => sections ?? [])
+      expect(drawn).toHaveLength(3)
+      expect(drawn.filter(({ formSource }) => formSource).map(({ id, formSource }) => [id, formSource])).toEqual([['asks', { document: `group:${name}`, version: name === 'header' ? 4 : 5 }]])
+    })
+
     it('are above a footer the document has lost', async () => {
       serve({ groups: around({ one: words('Ένα') }) })
 

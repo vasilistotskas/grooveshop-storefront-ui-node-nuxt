@@ -4391,6 +4391,53 @@ export type FeedbackWriteRequest = {
 export type FloorEnum = 'BASEMENT' | 'GROUND_FLOOR' | 'FIRST_FLOOR' | 'SECOND_FLOOR' | 'THIRD_FLOOR' | 'FOURTH_FLOOR' | 'FIFTH_FLOOR' | 'SIXTH_FLOOR_PLUS'
 
 /**
+ * A form of a page, as a visitor sent it.
+ */
+export type FormAnswerRequest = {
+  /**
+     * Το φτιάχνει η σελίδα όταν ανοίγει η φόρμα και το κρατά μέχρι να σταλεί: το ίδιο δύο φορές είναι μία απάντηση.
+     */
+  answerId: string
+  /**
+     * Το κλειδί του δημοσιευμένου εγγράφου.
+     */
+  document: string
+  /**
+     * Η έκδοση του εγγράφου από την οποία εμφανίστηκε η σελίδα.
+     */
+  version: number
+  /**
+     * Το id του μπλοκ της φόρμας.
+     */
+  form: string
+  /**
+     * Η γλώσσα στην οποία εμφανίστηκε η σελίδα.
+     */
+  locale: string
+  /**
+     * Η διαδρομή της σελίδας, χωρίς τις παραμέτρους της.
+     */
+  path: string
+  /**
+     * Οι απαντήσεις με κλειδί το id του μπλοκ του πεδίου τους· μια επιλογή είναι το id της.
+     */
+  values: {
+    [key: string]: string | number | boolean | Array<string> | {
+      start: string
+      end: string
+    } | null
+  }
+  /**
+     * Ό,τι έχει το πεδίο που δεν βλέπουν οι επισκέπτες: κενό, εκτός αν το συμπλήρωσε κάποιο πρόγραμμα.
+     */
+  trap: string
+}
+
+export type FormAnswerTaken = {
+  answerId: string
+}
+
+/**
  * * `formal` - Επίσημος (εσείς)
  * * `informal` - Φιλικός (εσύ)
  */
@@ -10311,6 +10358,7 @@ export type PublicValues = {
   demoAccountEmail: string
   demoAccountPassword: string
   dispatchCutoff: string
+  formAnswersRetentionDays: number
   giftCardMaxAmount: number
   giftCardMinAmount: number
   giftCardValidityDays: number
@@ -23844,6 +23892,30 @@ export type CreateFeedbackResponses = {
 }
 
 export type CreateFeedbackResponse = CreateFeedbackResponses[keyof CreateFeedbackResponses]
+
+export type CreateFormAnswerData = {
+  body: FormAnswerRequest
+  path?: never
+  query?: never
+  url: '/api/v1/forms/answers'
+}
+
+export type CreateFormAnswerErrors = {
+  400: ApiValidationError | ApiError
+  404: ErrorResponse
+  409: ErrorResponse
+  413: ErrorResponse
+  429: ErrorResponse
+  503: ErrorResponse
+}
+
+export type CreateFormAnswerError = CreateFormAnswerErrors[keyof CreateFormAnswerErrors]
+
+export type CreateFormAnswerResponses = {
+  201: FormAnswerTaken
+}
+
+export type CreateFormAnswerResponse = CreateFormAnswerResponses[keyof CreateFormAnswerResponses]
 
 export type CheckGiftCardData = {
   body: GiftCardCheckRequestRequest

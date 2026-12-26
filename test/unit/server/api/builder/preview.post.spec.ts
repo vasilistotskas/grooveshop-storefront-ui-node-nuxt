@@ -69,6 +69,17 @@ const RESOLVED = {
 }
 
 /** Django: the resolve, the release's outline (`pages`: the pages it holds) and the content pages. */
+/** Drafts of the header and the footer, each with a form beside its working part. */
+const ASKING = Object.fromEntries([['header', 'header_menu'], ['footer', 'footer_menu']].map(([name, menu]) => [name, {
+  key: `group:${name}`,
+  version: 0,
+  sections: {
+    asks: { type: 'free_section@1', settings: {}, blocks: { form: { type: 'form@1', settings: { name: 'Ερώτηση', purpose: 'Για να απαντήσουμε.' }, blocks: { email: { type: 'input@1', settings: { label: 'Email' } } }, blockOrder: ['email'] } }, blockOrder: ['form'] },
+    menu: { type: `${menu}@1`, settings: {} },
+  },
+  order: ['asks', 'menu'],
+}]))
+
 function serve(options: { pages?: string[], resolve?: () => unknown } = {}) {
   const { pages = [], resolve = () => RESOLVED } = options
   backend.reply(({ path }) => {
@@ -97,6 +108,13 @@ async function post(body: unknown, options: { locale?: string, signedIn?: boolea
 const HOME_AND_HEADER = { documents: { 'template:home': COPY, 'group:header': COPY } }
 
 describe('POST /api/builder/preview', () => {
+  it('gives a form around the header or the footer nothing to be answered by', async () => {
+    const { body } = await post(HOME_AND_HEADER, { resolve: () => ({ ...RESOLVED, groups: ASKING }) })
+    const { headerAbove, footerAbove } = body.navigation
+
+    expect([...headerAbove, ...footerAbove].map(({ id, formSource }) => [id, formSource])).toEqual([['asks', undefined], ['asks', undefined]])
+  })
+
   it('asks Django to resolve the copies for the page, in the request\'s language, as the staff member', async () => {
     await post(HOME_AND_HEADER, { locale: 'en' })
 
