@@ -59,8 +59,9 @@ describe.concurrent.each(DESIGNS)('the library of the editor, in the design %s',
     await page.keyboard.type('photo')
     await vi.waitFor(async () => expect(await current()).toContain('Μια φωτογραφία, με σύνδεσμο αν θέλετε.'), { timeout: 5000 })
     await page.keyboard.press('ArrowDown')
-    expect(await current()).not.toContain('Μια φωτογραφία, με σύνδεσμο αν θέλετε.')
+    await vi.waitFor(async () => expect(await current()).not.toContain('Μια φωτογραφία, με σύνδεσμο αν θέλετε.'), { timeout: 5000 })
     await page.keyboard.press('ArrowUp')
+    await vi.waitFor(async () => expect(await current()).toContain('Μια φωτογραφία, με σύνδεσμο αν θέλετε.'), { timeout: 5000 })
     await page.keyboard.press('Enter')
     await library.waitFor({ state: 'detached' })
     await vi.waitFor(() => {
