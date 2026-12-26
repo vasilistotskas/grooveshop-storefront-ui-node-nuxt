@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+import { defineComponent, h } from 'vue'
+import { UApp } from '#components'
 import el from '~/builder/labels/el.json'
 import Renderer from '~/components/PageSection/Renderer.vue'
 import { sectionProps } from '~~/shared/builder/props'
@@ -81,7 +83,9 @@ describe('the canvas marks every node a section draws', () => {
       const node = filledSection(builderEditorBlocks.get(type)!, 'sec', { blocks: builderEditorBlocks, presetText, settings: definition => ({ ...FILL[definition.type], ...(definition.type === type && chosen) }) })
       const props = sectionProps(node, 'sec', builderEditorBlocks)
 
-      const wrapper = await mountSuspended(Renderer, { route: false, props: { section: { id: 'sec', componentType: type, props, embeddedVideos: [] } } })
+      const section = { id: 'sec', componentType: type, props, embeddedVideos: [] }
+      // In the app's own wrapper, which holds what a tooltip needs.
+      const wrapper = await mountSuspended(defineComponent({ render: () => h(UApp, null, { default: () => h(Renderer, { section }) }) }), { route: false })
       // The section's component is a lazy chunk: each attempt reads the marks drawn so far.
       // Large type alone is what that layout is: it draws no picture.
       const left = [...(chosen.layout === 'type' ? ['sec-image'] : []), ...emptyPlaces(node)]

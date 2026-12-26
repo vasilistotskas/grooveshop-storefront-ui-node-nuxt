@@ -5,6 +5,7 @@ import { readNuxtUi } from '~~/scripts/builder/nuxt-ui/read'
 import { classify } from '~~/scripts/builder/nuxt-ui/table'
 import { ELEMENT_SLOT, ELEMENT_TYPES, nuxtUiBlocks } from '~~/shared/builder/nuxt-ui/blocks'
 import { parseDocument } from '~~/shared/builder/document'
+import { sectionProps } from '~~/shared/builder/props'
 import { BUILDER_MAX_NODE_DEPTH } from '~~/shared/constants/builder'
 import type { BuilderNodeSkip } from '~~/shared/types/builder'
 import { realBlocks } from '~~/test/helpers/realBlocks'
@@ -120,6 +121,13 @@ describe('the blocks of the elements', () => {
     const skipped: BuilderNodeSkip[] = []
     parseDocument({ sections: { s: { type: 'free_section@1', settings: {}, blocks: { c: nested(BUILDER_MAX_NODE_DEPTH) }, blockOrder: ['c'] } }, order: ['s'] }, 'page', byType, { featureOn: () => true, onSkip: skip => skipped.push(skip) })
     expect(skipped.map(({ path, reason }) => [path.split('/').length, reason])).toEqual([[BUILDER_MAX_NODE_DEPTH + 1, 'not_allowed']])
+  })
+
+  // A row's second text is the second column's, whether or not the first is hidden.
+  it.each([['table', 'table_column', 'columns', 'table_row', 'data'], ['chart', 'chart_series', 'categories', 'chart_point', 'data']])('give each item of a %s its place among its kind, a hidden one counted', (type, column, columns, row, rows) => {
+    const item = (of: string, disabled = false) => ({ type: `${of}@1`, settings: {}, ...(disabled && { disabled }) })
+    const node = { type: `${type}@1`, settings: {}, blocks: { r1: item(row), a: item(column, true), b: item(column), r2: item(row), c: item(column) }, blockOrder: ['r1', 'a', 'b', 'r2', 'c'] }
+    expect(sectionProps(node, 'e', byType)).toEqual({ [columns]: [{ nodeId: 'b', place: 1 }, { nodeId: 'c', place: 2 }], [rows]: [{ nodeId: 'r1', place: 0 }, { nodeId: 'r2', place: 1 }] })
   })
 
   it('go in every place that takes elements', () => {
