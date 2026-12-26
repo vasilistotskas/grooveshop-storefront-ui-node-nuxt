@@ -1584,6 +1584,7 @@ exports[`webside design render > signed in > account chrome 1`] = `
               </aside>
               <div class="flex w-full min-w-0 flex-col">
                 <p>page</p>
+                <!--v-if-->
               </div>
             </div>
           </div>
