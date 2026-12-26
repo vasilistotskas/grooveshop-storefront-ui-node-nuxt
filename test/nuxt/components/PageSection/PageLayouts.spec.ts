@@ -93,6 +93,16 @@ describe('the packages of a service', () => {
     await vi.waitFor(() => expect(wrapper.findAll('a').map(link => [link.text(), link.attributes('href')])).toEqual([['Κλείσε', '/contact']]))
   })
 
+  it('say on the editor\'s preview which plan lacks its name or everything under it', async () => {
+    const plans = PLANS()
+    ;(plans.part.plans as UiPart[]).push({ nodeId: 'p4', price: '5 €' })
+    const wrapper = await mountElements([plans], { canvas: true })
+    const note = useNuxtApp().$i18n.t('builder_canvas.empty_element')
+    const noted = () => ['p1', 'p2', 'p3', 'p4'].filter(id => wrapper.get(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}="${id}"]`).text().includes(note))
+
+    await vi.waitFor(() => expect(noted()).toEqual(['p3', 'p4']))
+  })
+
   it('strike no price through, whatever a stored plan holds, and tell a search engine no price', async () => {
     const plans = PLANS()
     ;(plans.part.plans as UiPart[])[1]!.discount = '50 €'

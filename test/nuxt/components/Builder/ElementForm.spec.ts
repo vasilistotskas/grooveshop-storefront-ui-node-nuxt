@@ -225,13 +225,17 @@ describe('what an element holds, in its form', () => {
     const upfront = wrapper.text().split('Περισσότερες ρυθμίσεις')[0]!
     for (const setting of ['price', 'features', 'terms', 'highlight', 'badge'] as const) expect(upfront).toContain(labels.settings[setting].label)
     expect(upfront).toContain('Μη γράφετε παλιά τιμή ή έκπτωση.')
+    // The small label is where a reduction would be typed.
+    expect(upfront).toContain('Μια λέξη, π.χ. «Δημοφιλές». Μη γράφετε εδώ έκπτωση ή παλιά τιμή.')
     await named(wrapper, `Προσθήκη: ${labels.blocks.button.label}`).trigger('click')
     expect(Object.values(draft().blocks!).map(({ type }) => type)).toEqual(['button@1'])
   })
 
-  it('shows which side the words are on before "More settings"', async () => {
+  it('shows which side the words are on before "More settings", and calls the line over the title what a section does', async () => {
     const wrapper = await mountForm({ type: 'page_section@1', settings: {}, blocks: { 'c-body': slot() }, blockOrder: ['c-body'] })
-    expect(wrapper.text().split('Περισσότερες ρυθμίσεις')[0]).toContain(labels.blocks.page_section.settings.reverse.label)
+    const upfront = wrapper.text().split('Περισσότερες ρυθμίσεις')[0]!
+    expect(upfront).toContain(labels.blocks.page_section.settings.reverse.label)
+    expect(upfront).toContain(labels.settings.eyebrow.label)
   })
 
   it('asks the library where there are more kinds', async () => {

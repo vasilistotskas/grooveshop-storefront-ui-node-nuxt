@@ -163,18 +163,18 @@ const Drawn = () => {
   const settingsOf = (item: UiPart) => settingProps(type, item, context)
   const items = list.list.value && list.drawn(settingsOf)
   const figures = data(settingsOf)
+  // On the editor's preview the side of the words is there to be filled in before it has one.
+  const unsaid = type === 'page_section' && onCanvas && ![part.title, part.headline, part.description].some(hasContent)
   // Nuxt UI puts a chip's attributes on what it holds, which has a mark of its own: on the editor's preview the chip gets a box to carry its mark.
   const boxed = type === 'chip' && onCanvas
   const drawn = h(component, {
     ...(!boxed && mark(part)),
     ...look,
-    ...uiElementProps(type, part, context, { holds: binding.value.main !== undefined && binding.value.main in filled, count: list.count.value, paused: stopped.value }),
+    ...uiElementProps(type, unsaid ? { ...part, title: t('builder_canvas.unnamed') } : part, context, { filled: Object.keys(filled), count: figures?.count ?? list.count.value, paused: stopped.value }),
     ...(type === 'carousel' && { ...carouselProps(), ref: setCarousel }),
     ...(type === 'marquee' && { repeat: part.repeat ?? MARQUEE_COPIES }),
     ...items?.props,
     ...figures?.props,
-    // On the editor's preview its side is there to be filled in before it has a word.
-    ...(type === 'page_section' && onCanvas && ![part.title, part.headline, part.description].some(hasContent) && { title: t('builder_canvas.unnamed') }),
     ...(part.close === true && { 'onUpdate:open': onClose }),
     ...(binding.value.heading && { as: { title: `h${level.value}` } }),
   }, { ...filled, ...items?.slots, ...figures?.slots })

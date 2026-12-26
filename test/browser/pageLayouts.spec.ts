@@ -22,7 +22,10 @@ const plans = (settings: Record<string, unknown> = {}, held = [plan('Βασικ�
 const rows = { orientation: 'vertical' }
 
 const ALL = () => [sides(), sides({ reverse: true }), node('page_grid', { columns: 3 }, [feature('Αποστολή'), feature('Επιστροφές', { to: { route: '/products' } }), feature('Πληρωμή', { orientation: 'vertical' })]), plans(), plans(rows)]
+/** What an owner has half filled in: words with nothing beside them, elements without a word, one plan of three. */
+const HALF = () => [node('page_section', {}, [table()]), node('page_section', { title: 'Μόνο κείμενο', description: 'Χωρίς τίποτα δίπλα.' }), plans({}, [plan('Συμπληρωμένο'), node('pricing_plan', { title: 'Μόνο όνομα' }), node('pricing_plan')])]
 const PAGES: Record<string, () => Record<string, BuilderNode>> = {
+  half: () => section(HALF()),
   plain: () => section(ALL(), { heading: 'Υπηρεσίες' }),
   long: () => section([sides({ headline: SENTENCE, description: LONG }, [table()], WORD), feature(WORD, { description: SENTENCE }),
     ...[{}, rows].map(settings => plans(settings, [plan(WORD, { price: 'Κατόπιν συμφωνίας με το κατάστημα', badge: SENTENCE.slice(0, 50).trim(), features: `${SENTENCE}\n${WORD}`, billingPeriod: SENTENCE.slice(0, 50).trim(), billingCycle: WORD.slice(0, 50), tagline: WORD, terms: SENTENCE }), plan(SENTENCE)]))]),
@@ -50,6 +53,14 @@ const places = (page: Page) => page.evaluate(() => [...document.querySelectorAll
 const across = (page: Page) => page.evaluate(() => [...new Set([...document.querySelectorAll('[data-slot="priceWrapper"]')].map(price => price.closest('[data-slot="root"]')!.parentElement!))]
   .map(group => [...group.children].filter(plan => Math.abs(plan.getBoundingClientRect().top - group.firstElementChild!.getBoundingClientRect().top) < 2).length))
 
+/** How much of a `page_section` each of its sides takes, of the sides that are there, in hundredths. */
+const taken = (page: Page) => page.evaluate(() => [...document.querySelectorAll('[data-orientation="horizontal"] > [data-slot="container"]')].map((container) => {
+  const { width } = container.getBoundingClientRect()
+  return [...container.children].map(side => side.getBoundingClientRect()).filter(side => side.height > 0).map(side => Math.round(side.width / width * 100))
+}))
+/** The width of each plan on the page. */
+const planWidths = (page: Page) => page.locator('#main-content [data-slot="priceWrapper"]').evaluateAll(all => all.map(price => Math.round(price.closest('[data-slot="root"]')!.getBoundingClientRect().width)))
+
 describe.concurrent.each(DESIGNS)('the page layouts in the design %s', (design) => {
   it.each(['plain', 'long', 'narrow', 'looks'].flatMap(name => WIDTHS.map(width => [name, width] as const)))('keep to their place with every word in sight, %s at %i px', async (name, width) => {
     expect(await onPage(design, name, { width }, misfits)).toEqual({ width, past: [], cut: [] })
@@ -63,6 +74,11 @@ describe.concurrent.each(DESIGNS)('the page layouts in the design %s', (design) 
     expect(await onPage(design, 'plain', { width: 1280 }, places)).toEqual(['words left', 'words right'])
     expect(await onPage(design, 'plain', { width: 390 }, places)).toEqual(['under', 'under'])
     expect(await onPage(design, 'narrow', { width: 1280 }, places)).toEqual(['under'])
+  })
+
+  it('give the one side that has something the whole width, and a plan that is the only one filled in the width of one', async () => {
+    expect(await onPage(design, 'half', { width: 1280 }, taken)).toEqual([[100], [100]])
+    expect(await onPage(design, 'half', { width: 1280 }, planWidths)).toEqual([448])
   })
 
   it('put as many plans in a row as have room, or one under the other where the owner says so', async () => {

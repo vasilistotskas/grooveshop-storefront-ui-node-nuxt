@@ -1757,7 +1757,7 @@ PricingPlan: container
   billingCycle (string): text, up to 50
   billingPeriod (string): text, up to 50
   price (string): text, up to 50
-  discount (string): out: the price it is given would be struck through, and nobody can tell that it is the lowest of the last 30 days, as the law asks of a price reduction: a product has that, worked out from its own prices
+  discount (string): out: it would strike the price through as an earlier one: the lowest price of the last 30 days (Directive 98/6/EC art. 6a) is a rule for goods, not services, and an earlier price of a service that nobody can prove is a misleading price claim (Directive 2005/29/EC). A product's reduction is worked out from its own prices
   features (list of PricingPlanFeature or list of string): text, up to 2000
   button (ButtonProps): slot
   tagline (string): text, up to 200

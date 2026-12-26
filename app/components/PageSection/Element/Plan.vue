@@ -21,6 +21,8 @@ const onCanvas = useBuilderSurface() === 'canvas'
 const said = (setting: string) => props.plan[setting] as string | undefined
 const points = computed(() => (said('features') ?? '').split('\n').map(point => point.trim()).filter(point => point !== ''))
 const buttons = computed(() => (props.plan.elements ?? []).filter(item => onCanvas || draws(item)))
+/** One without its name, or with nothing under it, is not on the page: the editor's preview says so in it. */
+const lacking = computed(() => onCanvas && !draws.item(UI_BINDINGS.pricing_plans!.lists![0]!, props.plan))
 
 /** Every word in sight, and its layout by the room it has (`stacked-many`), not by the screen. */
 const WORDS = 'whitespace-normal wrap-anywhere'
@@ -72,6 +74,16 @@ const button = resolveComponent('PageSectionElement')
     :orientation="across ? 'horizontal' : 'vertical'"
     :ui="ui"
   >
+    <template
+      v-if="lacking"
+      #description
+    >
+      <span
+        v-if="said('description')"
+        class="mb-3 block"
+      >{{ said('description') }}</span>
+      <LazyPageSectionElementEmptyNote />
+    </template>
     <template
       v-if="buttons.length"
       #button

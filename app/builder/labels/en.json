@@ -365,7 +365,7 @@
         },
         "orientation": {
           "label": "Where the icon goes",
-          "help": "Default: beside the words. Vertical: over them."
+          "help": "Default: beside the text. Vertical: over it."
         }
       }
     },
@@ -374,7 +374,7 @@
       "settings": {
         "orientation": {
           "label": "How they stand",
-          "help": "Default: side by side, as many as fit. Vertical: one under the other, with the price beside the words."
+          "help": "Default: side by side, as many as fit. Vertical: one under the other, with the price beside the text."
         }
       }
     },
@@ -383,6 +383,9 @@
       "settings": {
         "title": {
           "label": "Name of the plan"
+        },
+        "badge": {
+          "help": "A word, such as \"Popular\". No discount and no earlier price here."
         }
       }
     },
@@ -1390,7 +1393,7 @@
       }
     },
     "headline": {
-      "label": "Small line over the title"
+      "label": "Eyebrow"
     },
     "price": {
       "label": "Price",
@@ -1875,7 +1878,7 @@
     "linkTrailingIcon": "Icon after the name",
     "listWithChildren": "The names of a level",
     "itemWithChildren": "Each name further in",
-    "headline": "The small line over the title"
+    "headline": "The eyebrow"
   },
   "styleScales": {
     "padding": {

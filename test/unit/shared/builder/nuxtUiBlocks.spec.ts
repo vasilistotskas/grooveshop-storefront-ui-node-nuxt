@@ -128,7 +128,7 @@ describe('the blocks of the elements', () => {
     expect(byType.get(type)!.limits.maxBlocks).toBe(50 + columns)
   })
 
-  // A price struck through has to be the lowest of the last thirty days, which nobody can tell of one that is typed.
+  // A plan is a service's: an earlier price of it that nobody can prove is a misleading price claim (Directive 2005/29/EC).
   it('a price plan holds one price, and no earlier one', () => {
     expect(Object.keys(byType.get('pricing_plan')!.schema.shape).toSorted()).toEqual(['badge', 'billingCycle', 'billingPeriod', 'description', 'features', 'highlight', 'price', 'tagline', 'terms', 'title', 'variant'])
   })

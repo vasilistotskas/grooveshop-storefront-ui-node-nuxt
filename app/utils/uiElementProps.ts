@@ -21,8 +21,8 @@ const FLOWING_GAPS: Readonly<Record<string, string>> = { none: 'space-y-0', sm: 
 
 /** What is drawn of an element, for the components that change with it. */
 interface UiDrawn {
-  /** Whether anything it holds in its own place is drawn. */
-  holds: boolean
+  /** The slots of the component that hold something drawn. */
+  filled: readonly string[]
   /** How many items of its list are drawn. */
   count: number
   /** Whether what moves by itself stands still. */
@@ -158,12 +158,14 @@ const ADAPTED: Readonly<Record<string, (props: Record<string, unknown>, part: Ui
       content: [STILL, paused && PAUSED, pauseOnHover === true && 'group-hover:[animation-play-state:paused]!', chosen?.content],
     } }
   },
-  // Two sides while each has room to be read, and the words first where one goes under the other. It stands in a section: the space over and under it is the section's.
-  page_section: ({ ui, title }, { style }, { holds }) => {
+  // Two sides while each has something and room to be read, else one as wide as the place; the words first where one goes under the other. It stands in a section: the space over and under it is the section's.
+  page_section: ({ ui, title }, { headline, description, style }, { filled }) => {
     const chosen = styleClasses(style)
+    const sides = filled.includes('default') && (filled.includes('body') || [title, headline, description].some(hasContent))
     return { orientation: 'horizontal', ui: {
       ...(ui as object),
-      container: ['grid max-w-none items-center gap-8 px-0 py-0 sm:gap-8 sm:px-0 sm:py-0 lg:px-0 lg:py-0', holds ? 'grid-cols-2 stacked-many:grid-cols-1' : 'lg:grid-cols-1', chosen?.container],
+      // With one side, what Nuxt UI puts in the other's place gets no gap of its own.
+      container: ['grid max-w-none items-center px-0 py-0 sm:px-0 sm:py-0 lg:px-0 lg:py-0', sides ? 'grid-cols-2 gap-8 sm:gap-8 stacked-many:grid-cols-1' : 'gap-0 sm:gap-0 lg:grid-cols-1', chosen?.container],
       wrapper: ['min-w-0 stacked-many:order-first', chosen?.wrapper],
       leading: ['mb-4', chosen?.leading],
       headline: ['wrap-anywhere', chosen?.headline],
@@ -177,9 +179,8 @@ const ADAPTED: Readonly<Record<string, (props: Record<string, unknown>, part: Ui
     return { ui: { ...(ui as object), wrapper: ['min-w-0', chosen?.wrapper], title: ['wrap-anywhere', chosen?.title], description: ['whitespace-pre-line text-toned wrap-anywhere', chosen?.description] } }
   },
   // As many beside each other as have room, each as tall as the tallest; one alone is no wider than a plan.
-  pricing_plans: ({ ui }, { style, orientation, plans }) => {
-    const alone = (plans as unknown[] | undefined)?.length === 1
-    return { ui: { ...(ui as object), base: ['gap-6', orientation !== 'vertical' && ['grid grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] lg:grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]', alone && 'max-w-md'], styleClasses(style)?.base] } }
+  pricing_plans: ({ ui }, { style, orientation }, { count }) => {
+    return { ui: { ...(ui as object), base: ['gap-6', orientation !== 'vertical' && ['grid grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] lg:grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]', count === 1 && 'max-w-md'], styleClasses(style)?.base] } }
   },
   progress: ({ ui, orientation }, { style }) => {
     const chosen = styleClasses(style)
@@ -228,11 +229,11 @@ const ADAPTED: Readonly<Record<string, (props: Record<string, unknown>, part: Ui
   // Nuxt UI lays them from the last to the first, so the rows go from the bottom up to be read from the top down.
   avatar_group: ({ ui }, { style }) => ({ ui: { ...(ui as object), root: ['max-w-full flex-wrap-reverse gap-y-1', styleClasses(style)?.root] } }),
   // The room under a message is its buttons': with none drawn, none is left.
-  chat_message: ({ ui }, { nodeId, parts, style }, { holds }) => ({
+  chat_message: ({ ui }, { nodeId, parts, style }, { filled }) => ({
     id: nodeId ?? '',
     role: 'user',
     parts: [{ type: 'text', text: parts }],
-    ...(!holds && { ui: { ...(ui as object), container: ['pb-0', styleClasses(style)?.container] } }),
+    ...(!filled.includes('actions') && { ui: { ...(ui as object), container: ['pb-0', styleClasses(style)?.container] } }),
   }),
   color_mode_avatar: (props, part) => ({ ...inBothModes(props), alt: part.alt || modePicture(part)?.alt }),
   color_mode_image: (props, part) => {
