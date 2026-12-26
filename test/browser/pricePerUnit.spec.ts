@@ -1,6 +1,7 @@
 import type { BrowserContext, Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { fixtureUuid } from '../fixtures/product'
+import { makeCheckoutOffer, unpricedQuote } from '../fixtures/checkoutQuote'
+import { fixtureUuid, makePricePerUnit } from '../fixtures/product'
 import { sendJson } from '../helpers/e2e'
 import { listingStoreUpstream } from './listingStore'
 import { productAddress } from './productStore'
@@ -15,6 +16,7 @@ import type { Storefront } from './storefront'
  * stands beside (decision 91354/2017 art. 2Δ), never cut and never over it.
  */
 const WIDTHS = [320, 375, 768, 1280]
+const OFFER = makeCheckoutOffer({ pricePerUnit: makePricePerUnit(5, { priorPrice: 10 }) })
 const PRICE_PER_UNIT = '[data-slot="price-per-unit"]'
 
 /** Where a shopper meets a price, and at least how many of them say what a unit costs. A `priceless` design lists no price there. */
@@ -28,7 +30,8 @@ const PLACES: Record<string, { address: string, least: number, priceless?: Desig
   'the search': { address: `/search?query=${encodeURIComponent('φορτιστής')}`, least: 4, priceless: 'webside' },
   'the product, its other colour and what goes with it': { address: productAddress('offered'), least: 3 },
   'the cart': { address: '/cart', least: 1 },
-  'the checkout': { address: '/checkout', least: 1 },
+  // The line, and the two prices of the product it offers to add.
+  'the checkout': { address: '/checkout', least: 3 },
   'the cart\'s drawer': {
     address: '/contact',
     least: 1,
@@ -41,9 +44,11 @@ const PLACES: Record<string, { address: string, least: number, priceless?: Desig
 let storefront: Storefront
 beforeAll(async () => {
   storefront = await startStorefront({
-    upstream: (req, res, url) => url.pathname === '/api/v1/recommendations/events'
-      ? sendJson(res, { detail: 'ok', impressionId: fixtureUuid(8, 1) })
-      : listingStoreUpstream(req, res, url),
+    upstream: (req, res, url) => {
+      if (url.pathname === '/api/v1/recommendations/events') return sendJson(res, { detail: 'ok', impressionId: fixtureUuid(8, 1) })
+      if (url.pathname === '/api/v1/cart/quote') return sendJson(res, unpricedQuote({ checkoutOffer: OFFER }))
+      return listingStoreUpstream(req, res, url)
+    },
   })
 })
 afterAll(async () => {

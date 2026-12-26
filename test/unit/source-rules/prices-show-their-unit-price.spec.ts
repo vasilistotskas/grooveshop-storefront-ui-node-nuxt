@@ -8,13 +8,8 @@ import { APP, appLabel, parseSfc, readSource, vueFiles, withoutComments } from '
  *
  * A file prints a product's price when it reads one of its sources (the
  * shopper's price, the variants', a cart line, the checkout's offer) and
- * formats money. One that does so and needs no price per unit is named here
- * with the reason.
+ * formats money.
  */
-const WITHOUT_ONE: Record<string, string> = {
-  'components/Checkout/Offer.vue': 'the quote carries no price per unit for its offer: Django has to send it first (grooveshop-django-api#1360)',
-}
-
 const SOURCES = /\b(?:useShopperPrice|useB2BPricing|useProductPage|useProductSpotlight|useProductVariants|getCartItems|cartItem|QuoteCheckoutOffer)\b/
 const MONEY = /'currency'|\bformatPrice\b/
 const LINE_PRICE = /\b(?:cartItem|item)(?:\.value)?\??\.(?:finalPrice|totalPrice)\b/
@@ -34,7 +29,7 @@ describe('a price stands with its price per unit', () => {
   it('in every file that prints a product\'s price', () => {
     const without = printing.filter(file => !/<ProductPricePerUnit\b/.test(parseSfc(file).template!.content)).map(appLabel)
 
-    expect(without).toEqual(Object.keys(WITHOUT_ONE))
+    expect(without).toEqual([])
   })
 
   it('as often as the shopper\'s price is printed', () => {
@@ -46,6 +41,13 @@ describe('a price stands with its price per unit', () => {
     })
 
     expect(missing).toEqual([])
+  })
+
+  it('beside both prices of the checkout\'s offer', () => {
+    const { content } = parseSfc(files.find(file => appLabel(file) === 'components/Checkout/Offer.vue')!).template!
+
+    expect(count(content, /\{\{ price\(/g)).toBe(2)
+    expect(count(content, /<ProductPricePerUnit\b/g)).toBe(2)
   })
 
   it('beside a struck-through price too', () => {
