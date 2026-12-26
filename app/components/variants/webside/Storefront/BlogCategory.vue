@@ -53,7 +53,7 @@ const items = computed(() => [
   },
 ])
 
-// The trail the page shows.
+// Where the page stands, for search engines: said whether the store shows the trail or not.
 useSchemaOrg([
   defineBreadcrumb(computed(() => ({
     itemListElement: items.value.map((crumb, index) => ({

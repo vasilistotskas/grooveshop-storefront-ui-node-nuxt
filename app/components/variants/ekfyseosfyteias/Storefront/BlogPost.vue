@@ -61,7 +61,7 @@ const breadcrumb = computed(() => [
 // It stands inside the article, which a section above it is drawn before.
 trail.crumbs.value = () => h(BlogBreadcrumb, { items: breadcrumb.value })
 
-// The trail the page shows.
+// Where the page stands, for search engines: said whether the store shows the trail or not.
 useSchemaOrg([
   defineBreadcrumb(computed(() => ({
     itemListElement: breadcrumb.value.map(crumb => ({

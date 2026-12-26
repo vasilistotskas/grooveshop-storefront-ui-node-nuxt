@@ -47,7 +47,8 @@ export function useElementDraws() {
       case 'blog_posts': return ((part.posts as ResolvedQuery<BlogPost> | undefined)?.items.length ?? 0) > 0
       case 'language_select': return tenantStore.availableLocales.length > 1
       case 'page_contents': return contents.value.length > 1
-      case 'page_trail': return trail?.placed.value === true && trail.crumbs.value !== undefined
+      // One where nobody sees it, or on a page that has none, says so on the editor's preview (`Element/PageTrail`).
+      case 'page_trail': return onCanvas || (part.placed === true && trail?.crumbs.value !== undefined)
       case 'search': return catalogue.value
       // The editor's preview says what a store with no such menu lacks (`Element/StoreMenu`).
       case 'store_menu': return onCanvas || (menuGroups?.(part).length ?? 0) > 0

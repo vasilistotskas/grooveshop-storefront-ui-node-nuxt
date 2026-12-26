@@ -22,14 +22,13 @@ const given = (value: unknown): boolean => typeof value === 'string'
 
 const NEEDS = Object.fromEntries(Object.entries(elements.elements as unknown as Record<string, UiElementData>)
   .flatMap(([type, element]) => [[type, element.needs], ...Object.entries(element.items ?? {}).map(([item, { needs }]) => [item, needs])])) as Readonly<Record<string, UiElementData['needs'] | undefined>>
-/** What the platform's own elements are drawn from. The store fills the last six, so only the page knows whether there is something: a menu, posts, a second language. */
+/** What the platform's own elements are drawn from. The store fills the last five, so only the page knows whether there is something: a menu, posts, a second language. The page's trail is none: it never stands in a window (`withPlacedTrail`). */
 const OWN_NEEDS: Readonly<Record<string, UiElementData['needs']>> = {
   button: ['label', 'action'],
   image: ['image', 'mobileImage'],
   blog_posts: 'always',
   language_select: 'always',
   page_contents: 'always',
-  page_trail: 'always',
   search: 'always',
   store_menu: 'always',
 }

@@ -282,8 +282,12 @@ are one table for the pages and the editor (`shared/utils/standardHeader.ts`,
 takes as its class). A page's body draws its breadcrumb inside one, in every design;
 `useBuilderSections` says where the store has it (`usePageTrail`): at the top of a page
 that says nothing of it, nowhere with the page setting `hideTrail` (a hidden section never
-reaches the storefront, so the choice is the page's), or in the section that holds the
-`page_trail` element, which draws the same breadcrumb. A body whose breadcrumb is inside
+reaches the storefront, so the choice is the page's), or in the section that shows the
+`page_trail` element, which draws the same breadcrumb. The server says which one that is
+(`shared/builder/trail.ts: withPlacedTrail`, one for each page): never one in a window, a
+tab, a slide or anything else that keeps it from someone, nor in a document that has no
+trail of its own (the band inside an article, a header). It draws nothing there and the
+trail stays at the top; the editor's preview says so. A body whose breadcrumb is inside
 its anchor's own drawing (webside's search, the default loyalty programme,
 ekfyseosfyteias's blog) also says what draws it as it is set up (`trail.crumbs`): a section
 above the anchor is drawn first on the server. The structured data is the page's own and

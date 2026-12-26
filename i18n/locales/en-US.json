@@ -602,6 +602,8 @@
   "builder_canvas": {
     "empty_element": "Empty element: click it to fill it in",
     "no_store_menu": "The store has no menu of its own yet",
+    "trail_not_shown": "The trail does not show here. Put it in a section that always shows: not inside the article, a window, a tab or a slide",
+    "no_trail": "There is no page trail here",
     "unnamed": "No name",
     "empty_row": "Empty row",
     "section_failed": {

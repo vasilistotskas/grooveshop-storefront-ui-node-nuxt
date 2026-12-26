@@ -6,11 +6,11 @@ import type { StaticLayoutPageType } from '../../shared/utils/staticLayoutRoutes
 import { BROWSER_ACCEPT, requestAs, sendJson } from '../helpers/e2e'
 import type { FakeDjangoHandler } from '../helpers/e2e'
 import { BLOG_PAGES } from './blogStore'
-import { findings, node, section } from './elementPages'
+import { findings, node, opening, section } from './elementPages'
 import { INFO_PAGES, infoStoreUpstream } from './infoStore'
 import { LISTINGS } from './listingStore'
 import { productAddress } from './productStore'
-import { DESIGNS, RELEASE, SCHEMA, wordOf } from './store'
+import { DESIGNS, RELEASE, SCHEMA, sendSavedPage, wordOf } from './store'
 import type { Design } from './store'
 import { startStorefront } from './storefront'
 import type { Storefront } from './storefront'
@@ -30,11 +30,16 @@ const PAGES: Record<string, (anchor: Record<string, BuilderNode>) => { settings?
   hides: anchor => ({ settings: { hideTrail: true }, sections: { ...anchor, text: TEXT } }),
   over: anchor => ({ sections: { placed, ...anchor, text: TEXT } }),
   under: anchor => ({ sections: { ...anchor, text: TEXT, placed } }),
+  // Two, which Django and the editor refuse: a document of before the rule, or written around it.
+  twice: anchor => ({ sections: { placed, ...anchor, again: section([node('page_trail')], {}, 'again').again! } }),
+  window: anchor => ({ sections: { ...anchor, hold: section([opening('modal', 'Πού είμαι', { title: 'Πού είμαι' }, [node('page_trail')]), node('text', { content: '<p>Πιο κάτω</p>' })], {}, 'hold').hold! } }),
 }
 
 const upstream: FakeDjangoHandler = (req, res, url) => {
   const template = url.pathname.match(/\/builder\/published\/([\w-]+)$/)?.[1] as StaticLayoutPageType | undefined
   const page = PAGES[wordOf(req)]
+  // The band inside the article holds one too, beside the page's own.
+  if (page && template === 'blog-post-middle' && wordOf(req) === 'over') return sendSavedPage(res, template, { inside: placed })
   if (!page || !template || !Object.hasOwn(STATIC_LAYOUT_ROUTES, template) || template === 'blog-post-middle') return infoStoreUpstream(req, res, url)
   const route = STATIC_LAYOUT_ROUTES[template]
   const { settings = {}, sections } = page('anchor' in route ? { anchor: { type: `${route.anchor}@1`, settings: {} } } : {})
@@ -74,14 +79,16 @@ async function trails(design: Design, page: StaticLayoutPageType, store: string)
 
 describe.each(DESIGNS)('the trail in the design %s', (design) => {
   it.each(staticLayoutPageTypesFor(SCHEMA[design]).filter(page => page !== 'blog-post-middle'))('stands where the store of "%s" has it', async (page) => {
-    const [plain, hides, over, under] = await Promise.all(['plain', 'hides', 'over', 'under'].map(store => trails(design, page, store)))
+    const [plain, hides, over, under, twice, window] = await Promise.all(['plain', 'hides', 'over', 'under', 'twice', 'window'].map(store => trails(design, page, store)))
 
     const { statusCode, found } = plain!
     expect(found).toHaveLength(pageHasTrail(page, SCHEMA[design]) ? 1 : 0)
     expect(hides).toEqual({ statusCode, found: [] })
     const words = page === 'loyalty-program' ? over!.found[0]?.words : found[0]?.words
     const inItsSection = { statusCode, found: found.map(() => ({ words, inSection: true })) }
-    expect([over, under]).toEqual([inItsSection, inItsSection])
+    expect([over, under, twice]).toEqual([inItsSection, inItsSection, inItsSection])
+    // Nobody sees it in a closed window: the page keeps its own.
+    expect(window).toEqual(plain)
   })
 
   it.each([320, 1280])('has no accessibility finding in its section, at %i px', async (width) => {

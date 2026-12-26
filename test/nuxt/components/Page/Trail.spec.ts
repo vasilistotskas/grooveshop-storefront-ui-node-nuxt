@@ -11,7 +11,10 @@ import { setTenant } from '~~/test/helpers/tenant'
  * the room included, once the store left it out or put it in a section, as the
  * editor changes it. `test/browser/pageTrail.spec.ts` holds every page.
  */
-const HOLDS = makeBuilderSection({ id: 'held', componentType: 'free_section', props: { elements: [{ type: 'page_trail', part: { nodeId: 'crumbs' } }] } })
+const holding = (placed: boolean) => makeBuilderSection({ id: 'held', componentType: 'free_section', props: { elements: [{ type: 'page_trail', part: { nodeId: 'crumbs', ...(placed && { placed }) } }] } })
+/** One that shows it (the server marked it, `withPlacedTrail`), and one where not everyone would see it. */
+const HOLDS = holding(true)
+const KEEPS_BACK = holding(false)
 const page = shallowRef<BuilderPage | null>(null)
 
 async function mountPage({ leads = true, shown = true } = {}) {
@@ -20,8 +23,9 @@ async function mountPage({ leads = true, shown = true } = {}) {
     setup() {
       const element = useElementDraws()
       return () => {
-        draws.value = element({ type: 'page_trail', part: { nodeId: 'crumbs' } })
-        return h(PlacedTrail, { part: { nodeId: 'crumbs' }, class: 'place' })
+        const part = (page.value?.sections[0]?.props.elements as ElementItem[] | undefined)?.[0]?.part ?? { nodeId: 'crumbs' }
+        draws.value = element({ type: 'page_trail', part })
+        return h(PlacedTrail, { part, class: 'place' })
       }
     },
   })
@@ -57,6 +61,11 @@ describe('the place of a page\'s trail', () => {
     expect([top(), places(), draws()]).toEqual([false, ['section'], true])
 
     page.value = { sections: [] }
+    await nextTick()
+    expect([top(), places(), draws()]).toEqual([true, ['top'], false])
+
+    // In a closed window, say: the page keeps its own.
+    page.value = { sections: [KEEPS_BACK] }
     await nextTick()
     expect([top(), places(), draws()]).toEqual([true, ['top'], false])
   })

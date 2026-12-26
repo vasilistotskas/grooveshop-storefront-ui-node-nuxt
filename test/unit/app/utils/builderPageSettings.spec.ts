@@ -69,7 +69,8 @@ describe('builderPageSettingsHold', () => {
     ['template:message', false, false, true, false],
     ['template:not-found', false, false, true, false],
     ['page:summer-sale', true, false, false, true],
-    ['page:contact', true, false, true, true],
+    // Drawn at the address of the contact page, with its trail.
+    ['page:contact', true, true, true, true],
     ['group:header', false, false, false, false],
   ])('says what %s has: texts %s, a trail %s, a standard page %s, a deletion %s', (key, texts, trail, standard, deletion) => {
     expect(builderPageSettingsHold(key, true, 'default')).toEqual({ texts, trail, standard, deletion })
