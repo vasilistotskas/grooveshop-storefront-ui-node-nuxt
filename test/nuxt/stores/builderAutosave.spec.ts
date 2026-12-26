@@ -321,7 +321,7 @@ describe('the autosave', () => {
     it('refuses to name a document the editor has not opened: it was never reviewed', async () => {
       const editor = await openHome()
 
-      expect(() => editor.revisionsOf([HOME, 'group:header'])).toThrow('group:header is not open')
+      expect(() => editor.revisionsOf([HOME, 'template:about'])).toThrow('template:about is not open')
     })
 
     it('gives the conflict dialog the document that moved since it was reviewed', async () => {

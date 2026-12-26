@@ -23,7 +23,6 @@ const localePath = useLocalePath()
 const tenantStore = useTenantStore()
 const { ogImageUrl } = useTenantBranding()
 
-const navbar = computed(() => resolveChrome('navbar', tenantStore.schemaName))
 const mobileNav = computed(() => resolveChrome('mobile_nav', tenantStore.schemaName))
 const accessibilityToolbar = computed(() => resolveOptionalChrome('accessibility_toolbar', tenantStore.schemaName))
 const mobileBottomNavEnabled = useStorePreference('mobileBottomNav')
@@ -79,9 +78,10 @@ const { page, sections } = props.error?.status === 404
     v-if="error"
     class="relative"
   >
-    <component
-      :is="navbar"
+    <ChromeSectionGroup
       v-if="!bare"
+      group="header"
+      :alone="kind !== 'not_found'"
     />
 
     <UMain
@@ -206,8 +206,9 @@ const { page, sections } = props.error?.status === 404
       </StorefrontAnchoredPage>
     </UMain>
 
-    <ChromeFooterGroup
+    <ChromeSectionGroup
       v-if="!bare"
+      group="footer"
       :alone="kind !== 'not_found'"
     />
     <component
@@ -220,7 +221,7 @@ const { page, sections } = props.error?.status === 404
       v-if="accessibilityToolbar && !bare"
     />
     <!-- `app.vue`'s frame does not render here: without it what a section of the
-         page or of the footer says (a product that was not added to the cart)
+         page or of the header or footer says (a product that was not added to the cart)
          is never shown. -->
     <LazyUToaster
       v-if="kind === 'not_found' && !bare"

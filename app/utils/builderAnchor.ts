@@ -6,13 +6,18 @@
  * had one.
  */
 
-/** The page or section group `documentKey` as a store of the design `design` (its tenant schema) that saved none has it, or `undefined` for a document without an anchor. */
+/** The page `documentKey` as a store of the design `design` (its tenant schema) that saved none has it, or `undefined` for a page without an anchor. */
 export function builderStandardPage(documentKey: string, blocks: ReadonlyMap<string, BlockDefinition>, design: string | null | undefined): BuilderWorkingCopy | undefined {
   const anchor = builderDocumentAnchor(documentKey)
-  if (anchor === undefined) return undefined
   const { kind, name } = parseBuilderDocumentKey(documentKey)
-  if (kind === 'group') return builderStandardFooter(anchor, blocks, design)
+  if (anchor === undefined || kind === 'group') return undefined
   return { draft: standardPageDocument(standardPageTypes(name as AnchoredPageType, design), blocks), i18n: {} }
+}
+
+/** The header or the footer in the same way, in the store's own words (`standardGroupWords`). */
+export function builderStandardGroup(group: AnchoredGroup, blocks: ReadonlyMap<string, BlockDefinition>, design: string | null | undefined, words: StandardGroupWords): BuilderWorkingCopy {
+  const standard = group === 'header' ? builderStandardHeader : builderStandardFooter
+  return standard(groupAnchor(group), blocks, design, words)
 }
 
 /**
@@ -32,12 +37,12 @@ export function builderUnsavedPages(stored: readonly string[], tenant: Pick<Tena
 }
 
 /**
- * The section groups with a working part (`ANCHORED_GROUPS`: the footer) that
- * nobody has saved. Every page draws one all the same, so the editor offers it
- * as it stands, and Django creates it with the first save.
+ * The section groups nobody has saved. Every page draws a header and a footer
+ * all the same, so the editor offers each as it stands; the phone's menu is
+ * empty, which is the header's links. Django creates one with its first save.
  */
 export function builderUnsavedGroups(stored: readonly string[]): string[] {
-  return ANCHORED_GROUPS.map(group => builderDocumentKey('group', group)).filter(key => !stored.includes(key))
+  return BUILDER_EDITOR_GROUPS.map(group => builderDocumentKey('group', group)).filter(key => !stored.includes(key))
 }
 
 /** The sections of a document that are its page's anchor, by id: one, once Django has accepted it. */

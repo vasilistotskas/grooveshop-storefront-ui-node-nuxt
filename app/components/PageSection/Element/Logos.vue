@@ -10,6 +10,7 @@ defineProps<{
 }>()
 
 const mark = useBuilderMark()
+const loading = usePictureLoading()
 const onCanvas = useBuilderSurface() === 'canvas'
 const pictureOf = (logo: UiPart) => readyImage(logo.src as ResolvedImage | undefined)
 </script>
@@ -27,7 +28,7 @@ const pictureOf = (logo: UiPart) => readyImage(logo.src as ResolvedImage | undef
       :width="pictureOf(logo)!.width"
       :height="pictureOf(logo)!.height"
       sizes="160px"
-      loading="lazy"
+      :loading="loading"
       :class="['h-10 w-auto max-w-40 shrink-0 object-contain', logoClass]"
     />
     <UIcon

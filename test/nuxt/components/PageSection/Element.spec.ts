@@ -17,14 +17,17 @@ const AVATAR_LOOK: ElementLook = { color: 'neutral', size: 'md' }
 const BUTTON_LOOK: ElementLook = { color: 'secondary', variant: 'outline', size: 'lg' }
 
 /** A section of the page holding one element. */
-function section(type: string, part: UiPart | undefined, look: ElementLook | undefined) {
+function section(type: string, part: UiPart | undefined, look: ElementLook | undefined, placement: PageSectionPlacement = 'top') {
   return defineComponent({
-    setup: () => () => h('section', { 'data-test': 'section' }, [h(Element, { type, part, look })]),
+    setup: () => {
+      providePageSectionPlacement(placement)
+      return () => h('section', { 'data-test': 'section' }, [h(Element, { type, part, look })])
+    },
   })
 }
 
-const mountElement = (type: string, part: UiPart | undefined, look: ElementLook | undefined) =>
-  mountSuspended(section(type, part, look), { route: false })
+const mountElement = (type: string, part: UiPart | undefined, look: ElementLook | undefined, placement?: PageSectionPlacement) =>
+  mountSuspended(section(type, part, look, placement), { route: false })
 
 describe.each([
   ['the default design', 'test'],
@@ -113,6 +116,14 @@ describe.each([
     expect(wrapper.get('img').attributes('alt')).toBe('Η βιτρίνα')
     expect(wrapper.get('img').attributes('width')).toBe('1600')
     expect(wrapper.get('a').attributes('href')).toBe('/about')
+  })
+
+  it.each([['above-header', 'eager'], ['top', 'lazy'], ['below-content', 'lazy']] as const)('asks for a picture placed %s in the %s way, its room kept', async (placement, loading) => {
+    const wrapper = await mountElement('image', { image: makeResolvedImage('media/shop_a/uploads/team/shop.jpg', 'Η βιτρίνα') }, undefined, placement)
+
+    await vi.waitFor(() => expect(wrapper.find('img').exists()).toBe(true))
+    const { loading: drawn, width, height } = wrapper.get('img').attributes()
+    expect({ drawn, width, height }).toEqual({ drawn: loading, width: '1600', height: '900' })
   })
 
   it('draws a picture with no description as no link', async () => {

@@ -32,11 +32,11 @@ declare module '#app' {
      * `false` on a page a mail or a payment opens (`Storefront/MessagePage`)
      * whose address holds no secret: it takes only sections that load no other
      * site and sell nothing (`layoutAccepts`), so the sections a store put
-     * around its footer, which may do either, are not drawn there
-     * (`Chrome/FooterGroup`, which knows the others by their address,
+     * around its header and its footer, which may do either, are not drawn there
+     * (`Chrome/SectionGroup`, which knows the others by their address,
      * `isPrivateUrl`).
      */
-    footerSections?: false
+    groupSections?: false
   }
 
   interface RuntimeNuxtHooks {

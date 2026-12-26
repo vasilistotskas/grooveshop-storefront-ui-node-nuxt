@@ -24,7 +24,7 @@ import type { FooterColumn } from '@nuxt/ui'
  * the cached anonymous page; the per-visitor controls — colour mode and
  * cookie settings — render on the client only.
  */
-defineProps<{
+const props = defineProps<{
   hideIntro?: boolean
   hideNewsletter?: boolean
   hideSocials?: boolean
@@ -45,7 +45,11 @@ const storeDescription = computed(() =>
 )
 const { primary, secondary } = useFooterNavigation()
 /** Whether the store's own sections stand under the footer: they end the page then. */
-const { footerBelow } = useNavigation()
+const { header, footer } = useNavigation().regions
+const footerBelow = footer.below
+/** What the header leaves out has its one place on a desktop here, whatever the footer's own settings say: a shopper always has a way to it. */
+const showsLanguages = computed(() => !props.hideLanguages || header.settings.value.hideLanguages === true)
+const showsColorMode = computed(() => !props.hideColorMode || header.settings.value.hideColorMode === true)
 const mark = useBuilderMark()
 const onCanvas = useBuilderSurface() === 'canvas'
 const { identity } = useMerchantIdentity()
@@ -535,11 +539,11 @@ const storeName = computed(() => tenantStore.storeName || '')
     </template>
 
     <template #right>
-      <LanguageSwitcher v-if="!hideLanguages && tenantStore.availableLocales.length > 1" />
+      <LanguageSwitcher v-if="showsLanguages && tenantStore.availableLocales.length > 1" />
       <!-- Content width, not the app config's form-field `w-full`. The
            select is client-only by itself, with a placeholder in SSR. -->
       <UColorModeSelect
-        v-if="!hideColorMode"
+        v-if="showsColorMode"
         color="neutral"
         size="sm"
         :ui="{ base: `
