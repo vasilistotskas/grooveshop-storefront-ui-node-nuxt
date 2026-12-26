@@ -1,19 +1,3 @@
-import type { ComponentInternalInstance, InjectionKey } from 'vue'
-
-type PageSections = (() => readonly BuilderSection[])[]
-const SECTIONS: InjectionKey<PageSections> = Symbol('page-sections')
-/** A page may be made of two documents (an article's, and the one inside its text): one list for each component that draws them. */
-const pages = new WeakMap<ComponentInternalInstance, PageSections>()
-
-/** Lets what a page draws find a window that stands anywhere on it (`usePageWindows`). */
-export function providePageSections(sections: () => readonly BuilderSection[]): void {
-  const page = getCurrentInstance()!
-  const lists = pages.get(page) ?? []
-  lists.push(sections)
-  pages.set(page, lists)
-  provide(SECTIONS, lists)
-}
-
 const WINDOWS: ReadonlySet<string> = new Set(BUILDER_WINDOW_TYPES)
 
 function windowIn(value: unknown, id: string): ElementItem | undefined {
@@ -31,7 +15,7 @@ const isOpenedIn = (value: unknown, id: string): boolean => typeof value === 'ob
   && ((value as WindowButtonAction).window === id || Object.values(value).some(inner => isOpenedIn(inner, id)))
 
 export function usePageWindows() {
-  const lists = inject(SECTIONS, [])
+  const lists = inject(PAGE_SECTIONS, [])
   return {
     /** The window of the page whose node is `id`, wherever it stands: in another section, or in a tab that is closed. */
     windowOf(id: string): ElementItem | undefined {
