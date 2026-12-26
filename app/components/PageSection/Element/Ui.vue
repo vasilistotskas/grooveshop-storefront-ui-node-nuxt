@@ -147,8 +147,8 @@ const setCarousel = (drawn: unknown) => {
 }
 if (onCanvas) {
   const selected = useBuilderCanvasSelection()
-  watch([selected, () => carousel.value?.emblaApi], ([node, embla]) => {
-    const at = node ? slides.value.findIndex(({ part }) => holdsNode(part, node)) : -1
+  watch([selected, () => carousel.value?.emblaApi], ([pick, embla]) => {
+    const at = pick ? slides.value.findIndex(({ part }) => holdsNode(part, pick.node)) : -1
     if (embla && at >= 0) embla.scrollTo(embla.internalEngine().slideRegistry.findIndex(group => group.includes(at)), true)
   })
 }

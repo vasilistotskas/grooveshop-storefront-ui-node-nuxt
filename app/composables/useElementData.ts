@@ -163,6 +163,8 @@ export function useElementData(type: () => string, part: () => UiPart | undefine
           'aria-label': part()?.label || t('elements.tree'),
           'getKey': ({ value }: TreeNode) => value,
           expanded,
+          // Answered at the level it was asked: an accordion around the list would take it for its own.
+          'onBeforematch': (event: Event) => event.stopPropagation(),
           'onUpdate:expanded': (next: string[]) => {
             opened.value = next
           },

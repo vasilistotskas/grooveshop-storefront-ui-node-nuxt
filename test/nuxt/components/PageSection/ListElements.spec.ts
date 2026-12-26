@@ -183,7 +183,7 @@ describe('what is written in an item', () => {
 
 describe('on the editor\'s preview', () => {
   const pick = async (node: string) => {
-    useBuilderCanvasSelection().value = node
+    useBuilderCanvasSelection().value = { node }
     await nextTick()
   }
 
@@ -210,5 +210,13 @@ describe('on the editor\'s preview', () => {
     expect(isOpen()).toBe(true)
     await pick('i1')
     await vi.waitFor(() => expect(isOpen()).toBe(false))
+
+    // Picked once more after something else opened another: it is open again.
+    await pick('βαθιά')
+    await vi.waitFor(() => expect(isOpen()).toBe(true))
+    wrapper.getComponent({ name: type === 'tabs' ? 'UTabs' : type === 'stepper' ? 'UStepper' : 'UAccordion' }).vm.$emit('update:modelValue', 'i1')
+    await vi.waitFor(() => expect(isOpen()).toBe(false))
+    await pick('βαθιά')
+    await vi.waitFor(() => expect(isOpen()).toBe(true))
   })
 })

@@ -63,7 +63,11 @@ export function useBuilderEditorView() {
     await (replace ? router.replace(location) : router.push(location))
   }
 
+  /** Goes up when the node that is selected is picked once more: the address says nothing new, but the preview may have closed what holds it. */
+  const pickedAgain = useState('builder-picked-again', () => 0)
+
   async function select(ref: string | undefined): Promise<void> {
+    if (ref !== undefined && ref === selected.value) pickedAgain.value++
     const { [BUILDER_EDITOR_QUERY.node]: _, [BUILDER_EDITOR_QUERY.panel]: __, ...query } = route.query
     await router.replace({ query: ref === undefined ? query : { ...query, [BUILDER_EDITOR_QUERY.node]: ref } })
   }
@@ -86,5 +90,5 @@ export function useBuilderEditorView() {
     await router.replace({ query: next === DEFAULT_LOCALE ? query : { ...query, [BUILDER_EDITOR_QUERY.locale]: next } })
   }
 
-  return { documentKey, selected, panel, locale, device, openDocument, select, openPanel, setLocale, setDevice }
+  return { documentKey, selected, pickedAgain, panel, locale, device, openDocument, select, openPanel, setLocale, setDevice }
 }

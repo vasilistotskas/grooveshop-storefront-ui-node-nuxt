@@ -20,9 +20,9 @@ const text = (words: string) => node('text', { content: `<p>${words}</p>` })
 const button = () => node('button', { label: 'Δείτε τα προϊόντα', to: { route: '/products' } })
 
 const NAMES = ['Υλικά', 'Μεγέθη και μετρήσεις', 'Αποστολή', 'Επιστροφές', 'Εγγύηση']
-const tabs = (settings: Record<string, unknown> = {}, names = NAMES) => node('tabs', settings, names.map(label => node('tabs_item', { label, content: `Κείμενο: ${label}`, icon: 'i-lucide-shield-check' }, [button()])))
-const accordion = (settings: Record<string, unknown> = {}, names = NAMES) => node('accordion', settings, names.map(label => node('accordion_item', { label, content: `Κείμενο: ${label}` }, [button()])))
-const stepper = (settings: Record<string, unknown> = {}, names = NAMES.slice(0, 4), content = true) => node('stepper', settings, names.map(title => node('stepper_item', { title, description: 'Μία γραμμή για αυτό', ...(content && { content: `Κείμενο: ${title}` }) })))
+const tabs = (settings: Record<string, unknown> = {}, names = NAMES) => node('tabs', settings, names.map(label => node('tabs_item', { label, content: `Καρτέλα: ${label}`, icon: 'i-lucide-shield-check' }, [button()])))
+const accordion = (settings: Record<string, unknown> = {}, names = NAMES) => node('accordion', settings, names.map(label => node('accordion_item', { label, content: `Απάντηση: ${label}` }, [button()])))
+const stepper = (settings: Record<string, unknown> = {}, names = NAMES.slice(0, 4), content = true) => node('stepper', settings, names.map(title => node('stepper_item', { title, description: 'Μία γραμμή για αυτό', ...(content && { content: `Στο βήμα: ${title}` }) })))
 const timeline = (settings: Record<string, unknown> = {}, names = NAMES.slice(0, 4)) => node('timeline', settings, names.map(title => node('timeline_item', { date: 'Μάρτιος 2026', title, description: 'Μία γραμμή για αυτό', icon: 'i-lucide-shield-check' }, [button()])))
 const LISTS = { accordion, stepper, tabs, timeline }
 const upright = { orientation: 'vertical' }
@@ -52,6 +52,11 @@ const PAGES: Record<string, () => Record<string, BuilderNode>> = {
     ...['none', 'xl'].map(gap => node('page_columns', { columns: 1, style: { base: { gap } } }, [text(`πάνω στήλη ${gap}`), text(`κάτω στήλη ${gap}`)])),
     ...['none', 'xl'].map(gap => node('tabs', { style: { content: { gap } } }, [node('tabs_item', { label: 'Όνομα' }, [text(`πάνω καρτέλα ${gap}`), text(`κάτω καρτέλα ${gap}`)])])),
     ...['none', 'xl'].map(gap => node('accordion', { defaultValue: 1, style: { body: { gap } } }, [node('accordion_item', { label: 'Τίτλος' }, [text(`πάνω τίτλος ${gap}`), text(`κάτω τίτλος ${gap}`)])])),
+  ]),
+  // What the browser's own search finds is in a closed place of an element inside an answer, open or closed.
+  found: () => section([
+    ...[1, undefined].flatMap(defaultValue => Object.entries({ tabs: tabs(), stepper: stepper(), accordion: accordion(), tree: node('tree', {}, [node('tree_item', { label: 'Οδηγός' }, [node('tree_item', { label: 'Μέσα' })])]) })
+      .map(([name, held]) => node('accordion', { defaultValue }, [node('accordion_item', { label: `${name} ${defaultValue ? 'ανοιχτή' : 'κλειστή'}` }, [held])]))),
   ]),
   half: () => section([node('tabs', {}, [node('tabs_item', { label: 'Μόνο όνομα' })]), node('accordion', {}, [node('accordion_item', {})]), node('stepper'), node('timeline', {}, [node('timeline_item', { icon: 'i-lucide-shield-check' })])]),
 }
@@ -112,7 +117,7 @@ describe.concurrent.each(DESIGNS)('the list elements in the design %s', (design)
       const hidden = () => page.evaluate(() => [...document.querySelectorAll('[role="tabpanel"], [data-held]')].filter(panel => panel.hasAttribute('hidden')).map(panel => `${panel.getAttribute('hidden')} ${panel.getAttribute('tabindex')}`))
       await until(async () => expect([...new Set(await hidden())]).toEqual(['until-found null']))
       // A jump to a place in a closed panel opens it as a find of the browser's own search does: a script cannot make that search.
-      const words = ['Κείμενο: Εγγύηση', 'Κείμενο: Επιστροφές']
+      const words = ['Καρτέλα: Εγγύηση', 'Στο βήμα: Επιστροφές']
       const opened = []
       for (const [at, selector] of ['[role="tabpanel"]', '[data-held]'].entries()) {
         const panel = page.locator(selector).filter({ hasText: words[at] }).first()
@@ -138,6 +143,27 @@ describe.concurrent.each(DESIGNS)('the list elements in the design %s', (design)
     expect(await onPage(design, 'narrow', { width: 1280 }, rows)).toEqual([4, 4])
   })
 
+  it('steps in a column answer the keys up and down, and only there', async () => {
+    const reached = (width: number) => onPage(design, 'plain', { width }, async (page) => {
+      const steps = page.locator('[data-slot="root"][data-orientation="horizontal"] > [data-slot="header"] [data-slot="trigger"]')
+      const focused = () => steps.evaluateAll(all => all.indexOf(document.activeElement as HTMLElement))
+      // Left and Right are answered at any width, once it has started.
+      await until(async () => {
+        await steps.first().focus()
+        await page.keyboard.press('ArrowRight')
+        expect(await focused()).toBe(1)
+      })
+      const seen = []
+      for (const key of ['ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowUp']) {
+        await page.keyboard.press(key)
+        seen.push(await focused())
+      }
+      return seen
+    })
+    expect(await reached(390)).toEqual([2, 3, 3, 2])
+    expect(await reached(1280)).toEqual([1, 1, 1, 1])
+  })
+
   it.each((['light', 'dark'] as const).flatMap(scheme => ['plain', 'colours', 'ink', 'muted'].map(name => [name, scheme] as const)))('have no accessibility finding, %s on a %s page', async (name, colorScheme) => {
     expect(await onPage(design, name, { width: 1280, colorScheme }, findings)).toEqual([])
   })
@@ -154,10 +180,10 @@ describe.concurrent.each(DESIGNS)('the list elements in the design %s', (design)
         await page.keyboard.press(key)
         expect(await answered()).toBe(true)
       })
-      await answers(page.getByRole('tab', { name: 'Υλικά' }).first(), 'ArrowRight', async () => (await panel()).includes('Κείμενο: Μεγέθη'))
+      await answers(page.getByRole('tab', { name: 'Υλικά' }).first(), 'ArrowRight', async () => (await panel()).includes('Καρτέλα: Μεγέθη'))
       await answers(title, 'Enter', async () => await title.getAttribute('aria-expanded') === 'true')
       await answers(step, 'Enter', async () => await page.getByText('Βήμα 4 από 4: Επιστροφές').count() === 1)
-      return page.getByText('Κείμενο: Επιστροφές').locator('visible=true').count()
+      return page.getByText('Στο βήμα: Επιστροφές').locator('visible=true').count()
     })
 
     expect(seen).toBe(1)
@@ -165,7 +191,9 @@ describe.concurrent.each(DESIGNS)('the list elements in the design %s', (design)
 
   it('keep what is closed in the page the server sends', async () => {
     const { body: html } = await storefront.request(design, '/plain')
-    expect(NAMES.slice(0, 4).filter(name => !html.includes(`Κείμενο: ${name}`))).toEqual([])
+    // What is drawn, and not the page's data beside it.
+    const drawn = html.replaceAll(/<script[\s\S]*?<\/script>/g, '')
+    expect(['Καρτέλα', 'Απάντηση', 'Στο βήμα'].flatMap(list => NAMES.slice(0, 4).map(name => `${list}: ${name}`)).filter(words => !drawn.includes(words))).toEqual([])
   })
 
   it('leave the space a merchant chose between the elements of a tab, a title and a flowing column', async () => {
@@ -179,5 +207,31 @@ describe.concurrent.each(DESIGNS)('the list elements in the design %s', (design)
 
   it('draw no band where all are half filled', async () => {
     expect(await onPage(design, 'half', {}, page => page.locator('#main-content [data-slot="root"], #main-content section.py-12').count())).toBe(0)
+  })
+})
+
+describe.concurrent('what the browser\'s own search finds inside an answer', () => {
+  const WORDS: Readonly<Record<string, string>> = { tabs: 'Καρτέλα: Εγγύηση', stepper: 'Στο βήμα: Επιστροφές', accordion: 'Απάντηση: Εγγύηση', tree: 'Μέσα' }
+
+  it.each(['ανοιχτή', 'κλειστή'].flatMap(state => Object.keys(WORDS).map(name => [name, state] as const)))('is in sight, in %s of an answer that is %s', async (name, state) => {
+    await onPage('default', 'found', { width: 1280 }, async (page) => {
+      const answer = page.getByRole('button', { name: `${name} ${state}`, exact: true })
+      const item = page.locator('[data-slot="item"]').filter({ has: answer }).first()
+      const words = item.getByText(WORDS[name]!, { exact: true }).first()
+      // Until it has started, what is closed is hidden from the search too.
+      await until(async () => expect(await words.evaluate(node => !!node.closest('[hidden="until-found"]') && !node.closest('[hidden=""]'))).toBe(true))
+      expect(await answer.getAttribute('aria-expanded')).toBe(String(state === 'ανοιχτή'))
+
+      // A jump to a place in what is closed is answered as a find is: a script cannot make that search.
+      await words.evaluate((node) => {
+        node.id = 'found'
+        location.hash = 'found'
+      })
+      const inside = item.getByText(WORDS[name]!, { exact: true }).locator('visible=true').first()
+      await inside.waitFor()
+      // Whatever turned it has done so two frames later.
+      await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))))
+      expect([await answer.getAttribute('aria-expanded'), await inside.isVisible()]).toEqual(['true', true])
+    })
   })
 })

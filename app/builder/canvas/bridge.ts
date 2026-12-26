@@ -28,7 +28,7 @@ import type { NuxtApp } from '#app'
  *
  * Answers the function that stops it.
  */
-export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreviewResponse | null>, selection: Ref<string | null>, design: StorefrontDesign | null): () => void {
+export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreviewResponse | null>, selection: Ref<{ node: string } | null>, design: StorefrontDesign | null): () => void {
   const origin = window.location.origin
   const listening = new AbortController()
   const { signal } = listening
@@ -150,7 +150,7 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
 
   function select(node: string | null): void {
     selected = node
-    selection.value = node
+    selection.value = node === null ? null : { node }
     // What holds it may open for it (a tab) before it has a place.
     void nextTick(showSelected)
   }

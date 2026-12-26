@@ -167,7 +167,7 @@ describe('what an element holds, in its form', () => {
     return { form, input }
   }
 
-  it.each([['1.234,56', 1234.56, '1.234,56'], ['1.5', 1.5, '1,5'], ['1,5', 1.5, '1,5'], ['1.500', 1500, '1.500']])('keeps "%s" typed for a chart in Greek as %s', async (typed, value, shown) => {
+  it.each([['1.234,56', 1234.56, '1234,56'], ['1.5', 1.5, '1,5'], ['1,5', 1.5, '1,5'], ['1500', 1500, '1500']])('keeps "%s" typed for a chart in Greek as %s', async (typed, value, shown) => {
     const { input, form } = await numberOf({ type: 'chart_point@1', settings: { label: 'Ιαν' } }, typed)
     expect(draft().settings).toEqual({ label: 'Ιαν', values: { v1: value } })
     expect([input.element.value, form.find('[role="alert"]').exists()]).toEqual([shown, false])
@@ -183,6 +183,16 @@ describe('what an element holds, in its form', () => {
     const refused = await numberOf(point, '1.5.2')
     expect(draft().settings).toEqual(point.settings)
     expect([refused.input.element.value, refused.form.get('[role="alert"]').text()]).toEqual(['7', 'Το «1.5.2» δεν είναι αριθμός. Γράψτε, για παράδειγμα, 1,5.'])
+  })
+
+  it.each([
+    ['chart_point@1', { values: { v1: 7 } }, '1.500', '7', 'Το «1.500» μπορεί να είναι 1500 ή 1,5. Γράψτε 1500 για το πρώτο ή 1,5 για το δεύτερο.'],
+    ['chart_point@1', { values: { v1: 7 } }, '1,234', '7', 'Το «1,234» μπορεί να είναι 1234 ή 1,234. Γράψτε 1234 για το πρώτο ή 1,2340 για το δεύτερο.'],
+    ['carousel@1', { columns: 2 }, '1.500', '2', 'Το «1.500» μπορεί να είναι 1500 ή 1,5. Γράψτε το χωρίς διαχωριστικό χιλιάδων.'],
+  ])('asks what is meant where a number can be read two ways, as the store admin does (%s, %j, "%s")', async (type, settings, typed, kept, said) => {
+    const { input, form } = await numberOf({ type, settings }, typed)
+    expect(draft().settings).toEqual(settings)
+    expect([input.element.value, form.get('[role="alert"]').text()]).toEqual([kept, said])
   })
 
   it('refuses with a sentence what is no whole number where one is asked for, until something else is typed', async () => {

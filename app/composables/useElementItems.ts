@@ -70,8 +70,8 @@ export function useElementItems(type: () => string, part: () => UiPart | undefin
 
   if (onCanvas) {
     const selected = useBuilderCanvasSelection()
-    watch([selected, shown], ([node]) => {
-      const holder = node ? shown.value.find(item => holdsNode(item, node)) : undefined
+    watch([selected, shown], ([pick]) => {
+      const holder = pick ? shown.value.find(item => holdsNode(item, pick.node)) : undefined
       if (holder) chosen.value = part()?.type === 'multiple' ? [...new Set([...open.value, holder.nodeId!])] : [holder.nodeId!]
     }, { immediate: true })
   }
@@ -137,10 +137,12 @@ export function useElementItems(type: () => string, part: () => UiPart | undefin
         // Steps that hold nothing have nothing to open: their circles are no buttons.
         ...(own === 'stepper' && !any && { disabled: true }),
         ...(['accordion', 'timeline'].includes(own) && mark.items(shown.value)),
-        ...(PANELS[own] && { onBeforematch: (event: Event) => {
-          const at = panelsOf(event, own).indexOf(event.target as Element)
+        // The browser asks each closed place around what it found, from the inside out. What is asked here is answered here: an accordion around it would take it for its own, and turn.
+        onBeforematch: (event: Event) => {
+          event.stopPropagation()
+          const at = PANELS[own] ? panelsOf(event, own).indexOf(event.target as Element) : -1
           if (at >= 0) chosen.value = [shown.value[at]!.nodeId!]
-        } }),
+        },
         // The circle of a step is its button, and small: a press on its words is one on it.
         ...(own === 'stepper' && any && { onClick: (event: MouseEvent) => {
           const step = (event.target as Element).closest('[data-slot="item"]')
@@ -148,6 +150,15 @@ export function useElementItems(type: () => string, part: () => UiPart | undefin
           if (!step || !button || button.disabled || button.contains(event.target as Element) || step.closest('[data-slot="root"]') !== event.currentTarget) return
           button.focus()
           chosen.value = [shown.value[[...step.parentElement!.children].indexOf(step)]!.nodeId!]
+        } }),
+        // Steps that stand in a column for want of room are still across to the library, which then takes Left and Right alone.
+        ...(own === 'stepper' && { onKeydown: ({ key, target, currentTarget }: KeyboardEvent) => {
+          const by = { ArrowUp: -1, ArrowDown: 1 }[key]
+          const button = (target as Element).closest<HTMLElement>('[data-slot="trigger"][data-orientation="horizontal"]')
+          const header = button?.closest('[data-slot="header"]')
+          if (!by || !button || header?.parentElement !== currentTarget || getComputedStyle(header!).flexDirection !== 'column') return
+          const buttons = [...header!.querySelectorAll<HTMLElement>('[data-slot="trigger"]:enabled')]
+          buttons[buttons.indexOf(button) + by]?.focus()
         } }),
       },
       slots: {

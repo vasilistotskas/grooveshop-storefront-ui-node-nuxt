@@ -17,7 +17,7 @@ const { documentLabel, nodeLabel, problemText } = useBuilderLabels()
 const store = useBuilderEditorStore()
 const autosave = useBuilderAutosaveStore()
 const assistant = useBuilderAssistantStore()
-const { device, selected, locale, openDocument, select, setDevice } = useBuilderEditorView()
+const { device, selected, pickedAgain, locale, openDocument, select, setDevice } = useBuilderEditorView()
 const localePath = useLocalePath()
 const toast = useToast()
 
@@ -104,7 +104,7 @@ function tellSelection(): void {
   const command: BuilderCanvasCommand = { channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: selectedNode.value }
   frame.value?.contentWindow?.postMessage(command, window.location.origin)
 }
-watch(selectedNode, tellSelection)
+watch([selectedNode, pickedAgain], tellSelection)
 
 /** The sections of this page the assistant's result changes: the canvas says where they are, to be outlined. */
 const changedNodes = computed(() => proposed.value?.documentKey === props.documentKey ? proposed.value.sections : [])
