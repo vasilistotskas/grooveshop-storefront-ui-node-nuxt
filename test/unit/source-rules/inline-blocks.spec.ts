@@ -2,7 +2,7 @@ import { describe, expect, it, beforeAll } from 'vitest'
 import YAML from 'yaml'
 import { SUPPORTED_LOCALES } from '~~/i18n/locales'
 import { shapeMismatch } from '../../helpers/messageParity'
-import { APP, appLabel, parseSfc, vueFiles } from '../../helpers/sourceText'
+import { APP, appLabel, parseSfc, readSource, vueFiles, WEBSIDE_DESIGN, withoutComments } from '../../helpers/sourceText'
 
 /**
  * Component-level messages live in per-SFC `<i18n lang="yaml">` blocks,
@@ -18,15 +18,8 @@ import { APP, appLabel, parseSfc, vueFiles } from '../../helpers/sourceText'
  * renders nothing at all. Each translation also keeps the placeholders and
  * plural forms of the default one: dropping `{amount}` or a plural form
  * drops the amount or the count it was meant to show.
- *
- * The `webside` design is NOT translatable.
- * `app/components/variants/webside/**` is webside's own set of templates.
- * Adding a locale to one of those blocks would change that store's
- * rendered output, which the design-render snapshots exist to catch; that
- * store serves Greek only.
  */
 const DEFAULT_BLOCK_LOCALE = 'el'
-const WEBSIDE_DESIGN_DIR = 'components/variants/webside/'
 
 /**
  * Messages whose translation names a parameter the default leaves out, on
@@ -50,10 +43,26 @@ let blocks: Block[]
 
 beforeAll(() => {
   blocks = vueFiles(APP)
-    .filter(file => !appLabel(file).startsWith(WEBSIDE_DESIGN_DIR))
     .flatMap(file => parseSfc(file).customBlocks
       .filter(block => block.type === 'i18n')
       .map(block => ({ file: appLabel(file), messages: (YAML.parse(block.content) ?? {}) as Record<string, unknown> })))
+})
+
+/** The Greek letters a component holds outside its texts and comments. */
+const greekIn = (source: string) => withoutComments(source.replace(/<i18n[\s\S]*?<\/i18n>/g, '')).match(/\p{Script=Greek}+/gu) ?? []
+
+describe('webside\'s components', () => {
+  it('hold no Greek outside their texts, which an English page would show', () => {
+    expect(vueFiles(WEBSIDE_DESIGN).filter(file => greekIn(readSource(file)).length > 0).map(appLabel)).toEqual([])
+  })
+
+  it.each([
+    ['<template><p>Καλάθι</p></template>', ['Καλάθι']],
+    ['<template><p :title="\'Όλα\'" /></template>', ['Όλα']],
+    ['<template><!-- «Καλάθι» --><p>{{ t(\'cart\') }}</p></template>\n<i18n lang="yaml">\nel:\n  cart: Καλάθι\n</i18n>', []],
+  ])('judges %s', (source, found) => {
+    expect([...greekIn(source)]).toEqual(found)
+  })
 })
 
 describe('inline <i18n> blocks', () => {

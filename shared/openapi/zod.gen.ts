@@ -3969,33 +3969,6 @@ export const zQuoteBlockingCoupon = z.object({
 })
 
 /**
- * The product the checkout offers to add (``CheckoutOffer``). It is
- * not in the cart: a client shows it and adds one unit only when the
- * shopper asks for it.
- */
-export const zQuoteCheckoutOffer = z.object({
-  promotionId: z.int(),
-  name: z.string().readonly(),
-  product: zPromotionProductRef,
-  price: z.number().gt(-1000000000).lt(1000000000),
-  offerPrice: z.number().gt(-1000000000).lt(1000000000),
-})
-
-/**
- * One cart line as the quote priced it (``QuoteLine``).
- */
-export const zQuoteLine = z.object({
-  id: z.int(),
-  productId: z.int(),
-  productName: z.string().readonly(),
-  mainImagePath: z.string(),
-  quantity: z.int(),
-  unitPrice: z.number().gt(-1000000000).lt(1000000000),
-  totalPrice: z.number().gt(-1000000000).lt(1000000000),
-  promotionDiscount: z.number().gt(-1000000000).lt(1000000000),
-})
-
-/**
  * One pay way the shopper is offered, with the fee this cart would
  * be charged for choosing it.
  */
@@ -4148,9 +4121,9 @@ export const zReferenceUnitEnum = z.enum([
  * The price of one kilogram, litre, metre, wash, dose or piece, with VAT, for
  * the price it stands beside (Directive 98/6/EC).
  *
- * ``priorAmount`` is the same for ``priorPrice`` and null without one:
- * a reduction shows both. ``quantity`` and ``unit`` are the net quantity
- * of the pack.
+ * ``priorAmount`` is the unit price for ``priorPrice``, or for the standalone
+ * ``price`` beside a checkout offer's ``offerPrice``. It is null without a
+ * comparison price. ``quantity`` and ``unit`` are the net quantity of the pack.
  */
 export const zPricePerUnit = z.object({
   amount: z.number().gt(-10000000000000000).lt(10000000000000000),
@@ -4297,6 +4270,35 @@ export const zProductMeiliSearchResponse = z.object({
   results: z.array(zProductMeiliSearchResult),
   facetDistribution: z.record(z.string(), z.record(z.string(), z.int())).optional(),
   facetStats: zFacetStats.optional(),
+})
+
+/**
+ * The product the checkout offers to add (``CheckoutOffer``). It is
+ * not in the cart: a client shows it and adds one unit only when the
+ * shopper asks for it.
+ */
+export const zQuoteCheckoutOffer = z.object({
+  promotionId: z.int(),
+  name: z.string().readonly(),
+  product: zPromotionProductRef,
+  price: z.number().gt(-1000000000).lt(1000000000),
+  offerPrice: z.number().gt(-1000000000).lt(1000000000),
+  pricePerUnit: zPricePerUnit.nullish(),
+})
+
+/**
+ * One cart line as the quote priced it (``QuoteLine``).
+ */
+export const zQuoteLine = z.object({
+  id: z.int(),
+  productId: z.int(),
+  productName: z.string().readonly(),
+  mainImagePath: z.string(),
+  quantity: z.int(),
+  unitPrice: z.number().gt(-1000000000).lt(1000000000),
+  pricePerUnit: zPricePerUnit.nullish(),
+  totalPrice: z.number().gt(-1000000000).lt(1000000000),
+  promotionDiscount: z.number().gt(-1000000000).lt(1000000000),
 })
 
 /**
@@ -6275,6 +6277,7 @@ export const zStaffProduct = z.object({
   sku: z.string(),
   price: z.number().gt(-10000000000).lt(10000000000),
   finalPrice: z.number().gt(-10000000000).lt(10000000000),
+  pricePerUnit: zPricePerUnit.nullish(),
   currency: z.string(),
   stock: z.int(),
   lowStockThreshold: z.int(),
@@ -10067,6 +10070,7 @@ export const zQuoteCheckoutOfferWritable = z.object({
   promotionId: z.int(),
   price: z.number().gt(-1000000000).lt(1000000000),
   offerPrice: z.number().gt(-1000000000).lt(1000000000),
+  pricePerUnit: zPricePerUnit.nullish(),
 })
 
 /**
@@ -10078,6 +10082,7 @@ export const zQuoteLineWritable = z.object({
   mainImagePath: z.string(),
   quantity: z.int(),
   unitPrice: z.number().gt(-1000000000).lt(1000000000),
+  pricePerUnit: zPricePerUnit.nullish(),
   totalPrice: z.number().gt(-1000000000).lt(1000000000),
   promotionDiscount: z.number().gt(-1000000000).lt(1000000000),
 })

@@ -51,7 +51,6 @@ watch(() => assistant.focusRequests, () => {
 onMounted(() => {
   if (store.canEdit) void assistant.load()
 })
-onBeforeUnmount(() => assistant.reset())
 // Picking another section gives the assistant's ask back to the section.
 watch(() => selection.value && `${selection.value.documentKey}/${selection.value.nodeId}`, () => {
   assistant.wholePage = false
@@ -60,6 +59,10 @@ watch(() => selection.value && `${selection.value.documentKey}/${selection.value
 // The library opens over everything: on a narrow screen the drawer it was
 // opened from closes, so what is added lands in view of the preview.
 const library = useBuilderLibraryStore()
+onBeforeUnmount(() => {
+  assistant.reset()
+  library.reset()
+})
 watch(() => library.target, (target) => {
   if (!target) return
   outlineOpen.value = false

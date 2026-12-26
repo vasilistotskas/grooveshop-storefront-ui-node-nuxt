@@ -85,16 +85,19 @@ describe('BuilderIconPicker', () => {
     expect(button('Αλλαγή εικονιδίου: Εικονίδιο, Cake')!.textContent!.trim()).toBe('Cake')
   })
 
-  it('opens on the icon chosen, wherever in the set it is, and again when reopened', async () => {
+  it.each([
+    ['', 'i-lucide-zoom-in', 'Zoom in', 'Zoom in'],
+    [', stored under a name it had before', 'i-lucide-alarm-check', 'Alarm check', 'Alarm clock check'],
+  ])('opens on the icon chosen%s, wherever in the set it is, and again when reopened', async (_, value, label, name) => {
     const into = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {})
     const selected = () => options().filter(option => option.getAttribute('aria-selected') === 'true')
-    await mount({ value: 'i-lucide-zoom-in' })
+    await mount({ value })
     for (const _time of ['first', 'again']) {
       into.mockClear()
-      await open('Αλλαγή εικονιδίου: Εικονίδιο, Zoom in')
+      await open(`Αλλαγή εικονιδίου: Εικονίδιο, ${label}`)
       await vi.waitFor(() => expect(into).toHaveBeenCalled())
       expect(into.mock.contexts).toEqual(selected())
-      expect(selected().map(option => [option.textContent!.trim(), option.tabIndex])).toEqual([['Zoom in', 0]])
+      expect(selected().map(option => [option.textContent!.trim(), option.tabIndex])).toEqual([[name, 0]])
       document.querySelector<HTMLButtonElement>('[role="dialog"] [data-slot="close"]')!.click()
       await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeNull())
     }
@@ -148,7 +151,7 @@ describe('BuilderIconPicker', () => {
     button('Επιλογή εικονιδίου: Εικονίδιο')!.click()
     await vi.waitFor(() => expect(status()).toBe('Τα εικονίδια δεν φορτώθηκαν.'))
 
-    load.mockResolvedValue([{ icon: 'i-lucide-cake', body: '<path d="M0 0"/>', terms: ['cake'], usual: true }])
+    load.mockResolvedValue([{ icon: 'i-lucide-cake', body: '<path d="M0 0"/>', terms: ['cake'], usual: true, older: [] }])
     button('Δοκιμάστε ξανά')!.click()
     await vi.waitFor(() => expect(names()).toEqual(['Cake']))
     expect(status()).toBe('Εικονίδια: 1')

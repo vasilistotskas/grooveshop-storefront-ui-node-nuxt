@@ -17,7 +17,8 @@ mockNuxtImport('useBuilderSurface', () => surface)
  * Every node a section draws can be picked on the editor's preview: each
  * block's default preset, filled in as a merchant would, is drawn on the
  * canvas in every design that draws it, and each node `sectionProps` gives a
- * `nodeId` has an element marked with it. A renderer that draws a node
+ * `nodeId` has an element marked with it, at once or, inside something that
+ * opens at a press, once it is picked. A renderer that draws a node
  * without marking it (a new design, a new list) fails here.
  */
 const DESIGNS = ['default', 'webside', 'ekfyseosfyteias'] as const
@@ -32,12 +33,20 @@ const picture = { status: 'ok', value: makeResolvedAsset() }
 const emptyPlaces = (node: BuilderNode): string[] => Object.entries(node.blocks ?? {}).flatMap(([id, child]) =>
   nodeType(child) === 'element_slot' && !child.blockOrder?.length ? [id] : emptyPlaces(child))
 
+/** What stands in something that opens over the page: its own button is on the page, the rest is once it is open. */
+const closedIds = (node: BuilderNode, inside = false): string[] => Object.entries(node.blocks ?? {}).flatMap(([id, child]) => {
+  const opens = UI_BINDINGS[nodeType(node)]?.opens !== undefined && nodeType(node) !== 'collapsible'
+  const within = inside || (opens && !id.endsWith('-trigger'))
+  return [...(within ? [id] : []), ...closedIds(child, within)]
+})
+
 /** What a merchant adds to a preset for the block to show anything: a picture, a link, words. */
 const FILL: Record<string, Record<string, unknown>> = {
   // Read by the page route: here, a store with no post.
   blog_posts: { posts: { status: 'empty', items: [], total: 0, descriptor: {} } },
   button: { label: 'Αγορά', to: '/products' },
   link: { to: '/products' },
+  dropdown_menu_item: { to: '/products' },
   image: { image: picture },
   page_logo: { src: picture },
   gallery_image: { image: picture, caption: 'Λεζάντα' },
@@ -91,16 +100,32 @@ describe('the canvas marks every node a section draws', () => {
 
       const section = { id: 'sec', componentType: type, props, embeddedVideos: [] }
       // In the app's own wrapper, which holds what a tooltip needs.
-      const wrapper = await mountSuspended(defineComponent({ render: () => h(UApp, null, { default: () => h(Renderer, { section }) }) }), { route: false })
+      const wrapper = await mountSuspended(defineComponent({
+        setup() {
+          providePageSections(() => [section])
+          return () => h(UApp, null, { default: () => h(Renderer, { section }) })
+        },
+      }), { route: false })
       // The section's component is a lazy chunk: each attempt reads the marks drawn so far.
       // Large type alone is what that layout is: it draws no picture.
       const left = [...(chosen.layout === 'type' ? ['sec-image'] : []), ...emptyPlaces(node)]
       const missing = () => {
-        const marked = wrapper.findAll(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`).map(mark => mark.attributes(BUILDER_CANVAS_NODE_ATTRIBUTE))
+        // A window, a box and a menu stand over the page.
+        const marked = [...wrapper.findAll(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`).map(({ element }) => element), ...document.body.querySelectorAll(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`)].map(mark => mark.getAttribute(BUILDER_CANVAS_NODE_ATTRIBUTE))
         const items = wrapper.findAll(`[${BUILDER_CANVAS_ITEMS_ATTRIBUTE}]`).flatMap(list => list.attributes(BUILDER_CANVAS_ITEMS_ATTRIBUTE)!.split(' '))
         return ['sec', ...nodeIds(props)].filter(id => !left.includes(id) && !marked.includes(id) && !items.includes(id))
       }
-      await vi.waitFor(() => expect(missing()).toEqual([]), { timeout: 4000 })
+      const closed = closedIds(node)
+      await vi.waitFor(() => expect(missing().filter(id => !closed.includes(id))).toEqual([]), { timeout: 4000 })
+      // Each that is closed shows itself, and all it holds with it, when it is picked.
+      const seen = new Set<string>()
+      for (const id of closed.filter(id => !left.includes(id))) {
+        if (seen.has(id)) continue
+        useBuilderCanvasSelection().value = { node: id }
+        await vi.waitFor(() => expect(missing()).not.toContain(id), { timeout: 2000 })
+        for (const other of closed) if (!missing().includes(other)) seen.add(other)
+      }
+      useBuilderCanvasSelection().value = null
     })
   })
 })

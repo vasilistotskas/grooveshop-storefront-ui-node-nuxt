@@ -16,10 +16,10 @@ const upgraded = (type: string, settings: Record<string, unknown>) => {
 }
 
 // The version a version 1 node reaches: the grid went on to 3 when its icon
-// took the builder's list (`upgradeIconSetting`), and each band one further
-// when its choice of ground lost the one it draws by default
-// (`upgradeLeavingOutDefaults`), and one further when its "see all" link
-// became its part (`upgradeIntoParts`), which leave these settings alone.
+// took the builder's list, and each band one further
+// when its choice of ground lost the one it draws by default,
+// and one further when its "see all" link
+// became its part, which leave these settings alone.
 describe.each([
   ['blog_posts_grid', 'count', 3, 5],
   ['blog_posts_list', 'pageSize', 3, 4],

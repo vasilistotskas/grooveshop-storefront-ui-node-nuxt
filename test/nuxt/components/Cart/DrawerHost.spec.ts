@@ -39,7 +39,7 @@ describe('Cart/DrawerHost', () => {
     const wrapper = await mountSuspended(DrawerHost, { route: false, attachTo: document.body })
     expect(drawerShown()).toBe(false)
 
-    useCartDrawer().show()
+    useCartDrawer().show(null)
     await vi.waitFor(() => expect(drawerShown()).toBe(true))
 
     useCartDrawer().close()
@@ -53,7 +53,7 @@ describe('Cart/DrawerHost', () => {
     setTenantFeatures({ cart: false })
     await mountSuspended(DrawerHost, { route: false, attachTo: document.body })
 
-    useCartDrawer().show()
+    useCartDrawer().show(null)
     await flushPromises()
 
     expect(drawerShown()).toBe(false)

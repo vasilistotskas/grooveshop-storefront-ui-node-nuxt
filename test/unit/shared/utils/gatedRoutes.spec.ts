@@ -4,6 +4,7 @@ import {
   blockedFeaturePaths,
   featureRouteAllowed,
   isFeaturePathBlocked,
+  routeFeatures,
 } from '~~/shared/utils/gatedRoutes'
 import { validTenantConfig } from '~~/test/fixtures/tenantConfig'
 
@@ -125,5 +126,18 @@ describe('isFeaturePathBlocked', () => {
   it('leaves everything else alone', () => {
     expect(isFeaturePathBlocked('/contact', blocked)).toBe(false)
     expect(isFeaturePathBlocked('/', blocked)).toBe(false)
+  })
+})
+
+describe('routeFeatures', () => {
+  it('returns the sorted features for a route, combining any parent prefix gates', () => {
+    expect(routeFeatures('/offers')).toEqual(['promotions'])
+    expect(routeFeatures('/gift-cards')).toEqual(['catalogue', 'giftCards'])
+    expect(routeFeatures('/blog/categories')).toEqual(['blog'])
+    expect(routeFeatures('/account/loyalty')).toEqual(['customerAccounts', 'loyalty'])
+    expect(routeFeatures('/en/offers')).toEqual(['promotions'])
+    expect(routeFeatures('/')).toEqual([])
+    expect(routeFeatures('/contact')).toEqual([])
+    expect(routeFeatures('/products-guide')).toEqual([])
   })
 })

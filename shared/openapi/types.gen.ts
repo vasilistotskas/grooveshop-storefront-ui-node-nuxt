@@ -8395,9 +8395,9 @@ export type PreviewResolveRequest = {
  * The price of one kilogram, litre, metre, wash, dose or piece, with VAT, for
  * the price it stands beside (Directive 98/6/EC).
  *
- * ``priorAmount`` is the same for ``priorPrice`` and null without one:
- * a reduction shows both. ``quantity`` and ``unit`` are the net quantity
- * of the pack.
+ * ``priorAmount`` is the unit price for ``priorPrice``, or for the standalone
+ * ``price`` beside a checkout offer's ``offerPrice``. It is null without a
+ * comparison price. ``quantity`` and ``unit`` are the net quantity of the pack.
  */
 export type PricePerUnit = {
   amount: number
@@ -10443,6 +10443,7 @@ export type QuoteCheckoutOffer = {
      * Πόσο περισσότερο κοστίζουν τα προϊόντα αυτού του καλαθιού μόλις προστεθεί μία μονάδα, με ΦΠΑ: το itemsSubtotal μείον το discountTotal του επόμενου υπολογισμού αυξάνεται ακριβώς τόσο. Τα μεταφορικά και η χρέωση του τρόπου πληρωμής δεν περιλαμβάνονται.
      */
   offerPrice: number
+  pricePerUnit?: PricePerUnit | null
 }
 
 /**
@@ -10467,6 +10468,7 @@ export type QuoteLine = {
      * Η τιμή ανά μονάδα που πληρώνει ο αγοραστής, πριν από τις προωθήσεις.
      */
   unitPrice: number
+  pricePerUnit?: PricePerUnit | null
   /**
      * quantity μονάδες στην unitPrice, πριν από τις προωθήσεις.
      */
@@ -11651,6 +11653,7 @@ export type StaffProduct = {
   sku: string
   price: number
   finalPrice: number
+  pricePerUnit?: PricePerUnit | null
   currency: string
   stock: number
   lowStockThreshold: number
@@ -15883,6 +15886,7 @@ export type QuoteCheckoutOfferWritable = {
      * Πόσο περισσότερο κοστίζουν τα προϊόντα αυτού του καλαθιού μόλις προστεθεί μία μονάδα, με ΦΠΑ: το itemsSubtotal μείον το discountTotal του επόμενου υπολογισμού αυξάνεται ακριβώς τόσο. Τα μεταφορικά και η χρέωση του τρόπου πληρωμής δεν περιλαμβάνονται.
      */
   offerPrice: number
+  pricePerUnit?: PricePerUnit | null
 }
 
 /**
@@ -15903,6 +15907,7 @@ export type QuoteLineWritable = {
      * Η τιμή ανά μονάδα που πληρώνει ο αγοραστής, πριν από τις προωθήσεις.
      */
   unitPrice: number
+  pricePerUnit?: PricePerUnit | null
   /**
      * quantity μονάδες στην unitPrice, πριν από τις προωθήσεις.
      */

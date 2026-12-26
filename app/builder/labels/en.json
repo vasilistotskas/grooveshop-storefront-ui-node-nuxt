@@ -1,16 +1,22 @@
 {
   "blocks": {
     "about_content": {
-      "label": "About us"
+      "label": "About us",
+      "description": "Who you are: a headline, your logo and links, with ready-made text.",
+      "words": "company who we are"
     },
     "alert": {
-      "label": "Alert"
+      "label": "Alert",
+      "description": "A coloured notice that catches the eye.",
+      "words": "notice warning announcement message"
     },
     "article": {
       "label": "Article"
     },
     "avatar": {
       "label": "Avatar",
+      "description": "A small round photo, or the initials of a name.",
+      "words": "profile picture photo initials face",
       "settings": {
         "text": {
           "help": "Drawn instead of the picture when there is none, such as the initials of a name."
@@ -18,16 +24,22 @@
       }
     },
     "avatar_group": {
-      "label": "Avatars together"
+      "label": "Avatars together",
+      "description": "Several round photos, one over the other.",
+      "words": "profile pictures team faces photos"
     },
     "badge": {
-      "label": "Badge"
+      "label": "Badge",
+      "description": "A small label, such as “New”.",
+      "words": "label tag new"
     },
     "blog_author": {
       "label": "Author and their posts"
     },
     "blog_categories": {
       "label": "Blog categories",
+      "description": "Your blog’s topics, as cards or pictures.",
+      "words": "topics posts articles",
       "settings": {
         "look": {
           "help": "Bold: larger, heavier headings, an eyebrow in the accent and links as text. Empty: the look it always had. A slider of categories keeps its usual look."
@@ -41,10 +53,14 @@
       "label": "Blog list"
     },
     "blog_posts_carousel": {
-      "label": "Blog post carousel"
+      "label": "Blog post carousel",
+      "description": "The latest posts in a row that slides sideways.",
+      "words": "news articles slider"
     },
     "blog_posts_grid": {
       "label": "Blog post grid",
+      "description": "The latest posts as cards, side by side.",
+      "words": "news articles cards",
       "settings": {
         "icon": {
           "help": "Shown by the Card with posts layout only."
@@ -62,6 +78,8 @@
     },
     "blog_posts_list": {
       "label": "Blog post list",
+      "description": "Many posts together, with a button that loads more.",
+      "words": "news articles all",
       "settings": {
         "look": {
           "help": "Magazine: large display headings and cards that name the season of each post. Empty: the look it always had."
@@ -70,6 +88,8 @@
     },
     "bullet": {
       "label": "Bullet point",
+      "description": "A short line with a mark in front.",
+      "words": "point tick check list",
       "settings": {
         "title": {
           "help": "With a title and an icon of its own, the point reads as a feature."
@@ -80,19 +100,29 @@
       }
     },
     "business_hours": {
-      "label": "Opening hours"
+      "label": "Opening hours",
+      "description": "When you are open, from your store’s settings.",
+      "words": "open closed times schedule"
     },
     "button": {
-      "label": "Button"
+      "label": "Button",
+      "description": "A button that takes the customer to a page.",
+      "words": "link press cta"
     },
     "card": {
-      "label": "Card"
+      "label": "Card",
+      "description": "A frame with a title and whatever you put inside.",
+      "words": "box frame panel"
     },
     "chat_message": {
-      "label": "Chat message"
+      "label": "Chat message",
+      "description": "A message as it looks in a chat.",
+      "words": "conversation bubble dialogue"
     },
     "chat_shimmer": {
       "label": "Shimmering text",
+      "description": "A few words with a soft moving light.",
+      "words": "effect animation glow",
       "settings": {
         "duration": {
           "help": "How many seconds the light takes to pass."
@@ -101,6 +131,8 @@
     },
     "chip": {
       "label": "Dot on an element",
+      "description": "A small dot or number on the corner of an element.",
+      "words": "indicator notification mark",
       "settings": {
         "position": {
           "label": "Corner"
@@ -112,6 +144,8 @@
     },
     "color_mode_avatar": {
       "label": "Avatar for light and dark pages",
+      "description": "A round photo, one for light and one for dark pages.",
+      "words": "profile picture dark mode",
       "settings": {
         "text": {
           "help": "Drawn instead of the picture when there is none, such as the initials of a name."
@@ -119,22 +153,30 @@
       }
     },
     "color_mode_image": {
-      "label": "Picture for light and dark pages"
+      "label": "Picture for light and dark pages",
+      "description": "One picture for light pages and another for dark.",
+      "words": "photo image dark mode"
     },
     "contact_form": {
       "label": "Contact form"
     },
     "contact_panel": {
-      "label": "Contact"
+      "label": "Contact",
+      "description": "Phone, email, address and hours in one section.",
+      "words": "phone email address details"
     },
     "container": {
-      "label": "Group of elements"
+      "label": "Group of elements",
+      "description": "Elements kept together, one under the other.",
+      "words": "box together wrapper"
     },
     "content_text": {
       "label": "Text of the page"
     },
     "cta_banner": {
       "label": "Call to action",
+      "description": "A title, one line and a button that ask for one action.",
+      "words": "cta button prompt banner",
       "settings": {
         "look": {
           "help": "Magazine: a dashed box with a large heading. Empty: the look it always had."
@@ -142,7 +184,9 @@
       }
     },
     "divider": {
-      "label": "Divider"
+      "label": "Divider",
+      "description": "A thin line between two sections.",
+      "words": "line separator rule"
     },
     "element_group": {
       "label": "Group of elements"
@@ -151,16 +195,24 @@
       "label": "Place for elements"
     },
     "empty": {
-      "label": "Message for an empty place"
+      "label": "Message for an empty place",
+      "description": "An icon and a message for when there is nothing to show.",
+      "words": "nothing blank soon"
     },
     "faq": {
-      "label": "Questions and answers"
+      "label": "Questions and answers",
+      "description": "Questions that open to show the answer.",
+      "words": "faq answers help"
     },
     "faq_item": {
-      "label": "Question"
+      "label": "Question",
+      "description": "One question with its answer.",
+      "words": "faq answer"
     },
     "feature_item": {
       "label": "Feature",
+      "description": "A card with an icon, a title and a little text.",
+      "words": "benefit advantage card service",
       "settings": {
         "image": {
           "help": "Above the card's title."
@@ -171,10 +223,14 @@
       }
     },
     "featured_products": {
-      "label": "Featured products"
+      "label": "Featured products",
+      "description": "A row of the products your customers look at most.",
+      "words": "popular top best sellers"
     },
     "features_grid": {
       "label": "Feature grid",
+      "description": "Cards that say what you offer, side by side.",
+      "words": "services benefits advantages cards why us",
       "settings": {
         "layout": {
           "help": "Uneven columns: each card is as tall as what it holds, in columns read top to bottom; Framed does not apply. Empty: rows of cards of one height."
@@ -191,16 +247,24 @@
       "label": "Feedback form"
     },
     "field_group": {
-      "label": "Joined buttons"
+      "label": "Joined buttons",
+      "description": "Buttons joined side by side.",
+      "words": "button group row"
     },
     "footer_column": {
-      "label": "Footer column"
+      "label": "Footer column",
+      "description": "A group of links at the foot of the page.",
+      "words": "links menu"
     },
     "footer_menu": {
-      "label": "Store footer"
+      "label": "Store footer",
+      "description": "The links, the business details and the terms at the foot of every page.",
+      "words": "links bottom business details newsletter"
     },
     "free_section": {
-      "label": "Free section"
+      "label": "Free section",
+      "description": "An empty section you fill with any elements you like.",
+      "words": "empty blank custom elements"
     },
     "gallery_image": {
       "label": "Image"
@@ -209,10 +273,14 @@
       "label": "Gift card purchase"
     },
     "header_menu": {
-      "label": "Header menu"
+      "label": "Header menu",
+      "description": "The links at the top of every page.",
+      "words": "links top navigation"
     },
     "hero_banner": {
       "label": "Hero banner",
+      "description": "A large picture with a title and buttons, for the top of a page.",
+      "words": "top cover picture",
       "settings": {
         "layout": {
           "help": "Picture in a ring: the picture in a dashed ring beside the text, on a tint of the primary colour. Card: the text on a card over the picture’s lower edge. Large type only: no picture. Image shade, Alignment and the Light text colours apply to none of them, and of the Decoration only the Orbs do, on the ring. Default: the text over the picture."
@@ -220,10 +288,14 @@
       }
     },
     "hero_carousel": {
-      "label": "Hero carousel"
+      "label": "Hero carousel",
+      "description": "Large pictures with titles that take turns at the top of a page.",
+      "words": "slider slides banner slideshow"
     },
     "hero_showcase": {
       "label": "Hero with picture and search",
+      "description": "A title, a search field, a picture and one product, for the top of a page.",
+      "words": "banner top product",
       "settings": {
         "look": {
           "help": "Bold: larger, heavier headings, an eyebrow in the accent and links as text. Empty: the look it always had."
@@ -235,6 +307,8 @@
     },
     "icon": {
       "label": "Icon",
+      "description": "A small symbol from the collection.",
+      "words": "symbol drawing pictogram",
       "settings": {
         "name": {
           "label": "Icon"
@@ -245,10 +319,14 @@
       }
     },
     "image": {
-      "label": "Image"
+      "label": "Image",
+      "description": "A photo, with a link if you like.",
+      "words": "photo picture graphic"
     },
     "image_gallery": {
       "label": "Image gallery",
+      "description": "Many photos together, in columns.",
+      "words": "photos pictures album",
       "settings": {
         "look": {
           "help": "Magazine: large display headings, generous space and rounded pictures, one across on a phone. Empty: the look it always had."
@@ -256,22 +334,32 @@
       }
     },
     "kbd": {
-      "label": "Key"
+      "label": "Key",
+      "description": "A key of the keyboard, such as Ctrl.",
+      "words": "keyboard shortcut"
     },
     "link": {
-      "label": "Link"
+      "label": "Link",
+      "description": "A few words that open a page.",
+      "words": "hyperlink url"
     },
     "location_map": {
-      "label": "Location map"
+      "label": "Location map",
+      "description": "Your address and where you are on the map.",
+      "words": "address where directions"
     },
     "loyalty_hero": {
-      "label": "Loyalty programme"
+      "label": "Loyalty programme",
+      "description": "Invites customers to join your points programme.",
+      "words": "points rewards join"
     },
     "loyalty_programme": {
       "label": "Loyalty programme"
     },
     "media_text": {
       "label": "Image with text",
+      "description": "A picture with a title, text and a button beside it.",
+      "words": "photo description beside",
       "settings": {
         "imageFit": {
           "help": "Whole: all of the picture shows, for diagrams and drawings. Default: cropped to the section's shape."
@@ -285,13 +373,19 @@
       "label": "Message"
     },
     "mobile_menu": {
-      "label": "Mobile menu"
+      "label": "Mobile menu",
+      "description": "The links of the menu on a phone.",
+      "words": "links phone navigation"
     },
     "nav_link": {
-      "label": "Link"
+      "label": "Link",
+      "description": "One link of the menu, to a page.",
+      "words": "menu page"
     },
     "newsletter_signup": {
       "label": "Newsletter sign-up",
+      "description": "A field where customers leave their email to hear your news.",
+      "words": "email subscribe mailing list",
       "settings": {
         "look": {
           "help": "Bold: larger, heavier headings, an eyebrow in the accent and links as text. Empty: the look it always had."
@@ -305,10 +399,14 @@
       "label": "Offers list"
     },
     "offers_preview": {
-      "label": "Offers"
+      "label": "Offers",
+      "description": "The offers running now. With none, it isn’t shown.",
+      "words": "deals discounts coupons promotions sale"
     },
     "page_columns": {
       "label": "Uneven columns",
+      "description": "Cards in columns, each as tall as it needs.",
+      "words": "column masonry wall",
       "settings": {
         "columns": {
           "help": "On a computer. On a phone the elements go one under the other."
@@ -317,6 +415,8 @@
     },
     "page_grid": {
       "label": "Grid",
+      "description": "Elements side by side, in equal columns.",
+      "words": "columns side by side rows",
       "settings": {
         "columns": {
           "help": "On a computer. On a phone the elements go one under the other."
@@ -324,10 +424,14 @@
       }
     },
     "page_list": {
-      "label": "List of elements"
+      "label": "List of elements",
+      "description": "Elements one under the other, with lines between them if you like.",
+      "words": "stack rows"
     },
     "page_logo": {
       "label": "Logo",
+      "description": "One logo, from a picture or an icon.",
+      "words": "brand company mark",
       "settings": {
         "src": {
           "label": "Logo"
@@ -342,6 +446,8 @@
     },
     "page_logos": {
       "label": "Logos",
+      "description": "Logos in a row, with a title above.",
+      "words": "brands partners companies",
       "settings": {
         "marquee": {
           "help": "A shopper stops it with a button."
@@ -350,6 +456,8 @@
     },
     "page_section": {
       "label": "Text with elements beside it",
+      "description": "A title and text, with other elements at the side.",
+      "words": "columns beside split",
       "settings": {
         "reverse": {
           "label": "The text on the right",
@@ -359,27 +467,43 @@
     },
     "page_feature": {
       "label": "Icon with text",
+      "options": {
+        "orientation": {
+          "vertical": "Over the text"
+        }
+      },
+      "description": "An icon with a title and a line of text.",
+      "words": "feature benefit advantage service",
       "settings": {
         "to": {
           "help": "The whole element becomes a link."
         },
         "orientation": {
           "label": "Where the icon goes",
-          "help": "Default: beside the text. Vertical: over it."
+          "help": "Default: beside the text."
         }
       }
     },
     "pricing_plans": {
       "label": "Price plans",
+      "options": {
+        "orientation": {
+          "vertical": "One under the other"
+        }
+      },
+      "description": "Plans with their prices, side by side.",
+      "words": "pricing subscription cost compare",
       "settings": {
         "orientation": {
           "label": "How they stand",
-          "help": "Default: side by side, as many as fit. Vertical: one under the other, with the price beside the text."
+          "help": "Default: side by side, as many as fit. One under the other, each price stands beside its text."
         }
       }
     },
     "pricing_plan": {
       "label": "Plan",
+      "description": "One plan with its price and what it includes.",
+      "words": "price subscription cost package",
       "settings": {
         "title": {
           "label": "Name of the plan"
@@ -390,13 +514,19 @@
       }
     },
     "partner": {
-      "label": "Partner"
+      "label": "Partner",
+      "description": "The name of one partner, with a link if you like.",
+      "words": "company brand"
     },
     "partner_strip": {
-      "label": "Partners"
+      "label": "Partners",
+      "description": "The names of the companies you work with, in a row.",
+      "words": "companies brands clients"
     },
     "product_categories": {
-      "label": "Product categories"
+      "label": "Product categories",
+      "description": "Your categories with pictures, for customers to pick from.",
+      "words": "collections catalogue departments"
     },
     "product_listing": {
       "label": "Product list"
@@ -405,13 +535,19 @@
       "label": "Product"
     },
     "product_reviews": {
-      "label": "The product's reviews"
+      "label": "The product's reviews",
+      "description": "The average rating and what customers wrote about the product.",
+      "words": "ratings comments stars opinions"
     },
     "product_suggestions": {
-      "label": "Related products"
+      "label": "Related products",
+      "description": "Other products that go with the one the customer is looking at.",
+      "words": "similar suggestions recommended"
     },
     "products_grid": {
       "label": "Product grid",
+      "description": "Products picked by you or by a rule, in rows.",
+      "words": "items shop new collection",
       "settings": {
         "look": {
           "help": "Bold: larger, heavier headings, an eyebrow in the accent and links as text. Empty: the look it always had."
@@ -419,19 +555,29 @@
       }
     },
     "products_slider": {
-      "label": "Product carousel"
+      "label": "Product carousel",
+      "description": "Products in a row that slides sideways.",
+      "words": "slider items row"
     },
     "pull_quote": {
-      "label": "Pull quote"
+      "label": "Pull quote",
+      "description": "A sentence of yours in large letters.",
+      "words": "quote motto statement saying"
     },
     "recently_viewed": {
-      "label": "Recently viewed"
+      "label": "Recently viewed",
+      "description": "The products each customer looked at last.",
+      "words": "history last products"
     },
     "rich_text": {
-      "label": "Text"
+      "label": "Text",
+      "description": "Paragraphs with headings, lists and links.",
+      "words": "paragraph copy heading writing video"
     },
     "search": {
       "label": "Search field",
+      "description": "A field for the customer to search the whole shop.",
+      "words": "find lookup magnifier",
       "settings": {
         "placeholder": {
           "help": "The question inside the field. Empty: “Search the shop”. Shown only when the store has a product catalogue."
@@ -440,6 +586,8 @@
     },
     "blog_posts": {
       "label": "Blog posts",
+      "description": "A few posts among other elements, with their picture, date and title.",
+      "words": "news articles latest",
       "settings": {
         "orientation": {
           "label": "How they stand",
@@ -449,6 +597,8 @@
     },
     "store_menu": {
       "label": "Store menu",
+      "description": "The links of the header menu or of the footer menu.",
+      "words": "navigation links header footer",
       "settings": {
         "orientation": {
           "label": "How the links stand",
@@ -458,6 +608,8 @@
     },
     "page_contents": {
       "label": "Contents of the page",
+      "description": "Links to the sections of the page, made from their headings.",
+      "words": "table of contents anchors jump toc",
       "settings": {
         "title": {
           "label": "Title",
@@ -466,16 +618,22 @@
       }
     },
     "language_select": {
-      "label": "Language choice"
+      "label": "Language choice",
+      "description": "Lets the customer change language from inside the page.",
+      "words": "greek english translation locale"
     },
     "search_bar": {
-      "label": "Search"
+      "label": "Search",
+      "description": "A field where customers look for products.",
+      "words": "find look up products field"
     },
     "search_results": {
       "label": "Search results"
     },
     "separator": {
       "label": "Separator",
+      "description": "A line between elements, with a word in the middle if you like.",
+      "words": "line divider rule",
       "settings": {
         "orientation": {
           "help": "Vertical: a line as tall as the box around it."
@@ -489,22 +647,34 @@
       }
     },
     "spacer": {
-      "label": "Spacer"
+      "label": "Spacer",
+      "description": "Empty room between two sections.",
+      "words": "space gap distance"
     },
     "spec_card": {
-      "label": "Spec card"
+      "label": "Spec card",
+      "description": "A card with the details of one model, to compare.",
+      "words": "specifications compare model details"
     },
     "spec_row": {
-      "label": "Spec"
+      "label": "Spec",
+      "description": "One detail with its value, such as “Weight: 2 kg”.",
+      "words": "specification property line"
     },
     "stat": {
-      "label": "Figure"
+      "label": "Figure",
+      "description": "A large number with a few words under it.",
+      "words": "statistic number"
     },
     "stats_strip": {
-      "label": "Figures"
+      "label": "Figures",
+      "description": "Large numbers in a row, such as “2,500 orders”.",
+      "words": "statistics numbers achievements"
     },
     "store_assurances": {
       "label": "Shopping promises",
+      "description": "Delivery, returns and ways to pay, from your settings.",
+      "words": "shipping delivery returns payment guarantee",
       "settings": {
         "layout": {
           "help": "Card: the promises on one raised card, which rises over a bold band right above it; its heading is read out to screen readers only, and Background does not apply."
@@ -513,6 +683,8 @@
     },
     "story_timeline": {
       "label": "Our story",
+      "description": "Your story by dates, from the start until today.",
+      "words": "timeline history years milestones",
       "settings": {
         "look": {
           "help": "Magazine: large display headings, generous space and dashed rules. Empty: the look it always had."
@@ -520,25 +692,39 @@
       }
     },
     "testimonial": {
-      "label": "Review"
+      "label": "Review",
+      "description": "What one customer said, with their name and stars.",
+      "words": "opinion comment testimonial customer"
     },
     "testimonials": {
-      "label": "Customer reviews"
+      "label": "Customer reviews",
+      "description": "What customers say about you, as cards.",
+      "words": "opinions comments testimonials ratings stars"
     },
     "text": {
-      "label": "Text"
+      "label": "Text",
+      "description": "Paragraphs, headings, lists and links.",
+      "words": "paragraph heading title copy writing video"
     },
     "timeline_entry": {
-      "label": "Milestone"
+      "label": "Milestone",
+      "description": "A date and what happened then.",
+      "words": "year event date"
     },
     "trust_badge": {
-      "label": "Trust badge"
+      "label": "Trust badge",
+      "description": "One badge, such as a payment card or a courier.",
+      "words": "payment card courier certificate logo"
     },
     "trust_badges": {
-      "label": "Trust badges"
+      "label": "Trust badges",
+      "description": "The badges for payments and couriers, in a row.",
+      "words": "payment cards courier certificates security"
     },
     "user": {
       "label": "Person",
+      "description": "A photo, a name and a line about someone.",
+      "words": "team member staff profile name",
       "settings": {
         "to": {
           "help": "The whole element becomes a link. It needs a name."
@@ -546,19 +732,27 @@
       }
     },
     "vision_content": {
-      "label": "Our vision"
+      "label": "Our vision",
+      "description": "The company’s vision, with ready-made text.",
+      "words": "mission goal values"
     },
     "what_is_microlearning": {
-      "label": "What is microlearning"
+      "label": "What is microlearning",
+      "description": "Explains what microlearning is, with ready-made text.",
+      "words": "learning education"
     },
     "why_microlearning": {
-      "label": "Why microlearning"
+      "label": "Why microlearning",
+      "description": "Explains why microlearning works, with ready-made text.",
+      "words": "learning education benefits"
     },
     "withdrawal_form": {
       "label": "Withdrawal form"
     },
     "accordion": {
       "label": "Titles that open",
+      "description": "Titles that show their text when pressed.",
+      "words": "accordion questions answers faq collapse",
       "settings": {
         "type": {
           "label": "How many open together",
@@ -578,6 +772,8 @@
     },
     "accordion_item": {
       "label": "Title that opens",
+      "description": "One title with the text it opens.",
+      "words": "accordion question answer",
       "settings": {
         "label": {
           "label": "Title"
@@ -596,6 +792,8 @@
     },
     "stepper": {
       "label": "Steps",
+      "description": "The steps of a process, in order.",
+      "words": "process instructions how it works stages",
       "settings": {
         "defaultValue": {
           "label": "Which step it is at",
@@ -608,6 +806,8 @@
     },
     "stepper_item": {
       "label": "Step",
+      "description": "One step of the process.",
+      "words": "stage instruction",
       "settings": {
         "icon": {
           "help": "In place of the number."
@@ -620,6 +820,8 @@
     },
     "tabs": {
       "label": "Tabs",
+      "description": "Content that changes when a title is pressed.",
+      "words": "switch panels",
       "settings": {
         "defaultValue": {
           "label": "Which one is open at first",
@@ -629,6 +831,8 @@
     },
     "tabs_item": {
       "label": "Tab",
+      "description": "One tab with its title and what it shows.",
+      "words": "title panel",
       "settings": {
         "label": {
           "label": "Name of the tab"
@@ -647,6 +851,8 @@
     },
     "timeline": {
       "label": "Timeline",
+      "description": "Events in the order they happened.",
+      "words": "history years dates events",
       "settings": {
         "defaultValue": {
           "label": "Which moment it is at",
@@ -656,6 +862,8 @@
     },
     "timeline_item": {
       "label": "Moment",
+      "description": "One moment with a date, a title and a little text.",
+      "words": "event date year",
       "settings": {
         "date": {
           "help": "As you want it read, such as \"March 2026\" or \"Day 2\"."
@@ -670,6 +878,8 @@
     },
     "carousel": {
       "label": "Carousel",
+      "description": "Elements in a row the customer swipes sideways.",
+      "words": "slider slides swipe slideshow",
       "settings": {
         "label": {
           "label": "What it shows",
@@ -690,6 +900,8 @@
     },
     "chart": {
       "label": "Chart",
+      "description": "Numbers as bars, a line or a pie.",
+      "words": "graph diagram statistics pie bars",
       "settings": {
         "type": {
           "label": "Kind",
@@ -703,6 +915,8 @@
     },
     "chart_series": {
       "label": "Series",
+      "description": "One set of numbers of the chart, in its own colour.",
+      "words": "data line set",
       "settings": {
         "label": {
           "label": "Name",
@@ -713,6 +927,8 @@
     },
     "chart_point": {
       "label": "Point",
+      "description": "One place on the chart with its numbers.",
+      "words": "value data number month",
       "settings": {
         "label": {
           "label": "Name",
@@ -722,6 +938,8 @@
     },
     "marquee": {
       "label": "Moving row",
+      "description": "Elements that keep scrolling by themselves.",
+      "words": "ticker scroll animation logos ribbon",
       "settings": {
         "reverse": {
           "label": "The other way"
@@ -730,6 +948,8 @@
     },
     "progress": {
       "label": "Progress bar",
+      "description": "A bar that shows how much is done.",
+      "words": "percent goal completion",
       "settings": {
         "label": {
           "label": "What it shows"
@@ -741,6 +961,8 @@
     },
     "progress_group": {
       "label": "Shared bar",
+      "description": "One bar split into parts of different colours.",
+      "words": "percentages split breakdown",
       "settings": {
         "max": {
           "label": "What the whole is",
@@ -753,6 +975,8 @@
     },
     "progress_group_item": {
       "label": "Share",
+      "description": "One part of the bar, with a name and a colour.",
+      "words": "percent part segment",
       "settings": {
         "label": {
           "label": "Name"
@@ -764,6 +988,8 @@
     },
     "table": {
       "label": "Table",
+      "description": "Information in rows and columns.",
+      "words": "columns rows sizes compare spreadsheet",
       "settings": {
         "caption": {
           "label": "Title of the table"
@@ -772,6 +998,8 @@
     },
     "table_column": {
       "label": "Table column",
+      "description": "One column with its title.",
+      "words": "columns",
       "settings": {
         "label": {
           "label": "Name of the column"
@@ -783,10 +1011,14 @@
       "most": "A table has up to 8 columns, because each row has 8 texts."
     },
     "table_row": {
-      "label": "Table row"
+      "label": "Table row",
+      "description": "One row with what each column says.",
+      "words": "rows cells"
     },
     "tree": {
       "label": "List with levels",
+      "description": "A list where each name can hold more under it.",
+      "words": "tree hierarchy folders nested",
       "settings": {
         "label": {
           "label": "What it shows",
@@ -799,6 +1031,8 @@
     },
     "tree_item": {
       "label": "Name in a list",
+      "description": "One name of the list, with more under it if you like.",
+      "words": "tree folder branch",
       "settings": {
         "label": {
           "label": "Name"
@@ -807,6 +1041,103 @@
           "help": "Only on a name that holds no others: one that does opens instead."
         }
       }
+    },
+    "modal": {
+      "label": "Window",
+      "description": "A window that opens over the page from a button.",
+      "words": "popup pop-up modal dialog",
+      "settings": {
+        "title": {
+          "help": "People who cannot see the page hear it. It is the title you find the window by when you connect it to a button."
+        },
+        "description": {
+          "help": "A line under the title. Search engines do not read what is in the window."
+        }
+      }
+    },
+    "slideover": {
+      "label": "Side panel",
+      "description": "A panel that slides in from the edge of the screen.",
+      "words": "sidebar drawer side panel",
+      "settings": {
+        "title": {
+          "help": "People who cannot see the page hear it. It is the title you find the panel by when you connect it to a button."
+        },
+        "description": {
+          "help": "A line under the title. Search engines do not read what is in the panel."
+        },
+        "side": {
+          "label": "Where it opens from",
+          "help": "Default: from the right."
+        },
+        "inset": {
+          "label": "Away from the edges",
+          "help": "It leaves a little room around it."
+        }
+      }
+    },
+    "popover": {
+      "label": "Pop-up box",
+      "description": "A small box that opens beside its button.",
+      "words": "popup tooltip info bubble",
+      "settings": {
+        "side": {
+          "label": "Which side of the button it opens on",
+          "help": "Default: under it. Where there is no room, it opens on the other side."
+        },
+        "align": {
+          "label": "Lined up with the button",
+          "help": "Default: in its middle. Start: both begin at the same place. End: both end at the same place."
+        }
+      },
+      "options": {
+        "align": {
+          "start": "Start",
+          "end": "End"
+        }
+      }
+    },
+    "dropdown_menu": {
+      "label": "Button menu",
+      "description": "A button that opens a list of links.",
+      "words": "dropdown options links",
+      "settings": {
+        "side": {
+          "label": "Which side of the button it opens on",
+          "help": "Default: under it. Where there is no room, it opens on the other side."
+        },
+        "align": {
+          "label": "Lined up with the button",
+          "help": "Default: in its middle. Start: both begin at the same place. End: both end at the same place."
+        },
+        "size": {
+          "label": "Size of its links"
+        }
+      },
+      "options": {
+        "align": {
+          "start": "Start",
+          "end": "End"
+        }
+      }
+    },
+    "dropdown_menu_item": {
+      "label": "Menu link",
+      "description": "One link of the list.",
+      "words": "dropdown option",
+      "settings": {
+        "label": {
+          "label": "Words"
+        },
+        "description": {
+          "help": "A line under its words."
+        }
+      }
+    },
+    "collapsible": {
+      "label": "Button that shows more",
+      "description": "A button that opens more elements under it.",
+      "words": "more expand read more hidden toggle"
     }
   },
   "documents": {
@@ -846,7 +1177,7 @@
   "settings": {
     "action": {
       "label": "What it does",
-      "help": "Opens a link, or does something on the page itself. If the product or the offer is gone, the button is not shown."
+      "help": "Opens a link, or does something on the page itself. If the product, the offer or the window is gone, the button is not shown."
     },
     "address": {
       "label": "Address"
@@ -1457,11 +1788,11 @@
       "help": "The final price, with VAT, as it should be read, such as \"€45\" or \"From €30\". Do not write an earlier price or a discount. A product's price belongs on the product itself: offers and the price per kilo or litre are worked out there."
     },
     "billingPeriod": {
-      "label": "Beside the price, above",
+      "label": "Small text beside the price, first line",
       "help": "Such as \"per person\"."
     },
     "billingCycle": {
-      "label": "Beside the price, below",
+      "label": "Small text beside the price, second line",
       "help": "Such as \"a month\"."
     },
     "features": {
@@ -1478,6 +1809,15 @@
     },
     "tagline": {
       "label": "A few words over the button"
+    },
+    "arrow": {
+      "label": "Arrow towards the button"
+    },
+    "fullscreen": {
+      "label": "On the whole screen"
+    },
+    "defaultOpen": {
+      "label": "Open from the start"
     }
   },
   "documentSettings": {
@@ -1670,7 +2010,9 @@
     },
     "side": {
       "right": "Right",
-      "left": "Left"
+      "left": "Left",
+      "top": "Top",
+      "bottom": "Bottom"
     },
     "activationMode": {
       "manual": "With Enter or Space"
@@ -1798,6 +2140,31 @@
       "default": {
         "label": "A promise to the shopper"
       }
+    },
+    "modal": {
+      "default": {
+        "trigger.label": "See more"
+      }
+    },
+    "slideover": {
+      "default": {
+        "trigger.label": "See more"
+      }
+    },
+    "popover": {
+      "default": {
+        "trigger.label": "See more"
+      }
+    },
+    "dropdown_menu": {
+      "default": {
+        "trigger.label": "See more"
+      }
+    },
+    "collapsible": {
+      "default": {
+        "trigger.label": "See more"
+      }
     }
   },
   "pageDesigns": {
@@ -1827,6 +2194,16 @@
     "store": "Store",
     "layout": "Layout",
     "navigation": "Navigation"
+  },
+  "elementGroups": {
+    "text": "Text and labels",
+    "actions": "Buttons and links",
+    "pictures": "Pictures and icons",
+    "arrange": "Layout",
+    "reveal": "Lists and steps",
+    "windows": "Windows and menus",
+    "figures": "Numbers and tables",
+    "store_data": "From your store"
   },
   "features": {
     "loyalty": "the loyalty programme",
@@ -1866,6 +2243,9 @@
     },
     "body": {
       "label": "Under the text"
+    },
+    "trigger": {
+      "label": "The button that opens it"
     }
   },
   "problems": {
@@ -1926,9 +2306,9 @@
     "tooltipValue": "The number in the box",
     "segment": "Each share",
     "status": "The percentage",
-    "itemLeadingIcon": "Icon of the share",
+    "itemLeadingIcon": "Icon of each share or link",
     "itemLeadingDot": "Dot of the share",
-    "itemLabel": "Name of the share",
+    "itemLabel": "Name of each share or link",
     "itemTrailing": "Percentage of the share",
     "caption": "Title of the table",
     "thead": "The column names together",
@@ -1943,7 +2323,9 @@
     "linkTrailingIcon": "Icon after the name",
     "listWithChildren": "The names of a level",
     "itemWithChildren": "Each name further in",
-    "headline": "The eyebrow"
+    "headline": "The eyebrow",
+    "itemLeadingAvatar": "Avatar of each link",
+    "itemDescription": "Line under each link"
   },
   "styleScales": {
     "padding": {

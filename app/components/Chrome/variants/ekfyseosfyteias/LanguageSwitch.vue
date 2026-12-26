@@ -13,6 +13,9 @@ import '~/assets/css/tenants/ekfyseosfyteias.css'
  * name ("EN, English", "EL, Ελληνικά"), in that language (`lang`), so
  * WCAG 2.5.3 (Label in Name) holds and a screen reader pronounces it right.
  *
+ * The server knows no `#part` of an address and hydration patches no `href`,
+ * so the link is first drawn without one and takes it once it has mounted.
+ *
  * Only the locales the store serves (`Tenant.available_locales`); a
  * Greek-only store renders nothing.
  */
@@ -20,6 +23,7 @@ const { locale } = useI18n()
 const switchLocalePath = useSwitchLocalePath()
 const tenantStore = useTenantStore()
 const { saveLanguage } = useUserLanguage()
+const mounted = useMounted()
 
 // `switchLocalePath` answers '' for a route with no page in that language.
 const others = computed(() =>
@@ -27,7 +31,8 @@ const others = computed(() =>
     .filter(code => code !== locale.value)
     .flatMap((code) => {
       const [entry] = toUiLocales([code])
-      const to = switchLocalePath(code)
+      const path = switchLocalePath(code)
+      const to = mounted.value ? path : path.split('#')[0]
       return entry && to ? [{ code, name: entry.name, to }] : []
     }),
 )

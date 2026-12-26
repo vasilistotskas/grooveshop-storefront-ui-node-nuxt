@@ -9,7 +9,9 @@ export default defineBlock({
   schema: z.object({
     surface: builderField.mutedSurface().optional(),
   }),
-  upgrade: { 1: upgradeLeavingOutDefaults({ '/surface': 'muted' }) },
+  upgrade: {
+    1: [{ do: 'map', at: '/surface', values: { muted: null } }],
+  },
   limits: { maxBlocks: 4 },
   children: { allowed: ['stat'], maxDepth: 1 },
   childList: { stat: 'items' },

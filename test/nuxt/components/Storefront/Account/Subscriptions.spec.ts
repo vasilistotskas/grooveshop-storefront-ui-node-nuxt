@@ -26,6 +26,6 @@ describe('Storefront/Account/Subscriptions', () => {
     expect(wrapper.find('header p').text()).toContain('στέλνονται πάντα')
     const sections = wrapper.findAll('section')
     expect(sections[0]!.find('h3').text()).toBe('Θέμα 1')
-    expect(sections.at(-1)!.find('h2').text()).toBe('Email του καταστήματος')
+    expect(sections.slice(-2).map(section => section.find('h2').text())).toEqual(['Email του καταστήματος', 'Newsletter και αγορές'])
   })
 })

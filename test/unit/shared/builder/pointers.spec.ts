@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import * as z from 'zod'
 import { applyData, dataSites } from '~~/shared/builder/data'
-import { upgradeLeavingOut } from '~~/shared/builder/defaultUpgrades'
 import { defineBlock } from '~~/shared/builder/defineBlock'
 import { builderField } from '~~/shared/builder/fields'
-import { upgradeIntoParts } from '~~/shared/builder/partUpgrades'
+import { runUpgradeSteps } from '~~/shared/builder/upgradeSteps'
 import { formatPointer, parsePointer } from '~~/shared/builder/pointers'
 import { staticChildId } from '~~/shared/builder/staticParts'
 import type { BuilderDocument } from '~~/shared/types/builder'
@@ -34,12 +33,10 @@ describe('RFC 6901 builder pointers', () => {
   })
 
   it('reads and removes escaped keys in upgrade steps', () => {
-    const move = upgradeIntoParts({
-      primary: { type: 'button@1', settings: { label: '/a~1b', to: '/c~0d' } },
-    })
-    const moved = move(
+    const moved = runUpgradeSteps(
       { settings: { 'a/b': 'Go', 'c~d': { route: '/products' }, 'keep': 1 } },
-      { id: 'card-1' },
+      [{ do: 'part', slot: 'primary', type: 'button@1', settings: { label: '/a~1b', to: '/c~0d' } }],
+      'card-1',
     )
     expect(moved.settings).toEqual({ keep: 1 })
     expect(moved.blocks?.[staticChildId('card-1', 'primary')]).toEqual({
@@ -47,8 +44,8 @@ describe('RFC 6901 builder pointers', () => {
       settings: { label: 'Go', to: { route: '/products' } },
     })
 
-    const drop = upgradeLeavingOut(['/a~1b', '/c~0d'])
-    expect(drop({ settings: { 'a/b': 'x', 'c~d': 'y', 'keep': 1 } }).settings).toEqual({ keep: 1 })
+    const dropped = runUpgradeSteps({ settings: { 'a/b': 'x', 'c~d': 'y', 'keep': 1 } }, [{ do: 'drop', at: '/a~1b' }, { do: 'drop', at: '/c~0d' }], 'card-1')
+    expect(dropped.settings).toEqual({ keep: 1 })
   })
 
   it('reads and applies a data setting whose key contains / or ~', () => {

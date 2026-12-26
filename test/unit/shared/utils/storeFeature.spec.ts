@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { storeFeatureOn } from '~~/shared/utils/storeFeature'
+import { djangoFeatureName, storeFeatureOn } from '~~/shared/utils/storeFeature'
 import { validTenantConfig } from '~~/test/fixtures/tenantConfig'
 
 const tenant = (features: Record<string, boolean>, overrides: Record<string, unknown> = {}) =>
@@ -38,5 +38,15 @@ describe('storeFeatureOn', () => {
   it.each([[null], [undefined]])('has no feature when no store resolved (%s)', (absent) => {
     expect(storeFeatureOn(absent, 'blog')).toBe(false)
     expect(storeFeatureOn(absent, 'productReviews')).toBe(false)
+  })
+})
+
+describe('djangoFeatureName', () => {
+  it('turns camelCase TenantConfig feature keys into Django snake_case names', () => {
+    expect(djangoFeatureName('promotions')).toBe('promotions')
+    expect(djangoFeatureName('giftCards')).toBe('gift_cards')
+    expect(djangoFeatureName('customerAccounts')).toBe('customer_accounts')
+    expect(djangoFeatureName('b2bInvoicing')).toBe('b2b_invoicing')
+    expect(djangoFeatureName('staffAiAccess')).toBe('staff_ai_access')
   })
 })

@@ -9,7 +9,9 @@ export default defineBlock({
   schema: z.object({
     height: z.enum(['sm', 'lg', 'xl']).optional(),
   }),
-  upgrade: { 1: upgradeLeavingOutDefaults({ '/height': 'md' }) },
+  upgrade: {
+    1: [{ do: 'map', at: '/height', values: { md: null } }],
+  },
   presets: [{ id: BUILDER_DEFAULT_PRESET }],
   editor: { category: 'layout' },
 })
