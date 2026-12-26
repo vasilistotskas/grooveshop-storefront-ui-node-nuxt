@@ -62,12 +62,24 @@ export function useBuilderLabels() {
    */
   const blockLabel = (type: string) => labels.te(`blocks.${type}.label`, DEFAULT_LOCALE) ? read(`blocks.${type}.label`) : type
 
+  /** What the library says of one thing it offers, and finds it by in every language of the editor. */
+  const libraryOffer = (key: string) => {
+    const everywhere = (text: 'label' | 'words' | 'description') => SUPPORTED_LOCALES.map(code => labels.t(`${key}.${text}`, {}, { locale: code }))
+    return {
+      label: read(`${key}.label`),
+      description: read(`${key}.description`),
+      texts: (): BuilderLibraryTexts => ({ names: everywhere('label'), words: everywhere('words'), descriptions: everywhere('description') }),
+    }
+  }
+
   return {
     blockLabel,
-    /** What a ready kind of a block is called in the library (a form's email field); none for a preset the library does not offer by itself. */
-    presetLabel: (type: string, preset: string) => labels.te(`presetNames.${type}.${preset}`, DEFAULT_LOCALE) ? read(`presetNames.${type}.${preset}`) : undefined,
-    /** What a ready form is called (`builderFormDesigns`). */
-    formDesignLabel: (name: string) => read(`formDesigns.${name}`),
+    /** What a block the library offers is, in a line, and what it is found by, whichever language the editor is in. */
+    blockOffer: (type: string) => libraryOffer(`blocks.${type}`),
+    /** The same of a ready kind of a block (a form's email field); none for a preset the library does not offer by itself. */
+    presetOffer: (type: string, preset: string) => labels.te(`presetNames.${type}.${preset}.label`, DEFAULT_LOCALE) ? libraryOffer(`presetNames.${type}.${preset}`) : undefined,
+    /** The same of a ready form (`builderFormDesigns`). */
+    formDesignOffer: (name: string) => libraryOffer(`formDesigns.${name}`),
     /** Why what holds a block takes no more of it (`editor.most`). */
     mostText: (type: string) => read(`blocks.${type}.most`),
     /** What a static part of a section is called, by its slot (`primaryButton`): one name per slot, whichever section has it. */
@@ -77,8 +89,9 @@ export function useBuilderLabels() {
     groupLabel: (group: BuilderEditorGroup) => read(`groups.${group}`),
     /** What a page type of the storefront's static routes is called (`template:<name>`; Django holds no other). */
     templateLabel: (name: StaticLayoutPageType) => read(`templates.${name}`),
-    /** What a tab of the add-section library is called. */
+    /** What a group of sections in the library is called, and a group of elements. */
     categoryLabel: (category: (typeof BUILDER_BLOCK_CATEGORIES)[number]) => read(`categories.${category}`),
+    elementGroupLabel: (group: BuilderElementGroup) => read(`elementGroups.${group}`),
     /** What a design a new page can start from is called (`builderPageDesigns`), and what it is for. */
     pageDesignLabel: (name: string) => read(`pageDesigns.${name}.label`),
     pageDesignDescription: (name: string) => read(`pageDesigns.${name}.description`),

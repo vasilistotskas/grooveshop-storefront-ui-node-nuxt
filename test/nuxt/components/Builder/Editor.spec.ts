@@ -654,10 +654,23 @@ describe('editing the structure of a page', () => {
   })
 
   describe('adding from the library', () => {
-    /** The library's cards, by their names, in the order it shows them. */
-    const cards = () => [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] [data-library-card]')]
-    const cardNames = () => cards().map(card => card.querySelector('span.text-sm')!.textContent!.trim())
-    const card = (name: string) => cards().find(item => item.textContent!.includes(name))!
+    /** The library's rows, by their names, in the order it shows them. */
+    const rows = () => [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] [role="option"]')]
+    const nameOf = (row: HTMLElement) => row.querySelector('[data-slot="itemLabel"]')!.textContent!.trim()
+    const rowNames = () => rows().map(nameOf)
+    const row = (name: string) => rows().find(item => nameOf(item) === name)!
+    const groupNames = () => [...document.querySelectorAll('[role="dialog"] [role="group"]')].map(group => group.querySelector('[data-slot="label"]')?.textContent?.trim())
+    const search = () => document.querySelector<HTMLInputElement>('[role="dialog"] input')!
+    async function look(words: string): Promise<void> {
+      search().value = words
+      search().dispatchEvent(new Event('input'))
+      await flushPromises()
+    }
+    async function press(key: string): Promise<void> {
+      search().dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+      await flushPromises()
+    }
+    const highlighted = () => rows().filter(item => item.id === search().getAttribute('aria-activedescendant')).map(nameOf)
 
     it('opens on the page\'s sections only, from the "+" of its heading', async () => {
       const wrapper = await open()
@@ -666,8 +679,8 @@ describe('editing the structure of a page', () => {
       await flushPromises()
 
       expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Προσθήκη ενότητας')
-      expect(cardNames()).toContain('Συχνές ερωτήσεις')
-      expect(cardNames()).not.toContain('Μενού κεφαλίδας')
+      expect(rowNames()).toContain('Συχνές ερωτήσεις')
+      expect(rowNames()).not.toContain('Μενού κεφαλίδας')
     })
 
     it('adds a section at the end with what its preset holds, selects it and saves it', async () => {
@@ -675,7 +688,7 @@ describe('editing the structure of a page', () => {
       await button(wrapper, 'Προσθήκη ενότητας: Αυτή η σελίδα').trigger('click')
       await flushPromises()
 
-      card('Συχνές ερωτήσεις').click()
+      row('Συχνές ερωτήσεις').click()
       await flushPromises()
       await saveNow()
 
@@ -698,12 +711,88 @@ describe('editing the structure of a page', () => {
       await button(wrapper, 'Προσθήκη ενότητας: Αυτή η σελίδα').trigger('click')
       await flushPromises()
 
-      const search = document.querySelector<HTMLInputElement>('[role="dialog"] input')!
-      search.value = 'ερωτησεις'
-      search.dispatchEvent(new Event('input'))
+      await look('ερωτησεις')
+
+      expect(rowNames()[0]).toBe('Συχνές ερωτήσεις')
+      expect(row('Συχνές ερωτήσεις').textContent).toContain(labels.blocks.faq.description)
+      expect(groupNames()).toEqual([undefined])
+
+      // What is shown follows the search, row by row.
+      await look('χάρτης')
+      expect(rowNames()).toEqual(['Χάρτης τοποθεσίας'])
+      expect(row('Χάρτης τοποθεσίας').textContent).toContain(labels.blocks.location_map.description)
+      expect(document.querySelector('[role="dialog"] [role="status"]')!.textContent!.trim()).toBe(componentTexts(librarySource, 'Library.vue').t('count', { count: 1 }))
+
+      // All of them, however many a short word finds.
+      await look('σε')
+      expect(rows().length).toBeGreaterThan(12)
+      expect(document.querySelector('[role="dialog"] [role="status"]')!.textContent!.trim()).toBe(componentTexts(librarySource, 'Library.vue').t('count', { count: rows().length }))
+
+      await look('ξψω')
+      expect(rows()).toEqual([])
+      expect(document.querySelector('[role="dialog"]')!.textContent).toContain(componentTexts(librarySource, 'Library.vue').t('none.title'))
+    })
+
+    it('lists the sections under their categories, with what was added last on top, each once', async () => {
+      const wrapper = await open()
+      await button(wrapper, 'Προσθήκη ενότητας: Αυτή η σελίδα').trigger('click')
+      await flushPromises()
+      expect(groupNames().slice(0, 2)).toEqual([labels.categories.hero, labels.categories.products])
+      row('Συχνές ερωτήσεις').click()
       await flushPromises()
 
-      expect(cardNames()).toEqual(['Συχνές ερωτήσεις'])
+      await button(wrapper, 'Προσθήκη ενότητας: Αυτή η σελίδα').trigger('click')
+      await flushPromises()
+
+      expect(groupNames().slice(0, 2)).toEqual([componentTexts(librarySource, 'Library.vue').t('recent'), labels.categories.hero])
+      expect(rowNames()[0]).toBe('Συχνές ερωτήσεις')
+      expect(rowNames().filter(name => name === 'Συχνές ερωτήσεις')).toHaveLength(1)
+    })
+
+    it('lists nothing as added last once the editor was closed', async () => {
+      const wrapper = await open()
+      await button(wrapper, 'Προσθήκη ενότητας: Αυτή η σελίδα').trigger('click')
+      await flushPromises()
+      row('Συχνές ερωτήσεις').click()
+      await flushPromises()
+      expect(useBuilderLibraryStore().used).toEqual(['faq'])
+
+      wrapper.unmount()
+      const again = await open()
+      await button(again, 'Προσθήκη ενότητας: Αυτή η σελίδα').trigger('click')
+      await flushPromises()
+
+      expect(groupNames()[0]).toBe(labels.categories.hero)
+    })
+
+    it('reaches a refused section by keyboard, with its reason, and adds nothing on Enter', async () => {
+      setTenantFeatures({ loyalty: false })
+      const wrapper = await open()
+      await button(wrapper, 'Προσθήκη ενότητας: Αυτή η σελίδα').trigger('click')
+      await flushPromises()
+      await look('loyalty')
+      expect(highlighted()).toEqual(['Loyalty'])
+
+      await press('Enter')
+
+      expect(pageRows(wrapper)).toHaveLength(3)
+      expect(row('Loyalty').getAttribute('aria-selected')).toBe('false')
+      expect(useBuilderLibraryStore().used).toEqual([])
+    })
+
+    it('adds the section the arrow keys are on with Enter', async () => {
+      const wrapper = await open()
+      await button(wrapper, 'Προσθήκη ενότητας: Αυτή η σελίδα').trigger('click')
+      await flushPromises()
+      const second = rowNames()[1]!
+      await press('Home')
+      await press('ArrowDown')
+      expect(highlighted()).toEqual([second])
+
+      await press('Enter')
+
+      expect(pageRows(wrapper)).toHaveLength(4)
+      expect(document.querySelector('[role="dialog"]')).toBeNull()
     })
 
     it('shows a section whose store feature is off, says why, and adds nothing', async () => {
@@ -712,7 +801,7 @@ describe('editing the structure of a page', () => {
       await button(wrapper, 'Προσθήκη ενότητας: Αυτή η σελίδα').trigger('click')
       await flushPromises()
 
-      const refused = card('Loyalty')
+      const refused = row('Loyalty')
       expect(refused.getAttribute('aria-disabled')).toBe('true')
       expect(refused.textContent).toContain(componentTexts(librarySource, 'Library.vue').t('refusal.feature', { feature: labels.features.loyalty }))
       refused.click()
@@ -728,8 +817,8 @@ describe('editing the structure of a page', () => {
       await button(wrapper, 'Προσθήκη μέσα').trigger('click')
       await flushPromises()
 
-      expect(cardNames()).toEqual(['Αριθμός'])
-      card('Αριθμός').click()
+      expect(rowNames()).toEqual(['Αριθμός'])
+      row('Αριθμός').click()
       await flushPromises()
       expect(useBuilderEditorStore().opened['template:home']!.copy.draft.sections.hero!.blockOrder).toHaveLength(5)
     })
@@ -739,7 +828,7 @@ describe('editing the structure of a page', () => {
 
       await button(wrapper, 'Προσθήκη από κάτω').trigger('click')
       await flushPromises()
-      card('Διαχωριστικό').click()
+      row('Διαχωριστικό').click()
       await flushPromises()
 
       const order = useBuilderEditorStore().opened['template:home']!.copy.draft.order

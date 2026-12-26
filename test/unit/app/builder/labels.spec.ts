@@ -5,7 +5,9 @@ import { BUILDER_BLOCK_CATEGORIES, BUILDER_EDITOR_GROUPS } from '~~/shared/const
 import { STATIC_LAYOUT_ROUTES } from '~~/shared/utils/staticLayoutRoutes'
 import { LINK_ROUTES } from '~~/shared/constants/builder'
 import { BUILDER_DOCUMENT_ROOTS, themeContrastRulesFor } from '~~/shared/builder/documentRoots'
+import { BUILDER_ELEMENT_GROUP_NAMES } from '~/utils/builderLibrary'
 import { builderPageDesigns } from '~/utils/builderPageDesigns'
+import { BUILDER_SCHEMATICS } from '~/utils/builderSchematics'
 import { builderRouteLabelKey, builderSettingsFields, flattenSettingsFields } from '~/utils/builderSettingsFields'
 import { SUPPORTED_LOCALES } from '~~/i18n/locales'
 import type { SupportedLocale } from '~~/i18n/locales'
@@ -72,6 +74,21 @@ describe.each(SUPPORTED_LOCALES)('the editor labels in %s', (locale) => {
     const blank = Object.entries(labels.blocks).filter(([, block]) => block.label.trim() === '').map(([type]) => type)
 
     expect(blank).toEqual([])
+  })
+
+  // What the library offers is what has a picture (`builderSchematics.spec.ts`).
+  it.each(['description', 'words'] as const)('give the %s of every block the library offers, and of no other', (text) => {
+    const written = Object.entries<{ label: string, description?: string, words?: string }>(labels.blocks).filter(([, block]) => block[text]?.trim()).map(([type]) => type)
+
+    expect(written.sort()).toEqual(Object.keys(BUILDER_SCHEMATICS).sort())
+  })
+
+  it('say what a block is in a line that is not its name', () => {
+    // A ready kind of a block and a ready form are rows of the library too.
+    const lines = Object.entries<{ label: string, description?: string }>({ ...labels.blocks, ...labels.presetNames.input, ...labels.formDesigns }).flatMap(([type, { label, description }]) => description ? [{ type, label, description }] : [])
+
+    expect(lines.filter(({ label, description }) => description.length > 80 || !description.endsWith('.') || description === `${label}.`)).toEqual([])
+    expect(new Set(lines.map(({ description }) => description)).size).toBe(lines.length)
   })
 
   it('name every page type a static route renders, and only those', () => {
@@ -142,8 +159,9 @@ describe.each(SUPPORTED_LOCALES)('the editor labels in %s', (locale) => {
     expect(Object.keys(labels.features).sort()).toEqual(needed)
   })
 
-  it('name every tab of the add-section library, and only those', () => {
+  it('name every group of the add-section library, and only those', () => {
     expect(Object.keys(labels.categories).sort()).toEqual([...BUILDER_BLOCK_CATEGORIES].sort())
+    expect(Object.keys(labels.elementGroups).sort()).toEqual([...BUILDER_ELEMENT_GROUP_NAMES].sort())
   })
 
   it('name every design a new page can start from, say what it is for, and name no other', () => {

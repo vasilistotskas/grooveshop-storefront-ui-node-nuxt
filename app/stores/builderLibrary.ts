@@ -11,9 +11,22 @@ export const useBuilderLibraryStore = defineStore('builderLibrary', () => {
     target.value = { documentKey, ...at }
   }
 
+  /** What was added since the editor opened (a block by its type, a ready kind of it or a ready form by its own key), the last first: what the library lists on top. Kept nowhere else. */
+  const used = ref<readonly string[]>([])
+
+  function remember(key: string): void {
+    used.value = [key, ...used.value.filter(other => other !== key)]
+  }
+
   function close(): void {
     target.value = null
   }
 
-  return { target, open, close }
+  /** The editor closed: the next visit starts with nothing used. */
+  function reset(): void {
+    close()
+    used.value = []
+  }
+
+  return { target, used, open, close, remember, reset }
 })

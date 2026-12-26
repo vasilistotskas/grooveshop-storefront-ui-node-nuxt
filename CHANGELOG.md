@@ -1,3 +1,9 @@
+# [3.432.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.431.0...v3.432.0) (2026-12-26)
+
+### Features
+
+* **builder:** what a page can take is found by a word ([#946](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/946)) ([c344eef](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/c344eefbe69c6d29d6674b5df1ad0434112e1638))
+
 # [3.431.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.430.0...v3.431.0) (2026-12-26)
 
 ### Features

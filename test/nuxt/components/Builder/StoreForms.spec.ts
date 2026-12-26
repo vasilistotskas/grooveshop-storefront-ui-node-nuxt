@@ -59,10 +59,11 @@ afterEach(() => {
 })
 
 describe('the library', () => {
-  const cards = () => [...document.querySelectorAll<HTMLButtonElement>('[data-library-card]')]
-  const names = () => cards().map(card => card.textContent!.trim())
+  const rows = () => [...document.querySelectorAll<HTMLElement>('[role="option"]')]
+  const nameOf = (row: HTMLElement) => row.querySelector('[data-slot="itemLabel"]')!.textContent!.trim()
+  const names = () => rows().map(nameOf)
   const pick = async (name: string) => {
-    cards().find(card => card.textContent!.trim() === name)!.click()
+    rows().find(row => nameOf(row) === name)!.click()
     await flushPromises()
   }
   const openIn = async (parentId: string) => {
@@ -78,13 +79,13 @@ describe('the library', () => {
     await openIn('f')
     const { presetNames, blocks } = labels
     expect(names().sort()).toEqual([
-      ...Object.values(presetNames.input),
+      ...Object.values(presetNames.input).map(({ label }) => label),
       ...['alert', 'separator', 'text', 'input', 'textarea', 'radio_group', 'select', 'checkbox_group', 'checkbox', 'input_number', 'input_date', 'input_time', 'input_rating'].map(type => (blocks as Record<string, { label: string }>)[type]!.label),
     ].sort())
     useBuilderLibraryStore().open(KEY, { parentId: 'free', index: 0 })
     await flushPromises()
-    expect(names()).toEqual(expect.arrayContaining([blocks.form.label, ...Object.values(labels.formDesigns)]))
-    expect(names()).not.toContain(presetNames.input.email)
+    expect(names()).toEqual(expect.arrayContaining([blocks.form.label, ...Object.values(labels.formDesigns).map(({ label }) => label)]))
+    expect(names()).not.toContain(presetNames.input.email.label)
   })
 
   it('adds an email that is one: its words, its kind, and required', async () => {
@@ -108,12 +109,21 @@ describe('the library', () => {
   it('adds a ready form with its English words, and picks it', async () => {
     await openWith(form())
     await openIn('free')
-    await pick(labels.formDesigns.quote)
+    await pick(labels.formDesigns.quote.label)
     const [id, node] = Object.entries(free().blocks!).find(([key]) => key !== 'f')!
     expect(node.settings.name).toBe('Ζήτηση προσφοράς')
     expect(copy().i18n.en![id]).toMatchObject({ '/purpose': 'We use your details only to send you the offer.' })
     expect(copy().i18n.en![`${id}-submitButton`]).toEqual({ '/label': 'Ask for an offer' })
     expect(select).toHaveBeenCalledWith(`${KEY}/${id}`)
+  })
+
+  it('lists a ready form that was added on top, and not the empty one', async () => {
+    await openWith(form())
+    await openIn('free')
+    await pick(labels.formDesigns.quote.label)
+    useBuilderLibraryStore().open(KEY, { parentId: 'free', index: 0 })
+    await flushPromises()
+    expect([...rows()[0]!.closest('[role="group"]')!.querySelectorAll<HTMLElement>('[role="option"]')].map(nameOf)).toEqual([labels.formDesigns.quote.label])
   })
 
   it('finds a ready kind by its name', async () => {
@@ -123,7 +133,7 @@ describe('the library', () => {
     search.value = 'τηλεφωνο'
     search.dispatchEvent(new Event('input'))
     await flushPromises()
-    expect(names()).toEqual(['Τηλέφωνο'])
+    expect(names()[0]).toBe('Τηλέφωνο')
   })
 })
 

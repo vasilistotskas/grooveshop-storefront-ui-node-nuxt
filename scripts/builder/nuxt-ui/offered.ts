@@ -57,7 +57,7 @@ export interface OfferedComponent {
   items?: Readonly<Record<string, OfferedItem>>
   /** Its choices hold the value it draws when one is left out, as the ones stores have in saved pages do. Never on a new one. */
   offersDefaults?: true
-  /** Ready kinds of it, each a card of its own in the library (`presetNames` of the editor's labels), with the settings that make it one. */
+  /** Ready kinds of it, each a row of its own in the library (`presetNames` of the editor's labels), with the settings that make it one. */
   presets?: Readonly<Record<string, Readonly<Record<string, unknown>>>>
   /** Settings the platform gives it, for what Nuxt UI takes in no prop a merchant could set. */
   own?: Readonly<Record<string, { decision: PropDecision, values?: readonly string[] }>>

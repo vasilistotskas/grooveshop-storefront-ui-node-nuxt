@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 const { t } = useStoreI18n('components/Builder/Library')
-const { blockLabel, presetLabel, formDesignLabel, mostText, categoryLabel, featureLabel } = useBuilderLabels()
+const { blockLabel, blockOffer, presetOffer, formDesignOffer, mostText, categoryLabel, elementGroupLabel, featureLabel } = useBuilderLabels()
 const library = useBuilderLibraryStore()
 const store = useBuilderEditorStore()
 const tenantStore = useTenantStore()
@@ -8,10 +8,8 @@ const { select } = useBuilderEditorView()
 // On a phone the library takes the whole screen: a centred dialog taller than the screen clips its own title.
 const { isMobile } = useDevice()
 
-const ALL = 'all'
-
-/** The tabs scroll sideways on a narrow screen, from the first, instead of squeezing their names. */
-const TABS_UI = { root: 'shrink-0 items-start overflow-x-auto', list: 'w-max', trigger: 'shrink-0' }
+/** How many of the blocks used last are listed on top. */
+const RECENT = 4
 
 const open = computed({
   get: () => library.target !== null,
@@ -34,56 +32,75 @@ const offers = computed(() => {
   return builderLibraryOffers(document.copy, target.documentKey, { parentId: target.parentId }, builderEditorBlocks, feature => storeFeatureOn(tenantStore.config, feature), tenantStore.schemaName)
 })
 
-const category = ref<string>(ALL)
 const query = ref('')
+const searchField = computed(() => ({ 'icon': 'i-lucide-search', 'aria-label': t('search') }))
 watch(() => library.target, () => {
-  category.value = ALL
   query.value = ''
 })
 
-/** The tabs: every section first, then each category that offers one, in the library's order. Blocks inside a section have none. */
-const tabs = computed(() => parent.value
-  ? []
-  : [
-      { label: t('all'), value: ALL },
-      ...BUILDER_BLOCK_CATEGORIES
-        .filter(name => offers.value.some(({ definition }) => definition.editor.category === name))
-        .map(name => ({ label: categoryLabel(name), value: name })),
-    ])
-
-/** A name as search compares it: lower case, without accents, so «σελιδα» finds «Σελίδα». */
-const searchable = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase()
-
-/** One card: a block as it comes, a ready kind of it (`presetNames` of the labels: an email of a form's line of text), or a ready form. */
-interface LibraryCard {
+/** What a row adds: a block as it comes, a ready kind of it (`presetNames` of the labels: an email of a form's line of text), or a ready form. */
+interface LibraryPick {
+  /** What the library remembers it by. */
   key: string
-  offer: BuilderLibraryOffer
-  label: string
-  preset: string
+  said: ReturnType<typeof blockOffer>
+  preset?: string
   design?: string
 }
 
-const cardsOf = (offer: BuilderLibraryOffer): LibraryCard[] => {
-  const { type, presets } = offer.definition
-  const card = (label: string, rest: Partial<LibraryCard> & { key: string }): LibraryCard => ({ offer, label, preset: BUILDER_DEFAULT_PRESET, ...rest })
-  return [
-    card(blockLabel(type), { key: type }),
-    ...(presets ?? []).flatMap(({ id }) => {
-      const label = presetLabel(type, id)
-      return label ? [card(label, { key: `${type}-${id}`, preset: id })] : []
-    }),
-    ...(type === 'form' ? [...builderFormDesigns.keys()].map(design => card(formDesignLabel(design), { key: `${type}-${design}`, design })) : []),
-  ]
-}
+const picksOf = ({ definition: { type, presets } }: BuilderLibraryOffer): LibraryPick[] => [
+  { key: type, said: blockOffer(type) },
+  ...(presets ?? []).flatMap(({ id }) => {
+    const said = presetOffer(type, id)
+    return said ? [{ key: `${type}-${id}`, said, preset: id }] : []
+  }),
+  ...(type === 'form' ? [...builderFormDesigns.keys()].map(design => ({ key: `${type}-${design}`, said: formDesignOffer(design), design })) : []),
+]
 
-const shown = computed(() => {
-  const words = searchable(query.value.trim())
-  const rank = (offer: BuilderLibraryOffer) => offer.definition.editor.category ? BUILDER_BLOCK_CATEGORIES.indexOf(offer.definition.editor.category) : 0
-  return offers.value
-    .filter(({ definition }) => category.value === ALL || definition.editor.category === category.value)
-    .flatMap(cardsOf)
-    .filter(({ label }) => !words || searchable(label).includes(words))
-    .toSorted((a, b) => rank(a.offer) - rank(b.offer) || a.label.localeCompare(b.label))
+/** The palette's row of an offer. */
+const rowOf = (offer: BuilderLibraryOffer, pick: LibraryPick) => ({
+  key: pick.key,
+  type: offer.definition.type,
+  label: pick.said.label,
+  description: pick.said.description,
+  refusal: refusalText(offer),
+  // Said, and not the palette's `disabled`: the arrow keys skip a disabled row, and its reason with it.
+  ...(offer.refusal && { 'aria-disabled': true }),
+  onSelect: (event: Event) => {
+    // The palette marks what is picked as chosen; here a row adds, or does nothing.
+    event.preventDefault()
+    void add(offer, pick)
+  },
+})
+type LibraryRow = ReturnType<typeof rowOf>
+
+/** Everything offered here, by name, with the group it is listed under. */
+const entries = computed(() => offers.value
+  .flatMap(offer => picksOf(offer).map(pick => ({ row: rowOf(offer, pick), texts: pick.said.texts, group: offer.definition.editor.category ?? builderElementGroup(offer.definition.type) })))
+  .toSorted((a, b) => a.row.label.localeCompare(b.row.label)))
+
+/** The same with what each is found by, worked out at the first letter typed. */
+const searchable = computed(() => entries.value.map(({ row, texts }) => ({ row, ...builderLibraryTerms(texts()) })))
+const found = computed(() => searchBuilderLibrary(searchable.value, query.value).map(({ row }) => row))
+
+/** The groups that offer something, in the library's order; what belongs to one element only has no heading. */
+const listed = computed(() => [
+  { id: 'parts', label: undefined, of: undefined },
+  ...BUILDER_BLOCK_CATEGORIES.map(name => ({ id: name, label: categoryLabel(name), of: name })),
+  ...BUILDER_ELEMENT_GROUP_NAMES.map(name => ({ id: name, label: elementGroupLabel(name), of: name })),
+].map(({ id, label, of }) => ({ id: `group-${id}`, label, items: entries.value.filter(({ group }) => group === of).map(({ row }) => row) }))
+  .filter(({ items }) => items.length > 0))
+
+/** One list, the best first, while something is searched for; else the groups, under what was used last, each row once. */
+const groups = computed<{ id: string, label?: string, items: LibraryRow[] }[]>(() => {
+  if (query.value.trim() !== '') return [{ id: 'found', items: found.value }]
+  const [only, ...others] = listed.value
+  if (!only || others.length === 0) return only ? [{ ...only, label: undefined }] : []
+  const rows = entries.value.map(({ row }) => row)
+  const recent = library.used.flatMap(key => rows.filter(row => row.key === key)).slice(0, RECENT)
+  return [
+    { id: 'recent', label: t('recent'), items: recent },
+    ...listed.value.map(group => ({ ...group, items: group.items.filter(row => !recent.includes(row)) })),
+  ].filter(({ items }) => items.length > 0)
 })
 
 function refusalText(offer: BuilderLibraryOffer): string | undefined {
@@ -97,7 +114,7 @@ function refusalText(offer: BuilderLibraryOffer): string | undefined {
   }
 }
 
-async function add({ offer, preset, design }: LibraryCard): Promise<void> {
+async function add(offer: BuilderLibraryOffer, { key, preset = BUILDER_DEFAULT_PRESET, design }: LibraryPick): Promise<void> {
   const target = library.target
   const document = target && store.opened[target.documentKey]
   if (!target || !document || offer.refusal || !store.canEdit) return
@@ -108,18 +125,9 @@ async function add({ offer, preset, design }: LibraryCard): Promise<void> {
   const copy = insertNode(document.copy, target, id, node)
   for (const [locale, texts] of Object.entries(form ? form.i18n : {})) copy.i18n[locale] = { ...copy.i18n[locale], ...texts }
   store.change(target.documentKey, copy)
+  library.remember(key)
   library.close()
   await select(builderNodeRef(target.documentKey, id))
-}
-
-const grid = useTemplateRef<HTMLElement>('grid')
-
-/** The arrow keys move through the cards as they are laid out (`gridCellFor`). */
-function moveFocus(event: KeyboardEvent): void {
-  const next = gridCellFor(event.key, [...(grid.value?.querySelectorAll<HTMLElement>('[data-library-card]') ?? [])], document.activeElement)
-  if (!next) return
-  event.preventDefault()
-  next.focus()
 }
 </script>
 
@@ -129,75 +137,73 @@ function moveFocus(event: KeyboardEvent): void {
     :fullscreen="isMobile"
     :title="parent ? t('titleBlock', { name: blockLabel(builderBlockType(parent)) }) : t('titleSection')"
     :description="t('description')"
-    :ui="{ content: 'sm:max-w-3xl', header: 'pe-12', body: 'flex flex-col gap-4' }"
+    :ui="{
+      content: isMobile ? '' : `
+        h-[80dvh]
+        sm:max-w-2xl
+      `,
+      header: 'pe-12',
+      body: `
+        flex min-h-0 flex-1 flex-col overflow-hidden p-0
+        sm:p-0
+      `,
+    }"
   >
     <template #body>
-      <UInput
-        v-model="query"
-        icon="i-lucide-search"
-        :placeholder="t('search')"
-        :aria-label="t('search')"
-        autofocus
-        class="w-full"
-      />
-      <UTabs
-        v-if="tabs.length > 1"
-        v-model="category"
-        :items="tabs"
-        :content="false"
-        variant="link"
-        size="sm"
-        :ui="TABS_UI"
-      />
-      <ul
-        v-if="shown.length"
-        ref="grid"
-        class="
-          grid grid-cols-2 gap-3
-          sm:grid-cols-3
-        "
-        :aria-label="t('results', { count: shown.length })"
-        @keydown="moveFocus"
+      <p
+        role="status"
+        class="sr-only"
       >
-        <li
-          v-for="card in shown"
-          :key="card.key"
-        >
-          <button
-            type="button"
-            data-library-card
-            class="
-              flex w-full flex-col gap-2 rounded-md p-2 text-start ring
-              ring-default transition-colors
-              focus-visible:ring-2 focus-visible:ring-primary
-              focus-visible:outline-none
-            "
-            :class="card.offer.refusal ? 'cursor-not-allowed opacity-60' : `
-              hover:bg-elevated/60
-            `"
-            :aria-disabled="Boolean(card.offer.refusal)"
-            :aria-describedby="card.offer.refusal ? `refusal-${card.key}` : undefined"
-            @click="() => add(card)"
+        {{ query.trim() === '' ? '' : t('count', { count: found.length }) }}
+      </p>
+      <UCommandPalette
+        v-model:search-term="query"
+        :groups="groups"
+        ignore-filter
+        :fuse="{ resultLimit: Infinity }"
+        :input="searchField"
+        :placeholder="t('placeholder')"
+        :autofocus="!isMobile"
+        class="min-h-0 flex-1"
+        :ui="{
+          item: `
+            items-center gap-3
+            data-highlighted:before:ring data-highlighted:before:ring-primary
+          `,
+          itemLabel: 'font-medium whitespace-normal',
+          itemDescription: 'whitespace-normal',
+        }"
+      >
+        <template #item-leading="{ item }">
+          <span
+            class="block w-20 shrink-0 overflow-hidden rounded-sm bg-muted"
+            :class="item.refusal && 'opacity-50'"
           >
-            <span class="block overflow-hidden rounded-sm bg-muted">
-              <BuilderSchematic :type="card.offer.definition.type" />
-            </span>
-            <span class="text-sm font-medium">{{ card.label }}</span>
-            <span
-              v-if="card.offer.refusal"
-              :id="`refusal-${card.key}`"
-              class="text-xs text-muted"
-            >{{ refusalText(card.offer) }}</span>
-          </button>
-        </li>
-      </ul>
-      <UEmpty
-        v-else
-        icon="i-lucide-search-x"
-        variant="naked"
-        :title="t('none.title')"
-        :description="t('none.description')"
-      />
+            <BuilderSchematic :type="item.type" />
+          </span>
+        </template>
+        <template #item-description="{ item }">
+          <span class="block">{{ item.description }}</span>
+          <span
+            v-if="item.refusal"
+            class="mt-0.5 flex items-start gap-1 text-xs text-default"
+          >
+            <UIcon
+              name="i-lucide-lock"
+              class="mt-0.5 size-3 shrink-0"
+            />
+            {{ item.refusal }}
+          </span>
+        </template>
+        <template #empty>
+          <UEmpty
+            icon="i-lucide-search-x"
+            variant="naked"
+            :title="t('none.title')"
+            :description="t('none.description')"
+          />
+        </template>
+      </UCommandPalette>
     </template>
   </UModal>
 </template>
@@ -208,8 +214,9 @@ el:
   titleBlock: "Προσθήκη στο «{name}»"
   description: Διαλέξτε τι θα προστεθεί. Θα εμφανιστεί αμέσως στην προεπισκόπηση, έτοιμο να το αλλάξετε.
   search: Αναζήτηση
-  all: Όλα
-  results: "{count} επιλογές"
+  placeholder: Αναζήτηση, π.χ. κουμπί ή φωτογραφία
+  recent: Τελευταία που βάλατε
+  count: "Αποτελέσματα: {count}"
   refusal:
     feature: "Χρειάζεται {feature}, που είναι κλειστό σε αυτό το κατάστημα."
     perTemplate: "Η σελίδα έχει ήδη όσα επιτρέπονται ({count})."
@@ -217,14 +224,15 @@ el:
     lists: "Η σελίδα έχει ήδη όσες λίστες επιτρέπονται ({count})."
   none:
     title: Τίποτα δεν ταιριάζει
-    description: Δοκιμάστε άλλη λέξη ή άλλη κατηγορία.
+    description: Δοκιμάστε μια πιο απλή λέξη.
 en:
   titleSection: Add a section
   titleBlock: "Add to “{name}”"
   description: Pick what to add. It appears in the preview right away, ready to change.
   search: Search
-  all: All
-  results: "{count} choices"
+  placeholder: Search, for example button or photo
+  recent: Added last
+  count: "Results: {count}"
   refusal:
     feature: "Needs {feature}, which is off for this store."
     perTemplate: "The page already has as many as it may ({count})."
@@ -232,5 +240,5 @@ en:
     lists: "The page already has as many lists as it may ({count})."
   none:
     title: Nothing matches
-    description: Try another word or another category.
+    description: Try a simpler word.
 </i18n>
