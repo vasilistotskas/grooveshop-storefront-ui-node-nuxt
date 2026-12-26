@@ -685,7 +685,7 @@ describe('useCheckoutSubmit', () => {
     it('saves an address of a country without regions, as the proxy takes it', async () => {
       api.routes({
         '/api/orders': orderCreated(),
-        '/api/user/addresses': (_url, options) => zCreateUserAddressBody.parse(options?.body),
+        '/api/user/addresses': (_url: string, options: { body: unknown }) => zCreateUserAddressBody.parse(options.body),
       })
       const formState = Object.assign(saving('Home'), { country: 'MC', region: '', zipcode: '98000' })
 
