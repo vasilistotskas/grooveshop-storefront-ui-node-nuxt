@@ -9,7 +9,8 @@ useHead({ title: () => t('title') })
 await useAuthEventGuard(AuthChangeEvent.REAUTHENTICATION_REQUIRED)
 
 const toast = useToast()
-const code = ref<number[]>([])
+// A digit taken out leaves `undefined` in its box.
+const code = ref<(number | undefined)[]>([])
 useKeepTypedBeforeHydration(reactive({ code }))
 
 const { submit } = useCodeEntry({
