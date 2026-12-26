@@ -82,7 +82,7 @@ const { productUrl } = useUrls()
           :amount="item.pricePerUnit.amount"
           :per="item.pricePerUnit.per"
           class="
-            relative text-sm text-primary-950
+            text-sm text-primary-950
             dark:text-primary-50
           "
         />

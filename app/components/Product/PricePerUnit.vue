@@ -24,6 +24,11 @@ defineProps<{
 
 const { t, n } = useStoreI18n('components/Product/PricePerUnit')
 
+// Hidden from the eye, and in the flow: out of it (`absolute`), it would leave
+// a carousel that clips its slides and let the page scroll sideways. `me-0`:
+// its 1px box and the one margin left add nothing to the line.
+const SAID = 'sr-only static! me-0! inline-block'
+
 const inWords = (amount: number) => n(amount, { key: 'currency', currencyDisplay: 'name' })
 </script>
 
@@ -33,16 +38,18 @@ const inWords = (amount: number) => n(amount, { key: 'currency', currencyDisplay
     v-bind="$attrs"
     data-slot="price-per-unit"
   >
-    <span aria-hidden="true">{{ t(`short.${per}`, { price: n(amount, 'currency') }) }}</span>
-    <span class="sr-only">{{ t(`said.${per}`, { price: inWords(amount) }) }}</span>
-    <template v-if="priorAmount !== undefined">
-      <s
-        aria-hidden="true"
-        class="font-normal"
-        :class="priorClass"
-      >{{ t(`short.${per}`, { price: n(priorAmount, 'currency') }) }}</s>
-      <span class="sr-only">{{ t('instead_of', { price: t(`said.${per}`, { price: inWords(priorAmount) }) }) }}</span>
-    </template>
+    <span>
+      <span aria-hidden="true">{{ t(`short.${per}`, { price: n(amount, 'currency') }) }}</span>
+      <span :class="SAID">{{ t(`said.${per}`, { price: inWords(amount) }) }}</span>
+    </span>
+    <span
+      v-if="priorAmount !== undefined"
+      class="font-normal"
+      :class="priorClass"
+    >
+      <s aria-hidden="true">{{ t(`short.${per}`, { price: n(priorAmount, 'currency') }) }}</s>
+      <span :class="SAID">{{ t('instead_of', { price: t(`said.${per}`, { price: inWords(priorAmount) }) }) }}</span>
+    </span>
   </span>
 </template>
 

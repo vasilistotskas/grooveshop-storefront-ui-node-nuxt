@@ -22,7 +22,7 @@ const nameOf = (item: CartItem) => extractTranslated(item.product, 'name', local
       v-for="item in getCartItems"
       :key="item.id"
       class="flex items-center gap-3"
-      :class="item.pricePerUnit && 'relative flex-wrap gap-y-0'"
+      :class="item.pricePerUnit && 'flex-wrap gap-y-0'"
     >
       <!-- A sized box around the link: Anchor is `w-full`. -->
       <div class="relative shrink-0 pe-1.5 pt-1.5">
