@@ -1,0 +1,12 @@
+kind: new
+area: content
+audience: staff
+feature: null
+requires:
+  - grooveshop-django-api#1449
+el:
+  title: Το υποσέλιδο φτιάχνεται στον επεξεργαστή σελίδων
+  body: Βάλτε δικές σας ενότητες πάνω ή κάτω από το υποσέλιδο και διαλέξτε τι δεν θα δείχνει, όπως το newsletter ή το ωράριο. Τα στοιχεία της επιχείρησης, οι όροι, η υπαναχώρηση και οι ρυθμίσεις cookies μένουν πάντα. Αν δεν αλλάξετε κάτι, το υποσέλιδο μένει όπως είναι.
+en:
+  title: Build your footer in the page editor
+  body: Add your own sections above or below the footer, and choose what it leaves out, such as the newsletter or the opening hours. The business details, the terms, withdrawal and the cookie settings always stay. If you change nothing, the footer stays as it is.

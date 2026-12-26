@@ -1,5 +1,6 @@
 import { splitLocale } from '~~/shared/i18n/localeFromPath'
 import { isRecordPath } from './entityPaths'
+import { groupAnchor } from './sectionGroups'
 import { PAGE_ANCHORS, isStaticLayoutPageType, layoutAnswersSearch, layoutOutletPreview, layoutRecordKind, staticLayoutPath } from './staticLayoutRoutes'
 import type { LayoutRecordKind } from './staticLayoutRoutes'
 import { BUILDER_CANVAS_QUERY, BUILDER_EDITOR_GROUPS, BUILDER_EDITOR_ROUTE, BUILDER_SHARE_PAGE_QUERY, BUILDER_SHARE_ROUTE } from '../constants/builderEditor'
@@ -97,15 +98,18 @@ export function builderDocumentAnswersSearch(key: string): boolean {
 }
 
 /**
- * The block type of a page document's ANCHOR, the section that is the page's
- * working part (`PAGE_ANCHORS`), or `undefined` for a document without one. A
+ * The block type of a document's ANCHOR, the section that is the page's
+ * working part (`PAGE_ANCHORS`) or a section group's (`groupAnchor`: the
+ * store's footer), or `undefined` for a document without one. A
  * page the store made under a template's name (`page:contact`) is drawn on the
  * same page, so it holds the same anchor, as Django has it (`page_type_of`,
  * `src/builder/storefront.py`).
  */
 export function builderDocumentAnchor(key: string): string | undefined {
-  const { name } = parseBuilderDocumentKey(key)
-  if (!builderPageKind(key) || name === undefined) return undefined
+  const { kind, name } = parseBuilderDocumentKey(key)
+  if (name === undefined) return undefined
+  if (kind === 'group') return groupAnchor(name)
+  if (!builderPageKind(key)) return undefined
   return Object.hasOwn(PAGE_ANCHORS, name) ? PAGE_ANCHORS[name as keyof typeof PAGE_ANCHORS] : undefined
 }
 

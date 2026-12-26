@@ -24,6 +24,7 @@ export function useFooterContentPages() {
     query: { pageSize: 50, ordering: 'slug' },
   })
 
+  // A page whose title shows no word is linked by no footer (`hasVisibleWord`).
   const links = computed<FooterLink[]>(() =>
     (data.value?.results ?? []).map((page) => {
       const canonical = (
@@ -35,7 +36,7 @@ export function useFooterContentPages() {
           ? localePath(canonical)
           : localePath({ name: 'info-slug', params: { slug: page.slug } }),
       }
-    }),
+    }).filter(({ label }) => hasVisibleWord(label)),
   )
 
   const published = computed(() => new Set((data.value?.results ?? []).map(page => page.slug)))

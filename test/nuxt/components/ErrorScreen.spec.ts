@@ -6,6 +6,7 @@ import { injectHead } from '#imports'
 import { setTenant, setTenantPreferences } from '~~/test/helpers/tenant'
 import ErrorScreen from '~/components/ErrorScreen.vue'
 import { fillBeforeHydration } from '~~/test/helpers/hydration'
+import { makeBuilderSection } from '~~/test/fixtures/builderPage'
 
 /**
  * The error page body: the store's own chrome around the status code,
@@ -13,9 +14,17 @@ import { fillBeforeHydration } from '~~/test/helpers/hydration'
  * that renders outside every layout, so this body draws the header,
  * footer and tab bar itself — here as stand-ins that name their slot.
  */
-const { clearError } = vi.hoisted(() => ({ clearError: vi.fn(() => Promise.resolve()) }))
+const { clearError, footer } = vi.hoisted(() => ({
+  clearError: vi.fn(() => Promise.resolve()),
+  footer: { above: [] as unknown[] },
+}))
 
 mockNuxtImport('clearError', () => clearError)
+mockNuxtImport('useNavigation', () => () => ({
+  footerSettings: computed(() => ({})),
+  footerAbove: computed(() => footer.above),
+  footerBelow: computed(() => []),
+}))
 mockNuxtImport('resolveChrome', () => (key: string) => defineComponent({
   name: `Chrome-${key}`,
   setup: () => () => h('div', { 'data-chrome': key }),
@@ -32,13 +41,18 @@ mockNuxtImport('resolveOptionalChrome', () => (key: string, schema?: string | nu
 const error = (status: number) => createError({ status, statusText: 'x' })
 
 const mountScreen = async (status = 404) => {
-  const wrapper = await mountSuspended(ErrorScreen, { route: false, props: { error: error(status) } })
+  const wrapper = await mountSuspended(ErrorScreen, {
+    route: false,
+    props: { error: error(status) },
+    global: { stubs: { PageSectionRenderer: { template: '<div data-test="section" />' } } },
+  })
   await flushPromises()
   return wrapper
 }
 
 beforeEach(() => {
   setTenant()
+  footer.above = []
 })
 
 describe('ErrorScreen', () => {
@@ -54,6 +68,39 @@ describe('ErrorScreen', () => {
 
     const order = wrapper.findAll('[data-chrome], main').map(el => el.attributes('data-chrome') ?? 'main')
     expect(order).toEqual(['navbar', 'main', 'footer', 'mobile_nav'])
+  })
+
+  it('draws the store\'s sections around the footer of a page that is not there', async () => {
+    footer.above = [makeBuilderSection({ componentType: 'free_section' })]
+
+    const wrapper = await mountScreen(404)
+
+    await vi.waitFor(() => expect(wrapper.findAll('[data-test="section"]')).toHaveLength(1))
+  })
+
+  it.each([500, 403])('draws the footer alone on a %i, whatever the store put around it', async (status) => {
+    footer.above = [makeBuilderSection({ componentType: 'free_section' })]
+    // The chunk that draws them, loaded, so that "none" is not merely "not yet".
+    await import('~/components/Chrome/FooterSections.vue')
+
+    const wrapper = await mountScreen(status)
+
+    expect(wrapper.find('[data-test="section"]').exists()).toBe(false)
+    expect(wrapper.find('[data-chrome="footer"]').exists()).toBe(true)
+  })
+
+  // Its footer's sections have buttons (add to cart) whose refusal is a toast.
+  it('shows what the page says on a 404 the store never built a page for', async () => {
+    const toast = useToast()
+    await mountScreen(404)
+
+    toast.add({ id: 'said', title: 'Δεν προστέθηκε στο καλάθι' })
+    try {
+      await vi.waitFor(() => expect(document.body.textContent).toContain('Δεν προστέθηκε στο καλάθι'))
+    }
+    finally {
+      toast.remove('said')
+    }
   })
 
   it('leaves the tab bar out when the store switched it off', async () => {
