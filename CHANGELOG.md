@@ -1,3 +1,9 @@
+# [3.429.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.428.1...v3.429.0) (2026-12-26)
+
+### Features
+
+* **builder:** text beside elements, an icon with text and price plans in a free section ([#934](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/934)) ([326e5ba](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/326e5baf264313ace48fc27764234a4fdf14eaa0)), closes [#895](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/895)
+
 ## [3.428.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.428.0...v3.428.1) (2026-12-26)
 
 ### Bug Fixes
