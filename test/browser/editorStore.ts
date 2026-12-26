@@ -99,6 +99,8 @@ async function answer(req: IncomingMessage, res: ServerResponse, url: URL): Prom
     'POST /builder/staff-session': () => ({ token: 'staff-token', expiresAt: new Date(Date.now() + 3_600_000).toISOString(), staff: { id: 7, name: 'Μαρία', role: 'admin' } }),
     'GET /builder/documents': () => listed(edited.filter(page => page.revision > 0).map(row)),
     'POST /builder/presence': () => ({ documents: {} }),
+    // Sent as an editor closes, which may be before another design's test looks at what went unanswered.
+    'DELETE /builder/presence': () => ({}),
     'GET /whats-new/summary': () => ({ unread: 0, url: 'https://admin.example.com/whats-new/' }),
     'GET /builder/assistant': () => ({ available: false, settingsUrl: null, budget: { exhausted: false, resetsAt: WHEN } }),
     'GET /builder/brand-guide': () => makeEmptyBrandGuide(),
