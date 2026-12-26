@@ -176,6 +176,21 @@ describe.concurrent.each(DESIGNS)('%s, the price per unit', (design) => {
     await visitor.close()
   }, 60_000)
 
+  it('gives Google the price once, with what the pack holds and the price before the sale', async () => {
+    const { body } = await storefront.request(design, productAddress('offered'))
+    const graphs = [...body.matchAll(/<script[^>]*application\/ld\+json[^>]*>(.*?)<\/script>/gs)].map(([, json]) => JSON.parse(json!))
+    const { offers } = graphs.flatMap(graph => graph['@graph'] ?? [graph]).find(node => [node['@type']].flat().includes('Product'))
+
+    // Beside an `offers.price` Google ignores the specification.
+    expect([offers].flat()).toHaveLength(1)
+    const offer = [offers].flat()[0]
+    expect(offer).not.toHaveProperty('price')
+    expect(offer.priceSpecification).toMatchObject([
+      { price: '52.00', priceCurrency: 'EUR', referenceQuantity: { value: '750', unitCode: 'MLT', valueReference: { value: '1', unitCode: 'LTR' } } },
+      { priceType: 'https://schema.org/StrikethroughPrice', price: '62.00' },
+    ])
+  })
+
   it('has a phone\'s bar hold the longest one there is', async () => {
     const visitor = await visitorOf(design)
     const page = await open(visitor, design, productAddress('soldOut'))
