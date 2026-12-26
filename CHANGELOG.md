@@ -1,3 +1,9 @@
+## [3.428.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.428.0...v3.428.1) (2026-12-26)
+
+### Bug Fixes
+
+* **analytics:** a sign-up is counted once the account exists ([#933](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/933)) ([e7fc46f](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/e7fc46f52c5cdd74eb4ca504d2a814a19c5946b2)), closes [#880](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/880)
+
 # [3.428.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.427.0...v3.428.0) (2026-12-26)
 
 ### Features
