@@ -154,7 +154,11 @@ describe.concurrent.each(DESIGNS)('the cart in the design %s', (design) => {
     await page.goto(address, { waitUntil: 'commit' })
     await page.locator('footer').last().waitFor()
     await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+    await page.evaluate(() => {
+      // A browser that keeps what is read in its place by itself (scroll anchoring, not every one has it) hides a jump.
+      document.documentElement.style.overflowAnchor = 'none'
+      window.scrollTo(0, document.documentElement.scrollHeight)
+    })
     await page.getByText(WORDS.last).waitFor({ state: 'attached' })
     expect(await shiftsOf(page)).toEqual([])
     await page.evaluate(() => window.scrollTo(0, 0))

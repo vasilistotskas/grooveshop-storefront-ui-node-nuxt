@@ -37,12 +37,14 @@ const withBadge: BuilderNode = {
 const suggestions: BuilderNode = { type: 'product_suggestions@1', settings: {} }
 const banner: BuilderNode = { type: 'cta_banner@1', settings: { title: 'Ένα πανό' } }
 const below = text(`<p>${WORDS.below}</p>`)
+/** More than a window of text. */
+const long = text('<p>Κείμενο του καταστήματος.</p>'.repeat(60))
 const last = text(`<p>${WORDS.last}</p>`)
 
 const PAGES: Record<string, Record<string, BuilderNode> | number> = {
   ...savedWith(anchor),
   /** Everything a cart takes, and far more than a window of it. */
-  long: { cart: withBadge, below, suggestions, long: text('<p>Κείμενο του καταστήματος.</p>'.repeat(60)), last },
+  long: { cart: withBadge, below, suggestions, long, last },
   /** A line or two. */
   short: { cart: anchor(), last },
   /** A section between two others, whose script the test replaces. */
@@ -50,7 +52,7 @@ const PAGES: Record<string, Record<string, BuilderNode> | number> = {
   /** The document takes longer than the page waits for it, in each store whose word begins so: the server keeps it once it came. */
   slow: { cart: anchor(), below },
   /** The suggestions do. */
-  waits: { cart: anchor(), below, suggestions, last },
+  waits: { cart: anchor(), below, suggestions, long, last },
 }
 export const CART_PAGES = Object.keys(savedWith(anchor)) as Saved[]
 const LATE_MS = 2500
