@@ -34,7 +34,7 @@ const drawn = (page: Pick<Page, 'locator'>) => page.locator('#main-content').eva
   [...main.querySelectorAll('form, p')].flatMap(node => node.tagName === 'FORM' ? ['form'] : node.textContent === text ? ['text'] : []), OLD_TEXT)
 
 /** Opens the editor on a page, once its preview shows `drawnFirst` of a form's page; `before` readies the browser. */
-async function openEditor(design: Design, name: string, drawnFirst: string[] | undefined, before?: (page: Page) => Promise<void>) {
+async function openEditor(design: Design, name: string, drawnFirst: string[] | undefined, before?: (page: Page) => Promise<unknown>) {
   const visitor = await storefront.browser.newContext({ locale: 'el-GR', viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
   const page = await visitor.newPage()
   page.setDefaultTimeout(15000)
