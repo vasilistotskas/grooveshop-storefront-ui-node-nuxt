@@ -1,3 +1,9 @@
+# [3.426.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.425.1...v3.426.0) (2026-12-26)
+
+### Features
+
+* **product:** the price per kilogram, litre and so on beside every price ([#928](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/928)) ([2ad6005](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/2ad60052f9c7dc48d1cf28143fb8d0bbc5e307d5)), references [vasilistotskas/grooveshop-django-api#1360](https://github.com/vasilistotskas/grooveshop-django-api/issues/1360)
+
 ## [3.425.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.425.0...v3.425.1) (2026-12-26)
 
 ### Bug Fixes
