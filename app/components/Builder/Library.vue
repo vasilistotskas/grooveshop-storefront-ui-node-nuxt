@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 const { t } = useStoreI18n('components/Builder/Library')
-const { blockLabel, mostText, categoryLabel, featureLabel } = useBuilderLabels()
+const { blockLabel, presetLabel, formDesignLabel, mostText, categoryLabel, featureLabel } = useBuilderLabels()
 const library = useBuilderLibraryStore()
 const store = useBuilderEditorStore()
 const tenantStore = useTenantStore()
@@ -54,14 +54,36 @@ const tabs = computed(() => parent.value
 /** A name as search compares it: lower case, without accents, so «σελιδα» finds «Σελίδα». */
 const searchable = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase()
 
+/** One card: a block as it comes, a ready kind of it (`presetNames` of the labels: an email of a form's line of text), or a ready form. */
+interface LibraryCard {
+  key: string
+  offer: BuilderLibraryOffer
+  label: string
+  preset: string
+  design?: string
+}
+
+const cardsOf = (offer: BuilderLibraryOffer): LibraryCard[] => {
+  const { type, presets } = offer.definition
+  const card = (label: string, rest: Partial<LibraryCard> & { key: string }): LibraryCard => ({ offer, label, preset: BUILDER_DEFAULT_PRESET, ...rest })
+  return [
+    card(blockLabel(type), { key: type }),
+    ...(presets ?? []).flatMap(({ id }) => {
+      const label = presetLabel(type, id)
+      return label ? [card(label, { key: `${type}-${id}`, preset: id })] : []
+    }),
+    ...(type === 'form' ? [...builderFormDesigns.keys()].map(design => card(formDesignLabel(design), { key: `${type}-${design}`, design })) : []),
+  ]
+}
+
 const shown = computed(() => {
   const words = searchable(query.value.trim())
   const rank = (offer: BuilderLibraryOffer) => offer.definition.editor.category ? BUILDER_BLOCK_CATEGORIES.indexOf(offer.definition.editor.category) : 0
   return offers.value
-    .filter(({ definition }) =>
-      (category.value === ALL || definition.editor.category === category.value)
-      && (!words || searchable(blockLabel(definition.type)).includes(words)))
-    .toSorted((a, b) => rank(a) - rank(b) || blockLabel(a.definition.type).localeCompare(blockLabel(b.definition.type)))
+    .filter(({ definition }) => category.value === ALL || definition.editor.category === category.value)
+    .flatMap(cardsOf)
+    .filter(({ label }) => !words || searchable(label).includes(words))
+    .toSorted((a, b) => rank(a.offer) - rank(b.offer) || a.label.localeCompare(b.label))
 })
 
 function refusalText(offer: BuilderLibraryOffer): string | undefined {
@@ -75,13 +97,17 @@ function refusalText(offer: BuilderLibraryOffer): string | undefined {
   }
 }
 
-async function add(offer: BuilderLibraryOffer): Promise<void> {
+async function add({ offer, preset, design }: LibraryCard): Promise<void> {
   const target = library.target
   const document = target && store.opened[target.documentKey]
   if (!target || !document || offer.refusal || !store.canEdit) return
-  const id = crypto.randomUUID()
-  const node = builderPresetNode(offer.definition, BUILDER_DEFAULT_PRESET, builderEditorBlocks, builderPresetText, id, () => crypto.randomUUID())
-  store.change(target.documentKey, insertNode(document.copy, target, id, node))
+  const newId = () => crypto.randomUUID()
+  const form = design && builderFormFromDesign(builderFormDesigns.get(design)!, { blocks: builderEditorBlocks, locales: tenantStore.availableLocales, newId })
+  const id = form ? form.id : newId()
+  const node = form ? form.node : builderPresetNode(offer.definition, preset, builderEditorBlocks, builderPresetText, id, newId)
+  const copy = insertNode(document.copy, target, id, node)
+  for (const [locale, texts] of Object.entries(form ? form.i18n : {})) copy.i18n[locale] = { ...copy.i18n[locale], ...texts }
+  store.change(target.documentKey, copy)
   library.close()
   await select(builderNodeRef(target.documentKey, id))
 }
@@ -134,8 +160,8 @@ function moveFocus(event: KeyboardEvent): void {
         @keydown="moveFocus"
       >
         <li
-          v-for="offer in shown"
-          :key="offer.definition.type"
+          v-for="card in shown"
+          :key="card.key"
         >
           <button
             type="button"
@@ -146,22 +172,22 @@ function moveFocus(event: KeyboardEvent): void {
               focus-visible:ring-2 focus-visible:ring-primary
               focus-visible:outline-none
             "
-            :class="offer.refusal ? 'cursor-not-allowed opacity-60' : `
+            :class="card.offer.refusal ? 'cursor-not-allowed opacity-60' : `
               hover:bg-elevated/60
             `"
-            :aria-disabled="Boolean(offer.refusal)"
-            :aria-describedby="offer.refusal ? `refusal-${offer.definition.type}` : undefined"
-            @click="() => add(offer)"
+            :aria-disabled="Boolean(card.offer.refusal)"
+            :aria-describedby="card.offer.refusal ? `refusal-${card.key}` : undefined"
+            @click="() => add(card)"
           >
             <span class="block overflow-hidden rounded-sm bg-muted">
-              <BuilderSchematic :type="offer.definition.type" />
+              <BuilderSchematic :type="card.offer.definition.type" />
             </span>
-            <span class="text-sm font-medium">{{ blockLabel(offer.definition.type) }}</span>
+            <span class="text-sm font-medium">{{ card.label }}</span>
             <span
-              v-if="offer.refusal"
-              :id="`refusal-${offer.definition.type}`"
+              v-if="card.offer.refusal"
+              :id="`refusal-${card.key}`"
               class="text-xs text-muted"
-            >{{ refusalText(offer) }}</span>
+            >{{ refusalText(card.offer) }}</span>
           </button>
         </li>
       </ul>

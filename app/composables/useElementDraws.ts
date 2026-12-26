@@ -6,7 +6,7 @@ const FROM_NUMBERS: ReadonlySet<string> = new Set(['chart', 'progress_group'])
  * icon, a button or a link without both its label and where it leads, a picture none of this
  * device's shows (`imagePartShown`), a card with no words and nothing in it
  * that draws, a list with no item that draws (`item`; a table needs both a
- * column and a row), a ring none of whose numbers is more than zero, an
+ * column and a row), a form that asks nothing, a ring none of whose numbers is more than zero, an
  * element its visitor closed, draw nothing. A place whose only element is such a one is no
  * place, so a section that offers a slot is the page it was until an element
  * is given something to show. On the editor's preview one that holds others is
@@ -32,6 +32,7 @@ export function useElementDraws() {
       case 'button': return !!button(part, ELEMENT_GROUP_LOOKS.button)
       case 'image': return !!imagePartShown(image(part), isMobileOrTablet.value)
       case 'text': return hasVisibleContent(part.content as string | undefined)
+      case 'form': return (part.elements ?? []).some(storeFormAsks)
       default: {
         const binding = UI_BINDINGS[type]
         if (!binding) return false
@@ -44,6 +45,7 @@ export function useElementDraws() {
   }
   const stands = (item: ElementItem): boolean => {
     if (draws(item)) return true
+    if (item.type === 'form') return onCanvas && (item.part.elements ?? []).some(({ type }) => isStoreFormField(type))
     const binding = UI_BINDINGS[item.type]
     if (!onCanvas || !binding?.wide || FROM_NUMBERS.has(item.type)) return false
     const { part } = item

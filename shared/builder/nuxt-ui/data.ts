@@ -2,7 +2,7 @@
 export type UiSettingData
   = | ['text', max: number]
     | ['number' | 'decimal', min: number, max: number]
-    | ['icon' | 'boolean' | 'link' | 'media' | 'newTab' | 'paidLink']
+    | ['icon' | 'boolean' | 'link' | 'media' | 'newTab' | 'paidLink' | 'date' | 'time']
     | ['choice', ...values: string[]]
     | ['group', of: string]
 
@@ -50,5 +50,9 @@ export interface UiElementData {
   starts?: Record<string, unknown>
   /** The elements one added from the library arrives with. */
   arrivesWith?: string[]
+  /** Ready kinds of it, by name, with the settings that make each one. */
+  presets?: Record<string, Record<string, unknown>>
+  /** A field of a form: it stands in one alone, and the form draws it. */
+  field?: true
   items?: Record<string, UiItemData>
 }

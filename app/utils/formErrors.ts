@@ -51,7 +51,11 @@ export function scrollToFirstFormError(event: Pick<FormErrorEvent, 'errors'>): v
   // hidden tab while timers still do — and the re-assert is the half
   // that actually lands.
   const focusField = () => {
-    document.getElementById(firstError.id!)?.focus({ preventScroll: true })
+    const field = document.getElementById(firstError.id!)
+    if (!field) return
+    field.focus({ preventScroll: true })
+    // A group of answers (radios, ticks, stars) takes no focus itself: the first of them does.
+    if (document.activeElement !== field) field.querySelector<HTMLElement>('button:enabled, input:enabled, [tabindex="0"]')?.focus({ preventScroll: true })
   }
   focusField()
   setTimeout(focusField, 0)

@@ -736,6 +736,103 @@
           "help": "Only on a name that holds no others: one that does opens instead."
         }
       }
+    },
+    "form": {
+      "label": "Form",
+      "settings": {
+        "name": {
+          "label": "Name of the form",
+          "help": "For your team: you find its answers in the admin by it. Visitors never see it."
+        },
+        "purpose": {
+          "label": "Why you ask",
+          "help": "The visitor reads it before sending, as the law requires. The link to your privacy policy always stands beside it. Never ask for health, religion or other sensitive data, passwords or card numbers."
+        },
+        "thanks": {
+          "label": "Message after sending",
+          "help": "Empty: a short thank you."
+        },
+        "disabled": {
+          "label": "Closed",
+          "help": "It shows, but takes no answers."
+        }
+      }
+    },
+    "input": {
+      "label": "One line of text",
+      "settings": {
+        "type": {
+          "label": "What the visitor writes",
+          "help": "It changes the keyboard of a phone and checks what was written. Default: any text."
+        }
+      }
+    },
+    "textarea": {
+      "label": "Longer text"
+    },
+    "radio_group": {
+      "label": "One choice, all in sight"
+    },
+    "radio_group_item": {
+      "label": "Choice"
+    },
+    "select": {
+      "label": "One choice from a list"
+    },
+    "select_item": {
+      "label": "Choice of a list"
+    },
+    "checkbox_group": {
+      "label": "Several choices",
+      "settings": {
+        "max": {
+          "label": "How many at most",
+          "help": "Empty: as many as the visitor wants."
+        }
+      }
+    },
+    "checkbox_group_item": {
+      "label": "Choice with a tick"
+    },
+    "checkbox": {
+      "label": "A tick, yes or no",
+      "settings": {
+        "label": {
+          "help": "It always starts unticked. A box such as “I want to receive offers” is only an answer to the form: it signs nobody up to the newsletter. The newsletter section does that."
+        },
+        "required": {
+          "help": "The form is sent only with a tick, such as for terms. Never make consent to advertising required."
+        }
+      }
+    },
+    "input_number": {
+      "label": "Number",
+      "settings": {
+        "min": {
+          "label": "From"
+        },
+        "max": {
+          "label": "Up to",
+          "help": "Empty: no limit."
+        }
+      }
+    },
+    "input_date": {
+      "label": "Date"
+    },
+    "input_time": {
+      "label": "Time",
+      "settings": {
+        "minValue": {
+          "label": "From"
+        },
+        "maxValue": {
+          "label": "Up to"
+        }
+      }
+    },
+    "input_rating": {
+      "label": "Stars"
     }
   },
   "documents": {
@@ -1350,6 +1447,51 @@
       "v6": {
         "label": "Series 6"
       }
+    },
+    "purpose": {
+      "label": "Purpose"
+    },
+    "thanks": {
+      "label": "Thank you"
+    },
+    "autocomplete": {
+      "label": "Fills in by itself with",
+      "help": "The visitor's browser offers what it has saved. For an email and a phone it does so anyway."
+    },
+    "required": {
+      "label": "Required",
+      "help": "It says so beside the label. Default: no."
+    },
+    "minlength": {
+      "label": "Fewest characters"
+    },
+    "maxlength": {
+      "label": "Most characters"
+    },
+    "minValue": {
+      "label": "First date"
+    },
+    "maxValue": {
+      "label": "Last date"
+    },
+    "fromToday": {
+      "label": "Only from today on",
+      "help": "For bookings and appointments."
+    },
+    "rows": {
+      "label": "Lines at first",
+      "help": "The field grows as the visitor writes."
+    },
+    "length": {
+      "label": "How many stars",
+      "help": "Default: 5."
+    },
+    "min": {
+      "label": "From"
+    },
+    "step": {
+      "label": "Step of the buttons",
+      "help": "How much the + and − buttons change it. Default: 1."
     }
   },
   "documentSettings": {
@@ -1402,7 +1544,10 @@
       "multiple": "As many as the shopper likes",
       "area": "Line with colour under it",
       "bar": "Bars",
-      "donut": "Ring"
+      "donut": "Ring",
+      "email": "Email",
+      "tel": "Phone",
+      "url": "Website"
     },
     "variant": {
       "thread": "Woven strip",
@@ -1538,7 +1683,8 @@
     },
     "width": {
       "narrow": "Narrow",
-      "medium": "Medium"
+      "medium": "Medium",
+      "half": "Half, beside the next one"
     },
     "side": {
       "right": "Right",
@@ -1553,6 +1699,15 @@
     "curve": {
       "monotone": "Curved",
       "step": "In steps"
+    },
+    "autocomplete": {
+      "name": "Full name",
+      "given-name": "First name",
+      "family-name": "Last name",
+      "organization": "Company",
+      "address-line1": "Street and number",
+      "address-level2": "City",
+      "postal-code": "Postcode"
     }
   },
   "routes": {
@@ -1667,6 +1822,20 @@
       "default": {
         "label": "A promise to the shopper"
       }
+    },
+    "input": {
+      "name": {
+        "label": "Full name"
+      },
+      "email": {
+        "label": "Email"
+      },
+      "phone": {
+        "label": "Phone"
+      },
+      "address": {
+        "label": "Address"
+      }
     }
   },
   "pageDesigns": {
@@ -1732,6 +1901,9 @@
     },
     "footer": {
       "label": "Bottom"
+    },
+    "submitButton": {
+      "label": "Send button"
     }
   },
   "problems": {
@@ -1960,5 +2132,17 @@
     "rocket": "Rocket",
     "sun": "Sun with rays",
     "moon": "Moon"
+  },
+  "presetNames": {
+    "input": {
+      "name": "Full name",
+      "email": "Email",
+      "phone": "Phone",
+      "address": "Address"
+    }
+  },
+  "formDesigns": {
+    "quote": "Form: ask for an offer",
+    "visit": "Form: appointment or visit"
   }
 }

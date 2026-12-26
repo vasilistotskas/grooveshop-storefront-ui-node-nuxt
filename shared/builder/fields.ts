@@ -24,6 +24,9 @@ const text = (max: number) => z.string().max(max)
  */
 export const BUILDER_FIELD_PATTERNS = {
   httpsUrl: /^https:\/\//,
+  // Two digits each, as Django compares them and as the browser's own fields write them.
+  date: /^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])$/,
+  time: /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/,
   hexColor: /^#[0-9a-fA-F]{6}$/,
 } as const
 
@@ -177,6 +180,9 @@ export const builderField = {
     description: 'An icon of the Lucide set, written i-lucide-<name>, for example i-lucide-shield-check.',
   }),
   hexColor: () => z.string().regex(BUILDER_FIELD_PATTERNS.hexColor),
+  /** A day, `YYYY-MM-DD`, and a time of the day, `HH:MM`. */
+  date: () => z.string().regex(BUILDER_FIELD_PATTERNS.date),
+  time: () => z.string().regex(BUILDER_FIELD_PATTERNS.time),
   /** An id of a record in the store: a positive integer. */
   id: recordId,
   surface,

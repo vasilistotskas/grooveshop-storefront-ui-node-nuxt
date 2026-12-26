@@ -26,6 +26,9 @@ const AI_STATE = 'draws the live state of an AI answer: the store\'s assistant (
 const INTERNAL = 'a part another component draws, not exported for use'
 export const CHROME = 'only in the store\'s header and footer, once on every page'
 const ROOT = 'once per app, at its root'
+/** The fields of a form that ask what one that is offered asks already. */
+const YES_OR_NO = 'a yes or no, as `checkbox`, which says by its words what is agreed to'
+const ONE_OF = 'one or several of a list, as `select`, `radio_group` and `checkbox_group`'
 
 export const COMPONENTS: Readonly<Record<string, ComponentDecision>> = {
   // Elements
@@ -42,11 +45,23 @@ export const COMPONENTS: Readonly<Record<string, ComponentDecision>> = {
   PageCard: { class: 'container' }, PageColumns: { class: 'container' }, PageCTA: { class: 'container' }, PageFeature: { class: 'container' }, PageGrid: { class: 'container' }, PageHeader: { class: 'container' }, PageHero: { class: 'container' },
   PageList: { class: 'container' }, PageSection: { class: 'container' }, Popover: { class: 'container' }, PricingPlan: { class: 'container' }, PricingPlans: { class: 'container' }, ScrollArea: { class: 'container' }, Slideover: { class: 'container' },
   Splitter: { class: 'container' }, Stepper: { class: 'container' }, Tabs: { class: 'container' }, Tooltip: { class: 'container' }, Header: { class: 'container', note: CHROME }, Footer: { class: 'container', note: CHROME },
-  Form: { class: 'container' },
+  Form: { class: 'container', note: 'the platform\'s own block `form`: what it asks, why and what it says at the end is no property of the component' },
   // Fields of a form
-  Calendar: { class: 'field' }, Checkbox: { class: 'field' }, CheckboxGroup: { class: 'field' }, ColorPicker: { class: 'field' }, FileUpload: { class: 'field' }, FormField: { class: 'field' }, Input: { class: 'field' }, InputDate: { class: 'field' },
-  InputMenu: { class: 'field' }, InputNumber: { class: 'field' }, InputRating: { class: 'field' }, InputTags: { class: 'field' }, InputTime: { class: 'field' }, Listbox: { class: 'field' }, PinInput: { class: 'field' }, RadioGroup: { class: 'field' },
-  Select: { class: 'field' }, SelectMenu: { class: 'field' }, Slider: { class: 'field' }, Switch: { class: 'field' }, Textarea: { class: 'field' }, Toggle: { class: 'field' }, ToggleGroup: { class: 'field' },
+  Checkbox: { class: 'field' }, CheckboxGroup: { class: 'field' }, Input: { class: 'field' }, InputDate: { class: 'field' }, InputNumber: { class: 'field' }, InputRating: { class: 'field' }, InputTime: { class: 'field' }, RadioGroup: { class: 'field' },
+  Select: { class: 'field' }, Textarea: { class: 'field' },
+  Calendar: { class: 'out', note: 'a day, as `input_date`, which opens the phone\'s own calendar' },
+  ColorPicker: { class: 'out', note: 'a shopper names a colour or picks one of those there are (`radio_group`)' },
+  FileUpload: { class: 'out', note: 'an answer takes no files: Django has nowhere to keep and scan one yet' },
+  FormField: { class: 'out', note: 'drawn around every field of a form, which has its settings' },
+  InputMenu: { class: 'out', note: ONE_OF },
+  InputTags: { class: 'out', note: 'a list to be typed with a key between its words, which a shopper is not told: `textarea` takes it' },
+  Listbox: { class: 'out', note: ONE_OF },
+  PinInput: { class: 'out', note: 'for a code the store has sent, and a form sends none' },
+  SelectMenu: { class: 'out', note: ONE_OF },
+  Slider: { class: 'out', note: 'it stands somewhere before it is touched, so it answers for the visitor: `input_number` starts empty' },
+  Switch: { class: 'out', note: YES_OR_NO },
+  Toggle: { class: 'out', note: YES_OR_NO },
+  ToggleGroup: { class: 'out', note: ONE_OF },
   // Working parts
   AuthForm: { class: 'working', note: 'the store\'s sign-in' },
   BlogPost: { class: 'working', note: 'one blog post' },
@@ -131,7 +146,7 @@ export function decideComponent(component: Pick<NuxtUiComponentFacts, 'name' | '
 /** What a prop becomes. `out` says why; every other kind is a setting, a slot or a list of items. */
 export type PropDecision
   = | { as: 'text' | 'texts', max: number } // per language
-    | { as: 'icon' | 'boolean' | 'link' | 'media' | 'date' | 'newTab' }
+    | { as: 'icon' | 'boolean' | 'link' | 'media' | 'date' | 'time' | 'newTab' }
     | { as: 'paidLink' } // a paid or affiliate link, which only the merchant knows: `rel` says so to search engines
     | { as: 'choice' }
     | { as: 'number', min: number, max: number, decimal?: true }
@@ -171,6 +186,12 @@ const WHY = {
   deprecated: 'deprecated by Nuxt UI',
   replaced: 'another setting says it',
   chosen: 'nothing is chosen in the tree of a page: an item opens, or leads somewhere',
+  look: 'one look for every field of a form: the design\'s',
+  bare: 'a field shows its words and what is typed',
+  alike: 'the same in every form, so its fields work alike',
+  fieldLabel: 'its `label` is it',
+  readonly: 'an empty field nobody can fill in: hide it instead',
+  twoFields: 'from and to are two fields, each with its own words',
   kept: 'what is closed stays in the page, so a search engine reads it and the browser\'s own search can open it',
 } as const
 
@@ -218,7 +239,7 @@ const BY_NAME: Readonly<Record<string, PropDecision>> = {
   locale: out(WHY.format), dir: out(WHY.format), textDirection: out(WHY.format), hourCycle: out(WHY.format), weekStartsOn: out(WHY.format), weekdayFormat: { as: 'choice' }, formatOptions: out(WHY.format),
   // Forms
   schema: out('each field\'s own rules make it'), state: out(WHY.state), validate: out(WHY.code), validateOn: out(WHY.same), validateOnInputDelay: out(WHY.same), eagerValidation: out(WHY.same), errorPattern: out(WHY.name), transform: out(WHY.code), nested: out('a form inside a form: a page has no use for one'), delimiter: out(WHY.code), otp: { as: 'boolean' },
-  accept: { as: 'choice' }, kbds: { as: 'texts', max: 20 }, date: { as: 'date' }, defaultValue: out('a field starts empty, so the visitor\'s answer is their own'), autocomplete: { as: 'choice' }, type: { as: 'choice' },
+  accept: { as: 'choice' }, kbds: { as: 'texts', max: 20 }, date: { as: 'date' }, defaultValue: out('a field starts empty, so the visitor\'s answer is their own'), autocomplete: out('each field says its own'), type: { as: 'choice' },
 }
 
 /** Decisions for one component's prop where its name means something else there. */
@@ -237,25 +258,20 @@ const BY_COMPONENT: Readonly<Record<string, Readonly<Record<string, PropDecision
   ChatShimmer: { duration: number(1, 10), spread: number(1, 10) },
   Chip: { text: text(10) },
   ColorModeAvatar: { alt: text(100), text: text(10) },
-  ColorPicker: { defaultValue: out('a field starts empty, so the visitor\'s answer is their own'), throttle: out(WHY.code) },
   ContentNavigation: { level: number(0, 3), defaultOpen: { as: 'boolean' } },
   ContentToc: { links: { as: 'data' }, title: text(SHORT_TEXT) },
-  CheckboxGroup: { max: number(1, 50) },
+  CheckboxGroup: { max: number(1, 50), legend: out(WHY.fieldLabel) },
   DropdownMenu: { items: { as: 'items' }, content: out(WHY.placed) },
   Drawer: { snapPoints: out('it opens at the height of what it holds') },
   Error: { redirect: { as: 'link' } },
-  FileUpload: { accept: { as: 'choice' }, label: text(SHORT_TEXT) },
   FooterColumns: { columns: { as: 'data' } },
-  FormField: { error: out(WHY.state) },
   Header: { to: { as: 'link' }, title: text(SHORT_TEXT), menu: out(WHY.part) },
   Icon: { name: { as: 'icon' }, size: number(8, 256), mode: out('CSS, so the server draws it'), customize: out(WHY.code) },
-  Input: { type: { as: 'choice' } },
-  InputDate: { placeholder: out('the date the calendar opens on: today'), step: out('counts by one'), minValue: { as: 'date' }, maxValue: { as: 'date' }, defaultPlaceholder: out('the date the calendar opens on: today') },
-  InputTime: { placeholder: out('the time it starts from'), step: out('counts by one'), minValue: { as: 'text', max: 5 }, maxValue: { as: 'text', max: 5 }, defaultPlaceholder: out('the time it starts from') },
-  Calendar: { minValue: { as: 'date' }, maxValue: { as: 'date' }, placeholder: out('the date it opens on: today'), defaultPlaceholder: out('the date it opens on: today'), defaultValue: out('a field starts empty, so the visitor\'s answer is their own') },
-  InputNumber: { min: number(-1_000_000, 1_000_000), max: number(-1_000_000, 1_000_000), step: number(0, 1_000_000), startingValue: number(-1_000_000, 1_000_000) },
-  InputRating: { length: number(1, 10), step: number(0.5, 1) },
-  InputTags: { max: number(1, 50), maxLength: number(1, SHORT_TEXT), convertValue: out(WHY.code), displayValue: out(WHY.code) },
+  Input: { type: { as: 'choice' }, autocomplete: { as: 'choice' }, maxlength: number(1, 500), minlength: number(1, 500), min: out('for a number: `input_number`'), max: out('for a number: `input_number`') },
+  InputDate: { range: out(WHY.twoFields), granularity: out('a day and a time are a field each: `input_time`'), placeholder: out('the date the calendar opens on: today'), step: out('counts by one'), minValue: { as: 'date' }, maxValue: { as: 'date' }, defaultPlaceholder: out('the date the calendar opens on: today') },
+  InputTime: { placeholder: out('the time it starts from'), step: out('counts by one'), range: out(WHY.twoFields), minValue: { as: 'time' }, maxValue: { as: 'time' }, defaultPlaceholder: out('the time it starts from') },
+  InputNumber: { min: number(-1_000_000, 1_000_000), max: number(-1_000_000, 1_000_000), step: { as: 'number', min: 0.01, max: 1_000_000, decimal: true }, startingValue: out('a field starts empty, so the visitor\'s answer is their own') },
+  InputRating: { length: number(2, 10), step: out('whole stars') },
   Kbd: { value: text(20) },
   Link: { type: out(WHY.attribute), disabled: { as: 'boolean' } },
   Popover: { content: out(WHY.placed) },
@@ -266,25 +282,20 @@ const BY_COMPONENT: Readonly<Record<string, Readonly<Record<string, PropDecision
   Separator: { label: text(100) },
   PageLogos: { marquee: { as: 'boolean' } },
   Pagination: { to: { as: 'data' }, defaultPage: out('the page\'s address says it'), siblingCount: number(0, 3) },
-  PinInput: { length: number(3, 10), type: { as: 'choice' }, separator: { as: 'boolean' } },
   PricingPlan: { features: { as: 'texts', max: SHORT_TEXT } },
   Progress: { max: out('its steps are shown one at a time, as a program moves them on: `stepper` shows them all'), animation: out('for a bar whose end nobody knows: one on a page has its number'), color: { as: 'choice' }, modelValue: number(0, 100), getValueLabel: out(WHY.code), getValueText: out(WHY.code) },
   ProgressGroup: { max: number(1, 1_000_000), color: { as: 'choice' } },
   ScrollArea: { items: { as: 'slot' }, shadow: { as: 'boolean' } },
-  SelectMenu: { content: out(WHY.under) },
   ColorModeSelect: { content: out(WHY.under) },
   LocaleSelect: { content: out(WHY.under) },
-  Select: { content: out(WHY.under) },
-  InputMenu: { content: out(WHY.under) },
-  Slider: { min: number(-1_000_000, 1_000_000), max: number(-1_000_000, 1_000_000), step: number(0, 1_000_000), minStepsBetweenThumbs: number(0, 100), defaultValue: number(-1_000_000, 1_000_000) },
+  RadioGroup: { legend: out(WHY.fieldLabel) },
+  Select: { content: out(WHY.under), multiple: out('`checkbox_group` asks for several, all in sight') },
   Splitter: { items: { as: 'items' }, storage: out(WHY.state), keyboardResizeBy: number(1, 50) },
   Stepper: { defaultValue: number(1, 50) },
-  Switch: { defaultValue: out('never pre-ticked: consent is the visitor\'s to give') },
   Table: { empty: out('a table with no rows is not drawn'), meta: out(WHY.rows), sticky: out('a table of a page is shown whole: it has no height of its own to scroll in'), state: out(WHY.rows), defaultColumn: out(WHY.rows), data: { as: 'items' }, columns: { as: 'items' }, onSelect: out(WHY.rows) },
   Tabs: { content: out('tabs that show nothing when they are pressed'), defaultValue: number(1, 50) },
-  Textarea: { rows: number(1, 20), maxrows: number(1, 40) },
+  Textarea: { rows: number(2, 20), minlength: number(1, 5000) },
   Timeline: { defaultValue: number(1, 50) },
-  Toggle: { defaultValue: out('a field starts empty, so the visitor\'s answer is their own') },
   Tooltip: { content: out(WHY.placed), delayDuration: number(0, 2000) },
   Tree: { onToggle: out(WHY.code), defaultExpanded: out('each item has its own switch'), defaultValue: out(WHY.state), nested: out('two ways of writing the same list in the page'), multiple: out(WHY.chosen), color: out(WHY.chosen), onSelect: out(WHY.chosen) },
   // A person's, not a field's.
@@ -300,6 +311,32 @@ const BY_ITEM: Readonly<Record<string, PropDecision>> = {
 const BY_ITEM_TYPE: Readonly<Record<string, Readonly<Record<string, PropDecision>>>> = {
   ProgressGroupItem: { value: number(0, 1_000_000), color: { as: 'choice' } },
   TreeItem: { onSelect: out(WHY.chosen) },
+  CheckboxGroupItem: { icon: out(WHY.bare) },
+  RadioGroupItem: { icon: out(WHY.bare) },
+  SelectItem: { description: out(WHY.bare), icon: out(WHY.bare), avatar: out(WHY.bare), chip: out(WHY.bare), onSelect: out(WHY.code) },
+}
+
+/**
+ * What a merchant sets of each field of a form: what it asks and what it
+ * takes. How it looks is the same for all of them, so a form reads as one.
+ */
+const FIELD_SETTINGS: Readonly<Record<string, readonly string[]>> = {
+  Checkbox: ['label', 'description', 'required', 'disabled'],
+  CheckboxGroup: ['items', 'max', 'required', 'disabled'],
+  Input: ['type', 'autocomplete', 'placeholder', 'minlength', 'maxlength', 'required', 'disabled'],
+  InputDate: ['minValue', 'maxValue', 'required', 'disabled'],
+  InputNumber: ['min', 'max', 'step', 'required', 'disabled'],
+  InputRating: ['length', 'required', 'disabled'],
+  InputTime: ['minValue', 'maxValue', 'required', 'disabled'],
+  RadioGroup: ['items', 'required', 'disabled'],
+  Select: ['items', 'placeholder', 'required', 'disabled'],
+  Textarea: ['placeholder', 'rows', 'minlength', 'maxlength', 'required', 'disabled'],
+}
+/** Why a field lacks what other elements have. */
+const FIELD_LACKS: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(['color', 'variant', 'size', 'highlight', 'orientation', 'indicator'].map(name => [name, WHY.look])),
+  ...Object.fromEntries(['icon', 'avatar', 'trailing', 'trailingIcon', 'selectedIcon', 'emptyIcon', 'indeterminateIcon', 'separatorIcon', 'incrementIcon', 'decrementIcon', 'arrow'].map(name => [name, WHY.bare])),
+  readonly: WHY.readonly,
 }
 
 const NUMBERS: Readonly<Record<string, PropDecision>> = {
@@ -312,11 +349,17 @@ const CAROUSEL_OPTIONS = new Set(['loop', 'containScroll', 'dragFree', 'skipSnap
 
 /** HTML attributes a form field needs; every other one is passed through and stays out. */
 const HTML_IN: Readonly<Record<string, PropDecision>> = {
-  maxlength: number(1, 5000), minlength: number(0, 5000), min: number(-1_000_000, 1_000_000), max: number(-1_000_000, 1_000_000), step: number(0, 1_000_000), readonly: { as: 'boolean' }, autocomplete: { as: 'choice' },
+  maxlength: number(1, 5000), minlength: number(0, 5000), min: number(-1_000_000, 1_000_000), max: number(-1_000_000, 1_000_000), step: number(0, 1_000_000), readonly: { as: 'boolean' },
 }
 
 /** What `name` of a component (or, with `item`, of its item type) becomes; `undefined` when no decision covers it. */
 export function decideProp(component: string, name: string, prop: NuxtUiPropFacts, item?: string): PropDecision | undefined {
+  const made = decisionOf(component, name, prop, item)
+  if (!made || item || COMPONENTS[component]?.class !== 'field' || ['out', 'look'].includes(made.as) || FIELD_SETTINGS[component]?.includes(name)) return made
+  return out(FIELD_LACKS[name] ?? WHY.alike)
+}
+
+function decisionOf(component: string, name: string, prop: NuxtUiPropFacts, item?: string): PropDecision | undefined {
   if (prop.deprecated) return out(WHY.deprecated)
   const own = item ? BY_ITEM_TYPE[item]?.[name] ?? BY_ITEM[name] : BY_COMPONENT[component]?.[name]
   if (own) return own
@@ -401,10 +444,9 @@ export function decideEvent(component: string, name: string): EventDecision {
 
 /** The values of a choice whose type is a plain string or a program's: the ones a store has a use for. */
 export const CHOICES: Readonly<Record<string, readonly string[]>> = {
-  'Input.type': ['text', 'email', 'tel', 'url', 'search'],
-  'InputMenu.type': ['text', 'email', 'tel', 'url', 'search'],
-  '*.autocomplete': ['off', 'name', 'given-name', 'family-name', 'email', 'tel', 'organization', 'street-address', 'postal-code', 'address-level2'],
-  '*.accept': ['images', 'pdf', 'documents'],
+  'Input.type': ['text', 'email', 'tel', 'url'],
+  // An email, a phone or an address on the web says so by its type. HTML takes the whole address (`street-address`) in a field of several lines alone.
+  'Input.autocomplete': ['name', 'given-name', 'family-name', 'organization', 'address-line1', 'address-level2', 'postal-code'],
   'Carousel.align': ['start', 'center', 'end'],
   'Progress.color': ['primary', 'secondary', 'success', 'info', 'warning', 'error', 'neutral'],
   'ProgressGroup.color': ['primary', 'secondary', 'success', 'info', 'warning', 'error', 'neutral'],
@@ -458,6 +500,8 @@ export function staleDecisions(components: readonly NuxtUiComponentFacts[]): str
   report('', Object.keys(OWN_SETTINGS), name => byName.has(name))
   report('', Object.keys(BY_COMPONENT), name => byName.has(name))
   for (const [component, props] of Object.entries(BY_COMPONENT)) report(`${component}.`, Object.keys(props), name => byName.get(component)?.props[name] !== undefined)
+  report('', Object.keys(FIELD_SETTINGS), name => byName.has(name))
+  for (const [component, names] of Object.entries(FIELD_SETTINGS)) report(`${component}.`, names, name => byName.get(component)?.props[name] !== undefined)
   report('', Object.keys(BY_ITEM_TYPE), name => items.has(name))
   for (const [item, props] of Object.entries(BY_ITEM_TYPE)) report(`${item}.`, Object.keys(props), name => items.get(item)?.[name] !== undefined)
   report('any component\'s ', [...Object.keys(BY_NAME), ...Object.keys(NUMBERS), ...Object.keys(HTML_IN)], name => propNames.has(name) || itemPropNames.has(name))

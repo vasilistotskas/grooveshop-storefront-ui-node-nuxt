@@ -11,7 +11,8 @@ const store = useBuilderEditorStore()
 const autosave = useBuilderAutosaveStore()
 const tenantStore = useTenantStore()
 const { locale } = useBuilderEditorView()
-const { settingLabel } = useBuilderLabels()
+const { settingLabel, problemText } = useBuilderLabels()
+const publish = useBuilderPublishProblems()
 
 const node = computed(() => {
   const document = store.opened[props.documentKey]
@@ -56,8 +57,9 @@ const values = computed(() => translations.value ? builderTranslatedSettings({},
 
 /**
  * What is wrong with the settings, by field path: the block's own schema,
- * checked here as the merchant types (the schema Django checks with), and
- * Django's refusal of the last save, by the pointer it named.
+ * checked here as the merchant types (the schema Django checks with),
+ * Django's refusal of the last save, by the pointer it named, and what it said
+ * stops the last publish.
  */
 const errors = computed(() => {
   const byField = new Map<string, string>()
@@ -72,6 +74,10 @@ const errors = computed(() => {
   for (const problem of autosave.saves[props.documentKey]?.problems ?? []) {
     const path = builderProblemSettingPath(problem.path, props.nodeId, translations.value ? locale.value : undefined)
     if (path) add(path, problem.message)
+  }
+  for (const problem of translations.value ? [] : publish.of(props.documentKey, props.nodeId)) {
+    const path = builderProblemSettingPath(problem.path, props.nodeId)
+    if (path) add(path, problemText(problem))
   }
   return byField
 })
@@ -118,6 +124,7 @@ function update(path: string, value: unknown): void {
   const document = store.opened[props.documentKey]
   if (!document) return
   const replaced = replacedBy(path, value)
+  publish.changed(props.documentKey, props.nodeId, path)
   const next = translations.value
     ? setNodeTranslation(document.copy, locale.value, props.nodeId, `/${path.split('.').join('/')}`, value)
     : setNodeSetting(replaced ? setNodeSetting(document.copy, props.nodeId, replaced, undefined) : document.copy, props.nodeId, path, value)

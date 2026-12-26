@@ -196,6 +196,14 @@ function moveListItem(index: number, delta: -1 | 1): void {
       class="w-full"
       @update:model-value="set"
     />
+    <UInput
+      v-else-if="field.kind === 'date' || field.kind === 'time'"
+      :model-value="text"
+      :type="field.kind"
+      :disabled="locked"
+      class="w-full"
+      @update:model-value="(next: string) => set(next || undefined)"
+    />
     <UTextarea
       v-else-if="field.kind === 'textarea'"
       :model-value="text"

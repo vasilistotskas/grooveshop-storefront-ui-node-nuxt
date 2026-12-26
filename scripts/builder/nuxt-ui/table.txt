@@ -73,8 +73,7 @@ AuthForm: working (the store's sign-in)
   class (any): look
   onSubmit (function): action
   ui (object): look
-  autocomplete (string): choice of address-level2, email, family-name, given-name, name, off, organization, postal-code, street-address, tel
-  HTML attributes, passed through and out: acceptcharset, action, enctype, method, name, novalidate, target
+  HTML attributes, passed through and out: acceptcharset, action, autocomplete, enctype, method, name, novalidate, target
   parts a style can be set on: body, checkbox, description, footer, form, header, input, leading, leadingIcon, otp, password, providers, root, select, separator, title
   #header: out: the store's data fills it
   #leading: out: the icon and picture settings fill it
@@ -254,68 +253,8 @@ Button: element
   #leading: out: the setting of the same name fills it
   #default: out: the text and icon settings fill it
   #trailing: out: the setting of the same name fills it
-Calendar: field
-  as (any, default div): out: the renderer chooses the tag, so headings keep their order
-  type (choice, default date): choice of date, month, year
-  nextYearIcon (icon, any, default appConfig.ui.icons.chevronDoubleRight): icon
-  nextYear (Omit): out: a button inside the component: its icon and switch are settings, its look follows the component
-  nextMonthIcon (icon, any, default appConfig.ui.icons.chevronRight): icon
-  nextMonth (Omit): out: a button inside the component: its icon and switch are settings, its look follows the component
-  prevYearIcon (icon, any, default appConfig.ui.icons.chevronDoubleLeft): icon
-  prevYear (Omit): out: a button inside the component: its icon and switch are settings, its look follows the component
-  prevMonthIcon (icon, any, default appConfig.ui.icons.chevronLeft): icon
-  prevMonth (Omit): out: a button inside the component: its icon and switch are settings, its look follows the component
-  viewControl (Omit or boolean, default true): boolean
-  color (choice, default primary): choice of error, info, neutral, primary, secondary, success, warning
-  variant (choice, default solid): choice of outline, soft, solid, subtle
-  size (choice, default md): choice of lg, md, sm, xl, xs
-  range (boolean): boolean
-  multiple (boolean): boolean
-  monthControls (boolean, default true): boolean
-  yearControls (boolean, default true): boolean
-  defaultValue (CalendarDefaultValue): out: a field starts empty, so the visitor's answer is their own
-  modelValue (NonNullable): out: the component's own state while it is used
-  weekNumbers (boolean): boolean
-  class (any): look
-  ui (object): look
-  disabled (boolean): boolean
-  locale (string): out: the language of the page decides it
-  placeholder (CalendarDate or CalendarDateTime or ZonedDateTime): out: the date it opens on: today
-  readonly (boolean): boolean
-  defaultPlaceholder (CalendarDate or CalendarDateTime or ZonedDateTime): out: the date it opens on: today
-  allowNonContiguousRanges (boolean): boolean
-  pagedNavigation (boolean): boolean
-  preventDeselect (boolean): boolean
-  maximumDays (number): number, 1 to 365
-  weekStartsOn (choice): out: the language of the page decides it
-  weekdayFormat (choice): choice of long, narrow, short
-  fixedWeeks (boolean, default true): boolean
-  maxValue (CalendarDate or CalendarDateTime or ZonedDateTime): date
-  minValue (CalendarDate or CalendarDateTime or ZonedDateTime): date
-  numberOfMonths (number): number, 1 to 3
-  initialFocus (boolean): boolean
-  isDateDisabled (function): out: a function: a page holds data, never code
-  isDateUnavailable (function): out: a function: a page holds data, never code
-  isDateHighlightable (function): out: a function: a page holds data, never code
-  nextPage (function): out: a function: a page holds data, never code
-  prevPage (function): out: a function: a page holds data, never code
-  disableDaysOutsideCurrentView (boolean): boolean
-  fixedDate (choice): choice of end, start
-  isMonthDisabled (function): out: a function: a page holds data, never code
-  isMonthUnavailable (function): out: a function: a page holds data, never code
-  isYearDisabled (function): out: a function: a page holds data, never code
-  isYearUnavailable (function): out: a function: a page holds data, never code
-  yearsPerPage (number): number, 4 to 24
-  parts a style can be set on: body, cell, cellTrigger, cellWeek, grid, gridBody, gridRow, gridWeekDaysRow, headCell, headCellWeek, header, heading, headingLabel, root
-  #heading: out: the field's settings fill it
-  #day: out: the field's settings fill it
-  #week-day: out: the field's settings fill it
-  #month-cell: out: the field's settings fill it
-  #year-cell: out: the field's settings fill it
-  @update:modelValue: out: the component keeps its own state
-  @update:placeholder: out: the component keeps its own state
-  @update:startValue: out: the component keeps its own state
-  @update:validModelValue: out: the component keeps its own state
+Calendar: out (a day, as `input_date`, which opens the phone's own calendar)
+  has allowNonContiguousRanges, as, class, color, defaultPlaceholder, defaultValue, disableDaysOutsideCurrentView, disabled, fixedDate, fixedWeeks, initialFocus, isDateDisabled, isDateHighlightable, isDateUnavailable, isMonthDisabled, isMonthUnavailable, isYearDisabled, isYearUnavailable, locale, maxValue, maximumDays, minValue, modelValue, monthControls, multiple, nextMonth, nextMonthIcon, nextPage, nextYear, nextYearIcon, numberOfMonths, pagedNavigation, placeholder, prevMonth, prevMonthIcon, prevPage, prevYear, prevYearIcon, preventDeselect, range, readonly, size, type, ui, variant, viewControl, weekNumbers, weekStartsOn, weekdayFormat, yearControls, yearsPerPage
 Card: container
   as (any, default div): out: the renderer chooses the tag, so headings keep their order
   title (string): text, up to 200
@@ -500,13 +439,13 @@ Checkbox: field
   as (any, default div): out: the renderer chooses the tag, so headings keep their order
   label (string): text, up to 200
   description (string): text, up to 2000
-  color (choice, default primary): choice of error, info, neutral, primary, secondary, success, warning
-  variant (choice, default list): choice of card, list
-  size (choice, default md): choice of lg, md, sm, xl, xs
-  indicator (choice, default start): choice of end, hidden, start
-  highlight (boolean): boolean
-  icon (icon, any, default appConfig.ui.icons.check): icon
-  indeterminateIcon (icon, any, default appConfig.ui.icons.minus): icon
+  color (choice, default primary): out: one look for every field of a form: the design's
+  variant (choice, default list): out: one look for every field of a form: the design's
+  size (choice, default md): out: one look for every field of a form: the design's
+  indicator (choice, default start): out: one look for every field of a form: the design's
+  highlight (boolean): out: one look for every field of a form: the design's
+  icon (icon, any, default appConfig.ui.icons.check): out: a field shows its words and what is typed
+  indeterminateIcon (icon, any, default appConfig.ui.icons.minus): out: a field shows its words and what is typed
   class (any): look
   ui (object): look
   defaultValue (NonNullable or choice): out: a field starts empty, so the visitor's answer is their own
@@ -526,32 +465,32 @@ Checkbox: field
   @update:modelValue: out: the component keeps its own state
 CheckboxGroup: field
   as (any, default div): out: the renderer chooses the tag, so headings keep their order
-  legend (string): text, up to 200
+  legend (string): out: its `label` is it
   valueKey (string, default value): out: names the fields of a program's own objects: the builder's items have one shape
   labelKey (DotPathKeys or string, default label): out: names the fields of a program's own objects: the builder's items have one shape
   descriptionKey (DotPathKeys or string, default description): out: names the fields of a program's own objects: the builder's items have one shape
   items (list of boolean/number/object/string): items
   modelValue (list of GetItemValue): out: the component's own state while it is used
   defaultValue (list of GetItemValue): out: a field starts empty, so the visitor's answer is their own
-  size (choice, default md): choice of lg, md, sm, xl, xs
-  variant (choice, default list): choice of card, list, table
-  orientation (choice, default vertical): choice of horizontal, vertical
+  size (choice, default md): out: one look for every field of a form: the design's
+  variant (choice, default list): out: one look for every field of a form: the design's
+  orientation (choice, default vertical): out: one look for every field of a form: the design's
   class (any): look
   ui (object): look
   disabled (boolean): boolean
   name (string): out: derived from the node's id, so two fields never share one
   required (boolean): boolean
   max (number): number, 1 to 50
-  loop (boolean, default false): boolean
-  color (choice, default primary): choice of error, info, neutral, primary, secondary, success, warning
-  icon (icon, any, default appConfig.ui.icons.check): icon
-  highlight (boolean): boolean
-  indicator (choice, default start): choice of end, hidden, start
+  loop (boolean, default false): out: the same in every form, so its fields work alike
+  color (choice, default primary): out: one look for every field of a form: the design's
+  icon (icon, any, default appConfig.ui.icons.check): out: a field shows its words and what is typed
+  highlight (boolean): out: one look for every field of a form: the design's
+  indicator (choice, default start): out: one look for every field of a form: the design's
   CheckboxGroupItem.label (string): text, up to 200
   CheckboxGroupItem.description (string): text, up to 2000
   CheckboxGroupItem.disabled (boolean): boolean
   CheckboxGroupItem.value (string): out: names the fields of a program's own objects: the builder's items have one shape
-  CheckboxGroupItem.icon (icon, any): icon
+  CheckboxGroupItem.icon (icon, any): out: a field shows its words and what is typed
   CheckboxGroupItem.class (any): look
   CheckboxGroupItem.ui (object): look
   parts a style can be set on: base, container, description, fieldset, icon, indicator, item, label, legend, root, wrapper
@@ -586,16 +525,8 @@ Collapsible: container
   #default: trigger
   #content: elements
   @update:open: out: the component keeps its own state
-ColorPicker: field
-  as (any, default div): out: the renderer chooses the tag, so headings keep their order
-  throttle (number, default 50): out: a function: a page holds data, never code
-  disabled (boolean): boolean
-  defaultValue (string, default #FFFFFF): out: a field starts empty, so the visitor's answer is their own
-  format (choice, default hex): choice of cmyk, hex, hsl, lab, rgb
-  size (choice, default md): choice of lg, md, sm, xl, xs
-  class (any): look
-  ui (object): look
-  parts a style can be set on: picker, root, selector, selectorBackground, selectorThumb, track, trackThumb
+ColorPicker: out (a shopper names a colour or picks one of those there are (`radio_group`))
+  has as, class, defaultValue, disabled, format, size, throttle, ui
 CommandPalette: working (the store's search)
   as (any, default div): out: the renderer chooses the tag, so headings keep their order
   size (choice, default md): choice of lg, md, sm, xl, xs
@@ -929,51 +860,8 @@ FieldGroup: container
   ui (object): look
   parts a style can be set on: base
   #default: elements
-FileUpload: field
-  as (any, default div): out: the renderer chooses the tag, so headings keep their order
-  id (string): out: derived from the node's id, so two fields never share one
-  name (string): out: derived from the node's id, so two fields never share one
-  icon (icon, any, default appConfig.ui.icons.upload): icon
-  label (string): text, up to 200
-  description (string): text, up to 2000
-  color (choice, default primary): choice of error, info, neutral, primary, secondary, success, warning
-  variant (choice, default area): choice of area, button
-  size (choice, default md): choice of lg, md, sm, xl, xs
-  layout (choice, default grid): choice of grid, list
-  position (choice, default outside): choice of inside, outside
-  highlight (boolean): boolean
-  accept (string, default *): choice of documents, images, pdf
-  modelValue (object): out: the component's own state while it is used
-  multiple (boolean, default false): boolean
-  reset (boolean, default false): boolean
-  dropzone (boolean, default true): boolean
-  interactive (boolean, default true): boolean
-  required (boolean): boolean
-  disabled (boolean): boolean
-  fileIcon (icon, any, default appConfig.ui.icons.file): icon
-  fileImage (boolean, default true): boolean
-  fileDelete (Omit or boolean, default true): boolean
-  fileDeleteIcon (icon, any, default appConfig.ui.icons.close): icon
-  preview (boolean, default true): boolean
-  class (any): look
-  ui (object): look
-  HTML attributes, passed through and out: form, formaction, formenctype, formmethod, formnovalidate, formtarget
-  parts a style can be set on: actions, avatar, base, description, file, fileLeadingAvatar, fileName, fileSize, fileTrailingButton, fileWrapper, files, icon, label, root, wrapper
-  #default: out: the field's settings fill it
-  #leading: out: the field's settings fill it
-  #label: out: the field's settings fill it
-  #description: out: the field's settings fill it
-  #actions: out: the field's settings fill it
-  #files: out: the field's settings fill it
-  #files-top: out: the field's settings fill it
-  #files-bottom: out: the field's settings fill it
-  #file: out: the field's settings fill it
-  #file-leading: out: the field's settings fill it
-  #file-name: out: the field's settings fill it
-  #file-size: out: the field's settings fill it
-  #file-trailing: out: the field's settings fill it
-  @change: out: the form reads the field
-  @reject: out: the form reads the field
+FileUpload: out (an answer takes no files: Django has nowhere to keep and scan one yet)
+  has accept, as, class, color, description, disabled, dropzone, fileDelete, fileDeleteIcon, fileIcon, fileImage, form, formaction, formenctype, formmethod, formnovalidate, formtarget, highlight, icon, id, interactive, label, layout, modelValue, multiple, name, position, preview, required, reset, size, ui, variant
 Footer: container (only in the store's header and footer, once on every page)
   as (any, default footer): out: the renderer chooses the tag, so headings keep their order
   class (any): look
@@ -998,7 +886,7 @@ FooterColumns: working (the footer menu)
   #link-leading: items
   #link-label: items
   #link-trailing: items
-Form: container
+Form: container (the platform's own block `form`: what it asks, why and what it says at the end is no property of the component)
   id (number or string): out: derived from the node's id, so two fields never share one
   schema (NonNullable): out: each field's own rules make it
   state (NonNullable): out: the component's own state while it is used
@@ -1013,35 +901,13 @@ Form: container
   class (any): look
   ui (object): look
   onSubmit (function): action
-  autocomplete (string): choice of address-level2, email, family-name, given-name, name, off, organization, postal-code, street-address, tel
-  HTML attributes, passed through and out: acceptcharset, action, enctype, method, novalidate, target
+  HTML attributes, passed through and out: acceptcharset, action, autocomplete, enctype, method, novalidate, target
   parts a style can be set on: base
   #default: elements
   @submit: action
   @error: out: something the component tells a program: a page has none
-FormField: field
-  as (any, default div): out: the renderer chooses the tag, so headings keep their order
-  name (string): out: derived from the node's id, so two fields never share one
-  errorPattern (RegExp): out: derived from the node's id, so two fields never share one
-  label (string): text, up to 200
-  description (string): text, up to 2000
-  help (string): text, up to 200
-  error (boolean or string): out: the component's own state while it is used
-  hint (string): text, up to 200
-  size (choice, default md): choice of lg, md, sm, xl, xs
-  required (boolean): boolean
-  eagerValidation (boolean): out: the same on every page of every store
-  validateOnInputDelay (number, default 300): out: the same on every page of every store
-  orientation (choice, default vertical): choice of horizontal, vertical
-  class (any): look
-  ui (object): look
-  parts a style can be set on: container, description, error, help, hint, label, labelWrapper, root, wrapper
-  #label: out: the field's settings fill it
-  #hint: out: the field's settings fill it
-  #description: out: the field's settings fill it
-  #help: out: the field's settings fill it
-  #error: out: the field's settings fill it
-  #default: out: the field's settings fill it
+FormField: out (drawn around every field of a form, which has its settings)
+  has as, class, description, eagerValidation, error, errorPattern, help, hint, label, name, orientation, required, size, ui, validateOnInputDelay
 Header: container (only in the store's header and footer, once on every page)
   as (any, default header): out: the renderer chooses the tag, so headings keep their order
   title (string, default Nuxt UI): text, up to 200
@@ -1072,38 +938,34 @@ Input: field
   as (any, default div): out: the renderer chooses the tag, so headings keep their order
   id (string): out: derived from the node's id, so two fields never share one
   name (string): out: derived from the node's id, so two fields never share one
-  type (choice or string, default text): choice of email, search, tel, text, url
+  type (choice or string, default text): choice of email, tel, text, url
   placeholder (string): text, up to 200
-  color (choice, default primary): choice of error, info, neutral, primary, secondary, success, warning
-  variant (choice, default outline): choice of ghost, none, outline, soft, subtle
-  size (choice, default md): choice of lg, md, sm, xl, xs
+  color (choice, default primary): out: one look for every field of a form: the design's
+  variant (choice, default outline): out: one look for every field of a form: the design's
+  size (choice, default md): out: one look for every field of a form: the design's
   required (boolean): boolean
-  autocomplete (choice or string, default off): choice of address-level2, email, family-name, given-name, name, off, organization, postal-code, street-address, tel
+  autocomplete (choice or string, default off): choice of address-level2, address-line1, family-name, given-name, name, organization, postal-code
   autofocus (boolean): out: takes the page's focus when it opens, which loses a screen reader's place
   autofocusDelay (number, default 0): out: takes the page's focus when it opens, which loses a screen reader's place
   disabled (boolean): boolean
-  highlight (boolean): boolean
+  highlight (boolean): out: one look for every field of a form: the design's
   fixed (boolean): out: keeps an iPhone from zooming in: the design's, on every field
   modelValue (NonNullable): out: the component's own state while it is used
   defaultValue (NonNullable): out: a field starts empty, so the visitor's answer is their own
   modelModifiers (ModelModifiers): out: how a typed value is cleaned: the field's kind decides it
   class (any): look
   ui (object): look
-  icon (icon, any): icon
-  avatar (AvatarProps): group of settings (avatar)
+  icon (icon, any): out: a field shows its words and what is typed
+  avatar (AvatarProps): out: a field shows its words and what is typed
   leading (boolean): out: an icon stands at the start by itself: `trailing` puts it at the end
   leadingIcon (icon, any): out: `icon` is it
-  trailing (boolean): boolean
-  trailingIcon (icon, any): icon
+  trailing (boolean): out: a field shows its words and what is typed
+  trailingIcon (icon, any): out: a field shows its words and what is typed
   loading (boolean): out: shown by itself while its action runs
   loadingIcon (icon, any, default appConfig.ui.icons.loading): out: shown by itself while its action runs
-  max (number or string): number, -1000000 to 1000000
-  maxlength (number or string): number, 1 to 5000
-  min (number or string): number, -1000000 to 1000000
-  minlength (number or string): number, 0 to 5000
-  readonly (boolean or choice): boolean
-  step (number or string): number, 0 to 1000000
-  HTML attributes, passed through and out: enterKeyHint, form, formaction, formenctype, formmethod, formnovalidate, formtarget, list, pattern
+  maxlength (number or string): number, 1 to 500
+  minlength (number or string): number, 1 to 500
+  HTML attributes, passed through and out: enterKeyHint, form, formaction, formenctype, formmethod, formnovalidate, formtarget, list, max, min, pattern, readonly, step
   parts a style can be set on: base, leading, leadingAvatar, leadingAvatarSize, leadingIcon, root, trailing, trailingIcon
   #leading: out: the field's settings fill it
   #default: out: the field's settings fill it
@@ -1113,25 +975,25 @@ Input: field
   @change: out: the form reads the field
 InputDate: field
   as (any, default div): out: the renderer chooses the tag, so headings keep their order
-  color (choice, default primary): choice of error, info, neutral, primary, secondary, success, warning
-  variant (choice, default outline): choice of ghost, none, outline, soft, subtle
-  size (choice, default md): choice of lg, md, sm, xl, xs
-  highlight (boolean): boolean
+  color (choice, default primary): out: one look for every field of a form: the design's
+  variant (choice, default outline): out: one look for every field of a form: the design's
+  size (choice, default md): out: one look for every field of a form: the design's
+  highlight (boolean): out: one look for every field of a form: the design's
   fixed (boolean): out: keeps an iPhone from zooming in: the design's, on every field
   autofocus (boolean): out: takes the page's focus when it opens, which loses a screen reader's place
   autofocusDelay (number, default 0): out: takes the page's focus when it opens, which loses a screen reader's place
-  separatorIcon (icon, any, default appConfig.ui.icons.minus): icon
-  range (boolean): boolean
+  separatorIcon (icon, any, default appConfig.ui.icons.minus): out: a field shows its words and what is typed
+  range (boolean): out: from and to are two fields, each with its own words
   defaultValue (NonNullable): out: a field starts empty, so the visitor's answer is their own
   modelValue (NonNullable): out: the component's own state while it is used
   class (any): look
   ui (object): look
-  icon (icon, any): icon
-  avatar (AvatarProps): group of settings (avatar)
+  icon (icon, any): out: a field shows its words and what is typed
+  avatar (AvatarProps): out: a field shows its words and what is typed
   leading (boolean): out: an icon stands at the start by itself: `trailing` puts it at the end
   leadingIcon (icon, any): out: `icon` is it
-  trailing (boolean): boolean
-  trailingIcon (icon, any): icon
+  trailing (boolean): out: a field shows its words and what is typed
+  trailingIcon (icon, any): out: a field shows its words and what is typed
   loading (boolean): out: shown by itself while its action runs
   loadingIcon (icon, any, default appConfig.ui.icons.loading): out: shown by itself while its action runs
   disabled (boolean): boolean
@@ -1140,16 +1002,16 @@ InputDate: field
   required (boolean): boolean
   id (string): out: derived from the node's id, so two fields never share one
   placeholder (CalendarDate or CalendarDateTime or ZonedDateTime): out: the date the calendar opens on: today
-  readonly (boolean): boolean
+  readonly (boolean): out: an empty field nobody can fill in: hide it instead
   step (DateStep): out: counts by one
   defaultPlaceholder (CalendarDate or CalendarDateTime or ZonedDateTime): out: the date the calendar opens on: today
   maxValue (CalendarDate or CalendarDateTime or ZonedDateTime): date
   minValue (CalendarDate or CalendarDateTime or ZonedDateTime): date
   isDateUnavailable (function): out: a function: a page holds data, never code
   hourCycle (choice): out: the language of the page decides it
-  stepSnapping (boolean): boolean
-  granularity (choice): choice of day, hour, minute, second
-  hideTimeZone (boolean): boolean
+  stepSnapping (boolean): out: the same in every form, so its fields work alike
+  granularity (choice): out: a day and a time are a field each: `input_time`
+  hideTimeZone (boolean): out: the same in every form, so its fields work alike
   parts a style can be set on: base, leading, leadingAvatar, leadingAvatarSize, leadingIcon, segment, separatorIcon, trailing, trailingIcon
   #leading: out: the field's settings fill it
   #default: out: the field's settings fill it
@@ -1160,113 +1022,23 @@ InputDate: field
   @blur: out: the form reads the field
   @focus: out: the form reads the field
   @update:placeholder: out: the component keeps its own state
-InputMenu: field
-  as (any, default div): out: the renderer chooses the tag, so headings keep their order
-  id (string): out: derived from the node's id, so two fields never share one
-  type (choice or string, default text): choice of email, search, tel, text, url
-  placeholder (string): text, up to 200
-  color (choice, default primary): choice of error, info, neutral, primary, secondary, success, warning
-  variant (choice, default outline): choice of ghost, none, outline, soft, subtle
-  size (choice, default md): choice of lg, md, sm, xl, xs
-  required (boolean): boolean
-  autofocus (boolean): out: takes the page's focus when it opens, which loses a screen reader's place
-  autofocusDelay (number, default 0): out: takes the page's focus when it opens, which loses a screen reader's place
-  trailingIcon (icon, any, default appConfig.ui.icons.chevronDown): icon
-  selectedIcon (icon, any, default appConfig.ui.icons.check): icon
-  deleteIcon (icon, any, default appConfig.ui.icons.close): icon
-  clear (object, default false): boolean
-  clearIcon (icon, any, default appConfig.ui.icons.close): icon
-  content (object, default { side: 'bottom', sideOffset: 8, collisionPadding: 8, position: 'popper' }): out: a program's options for the list that opens: always under its field, or over it where there is no room
-  arrow (Omit or boolean, default false): boolean
-  portal (HTMLElement or boolean or string, default true): out: where it is put in the page's DOM
-  virtualize (boolean or object, default false): out: for thousands of rows: a page holds at most 50 items
-  valueKey (NonNullable, default undefined): out: names the fields of a program's own objects: the builder's items have one shape
-  labelKey (DotPathKeys or string, default label): out: names the fields of a program's own objects: the builder's items have one shape
-  descriptionKey (DotPathKeys or string, default description): out: names the fields of a program's own objects: the builder's items have one shape
-  items (list of boolean/number/object/string or list of list): items
-  defaultValue (NonNullable): out: a field starts empty, so the visitor's answer is their own
-  modelValue (NonNullable): out: the component's own state while it is used
-  modelModifiers (Omit): out: how a typed value is cleaned: the field's kind decides it
-  multiple (boolean): boolean
-  highlight (boolean): boolean
-  fixed (boolean): out: keeps an iPhone from zooming in: the design's, on every field
-  mode (choice, default combobox): choice of autocomplete, combobox
-  createItem (boolean or choice or object, default false): out: names the fields of a program's own objects: the builder's items have one shape
-  filterFields (list of string, default [labelKey]): out: names the fields of a program's own objects: the builder's items have one shape
-  ignoreFilter (boolean, default false): out: names the fields of a program's own objects: the builder's items have one shape
-  class (any): look
-  ui (object): look
-  disabled (boolean): boolean
-  name (string): out: derived from the node's id, so two fields never share one
-  open (boolean): out: the component's own state while it is used
-  defaultOpen (boolean): boolean
-  resetSearchTermOnBlur (boolean, default true): out: names the fields of a program's own objects: the builder's items have one shape
-  resetSearchTermOnSelect (boolean, default true): out: names the fields of a program's own objects: the builder's items have one shape
-  resetModelValueOnClear (boolean, default true): out: names the fields of a program's own objects: the builder's items have one shape
-  highlightOnHover (boolean): boolean
-  loop (boolean): boolean
-  by (function or string): out: names the fields of a program's own objects: the builder's items have one shape
-  openOnClick (boolean, default false): boolean
-  openOnFocus (boolean, default false): boolean
-  icon (icon, any): icon
-  avatar (AvatarProps): group of settings (avatar)
-  leading (boolean): out: an icon stands at the start by itself: `trailing` puts it at the end
-  leadingIcon (icon, any): out: `icon` is it
-  trailing (boolean): boolean
-  loading (boolean): out: shown by itself while its action runs
-  loadingIcon (icon, any, default appConfig.ui.icons.loading): out: shown by itself while its action runs
-  autocomplete (choice or string): choice of address-level2, email, family-name, given-name, name, off, organization, postal-code, street-address, tel
-  readonly (boolean or choice): boolean
-  InputMenuItem.label (string): text, up to 200
-  InputMenuItem.description (string): text, up to 2000
-  InputMenuItem.icon (icon, any): icon
-  InputMenuItem.avatar (AvatarProps): group of settings (avatar)
-  InputMenuItem.chip (ChipProps): boolean
-  InputMenuItem.type (choice, default item): out: names the fields of a program's own objects: the builder's items have one shape
-  InputMenuItem.disabled (boolean): boolean
-  InputMenuItem.onSelect (function): action
-  InputMenuItem.class (any): look
-  InputMenuItem.ui (Partial): look
-  HTML attributes, passed through and out: enterKeyHint, form, formaction, formenctype, formmethod, formnovalidate, formtarget, list
-  parts a style can be set on: arrow, base, content, empty, group, item, itemDescription, itemLabel, itemLeadingAvatar, itemLeadingAvatarSize, itemLeadingChip, itemLeadingChipSize, itemLeadingIcon, itemTrailing, itemTrailingIcon, itemWrapper, label, leading, leadingAvatar, leadingAvatarSize, leadingIcon, root, separator, tagsInput, tagsItem, tagsItemDelete, tagsItemDeleteIcon, tagsItemText, trailing, trailingClear, trailingIcon, viewport
-  #leading: out: the field's settings fill it
-  #default: out: the field's settings fill it
-  #trailing: out: the field's settings fill it
-  #empty: out: the field's settings fill it
-  #item: out: the field's settings fill it
-  #item-leading: out: the field's settings fill it
-  #item-label: out: the field's settings fill it
-  #item-description: out: the field's settings fill it
-  #item-trailing: out: the field's settings fill it
-  #tags-item-text: out: the field's settings fill it
-  #tags-item-delete: out: the field's settings fill it
-  #content-top: out: the field's settings fill it
-  #content-bottom: out: the field's settings fill it
-  #create-item-label: out: the field's settings fill it
-  @change: out: the form reads the field
-  @blur: out: the form reads the field
-  @focus: out: the form reads the field
-  @create: out: the form reads the field
-  @clear: out: the form reads the field
-  @highlight: out: the form reads the field
-  @remove-tag: out: the form reads the field
-  @update:modelValue: out: the component keeps its own state
-  @update:open: out: the component keeps its own state
+InputMenu: out (one or several of a list, as `select`, `radio_group` and `checkbox_group`)
+  has arrow, as, autocomplete, autofocus, autofocusDelay, avatar, by, class, clear, clearIcon, color, content, createItem, defaultOpen, defaultValue, deleteIcon, descriptionKey, disabled, enterKeyHint, filterFields, fixed, form, formaction, formenctype, formmethod, formnovalidate, formtarget, highlight, highlightOnHover, icon, id, ignoreFilter, items, labelKey, leading, leadingIcon, list, loading, loadingIcon, loop, mode, modelModifiers, modelValue, multiple, name, open, openOnClick, openOnFocus, placeholder, portal, readonly, required, resetModelValueOnClear, resetSearchTermOnBlur, resetSearchTermOnSelect, selectedIcon, size, trailing, trailingIcon, type, ui, valueKey, variant, virtualize
 InputNumber: field
   as (any, default div): out: the renderer chooses the tag, so headings keep their order
-  placeholder (string): text, up to 200
-  color (choice): choice of error, info, neutral, primary, secondary, success, warning
-  variant (choice): choice of ghost, none, outline, soft, subtle
-  size (choice): choice of lg, md, sm, xl, xs
-  highlight (boolean): boolean
+  placeholder (string): out: the same in every form, so its fields work alike
+  color (choice): out: one look for every field of a form: the design's
+  variant (choice): out: one look for every field of a form: the design's
+  size (choice): out: one look for every field of a form: the design's
+  highlight (boolean): out: one look for every field of a form: the design's
   fixed (boolean): out: keeps an iPhone from zooming in: the design's, on every field
-  orientation (choice, default horizontal): choice of horizontal, vertical
-  increment (Omit or boolean, default true): boolean
-  incrementIcon (icon, any, default appConfig.ui.icons.plus): icon
-  incrementDisabled (boolean): boolean
-  decrement (Omit or boolean, default true): boolean
-  decrementIcon (icon, any, default appConfig.ui.icons.minus): icon
-  decrementDisabled (boolean): boolean
+  orientation (choice, default horizontal): out: one look for every field of a form: the design's
+  increment (Omit or boolean, default true): out: the same in every form, so its fields work alike
+  incrementIcon (icon, any, default appConfig.ui.icons.plus): out: a field shows its words and what is typed
+  incrementDisabled (boolean): out: the same in every form, so its fields work alike
+  decrement (Omit or boolean, default true): out: the same in every form, so its fields work alike
+  decrementIcon (icon, any, default appConfig.ui.icons.minus): out: a field shows its words and what is typed
+  decrementDisabled (boolean): out: the same in every form, so its fields work alike
   autofocus (boolean): out: takes the page's focus when it opens, which loses a screen reader's place
   autofocusDelay (number): out: takes the page's focus when it opens, which loses a screen reader's place
   defaultValue (NonNullable): out: a field starts empty, so the visitor's answer is their own
@@ -1281,16 +1053,16 @@ InputNumber: field
   id (string): out: derived from the node's id, so two fields never share one
   max (number): number, -1000000 to 1000000
   min (number): number, -1000000 to 1000000
-  readonly (boolean): boolean
-  step (number): number, 0 to 1000000
-  stepSnapping (boolean): boolean
-  startingValue (number): number, -1000000 to 1000000
-  allowInvalid (boolean): boolean
+  readonly (boolean): out: an empty field nobody can fill in: hide it instead
+  step (number): decimal, 0.01 to 1000000
+  stepSnapping (boolean): out: the same in every form, so its fields work alike
+  startingValue (number): out: a field starts empty, so the visitor's answer is their own
+  allowInvalid (boolean): out: the same in every form, so its fields work alike
   formatOptions (NumberFormatOptions): out: the language of the page decides it
-  disableWheelChange (boolean): boolean
-  invertWheelChange (boolean): boolean
-  focusOnChange (boolean): boolean
-  autocomplete (choice or string): choice of address-level2, email, family-name, given-name, name, off, organization, postal-code, street-address, tel
+  disableWheelChange (boolean): out: the same in every form, so its fields work alike
+  invertWheelChange (boolean): out: the same in every form, so its fields work alike
+  focusOnChange (boolean): out: the same in every form, so its fields work alike
+  autocomplete (choice or string): out: each field says its own
   HTML attributes, passed through and out: enterKeyHint, form, formaction, formenctype, formmethod, formnovalidate, formtarget, list
   parts a style can be set on: base, decrement, increment, root
   #increment: out: the field's settings fill it
@@ -1301,100 +1073,50 @@ InputNumber: field
 InputRating: field
   as (any, default div): out: the renderer chooses the tag, so headings keep their order
   id (string): out: derived from the node's id, so two fields never share one
-  readonly (boolean, default false): boolean
-  icon (icon, any, default appConfig.ui.icons.star): icon
-  emptyIcon (icon, any): icon
-  color (choice, default primary): choice of error, info, neutral, primary, secondary, success, warning
-  size (choice, default md): choice of lg, md, sm, xl, xs
-  orientation (choice, default horizontal): choice of horizontal, vertical
+  readonly (boolean, default false): out: an empty field nobody can fill in: hide it instead
+  icon (icon, any, default appConfig.ui.icons.star): out: a field shows its words and what is typed
+  emptyIcon (icon, any): out: a field shows its words and what is typed
+  color (choice, default primary): out: one look for every field of a form: the design's
+  size (choice, default md): out: one look for every field of a form: the design's
+  orientation (choice, default horizontal): out: one look for every field of a form: the design's
   class (any): look
   ui (object): look
   defaultValue (number, default 0): out: a field starts empty, so the visitor's answer is their own
   modelValue (number): out: the component's own state while it is used
   disabled (boolean): boolean
   name (string): out: derived from the node's id, so two fields never share one
-  length (number, default 5): number, 1 to 10
+  length (number, default 5): number, 2 to 10
   required (boolean): boolean
-  step (choice, default 1): number, 0.5 to 1
-  clearable (boolean, default false): boolean
-  hoverable (boolean, default false): boolean
+  step (choice, default 1): out: whole stars
+  clearable (boolean, default false): out: the same in every form, so its fields work alike
+  hoverable (boolean, default false): out: the same in every form, so its fields work alike
   parts a style can be set on: emptyIcon, icon, indicator, item, root
   #item: out: the field's settings fill it
   @change: out: the form reads the field
   @update:modelValue: out: the component keeps its own state
-InputTags: field
-  as (any, default div): out: the renderer chooses the tag, so headings keep their order
-  placeholder (string): text, up to 200
-  maxLength (number): number, 1 to 200
-  color (choice, default primary): choice of error, info, neutral, primary, secondary, success, warning
-  variant (choice, default outline): choice of ghost, none, outline, soft, subtle
-  size (choice, default md): choice of lg, md, sm, xl, xs
-  autofocus (boolean): out: takes the page's focus when it opens, which loses a screen reader's place
-  autofocusDelay (number, default 0): out: takes the page's focus when it opens, which loses a screen reader's place
-  deleteIcon (icon, any, default appConfig.ui.icons.close): icon
-  highlight (boolean): boolean
-  fixed (boolean): out: keeps an iPhone from zooming in: the design's, on every field
-  class (any): look
-  ui (object): look
-  defaultValue (list of Record/number/object/string): out: a field starts empty, so the visitor's answer is their own
-  modelValue (list of Record/number/object/string): out: the component's own state while it is used
-  disabled (boolean): boolean
-  name (string): out: derived from the node's id, so two fields never share one
-  required (boolean): boolean
-  id (string): out: derived from the node's id, so two fields never share one
-  max (number): number, 1 to 50
-  addOnPaste (boolean): boolean
-  addOnTab (boolean): boolean
-  addOnBlur (boolean): boolean
-  duplicate (boolean): boolean
-  delimiter (RegExp or string): out: a function: a page holds data, never code
-  convertValue (function): out: a function: a page holds data, never code
-  displayValue (function): out: a function: a page holds data, never code
-  icon (icon, any): icon
-  avatar (AvatarProps): group of settings (avatar)
-  leading (boolean): out: an icon stands at the start by itself: `trailing` puts it at the end
-  leadingIcon (icon, any): out: `icon` is it
-  trailing (boolean): boolean
-  trailingIcon (icon, any): icon
-  loading (boolean): out: shown by itself while its action runs
-  loadingIcon (icon, any, default appConfig.ui.icons.loading): out: shown by itself while its action runs
-  autocomplete (choice or string): choice of address-level2, email, family-name, given-name, name, off, organization, postal-code, street-address, tel
-  readonly (boolean or choice): boolean
-  HTML attributes, passed through and out: enterKeyHint, form, formaction, formenctype, formmethod, formnovalidate, formtarget, list
-  parts a style can be set on: base, input, item, itemDelete, itemDeleteIcon, itemText, leading, leadingAvatar, leadingAvatarSize, leadingIcon, root, trailing, trailingIcon
-  #leading: out: the field's settings fill it
-  #default: out: the field's settings fill it
-  #trailing: out: the field's settings fill it
-  #item-text: out: the field's settings fill it
-  #item-delete: out: the field's settings fill it
-  @change: out: the form reads the field
-  @blur: out: the form reads the field
-  @focus: out: the form reads the field
-  @update:modelValue: out: the component keeps its own state
-  @invalid: out: the form reads the field
-  @addTag: out: the form reads the field
-  @removeTag: out: the form reads the field
+InputTags: out (a list to be typed with a key between its words, which a shopper is not told: `textarea` takes it)
+  has addOnBlur, addOnPaste, addOnTab, as, autocomplete, autofocus, autofocusDelay, avatar, class, color, convertValue, defaultValue, deleteIcon, delimiter, disabled, displayValue, duplicate, enterKeyHint, fixed, form, formaction, formenctype, formmethod, formnovalidate, formtarget, highlight, icon, id, leading, leadingIcon, list, loading, loadingIcon, max, maxLength, modelValue, name, placeholder, readonly, required, size, trailing, trailingIcon, ui, variant
 InputTime: field
   as (any, default div): out: the renderer chooses the tag, so headings keep their order
-  color (choice, default primary): choice of error, info, neutral, primary, secondary, success, warning
-  variant (choice, default outline): choice of ghost, none, outline, soft, subtle
-  size (choice, default md): choice of lg, md, sm, xl, xs
-  highlight (boolean): boolean
+  color (choice, default primary): out: one look for every field of a form: the design's
+  variant (choice, default outline): out: one look for every field of a form: the design's
+  size (choice, default md): out: one look for every field of a form: the design's
+  highlight (boolean): out: one look for every field of a form: the design's
   fixed (boolean): out: keeps an iPhone from zooming in: the design's, on every field
   autofocus (boolean): out: takes the page's focus when it opens, which loses a screen reader's place
   autofocusDelay (number, default 0): out: takes the page's focus when it opens, which loses a screen reader's place
-  separatorIcon (icon, any, default appConfig.ui.icons.minus): icon
-  range (boolean, default false): boolean
+  separatorIcon (icon, any, default appConfig.ui.icons.minus): out: a field shows its words and what is typed
+  range (boolean, default false): out: from and to are two fields, each with its own words
   defaultValue (NonNullable): out: a field starts empty, so the visitor's answer is their own
   modelValue (NonNullable): out: the component's own state while it is used
   class (any): look
   ui (object): look
-  icon (icon, any): icon
-  avatar (AvatarProps): group of settings (avatar)
+  icon (icon, any): out: a field shows its words and what is typed
+  avatar (AvatarProps): out: a field shows its words and what is typed
   leading (boolean): out: an icon stands at the start by itself: `trailing` puts it at the end
   leadingIcon (icon, any): out: `icon` is it
-  trailing (boolean): boolean
-  trailingIcon (icon, any): icon
+  trailing (boolean): out: a field shows its words and what is typed
+  trailingIcon (icon, any): out: a field shows its words and what is typed
   loading (boolean): out: shown by itself while its action runs
   loadingIcon (icon, any, default appConfig.ui.icons.loading): out: shown by itself while its action runs
   disabled (boolean): boolean
@@ -1403,15 +1125,15 @@ InputTime: field
   required (boolean): boolean
   id (string): out: derived from the node's id, so two fields never share one
   placeholder (CalendarDateTime or Time or ZonedDateTime): out: the time it starts from
-  readonly (boolean): boolean
+  readonly (boolean): out: an empty field nobody can fill in: hide it instead
   step (DateStep): out: counts by one
   defaultPlaceholder (CalendarDateTime or Time or ZonedDateTime): out: the time it starts from
-  maxValue (CalendarDateTime or Time or ZonedDateTime): text, up to 5
-  minValue (CalendarDateTime or Time or ZonedDateTime): text, up to 5
+  maxValue (CalendarDateTime or Time or ZonedDateTime): time
+  minValue (CalendarDateTime or Time or ZonedDateTime): time
   hourCycle (choice): out: the language of the page decides it
-  stepSnapping (boolean): boolean
-  granularity (choice): choice of hour, minute, second
-  hideTimeZone (boolean): boolean
+  stepSnapping (boolean): out: the same in every form, so its fields work alike
+  granularity (choice): out: the same in every form, so its fields work alike
+  hideTimeZone (boolean): out: the same in every form, so its fields work alike
   isTimeUnavailable (function): out: a function: a page holds data, never code
   parts a style can be set on: base, leading, leadingAvatar, leadingAvatarSize, leadingIcon, segment, separatorIcon, trailing, trailingIcon
   #leading: out: the field's settings fill it
@@ -1466,62 +1188,8 @@ Link: element
   #default: elements
 LinkBase: out (a part another component draws, not exported for use)
   has active, as, disabled, href, isExternal, navigate, onClick, rel, target, type
-Listbox: field
-  id (string): out: derived from the node's id, so two fields never share one
-  as (any, default div): out: the renderer chooses the tag, so headings keep their order
-  color (choice, default primary): choice of error, info, neutral, primary, secondary, success, warning
-  size (choice, default md): choice of lg, md, sm, xl, xs
-  items (list of ListboxItem or list of list): items
-  modelValue (NonNullable): out: the component's own state while it is used
-  modelModifiers (Omit): out: how a typed value is cleaned: the field's kind decides it
-  defaultValue (NonNullable): out: a field starts empty, so the visitor's answer is their own
-  multiple (boolean, default false): boolean
-  valueKey (NonNullable, default undefined): out: names the fields of a program's own objects: the builder's items have one shape
-  labelKey (DotPathKeys or string, default label): out: names the fields of a program's own objects: the builder's items have one shape
-  descriptionKey (DotPathKeys or string, default description): out: names the fields of a program's own objects: the builder's items have one shape
-  loading (boolean): out: shown by itself while its action runs
-  loadingIcon (icon, any, default appConfig.ui.icons.loading): out: shown by itself while its action runs
-  filter (Omit or boolean, default false): boolean
-  filterFields (list of string, default [labelKey]): out: names the fields of a program's own objects: the builder's items have one shape
-  ignoreFilter (boolean, default false): out: names the fields of a program's own objects: the builder's items have one shape
-  selectedIcon (icon, any, default appConfig.ui.icons.check): icon
-  virtualize (boolean or object, default false): out: for thousands of rows: a page holds at most 50 items
-  highlight (boolean): boolean
-  autofocus (boolean): out: takes the page's focus when it opens, which loses a screen reader's place
-  autofocusDelay (number, default 0): out: takes the page's focus when it opens, which loses a screen reader's place
-  class (any): look
-  ui (object): look
-  disabled (boolean): boolean
-  name (string): out: derived from the node's id, so two fields never share one
-  orientation (choice): choice of horizontal, vertical
-  required (boolean): boolean
-  highlightOnHover (boolean, default true): boolean
-  loop (boolean): boolean
-  by (function or string): out: names the fields of a program's own objects: the builder's items have one shape
-  selectionBehavior (choice, default toggle): out: names the fields of a program's own objects: the builder's items have one shape
-  ListboxItem.label (string): text, up to 200
-  ListboxItem.description (string): text, up to 2000
-  ListboxItem.icon (icon, any): icon
-  ListboxItem.avatar (AvatarProps): group of settings (avatar)
-  ListboxItem.chip (ChipProps): boolean
-  ListboxItem.type (choice, default item): out: names the fields of a program's own objects: the builder's items have one shape
-  ListboxItem.disabled (boolean): boolean
-  ListboxItem.onSelect (function): action
-  ListboxItem.class (any): look
-  ListboxItem.ui (Partial): look
-  parts a style can be set on: content, empty, group, input, item, itemDescription, itemLabel, itemLeadingAvatar, itemLeadingAvatarSize, itemLeadingChip, itemLeadingChipSize, itemLeadingIcon, itemTrailing, itemTrailingIcon, itemWrapper, label, loading, loadingIcon, root, separator
-  #loading: out: the field's settings fill it
-  #empty: out: the field's settings fill it
-  #item: out: the field's settings fill it
-  #item-leading: out: the field's settings fill it
-  #item-label: out: the field's settings fill it
-  #item-description: out: the field's settings fill it
-  #item-trailing: out: the field's settings fill it
-  @highlight: out: the form reads the field
-  @entryFocus: out: the form reads the field
-  @leave: out: the form reads the field
-  @change: out: the form reads the field
-  @update:modelValue: out: the component keeps its own state
+Listbox: out (one or several of a list, as `select`, `radio_group` and `checkbox_group`)
+  has as, autofocus, autofocusDelay, by, class, color, defaultValue, descriptionKey, disabled, filter, filterFields, highlight, highlightOnHover, id, ignoreFilter, items, labelKey, loading, loadingIcon, loop, modelModifiers, modelValue, multiple, name, orientation, required, selectedIcon, selectionBehavior, size, ui, valueKey, virtualize
 Main: out (the page's one main landmark, drawn by the layout)
   has as, class, ui
 Marquee: container
@@ -1867,36 +1535,8 @@ Pagination: working (the list it stands under)
   #ellipsis: out: the store's data fills it
   #item: items
   @update:page: out: the component keeps its own state
-PinInput: field
-  as (any, default div): out: the renderer chooses the tag, so headings keep their order
-  color (choice, default primary): choice of error, info, neutral, primary, secondary, success, warning
-  variant (choice, default outline): choice of ghost, none, outline, soft, subtle
-  size (choice, default md): choice of lg, md, sm, xl, xs
-  length (number or string, default 5): number, 3 to 10
-  autofocus (boolean): out: takes the page's focus when it opens, which loses a screen reader's place
-  autofocusDelay (number, default 0): out: takes the page's focus when it opens, which loses a screen reader's place
-  highlight (boolean): boolean
-  fixed (boolean): out: keeps an iPhone from zooming in: the design's, on every field
-  separator (list of number or number): boolean
-  class (any): look
-  ui (object): look
-  defaultValue (PinInputValue): out: a field starts empty, so the visitor's answer is their own
-  modelValue (PinInputValue): out: the component's own state while it is used
-  type (choice, default text): choice of number, text
-  disabled (boolean): boolean
-  name (string): out: derived from the node's id, so two fields never share one
-  required (boolean): boolean
-  otp (boolean): boolean
-  id (string): out: derived from the node's id, so two fields never share one
-  mask (boolean): boolean
-  placeholder (string): text, up to 200
-  parts a style can be set on: base, root, separator
-  #separator: out: the field's settings fill it
-  @update:modelValue: out: the component keeps its own state
-  @complete: out: the form reads the field
-  @change: out: the form reads the field
-  @blur: out: the form reads the field
-  @focus: out: the form reads the field
+PinInput: out (for a code the store has sent, and a form sends none)
+  has as, autofocus, autofocusDelay, class, color, defaultValue, disabled, fixed, highlight, id, length, mask, modelValue, name, otp, placeholder, required, separator, size, type, ui, variant
 Popover: container
   mode (choice, default click): choice of click, hover
   content (object, default { side: 'bottom', sideOffset: 8, collisionPadding: 8 }): out: a program's options for the panel that opens: the merchant sets `side` and `align`, the platform's own
@@ -2055,30 +1695,30 @@ ProgressGroup: element
   #item-trailing: items
 RadioGroup: field
   as (any, default div): out: the renderer chooses the tag, so headings keep their order
-  legend (string): text, up to 200
+  legend (string): out: its `label` is it
   valueKey (string, default value): out: names the fields of a program's own objects: the builder's items have one shape
   labelKey (DotPathKeys or string, default label): out: names the fields of a program's own objects: the builder's items have one shape
   descriptionKey (DotPathKeys or string, default description): out: names the fields of a program's own objects: the builder's items have one shape
   items (list of boolean/number/object/string): items
   modelValue (NonNullable): out: the component's own state while it is used
   defaultValue (NonNullable): out: a field starts empty, so the visitor's answer is their own
-  size (choice, default md): choice of lg, md, sm, xl, xs
-  variant (choice, default list): choice of card, list, table
-  color (choice, default primary): choice of error, info, neutral, primary, secondary, success, warning
-  highlight (boolean): boolean
-  orientation (choice, default vertical): choice of horizontal, vertical
-  indicator (choice, default start): choice of end, hidden, start
+  size (choice, default md): out: one look for every field of a form: the design's
+  variant (choice, default list): out: one look for every field of a form: the design's
+  color (choice, default primary): out: one look for every field of a form: the design's
+  highlight (boolean): out: one look for every field of a form: the design's
+  orientation (choice, default vertical): out: one look for every field of a form: the design's
+  indicator (choice, default start): out: one look for every field of a form: the design's
   class (any): look
   ui (object): look
   disabled (boolean): boolean
   name (string): out: derived from the node's id, so two fields never share one
   required (boolean): boolean
-  loop (boolean): boolean
+  loop (boolean): out: the same in every form, so its fields work alike
   RadioGroupItem.label (string): text, up to 200
   RadioGroupItem.description (string): text, up to 2000
   RadioGroupItem.disabled (boolean): boolean
   RadioGroupItem.value (boolean or number or object or string): out: names the fields of a program's own objects: the builder's items have one shape
-  RadioGroupItem.icon (icon, any): icon
+  RadioGroupItem.icon (icon, any): out: a field shows its words and what is typed
   RadioGroupItem.class (any): look
   RadioGroupItem.ui (Partial): look
   parts a style can be set on: base, container, description, fieldset, icon, indicator, item, label, legend, root, wrapper
@@ -2101,13 +1741,13 @@ ScrollArea: container
 Select: field
   id (string): out: derived from the node's id, so two fields never share one
   placeholder (string): text, up to 200
-  color (choice, default primary): choice of error, info, neutral, primary, secondary, success, warning
-  variant (choice, default outline): choice of ghost, none, outline, soft, subtle
-  size (choice, default md): choice of lg, md, sm, xl, xs
-  trailingIcon (icon, any, default appConfig.ui.icons.chevronDown): icon
-  selectedIcon (icon, any, default appConfig.ui.icons.check): icon
+  color (choice, default primary): out: one look for every field of a form: the design's
+  variant (choice, default outline): out: one look for every field of a form: the design's
+  size (choice, default md): out: one look for every field of a form: the design's
+  trailingIcon (icon, any, default appConfig.ui.icons.chevronDown): out: a field shows its words and what is typed
+  selectedIcon (icon, any, default appConfig.ui.icons.check): out: a field shows its words and what is typed
   content (object, default { side: 'bottom', sideOffset: 8, collisionPadding: 8, position: 'popper' }): out: a program's options for the list that opens: always under its field, or over it where there is no room
-  arrow (Omit or boolean, default false): boolean
+  arrow (Omit or boolean, default false): out: a field shows its words and what is typed
   portal (HTMLElement or boolean or string, default true): out: where it is put in the page's DOM
   valueKey (string, default value): out: names the fields of a program's own objects: the builder's items have one shape
   labelKey (DotPathKeys or string, default label): out: names the fields of a program's own objects: the builder's items have one shape
@@ -2116,8 +1756,8 @@ Select: field
   defaultValue (NonNullable): out: a field starts empty, so the visitor's answer is their own
   modelValue (NonNullable): out: the component's own state while it is used
   modelModifiers (Omit): out: how a typed value is cleaned: the field's kind decides it
-  multiple (boolean): boolean
-  highlight (boolean): boolean
+  multiple (boolean): out: `checkbox_group` asks for several, all in sight
+  highlight (boolean): out: one look for every field of a form: the design's
   fixed (boolean): out: keeps an iPhone from zooming in: the design's, on every field
   autofocus (boolean): out: takes the page's focus when it opens, which loses a screen reader's place
   autofocusDelay (number, default 0): out: takes the page's focus when it opens, which loses a screen reader's place
@@ -2125,27 +1765,27 @@ Select: field
   ui (object): look
   disabled (boolean): boolean
   name (string): out: derived from the node's id, so two fields never share one
-  autocomplete (string): choice of address-level2, email, family-name, given-name, name, off, organization, postal-code, street-address, tel
+  autocomplete (string): out: each field says its own
   required (boolean): boolean
   open (boolean): out: the component's own state while it is used
-  defaultOpen (boolean): boolean
+  defaultOpen (boolean): out: the same in every form, so its fields work alike
   nullableValue (string): out: names the fields of a program's own objects: the builder's items have one shape
-  icon (icon, any): icon
-  avatar (AvatarProps): group of settings (avatar)
+  icon (icon, any): out: a field shows its words and what is typed
+  avatar (AvatarProps): out: a field shows its words and what is typed
   leading (boolean): out: an icon stands at the start by itself: `trailing` puts it at the end
   leadingIcon (icon, any): out: `icon` is it
-  trailing (boolean): boolean
+  trailing (boolean): out: a field shows its words and what is typed
   loading (boolean): out: shown by itself while its action runs
   loadingIcon (icon, any, default appConfig.ui.icons.loading): out: shown by itself while its action runs
   SelectItem.label (string): text, up to 200
-  SelectItem.description (string): text, up to 2000
-  SelectItem.icon (icon, any): icon
-  SelectItem.avatar (AvatarProps): group of settings (avatar)
-  SelectItem.chip (ChipProps): boolean
+  SelectItem.description (string): out: a field shows its words and what is typed
+  SelectItem.icon (icon, any): out: a field shows its words and what is typed
+  SelectItem.avatar (AvatarProps): out: a field shows its words and what is typed
+  SelectItem.chip (ChipProps): out: a field shows its words and what is typed
   SelectItem.type (choice, default item): out: names the fields of a program's own objects: the builder's items have one shape
   SelectItem.value (boolean or number or object or string): out: names the fields of a program's own objects: the builder's items have one shape
   SelectItem.disabled (boolean): boolean
-  SelectItem.onSelect (function): action
+  SelectItem.onSelect (function): out: a function: a page holds data, never code
   SelectItem.class (any): look
   SelectItem.ui (Partial): look
   HTML attributes, passed through and out: form, formaction, formenctype, formmethod, formnovalidate, formtarget
@@ -2165,88 +1805,8 @@ Select: field
   @focus: out: the form reads the field
   @update:modelValue: out: the component keeps its own state
   @update:open: out: the component keeps its own state
-SelectMenu: field
-  id (string): out: derived from the node's id, so two fields never share one
-  placeholder (string): text, up to 200
-  searchInput (Omit or boolean, default true): boolean
-  color (choice, default primary): choice of error, info, neutral, primary, secondary, success, warning
-  variant (choice, default outline): choice of ghost, none, outline, soft, subtle
-  size (choice, default md): choice of lg, md, sm, xl, xs
-  required (boolean): boolean
-  trailingIcon (icon, any, default appConfig.ui.icons.chevronDown): icon
-  selectedIcon (icon, any, default appConfig.ui.icons.check): icon
-  clear (object, default false): boolean
-  clearIcon (icon, any, default appConfig.ui.icons.close): icon
-  content (object, default { side: 'bottom', sideOffset: 8, collisionPadding: 8, position: 'popper' }): out: a program's options for the list that opens: always under its field, or over it where there is no room
-  arrow (Omit or boolean, default false): boolean
-  portal (HTMLElement or boolean or string, default true): out: where it is put in the page's DOM
-  virtualize (boolean or object, default false): out: for thousands of rows: a page holds at most 50 items
-  valueKey (NonNullable, default undefined): out: names the fields of a program's own objects: the builder's items have one shape
-  labelKey (DotPathKeys or string, default label): out: names the fields of a program's own objects: the builder's items have one shape
-  descriptionKey (DotPathKeys or string, default description): out: names the fields of a program's own objects: the builder's items have one shape
-  items (list of boolean/number/object/string or list of list): items
-  defaultValue (NonNullable): out: a field starts empty, so the visitor's answer is their own
-  modelValue (NonNullable): out: the component's own state while it is used
-  modelModifiers (Omit): out: how a typed value is cleaned: the field's kind decides it
-  multiple (boolean): boolean
-  highlight (boolean): boolean
-  fixed (boolean): out: keeps an iPhone from zooming in: the design's, on every field
-  createItem (boolean or choice or object, default false): out: names the fields of a program's own objects: the builder's items have one shape
-  filterFields (list of string, default [labelKey]): out: names the fields of a program's own objects: the builder's items have one shape
-  ignoreFilter (boolean, default false): out: names the fields of a program's own objects: the builder's items have one shape
-  autofocus (boolean): out: takes the page's focus when it opens, which loses a screen reader's place
-  autofocusDelay (number, default 0): out: takes the page's focus when it opens, which loses a screen reader's place
-  class (any): look
-  ui (object): look
-  disabled (boolean): boolean
-  name (string): out: derived from the node's id, so two fields never share one
-  open (boolean): out: the component's own state while it is used
-  defaultOpen (boolean): boolean
-  resetSearchTermOnBlur (boolean, default true): out: names the fields of a program's own objects: the builder's items have one shape
-  resetSearchTermOnSelect (boolean, default true): out: names the fields of a program's own objects: the builder's items have one shape
-  resetModelValueOnClear (boolean, default true): out: names the fields of a program's own objects: the builder's items have one shape
-  highlightOnHover (boolean): boolean
-  loop (boolean): boolean
-  by (function or string): out: names the fields of a program's own objects: the builder's items have one shape
-  icon (icon, any): icon
-  avatar (AvatarProps): group of settings (avatar)
-  leading (boolean): out: an icon stands at the start by itself: `trailing` puts it at the end
-  leadingIcon (icon, any): out: `icon` is it
-  trailing (boolean): boolean
-  loading (boolean): out: shown by itself while its action runs
-  loadingIcon (icon, any, default appConfig.ui.icons.loading): out: shown by itself while its action runs
-  SelectMenuItem.label (string): text, up to 200
-  SelectMenuItem.description (string): text, up to 2000
-  SelectMenuItem.icon (icon, any): icon
-  SelectMenuItem.avatar (AvatarProps): group of settings (avatar)
-  SelectMenuItem.chip (ChipProps): boolean
-  SelectMenuItem.type (choice, default item): out: names the fields of a program's own objects: the builder's items have one shape
-  SelectMenuItem.disabled (boolean): boolean
-  SelectMenuItem.onSelect (function): action
-  SelectMenuItem.class (any): look
-  SelectMenuItem.ui (Partial): look
-  HTML attributes, passed through and out: form, formaction, formenctype, formmethod, formnovalidate, formtarget
-  parts a style can be set on: arrow, base, content, empty, focusScope, group, input, item, itemDescription, itemLabel, itemLeadingAvatar, itemLeadingAvatarSize, itemLeadingChip, itemLeadingChipSize, itemLeadingIcon, itemTrailing, itemTrailingIcon, itemWrapper, label, leading, leadingAvatar, leadingAvatarSize, leadingIcon, placeholder, separator, trailing, trailingClear, trailingIcon, value, viewport
-  #leading: out: the field's settings fill it
-  #default: out: the field's settings fill it
-  #trailing: out: the field's settings fill it
-  #empty: out: the field's settings fill it
-  #item: out: the field's settings fill it
-  #item-leading: out: the field's settings fill it
-  #item-label: out: the field's settings fill it
-  #item-description: out: the field's settings fill it
-  #item-trailing: out: the field's settings fill it
-  #content-top: out: the field's settings fill it
-  #content-bottom: out: the field's settings fill it
-  #create-item-label: out: the field's settings fill it
-  @change: out: the form reads the field
-  @blur: out: the form reads the field
-  @focus: out: the form reads the field
-  @create: out: the form reads the field
-  @clear: out: the form reads the field
-  @highlight: out: the form reads the field
-  @update:modelValue: out: the component keeps its own state
-  @update:open: out: the component keeps its own state
+SelectMenu: out (one or several of a list, as `select`, `radio_group` and `checkbox_group`)
+  has arrow, autofocus, autofocusDelay, avatar, by, class, clear, clearIcon, color, content, createItem, defaultOpen, defaultValue, descriptionKey, disabled, filterFields, fixed, form, formaction, formenctype, formmethod, formnovalidate, formtarget, highlight, highlightOnHover, icon, id, ignoreFilter, items, labelKey, leading, leadingIcon, loading, loadingIcon, loop, modelModifiers, modelValue, multiple, name, open, placeholder, portal, required, resetModelValueOnClear, resetSearchTermOnBlur, resetSearchTermOnSelect, searchInput, selectedIcon, size, trailing, trailingIcon, ui, valueKey, variant, virtualize
 Separator: element
   as (any, default div): out: the renderer chooses the tag, so headings keep their order
   label (string): text, up to 100
@@ -2300,24 +1860,8 @@ Slideover: container
   @after:enter: out: something the component tells a program: a page has none
   @close:prevent: out: something the component tells a program: a page has none
   @update:open: out: the component keeps its own state
-Slider: field
-  as (any, default div): out: the renderer chooses the tag, so headings keep their order
-  size (choice, default md): choice of lg, md, sm, xl, xs
-  color (choice, default primary): choice of error, info, neutral, primary, secondary, success, warning
-  orientation (choice, default horizontal): choice of horizontal, vertical
-  tooltip (TooltipProps or boolean, default false): boolean
-  defaultValue (list of number or number): number, -1000000 to 1000000
-  class (any): look
-  ui (object): look
-  disabled (boolean): boolean
-  name (string): out: derived from the node's id, so two fields never share one
-  max (number, default 100): number, -1000000 to 1000000
-  min (number, default 0): number, -1000000 to 1000000
-  step (number, default 1): number, 0 to 1000000
-  inverted (boolean): boolean
-  minStepsBetweenThumbs (number): number, 0 to 100
-  parts a style can be set on: range, root, thumb, track
-  @change: out: the form reads the field
+Slider: out (it stands somewhere before it is touched, so it answers for the visitor: `input_number` starts empty)
+  has as, class, color, defaultValue, disabled, inverted, max, min, minStepsBetweenThumbs, name, orientation, size, step, tooltip, ui
 Splitter: container
   as (any, default div): out: the renderer chooses the tag, so headings keep their order
   id (string): out: derived from the node's id, so two fields never share one
@@ -2377,34 +1921,8 @@ Stepper: container
   #content: items
   @next: out: something the component tells a program: a page has none
   @prev: out: something the component tells a program: a page has none
-Switch: field
-  as (any, default div): out: the renderer chooses the tag, so headings keep their order
-  color (choice, default primary): choice of error, info, neutral, primary, secondary, success, warning
-  size (choice, default md): choice of lg, md, sm, xl, xs
-  highlight (boolean): boolean
-  loading (boolean): out: shown by itself while its action runs
-  loadingIcon (icon, any, default appConfig.ui.icons.loading): out: shown by itself while its action runs
-  checkedIcon (icon, any): icon
-  uncheckedIcon (icon, any): icon
-  label (string): text, up to 200
-  description (string): text, up to 2000
-  class (any): look
-  ui (object): look
-  defaultValue (NonNullable): out: never pre-ticked: consent is the visitor's to give
-  modelValue (NonNullable): out: the component's own state while it is used
-  disabled (boolean): boolean
-  name (string): out: derived from the node's id, so two fields never share one
-  required (boolean): boolean
-  id (string): out: derived from the node's id, so two fields never share one
-  value (string): out: names the fields of a program's own objects: the builder's items have one shape
-  trueValue (NonNullable): out: names the fields of a program's own objects: the builder's items have one shape
-  falseValue (NonNullable): out: names the fields of a program's own objects: the builder's items have one shape
-  HTML attributes, passed through and out: autofocus, form, formaction, formenctype, formmethod, formnovalidate, formtarget
-  parts a style can be set on: base, container, description, icon, label, root, thumb, wrapper
-  #label: out: the field's settings fill it
-  #description: out: the field's settings fill it
-  @change: out: the form reads the field
-  @update:modelValue: out: the component keeps its own state
+Switch: out (a yes or no, as `checkbox`, which says by its words what is agreed to)
+  has as, autofocus, checkedIcon, class, color, defaultValue, description, disabled, falseValue, form, formaction, formenctype, formmethod, formnovalidate, formtarget, highlight, id, label, loading, loadingIcon, modelValue, name, required, size, trueValue, ui, uncheckedIcon, value
 Table: element
   as (any, default div): out: the renderer chooses the tag, so headings keep their order
   data (list of any): items
@@ -2498,37 +2016,35 @@ Textarea: field
   id (string): out: derived from the node's id, so two fields never share one
   name (string): out: derived from the node's id, so two fields never share one
   placeholder (string): text, up to 200
-  color (choice, default primary): choice of error, info, neutral, primary, secondary, success, warning
-  variant (choice, default outline): choice of ghost, none, outline, soft, subtle
-  size (choice, default md): choice of lg, md, sm, xl, xs
+  color (choice, default primary): out: one look for every field of a form: the design's
+  variant (choice, default outline): out: one look for every field of a form: the design's
+  size (choice, default md): out: one look for every field of a form: the design's
   required (boolean): boolean
   autofocus (boolean): out: takes the page's focus when it opens, which loses a screen reader's place
   autofocusDelay (number, default 0): out: takes the page's focus when it opens, which loses a screen reader's place
-  autoresize (boolean): boolean
-  autoresizeDelay (number, default 0): number, 0 to 1000
+  autoresize (boolean): out: the same in every form, so its fields work alike
+  autoresizeDelay (number, default 0): out: the same in every form, so its fields work alike
   disabled (boolean): boolean
-  rows (number, default 3): number, 1 to 20
-  maxrows (number, default 0): number, 1 to 40
-  highlight (boolean): boolean
+  rows (number, default 3): number, 2 to 20
+  maxrows (number, default 0): out: the same in every form, so its fields work alike
+  highlight (boolean): out: one look for every field of a form: the design's
   fixed (boolean): out: keeps an iPhone from zooming in: the design's, on every field
   defaultValue (NonNullable): out: a field starts empty, so the visitor's answer is their own
   modelValue (NonNullable): out: the component's own state while it is used
   modelModifiers (ModelModifiers): out: how a typed value is cleaned: the field's kind decides it
   class (any): look
   ui (object): look
-  icon (icon, any): icon
-  avatar (AvatarProps): group of settings (avatar)
+  icon (icon, any): out: a field shows its words and what is typed
+  avatar (AvatarProps): out: a field shows its words and what is typed
   leading (boolean): out: an icon stands at the start by itself: `trailing` puts it at the end
   leadingIcon (icon, any): out: `icon` is it
-  trailing (boolean): boolean
-  trailingIcon (icon, any): icon
+  trailing (boolean): out: a field shows its words and what is typed
+  trailingIcon (icon, any): out: a field shows its words and what is typed
   loading (boolean): out: shown by itself while its action runs
   loadingIcon (icon, any, default appConfig.ui.icons.loading): out: shown by itself while its action runs
-  autocomplete (string): choice of address-level2, email, family-name, given-name, name, off, organization, postal-code, street-address, tel
   maxlength (number or string): number, 1 to 5000
-  minlength (number or string): number, 0 to 5000
-  readonly (boolean or choice): boolean
-  HTML attributes, passed through and out: cols, dirname, form, wrap
+  minlength (number or string): number, 1 to 5000
+  HTML attributes, passed through and out: autocomplete, cols, dirname, form, readonly, wrap
   parts a style can be set on: base, leading, leadingAvatar, leadingAvatarSize, leadingIcon, root, trailing, trailingIcon
   #leading: out: the field's settings fill it
   #default: out: the field's settings fill it
@@ -2569,98 +2085,10 @@ Toast: out (appears after something happens, never placed: an action shows one)
   has actions, as, avatar, class, close, closeIcon, color, defaultOpen, description, duration, icon, open, orientation, progress, title, type, ui
 Toaster: out (once per app, at its root)
   has class, disableSwipe, duration, expand, label, max, portal, position, progress, swipeThreshold, ui
-Toggle: field
-  id (string): out: derived from the node's id, so two fields never share one
-  color (choice, default neutral): choice of error, info, neutral, primary, secondary, success, warning
-  variant (choice, default ghost): choice of ghost, link, outline, soft, solid, subtle
-  activeColor (choice, default primary): out: the look of the link to the current page: the design's
-  activeVariant (choice, default soft): out: the look of the link to the current page: the design's
-  disabled (boolean): boolean
-  ui (object): look
-  leadingIcon (icon, any): out: `icon` is it
-  trailingIcon (icon, any): icon
-  label (string): text, up to 200
-  loading (boolean): out: shown by itself while its action runs
-  onClick (function or list of function): action
-  as (any, default button): out: the renderer chooses the tag, so headings keep their order
-  activeClass (string): out: the look of the link to the current page: the design's
-  exactActiveClass (string): out: the look of the link to the current page: the design's
-  viewTransition (boolean): out: how the router loads a link: one rule for every link of the store
-  inactiveClass (string): out: the look of the link to the current page: the design's
-  class (any): look
-  size (choice, default md): choice of lg, md, sm, xl, xs
-  square (boolean): boolean
-  block (boolean): boolean
-  icon (icon, any): icon
-  avatar (AvatarProps): group of settings (avatar)
-  leading (boolean): out: an icon stands at the start by itself: `trailing` puts it at the end
-  trailing (boolean): boolean
-  loadingIcon (icon, any, default appConfig.ui.icons.loading): out: shown by itself while its action runs
-  defaultValue (boolean): out: a field starts empty, so the visitor's answer is their own
-  modelValue (boolean): out: the component's own state while it is used
-  required (boolean): boolean
-  HTML attributes, passed through and out: autofocus, form, formaction, formenctype, formmethod, formnovalidate, formtarget, name
-  parts a style can be set on: base, label, leadingAvatar, leadingAvatarSize, leadingIcon, trailingIcon
-  #leading: out: the field's settings fill it
-  #default: out: the field's settings fill it
-  #trailing: out: the field's settings fill it
-  @update:modelValue: out: the component keeps its own state
-  @change: out: the form reads the field
-ToggleGroup: field
-  as (any, default div): out: the renderer chooses the tag, so headings keep their order
-  items (list of ToggleGroupItem): items
-  color (choice, default neutral): choice of error, info, neutral, primary, secondary, success, warning
-  variant (choice, default ghost): choice of ghost, link, outline, soft, solid, subtle
-  activeColor (choice, default primary): out: the look of the link to the current page: the design's
-  activeVariant (choice, default soft): out: the look of the link to the current page: the design's
-  size (choice): choice of lg, md, sm, xl, xs
-  orientation (choice, default horizontal): choice of horizontal, vertical
-  attached (boolean): boolean
-  valueKey (DotPathKeys or string, default value): out: names the fields of a program's own objects: the builder's items have one shape
-  labelKey (DotPathKeys or string, default label): out: names the fields of a program's own objects: the builder's items have one shape
-  class (any): look
-  ui (object): look
-  defaultValue (Record or list of Record/number/object/string or number or object or string): out: a field starts empty, so the visitor's answer is their own
-  modelValue (Record or list of Record/number/object/string or number or object or string): out: the component's own state while it is used
-  type (choice, default single): choice of multiple, single
-  disabled (boolean): boolean
-  name (string): out: derived from the node's id, so two fields never share one
-  required (boolean): boolean
-  loop (boolean, default true): boolean
-  rovingFocus (boolean, default true): boolean
-  ToggleGroupItem.value (boolean or number or object or string): out: names the fields of a program's own objects: the builder's items have one shape
-  ToggleGroupItem.disabled (boolean): boolean
-  ToggleGroupItem.ui (object): look
-  ToggleGroupItem.leadingIcon (icon, any): out: `icon` is it
-  ToggleGroupItem.trailingIcon (icon, any): icon
-  ToggleGroupItem.label (string): text, up to 200
-  ToggleGroupItem.loading (boolean): out: shown by itself while its action runs
-  ToggleGroupItem.onClick (function or list of function): action
-  ToggleGroupItem.as (any, default button): out: the renderer chooses the tag, so headings keep their order
-  ToggleGroupItem.color (choice, default primary): choice of error, info, neutral, primary, secondary, success, warning
-  ToggleGroupItem.variant (choice, default solid): choice of ghost, link, outline, soft, solid, subtle
-  ToggleGroupItem.activeClass (string): out: the look of the link to the current page: the design's
-  ToggleGroupItem.exactActiveClass (string): out: the look of the link to the current page: the design's
-  ToggleGroupItem.viewTransition (boolean): out: how the router loads a link: one rule for every link of the store
-  ToggleGroupItem.inactiveClass (string): out: the look of the link to the current page: the design's
-  ToggleGroupItem.class (any): look
-  ToggleGroupItem.activeColor (choice): out: the look of the link to the current page: the design's
-  ToggleGroupItem.activeVariant (choice): out: the look of the link to the current page: the design's
-  ToggleGroupItem.size (choice, default md): choice of lg, md, sm, xl, xs
-  ToggleGroupItem.square (boolean): boolean
-  ToggleGroupItem.block (boolean): boolean
-  ToggleGroupItem.icon (icon, any): icon
-  ToggleGroupItem.avatar (AvatarProps): group of settings (avatar)
-  ToggleGroupItem.leading (boolean): out: an icon stands at the start by itself: `trailing` puts it at the end
-  ToggleGroupItem.trailing (boolean): boolean
-  ToggleGroupItem.loadingIcon (icon, any, default appConfig.ui.icons.loading): out: shown by itself while its action runs
-  HTML attributes, passed through and out: autofocus, form, formaction, formenctype, formmethod, formnovalidate, formtarget, name
-  parts a style can be set on: item, root
-  #leading: out: the field's settings fill it
-  #default: out: the field's settings fill it
-  #trailing: out: the field's settings fill it
-  @change: out: the form reads the field
-  @update:modelValue: out: the component keeps its own state
+Toggle: out (a yes or no, as `checkbox`, which says by its words what is agreed to)
+  has activeClass, activeColor, activeVariant, as, autofocus, avatar, block, class, color, defaultValue, disabled, exactActiveClass, form, formaction, formenctype, formmethod, formnovalidate, formtarget, icon, id, inactiveClass, label, leading, leadingIcon, loading, loadingIcon, modelValue, name, onClick, required, size, square, trailing, trailingIcon, ui, variant, viewTransition
+ToggleGroup: out (one or several of a list, as `select`, `radio_group` and `checkbox_group`)
+  has activeColor, activeVariant, as, attached, class, color, defaultValue, disabled, items, labelKey, loop, modelValue, name, orientation, required, rovingFocus, size, type, ui, valueKey, variant
 Tooltip: container
   text (string): text, up to 200
   kbds (list of KbdProps or list of string): list of texts, up to 20 each

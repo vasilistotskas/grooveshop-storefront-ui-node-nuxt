@@ -14,6 +14,11 @@ export function parseBuilderPage(featureOn: (feature: StoreFeatureName) => boole
   return parseDocument(raw, 'page', builderBlocks, { featureOn, onSkip: logSkippedNode })
 }
 
+/** Whether a node is a form or holds one, at any depth. */
+function holdsForm(node: BuilderNode): boolean {
+  return parseVersionedType(node.type)?.type === 'form' || Object.values(node.blocks ?? {}).some(holdsForm)
+}
+
 /**
  * A parsed page made ready to render, as of now: the drawing of each icon the
  * app does not hold brought along (`resolveIcons`), its data settings read and
@@ -26,13 +31,14 @@ export function parseBuilderPage(featureOn: (feature: StoreFeatureName) => boole
  * function, so the preview draws what a release will. `keepHidden` is the
  * editor canvas, which keeps a node the page would leave out so the merchant
  * can see why it is empty; `staffHeaders`, the preview's, lets it show an
- * image nobody has published.
+ * image nobody has published. `source` is the published document it is, which
+ * a section with a form carries for the answer to name; the preview has none.
  */
 export async function renderBuilderPage(
   event: RequestEvent,
   parsed: BuilderDocument,
   embeddedVideos: readonly EmbeddedVideo[],
-  options: BuilderReadOptions = {},
+  options: BuilderReadOptions & { source?: BuilderFormSource } = {},
 ): Promise<BuilderPage> {
   const { document: withIcons, drawings } = resolveIcons(parsed, builderBlocks)
   const { document: withData, readFailed } = await resolveBuilderData(event, withIcons, options)
@@ -43,7 +49,7 @@ export async function renderBuilderPage(
     ...(Object.keys(drawings).length > 0 && { icons: drawings }),
     sections: document.order.map((id) => {
       const node = document.sections[id]!
-      return { id, componentType: parseVersionedType(node.type)!.type, props: sectionProps(node, id, builderBlocks), embeddedVideos }
+      return { id, componentType: parseVersionedType(node.type)!.type, props: sectionProps(node, id, builderBlocks), embeddedVideos, ...(options.source && holdsForm(node) && { formSource: options.source }) }
     }),
   }
 }

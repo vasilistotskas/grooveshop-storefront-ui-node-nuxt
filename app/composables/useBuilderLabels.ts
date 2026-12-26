@@ -64,6 +64,10 @@ export function useBuilderLabels() {
 
   return {
     blockLabel,
+    /** What a ready kind of a block is called in the library (a form's email field); none for a preset the library does not offer by itself. */
+    presetLabel: (type: string, preset: string) => labels.te(`presetNames.${type}.${preset}`, DEFAULT_LOCALE) ? read(`presetNames.${type}.${preset}`) : undefined,
+    /** What a ready form is called (`builderFormDesigns`). */
+    formDesignLabel: (name: string) => read(`formDesigns.${name}`),
     /** Why what holds a block takes no more of it (`editor.most`). */
     mostText: (type: string) => read(`blocks.${type}.most`),
     /** What a static part of a section is called, by its slot (`primaryButton`): one name per slot, whichever section has it. */
