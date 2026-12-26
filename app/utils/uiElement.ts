@@ -110,6 +110,8 @@ const ADAPTED: Readonly<Record<string, (props: Record<string, unknown>, part: Ui
     const picture = readyImage(light as ResolvedImage | undefined) ?? readyImage(dark as ResolvedImage | undefined)
     return { alt: picture?.alt ?? '', width: picture?.width, height: picture?.height, loading: 'lazy', class: 'h-auto max-w-full rounded-lg' }
   },
+  // Joined buttons have no second row to go to: on a narrow screen their labels are cut, never the page widened.
+  field_group: ({ ui }, { style }) => ({ ui: { ...(ui as object), base: ['max-w-full *:min-w-0', styleClasses(style)?.base] } }),
   // Its logos are drawn by `Element/Logos`; on a phone they take as many rows as they need.
   page_logos: ({ ui }, { style }) => ({ items: undefined, ui: { ...(ui as object), logos: ['flex-wrap gap-y-8', styleClasses(style)?.logos] } }),
 }

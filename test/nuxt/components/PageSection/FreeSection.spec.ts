@@ -80,6 +80,8 @@ describe('PageSection/FreeSection', () => {
     const joined = wrapper.findAllComponents({ name: 'UButton' })
     expect(joined.map(link => [link.props('color'), link.props('variant'), link.props('size')])).toEqual([['primary', 'solid', 'xs'], ['primary', 'outline', 'xs']])
     expect(new Set(joined.map(({ element }) => element.parentElement)).size).toBe(1)
+    // On a phone the labels are cut, never the page widened.
+    expect([...joined[0]!.element.parentElement!.classList]).toEqual(expect.arrayContaining(['max-w-full', '*:min-w-0']))
   })
 
   it('stands the heading row where the elements stand', async () => {

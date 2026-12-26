@@ -1,0 +1,11 @@
+kind: new
+area: content
+audience: admin
+feature: null
+guide: /admin/content/page-builder
+el:
+  title: Ελεύθερη ενότητα με ό,τι στοιχεία θέλετε
+  body: Στον Page Builder προσθέτετε μια «Ελεύθερη ενότητα» και τη συνθέτετε μόνοι σας από κείμενα, εικόνες, κουμπιά, κάρτες, πλέγματα, λίστες, πρόσωπα και λογότυπα, με τη σειρά που θέλετε. Κάθε στοιχείο έχει όλες τις ρυθμίσεις του και τη δική του εμφάνιση, στα «Περισσότερες ρυθμίσεις».
+en:
+  title: A free section with any elements you like
+  body: In the Page Builder you add a "Free section" and compose it yourself from texts, pictures, buttons, cards, grids, lists, people and logos, in the order you want. Each element has all its settings and a look of its own, under "More settings".
