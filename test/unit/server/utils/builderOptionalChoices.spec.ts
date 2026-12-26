@@ -19,7 +19,7 @@ import { realBlocks } from '~~/test/helpers/realBlocks'
  * every optional choice the catalogue serves Django: the value that draws
  * it (or the values, where several draw the same look), or `null` where no
  * value names that look (a colour scheme left out
- * follows the page; an icon left out draws none). A choice added to a block
+ * follows the page). A choice added to a block
  * fails here until it says what its Default draws.
  *
  * Reads the REAL blocks of `app/blocks` (`test/helpers/realBlocks.ts`).
@@ -36,16 +36,13 @@ const NUXT_UI_TYPES = new Set(nuxtUiBlocks.map(({ type }) => type))
 const LEFT_OUT: Record<string, Record<string, string | readonly string[] | null>> = {
   blog_categories: { '/layout': 'slider', '/look': null },
   blog_posts_carousel: { '/surface': 'default', '/colorScheme': null },
-  blog_posts_grid: { '/surface': 'default', '/colorScheme': null, '/phoneLayout': 'row', '/layout': null, '/icon': null, '/look': null },
+  blog_posts_grid: { '/surface': 'default', '/colorScheme': null, '/phoneLayout': 'row', '/layout': null, '/look': null },
   blog_posts_list: { '/surface': 'default', '/colorScheme': null, '/look': null },
   business_hours: { '/surface': 'default' },
   contact_panel: { '/surface': 'primary' },
-  // The check mark in the usual look, none in the magazine one.
-  bullet: { '/icon': null },
   cta_banner: { '/surface': 'default', '/look': null },
   divider: { '/variant': 'line' },
   faq: { '/surface': 'default' },
-  feature_item: { '/icon': null },
   featured_products: { '/surface': 'default', '/colorScheme': null, '/products/stock': 'any' },
   // Left out, a cell shows its icon, and a phone stacks the cells.
   features_grid: { '/surface': 'default', '/decor': 'none', '/marker': null, '/phoneLayout': null, '/layout': 'grid', '/look': null },
@@ -59,7 +56,6 @@ const LEFT_OUT: Record<string, Record<string, string | readonly string[] | null>
   // No ground of its own, where `default` adds the raised band's hairlines.
   loyalty_hero: { '/surface': null },
   media_text: { '/surface': 'default', '/imagePosition': 'left', '/imageFit': 'cropped', '/decor': 'none', '/look': null },
-  nav_link: { '/icon': null },
   partner_strip: { '/surface': 'ink' },
   pull_quote: { '/surface': 'ink' },
   newsletter_signup: { '/surface': 'muted', '/headingColor': null, '/look': null },
@@ -72,8 +68,6 @@ const LEFT_OUT: Record<string, Record<string, string | readonly string[] | null>
   store_assurances: { '/surface': 'default', '/layout': null },
   story_timeline: { '/surface': 'default', '/look': null },
   testimonials: { '/surface': 'default' },
-  timeline_entry: { '/icon': null },
-  trust_badge: { '/icon': null },
   trust_badges: { '/surface': 'default' },
 }
 

@@ -260,6 +260,8 @@ export interface BlockDefinition<Schema extends ZodObject = ZodObject> extends B
   linkRefs: readonly SettingsPointer[]
   /** Pointers of the action settings (`builderField.action`), read from the schema; not part of the catalogue, whose schema marks them. */
   actions: readonly SettingsPointer[]
+  /** Pointers of the icon settings (`builderField.icon`), read from the schema, as `actions` are. */
+  icons: readonly SettingsPointer[]
   /** The data settings of the schema (`builderField.ref`, `builderField.query`), derived by `defineBlock`. */
   data: Readonly<Record<SettingsPointer, DataDeclaration>>
   limits: BlockLimits
@@ -370,13 +372,27 @@ export interface BlockCatalogue {
    */
   pageSlugPattern: string
   /**
-   * Every icon the builder offers (`BUILDER_ICONS`), as the stores save
-   * them, with the name the editor gives it in each language: what a Django
-   * field holding one icon outside a block (a blog category's) is validated
+   * The icons the stores use most (`BUILDER_ICONS`), as they save them, with
+   * the name the editor gives it in each language: what a Django field
+   * holding one icon outside a block (a blog category's) is validated
    * against and offers.
    */
   icons: CatalogueIcon[]
+  /**
+   * Every name an icon setting may hold, by icon set (`builderIconSets`):
+   * `i-<set>-<name>` is an icon when `<name>` is listed under `<set>`. A
+   * setting that holds one says `format: "builder-icon"` in its schema
+   * (`BUILDER_ICON_FORMAT`), so the names are written once and not in
+   * every schema.
+   */
+  iconSets: Readonly<Record<string, readonly string[]>>
 }
+
+/** An icon's drawing, as @nuxt/icon takes it: what is inside its `<svg>`, and the box it is drawn in. */
+export interface IconDrawing { body: string, width: number, height: number }
+
+/** Icons' drawings by the name @nuxt/icon reads them by, `<set>:<name>`. */
+export type IconDrawings = Record<string, IconDrawing>
 
 /** An icon of the catalogue: its name as saved, and its label in every language. */
 export interface CatalogueIcon {
@@ -507,6 +523,8 @@ export interface BuilderPage {
   settings?: Record<string, unknown>
   /** The data of a section could not be read, so the page is drawn without it: a page no cache may keep. */
   readFailed?: true
+  /** The icons its sections draw that the app does not hold (`resolveIcons`); left out when there are none. */
+  icons?: IconDrawings
   sections: BuilderSection[]
 }
 

@@ -24,7 +24,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useStoreI18n('components/Builder/SettingField')
-const { settingLabel, settingHelp, optionLabel, iconLabel } = useBuilderLabels()
+const { settingLabel, settingHelp, optionLabel } = useBuilderLabels()
 
 /** The value a choice offers for "leave it to the section": never one of a setting's own values. */
 const UNSET = '@unset'
@@ -74,15 +74,14 @@ const record = computed(() => {
 
 /**
  * A choice's items: its values, and "the section's own default" first when
- * the setting may be left out. An icon's item shows the icon beside its name.
+ * the setting may be left out.
  */
 const choiceItems = computed(() => {
   const field = props.field
-  if (field.kind !== 'choice' && field.kind !== 'icon') return []
+  if (field.kind !== 'choice') return []
   const items = field.options.map(option => ({
-    label: field.kind === 'icon' ? iconLabel(option) : optionLabel(field.path, option),
+    label: optionLabel(field.path, option),
     value: option,
-    ...(field.kind === 'icon' && { icon: option }),
   }))
   return field.required ? items : [{ label: t('default'), value: UNSET }, ...items]
 })
@@ -220,13 +219,20 @@ function moveListItem(index: number, delta: -1 | 1): void {
       @update:model-value="setChoice"
     />
     <USelect
-      v-else-if="field.kind === 'choice' || field.kind === 'icon'"
+      v-else-if="field.kind === 'choice'"
       :model-value="choice"
       :items="(choiceItems as SelectItem[])"
-      :leading-icon="field.kind === 'icon' && choice !== UNSET ? choice : undefined"
       :disabled="locked"
       class="w-full"
       @update:model-value="setChoice"
+    />
+    <BuilderIconPicker
+      v-else-if="field.kind === 'icon'"
+      :value="text || undefined"
+      :label="label"
+      :clearable="!field.required"
+      :disabled="locked"
+      @update="set"
     />
     <USwitch
       v-else-if="field.kind === 'boolean' && field.required"

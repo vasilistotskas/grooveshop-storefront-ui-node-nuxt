@@ -4,12 +4,11 @@ import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { defineComponent, h } from 'vue'
 import * as z from 'zod'
 import { UApp } from '#components'
+import BuilderIconPicker from '~/components/Builder/IconPicker.vue'
 import BuilderSettingField from '~/components/Builder/SettingField.vue'
 import { defineBlock } from '~~/shared/builder/defineBlock'
 import { builderField } from '~~/shared/builder/fields'
-import { BUILDER_ICONS } from '~~/shared/builder/icons'
 import labels from '~~/app/builder/labels/el.json'
-import { inlineCopy } from '~~/test/helpers/inlineCopy'
 import postsGrid from '~/blocks/blog_posts_grid.block'
 import navLink from '~/blocks/nav_link.block'
 import newsletterSignup from '~/blocks/newsletter_signup.block'
@@ -19,8 +18,8 @@ import { makeAsset } from '~~/test/fixtures/media'
 /**
  * The image setting of the settings form: a block that declares a `media`
  * ref (no real block does yet) gets the library control, and the id it holds
- * is what the form stores. And the icon setting: a choice from the builder's
- * list, never free text.
+ * is what the form stores. And the icon setting: the icon picker, never free
+ * text.
  */
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
 mockNuxtImport('$api', () => api)
@@ -37,9 +36,6 @@ const photoBand = defineBlock({
 beforeEach(() => {
   api.routes({ '/api/builder/media/4': makeAsset({ id: 4, path: 'https://assets.example.test/hero.jpg' }) })
 })
-
-/** The field's own copy (el): its "section's own default" choice. */
-const fieldLabels = inlineCopy('app/components/Builder/SettingField.vue')
 
 const iconTile = defineBlock({
   type: 'icon_tile',
@@ -88,37 +84,28 @@ describe('BuilderSettingField, an image setting', () => {
 })
 
 describe('BuilderSettingField, an icon setting', () => {
-  it('offers the builder’s icons by name, each drawn beside it, and no text field', async () => {
-    const { wrapper } = await mount({ icon: 'i-lucide-shield' }, iconTile)
+  it('is the icon picker with the icon it holds, and no text field', async () => {
+    const { wrapper, updates } = await mount({ icon: 'i-lucide-shield' }, iconTile)
 
     expect(wrapper.find('input[type="text"]').exists()).toBe(false)
-    const trigger = wrapper.get('button[role="combobox"]')
-    expect(trigger.text()).toBe(labels.options.icon['i-lucide-shield'])
-    expect(trigger.find('.iconify').classes()).toContain('i-lucide:shield')
+    const picker = wrapper.getComponent(BuilderIconPicker)
+    expect(picker.props()).toMatchObject({ value: 'i-lucide-shield', clearable: true, disabled: false })
+    expect(picker.get('button').text()).toBe(labels.options.icon['i-lucide-shield'])
+    expect(picker.get('.iconify').classes()).toContain('i-lucide:shield')
 
-    await trigger.trigger('click')
-    await flushPromises()
-    const options = [...document.body.querySelectorAll('[role="option"]')]
-    // The section's own default (no icon) first, then every icon of the list.
-    expect(options).toHaveLength(BUILDER_ICONS.length + 1)
+    picker.vm.$emit('update', 'i-lucide-cake')
+    picker.vm.$emit('update', undefined)
+    expect(updates).toEqual([['icon', 'i-lucide-cake'], ['icon', undefined]])
   })
+})
 
-  it('stores the icon picked, and clears it when the section’s own default is picked', async () => {
-    const { wrapper, updates } = await mount({ icon: 'i-lucide-shield' }, iconTile)
-    const pick = async (name: string) => {
-      await wrapper.get('button[role="combobox"]').trigger('click')
-      await flushPromises()
-      const option = [...document.body.querySelectorAll<HTMLElement>('[role="option"]')].find(node => node.textContent?.trim() === name)
-      expect(option, name).toBeInstanceOf(HTMLElement)
-      // Reka selects an item on pointer-up, as a pointer does.
-      option?.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }))
-      await flushPromises()
-    }
+describe('BuilderSettingField, an icon setting that must hold one', () => {
+  it('does not let the icon be cleared', async () => {
+    const needed = defineBlock({ type: 'icon_needed', purpose: 'A block for a test.', version: 1, kinds: ['section'], schema: z.object({ icon: builderField.icon() }) })
 
-    await pick(labels.options.icon['i-heroicons-truck'])
-    await pick(fieldLabels.default)
+    const { wrapper } = await mount({ icon: 'i-lucide-shield' }, needed)
 
-    expect(updates).toEqual([['icon', 'i-heroicons-truck'], ['icon', undefined]])
+    expect(wrapper.getComponent(BuilderIconPicker).props('clearable')).toBe(false)
   })
 })
 

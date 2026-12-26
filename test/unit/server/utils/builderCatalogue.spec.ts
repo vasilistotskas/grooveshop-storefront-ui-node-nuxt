@@ -6,6 +6,7 @@ import { themeActionShadesFor, themeDefaultsFor } from '~~/shared/theme/defaults
 import { builderField } from '~~/shared/builder/fields'
 import { builderBlocks, builderCatalogueDocument, buildBlockCatalogue } from '~~/server/utils/builderCatalogue'
 import { fixtureBlocks, promoBanner, promoItem } from '~~/test/fixtures/builder/blocks'
+import { builderIconSets } from '~~/server/utils/builderIcons'
 import { BUILDER_PAGE_HEADING_MAX_LENGTH } from '~~/shared/constants/builder'
 import { BUILDER_ICONS } from '~~/shared/builder/icons'
 import elLabels from '~/builder/labels/el.json'
@@ -140,7 +141,7 @@ describe('buildBlockCatalogue', () => {
     })
 
     it('is that of an empty catalogue when no block is defined', () => {
-      expect(buildBlockCatalogue([])).toEqual({ hash: expect.stringMatching(/^[0-9a-f]{16}$/), blocks: [], dataLimits: expect.any(Object), documentKinds: expect.any(Object), templates: expect.any(Array), templatesWithoutAddress: expect.any(Array), templateDefaults: {}, templatesAnchorFirst: [], templateAccepts: {}, reservedSegments: expect.any(Array), pageSlugPattern: expect.any(String), icons: expect.any(Array) })
+      expect(buildBlockCatalogue([])).toEqual({ hash: expect.stringMatching(/^[0-9a-f]{16}$/), blocks: [], dataLimits: expect.any(Object), documentKinds: expect.any(Object), templates: expect.any(Array), templatesWithoutAddress: expect.any(Array), templateDefaults: {}, templatesAnchorFirst: [], templateAccepts: {}, reservedSegments: expect.any(Array), pageSlugPattern: expect.any(String), icons: expect.any(Array), iconSets: builderIconSets })
     })
 
     it('states the segments no custom page can take, sorted, with the page types a static route renders', () => {
@@ -261,6 +262,12 @@ describe('buildBlockCatalogue', () => {
 
     it('takes no inherited property of a label file for a label', () => {
       expect(() => buildBlockCatalogue([], undefined, undefined, ['toString'])).toThrow(/"toString" has no el label/)
+    })
+
+    it('has every icon it lists among the names an icon setting may hold', () => {
+      const { icons, iconSets } = buildBlockCatalogue([])
+
+      expect(icons.filter(({ name }) => !Object.entries(iconSets).some(([set, names]) => name.startsWith(`i-${set}-`) && names.includes(name.slice(`i-${set}-`.length))))).toEqual([])
     })
 
     it('is part of the hash', () => {

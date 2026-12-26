@@ -1,12 +1,15 @@
 import { describe, it, expect } from 'vitest'
-import { BUILDER_ICONS, BUILDER_ICON_SETS, builderIconBundleName, builderIconOf } from '~~/shared/builder/icons'
+import * as z from 'zod'
+import { BUILDER_ICONS, BUILDER_ICON_PATTERN, BUILDER_ICON_SETS, builderIconBundleName, builderIconOf } from '~~/shared/builder/icons'
+import { defineBlock } from '~~/shared/builder/defineBlock'
 import { builderField } from '~~/shared/builder/fields'
+import { blockSettingsJsonSchema } from '~~/shared/builder/jsonSchema'
 
 /**
- * The one list of the icons the builder offers. Every icon setting is that
- * list (`builderField.icon()`; `labels.spec.ts` holds each entry named in
- * both languages), each entry has the name the icon bundle reads, and a
- * name a store saved with a colon, `i-<set>:<name>`, finds its entry.
+ * The icons the stores use most, and the shape of an icon setting. Each entry
+ * has the name the icon bundle reads (`labels.spec.ts` holds it named in both
+ * languages), and a name a store saved with a colon, `i-<set>:<name>`, finds
+ * its entry. Which names exist is `builderIcons.spec.ts`'s.
  */
 
 /**
@@ -33,10 +36,8 @@ const PUBLISHED_2026_11_13 = [
 ]
 
 describe('BUILDER_ICONS', () => {
-  it('is the only thing an icon setting takes', () => {
-    expect(builderField.icon().options).toEqual(BUILDER_ICONS)
-    expect(builderField.icon().safeParse('i-lucide-star').success).toBe(false)
-    expect(builderField.icon().safeParse('i-lucide:shield').success).toBe(false)
+  it('is held whole by an icon setting', () => {
+    expect(BUILDER_ICONS.filter(icon => !builderField.icon().safeParse(icon).success)).toEqual([])
   })
 
   it('holds every icon the stores had published, as they saved it', () => {
@@ -46,6 +47,37 @@ describe('BUILDER_ICONS', () => {
   it('holds each icon once, from one of its sets', () => {
     expect(new Set(BUILDER_ICONS).size).toBe(BUILDER_ICONS.length)
     for (const icon of BUILDER_ICONS) expect(BUILDER_ICON_SETS.some(set => icon.startsWith(`i-${set}-`))).toBe(true)
+  })
+})
+
+describe('an icon setting', () => {
+  it.each([
+    ['i-lucide-cake', true],
+    ['i-lucide-no-such-icon', true],
+    ['i-lucide:shield', false],
+    ['i-mdi-home', false],
+    ['i-lucide-', false],
+    ['i-lucide-Cake', false],
+    ['i-lucide-cake"><script>', false],
+    [`i-lucide-${'a'.repeat(60)}`, false],
+    ['', false],
+  ])('of %s is read: %s', (name, read) => {
+    expect(builderField.icon().safeParse(name).success).toBe(read)
+  })
+
+  it('says in its schema where its names are listed, and lists none itself', () => {
+    const { properties } = blockSettingsJsonSchema(z.object({ icon: builderField.icon() })) as { properties: Record<string, unknown> }
+
+    expect(properties.icon).toEqual({ type: 'string', maxLength: 64, pattern: BUILDER_ICON_PATTERN.source, format: 'builder-icon', description: expect.stringContaining('i-lucide-<name>') })
+  })
+
+  it('is listed by the block that has it, wherever it is', () => {
+    const { icons } = defineBlock({
+      type: 'icon_places', purpose: 'A block for a test.', version: 1, kinds: ['block'],
+      schema: z.object({ icon: builderField.icon().optional(), avatar: z.strictObject({ icon: builderField.icon().optional() }), rows: z.array(z.strictObject({ mark: builderField.icon() })), label: builderField.text(10) }),
+    })
+
+    expect(icons).toEqual(['/icon', '/avatar/icon', '/rows/*/mark'])
   })
 })
 

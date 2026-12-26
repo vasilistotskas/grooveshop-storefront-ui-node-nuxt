@@ -91,6 +91,24 @@ describe('the canvas bridge', () => {
     expect(told()).toEqual(['ready', 'drawn'])
   })
 
+  it('hands on the drawings its pages and menus brought, before it draws them', async () => {
+    const [cake, pizza] = ['<path d="M1h2"/>', '<path d="M3h4"/>'].map(body => ({ body, width: 24, height: 24 }))
+    api.routes({ '/api/builder/preview': {
+      pages: { 'template:home': { sections: [], icons: { 'lucide:cake': cake } } },
+      navigation: { icons: { 'lucide:pizza': pizza } },
+    } })
+    let held: unknown
+    const stopWatching = watch(preview, () => {
+      held = { ...useNuxtApp().payload.data }
+    }, { flush: 'sync' })
+
+    send(documents())
+    await settle()
+    stopWatching()
+
+    expect(held).toMatchObject({ 'lucide:cake': cake, 'lucide:pizza': pizza })
+  })
+
   it('asks once for a burst of changes, with the last of them', async () => {
     send(documents({ 'template:home': COPY }))
     send(documents({ 'template:home': COPY, 'group:header': COPY }))

@@ -30,6 +30,7 @@ export function useNavigation() {
   // there on why `useNuxtApp().$i18n` is not the context-free
   // alternative it appears to be.
   const { locale } = useI18n({ useScope: 'global' })
+  const nuxtApp = useNuxtApp()
   const { data, error } = useApi<NavigationItems>(
     '/api/builder/navigation',
     {
@@ -38,6 +39,10 @@ export function useNavigation() {
       // render: with the default 'cancel' each reader re-issued the
       // request (3x per page in the crawl logs). See useStoreSettings.
       dedupe: 'defer',
+      transform: (menus) => {
+        keepIconDrawings(nuxtApp, menus.icons)
+        return menus
+      },
     },
   )
 

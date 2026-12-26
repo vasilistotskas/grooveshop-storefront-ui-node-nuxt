@@ -93,10 +93,11 @@ function catalogueBlock(definition: BlockDefinition): CatalogueBlock {
  * are the first path segments no custom page can take (`RESERVED_SEGMENTS`)
  * and `pageSlugPattern` the shape of one that can (`CUSTOM_PAGE_SLUG_PATTERN`):
  * Django refuses a new `page:<slug>` that is not a custom page's address
- * (`isCustomPageSlug`), a template's name included. `icons` is the
- * one list of icons the builder offers (`BUILDER_ICONS`), each with the
- * editor's label in every language, for the Django fields that hold one of
- * them outside a block, such as a blog category's icon. All are part
+ * (`isCustomPageSlug`), a template's name included. `icons` lists the
+ * icons the stores use most (`BUILDER_ICONS`), each with the editor's
+ * label in every language, for the Django fields that hold one of
+ * them outside a block, such as a blog category's icon, and `iconSets` every
+ * name an icon setting may hold (`builderIconSets`). All are part
  * of the hash.
  *
  * Refuses a set that contradicts itself: two blocks of one type, a block
@@ -185,8 +186,8 @@ export function buildBlockCatalogue(
   const dataLimits = { ...DATA_LIMITS }
   const iconList = catalogueIcons(icons)
   const reserved = reservedSegments.toSorted()
-  const hash = createHash('sha256').update(JSON.stringify({ blocks, dataLimits, documentKinds, templates: names, templatesWithoutAddress, templateDefaults, templatesAnchorFirst, templateAccepts, reservedSegments: reserved, pageSlugPattern, icons: iconList })).digest('hex').slice(0, 16)
-  return { hash, blocks, dataLimits, documentKinds, templates: names, templatesWithoutAddress, templateDefaults, templatesAnchorFirst, templateAccepts, reservedSegments: reserved, pageSlugPattern, icons: iconList }
+  const hash = createHash('sha256').update(JSON.stringify({ blocks, dataLimits, documentKinds, templates: names, templatesWithoutAddress, templateDefaults, templatesAnchorFirst, templateAccepts, reservedSegments: reserved, pageSlugPattern, icons: iconList, iconSets: builderIconSets })).digest('hex').slice(0, 16)
+  return { hash, blocks, dataLimits, documentKinds, templates: names, templatesWithoutAddress, templateDefaults, templatesAnchorFirst, templateAccepts, reservedSegments: reserved, pageSlugPattern, icons: iconList, iconSets: builderIconSets }
 }
 
 /**
