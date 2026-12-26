@@ -143,9 +143,14 @@ async function add(offer: BuilderLibraryOffer): Promise<void> {
         :placeholder="t('placeholder')"
         :autofocus="!isMobile"
         class="min-h-0 flex-1"
-        :ui="{ item: 'items-center gap-3', itemLabel: 'whitespace-normal', itemDescription: `
-          whitespace-normal
-        ` }"
+        :ui="{
+          item: `
+            items-center gap-3
+            data-highlighted:before:ring data-highlighted:before:ring-primary
+          `,
+          itemLabel: 'font-medium whitespace-normal',
+          itemDescription: 'whitespace-normal',
+        }"
       >
         <template #item-leading="{ item }">
           <span
