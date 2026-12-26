@@ -1,0 +1,129 @@
+import * as z from 'zod'
+import type { ZodObject, ZodType } from 'zod'
+
+import { BUILDER_DEFAULT_PRESET } from '../../constants/builderEditor'
+import type { BlockConfig, BlockDefinition, SettingsPointer } from '../../types/builder'
+import { defineBlock } from '../defineBlock'
+import { builderField } from '../fields'
+import type { UiElementData, UiItemData, UiSettingData } from './data'
+import written from './elements.json'
+import { styleSetting } from './style'
+
+/**
+ * The blocks of the Nuxt UI elements the builder offers, made from
+ * `elements.json` (`scripts/builder/nuxt-ui/generate.ts`): ordinary
+ * definitions, so the catalogue, Django, the editor, the outline and the AI
+ * tools read them as any other. No element has a file of its own.
+ */
+const GROUPS = written.groups as unknown as Readonly<Record<string, Readonly<Record<string, UiSettingData>>>>
+const ELEMENTS = written.elements as unknown as Readonly<Record<string, UiElementData>>
+
+/** The part of an element that holds what a merchant puts in one of its places (a card's foot). */
+export const ELEMENT_SLOT = 'element_slot'
+
+/** Everything that goes where elements go: the group `element` of the catalogue (`childGroups`). `image` and `text` are the platform's own. */
+export const ELEMENT_TYPES: readonly string[] = [...Object.keys(ELEMENTS), 'image', 'text'].toSorted()
+
+/** How many children one element takes: Django's own cap (`BUILDER_MAX_BLOCKS_PER_NODE`). */
+const MAX_CHILDREN = 50
+
+/** What a form shows first, in this order; every other setting is behind "More settings", by name. */
+const FIRST = ['label', 'title', 'name', 'value', 'text', 'parts', 'description', 'action', 'to', 'src', 'light', 'dark', 'alt', 'icon', 'avatar', 'columns', 'color', 'variant', 'size', 'side', 'type', 'orientation', 'position', 'divide']
+
+function schemaOf(setting: UiSettingData): ZodType {
+  switch (setting[0]) {
+    case 'text': return builderField.text(setting[1])
+    case 'number': return builderField.integer(setting[1], setting[2])
+    case 'choice': return z.enum(setting.slice(1) as [string, ...string[]])
+    case 'icon': return builderField.icon()
+    case 'link': return builderField.link()
+    case 'media': return builderField.ref('media', { onMissing: 'empty' })
+    case 'boolean': case 'newTab': case 'paidLink': return builderField.boolean()
+    case 'group': return z.strictObject(shapeOf(GROUPS[setting[1]]!))
+  }
+}
+
+const placeOf = (name: string) => FIRST.includes(name) ? FIRST.indexOf(name) : FIRST.length
+
+const shapeOf = (settings: Readonly<Record<string, UiSettingData>>) =>
+  Object.fromEntries(Object.entries(settings).toSorted(([a], [b]) => placeOf(a) - placeOf(b)).map(([name, setting]) => [name, schemaOf(setting).optional()]))
+
+function textsOf(settings: Readonly<Record<string, UiSettingData>>, under = ''): SettingsPointer[] {
+  return Object.entries(settings).flatMap(([name, setting]): SettingsPointer[] => {
+    switch (setting[0]) {
+      case 'text': return [`${under}/${name}` as SettingsPointer]
+      case 'group': return textsOf(GROUPS[setting[1]]!, `${under}/${name}`)
+      default: return []
+    }
+  })
+}
+
+const editorOf = (settings: Readonly<Record<string, UiSettingData>>, others: readonly string[] = []): BlockConfig['editor'] => ({
+  title: ['label', 'title', 'name', 'text', 'parts', 'value', 'alt'].filter(name => settings[name]?.[0] === 'text').slice(0, 1),
+  more: [...Object.keys(settings).filter(name => !FIRST.includes(name)), ...others],
+})
+
+/** What only one element has, beside what is written for every one. */
+const OWN: Readonly<Record<string, (shape: Record<string, ZodType>) => ZodObject>> = {
+  // What the button does instead of following a link is the platform's own, no prop of `UButton` (`PageSection/Button`).
+  button: ({ label, ...shape }) => z.object({ label: label!, action: builderField.action().optional(), ...shape })
+    // One button does one thing. The rule is stated in the catalogue too, so Django refuses it on save.
+    .refine(button => (button as { to?: unknown }).to === undefined || button.action === undefined, { message: 'holds a link or an action, not both' })
+    .meta({ not: { required: ['to', 'action'] } }),
+}
+
+function itemBlock(type: string, owner: string, { settings }: UiItemData): BlockDefinition<ZodObject> {
+  return defineBlock({
+    type,
+    purpose: `One item of a ${owner}, in the order it is given.`,
+    version: 1,
+    kinds: ['block'],
+    schema: z.object(shapeOf(settings)),
+    translatable: textsOf(settings),
+    presets: [{ id: BUILDER_DEFAULT_PRESET, settings: {} }],
+    editor: editorOf(settings),
+  })
+}
+
+function elementBlock(type: string, data: UiElementData): BlockDefinition<ZodObject> {
+  const { settings, parts, items } = data
+  /** A list arrives with two items to fill in. */
+  const arriving = data.arrivesWith ?? Object.keys(items ?? {}).flatMap(item => [item, item])
+  const shape = { ...shapeOf(settings), ...(parts.length > 0 && { style: styleSetting(parts).optional() }) }
+  return defineBlock({
+    type,
+    purpose: data.purpose,
+    version: 1,
+    kinds: ['block'],
+    schema: OWN[type]?.(shape) ?? z.object(shape),
+    translatable: textsOf(settings),
+    ...(items && {
+      children: { allowed: Object.keys(items) },
+      childList: Object.fromEntries(Object.entries(items).map(([item, { prop }]) => [item, prop])),
+    }),
+    ...(data.main && { children: { allowed: data.only ?? ELEMENT_TYPES }, itemList: 'elements' }),
+    static: Object.fromEntries(Object.keys(data.slots ?? {}).map(slot => [slot, ELEMENT_SLOT])),
+    ...((data.main || data.slots || items) && { limits: { maxBlocks: data.max ?? MAX_CHILDREN } }),
+    // Its words come from the editor's labels (`presets.<type>`).
+    presets: [{ id: BUILDER_DEFAULT_PRESET, settings: {}, ...(arriving.length > 0 && { blocks: arriving.map(child => ({ type: child })) }) }],
+    editor: { ...editorOf(settings, parts.length > 0 ? ['style'] : []), ...(data.starts && { starts: data.starts }) },
+  })
+}
+
+export const nuxtUiBlocks: readonly BlockDefinition<ZodObject>[] = [
+  ...Object.entries(ELEMENTS).flatMap(([type, data]) => [
+    elementBlock(type, data),
+    ...Object.entries(data.items ?? {}).map(([item, itemData]) => itemBlock(item, type, itemData)),
+  ]),
+  defineBlock({
+    type: ELEMENT_SLOT,
+    purpose: 'What stands in one place of an element, such as the foot of a card: any elements, in order. It is part of that element, never added on its own.',
+    version: 1,
+    kinds: ['block'],
+    schema: z.object({}),
+    children: { allowed: ELEMENT_TYPES },
+    itemList: 'elements',
+    limits: { maxBlocks: MAX_CHILDREN },
+    presets: [{ id: BUILDER_DEFAULT_PRESET, settings: {} }],
+  }),
+]

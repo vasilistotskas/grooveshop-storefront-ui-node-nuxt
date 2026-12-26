@@ -1,10 +1,10 @@
 {
-  "hash": "0abd58b552549446",
+  "hash": "dc3cc4b19fc6147c",
   "blocks": [
     {
       "type": "alert",
       "version": 1,
-      "purpose": "A highlighted box with a title, a description and an icon, in a colour and style, for a notice the visitor should not miss, such as a delivery delay or a change of opening hours.",
+      "purpose": "A tinted notice with a bold title, a line of text and an icon, in a colour and style, for what shoppers should know, such as a delay or a closing date. Use it inside a section, not as a page banner.",
       "accepts": [
         1
       ],
@@ -22,6 +22,9 @@
           },
           "icon": {
             "$ref": "#/$defs/s3305a5ae"
+          },
+          "avatar": {
+            "$ref": "#/$defs/sd47432cb"
           },
           "color": {
             "type": "string",
@@ -43,19 +46,64 @@
               "soft",
               "subtle"
             ]
+          },
+          "orientation": {
+            "type": "string",
+            "enum": [
+              "horizontal",
+              "vertical"
+            ]
+          },
+          "close": {
+            "type": "boolean"
+          },
+          "closeIcon": {
+            "$ref": "#/$defs/s3305a5ae"
+          },
+          "style": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "root",
+                "wrapper",
+                "title",
+                "description",
+                "icon",
+                "avatar",
+                "actions",
+                "close"
+              ]
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/s0b3b0e50"
+            }
           }
         },
         "additionalProperties": false
       },
       "translatable": [
-        "/title",
-        "/description"
+        "/avatar/alt",
+        "/avatar/text",
+        "/description",
+        "/title"
       ],
       "refs": {},
       "linkRefs": [],
-      "limits": {},
+      "data": {
+        "/avatar/src": {
+          "field": "ref",
+          "kind": "media",
+          "onMissing": "empty"
+        }
+      },
+      "limits": {
+        "maxBlocks": 3
+      },
       "children": {
-        "allowed": []
+        "allowed": [
+          "button"
+        ]
       },
       "kinds": [
         "block"
@@ -107,7 +155,7 @@
     {
       "type": "avatar",
       "version": 1,
-      "purpose": "A round picture of a person or a brand, drawn from a picture of the media library, an icon or a short text such as initials when there is no picture, in a size and a colour. Use it for a person who is quoted or who signs a text.",
+      "purpose": "A small round picture of a person or a brand, or its initials or an icon when there is no picture, in a colour and size. Use it beside a name or a message.",
       "accepts": [
         1
       ],
@@ -115,6 +163,10 @@
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 10
+          },
           "src": {
             "type": "integer",
             "minimum": 1,
@@ -131,10 +183,6 @@
           },
           "icon": {
             "$ref": "#/$defs/s3305a5ae"
-          },
-          "text": {
-            "type": "string",
-            "maxLength": 10
           },
           "color": {
             "type": "string",
@@ -161,6 +209,24 @@
               "2xl",
               "3xl"
             ]
+          },
+          "chip": {
+            "type": "boolean"
+          },
+          "style": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "root",
+                "image",
+                "fallback",
+                "icon"
+              ]
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/s0b3b0e50"
+            }
           }
         },
         "additionalProperties": false
@@ -193,6 +259,96 @@
       ]
     },
     {
+      "type": "avatar_group",
+      "version": 1,
+      "purpose": "Several avatars in a row that overlap, with how many more there are. Use it to show a team or the people behind something.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "color": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "secondary",
+              "success",
+              "info",
+              "warning",
+              "error",
+              "neutral"
+            ]
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "3xs",
+              "2xs",
+              "xs",
+              "sm",
+              "md",
+              "lg",
+              "xl",
+              "2xl",
+              "3xl"
+            ]
+          },
+          "max": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "style": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "root",
+                "base"
+              ]
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/s0b3b0e50"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxBlocks": 50
+      },
+      "children": {
+        "allowed": [
+          "avatar"
+        ]
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {},
+          "blocks": [
+            {
+              "type": "avatar"
+            },
+            {
+              "type": "avatar"
+            },
+            {
+              "type": "avatar"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "type": "badge",
       "version": 1,
       "purpose": "A small pill with a short label and an optional icon, in a colour, style and size, that marks a status or a category such as New or Sale. Use it beside the part it describes.",
@@ -206,6 +362,12 @@
           "label": {
             "type": "string",
             "maxLength": 100
+          },
+          "icon": {
+            "$ref": "#/$defs/s3305a5ae"
+          },
+          "avatar": {
+            "$ref": "#/$defs/sd47432cb"
           },
           "color": {
             "type": "string",
@@ -238,20 +400,48 @@
               "xl"
             ]
           },
-          "icon": {
-            "$ref": "#/$defs/s3305a5ae"
+          "square": {
+            "type": "boolean"
           },
           "trailing": {
             "type": "boolean"
+          },
+          "trailingIcon": {
+            "$ref": "#/$defs/s3305a5ae"
+          },
+          "style": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "base",
+                "label",
+                "leadingIcon",
+                "leadingAvatar",
+                "trailingIcon"
+              ]
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/s0b3b0e50"
+            }
           }
         },
         "additionalProperties": false
       },
       "translatable": [
+        "/avatar/alt",
+        "/avatar/text",
         "/label"
       ],
       "refs": {},
       "linkRefs": [],
+      "data": {
+        "/avatar/src": {
+          "field": "ref",
+          "kind": "media",
+          "onMissing": "empty"
+        }
+      },
       "limits": {},
       "children": {
         "allowed": []
@@ -1064,6 +1254,12 @@
           "to": {
             "$ref": "#/$defs/sd3286b7c"
           },
+          "icon": {
+            "$ref": "#/$defs/s3305a5ae"
+          },
+          "avatar": {
+            "$ref": "#/$defs/sd47432cb"
+          },
           "color": {
             "type": "string",
             "enum": [
@@ -1097,8 +1293,42 @@
               "xl"
             ]
           },
-          "icon": {
+          "block": {
+            "type": "boolean"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "rel": {
+            "type": "boolean"
+          },
+          "square": {
+            "type": "boolean"
+          },
+          "target": {
+            "type": "boolean"
+          },
+          "trailing": {
+            "type": "boolean"
+          },
+          "trailingIcon": {
             "$ref": "#/$defs/s3305a5ae"
+          },
+          "style": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "base",
+                "label",
+                "leadingIcon",
+                "leadingAvatar",
+                "trailingIcon"
+              ]
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/s0b3b0e50"
+            }
           }
         },
         "not": {
@@ -1110,6 +1340,8 @@
         "additionalProperties": false
       },
       "translatable": [
+        "/avatar/alt",
+        "/avatar/text",
         "/label"
       ],
       "refs": {},
@@ -1125,6 +1357,533 @@
         "/action/promotion": {
           "field": "ref",
           "kind": "promotion",
+          "onMissing": "empty"
+        },
+        "/avatar/src": {
+          "field": "ref",
+          "kind": "media",
+          "onMissing": "empty"
+        }
+      },
+      "limits": {},
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
+        }
+      ]
+    },
+    {
+      "type": "card",
+      "version": 1,
+      "purpose": "A framed box with a title, a line of text and elements under them, and a foot for elements of its own, such as a button. Use it to keep together what belongs together, several side by side in a page_grid.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "variant": {
+            "type": "string",
+            "enum": [
+              "solid",
+              "outline",
+              "soft",
+              "subtle"
+            ]
+          },
+          "style": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "root",
+                "header",
+                "title",
+                "description",
+                "body",
+                "footer"
+              ]
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/s0b3b0e50"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/description",
+        "/title"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxBlocks": 50
+      },
+      "children": {
+        "allowed": [
+          "@element"
+        ]
+      },
+      "static": {
+        "footer": "element_slot"
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {},
+          "blocks": [
+            {
+              "type": "text"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "chat_message",
+      "version": 1,
+      "purpose": "One message of a conversation, on the left or the right, with an icon or a picture of who wrote it. Use a few in order to show a question a customer asked and the answer.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "parts": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "icon": {
+            "$ref": "#/$defs/s3305a5ae"
+          },
+          "avatar": {
+            "$ref": "#/$defs/sd47432cb"
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "secondary",
+              "success",
+              "info",
+              "warning",
+              "error",
+              "neutral"
+            ]
+          },
+          "variant": {
+            "type": "string",
+            "enum": [
+              "solid",
+              "outline",
+              "soft",
+              "subtle",
+              "naked"
+            ]
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "right",
+              "left"
+            ]
+          },
+          "compact": {
+            "type": "boolean"
+          },
+          "style": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "root",
+                "container",
+                "body",
+                "leading",
+                "leadingIcon",
+                "leadingAvatar",
+                "text",
+                "actions"
+              ]
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/s0b3b0e50"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/avatar/alt",
+        "/avatar/text",
+        "/parts"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "data": {
+        "/avatar/src": {
+          "field": "ref",
+          "kind": "media",
+          "onMissing": "empty"
+        }
+      },
+      "limits": {
+        "maxBlocks": 50
+      },
+      "children": {
+        "allowed": [
+          "@element"
+        ]
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
+        }
+      ]
+    },
+    {
+      "type": "chat_shimmer",
+      "version": 1,
+      "purpose": "A short line of text with a light that passes over it. Use it once on a page, for a word that something is happening now.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "duration": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "spread": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/text"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {},
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
+        }
+      ]
+    },
+    {
+      "type": "chip",
+      "version": 1,
+      "purpose": "A small dot or number on the corner of the one element it holds, such as an avatar or an icon. Use it to mark that element as new or available.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "secondary",
+              "success",
+              "info",
+              "warning",
+              "error",
+              "neutral"
+            ]
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "3xs",
+              "2xs",
+              "xs",
+              "sm",
+              "md",
+              "lg",
+              "xl",
+              "2xl",
+              "3xl"
+            ]
+          },
+          "position": {
+            "type": "string",
+            "enum": [
+              "bottom-left",
+              "bottom-right",
+              "top-left",
+              "top-right"
+            ]
+          },
+          "inset": {
+            "type": "boolean"
+          },
+          "standalone": {
+            "type": "boolean"
+          },
+          "style": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "root",
+                "base"
+              ]
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/s0b3b0e50"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/text"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxBlocks": 1
+      },
+      "children": {
+        "allowed": [
+          "icon",
+          "badge",
+          "avatar",
+          "kbd",
+          "button"
+        ]
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {},
+          "blocks": [
+            {
+              "type": "avatar"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "color_mode_avatar",
+      "version": 1,
+      "purpose": "An avatar with one picture for the light pages and another for the dark ones; with only one, that one is on both. Use it for a logo that would not show on one of them.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "light": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "x-builder-data": {
+              "field": "ref",
+              "kind": "media",
+              "onMissing": "empty"
+            }
+          },
+          "dark": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "x-builder-data": {
+              "field": "ref",
+              "kind": "media",
+              "onMissing": "empty"
+            }
+          },
+          "alt": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "icon": {
+            "$ref": "#/$defs/s3305a5ae"
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "secondary",
+              "success",
+              "info",
+              "warning",
+              "error",
+              "neutral"
+            ]
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "3xs",
+              "2xs",
+              "xs",
+              "sm",
+              "md",
+              "lg",
+              "xl",
+              "2xl",
+              "3xl"
+            ]
+          },
+          "chip": {
+            "type": "boolean"
+          },
+          "style": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "root",
+                "image",
+                "fallback",
+                "icon"
+              ]
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/s0b3b0e50"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/alt",
+        "/text"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "data": {
+        "/light": {
+          "field": "ref",
+          "kind": "media",
+          "onMissing": "empty"
+        },
+        "/dark": {
+          "field": "ref",
+          "kind": "media",
+          "onMissing": "empty"
+        }
+      },
+      "limits": {},
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
+        }
+      ]
+    },
+    {
+      "type": "color_mode_image",
+      "version": 1,
+      "purpose": "A picture with one version for the light pages and another for the dark ones; with only one, that one is on both. Use it for a drawing or a logo that would not show on one of them.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "light": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "x-builder-data": {
+              "field": "ref",
+              "kind": "media",
+              "onMissing": "empty"
+            }
+          },
+          "dark": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "x-builder-data": {
+              "field": "ref",
+              "kind": "media",
+              "onMissing": "empty"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "data": {
+        "/light": {
+          "field": "ref",
+          "kind": "media",
+          "onMissing": "empty"
+        },
+        "/dark": {
+          "field": "ref",
+          "kind": "media",
           "onMissing": "empty"
         }
       },
@@ -1238,6 +1997,49 @@
       "presets": [
         {
           "id": "default"
+        }
+      ]
+    },
+    {
+      "type": "container",
+      "version": 1,
+      "purpose": "An invisible box as wide as the store's pages, with the elements inside it one after the other. Use it to space or colour a group of elements together.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "style": {
+            "$ref": "#/$defs/s2f002f1d"
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxBlocks": 50
+      },
+      "children": {
+        "allowed": [
+          "@element"
+        ]
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {},
+          "blocks": [
+            {
+              "type": "text"
+            }
+          ]
         }
       ]
     },
@@ -1403,6 +2205,143 @@
           "avatar",
           "image"
         ]
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
+        }
+      ]
+    },
+    {
+      "type": "element_slot",
+      "version": 1,
+      "purpose": "What stands in one place of an element, such as the foot of a card: any elements, in order. It is part of that element, never added on its own.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxBlocks": 50
+      },
+      "children": {
+        "allowed": [
+          "@element"
+        ]
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
+        }
+      ]
+    },
+    {
+      "type": "empty",
+      "version": 1,
+      "purpose": "A centred icon, title and text with buttons under them, for a place that has nothing to show yet, such as offers that are coming. Use it alone in its section.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "icon": {
+            "$ref": "#/$defs/s3305a5ae"
+          },
+          "avatar": {
+            "$ref": "#/$defs/sd47432cb"
+          },
+          "variant": {
+            "type": "string",
+            "enum": [
+              "solid",
+              "outline",
+              "soft",
+              "subtle",
+              "naked"
+            ]
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "xs",
+              "sm",
+              "md",
+              "lg",
+              "xl"
+            ]
+          },
+          "style": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "root",
+                "header",
+                "avatar",
+                "title",
+                "description",
+                "body",
+                "actions",
+                "footer"
+              ]
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/s0b3b0e50"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/avatar/alt",
+        "/avatar/text",
+        "/description",
+        "/title"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "data": {
+        "/avatar/src": {
+          "field": "ref",
+          "kind": "media",
+          "onMissing": "empty"
+        }
+      },
+      "limits": {
+        "maxBlocks": 50
+      },
+      "children": {
+        "allowed": [
+          "@element"
+        ]
+      },
+      "static": {
+        "footer": "element_slot"
       },
       "kinds": [
         "block"
@@ -1861,6 +2800,69 @@
       ]
     },
     {
+      "type": "field_group",
+      "version": 1,
+      "purpose": "Buttons joined edge to edge into one, in a row or a column. Use it for two or three choices of the same weight.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "size": {
+            "type": "string",
+            "enum": [
+              "xs",
+              "sm",
+              "md",
+              "lg",
+              "xl"
+            ]
+          },
+          "orientation": {
+            "type": "string",
+            "enum": [
+              "horizontal",
+              "vertical"
+            ]
+          },
+          "style": {
+            "$ref": "#/$defs/s2f002f1d"
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxBlocks": 50
+      },
+      "children": {
+        "allowed": [
+          "button"
+        ]
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {},
+          "blocks": [
+            {
+              "type": "button"
+            },
+            {
+              "type": "button"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "type": "footer_column",
       "version": 3,
       "purpose": "One column of the footer: a heading and a list of links, and optionally the store's legal details under the links. Add one per group of links.",
@@ -1954,6 +2956,85 @@
             },
             {
               "type": "footer_column"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "free_section",
+      "version": 1,
+      "purpose": "A section composed of single elements, such as texts, buttons, pictures, cards and grids of them, in the order you add them, under an optional heading. Small elements stand side by side, the rest one under the other. Use it for what no ready section does.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "eyebrow": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "heading": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "subheading": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "align": {
+            "type": "string",
+            "enum": [
+              "center",
+              "end"
+            ]
+          },
+          "width": {
+            "type": "string",
+            "enum": [
+              "narrow",
+              "medium"
+            ]
+          },
+          "surface": {
+            "type": "string",
+            "enum": [
+              "muted",
+              "ink"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/eyebrow",
+        "/heading",
+        "/subheading"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxBlocks": 50
+      },
+      "children": {
+        "allowed": [
+          "@element"
+        ]
+      },
+      "kinds": [
+        "section"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "blocks": [
+            {
+              "type": "text"
+            },
+            {
+              "type": "button"
             }
           ]
         }
@@ -2386,6 +3467,45 @@
       ]
     },
     {
+      "type": "icon",
+      "version": 1,
+      "purpose": "One icon on its own, at a size of your choice. Use it as decoration beside a text: it says nothing to a screen reader.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "name": {
+            "$ref": "#/$defs/s3305a5ae"
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 8,
+            "maximum": 256
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {},
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
+        }
+      ]
+    },
+    {
       "type": "image",
       "version": 1,
       "purpose": "A picture with a phone version, a decorative choice and an optional link, the part sections use for their pictures. Its description lives on the media asset.",
@@ -2512,6 +3632,133 @@
       "presets": [
         {
           "id": "default"
+        }
+      ]
+    },
+    {
+      "type": "kbd",
+      "version": 1,
+      "purpose": "A key of the keyboard, or a short code, drawn as a small key. Use it inside instructions.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "secondary",
+              "success",
+              "info",
+              "warning",
+              "error",
+              "neutral"
+            ]
+          },
+          "variant": {
+            "type": "string",
+            "enum": [
+              "solid",
+              "outline",
+              "soft",
+              "subtle"
+            ]
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "sm",
+              "md",
+              "lg"
+            ]
+          },
+          "style": {
+            "$ref": "#/$defs/s2f002f1d"
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/value"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {},
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
+        }
+      ]
+    },
+    {
+      "type": "link",
+      "version": 1,
+      "purpose": "A text that leads to a page, a product or another site, with small elements after its words if you want them. Use it for a quiet link; a button is for the main step.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "to": {
+            "$ref": "#/$defs/sd3286b7c"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "rel": {
+            "type": "boolean"
+          },
+          "target": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/label"
+      ],
+      "refs": {},
+      "linkRefs": [
+        "/to"
+      ],
+      "limits": {
+        "maxBlocks": 50
+      },
+      "children": {
+        "allowed": [
+          "icon",
+          "badge",
+          "avatar",
+          "kbd"
+        ]
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
         }
       ]
     },
@@ -3137,6 +4384,287 @@
               "limit": 3
             }
           }
+        }
+      ]
+    },
+    {
+      "type": "page_columns",
+      "version": 1,
+      "purpose": "Columns that fill from top to bottom with elements of different heights, like a noticeboard. Use it for cards or pictures that need not line up.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "columns": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4
+          },
+          "style": {
+            "$ref": "#/$defs/s2f002f1d"
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxBlocks": 50
+      },
+      "children": {
+        "allowed": [
+          "@element"
+        ]
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {},
+          "blocks": [
+            {
+              "type": "card"
+            },
+            {
+              "type": "card"
+            },
+            {
+              "type": "card"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "page_grid",
+      "version": 1,
+      "purpose": "A grid of equal columns, one on a phone and up to four on a desk, a cell for each element. Use it to put cards, pictures or numbers side by side.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "columns": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4
+          },
+          "style": {
+            "$ref": "#/$defs/s2f002f1d"
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxBlocks": 50
+      },
+      "children": {
+        "allowed": [
+          "@element"
+        ]
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {},
+          "blocks": [
+            {
+              "type": "card"
+            },
+            {
+              "type": "card"
+            },
+            {
+              "type": "card"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "page_list",
+      "version": 1,
+      "purpose": "A list of elements one under the other, with a line between them if you want it. Use it for people, links or short notices of the same kind.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "divide": {
+            "type": "boolean"
+          },
+          "style": {
+            "$ref": "#/$defs/s2f002f1d"
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxBlocks": 50
+      },
+      "children": {
+        "allowed": [
+          "@element"
+        ]
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {},
+          "blocks": [
+            {
+              "type": "user"
+            },
+            {
+              "type": "user"
+            },
+            {
+              "type": "user"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "page_logo",
+      "version": 1,
+      "purpose": "One item of a page_logos, in the order it is given.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "src": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "x-builder-data": {
+              "field": "ref",
+              "kind": "media",
+              "onMissing": "empty"
+            }
+          },
+          "alt": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "icon": {
+            "$ref": "#/$defs/s3305a5ae"
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/alt"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "data": {
+        "/src": {
+          "field": "ref",
+          "kind": "media",
+          "onMissing": "empty"
+        }
+      },
+      "limits": {},
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
+        }
+      ]
+    },
+    {
+      "type": "page_logos",
+      "version": 1,
+      "purpose": "A title with a row of logos under it. Use it for the brands a store sells or works with.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "style": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "root",
+                "title",
+                "logos",
+                "logo"
+              ]
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/s0b3b0e50"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/title"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxBlocks": 50
+      },
+      "children": {
+        "allowed": [
+          "page_logo"
+        ]
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {},
+          "blocks": [
+            {
+              "type": "page_logo"
+            },
+            {
+              "type": "page_logo"
+            }
+          ]
         }
       ]
     },
@@ -4025,7 +5553,7 @@
     {
       "type": "separator",
       "version": 1,
-      "purpose": "A thin line, solid, dashed or dotted, in a colour and thickness, with an optional label or icon in it, that divides parts inside a section. For a rule between two sections, use the divider.",
+      "purpose": "A thin line, solid, dashed or dotted, in a colour and thickness, with an optional label or icon in it, that divides parts inside a section; a vertical one stands between two small elements of a row, as tall as they are. For a rule between two sections, use the divider.",
       "accepts": [
         1
       ],
@@ -4039,6 +5567,9 @@
           },
           "icon": {
             "$ref": "#/$defs/s3305a5ae"
+          },
+          "avatar": {
+            "$ref": "#/$defs/sd47432cb"
           },
           "color": {
             "type": "string",
@@ -4084,15 +5615,44 @@
               "center",
               "end"
             ]
+          },
+          "decorative": {
+            "type": "boolean"
+          },
+          "style": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "root",
+                "border",
+                "container",
+                "icon",
+                "avatar",
+                "label"
+              ]
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/s0b3b0e50"
+            }
           }
         },
         "additionalProperties": false
       },
       "translatable": [
+        "/avatar/alt",
+        "/avatar/text",
         "/label"
       ],
       "refs": {},
       "linkRefs": [],
+      "data": {
+        "/avatar/src": {
+          "field": "ref",
+          "kind": "media",
+          "onMissing": "empty"
+        }
+      },
       "limits": {},
       "children": {
         "allowed": []
@@ -4600,6 +6160,56 @@
       ]
     },
     {
+      "type": "text",
+      "version": 1,
+      "purpose": "Prose among other elements: headings, paragraphs, lists and links, sanitised on save. Use it for the words of a free section or a card; for a section that is prose alone, use rich_text.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "string",
+            "maxLength": 20000,
+            "contentMediaType": "text/html"
+          },
+          "style": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "root"
+              ]
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/s0b3b0e50"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/content"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {},
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
+        }
+      ]
+    },
+    {
       "type": "timeline_entry",
       "version": 2,
       "purpose": "One moment of a story timeline: a date, a title and what happened, with an optional icon. Add one per moment.",
@@ -4801,6 +6411,108 @@
               "type": "trust_badge"
             }
           ]
+        }
+      ]
+    },
+    {
+      "type": "user",
+      "version": 1,
+      "purpose": "A picture with a name and a line of text beside it, and, when it has a name, a link over all of it if you want one. Use it to introduce a person of the store.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "to": {
+            "$ref": "#/$defs/sd3286b7c"
+          },
+          "avatar": {
+            "$ref": "#/$defs/sd47432cb"
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "3xs",
+              "2xs",
+              "xs",
+              "sm",
+              "md",
+              "lg",
+              "xl",
+              "2xl",
+              "3xl"
+            ]
+          },
+          "orientation": {
+            "type": "string",
+            "enum": [
+              "horizontal",
+              "vertical"
+            ]
+          },
+          "chip": {
+            "type": "boolean"
+          },
+          "target": {
+            "type": "boolean"
+          },
+          "style": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "root",
+                "wrapper",
+                "name",
+                "description",
+                "avatar"
+              ]
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/s0b3b0e50"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/avatar/alt",
+        "/avatar/text",
+        "/description",
+        "/name"
+      ],
+      "refs": {},
+      "linkRefs": [
+        "/to"
+      ],
+      "data": {
+        "/avatar/src": {
+          "field": "ref",
+          "kind": "media",
+          "onMissing": "empty"
+        }
+      },
+      "limits": {},
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
         }
       ]
     },
@@ -6670,6 +8382,225 @@
     }
   ],
   "$defs": {
+    "s0b3b0e50": {
+      "type": "object",
+      "properties": {
+        "padding": {
+          "type": "string",
+          "enum": [
+            "none",
+            "sm",
+            "md",
+            "lg",
+            "xl"
+          ]
+        },
+        "gap": {
+          "type": "string",
+          "enum": [
+            "none",
+            "sm",
+            "md",
+            "lg",
+            "xl"
+          ]
+        },
+        "width": {
+          "type": "string",
+          "enum": [
+            "sm",
+            "md",
+            "lg",
+            "full"
+          ]
+        },
+        "textAlign": {
+          "type": "string",
+          "enum": [
+            "start",
+            "center",
+            "end"
+          ]
+        },
+        "radius": {
+          "type": "string",
+          "enum": [
+            "none",
+            "sm",
+            "md",
+            "lg",
+            "full"
+          ]
+        },
+        "background": {
+          "type": "string",
+          "enum": [
+            "default",
+            "muted"
+          ]
+        },
+        "textColor": {
+          "type": "string",
+          "enum": [
+            "default",
+            "muted",
+            "toned",
+            "highlighted",
+            "primary"
+          ]
+        },
+        "textSize": {
+          "type": "string",
+          "enum": [
+            "xs",
+            "sm",
+            "md",
+            "lg",
+            "xl",
+            "xxl"
+          ]
+        },
+        "textWeight": {
+          "type": "string",
+          "enum": [
+            "normal",
+            "medium",
+            "bold"
+          ]
+        },
+        "border": {
+          "type": "string",
+          "enum": [
+            "none",
+            "thin",
+            "strong"
+          ]
+        },
+        "shadow": {
+          "type": "string",
+          "enum": [
+            "none",
+            "sm",
+            "lg"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "s2f002f1d": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "enum": [
+          "base"
+        ]
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "padding": {
+            "type": "string",
+            "enum": [
+              "none",
+              "sm",
+              "md",
+              "lg",
+              "xl"
+            ]
+          },
+          "gap": {
+            "type": "string",
+            "enum": [
+              "none",
+              "sm",
+              "md",
+              "lg",
+              "xl"
+            ]
+          },
+          "width": {
+            "type": "string",
+            "enum": [
+              "sm",
+              "md",
+              "lg",
+              "full"
+            ]
+          },
+          "textAlign": {
+            "type": "string",
+            "enum": [
+              "start",
+              "center",
+              "end"
+            ]
+          },
+          "radius": {
+            "type": "string",
+            "enum": [
+              "none",
+              "sm",
+              "md",
+              "lg",
+              "full"
+            ]
+          },
+          "background": {
+            "type": "string",
+            "enum": [
+              "default",
+              "muted"
+            ]
+          },
+          "textColor": {
+            "type": "string",
+            "enum": [
+              "default",
+              "muted",
+              "toned",
+              "highlighted",
+              "primary"
+            ]
+          },
+          "textSize": {
+            "type": "string",
+            "enum": [
+              "xs",
+              "sm",
+              "md",
+              "lg",
+              "xl",
+              "xxl"
+            ]
+          },
+          "textWeight": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "medium",
+              "bold"
+            ]
+          },
+          "border": {
+            "type": "string",
+            "enum": [
+              "none",
+              "thin",
+              "strong"
+            ]
+          },
+          "shadow": {
+            "type": "string",
+            "enum": [
+              "none",
+              "sm",
+              "lg"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
     "s3305a5ae": {
       "type": "string",
       "enum": [
@@ -7002,7 +8933,103 @@
         }
       ],
       "x-builder-link": true
+    },
+    "sd47432cb": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "src": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647,
+          "x-builder-data": {
+            "field": "ref",
+            "kind": "media",
+            "onMissing": "empty"
+          }
+        },
+        "alt": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "icon": {
+          "type": "string",
+          "enum": [
+            "i-fa6-solid-desktop",
+            "i-fa6-solid-gamepad",
+            "i-fa6-solid-globe",
+            "i-fa6-solid-microchip",
+            "i-fa6-solid-mobile",
+            "i-fa6-solid-network-wired",
+            "i-fa6-solid-robot",
+            "i-fa6-solid-shield",
+            "i-fa6-solid-shuffle",
+            "i-heroicons-arrow-uturn-left",
+            "i-heroicons-briefcase",
+            "i-heroicons-building-storefront",
+            "i-heroicons-chat-bubble-left-right",
+            "i-heroicons-globe-europe-africa",
+            "i-heroicons-hand-raised",
+            "i-heroicons-information-circle",
+            "i-heroicons-lifebuoy",
+            "i-heroicons-light-bulb",
+            "i-heroicons-lock-closed",
+            "i-heroicons-rectangle-group",
+            "i-heroicons-shield-check",
+            "i-heroicons-shopping-bag",
+            "i-heroicons-sparkles",
+            "i-heroicons-sun",
+            "i-heroicons-truck",
+            "i-lucide-battery-charging",
+            "i-lucide-code",
+            "i-lucide-cpu",
+            "i-lucide-drafting-compass",
+            "i-lucide-gauge",
+            "i-lucide-graduation-cap",
+            "i-lucide-hard-hat",
+            "i-lucide-radio",
+            "i-lucide-shield",
+            "i-lucide-shield-check",
+            "i-lucide-sliders-horizontal",
+            "i-lucide-traffic-cone",
+            "i-lucide-wrench",
+            "i-lucide-zap"
+          ]
+        }
+      },
+      "additionalProperties": false
     }
   },
-  "childGroups": {}
+  "childGroups": {
+    "element": [
+      "alert",
+      "avatar",
+      "avatar_group",
+      "badge",
+      "button",
+      "card",
+      "chat_message",
+      "chat_shimmer",
+      "chip",
+      "color_mode_avatar",
+      "color_mode_image",
+      "container",
+      "empty",
+      "field_group",
+      "icon",
+      "image",
+      "kbd",
+      "link",
+      "page_columns",
+      "page_grid",
+      "page_list",
+      "page_logos",
+      "separator",
+      "text",
+      "user"
+    ]
+  }
 }

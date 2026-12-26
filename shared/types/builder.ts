@@ -189,6 +189,19 @@ export interface BlockConfig<Schema extends ZodObject = ZodObject> {
 /** How the editor presents a block (`BlockConfig.editor`). */
 export interface BlockEditorConfig {
   /**
+   * What a block added from the library starts with beside its preset, by the
+   * merchant's hand alone: a button leads to the products, so it is seen at
+   * once. A part a section is given starts without it, since the section has
+   * words and a link of its own for one left empty.
+   */
+  starts?: Readonly<Record<string, unknown>>
+  /**
+   * The settings the form keeps closed under "More settings": those few
+   * merchants change. Each must be a setting of the schema (`defineBlock`
+   * checks).
+   */
+  more?: readonly string[]
+  /**
    * The text settings that name a node in the editor's outline, in order:
    * the first one with text wins ("New arrivals" rather than "Product
    * grid"). A node with none of them shows the block's name. Each must be

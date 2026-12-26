@@ -1,8 +1,11 @@
 <script lang="ts" setup>
+import type { ButtonProps } from '@nuxt/ui'
+
 /**
  * A section's button as it is drawn, in every section and design: the one
  * place that binds a `button` element (`useButtonElement`) to `UButton`. What
- * a section passes besides (a class, an arrow, a `ui`) goes on top of it.
+ * a section passes besides (a class, an arrow, a `ui`) goes on top of it, and
+ * what the merchant set of the button's own on top of both (`more`).
  *
  * A link is a link. A button with an action (`BUILDER_ACTION_TARGETS`) is a
  * `<button>` with the section's look, and the action's own component, which
@@ -24,6 +27,26 @@ const ACTIONS = {
   copyCode: resolveComponent('LazyPageSectionActionCopyCode'),
 }
 
+const attrs = useAttrs()
+const linkTo = useLinkTo()
+const avatarPicture = { img: resolveComponent('ImgWithFallback') }
+const NO_SLOTS: ReadonlySet<string> = new Set()
+
+/** The section's own, then what else the merchant set: a style joins the section's part by part, and the merchant's step is the one that shows. */
+const dressed = computed(() => {
+  if (!props.button.more) return attrs
+  const { ui, ...more } = uiElementProps('button', props.button.more, { linkTo, avatarPicture, slots: NO_SLOTS })
+  if (!ui) return { ...attrs, ...more }
+  const given = attrs.ui as Record<string, unknown> | undefined
+  return { ...attrs, ...more, ui: { ...given, ...Object.fromEntries(Object.entries(ui).map(([part, classes]) => [part, [given?.[part], classes]])) } }
+})
+
+/** Off by the merchant's word, whatever its action would allow. */
+const off = computed(() => props.button.more?.disabled === true && { disabled: true })
+
+/** What the section and the merchant dress the label with, for one drawn here and not by `UButton`. */
+const labelClass = computed(() => (dressed.value as Pick<ButtonProps, 'ui'>).ui?.label)
+
 const drawn = computed(() => {
   const { mark, to, label, color, variant, size, icon } = props.button
   return { ...mark, to, label, color, variant, size, icon }
@@ -39,28 +62,30 @@ const drawn = computed(() => {
     :label="button.label"
   >
     <UButton
-      v-bind="{ ...drawn, ...$attrs, ...control }"
+      v-bind="{ ...drawn, ...dressed, ...control, ...off }"
       type="button"
     >
-      <slot :label="label">
+      <template #default="{ ui }">
+        <slot :label="label">
+          <span
+            data-slot="label"
+            :class="ui.label({ class: labelClass })"
+          >{{ label }}</span>
+        </slot>
+        <!-- To read, not only to copy: never in two pieces, whatever room its label leaves. -->
         <span
-          data-slot="label"
-          class="truncate"
-        >{{ label }}</span>
-      </slot>
-      <!-- To read, not only to copy. -->
-      <span
-        v-if="code"
-        class="
-          rounded-sm border border-dashed border-current px-1.5 font-mono
-          font-bold
-        "
-      >{{ code }}</span>
+          v-if="code"
+          class="
+            shrink-0 rounded-sm border border-dashed border-current px-1.5
+            font-mono font-bold whitespace-nowrap
+          "
+        >{{ code }}</span>
+      </template>
     </UButton>
   </component>
   <UButton
     v-else
-    v-bind="{ ...drawn, ...$attrs }"
+    v-bind="{ ...drawn, ...dressed }"
   >
     <template
       v-if="$slots.default"

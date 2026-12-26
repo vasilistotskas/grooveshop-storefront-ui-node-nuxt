@@ -152,6 +152,12 @@ export function defineBlock<Schema extends ZodObject>(config: BlockConfig<Schema
     }
   }
 
+  for (const setting of config.editor?.more ?? []) {
+    if (!settings.has(setting)) {
+      fail(`editor.more names "${setting}", which is not a setting of the schema`)
+    }
+  }
+
   const required = [...settings].filter(setting => !config.schema.shape[setting]!.safeParse(undefined).success)
   const slots = new Set(Object.keys(config.static ?? {}))
   for (const [design, drawn] of Object.entries(config.editor?.designSettings ?? {})) {

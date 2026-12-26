@@ -24,9 +24,12 @@ export function blockFiles(dir: string): string[] {
 /**
  * The source of the `#builder-blocks` virtual module: the default export
  * of each file, in a list. Only the definitions, which hold data (a
- * schema and its metadata), so no component reaches the server bundle.
+ * schema and its metadata), so no component reaches the server bundle. The
+ * blocks of the Nuxt UI elements, which have no file each, come from
+ * `generated` (`shared/builder/nuxt-ui/blocks.ts`).
  */
-export function blocksModuleSource(files: readonly string[]): string {
+export function blocksModuleSource(files: readonly string[], generated: string): string {
   const imports = files.map((file, i) => `import block${i} from ${JSON.stringify(file.replaceAll('\\', '/'))}`)
-  return `${imports.join('\n')}\nexport default [${files.map((_, i) => `block${i}`).join(', ')}]\n`
+  const blocks = [...files.map((_, i) => `block${i}`), '...nuxtUiBlocks']
+  return `${[...imports, `import { nuxtUiBlocks } from ${JSON.stringify(generated.replaceAll('\\', '/'))}`].join('\n')}\nexport default [${blocks.join(', ')}]\n`
 }

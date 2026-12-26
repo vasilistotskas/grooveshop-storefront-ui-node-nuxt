@@ -34,6 +34,12 @@ const listed = computed(() => {
   return fields.value.filter(field => !held.has(field.path))
 })
 
+/** What few merchants change is closed under the rest (`editor.more`), and open while one of them has a problem. */
+const more = computed(() => new Set(definition.value?.editor.more ?? []))
+const first = computed(() => listed.value.filter(field => !more.value.has(field.path)))
+const rarer = computed(() => listed.value.filter(field => more.value.has(field.path)))
+const rarerProblem = computed(() => rarer.value.some(field => [...errors.value.keys()].some(path => path === field.path || path.startsWith(`${field.path}.`))))
+
 /** The node's translations into the language being edited, when it is not the draft's. */
 const translations = computed(() => {
   const document = store.opened[props.documentKey]
@@ -134,7 +140,7 @@ function update(path: string, value: unknown): void {
     </p>
     <template v-if="definition">
       <BuilderSettingField
-        v-for="field in listed"
+        v-for="field in first"
         :key="field.path"
         :block-type="definition.type"
         :field="field"
@@ -144,6 +150,32 @@ function update(path: string, value: unknown): void {
         :translation="translation"
         @update="update"
       />
+      <BuilderHeldList
+        :document-key="documentKey"
+        :node-id="nodeId"
+      />
+      <details
+        v-if="rarer.length"
+        :open="rarerProblem"
+        class="rounded-md border border-default"
+      >
+        <summary class="cursor-pointer px-3 py-2 text-sm font-medium">
+          {{ t('more') }}
+        </summary>
+        <div class="flex flex-col gap-4 px-3 pb-3">
+          <BuilderSettingField
+            v-for="field in rarer"
+            :key="field.path"
+            :block-type="definition.type"
+            :field="field"
+            :settings="values"
+            :errors="errors"
+            :disabled="!store.canEdit"
+            :translation="translation"
+            @update="update"
+          />
+        </div>
+      </details>
       <details
         v-if="undrawn.length"
         :open="undrawnProblem"
@@ -179,7 +211,7 @@ function update(path: string, value: unknown): void {
               variant="outline"
               icon="i-lucide-eraser"
               :label="t('undrawn.clear')"
-              :aria-label="t('undrawn.clearNamed', { name: settingLabel(field.path) })"
+              :aria-label="t('undrawn.clearNamed', { name: settingLabel(definition.type, field.path) })"
               @click="() => update(field.path, undefined)"
             />
           </div>
@@ -191,6 +223,7 @@ function update(path: string, value: unknown): void {
 
 <i18n lang="yaml">
 el:
+  more: Περισσότερες ρυθμίσεις
   noSettings: Αυτή η ενότητα δεν έχει ρυθμίσεις.
   undrawn:
     title: Δεν εμφανίζονται στο σχέδιο του καταστήματος
@@ -203,6 +236,7 @@ el:
     missing: Χρειάζεται τιμή.
     invalid: Δεν είναι έγκυρο.
 en:
+  more: More settings
   noSettings: This section has no settings.
   undrawn:
     title: Not drawn by this store's design

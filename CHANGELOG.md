@@ -1,3 +1,9 @@
+## [3.423.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.423.1...v3.423.2) (2026-12-26)
+
+### Bug Fixes
+
+* **seo:** robots.txt never closes a store whose lookup failed, and small finds in the page editor and the picture viewer ([#916](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/916)) ([7b1af47](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/7b1af474e3167ed553e65acd640833c254fbd1e8))
+
 ## [3.423.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.423.0...v3.423.1) (2026-12-25)
 
 ### Bug Fixes

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { builderSettingHelpKey } from '~/utils/builderSettingHelp'
+import { builderSettingTextKey } from '~/utils/builderSettingText'
 
 /**
  * Which help line a block's settings form shows for a setting: the block's
@@ -7,7 +7,7 @@ import { builderSettingHelpKey } from '~/utils/builderSettingHelp'
  * posts band's icon line is its own, so a menu link's icon field, the
  * same setting name, shows none (2026-11-13: it showed the posts band's).
  */
-describe('builderSettingHelpKey', () => {
+describe('builderSettingTextKey', () => {
   it.each([
     ['blog_posts_grid', 'icon', 'blocks.blog_posts_grid.settings.icon.help'],
     ['nav_link', 'icon', undefined],
@@ -18,6 +18,6 @@ describe('builderSettingHelpKey', () => {
     ['hero_showcase', 'look', 'blocks.hero_showcase.settings.look.help'],
     ['products_grid', 'phoneLimit', 'settings.phoneLimit.help'],
   ])('reads %s’s %s help from %s', (type, path, key) => {
-    expect(builderSettingHelpKey(type, path)).toBe(key)
+    expect(builderSettingTextKey(type, path, 'help')).toBe(key)
   })
 })

@@ -174,6 +174,19 @@ describe('a button that saves to the favourites', () => {
   })
 })
 
+describe('a button the merchant turned off', () => {
+  it.each([
+    ['addToCart', { kind: 'addToCart', product: ok(product) }],
+    ['addToFavourites', { kind: 'addToFavourites', product: ok(product) }],
+    ['copyCode', { kind: 'copyCode', promotion: ok(makePromotion({ code: 'WELCOME10' })) }],
+  ] as [string, ButtonElementAction][])('stays off whatever its action allows, %s', async (_, action) => {
+    const wrapper = await mount({ label: 'Σύντομα', action, disabled: true })
+    await vi.waitFor(() => expect(wrapper.find('button').exists()).toBe(true))
+
+    expect(wrapper.get('button').attributes('disabled')).toBeDefined()
+  })
+})
+
 describe('a button that copies an offer\'s code', () => {
   const action: ButtonElementAction = { kind: 'copyCode', promotion: ok(makePromotion({ code: 'SUMMER10' })) }
 

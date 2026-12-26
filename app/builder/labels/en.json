@@ -17,6 +17,9 @@
         }
       }
     },
+    "avatar_group": {
+      "label": "Avatars together"
+    },
     "badge": {
       "label": "Badge"
     },
@@ -82,11 +85,50 @@
     "button": {
       "label": "Button"
     },
+    "card": {
+      "label": "Card"
+    },
+    "chat_message": {
+      "label": "Chat message"
+    },
+    "chat_shimmer": {
+      "label": "Shimmering text",
+      "settings": {
+        "duration": {
+          "help": "How many seconds the light takes to pass."
+        }
+      }
+    },
+    "chip": {
+      "label": "Dot on an element",
+      "settings": {
+        "position": {
+          "label": "Corner"
+        },
+        "text": {
+          "help": "A few characters, such as a number. Empty: a plain dot."
+        }
+      }
+    },
+    "color_mode_avatar": {
+      "label": "Avatar for light and dark pages",
+      "settings": {
+        "text": {
+          "help": "Drawn instead of the picture when there is none, such as the initials of a name."
+        }
+      }
+    },
+    "color_mode_image": {
+      "label": "Picture for light and dark pages"
+    },
     "contact_form": {
       "label": "Contact form"
     },
     "contact_panel": {
       "label": "Contact"
+    },
+    "container": {
+      "label": "Group of elements"
     },
     "content_text": {
       "label": "Text of the page"
@@ -104,6 +146,12 @@
     },
     "element_group": {
       "label": "Group of elements"
+    },
+    "element_slot": {
+      "label": "Place for elements"
+    },
+    "empty": {
+      "label": "Message for an empty place"
     },
     "faq": {
       "label": "Questions and answers"
@@ -142,11 +190,17 @@
     "feedback_form": {
       "label": "Feedback form"
     },
+    "field_group": {
+      "label": "Joined buttons"
+    },
     "footer_column": {
       "label": "Footer column"
     },
     "footer_menu": {
       "label": "Footer menu"
+    },
+    "free_section": {
+      "label": "Free section"
     },
     "gallery_image": {
       "label": "Image"
@@ -179,6 +233,17 @@
     "hero_slide": {
       "label": "Slide"
     },
+    "icon": {
+      "label": "Icon",
+      "settings": {
+        "name": {
+          "label": "Icon"
+        },
+        "size": {
+          "help": "In pixels."
+        }
+      }
+    },
     "image": {
       "label": "Image"
     },
@@ -189,6 +254,12 @@
           "help": "Magazine: large display headings, generous space and rounded pictures, one across on a phone. Empty: the look it always had."
         }
       }
+    },
+    "kbd": {
+      "label": "Key"
+    },
+    "link": {
+      "label": "Link"
     },
     "location_map": {
       "label": "Location map"
@@ -235,6 +306,42 @@
     },
     "offers_preview": {
       "label": "Offers"
+    },
+    "page_columns": {
+      "label": "Uneven columns",
+      "settings": {
+        "columns": {
+          "help": "On a computer. On a phone the elements go one under the other."
+        }
+      }
+    },
+    "page_grid": {
+      "label": "Grid",
+      "settings": {
+        "columns": {
+          "help": "On a computer. On a phone the elements go one under the other."
+        }
+      }
+    },
+    "page_list": {
+      "label": "List of elements"
+    },
+    "page_logo": {
+      "label": "Logo",
+      "settings": {
+        "src": {
+          "label": "Logo"
+        },
+        "alt": {
+          "help": "The name of the brand, for people who cannot see the logo. Empty: the description it has in the media library."
+        },
+        "icon": {
+          "help": "Drawn when there is no logo."
+        }
+      }
+    },
+    "page_logos": {
+      "label": "Logos"
     },
     "partner": {
       "label": "Partner"
@@ -292,7 +399,18 @@
       "label": "Search results"
     },
     "separator": {
-      "label": "Separator"
+      "label": "Separator",
+      "settings": {
+        "orientation": {
+          "help": "Vertical: a line as tall as the box around it."
+        },
+        "position": {
+          "help": "Where the label or the icon stands on the line."
+        },
+        "decorative": {
+          "help": "Screen readers pass over it."
+        }
+      }
     },
     "spacer": {
       "label": "Spacer"
@@ -331,6 +449,9 @@
     "testimonials": {
       "label": "Customer reviews"
     },
+    "text": {
+      "label": "Text"
+    },
     "timeline_entry": {
       "label": "Milestone"
     },
@@ -339,6 +460,14 @@
     },
     "trust_badges": {
       "label": "Trust badges"
+    },
+    "user": {
+      "label": "Person",
+      "settings": {
+        "to": {
+          "help": "The whole element becomes a link. It needs a name."
+        }
+      }
     },
     "vision_content": {
       "label": "Our vision"
@@ -563,8 +692,7 @@
       "label": "What it lists"
     },
     "orientation": {
-      "label": "Direction",
-      "help": "Vertical: a line as tall as the box around it."
+      "label": "Direction"
     },
     "overlayOpacity": {
       "label": "Image shade"
@@ -580,8 +708,7 @@
       "label": "Placeholder"
     },
     "position": {
-      "label": "Label position",
-      "help": "Where the label or the icon stands on the line."
+      "label": "Label position"
     },
     "posts": {
       "label": "What it lists"
@@ -671,6 +798,92 @@
     "backdropLetter": {
       "label": "Letter in the background",
       "help": "One letter, drawn very large and faint behind the text. Shown by the Picture in a ring layout only."
+    },
+    "width": {
+      "label": "Width"
+    },
+    "style": {
+      "label": "Look"
+    },
+    "avatar": {
+      "label": "Avatar",
+      "src": {
+        "label": "Photo"
+      },
+      "alt": {
+        "label": "Picture description"
+      },
+      "icon": {
+        "label": "Icon"
+      },
+      "text": {
+        "label": "Initials"
+      }
+    },
+    "close": {
+      "label": "Close button",
+      "help": "The visitor can close it. It is there again on the next page."
+    },
+    "closeIcon": {
+      "label": "Icon of the close button"
+    },
+    "chip": {
+      "label": "Dot on the corner"
+    },
+    "max": {
+      "label": "How many are shown",
+      "help": "The rest are counted in a “+3”."
+    },
+    "square": {
+      "label": "Square",
+      "help": "The same space all around, for one that is an icon alone."
+    },
+    "trailingIcon": {
+      "label": "Second icon, at the end"
+    },
+    "block": {
+      "label": "Full width"
+    },
+    "disabled": {
+      "label": "Disabled",
+      "help": "Drawn faded, and cannot be pressed."
+    },
+    "target": {
+      "label": "Opens in a new tab"
+    },
+    "rel": {
+      "label": "Paid or affiliate link",
+      "help": "Tells search engines, as they ask for ads and affiliate links."
+    },
+    "parts": {
+      "label": "Message"
+    },
+    "side": {
+      "label": "Side"
+    },
+    "compact": {
+      "label": "Smaller"
+    },
+    "duration": {
+      "label": "Duration"
+    },
+    "spread": {
+      "label": "Width of the light"
+    },
+    "inset": {
+      "label": "Closer in on the element"
+    },
+    "standalone": {
+      "label": "On its own, beside the element"
+    },
+    "divide": {
+      "label": "Line between them"
+    },
+    "light": {
+      "label": "For light pages"
+    },
+    "dark": {
+      "label": "For dark pages"
     }
   },
   "documentSettings": {
@@ -699,7 +912,11 @@
     "position": {
       "start": "Start",
       "center": "Centre",
-      "end": "End"
+      "end": "End",
+      "top-left": "Top left",
+      "top-right": "Top right",
+      "bottom-left": "Bottom left",
+      "bottom-right": "Bottom right"
     },
     "surface": {
       "default": "Basic",
@@ -724,7 +941,8 @@
       "soft": "Soft",
       "subtle": "Subtle",
       "ghost": "Ghost",
-      "link": "As a link"
+      "link": "As a link",
+      "naked": "No frame"
     },
     "decor": {
       "gradient_tiles": "Gradient tiles",
@@ -733,7 +951,9 @@
       "gradient": "Gradient"
     },
     "align": {
-      "left": "Left"
+      "left": "Left",
+      "center": "Centre",
+      "end": "Right"
     },
     "theme": {
       "light": "Light",
@@ -844,6 +1064,14 @@
     },
     "imageFit": {
       "whole": "Whole"
+    },
+    "width": {
+      "narrow": "Narrow",
+      "medium": "Medium"
+    },
+    "side": {
+      "right": "Right",
+      "left": "Left"
     }
   },
   "routes": {
@@ -880,6 +1108,32 @@
         "text": "A point worth knowing"
       }
     },
+    "button": {
+      "default": {
+        "label": "See the products"
+      }
+    },
+    "card": {
+      "default": {
+        "title": "Card title"
+      }
+    },
+    "chat_message": {
+      "default": {
+        "parts": "When will my order arrive?"
+      }
+    },
+    "chat_shimmer": {
+      "default": {
+        "text": "Being prepared now"
+      }
+    },
+    "empty": {
+      "default": {
+        "title": "Coming soon",
+        "description": "We are preparing something new."
+      }
+    },
     "faq_item": {
       "default": {
         "question": "A shopper's question",
@@ -896,9 +1150,24 @@
         "label": "Column"
       }
     },
+    "kbd": {
+      "default": {
+        "value": "Enter"
+      }
+    },
+    "link": {
+      "default": {
+        "label": "See more"
+      }
+    },
     "nav_link": {
       "default": {
         "label": "Link"
+      }
+    },
+    "page_logos": {
+      "default": {
+        "title": "Our brands"
       }
     },
     "partner": {
@@ -923,6 +1192,11 @@
         "label": "A number that matters"
       }
     },
+    "text": {
+      "default": {
+        "content": "<h3>A title</h3><p>Write a few words here about what you want to show.</p>"
+      }
+    },
     "timeline_entry": {
       "default": {
         "title": "A milestone"
@@ -931,6 +1205,13 @@
     "trust_badge": {
       "default": {
         "label": "A promise to the shopper"
+      }
+    },
+    "user": {
+      "default": {
+        "name": "Name",
+        "description": "What they do in the store",
+        "avatar.text": "NA"
       }
     }
   },
@@ -994,6 +1275,9 @@
     },
     "extras": {
       "label": "Extras"
+    },
+    "footer": {
+      "label": "Bottom"
     }
   },
   "problems": {
@@ -1001,5 +1285,133 @@
     "anchor_hidden": "The section \"{name}\" can't be hidden: it is what this page is for.",
     "anchor_repeated": "The section \"{name}\" is what this page is for, and can be on it only once.",
     "section_not_accepted": "This page doesn't take the section \"{name}\"."
+  },
+  "styleParts": {
+    "root": "All of it",
+    "base": "All of it",
+    "wrapper": "The texts together",
+    "title": "Title",
+    "description": "Description",
+    "icon": "Icon",
+    "avatar": "Avatar",
+    "actions": "Buttons",
+    "close": "Close button",
+    "image": "Photo",
+    "fallback": "Initials",
+    "label": "Label",
+    "leadingIcon": "Icon at the start",
+    "leadingAvatar": "Avatar",
+    "trailingIcon": "Icon at the end",
+    "header": "Top",
+    "body": "Main part",
+    "footer": "Bottom",
+    "container": "The inside",
+    "leading": "The start",
+    "text": "Text",
+    "logos": "The row of logos",
+    "logo": "Each logo",
+    "border": "The line",
+    "name": "Name"
+  },
+  "styleScales": {
+    "padding": {
+      "label": "Space inside",
+      "steps": {
+        "none": "None",
+        "sm": "Small",
+        "md": "Medium",
+        "lg": "Large",
+        "xl": "Extra large"
+      }
+    },
+    "gap": {
+      "label": "Space between",
+      "steps": {
+        "none": "None",
+        "sm": "Small",
+        "md": "Medium",
+        "lg": "Large",
+        "xl": "Extra large"
+      }
+    },
+    "width": {
+      "label": "Greatest width",
+      "steps": {
+        "sm": "Narrow",
+        "md": "Medium",
+        "lg": "Wide",
+        "full": "All there is"
+      }
+    },
+    "textAlign": {
+      "label": "Text alignment",
+      "steps": {
+        "start": "Left",
+        "center": "Centre",
+        "end": "Right"
+      }
+    },
+    "radius": {
+      "label": "Corners",
+      "steps": {
+        "none": "Square",
+        "sm": "Slightly round",
+        "md": "Round",
+        "lg": "Very round",
+        "full": "Full circle"
+      }
+    },
+    "background": {
+      "label": "Background",
+      "steps": {
+        "default": "Basic",
+        "muted": "Muted"
+      }
+    },
+    "textColor": {
+      "label": "Text colour",
+      "steps": {
+        "default": "Normal",
+        "muted": "Faint",
+        "toned": "Slightly fainter",
+        "highlighted": "Strong",
+        "primary": "Main colour"
+      }
+    },
+    "textSize": {
+      "label": "Text size",
+      "steps": {
+        "xs": "Extra small",
+        "sm": "Small",
+        "md": "Normal",
+        "lg": "Large",
+        "xl": "Extra large",
+        "xxl": "Huge"
+      }
+    },
+    "textWeight": {
+      "label": "Text weight",
+      "steps": {
+        "normal": "Normal",
+        "medium": "Medium",
+        "bold": "Bold"
+      }
+    },
+    "border": {
+      "label": "Outline",
+      "steps": {
+        "none": "None",
+        "thin": "Thin",
+        "strong": "Thick"
+      }
+    },
+    "shadow": {
+      "label": "Shadow",
+      "steps": {
+        "none": "None",
+        "sm": "Soft",
+        "lg": "Strong"
+      }
+    }
   }
 }

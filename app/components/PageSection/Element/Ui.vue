@@ -1,0 +1,106 @@
+<script lang="ts" setup>
+import type { VNode } from 'vue'
+import { h } from 'vue'
+
+/**
+ * Draws any Nuxt UI element of the builder (`shared/builder/nuxt-ui`): what
+ * the merchant set as the component's props, over the look its section gives
+ * it, and the elements it holds in the component's slots, each by
+ * `PageSection/Element` in its turn. No element has a file of its own: what
+ * differs between them is data (`UI_BINDINGS`, `uiElementProps`).
+ *
+ * Its slots are made here and not in the template: a component that counts what
+ * it holds (`UAvatarGroup`) needs the elements bare, with no fragment around.
+ */
+const props = defineProps<{
+  type: string
+  part: UiPart | undefined
+  /** What dresses it where the merchant chose nothing. */
+  look?: ElementLook
+}>()
+
+const mark = useBuilderMark()
+const linkTo = useLinkTo()
+const image = useMediaStreamImage()
+const draws = useElementDraws()
+const onCanvas = useBuilderSurface() === 'canvas'
+
+const Element = resolveComponent('PageSectionElement')
+const Elements = resolveComponent('PageSectionElements')
+const Logos = resolveComponent('PageSectionElementLogos')
+/** An avatar's picture through Media Stream, as every other picture of a page (Nuxt UI's own image component would send it through IPX, which serves the app's `public/` folder only). */
+const avatarPicture = { img: resolveComponent('ImgWithFallback') }
+const pictureUrl = (picture: ResolvedAsset, width: number) => image(picture.path, { width, format: 'webp' }, { provider: 'mediaStream' })
+
+const binding = computed(() => UI_BINDINGS[props.type]!)
+/** Its title's level: one under the heading it stands below, and what it holds one under its own. */
+const level = useElementHeading(() => binding.value.heading === true && hasContent(props.part?.title))
+
+/** What dresses an element it holds bare: the look of a free section, but a group's members are of one size, the group's. */
+function lookOf(type: string): ElementLook | undefined {
+  const look = FREE_LOOKS[type]
+  switch (props.type) {
+    case 'avatar_group': return undefined
+    case 'field_group': return look && { ...look, ...(props.part?.size !== undefined && { size: props.part.size as string }) }
+    default: return look
+  }
+}
+/** A list's items stand apart, and hold the line between two of them. */
+const LIST_ITEM = ['relative py-3 first:pt-0 last:pb-0', ELEMENTS_FIT]
+
+type Slot = () => VNode[]
+/** What it holds, for `slot`, which takes it; `place` is the part of it these stand in (a card's foot), to be picked on the editor's preview. */
+function held(elements: readonly ElementItem[], slot: string, holds: UiBinding['holds'], place?: UiPart): Slot {
+  const bare = () => elements.filter(item => onCanvas || draws(item)).map(item => h(Element, { key: item.part.nodeId, ...item, look: lookOf(item.type), noted: true }))
+  switch (holds) {
+    case 'cells': return bare
+    case 'list': return () => bare().map(node => h('div', { key: node.key ?? undefined, role: 'listitem', class: LIST_ITEM }, [node]))
+    default: return () => [h(Elements, { elements, gap: elementsGap(props.type, slot, props.part?.style), ...mark(place) })]
+  }
+}
+
+/** The component's slots that hold something: one with nothing in it is not given, so the component leaves its place out. */
+function slotsOf(part: UiPart): Record<string, Slot> {
+  const { main, slots = {}, holds } = binding.value
+  const taken = (elements: readonly ElementItem[] | undefined) => elements?.some(item => onCanvas || draws(item)) ? elements : undefined
+  const own = taken(part.elements)
+  if (props.type === 'page_logos') return { default: () => [h(Logos, { logos: part.items, logoClass: styleClasses(part.style)?.logo })] }
+  if (props.type === 'link') return { default: () => [h('span', { class: ['inline-flex max-w-full flex-wrap items-center gap-2 underline underline-offset-4', ELEMENTS_FIT] }, [part.label as string, ...held(own ?? [], 'default', 'cells')()])] }
+  return {
+    ...(main && own && { [main]: held(own, main, holds) }),
+    ...Object.fromEntries(Object.entries(slots).flatMap(([name, slot]) => {
+      const place = part[name] as UiPart | undefined
+      const elements = taken(place?.elements)
+      return elements ? [[slot, held(elements, slot, undefined, place)]] : []
+    })),
+  }
+}
+
+/** Closed by the visitor: Nuxt UI says so and leaves it to the page to take it away. On the editor's preview it stays, to be edited. */
+const { close } = useClosedElements()
+const onClose = (open: boolean) => {
+  if (!open && !onCanvas) close(props.part!)
+}
+
+const Drawn = () => {
+  const { type, part, look } = props
+  const component = UI_COMPONENTS[type]
+  if (!component || !part || !draws({ type, part })) return undefined
+  const slots = new Set(Object.keys(binding.value.slots ?? {}))
+  const filled = slotsOf(part)
+  // Nuxt UI puts a chip's attributes on what it holds, which has a mark of its own: on the editor's preview the chip gets a box to carry its mark.
+  const boxed = type === 'chip' && onCanvas
+  const drawn = h(component, {
+    ...(!boxed && mark(part)),
+    ...look,
+    ...uiElementProps(type, part, { linkTo, pictureUrl, avatarPicture, slots, holds: binding.value.main !== undefined && binding.value.main in filled }),
+    ...(part.close === true && { 'onUpdate:open': onClose }),
+    ...(binding.value.heading && { as: { title: `h${level.value}` } }),
+  }, filled)
+  return boxed ? h('span', { ...mark(part), class: 'inline-flex' }, [drawn]) : drawn
+}
+</script>
+
+<template>
+  <Drawn />
+</template>

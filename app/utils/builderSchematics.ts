@@ -107,6 +107,7 @@ export const BUILDER_SCHEMATICS: Readonly<Record<string, readonly BuilderSchemat
 
   // Layout
   divider: [frame(10, 39, 100, 2)],
+  free_section: [...copy(6, 8, 60, 2), accent(6, 34, 26), shape('text', 36, 34, 22, 8, true), ...cards(50, 3, 22, false)],
   spacer: [shape('text', 56, 14, 8, 8, true), frame(59, 26, 2, 28), shape('text', 56, 58, 8, 8, true)],
 
   // Navigation
@@ -114,12 +115,31 @@ export const BUILDER_SCHEMATICS: Readonly<Record<string, readonly BuilderSchemat
   footer_menu: [frame(0, 10, 120, 70), ...[0, 1, 2].flatMap(column => [text(10 + column * 36, 20, 24, 5), text(10 + column * 36, 32, 20), text(10 + column * 36, 40, 22), text(10 + column * 36, 48, 18)])],
   mobile_menu: [frame(34, 4, 52, 72), ...[14, 26, 38, 50].map(y => text(42, y, 34)), accent(42, 62, 28)],
 
-  // Elements an open slot takes
+  // Elements
   alert: [frame(8, 22, 104, 36), shape('accent', 16, 34, 10, 10, true), text(34, 31, 56, 6), text(34, 43, 70)],
   avatar: [shape('frame', 40, 14, 40, 40, true), text(46, 62, 28)],
   badge: [shape('accent', 34, 34, 52, 12, true), text(44, 38, 32)],
   button: [accent(30, 30, 60, 20)],
   image: [frame(14, 8, 92, 64), shape('accent', 26, 52, 12, 12, true), text(46, 56, 40)],
+  text: copy(14, 16, 92, 5),
+  avatar_group: [0, 1, 2].map(person => shape(person === 2 ? 'accent' : 'frame', 24 + person * 24, 26, 28, 28, true)),
+  card: [frame(20, 8, 80, 64), text(28, 16, 44, 6), text(28, 28, 60), accent(28, 54, 26)],
+  chat_message: [shape('accent', 10, 14, 14, 14, true), frame(30, 14, 78, 34), text(38, 22, 56), text(38, 32, 40)],
+  chat_shimmer: [text(22, 37, 30, 6), shape('accent', 54, 37, 16, 6, true), text(72, 37, 26, 6)],
+  chip: [frame(40, 22, 40, 40), shape('accent', 72, 14, 16, 16, true)],
+  container: [frame(8, 10, 104, 2), frame(8, 68, 104, 2), frame(8, 10, 2, 60), frame(110, 10, 2, 60), ...copy(20, 24, 70, 2), accent(20, 52, 26)],
+  empty: [shape('accent', 51, 8, 18, 18, true), text(36, 34, 48, 6), text(28, 46, 64), shape('frame', 42, 58, 36, 10, true)],
+  field_group: [frame(16, 30, 29, 20), accent(46, 30, 28, 20), frame(75, 30, 29, 20)],
+  icon: [shape('accent', 44, 24, 32, 32, true)],
+  kbd: [frame(42, 24, 36, 32), text(52, 37, 16, 6)],
+  link: [text(26, 34, 58, 6), shape('accent', 26, 44, 58, 2), shape('accent', 90, 33, 8, 8, true)],
+  page_columns: [frame(6, 8, 32, 38), frame(6, 50, 32, 22), frame(44, 8, 32, 22), frame(44, 34, 32, 38), frame(82, 8, 32, 30), frame(82, 42, 32, 30)],
+  page_grid: [...cards(8, 3, 28, false), ...cards(44, 3, 28, false)],
+  page_list: [12, 34, 56].flatMap(y => [shape('accent', 12, y, 12, 12, true), text(32, y + 4, 60), frame(12, y + 16, 96, 1)]),
+  page_logos: [text(36, 14, 48, 6), ...[0, 1, 2, 3].map(logo => frame(10 + logo * 26, 38, 20, 18))],
+  user: [shape('accent', 14, 26, 28, 28, true), text(50, 30, 48, 6), text(50, 43, 34)],
+  color_mode_avatar: [shape('frame', 18, 22, 36, 36, true), shape('accent', 66, 22, 36, 36, true)],
+  color_mode_image: [frame(8, 14, 50, 52), shape('accent', 62, 14, 50, 52)],
   separator: [frame(8, 39, 40, 2), shape('text', 54, 36, 12, 8, true), frame(72, 39, 40, 2)],
 
   // Blocks inside a section
@@ -128,6 +148,7 @@ export const BUILDER_SCHEMATICS: Readonly<Record<string, readonly BuilderSchemat
   feature_item: [shape('accent', 50, 14, 20, 20, true), text(36, 42, 48, 6), text(30, 54, 60)],
   footer_column: [text(30, 14, 40, 6), text(30, 28, 50), text(30, 38, 44), text(30, 48, 52)],
   nav_link: [text(30, 34, 46, 6), shape('text', 82, 34, 8, 6, true)],
+  page_logo: [frame(34, 24, 52, 32)],
   partner: [frame(30, 22, 60, 36)],
   spec_card: [frame(20, 8, 80, 64), text(28, 16, 40, 6), ...[30, 42, 54].flatMap(y => [text(28, y, 24), text(64, y, 28)])],
   spec_row: [text(14, 36, 40), text(70, 36, 36)],

@@ -1,3 +1,4 @@
+import type { ElementStyle } from '~~/shared/builder/nuxt-ui/style'
 import type { ButtonProps } from '@nuxt/ui'
 
 /** A `button` element's settings as its section receives them (`sectionProps`), its link already the address it goes to. */
@@ -12,6 +13,9 @@ export interface ButtonElementProps {
   variant?: ButtonProps['variant']
   size?: ButtonProps['size']
   icon?: string
+  /** The rest of what a merchant sets of a `UButton` (`shared/builder/nuxt-ui`), as `uiElementProps` reads it. */
+  style?: ElementStyle
+  [setting: string]: unknown
 }
 
 /** What a section's look draws a button with where its element leaves a setting out. */
@@ -49,8 +53,23 @@ export interface ButtonElement {
   arrow: boolean
   /** The merchant chose no size: the look may set its own type and padding (a phone's narrower button). */
   ownSize: boolean
+  /**
+   * What else the merchant set of the button (its width, an icon at its end, a
+   * picture, its style), if anything: `PageSection/Button` puts it over
+   * whatever the section passes besides.
+   */
+  more?: UiPart
   /** Marks the part on the editor's preview (`useBuilderMark`). */
   mark: Record<string, string>
+}
+
+/** The settings a button's drawing names one by one, and its id. */
+const NAMED: ReadonlySet<string> = new Set(['nodeId', 'label', 'to', 'action', 'color', 'variant', 'size', 'icon'])
+
+/** What the merchant set of a button beside those; nothing when they set none. */
+function moreOf(part: ButtonElementProps): UiPart | undefined {
+  const more = Object.entries(part).filter(([name, value]) => !NAMED.has(name) && value !== undefined)
+  return more.length > 0 ? Object.fromEntries(more) : undefined
 }
 
 /**
@@ -78,6 +97,7 @@ export function useButtonElement(): (part: ButtonElementProps | undefined, look:
     const to = action ? undefined : part.to ? linkTo(part.to) : given?.to
     if (!action && !(label && to)) return undefined
     const soldOut = action?.kind === 'addToCart' && isSoldOut(action.product)
+    const more = moreOf(part)
     const ownLook = part.color === undefined && part.variant === undefined && !soldOut
     return {
       ...(label && { label }),
@@ -90,6 +110,7 @@ export function useButtonElement(): (part: ButtonElementProps | undefined, look:
       ownLook,
       arrow: ownLook && !action,
       ownSize: part.size === undefined,
+      ...(more && { more }),
       mark: mark(part),
     }
   }

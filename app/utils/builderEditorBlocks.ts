@@ -1,3 +1,5 @@
+import { nuxtUiBlocks } from '~~/shared/builder/nuxt-ui/blocks'
+
 /**
  * Builds the editor's block registry from `definitions`, keyed by type, and
  * checks each block's `editor.partSettings` against the element schema of its
@@ -37,7 +39,8 @@ export function buildEditorBlocks(definitions: readonly BlockDefinition[]): Read
 /**
  * The block definitions of this build, for the page editor in the browser:
  * the same `app/blocks/**\/*.block.ts` files the server's catalogue is made
- * of (`modules/builder-blocks`), keyed by type.
+ * of (`modules/builder-blocks`), and the blocks of the Nuxt UI elements, keyed
+ * by type.
  *
  * Imported by the editor alone: the definitions carry their Zod schemas,
  * which have no place in the storefront's public pages.
@@ -45,5 +48,5 @@ export function buildEditorBlocks(definitions: readonly BlockDefinition[]): Read
 const modules = import.meta.glob<{ default: BlockDefinition }>('~/blocks/**/*.block.ts', { eager: true })
 
 export const builderEditorBlocks: ReadonlyMap<string, BlockDefinition> = buildEditorBlocks(
-  Object.values(modules).map(({ default: definition }) => definition),
+  [...Object.values(modules).map(({ default: definition }) => definition), ...nuxtUiBlocks],
 )
