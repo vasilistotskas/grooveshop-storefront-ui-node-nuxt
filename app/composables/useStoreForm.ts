@@ -82,17 +82,18 @@ export function useStoreForm(form: () => UiPart | undefined, { t, unread }: { t:
     return open.value[place]!
   }
   const current = shallowRef(kept())
-  // Another page under the same form, or taken away under the visitor who signed out: the next one starts anew. One that was sent stays, for its thanks.
-  watch([key, () => open.value?.[key.value]], ([page, left], [before]) => {
-    if (page !== before || (!left && !current.value.sent)) current.value = kept()
+  // The visitor went on: the form kept for this page, with its thanks where it was sent from here and answered meanwhile, else a new one.
+  watch([key, () => route.path], () => {
+    current.value = kept()
+  }, { flush: 'sync' })
+  // Taken away under the visitor who signed out: it starts anew. One that was sent stays, for its thanks.
+  watch(() => open.value?.[key.value], (left) => {
+    if (!left && !current.value.sent) current.value = kept()
   }, { flush: 'sync' })
   // Thanked for here, so the next to open it finds a new one; and so does the page a visitor goes on to.
   watch(() => current.value.sent, (sent) => {
     if (sent && open.value?.[key.value] === current.value) Reflect.deleteProperty(open.value, key.value)
   }, { immediate: true, flush: 'sync' })
-  watch(() => route.path, () => {
-    if (current.value.sent) current.value = kept()
-  }, { flush: 'sync' })
   const values = computed(() => current.value.values)
 
   // Every field has its place from the start, where what was typed before the page was live goes (`useKeepTypedBeforeHydration`), and no choice the form no longer offers.

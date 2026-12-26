@@ -513,6 +513,23 @@ describe('what was typed', () => {
       await flushPromises()
       expect(input(wrapper, 'name').element.value).toBe('Μαρία')
     })
+
+    it('is thanked for back on its product, once, where one form is drawn on through both and the answer came on the other', async () => {
+      let done!: (answer: unknown) => void
+      api.routes({ [URL]: () => new Promise(resolve => done = resolve) })
+      const wrapper = await form(...on(1))
+      await input(wrapper, 'name').setValue('Μαρία')
+      await press(wrapper)
+      const thanked = []
+      for (const product of [2, 1, 2, 1]) {
+        await useRouter().push(`/products/${product}/roof`)
+        await flushPromises()
+        if (!thanked.length) done({})
+        await flushPromises()
+        thanked.push(wrapper.find('[role="status"]').exists())
+      }
+      expect(thanked).toEqual([false, true, false, false])
+    })
   })
 
   describe('in a form around the footer, which every page has', () => {
