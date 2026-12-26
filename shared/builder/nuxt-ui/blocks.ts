@@ -7,6 +7,7 @@ import { defineBlock } from '../defineBlock'
 import { builderField } from '../fields'
 import type { UiElementData, UiItemData, UiSettingData } from './data'
 import written from './elements.json'
+import { TRIGGER_SLOT } from '../staticParts'
 import { styleSetting } from './style'
 
 /**
@@ -21,8 +22,7 @@ const ELEMENTS = written.elements as unknown as Readonly<Record<string, UiElemen
 /** The part of an element that holds what a merchant puts in one of its places (a card's foot). */
 export const ELEMENT_SLOT = 'element_slot'
 
-/** The part of an element that opens at a press which is its button: any setting of a button but where it leads and what else it does. */
-export const TRIGGER_SLOT = 'trigger'
+/** What the button of an element that opens at a press is given: any setting of a button but where it leads and what else it does. */
 const TRIGGER_SETTINGS = Object.keys(ELEMENTS.button!.settings).filter(setting => !['to', 'target', 'rel', 'disabled'].includes(setting))
 
 /** Everything that goes where elements go: the group `element` of the catalogue (`childGroups`). `image` and `text` are the platform's own. */

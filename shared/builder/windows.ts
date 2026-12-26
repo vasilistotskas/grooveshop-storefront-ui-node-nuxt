@@ -1,26 +1,46 @@
 import { BUILDER_WINDOW_TYPES } from '../constants/builderWindows'
 import type { BlockDefinition, BuilderDocument, BuilderNode } from '../types/builder'
+import { hasVisibleContent } from '../utils/translations'
+import type { UiElementData } from './nuxt-ui/data'
+import elements from './nuxt-ui/elements.json'
 import { parsePointer } from './pointers'
+import { TRIGGER_SLOT, staticChildId } from './staticParts'
 import { parseVersionedType } from './upgrade'
 
 const WINDOWS: ReadonlySet<string> = new Set(BUILDER_WINDOW_TYPES)
 const typeOf = (node: BuilderNode) => parseVersionedType(node.type)?.type ?? ''
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
-const written = (value: unknown) => typeof value === 'string' && value.trim() !== ''
 const shown = (node: BuilderNode): [string, BuilderNode][] => (node.blockOrder ?? []).flatMap((id) => {
   const child = node.blocks?.[id]
   return child && !child.disabled ? [[id, child]] : []
 })
 
-/** Whether a window has a name, and anything under it: a line of text, or an element of its own or in its foot. */
-const opens = (node: BuilderNode): boolean => written(node.settings.title)
-  && (written(node.settings.description) || shown(node).some(([, child]) => typeOf(child) === 'element_slot' ? shown(child).length > 0 : typeOf(child) !== 'button' || written(child.settings.label) || child.settings.action !== undefined))
+/** Whether a setting holds something: words, a record that is there, a number, a link. */
+const given = (value: unknown): boolean => typeof value === 'string'
+  ? value.trim() !== ''
+  : isRecord(value) ? !('status' in value) || value.status === 'ok' ? Object.values(value).some(given) : false : value !== undefined
+
+const NEEDS = Object.fromEntries(Object.entries(elements.elements as unknown as Record<string, UiElementData>)
+  .flatMap(([type, element]) => [[type, element.needs], ...Object.entries(element.items ?? {}).map(([item, { needs }]) => [item, needs])])) as Readonly<Record<string, UiElementData['needs'] | undefined>>
+/** What the platform's own elements are drawn from. */
+const OWN_NEEDS: Readonly<Record<string, readonly string[]>> = { button: ['label', 'action'], image: ['image', 'mobileImage'] }
+
+/** Whether an element says something, or anything in it does. Where the page knows better (a picture for a phone alone), it is the page that decides (`useElementDraws`): never stricter than it. */
+const says = (node: BuilderNode): boolean => {
+  if (typeOf(node) === 'text') return hasVisibleContent(node.settings.content as string | undefined)
+  const needs = OWN_NEEDS[typeOf(node)] ?? NEEDS[typeOf(node)] ?? []
+  return needs === 'always' || needs.some(name => given(node.settings[name])) || shown(node).some(([, child]) => says(child))
+}
+
+/** Whether the window `id` has a name, and anything under it beside its own button: a line of text, or something in it or in its foot that says something. */
+export const windowOpens = (id: string, node: BuilderNode): boolean => given(node.settings.title)
+  && (given(node.settings.description) || shown(node).some(([childId, child]) => childId !== staticChildId(id, TRIGGER_SLOT) && says(child)))
 
 /** The ids of the windows a visitor of the page can open: neither hidden nor in something hidden, with something to show. */
 function windowsOf(document: BuilderDocument): Set<string> {
   const found = new Set<string>()
   const walk = (id: string, node: BuilderNode) => {
-    if (WINDOWS.has(typeOf(node)) && opens(node)) found.add(id)
+    if (WINDOWS.has(typeOf(node)) && windowOpens(id, node)) found.add(id)
     for (const [childId, child] of shown(node)) walk(childId, child)
   }
   for (const id of document.order) {

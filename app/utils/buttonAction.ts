@@ -59,8 +59,6 @@ export interface ButtonActionDrawing {
     'aria-pressed'?: 'true' | 'false'
     'aria-haspopup'?: 'dialog'
     'aria-expanded'?: 'true' | 'false'
-    'onPointerenter'?: () => void
-    'onFocus'?: () => void
     'icon'?: string
     'loading'?: boolean
     'loadingAuto'?: boolean

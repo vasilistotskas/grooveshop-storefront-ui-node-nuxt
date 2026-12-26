@@ -162,6 +162,8 @@ describe('a button that opens a window', () => {
   it.each([
     ['has none to open', { go: node('button') }, undefined, 'Προσθέστε πρώτα «Παράθυρο» ή «Πλαϊνό πάνελ»'],
     ['lost the one it had', { go: node('button'), b: node('modal') }, 'gone', 'δεν υπάρχει πια'],
+    ['opens one with nothing in it', { go: node('button'), a: node('modal', { title: 'Μεγέθη' }, { t: node('text') }) }, 'a', 'δεν έχει ακόμη τίτλο ή περιεχόμενο'],
+    ['opens one without a title', { go: node('button'), a: node('modal', { description: 'Σε εκατοστά' }) }, 'a', 'δεν έχει ακόμη τίτλο ή περιεχόμενο'],
     ['opens one that is hidden', { go: node('button'), a: node('modal', {}, {}, true) }, 'a', 'Αυτό το παράθυρο είναι κρυφό'],
     ['opens one in something hidden', { go: node('button'), c: node('card', {}, { a: node('modal') }, true) }, 'a', 'Αυτό το παράθυρο είναι κρυφό'],
   ])('says so when it %s', async (_, blocks, window, words) => {
@@ -173,7 +175,7 @@ describe('a button that opens a window', () => {
   })
 
   it('has nothing to say of one a visitor finds', async () => {
-    await openPage({ go: node('button'), a: node('modal', { title: 'Μεγέθη' }) })
+    await openPage({ go: node('button'), a: node('modal', { title: 'Μεγέθη', description: 'Σε εκατοστά' }) })
     const { wrapper } = await mount({ kind: 'openWindow', window: 'a' })
 
     expect(wrapper.findAll('p')).toHaveLength(0)

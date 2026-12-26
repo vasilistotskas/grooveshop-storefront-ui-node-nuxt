@@ -597,10 +597,6 @@
   },
   "builder_canvas": {
     "empty_element": "Empty element: click it to fill it in",
-    "unfinished": "not on the page yet, fill it in",
-    "lost_window": "opens nothing, its window is missing, hidden or empty",
-    "window_opened_elsewhere": "Window \"{name}\": another button of the page opens it",
-    "window_unopened": "Window \"{name}\": no button opens it",
     "unnamed": "No name",
     "empty_row": "Empty row",
     "section_failed": {

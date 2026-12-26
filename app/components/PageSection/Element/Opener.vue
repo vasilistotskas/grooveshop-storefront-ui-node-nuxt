@@ -19,7 +19,8 @@ import { h } from 'vue'
  */
 const props = defineProps<{ type: string, part: UiPart }>()
 
-const { t } = useI18n({ useScope: 'global' })
+const { t } = useStoreI18n('components/PageSection/Element/Opener')
+const { $i18n: { t: shared } } = useNuxtApp()
 const mark = useBuilderMark()
 const draws = useElementDraws()
 const read = useButtonElement()
@@ -57,13 +58,14 @@ if (props.type !== 'collapsible') {
     opened.value = false
   })
 }
+else useFoundBeforeHydration(UI_LOADERS[props.type])
 
 /** Over the page it is a step of the section, as its other buttons are; what opens where it stands is quieter. */
 const LOOKS = { window: FREE_LOOKS.button, place: { color: 'neutral', variant: 'outline', size: 'lg' } } as const satisfies Record<string, ButtonElementLook>
 /** On the editor's preview it opens by being picked, so a press on it picks what it opens, which has the mark while it is open, and it says so while a visitor sees nothing of it yet. */
 function calledOnPreview(own: ButtonElementProps): ButtonElement | undefined {
-  const name = own.label || props.part.title as string | undefined || t('builder_canvas.unnamed')
-  const label = draws({ type: props.type, part: props.part }) ? name : `${name}: ${t('builder_canvas.unfinished')}`
+  const name = own.label || props.part.title as string | undefined || shared('builder_canvas.unnamed')
+  const label = draws({ type: props.type, part: props.part }) ? name : `${name}: ${t('unfinished')}`
   const drawn = read({ ...own, label }, LOOKS[binding.value.opens!], { opens: true })
   return drawn && { ...drawn, mark: filled.value ? {} : mark(props.part) }
 }
@@ -94,7 +96,17 @@ const focusBox = (event: Event) => {
   event.preventDefault()
   ;(event.target as HTMLElement).querySelector<HTMLElement>('[data-held]')?.focus({ preventScroll: true })
 }
-const NO_FOCUS = onCanvas ? { onOpenAutoFocus: keepFocus, onCloseAutoFocus: keepFocus } : {}
+/** A box and a menu are named by their button. */
+const giveBack = (event: Event) => {
+  const box = event.target as Element
+  const name = (box.closest('[aria-labelledby]') ?? box.querySelector('[aria-labelledby]'))?.getAttribute('aria-labelledby')
+  focusBack(event, name ? document.getElementById(name) : undefined)
+}
+const FOCUS = onCanvas ? { onOpenAutoFocus: keepFocus, onCloseAutoFocus: keepFocus } : { onCloseAutoFocus: giveBack }
+/** A link in a box to a place of the same page. */
+const follow = (event: MouseEvent) => {
+  if (leadsWithinPage(event)) opened.value = false
+}
 
 const held = () => h(Elements, { elements: props.part.elements, gap: elementsGap(props.type, 'content', props.part.style) })
 
@@ -105,7 +117,7 @@ const links = computed(() => {
   return (props.part[list.prop] as UiPart[] | undefined ?? []).filter(item => onCanvas || draws.item(list, item)).map(item => ({
     ...settingProps(props.type, item, { linkTo, avatarPicture, slots: new Set() }),
     source: item,
-    label: hasContent(item.label) ? item.label as string : t('builder_canvas.unnamed'),
+    label: hasContent(item.label) ? item.label as string : shared('builder_canvas.unnamed'),
   }))
 })
 
@@ -121,7 +133,7 @@ function placed(): VNode {
   const state = { open: open.value, ui: PLACED[props.type]!(props.part.style), ...(!onCanvas && { 'onUpdate:open': (next: boolean) => {
     opened.value = next
   } }) }
-  const place = { arrow: arrow === true, content: { ...(side !== undefined && { side }), ...(align !== undefined && { align }), ...NO_FOCUS } }
+  const place = { arrow: arrow === true, content: { ...(side !== undefined && { side }), ...(align !== undefined && { align }), ...FOCUS } }
   switch (props.type) {
     case 'dropdown_menu':
       return h(component, { ...state, ...place, size, items: links.value, modal: false }, {
@@ -131,7 +143,7 @@ function placed(): VNode {
     case 'popover':
       return h(component, { ...state, ...place, content: { onOpenAutoFocus: focusBox, ...place.content } }, {
         default: drawnButton,
-        content: () => [h('div', { 'data-held': '', 'tabindex': -1, 'class': 'outline-none', ...mark(props.part) }, [
+        content: () => [h('div', { 'data-held': '', 'tabindex': -1, 'class': 'outline-none', 'onClick': follow, ...mark(props.part) }, [
           // The room for the ring of what has the focus at its edges.
           h(Scroll, { label: trigger.value?.label as string, upright: true, class: '-m-1 max-h-[calc(var(--reka-popover-content-available-height)-1.5rem)] w-auto max-w-none p-1' }, { default: () => [held()] }),
         ])],
@@ -141,7 +153,7 @@ function placed(): VNode {
   }
 }
 
-const note = computed(() => t(isOpened(props.part.nodeId!) ? 'builder_canvas.window_opened_elsewhere' : 'builder_canvas.window_unopened', { name: props.part.title as string || t('builder_canvas.unnamed') }))
+const note = computed(() => t(isOpened(props.part.nodeId!) ? 'opened_elsewhere' : 'unopened', { name: props.part.title as string || shared('builder_canvas.unnamed') }))
 const Drawn = () => over.value
   ? [
       ...(button.value ? drawnButton() : [h(EmptyNote, filled.value ? {} : mark(props.part), { default: () => note.value })]),
@@ -153,3 +165,14 @@ const Drawn = () => over.value
 <template>
   <Drawn />
 </template>
+
+<i18n lang="yaml">
+el:
+  unfinished: δεν φαίνεται ακόμη στη σελίδα, συμπλήρωσέ το
+  opened_elsewhere: 'Παράθυρο «{name}»: το ανοίγει άλλο κουμπί της σελίδας'
+  unopened: 'Παράθυρο «{name}»: κανένα κουμπί δεν το ανοίγει'
+en:
+  unfinished: not on the page yet, fill it in
+  opened_elsewhere: 'Window "{name}": another button of the page opens it'
+  unopened: 'Window "{name}": no button opens it'
+</i18n>

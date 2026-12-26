@@ -154,6 +154,8 @@ if (onCanvas) {
   })
 }
 
+if (props.type === 'accordion') useFoundBeforeHydration(UI_LOADERS.accordion)
+
 const Drawn = () => {
   const { type, part, look } = props
   const component = UI_COMPONENTS[type]

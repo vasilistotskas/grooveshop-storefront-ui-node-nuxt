@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Locator, Page } from 'playwright-core'
 import type { BuilderNode } from '../../shared/types/builder'
-import { elementPages, findings, misfits, node, opening, pageOpener, section, under } from './elementPages'
+import { elementPages, findings, misfits, node, opening, pageOpener, section, under, withoutScripts } from './elementPages'
 import { DESIGNS } from './store'
 import { chunkOf, startStorefront } from './storefront'
 import type { Storefront } from './storefront'
@@ -18,6 +18,7 @@ const LONG = WORDS.slice(0, 200).trim()
 const UNBROKEN = LONG.replaceAll(' ', '')
 
 const text = (words: string) => node('text', { content: `<p>${words}</p>` })
+const lines = (count: number) => Array.from({ length: count }, (_, at) => text(`Γραμμή ${at + 1}`))
 const link = (label = 'Δείτε τα προϊόντα') => node('button', { label, to: { route: '/products' } })
 const opens = (label: string, window: string) => node('button', { label, action: { kind: 'openWindow', window } })
 const item = (label: string) => node('dropdown_menu_item', { label, description: 'Μία γραμμή για αυτό', icon: 'i-lucide-shield-check', to: { route: '/products' } })
@@ -49,7 +50,16 @@ const PAGES: Record<string, () => Record<string, BuilderNode>> = {
   }),
   long: () => section(all(LONG, LONG)),
   unbroken: () => section(all(UNBROKEN, UNBROKEN)),
-  tall: () => section(all('Ψηλό', 'Ψηλό', Array.from({ length: 30 }, (_, at) => text(`Γραμμή ${at + 1}`)))),
+  tall: () => section(all('Ψηλό', 'Ψηλό', lines(30))),
+  // Far down the page, each with a way back to its top.
+  far: () => section([...lines(40), ...['modal', 'popover'].map(type => opening(type, `Με σύνδεσμο: ${type}`, type === 'modal' ? { title: 'Σύνδεσμοι' } : {}, [node('text', { content: '<p><a href="#main-content">Στην αρχή</a></p>' })]))]),
+  home: () => section([...lines(40), opening('dropdown_menu', 'Με σύνδεσμο: menu', {}, [node('dropdown_menu_item', { label: 'Στην αρχή', to: { route: '/' } })])]),
+  // Below the first screen a section answers nothing until the visitor nears it.
+  below: () => ({
+    ...section(lines(60), {}, 'first'),
+    ...section([opening('collapsible', 'Περισσότερα', {}, [text('Βρέθηκε στο περιεχόμενο')]), node('accordion', {}, [node('accordion_item', { label: 'Τίτλος', content: 'Βρέθηκε στον τίτλο' })])], {}, 'second'),
+    faq: node('faq', { heading: 'Ερωτήσεις' }, [node('faq_item', { question: 'Πρώτη', answer: 'Ανοιχτή' }), node('faq_item', { question: 'Δεύτερη', answer: 'Βρέθηκε στην απάντηση' })]),
+  }),
   open: () => section([opening('collapsible', 'Ανοιχτό', { defaultOpen: true }, [text('Από την αρχή')])]),
   answers: () => section([1, undefined].map(defaultValue => node('accordion', { defaultValue }, [node('accordion_item', { label: defaultValue ? 'Ανοιχτή απάντηση' : 'Κλειστή απάντηση' }, [opening('collapsible', 'Μέσα στην απάντηση', {}, [text(defaultValue ? 'Βαθιά στην ανοιχτή' : 'Βαθιά στην κλειστή')])])]))),
 }
@@ -79,7 +89,7 @@ const inside = (page: Page) => page.evaluate(() => [...document.querySelectorAll
 
 describe.concurrent.each(DESIGNS)('what opens at a press, in the design %s', (design) => {
   it('leaves a window, a box and a menu out of the server\'s page, and keeps what a collapsible hides in it, closed', async () => {
-    const page = (await storefront.request(design, '/plain')).body.replaceAll(/<script[\s\S]*?<\/script>/g, '')
+    const page = withoutScripts((await storefront.request(design, '/plain')).body)
 
     expect(['S, M και L', 'Σε δύο ημέρες', 'Δύο χρόνια εγγύηση', 'Πλύσιμο', 'Το υπόλοιπο κείμενο'].map(words => page.includes(words))).toEqual([false, false, false, false, true])
     expect(page).toMatch(/hidden="until-found"[^>]*data-state="closed"|data-state="closed"[^>]*hidden="until-found"/)
@@ -175,6 +185,68 @@ describe.concurrent.each(DESIGNS)('what opens at a press, in the design %s', (de
         expect(await found.isVisible()).toBe(true)
       })
       expect(await press(page, `${answer} απάντηση`).getAttribute('aria-expanded')).toBe('true')
+    })
+  })
+
+  it.each([['modal', 'far'], ['popover', 'far'], ['menu', '#main-content']])('follows a link in a %s to another place of the same page, twice', async (type, address) => {
+    await onPage(design, address, { width: 1280 }, async (page) => {
+      const button = press(page, `Με σύνδεσμο: ${type}`)
+      // The second time the address does not change.
+      for (const time of [1, 2]) {
+        await button.scrollIntoViewIfNeeded()
+        const before = await page.evaluate(() => window.scrollY)
+        expect(before).toBeGreaterThan(400)
+        await openBy(page, button)
+        await page.locator('[role="dialog"]:visible, [role="menu"]').getByText('Στην αρχή').click()
+        if (type === 'menu' && time === 2) break
+        await until(async () => expect(await shown(page)).toEqual([]))
+        await until(async () => expect(await page.evaluate(() => window.scrollY)).toBeLessThan(200))
+        // Longer than a window takes to leave, which is when the focus comes back.
+        await page.waitForTimeout(500)
+        expect(await page.evaluate(() => window.scrollY), `time ${time}`).toBeLessThan(200)
+        expect(await focused(page)).toBe(`Με σύνδεσμο: ${type}`)
+      }
+      await until(async () => expect(await shown(page)).toEqual([]))
+    })
+  })
+
+  it('says so when the script of a window cannot be had, and leaves the page alone until the button is pressed', async () => {
+    await onPage(design, 'plain', { width: 1280 }, async (page) => {
+      let loads = 0
+      page.on('load', () => loads++)
+      await page.route(`**${chunkOf('components/PageSection/Window.vue')}`, route => route.abort())
+      const button = press(page, 'Οδηγός μεγεθών')
+      await button.hover()
+      await button.focus()
+      await page.waitForTimeout(500)
+      expect(loads).toBe(0)
+
+      // The page is loaded again once, as for any script that is gone; then it says so.
+      await button.click()
+      await until(async () => expect(loads).toBe(1))
+      await until(async () => {
+        await button.click()
+        await page.getByText('Δεν άνοιξε', { exact: true }).first().waitFor({ timeout: 1000 })
+      })
+      expect([loads, await button.isEnabled()]).toEqual([1, true])
+    })
+  })
+
+  it('opens what the browser\'s search found before the section answers, and says it is open', async () => {
+    await onPage(design, 'below', { width: 1280 }, async (page) => {
+      for (const [words, name] of [['Βρέθηκε στο περιεχόμενο', 'Περισσότερα'], ['Βρέθηκε στον τίτλο', 'Τίτλος'], ['Βρέθηκε στην απάντηση', 'Δεύτερη']] as const) {
+        const found = page.getByText(words)
+        // As the browser does: it tells the page, shows the place, and goes there.
+        await found.evaluate((node) => {
+          const place = node.closest('[hidden]')!
+          place.dispatchEvent(new Event('beforematch', { bubbles: true }))
+          place.removeAttribute('hidden')
+        })
+        await found.scrollIntoViewIfNeeded()
+        await until(async () => expect([name, await press(page, name).getAttribute('aria-expanded'), await found.isVisible()]).toEqual([name, 'true', true]))
+        await press(page, name).click()
+        await until(async () => expect([name, await press(page, name).getAttribute('aria-expanded'), await found.isVisible()]).toEqual([name, 'false', false]))
+      }
     })
   })
 

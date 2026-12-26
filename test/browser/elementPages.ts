@@ -64,6 +64,9 @@ export function pageOpener(storefront: () => Storefront) {
   }
 }
 
+/** The server's page without its scripts, which carry the page's texts too. */
+export const withoutScripts = (html: string) => html.split('<script').map((part, at) => at === 0 ? part : part.slice(part.indexOf('</script>'))).join('')
+
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 /** What axe finds in the page's own part, or in what `scope` names, named. */
 export const findings = async (page: Page, scope = '#main-content'): Promise<string[]> => {

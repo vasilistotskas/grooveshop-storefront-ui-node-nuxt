@@ -744,7 +744,7 @@
           "help": "Without a title it does not show on the page. People who cannot see the page hear it, and it is how you pick it for a button."
         },
         "description": {
-          "help": "A line under the title."
+          "help": "A line under the title. Search engines do not read what is in the window."
         }
       }
     },
@@ -755,7 +755,7 @@
           "help": "Without a title it does not show on the page. People who cannot see the page hear it, and it is how you pick it for a button."
         },
         "description": {
-          "help": "A line under the title."
+          "help": "A line under the title. Search engines do not read what is in the panel."
         },
         "side": {
           "label": "Where it opens from",
@@ -776,7 +776,13 @@
         },
         "align": {
           "label": "Lined up with the button",
-          "help": "Default: in its middle."
+          "help": "Default: in its middle. Start: both begin at the same place. End: both end at the same place."
+        }
+      },
+      "options": {
+        "align": {
+          "start": "Start",
+          "end": "End"
         }
       }
     },
@@ -789,10 +795,16 @@
         },
         "align": {
           "label": "Lined up with the button",
-          "help": "Default: in its middle."
+          "help": "Default: in its middle. Start: both begin at the same place. End: both end at the same place."
         },
         "size": {
           "label": "Size of its links"
+        }
+      },
+      "options": {
+        "align": {
+          "start": "Start",
+          "end": "End"
         }
       }
     },
@@ -1425,7 +1437,7 @@
       }
     },
     "arrow": {
-      "label": "Pointer towards the button"
+      "label": "Arrow towards the button"
     },
     "fullscreen": {
       "label": "On the whole screen"

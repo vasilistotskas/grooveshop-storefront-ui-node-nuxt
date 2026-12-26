@@ -62,10 +62,10 @@ const windows = computed(() => {
   if (!draft) return []
   const found = builderDocumentNodes(draft).filter(({ id, node }) => (BUILDER_WINDOW_TYPES as readonly string[]).includes(builderBlockType(node)) && !builderSubtreeIds(draft, id).includes(ref.nodeId))
   const names = found.map(({ node }) => nodeLabel(node))
-  return found.map(({ id }, index) => {
+  return found.map(({ id, node }, index) => {
     const name = names[index]!
     const same = names.slice(0, index).filter(other => other === name).length
-    return { value: id, label: names.indexOf(name) === names.lastIndexOf(name) ? name : `${name} (${same + 1})`, hidden: builderNodeShown(draft, id) === false }
+    return { value: id, label: names.indexOf(name) === names.lastIndexOf(name) ? name : `${name} (${same + 1})`, hidden: !builderNodeShown(draft, id), empty: !windowOpens(id, node) }
   })
 })
 const windowId = computed(() => stored.value?.kind === 'openWindow' && mode.value === 'openWindow' ? stored.value.id as string | undefined : undefined)
@@ -75,7 +75,8 @@ const windowNote = computed(() => {
   if (windows.value.length === 0) return t('noWindow', { window: blockLabel('modal'), panel: blockLabel('slideover') })
   if (windowId.value === undefined) return t('untilWindow')
   if (!opens.value) return t('windowGone')
-  return opens.value.hidden ? t('windowHidden') : undefined
+  if (opens.value.hidden) return t('windowHidden')
+  return opens.value.empty ? t('windowEmpty') : undefined
 })
 const setWindow = (id: unknown) => {
   if (typeof id === 'string') emit('update', { kind: 'openWindow', [BUILDER_ACTION_TARGETS.openWindow]: id })
@@ -172,6 +173,7 @@ el:
   noWindow: "Η σελίδα δεν έχει παράθυρο. Προσθέστε πρώτα «{window}» ή «{panel}» σε μια ελεύθερη ενότητα."
   windowGone: Το παράθυρο που άνοιγε δεν υπάρχει πια και το κουμπί δεν εμφανίζεται στη σελίδα. Διαλέξτε άλλο.
   windowHidden: Αυτό το παράθυρο είναι κρυφό και το κουμπί δεν εμφανίζεται στη σελίδα.
+  windowEmpty: Αυτό το παράθυρο δεν έχει ακόμη τίτλο ή περιεχόμενο και το κουμπί δεν εμφανίζεται στη σελίδα.
   untilProduct: Το κουμπί αλλάζει μόλις διαλέξετε προϊόν.
   untilOffer: Το κουμπί αλλάζει μόλις διαλέξετε προσφορά.
 en:
@@ -187,6 +189,7 @@ en:
   noWindow: 'The page has no window. First add a "{window}" or a "{panel}" to a free section.'
   windowGone: The window it opened is no longer there, and the button does not show on the page. Pick another.
   windowHidden: This window is hidden, and the button does not show on the page.
+  windowEmpty: This window has no title or nothing in it yet, and the button does not show on the page.
   untilProduct: The button changes once you pick a product.
   untilOffer: The button changes once you pick an offer.
 </i18n>

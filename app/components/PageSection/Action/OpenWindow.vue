@@ -15,7 +15,8 @@ const props = defineProps<{
 
 defineSlots<{ default(props: ButtonActionDrawing): unknown }>()
 
-const { t } = useI18n({ useScope: 'global' })
+const { t } = useStoreI18n('components/PageSection/Action/OpenWindow')
+const toast = useToast()
 const { windowOf } = usePageWindows()
 const draws = useElementDraws()
 const onCanvas = useBuilderSurface() === 'canvas'
@@ -26,7 +27,9 @@ const target = computed(() => {
 })
 const title = computed(() => target.value?.part.title as string | undefined)
 
-const { opened, asked, loading, opener, ask, prepare } = useWindowOpening(() => target.value?.type)
+const { opened, asked, loading, opener, ask } = useWindowOpening(() => target.value?.type, () => {
+  toast.add({ title: t('failed.title'), description: t('failed.description'), color: 'error', icon: 'i-lucide-circle-alert' })
+})
 </script>
 
 <template>
@@ -35,8 +38,6 @@ const { opened, asked, loading, opener, ask, prepare } = useWindowOpening(() => 
     :label="label || title!"
     :control="{
       'onClick': ask,
-      'onPointerenter': prepare,
-      'onFocus': prepare,
       loading,
       'aria-haspopup': 'dialog',
       'aria-expanded': opened ? 'true' : 'false',
@@ -44,7 +45,7 @@ const { opened, asked, loading, opener, ask, prepare } = useWindowOpening(() => 
   />
   <slot
     v-else-if="onCanvas"
-    :label="[label, t('builder_canvas.lost_window')].filter(Boolean).join(': ')"
+    :label="[label, t('lost')].filter(Boolean).join(': ')"
     :control="{ onClick: async () => {}, icon: 'i-lucide-triangle-alert' }"
   />
   <LazyPageSectionWindow
@@ -55,3 +56,16 @@ const { opened, asked, loading, opener, ask, prepare } = useWindowOpening(() => 
     :opener="opener"
   />
 </template>
+
+<i18n lang="yaml">
+el:
+  lost: δεν ανοίγει τίποτα, το παράθυρο λείπει, είναι κρυφό ή κενό
+  failed:
+    title: Δεν άνοιξε
+    description: Έλεγξε τη σύνδεσή σου και φόρτωσε ξανά τη σελίδα.
+en:
+  lost: opens nothing, its window is missing, hidden or empty
+  failed:
+    title: It did not open
+    description: Check your connection and load the page again.
+</i18n>

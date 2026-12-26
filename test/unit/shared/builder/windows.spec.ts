@@ -21,6 +21,10 @@ describe('withoutLostWindows', () => {
     ['with a line of text alone', { w: node('modal', { title: 'Μεγέθη', description: 'S έως XL' }) }],
     ['with something in its foot alone', { w: node('modal', { title: 'Μεγέθη' }, { [staticChildId('w', 'footer')]: node('element_slot', {}, { t: words }) }) }],
     ['in a card', { c: node('card', {}, { w: node('modal', { title: 'Μεγέθη' }, { t: words }) }) }],
+    ['with a plain line', { w: node('modal', { title: 'Μεγέθη' }, { l: node('separator') }) }],
+    ['with a number alone', { w: node('modal', { title: 'Μεγέθη' }, { p: node('progress', { label: 'Πρόοδος', modelValue: 0 }) }) }],
+    ['with one tab filled in', { w: node('modal', { title: 'Μεγέθη' }, { t: node('tabs', {}, { a: node('tabs_item', { label: 'Υλικά', content: 'Βαμβάκι' }) }) }) }],
+    ['with a picture', { w: node('modal', { title: '<b>' }, { i: node('image', { image: { status: 'ok', value: { path: 'a.jpg' } } }) }) }],
     ['whose own button is hidden', { w: node('modal', { title: 'Μεγέθη' }, { [staticChildId('w', 'trigger')]: { ...node('button'), disabled: true }, t: words }) }],
   ])('keeps a window %s', (_, second) => {
     const document = page({ go: opener() }, second)
@@ -34,7 +38,9 @@ describe('withoutLostWindows', () => {
     ['in a hidden section', { w: node('modal', { title: 'Μεγέθη' }, { t: words }) }, { disabled: true }],
     ['in a hidden card', { c: node('card', {}, { w: node('modal', { title: 'Μεγέθη' }, { t: words }) }, { disabled: true }) }],
     ['with no title', { w: node('modal', { title: ' ' }, { t: words }) }],
-    ['with nothing in it', { w: node('modal', { title: 'Μεγέθη' }, { [staticChildId('w', 'trigger')]: node('button'), [staticChildId('w', 'footer')]: node('element_slot') }) }],
+    ['with nothing in it but its own button', { w: node('modal', { title: 'Μεγέθη' }, { [staticChildId('w', 'trigger')]: node('button', { label: 'Δείτε περισσότερα' }), [staticChildId('w', 'footer')]: node('element_slot') }) }],
+    ['with a text nobody has written', { w: node('modal', { title: 'Μεγέθη' }, { t: node('text'), u: node('text', { content: '<p> </p>' }), c: node('card', {}, { t2: node('text') }) }) }],
+    ['with a picture that is gone', { w: node('modal', { title: 'Μεγέθη' }, { i: node('image', { image: { status: 'missing' } }) }) }],
     ['that is no window', { w: node('card', { title: 'Μεγέθη' }, { t: words }) }],
   ])('leaves a button without a window %s, and leaves its action, so it falls back to no link', (_, second, extra) => {
     const { sections } = withoutLostWindows(page({ go: opener() }, second, extra), registry)
