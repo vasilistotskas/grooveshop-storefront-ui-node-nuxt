@@ -199,4 +199,15 @@ describe('default FreeShippingNotice', () => {
     expect(wrapper.text()).toBe('')
     expect(wrapper.find('[role="progressbar"]').exists()).toBe(false)
   })
+
+  it('says nothing of a cart with no route to free delivery, and leaves its place empty where the page asks for it', async () => {
+    useCartStore().cart = makeCart({ freeShippingProgress: null })
+
+    expect((await mountSuspended(FreeShippingNotice, { route: false })).find('[role="progressbar"]').exists()).toBe(false)
+
+    const kept = await mountSuspended(FreeShippingNotice, { props: { keepRoom: true }, route: false })
+    // The place is the class: hidden from sight and from a screen reader, and still as tall.
+    expect(kept.get('div').classes()).toContain('invisible')
+    expect(meter(kept).exists()).toBe(true)
+  })
 })
