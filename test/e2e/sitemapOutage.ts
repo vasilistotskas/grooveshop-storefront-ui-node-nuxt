@@ -20,7 +20,12 @@ import { requestWithHost, sendJson } from '../helpers/e2e'
 const HOST = 'sitemap-outage.localhost'
 /** A store whose own lookup fails, as while a new pod starts during an outage. */
 const UNKNOWN_HOST = 'robots-outage.localhost'
-const POST = { id: 41, slug: 'after-the-outage', updatedAt: '2026-11-01T08:00:00Z' }
+const POST = {
+  id: 41,
+  slug: 'after-the-outage',
+  updatedAt: '2026-11-01T08:00:00Z',
+  translations: { el: { title: 'Μετά τη διακοπή', subtitle: '' } },
+}
 
 /** Whether HOST's blog post list fails, as during a Django outage. */
 let postsDown = true

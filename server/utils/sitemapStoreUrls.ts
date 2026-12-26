@@ -1,3 +1,7 @@
+import { DEFAULT_LOCALE, type SupportedLocale } from '~~/i18n/locales'
+import { localizedPath } from '~~/shared/i18n/localeFromPath'
+import { tenantAllowedLocales } from '~~/shared/i18n/tenantLocales'
+import { translatedLocales } from '~~/shared/utils/translations'
 import { useRuntimeConfig } from 'nuxt/server'
 import type { RequestEvent } from 'nuxt/server'
 
@@ -148,28 +152,75 @@ export async function storeSitemapUrls(event: RequestEvent): Promise<StoreSitema
   ])
   if (tenant && publishedPages === null) complete = false
 
+  const servedLocales = tenantAllowedLocales(tenant)
+
+  type SitemapUrlInput = Exclude<Parameters<typeof asSitemapUrl>[0], string>
+
+  // List each record in every language the store serves AND the record is
+  // written in, with hreflang alternates when there are two or more. A
+  // language the record has no text in is never advertised (its page
+  // canonicalises to the written language), and a lone language carries no
+  // self-referential alternates.
+  const localizedEntries = (
+    path: string,
+    written: readonly string[],
+    base: Omit<SitemapUrlInput, 'loc' | 'alternatives'>,
+    extra?: (entryLocale: SupportedLocale) => Partial<SitemapUrlInput>,
+  ) => {
+    const entryLocales = servedLocales.filter(code => written.includes(code))
+    if (!entryLocales.length) return []
+
+    const alternatives = entryLocales.length > 1
+      ? [
+          ...(entryLocales.includes(DEFAULT_LOCALE)
+            ? [{ hreflang: 'x-default', href: baseUrl + localizedPath(DEFAULT_LOCALE, path) }]
+            : []),
+          ...entryLocales.map(code => ({
+            hreflang: code,
+            href: baseUrl + localizedPath(code, path),
+          })),
+        ]
+      : undefined
+
+    return entryLocales.map(code => asSitemapUrl({
+      ...base,
+      ...extra?.(code),
+      loc: baseUrl + localizedPath(code, path),
+      ...(alternatives ? { alternatives } : {}),
+    }))
+  }
+
   const urls = [
     // Blog categories — omitted when blog is disabled for this tenant
-    ...allBlogCategories.map(category => asSitemapUrl({
-      loc: baseUrl + '/blog/category/' + category.id + '/' + category.slug,
-      changefreq: 'weekly',
-      priority: 0.5,
-      lastmod: new Date(category.updatedAt),
-    })),
+    ...allBlogCategories.flatMap(category => localizedEntries(
+      `/blog/category/${category.id}/${category.slug}`,
+      translatedLocales(category.translations, 'name'),
+      {
+        changefreq: 'weekly',
+        priority: 0.5,
+        lastmod: new Date(category.updatedAt),
+      },
+    )),
     // Blog posts — omitted when blog is disabled for this tenant
-    ...allPosts.map(post => asSitemapUrl({
-      loc: baseUrl + '/blog/post/' + post.id + '/' + post.slug,
-      changefreq: 'daily',
-      priority: 0.8,
-      lastmod: new Date(post.updatedAt),
-    })),
+    ...allPosts.flatMap(post => localizedEntries(
+      `/blog/post/${post.id}/${post.slug}`,
+      translatedLocales(post.translations, 'title'),
+      {
+        changefreq: 'daily',
+        priority: 0.8,
+        lastmod: new Date(post.updatedAt),
+      },
+    )),
     // Product categories (lower priority than products)
-    ...allProductCategories.map(category => asSitemapUrl({
-      loc: baseUrl + '/products/category/' + category.id + '/' + category.slug,
-      changefreq: 'weekly',
-      priority: 0.6,
-      lastmod: new Date(category.updatedAt),
-    })),
+    ...allProductCategories.flatMap(category => localizedEntries(
+      `/products/category/${category.id}/${category.slug}`,
+      translatedLocales(category.translations, 'name'),
+      {
+        changefreq: 'weekly',
+        priority: 0.6,
+        lastmod: new Date(category.updatedAt),
+      },
+    )),
     // Content pages, minus the ones a dedicated legal route already
     // serves. `/info/terms` and `/terms-of-use` render the same
     // document, and `/info/[slug]` 301s to the canonical route — so
@@ -183,12 +234,15 @@ export async function storeSitemapUrls(event: RequestEvent): Promise<StoreSitema
     // here as well would hand the module two entries for one `loc`.
     ...allContentPages
       .filter(page => !LEGAL_ROUTE_BY_SLUG.has(page.slug))
-      .map(page => asSitemapUrl({
-        loc: baseUrl + '/info/' + page.slug,
-        changefreq: 'monthly',
-        priority: 0.4,
-        lastmod: new Date(page.updatedAt),
-      })),
+      .flatMap(page => localizedEntries(
+        `/info/${page.slug}`,
+        page.translatedLocales,
+        {
+          changefreq: 'monthly',
+          priority: 0.4,
+          lastmod: new Date(page.updatedAt),
+        },
+      )),
     // Custom pages: every published page no static route renders, at
     // `/<key>` where the catch-all serves it. They were in no
     // store's sitemap. The path, not `baseUrl`: `_i18nTransform`
@@ -205,25 +259,26 @@ export async function storeSitemapUrls(event: RequestEvent): Promise<StoreSitema
         _i18nTransform: true,
       })),
     // Products (highest priority for e-commerce)
-    ...allProducts.map(product => asSitemapUrl({
-      loc: baseUrl + '/products/' + product.id + '/' + product.slug,
-      changefreq: 'daily',
-      priority: 0.9,
-      lastmod: new Date(product.updatedAt),
-      images: product.mainImagePath
-        ? [{
-            loc: buildMediaStreamImageUrl(mediaStreamBase, product.mainImagePath, SEARCH_IMAGE_VARIANT),
-            // The request locale's translation, as the data was read in
-            // it; any other locale's name so the field is never empty.
-            title: product.translations?.[locale]?.name
-              || Object.values(product.translations ?? {}).find(t => t?.name)?.name
-              || undefined,
-            // The description's readable text as the caption, cut at 160
-            // characters to keep the sitemap lean; the module XML-escapes it.
-            caption: htmlToPlainText(product.translations?.[locale]?.description ?? '').slice(0, 160) || undefined,
-          }]
-        : undefined,
-    })),
+    ...allProducts.flatMap(product => localizedEntries(
+      `/products/${product.id}/${product.slug}`,
+      translatedLocales(product.translations, 'name'),
+      {
+        changefreq: 'daily',
+        priority: 0.9,
+        lastmod: new Date(product.updatedAt),
+      },
+      entryLocale => product.mainImagePath
+        ? {
+            images: [{
+              loc: buildMediaStreamImageUrl(mediaStreamBase, product.mainImagePath, SEARCH_IMAGE_VARIANT),
+              title: product.translations?.[entryLocale]?.name || undefined,
+              // The description's readable text as the caption, cut at 160
+              // characters to keep the sitemap lean; the module XML-escapes it.
+              caption: htmlToPlainText(product.translations?.[entryLocale]?.description ?? '').slice(0, 160) || undefined,
+            }],
+          }
+        : {},
+    )),
   ]
   return { urls, complete }
 }

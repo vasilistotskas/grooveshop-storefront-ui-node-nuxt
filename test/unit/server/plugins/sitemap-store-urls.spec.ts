@@ -15,7 +15,8 @@
 import { describe, expect, it } from 'vitest'
 import plugin from '~~/server/plugins/sitemap-store-urls'
 import { SITEMAP_RETRY_AFTER_SECONDS } from '~~/server/utils/sitemapIncomplete'
-import { makeProductCard } from '~~/test/fixtures/product'
+import { makeBlogCategory, makeBlogPost } from '~~/test/fixtures/blog'
+import { makeProductCard, makeProductCategory } from '~~/test/fixtures/product'
 import { validTenantConfig } from '~~/test/fixtures/tenantConfig'
 import { backend, createRequestEvent, jsonResponse, runNitroPlugin } from '~~/test/helpers/nitro'
 import type { BackendRequest } from '~~/test/helpers/nitro'
@@ -40,10 +41,10 @@ const page = (results: unknown[] = []) => ({ count: results.length, links: { nex
 function serve(catalogue: Catalogue = {}) {
   const {
     tenant = null,
-    posts = [{ id: 1, slug: 'my-post', updatedAt: UPDATED }],
-    blogCategories = [{ id: 10, slug: 'tech', updatedAt: UPDATED }],
+    posts = [makeBlogPost({ id: 1, slug: 'my-post', updatedAt: UPDATED })],
+    blogCategories = [makeBlogCategory({ id: 10, slug: 'tech', updatedAt: UPDATED })],
     products = [makeProductCard({ id: 100, slug: 'my-product' })],
-    productCategories = [{ id: 200, slug: 'electronics', updatedAt: UPDATED }],
+    productCategories = [makeProductCategory({ id: 200, slug: 'electronics', updatedAt: UPDATED })],
     contentPages = [],
     layouts = [],
   } = catalogue
@@ -69,6 +70,7 @@ type SitemapUrl = {
   loc: string
   lastmod?: string | Date
   _i18nTransform?: boolean
+  alternatives?: Array<{ hreflang: string, href: string }>
   images?: Array<{ loc: string, title?: string, caption?: string }>
 }
 
@@ -207,9 +209,9 @@ describe('server/plugins/sitemap-store-urls — content pages', () => {
     // redirect in the sitemap and advertise two addresses for one page.
     serve({
       contentPages: [
-        { slug: 'shipping', updatedAt: UPDATED },
-        { slug: 'terms', updatedAt: UPDATED },
-        { slug: 'privacy', updatedAt: UPDATED },
+        { slug: 'shipping', updatedAt: UPDATED, translatedLocales: ['el'] },
+        { slug: 'terms', updatedAt: UPDATED, translatedLocales: ['el'] },
+        { slug: 'privacy', updatedAt: UPDATED, translatedLocales: ['el'] },
       ],
     })
 
@@ -266,7 +268,7 @@ describe('server/plugins/sitemap-store-urls — product images', () => {
     expect(image?.caption).toBe('Λ'.repeat(160))
   })
 
-  it('titles and captions the image in the request locale', async () => {
+  it('titles and captions each locale entry\'s image in that entry\'s own language', async () => {
     serve({
       products: [productWithImage({
         el: { name: 'Καρέκλα', description: '<p>Ξύλινη</p>', seoTitle: '', seoDescription: '', seoKeywords: '' },
@@ -274,10 +276,14 @@ describe('server/plugins/sitemap-store-urls — product images', () => {
       })],
     })
 
-    const image = productImage(await sitemap({ ...tenantContext(), locale: 'en' }))
+    const urls = await sitemap(tenantContext({ availableLocales: ['el', 'en'] }))
+    const elImage = urls.find(url => url.loc === 'https://acme.test/products/100/my-product')?.images?.[0]
+    const enImage = urls.find(url => url.loc === 'https://acme.test/en/products/100/my-product')?.images?.[0]
 
-    expect(image?.title).toBe('Chair')
-    expect(image?.caption).toBe('Wooden')
+    expect(elImage?.title).toBe('Καρέκλα')
+    expect(elImage?.caption).toBe('Ξύλινη')
+    expect(enImage?.title).toBe('Chair')
+    expect(enImage?.caption).toBe('Wooden')
   })
 
   it('captions with the description\'s readable text: tags gone, entities decoded, whitespace collapsed', async () => {
@@ -292,7 +298,7 @@ describe('server/plugins/sitemap-store-urls — product images', () => {
     expect(image?.caption).toBe('Δρυς & καρυδιά')
   })
 
-  it('falls back to any translated name, and omits an empty caption', async () => {
+  it('omits an empty caption on a translated entry and never lists an unwritten locale', async () => {
     serve({
       products: [productWithImage({
         el: { name: '', description: '<p></p>', seoTitle: '', seoDescription: '', seoKeywords: '' },
@@ -300,10 +306,12 @@ describe('server/plugins/sitemap-store-urls — product images', () => {
       })],
     })
 
-    const image = productImage(await sitemap(tenantContext()))
+    const urls = await sitemap(tenantContext({ availableLocales: ['el', 'en'] }))
+    const productUrls = urls.filter(url => url.loc.includes('/products/100/'))
 
-    expect(image?.title).toBe('Chair')
-    expect(image?.caption).toBeUndefined()
+    expect(productUrls.map(url => url.loc)).toEqual(['https://acme.test/en/products/100/my-product'])
+    expect(productUrls[0]?.images?.[0]?.title).toBe('Chair')
+    expect(productUrls[0]?.images?.[0]?.caption).toBeUndefined()
   })
 
   it('emits no image for a product without one', async () => {
@@ -387,5 +395,189 @@ describe('server/plugins/sitemap-store-urls — a read that fails', () => {
 
     expect(response.status).toBe(200)
     expect(response.headers.get('retry-after')).toBeNull()
+  })
+})
+
+describe('server/plugins/sitemap-store-urls — multi-locale records and alternates', () => {
+  const BILINGUAL = { availableLocales: ['el', 'en'] }
+
+  it('lists every record written in both languages with its alternates on a bilingual store', async () => {
+    serve({
+      posts: [makeBlogPost({
+        id: 1,
+        slug: 'my-post',
+        updatedAt: UPDATED,
+        translations: { el: { title: 'Άρθρο', subtitle: '' }, en: { title: 'Post', subtitle: '' } },
+      })],
+      blogCategories: [makeBlogCategory({
+        id: 10,
+        slug: 'tech',
+        updatedAt: UPDATED,
+        translations: { el: { name: 'Τεχνολογία', description: '' }, en: { name: 'Tech', description: '' } },
+      })],
+      products: [makeProductCard({
+        id: 100,
+        slug: 'my-product',
+        translations: {
+          el: { name: 'Προϊόν', description: '' },
+          en: { name: 'Product', description: '' },
+        },
+      })],
+      productCategories: [makeProductCategory({
+        id: 200,
+        slug: 'electronics',
+        updatedAt: UPDATED,
+        translations: {
+          el: { name: 'Ηλεκτρονικά', description: '', footerText: '', seoTitle: '', seoDescription: '', seoKeywords: '' },
+          en: { name: 'Electronics', description: '', footerText: '', seoTitle: '', seoDescription: '', seoKeywords: '' },
+        },
+      })],
+      contentPages: [
+        { slug: 'shipping', updatedAt: UPDATED, translatedLocales: ['el', 'en'] },
+      ],
+    })
+
+    const urls = await sitemap(tenantContext(BILINGUAL))
+
+    const expectedPaths = [
+      '/blog/category/10/tech',
+      '/blog/post/1/my-post',
+      '/products/category/200/electronics',
+      '/info/shipping',
+      '/products/100/my-product',
+    ]
+
+    for (const path of expectedPaths) {
+      const elUrl = `https://acme.test${path}`
+      const enUrl = `https://acme.test/en${path}`
+      const expectedAlternates = [
+        { hreflang: 'x-default', href: elUrl },
+        { hreflang: 'el', href: elUrl },
+        { hreflang: 'en', href: enUrl },
+      ]
+
+      const elEntry = urls.find(url => url.loc === elUrl)
+      const enEntry = urls.find(url => url.loc === enUrl)
+
+      expect(elEntry?.alternatives).toEqual(expectedAlternates)
+      expect(enEntry?.alternatives).toEqual(expectedAlternates)
+    }
+  })
+
+  it('never lists a language a record has no text in, and emits no alternates for a one-language record', async () => {
+    serve({
+      posts: [makeBlogPost({
+        id: 1,
+        slug: 'greek-only',
+        updatedAt: UPDATED,
+        translations: { el: { title: 'Μόνο ελληνικά', subtitle: '' }, en: { title: '   ', subtitle: '' } },
+      })],
+      blogCategories: [makeBlogCategory({
+        id: 10,
+        slug: 'english-only',
+        updatedAt: UPDATED,
+        translations: { el: { name: '', description: '' }, en: { name: 'English only', description: '' } },
+      })],
+      products: [makeProductCard({
+        id: 100,
+        slug: 'greek-product',
+        translations: { el: { name: 'Καρέκλα', description: '' } },
+      })],
+      productCategories: [makeProductCategory({
+        id: 200,
+        slug: 'greek-cat',
+        updatedAt: UPDATED,
+        translations: { el: { name: 'Έπιπλα', description: '', footerText: '', seoTitle: '', seoDescription: '', seoKeywords: '' } },
+      })],
+      contentPages: [
+        { slug: 'greek-info', updatedAt: UPDATED, translatedLocales: ['el'] },
+      ],
+    })
+
+    const urls = await sitemap(tenantContext(BILINGUAL))
+
+    expect(locs(urls)).toEqual([
+      'https://acme.test/en/blog/category/10/english-only',
+      'https://acme.test/blog/post/1/greek-only',
+      'https://acme.test/products/category/200/greek-cat',
+      'https://acme.test/info/greek-info',
+      'https://acme.test/products/100/greek-product',
+    ])
+    for (const url of urls) {
+      expect(url.alternatives).toBeUndefined()
+    }
+  })
+
+  it('emits only the served language and no alternates on a single-language store, even for bilingual records', async () => {
+    serve({
+      posts: [makeBlogPost({
+        id: 1,
+        slug: 'my-post',
+        updatedAt: UPDATED,
+        translations: { el: { title: 'Άρθρο', subtitle: '' }, en: { title: 'Post', subtitle: '' } },
+      })],
+      blogCategories: [makeBlogCategory({
+        id: 10,
+        slug: 'tech',
+        updatedAt: UPDATED,
+        translations: { el: { name: 'Τεχνολογία', description: '' }, en: { name: 'Tech', description: '' } },
+      })],
+      products: [makeProductCard({
+        id: 100,
+        slug: 'my-product',
+        translations: { el: { name: 'Προϊόν', description: '' }, en: { name: 'Product', description: '' } },
+      })],
+      productCategories: [makeProductCategory({
+        id: 200,
+        slug: 'electronics',
+        updatedAt: UPDATED,
+        translations: {
+          el: { name: 'Ηλεκτρονικά', description: '', footerText: '', seoTitle: '', seoDescription: '', seoKeywords: '' },
+          en: { name: 'Electronics', description: '', footerText: '', seoTitle: '', seoDescription: '', seoKeywords: '' },
+        },
+      })],
+      contentPages: [
+        { slug: 'shipping', updatedAt: UPDATED, translatedLocales: ['el', 'en'] },
+      ],
+    })
+
+    const urls = await sitemap(tenantContext({ availableLocales: [] }))
+
+    expect(locs(urls)).toEqual([
+      'https://acme.test/blog/category/10/tech',
+      'https://acme.test/blog/post/1/my-post',
+      'https://acme.test/products/category/200/electronics',
+      'https://acme.test/info/shipping',
+      'https://acme.test/products/100/my-product',
+    ])
+    for (const url of urls) {
+      expect(url.alternatives).toBeUndefined()
+    }
+  })
+
+  it('omits a record written in no language the store serves', async () => {
+    serve({
+      posts: [makeBlogPost({
+        id: 1,
+        slug: 'unwritten',
+        updatedAt: UPDATED,
+        translations: { el: { title: '', subtitle: '' }, en: { title: 'English only', subtitle: '' } },
+      })],
+      blogCategories: [makeBlogCategory({
+        id: 10,
+        slug: 'empty',
+        updatedAt: UPDATED,
+        translations: {},
+      })],
+      products: [],
+      productCategories: [],
+      contentPages: [
+        { slug: 'blank', updatedAt: UPDATED, translatedLocales: [] },
+      ],
+    })
+
+    const urls = await sitemap(tenantContext({ availableLocales: [] }))
+
+    expect(urls).toEqual([])
   })
 })
