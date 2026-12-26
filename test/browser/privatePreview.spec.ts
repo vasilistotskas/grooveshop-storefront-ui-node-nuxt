@@ -146,9 +146,10 @@ describe.each(DESIGNS)('a private page\'s preview in the design %s, opened by a 
     expect(theirs.headers()['x-frame-options']).toBe('DENY')
     expect(theirs.headers()['set-cookie']).toBeUndefined()
     // Asked for in a way the cache does not answer, there is no page, and the refusal names nobody.
-    const ranged = await visitor.request.get(address, { headers: { range: 'bytes=0-' } })
+    const ranged = await visitor.request.get(address, { headers: { 'range': 'bytes=0-', 'accept': 'text/html', 'sec-fetch-mode': 'navigate' } })
     expect(ranged.status()).toBe(404)
     const body = await ranged.text()
+    expect(body).toContain('<html')
     expect(THEIRS.filter(word => body.includes(word))).toEqual([])
     await visitor.close()
   })
