@@ -357,7 +357,7 @@ describe.each(DESIGNS)('the page editor on a private page, in the design %s', (d
     expect(text).not.toContain('Δεν χωρά εδώ')
     expect(THEIRS.filter(word => text.includes(word))).toEqual([])
 
-    // A press on the page does nothing, not even on a quantity, which acts before the click; and a section is picked.
+    // A press on the page does nothing, not even on a quantity, which acts before the click; and a section is picked, the cart itself too.
     const frame = editor.frames().find(frame => frame.url().includes('/_builder/template/'))!
     await main.locator('button').first().click()
     await main.getByText('Το κείμενο του καταστήματος').click()
@@ -370,7 +370,7 @@ describe.each(DESIGNS)('the page editor on a private page, in the design %s', (d
       return events
     }, { timeout: 5000 })
     expect(told.filter(({ type }) => type === 'refused').map(({ request }) => request)).toEqual(['GET /api/user/addresses'])
-    expect(told.filter(({ type }) => type === 'pick').map(({ node }) => node)).toEqual(['mine'])
+    expect(told.filter(({ type }) => type === 'pick').map(({ node }) => node)).toEqual(['cart_main', 'mine'])
     expect(told.filter(({ type }) => type === 'assistant')).toHaveLength(1)
     // Framed by a signed-in person who is staff too, the frame's own calls carry neither.
     const calls = callsOf(requests.filter(request => request.frame() === frame))
