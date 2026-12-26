@@ -58,7 +58,7 @@ export async function useAddressForm(options: {
     // The phone is E.164, built by ``FormPhoneInput`` from the country picked
     // in the field (it follows the form's country until then).
     const phoneCountry = resolvePhoneCountry(phoneCountries.value?.results, phonePick.value) ?? country
-    if (!isPlausiblePhone(data.phone, phoneCountry)) {
+    if (data.phone && !isPlausiblePhone(data.phone, phoneCountry)) {
       ctx.addIssue({
         path: ['phone'],
         code: 'custom',
@@ -67,7 +67,9 @@ export async function useAddressForm(options: {
           : t('validation.phone.invalid'),
       })
     }
-  })
+    // Asked with the other fields, not once they are all filled in: any of
+    // them may still be undefined here, and says so itself.
+  }, { when: () => true })
 
   type Schema = z.output<typeof schema>
 
@@ -80,10 +82,9 @@ export async function useAddressForm(options: {
     title: address?.title,
     firstName: address?.firstName,
     lastName: address?.lastName,
-    // Text from the start, as the street's field writes them.
-    street: address?.street ?? '',
-    streetNumber: address?.streetNumber ?? '',
-    addressLine2: address?.addressLine2 ?? '',
+    street: address?.street,
+    streetNumber: address?.streetNumber,
+    addressLine2: address?.addressLine2,
     city: address?.city,
     zipcode: address?.zipcode,
     // Stored as E.164 (e.g. "+306912345678"); the phone field parses it back

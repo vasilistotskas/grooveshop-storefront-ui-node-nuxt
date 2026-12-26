@@ -5,7 +5,7 @@ feature: customer_accounts
 requires: []
 el:
   title: Ο όροφος μιας αποθηκευμένης διεύθυνσης μπορεί να αφαιρεθεί
-  body: Όταν ένας πελάτης καθάριζε τον όροφο ή την τοποθεσία μιας διεύθυνσης στον λογαριασμό του, η φόρμα δεν αποθηκευόταν. Τώρα αποθηκεύεται χωρίς αυτά, όπως και μια διεύθυνση που αλλάζει σε χώρα χωρίς περιφέρειες.
+  body: Όταν ένας πελάτης καθάριζε τον όροφο ή την τοποθεσία μιας διεύθυνσης στον λογαριασμό του, η φόρμα δεν αποθηκευόταν. Τώρα αποθηκεύεται χωρίς αυτά. Το ίδιο και μια διεύθυνση που αλλάζει σε χώρα χωρίς περιφέρειες ή που αποθηκεύεται γι' αυτήν στην Ολοκλήρωση αγοράς.
 en:
   title: The floor of a saved address can be removed
-  body: When a customer cleared the floor or the location of an address in their account, the form could not be saved. It now saves without them, and so does an address moved to a country without regions.
+  body: When a customer cleared the floor or the location of an address in their account, the form could not be saved. It now saves without them. So does an address moved to a country without regions, or saved for one at checkout.
