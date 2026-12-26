@@ -110,7 +110,7 @@ its place before it writes the head, so it leaves the page its title. Its block 
 In the editor (`app/utils/builderAnchor.ts`) it is a section with a lock: moved like any
 other, never hidden, copied or removed, and not in the library. A document saved before
 its page had one is opened with it (`withBuilderAnchor`), and a template nobody has saved is in
-the switcher and opens as the standard page, or empty where it has no anchor (`builderUnsavedPages`; Django lists only what
+the switcher (while its store feature is on, the store's design has it and no page of the store's own took its name) and opens as the standard page, or empty where it has no anchor (`builderUnsavedPages`; Django lists only what
 is stored, and creates it with the first save, `If-Match: 0`). Nobody has to publish either;
 both are saved before a publish, a schedule, a share link or a named version asks Django to
 judge the draft (`completed`, `settle`). "Start again" in the page settings is
@@ -173,7 +173,7 @@ page (`PageDrawing` in `Storefront/SavedPage.vue`), so the block needs no compon
 own in any design. A blog post draws its article among its own markup and the store's
 sections above and below it (`useSectionsAroundAnchor`, `PageSection/Stack.vue`), in the
 same frame its bands always had; `PageSection/AnchorMark.vue` marks it on the canvas.
-`blog-post-middle` stays a template of its own, inside the article's text.
+`blog-post-middle` stays a template of its own, inside the article's text; until it is saved the switcher lists it while the blog is on, and it opens empty.
 `BlogTemplates.spec.ts` and `test/browser/blogPages.spec.ts` hold them.
 
 **The offers, the gift cards, the loyalty programme and the store's texts are templates
