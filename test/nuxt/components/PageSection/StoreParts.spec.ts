@@ -27,6 +27,7 @@ async function mountPage(sections: BuilderSection[], canvas = false) {
   const wrapper = await mountSuspended(defineComponent({
     setup() {
       provideHeadingSections(() => sections)
+      providePageSections(() => sections)
       return () => h(UApp, null, { default: () => h('main', sections.map(section => h(Renderer, { key: section.id, section }))) })
     },
   }), { route: false })
@@ -61,6 +62,16 @@ describe('a menu of the store in a page', () => {
     expect((await mountPage([free('s', [element('store_menu'), element('store_menu', { nodeId: 'second', menu: 'footer' })])])).find('main section').exists()).toBe(false)
     const canvas = await mountPage([free('s', [element('store_menu')])], true)
     await vi.waitFor(() => expect(canvas.get(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}="store_menu"]`).text()).toBe('Το κατάστημα δεν έχει ακόμα δικό του μενού'))
+  })
+
+  it('is drawn in a window that the button of another section opens', async () => {
+    const window: ElementItem = { type: 'modal', part: { nodeId: 'w', title: 'Μενού', elements: [element('store_menu')] } }
+    const opener = element('button', { label: 'Άνοιγμα', action: { kind: 'openWindow', window: 'w' } })
+    const wrapper = await mountPage([free('from', [opener]), free('holds', [window])])
+    await vi.waitFor(() => expect(wrapper.findAll('main button').map(button => button.text())).toEqual(['Άνοιγμα']))
+
+    await wrapper.get('main button').trigger('click')
+    await vi.waitFor(() => expect([...document.querySelectorAll('[role="dialog"] nav a')].map(link => link.textContent!.trim())).toEqual(['Προϊόντα', 'Συνεργάτης']))
   })
 
   it('is not asked for by a page without one', async () => {

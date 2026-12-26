@@ -26,8 +26,10 @@ export function useElementDraws() {
   const catalogue = useStoreFeature('catalogue')
   const contents = usePageContents()
   const section = useTrackingSection()
-  // The menus are asked for only where the section holds one, and the server waits for the answer as for the header's.
-  const menuGroups = !onCanvas && (!section || holdsType(section().section.props, 'store_menu')) ? useStoreMenuGroups() : undefined
+  // The menus are asked for only on a page that holds one, and the server waits for the answer as for the header's.
+  // The page's, not the section's: a button opens a window that stands in another section (`usePageWindows`).
+  const page = inject(PAGE_SECTIONS, [])
+  const menuGroups = !onCanvas && (!section || page.some(sections => holdsType(sections(), 'store_menu'))) ? useStoreMenuGroups() : undefined
 
   /** Whether an element or an item of its list has all it cannot be drawn without, and something to show. */
   const lacks = ({ requires }: Pick<UiListBinding, 'requires'>, part: UiPart): boolean => !!requires?.some(name => !hasContent(part[name]))
