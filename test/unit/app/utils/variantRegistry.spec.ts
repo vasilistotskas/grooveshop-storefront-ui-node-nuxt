@@ -24,7 +24,7 @@ const PAGE_KEYS: PageKey[] = [
   'brand-page', 'legal', 'info', 'custom-page', 'error',
   'login', 'login-code', 'login-code-confirm', 'signup', 'signup-passkey',
   'signup-passkey-create', 'password-reset', 'password-reset-key',
-  'verify-email', 'provider-callback', 'provider-signup',
+  'verify-email', 'verify-email-key', 'provider-callback', 'provider-signup',
   '2fa-authenticate-totp', '2fa-authenticate-webauthn',
   '2fa-authenticate-recovery-codes', 'newsletter-confirm', 'product-alert-confirm', 'email-unsubscribe',
   'account', 'account-security', 'account-2fa', 'account-2fa-recovery-codes-generate',

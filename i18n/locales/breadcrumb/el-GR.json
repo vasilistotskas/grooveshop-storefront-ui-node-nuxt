@@ -49,6 +49,10 @@
         "label": "Επαλήθευση Email",
         "icon": "i-heroicons-envelope-open"
       },
+      "account-verify-email-key": {
+        "label": "Επιβεβαίωση Email",
+        "icon": "i-heroicons-check-badge"
+      },
       "account-2fa-authenticate-totp": {
         "label": "Επαλήθευση Αυθεντικοποιητή",
         "icon": "i-heroicons-device-phone-mobile"

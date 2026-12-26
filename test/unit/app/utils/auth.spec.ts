@@ -293,7 +293,7 @@ describe('Utils - Auth', () => {
       ['the sign-up page', '/account/signup'],
       ['the passkey sign-up', '/account/signup/passkey/create'],
       ['a password reset key', '/account/password/reset/key/abc-123'],
-      ['the email verification page', '/account/verify-email'],
+      ['an email verification key', '/account/verify-email/abc-123'],
       ['a provider callback', '/account/provider/callback'],
       ['a two-step sign-in', '/account/2fa/authenticate/totp'],
       ['re-authentication', '/account/reauthenticate'],

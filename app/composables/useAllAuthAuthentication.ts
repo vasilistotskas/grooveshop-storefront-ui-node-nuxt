@@ -82,6 +82,17 @@ export default function () {
     }))
   }
 
+  async function getEmailVerify(key: string) {
+    return $api(`${API_BASE_URL}/email/verify`, {
+      method: 'GET',
+      headers: {
+        ...useRequestHeaders(),
+        'X-Email-Verification-Key': key,
+      },
+      ...authChange(),
+    })
+  }
+
   async function emailVerify(body: AllAuthRequestVerifyEmail) {
     return $api(`${API_BASE_URL}/email/verify`, {
       method: 'POST',
@@ -340,6 +351,7 @@ export default function () {
     deleteSession,
     login,
     signup,
+    getEmailVerify,
     emailVerify,
     reauthenticate,
     passwordRequest,

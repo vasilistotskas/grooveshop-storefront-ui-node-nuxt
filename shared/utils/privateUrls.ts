@@ -15,6 +15,7 @@ import { splitLocale } from '~~/shared/i18n/localeFromPath'
  */
 const PRIVATE_PATHS: readonly RegExp[] = [
   /^\/account\/password\/reset\/key\/[^/]+$/,
+  /^\/account\/verify-email\/[^/]+$/,
   /^\/account\/provider\/callback$/,
   /^\/alerts\/confirm\/[^/]+$/,
   /^\/cart\/recover\/[^/]+$/,

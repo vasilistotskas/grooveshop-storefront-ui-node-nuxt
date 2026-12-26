@@ -65,8 +65,7 @@ vi.mock('~/pages/account/reauthenticate/index.vue', () => ({ default: PageStub }
 vi.mock('~/pages/account/reauthenticate/code/index.vue', () => ({ default: PageStub }))
 vi.mock('~/pages/account/2fa/reauthenticate/totp.vue', () => ({ default: PageStub }))
 vi.mock('~/pages/account/settings/index.vue', () => ({ default: PageStub }))
-vi.mock('~/pages/account/provider/callback.vue', () => ({ default: PageStub }))
-vi.mock('~/pages/account/password/reset/key/[key].vue', () => ({ default: PageStub }))
+vi.mock('~/pages/account/verify-email/[key].vue', () => ({ default: PageStub }))
 vi.mock('~/pages/account/index.vue', () => ({ default: PageStub }))
 
 type AuthChange = (detail: unknown, explicit?: boolean) => Promise<void>
@@ -204,17 +203,17 @@ describe('auth plugin', () => {
       const eventId = '11223344556677889900aabbccddeeff'
       useState<string | null>(SIGNUP_META_EVENT_ID_STATE).value = eventId
       const change = await install()
-      await visit('/account/provider/callback')
-      await change(google)
+      await visit('/account/verify-email/secret-key')
+      await change(verified)
       expect(gtag).not.toHaveBeenCalled()
       expect(metaPixel.trackCompleteRegistration).not.toHaveBeenCalled()
       expect(tiktokPixel.trackCompleteRegistration).not.toHaveBeenCalled()
-      await visit('/account/password/reset/key/secret-key')
+      await visit('/account/verify-email/another-key')
       expect(gtag).not.toHaveBeenCalled()
       expect(metaPixel.trackCompleteRegistration).not.toHaveBeenCalled()
       expect(tiktokPixel.trackCompleteRegistration).not.toHaveBeenCalled()
       await visit('/account')
-      expect(gtag.mock.calls).toEqual([['event', 'sign_up', { method: 'google' }]])
+      expect(gtag.mock.calls).toEqual([['event', 'sign_up', { method: 'email' }]])
       expect(metaPixel.trackCompleteRegistration).toHaveBeenCalledExactlyOnceWith(
         { status: 'completed' },
         { eventID: eventId },
