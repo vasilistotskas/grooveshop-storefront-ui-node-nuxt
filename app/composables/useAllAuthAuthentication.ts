@@ -3,11 +3,7 @@ import { resolveURL, withQuery } from 'ufo'
 export default function () {
   const authChange = useAuthChange()
   const API_BASE_URL = ALLAUTH_AUTH_URL
-  const metaPixel = useMetaPixel()
-  const tiktokPixel = useTikTokPixel()
-  // The decision rule every tracker gate uses: ids alone may outlive a
-  // decision the banner no longer counts.
-  const adConsent = useConsentGranted('ad_storage')
+
   async function getSession() {
     return $api(`${API_BASE_URL}/session`, {
       method: 'GET',
@@ -58,67 +54,12 @@ export default function () {
   }
 
   async function signup(body: AllAuthRequestSignup) {
-    // The id of this signup's Meta CompleteRegistration, minted before the
-    // call so the browser event and Django's server event share it and Meta
-    // counts them once.
-    const metaEventId = metaPixel.newEventId()
-    return asFreshSignIn(() => {
-      const answered = authChange()
-      return $api(`${API_BASE_URL}/signup`, {
-        method: 'POST',
-        // Sent only with ad consent: the Nitro proxy passes it on to
-        // Django, whose receiver sends the server leg only for a visitor
-        // who allowed advertising (``adConsentHeaders``).
-        headers: {
-          ...useRequestHeaders(),
-          ...(adConsent.value ? { [META_EVENT_ID_HEADER]: metaEventId } : {}),
-        },
-        body,
-        async onResponse(context) {
-          await answered.onResponse(context)
-          const { response } = context
-          // The registration events, once, when the sign-up is accepted. With
-          // mandatory email verification (Django ``ACCOUNT_EMAIL_VERIFICATION``)
-          // that answer is a 401 whose pending flow is ``verify_email``, and
-          // Django makes the account when the code is entered; a 2xx where
-          // verification is off. Any other 401 (MFA, for one) is neither.
-          //
-          // Meta Pixel: CompleteRegistration browser-leg. Django's
-          // ``user_signed_up`` receiver fires the server-leg with rich
-          // user_data (email/UA/fbp/fbc) for a visitor who allowed
-          // advertising, under the same ``metaEventId`` the browser sent
-          // as ``X-Meta-Event-Id``, so Meta deduplicates the two legs.
-          // Wrapped to never break the signup UX.
-          if (isAccountCreated(response)) {
-            try {
-              metaPixel.trackCompleteRegistration(
-                { status: 'completed' },
-                { eventID: metaEventId },
-              )
-              tiktokPixel.trackCompleteRegistration()
-            }
-            catch (pixelErr) {
-              log.warn(
-                'auth:pixelCompleteRegistration',
-                String((pixelErr as Error)?.message ?? pixelErr),
-              )
-            }
-          }
-        },
-        onResponseError: answered.onResponseError,
-      })
-    })
-  }
-
-  async function getEmailVerify(key: string) {
-    return $api(`${API_BASE_URL}/email/verify`, {
-      method: 'GET',
-      headers: {
-        ...useRequestHeaders(),
-        'X-Email-Verification-Key': key,
-      },
+    return asFreshSignIn(() => $api(`${API_BASE_URL}/signup`, {
+      method: 'POST',
+      headers: useRequestHeaders(),
+      body,
       ...authChange(),
-    })
+    }))
   }
 
   async function emailVerify(body: AllAuthRequestVerifyEmail) {
@@ -370,7 +311,6 @@ export default function () {
     deleteSession,
     login,
     signup,
-    getEmailVerify,
     emailVerify,
     reauthenticate,
     passwordRequest,

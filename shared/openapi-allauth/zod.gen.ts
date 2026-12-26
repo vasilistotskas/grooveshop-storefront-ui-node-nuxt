@@ -50,6 +50,7 @@ export const zAllAuthConflictResponse = z.object({
 export const zAllAuthAuthenticationMeta = zAllAuthBaseAuthenticationMeta.and(z.object({
   is_authenticated: z.boolean().nullable(),
   signed_up: z.literal(true).optional(),
+  signed_up_event_id: z.string().optional(),
 }))
 
 /**
@@ -561,6 +562,11 @@ export const zAllAuthTotpNotFoundResponse = z.object({
  */
 export const zAllAuthRateLimitResponse = z.object({
   status: z.literal(429),
+  errors: z.array(z.object({
+    code: z.string(),
+    param: z.string().optional(),
+    message: z.string(),
+  })).optional(),
   meta: zAllAuthBaseAuthenticationMeta.optional(),
 })
 

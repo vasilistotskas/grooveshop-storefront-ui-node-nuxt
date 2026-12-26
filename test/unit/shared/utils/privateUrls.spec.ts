@@ -4,7 +4,6 @@ import { isPrivateUrl } from '~~/shared/utils/privateUrls'
 describe('isPrivateUrl', () => {
   it.each([
     '/account/password/reset/key/abc-123',
-    '/account/verify-email/abc',
     '/account/provider/callback',
     '/alerts/confirm/abc',
     '/cart/recover/abc',
