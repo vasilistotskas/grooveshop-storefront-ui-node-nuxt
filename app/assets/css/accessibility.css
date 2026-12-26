@@ -74,13 +74,11 @@
   /* The primary tint of a band (`bandGroundClass`): the scale's shade is a
      grey white text does not read on. */
   --ds-band-tint: #000000;
-  /* The grounds a store gives its bands, and the grounds and the accent a
-     design does. */
+  /* The grounds a store gives its bands, and the primary tint, cards and
+     accent a design does. */
   --ds-theme-ground: #000000;
   --ds-theme-ink: #000000;
-  --ds-band-ground: #000000;
   --ds-band-primary: #000000;
-  --ds-band-ink: #000000;
   --ds-band-card: #000000;
   --ds-band-accent: #ffff00;
   --ds-on-band-accent: #000000;

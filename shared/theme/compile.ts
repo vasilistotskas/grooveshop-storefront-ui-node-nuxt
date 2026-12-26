@@ -203,8 +203,6 @@ function schemeTokens(settings: ThemeSettings, scheme: Scheme, design: Storefron
  * The grounds a store gives its bands (`bandGroundClass`), for the schemes that
  * set one. A scheme that sets none says so (`initial`), or it would take the
  * other's from the element around it; a theme that sets none writes nothing.
- * They are tokens of their own, over a design's (`--ds-band-ground`,
- * `--ds-band-ink`), so they win whatever the order of the stylesheets.
  */
 function bandToken(settings: ThemeSettings, colour: ThemeBandColour, scheme: Scheme): string[] {
   const { light, dark } = settings.colors
