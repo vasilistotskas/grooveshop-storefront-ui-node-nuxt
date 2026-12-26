@@ -1760,7 +1760,7 @@ describe('editing the structure of a page', () => {
       await conflicted()
       api.routes({ ...BRAND_GUIDE_ROUTE, [DRAFT_URL]: () => ({ ...HOME, draftRevision: 7 }) })
 
-      clickInDocument('Κράτησε τη δική μου')
+      clickInDocument('Διατήρηση της δικής μου')
       await flushPromises()
 
       expect(api.callsTo(DRAFT_URL).at(-1)!.options.headers).toEqual({ 'If-Match': '6' })
@@ -1771,7 +1771,7 @@ describe('editing the structure of a page', () => {
       const wrapper = await conflicted()
       await vi.waitFor(() => expect(document.body.textContent).toContain('Οι δύο εκδοχές διαφέρουν σε:'))
 
-      clickInDocument('Φόρτωσε την αποθηκευμένη')
+      clickInDocument('Φόρτωση της αποθηκευμένης')
       await flushPromises()
 
       expect(pageRows(wrapper)).toEqual(['Νέες αφίξεις, Πλέγμα προϊόντων'])
@@ -2009,7 +2009,7 @@ describe('editing the structure of a page', () => {
 
       expect(api.callsTo(THEME_DRAFT_URL).at(-1)!.options.headers).toEqual({ 'If-Match': '2' })
       await vi.waitFor(() => expect(document.body.textContent).toContain(componentTexts(conflictSource, 'ConflictDialog.vue').t('title', { name: 'Nikos', document: labels.documents.theme })))
-      const loadTheirs = () => [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find(item => item.textContent?.trim() === 'Φόρτωσε την αποθηκευμένη')
+      const loadTheirs = () => [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find(item => item.textContent?.trim() === 'Φόρτωση της αποθηκευμένης')
       await vi.waitFor(() => expect(loadTheirs()?.disabled).toBe(false))
       loadTheirs()!.click()
       await flushPromises()
