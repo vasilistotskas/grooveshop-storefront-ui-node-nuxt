@@ -259,7 +259,7 @@ describe('the accessibility preferences', () => {
   it.each(DESIGNS)('keep high contrast inside a part forced light or dark, %s', (_, design) => {
     const rules = pageRules(themeCss(settings, design))
     const volt = design === 'volt'
-    const contrast = { '--ui-bg': '#000000', '--ui-text': '#ffffff', '--ui-primary': '#ffffff', '--ui-on-primary': '#000000', '--ui-primary-hover': '#d9d9d9', '--ui-secondary': '#ffff00', '--ui-on-secondary': '#000000', '--ui-secondary-hover': '#d9d900', '--ui-error': '#f87171', '--ui-success': '#4ade80', '--ui-secondary-soft': '#000000', '--ds-band-tint': '#000000', ...BANDS_IN_HIGH_CONTRAST }
+    const contrast = { '--ui-bg': '#000000', '--ui-text': '#ffffff', '--ui-primary': '#ffffff', '--ui-on-primary': '#000000', '--ui-primary-hover': '#d9d9d9', '--ui-primary-text': '#ffffff', '--ui-secondary': '#ffff00', '--ui-on-secondary': '#000000', '--ui-secondary-hover': '#d9d900', '--ui-error': '#f87171', '--ui-success': '#4ade80', '--ui-secondary-soft': '#000000', '--ds-band-tint': '#000000', ...BANDS_IN_HIGH_CONTRAST }
 
     expect(computedTokens(rules, [htmlElement('light', volt, 'a11y-contrast')])).toMatchObject(contrast)
     expect(computedTokens(rules, [htmlElement('light', volt, 'a11y-contrast'), section('dark')])).toMatchObject(contrast)
