@@ -200,3 +200,6 @@ export const DATA_CACHE_SECONDS = 60
 
 /** How long a private page waits for the store's sections below its working part, in milliseconds: past it, it stays without them. */
 export const PRIVATE_SECTIONS_WITHIN_MS = 1000
+
+/** How long the sections of a private page wait for each other to be drawn together, in milliseconds: past it, each is drawn as it comes. */
+export const PRIVATE_SECTIONS_TOGETHER_MS = 5000

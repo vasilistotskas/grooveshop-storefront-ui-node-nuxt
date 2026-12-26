@@ -367,6 +367,9 @@
         }
       }
     },
+    "cart_main": {
+      "label": "Cart"
+    },
     "message_result": {
       "label": "Message"
     },
@@ -539,7 +542,7 @@
     },
     "product_suggestions": {
       "label": "Related products",
-      "description": "Other products that go with the one the customer is looking at.",
+      "description": "Other products that go with the one on the page, or with what is in the cart.",
       "words": "similar suggestions recommended"
     },
     "products_grid": {
@@ -1163,6 +1166,7 @@
     "loyalty-program": "Loyalty programme",
     "content-page": "Text page",
     "message": "Message page",
+    "cart": "Cart",
     "not-found": "Page not found",
     "contact": "Contact",
     "feedback": "Feedback",

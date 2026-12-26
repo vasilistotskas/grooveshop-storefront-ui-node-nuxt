@@ -14,7 +14,7 @@ import { privateSamples } from './samples'
  * change of the query would lead to the page's own address.
  */
 export function openPrivatePreview(nuxtApp: NuxtApp, key: PrivatePageKey): void {
-  const { origin, pathname } = window.location
+  const { origin, pathname, search } = window.location
   const refused = usePrivatePreviewRefused()
   const tell = (request: string) => {
     if (window.parent === window) return
@@ -23,7 +23,7 @@ export function openPrivatePreview(nuxtApp: NuxtApp, key: PrivatePageKey): void 
   }
   window.fetch = privatePreviewFetch({
     origin,
-    samples: privateSamples(key, localeFromPath(pathname)),
+    samples: privateSamples(key, localeFromPath(pathname), privatePreviewState(`${pathname}${search}`)),
     read: window.fetch,
     onRefused: (request) => {
       if (!refused.value.includes(request)) refused.value.push(request)

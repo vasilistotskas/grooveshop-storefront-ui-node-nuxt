@@ -104,6 +104,8 @@ export const componentRegistry: Record<string, Component> = {
   'gift_card_purchase': eagerSection(() => import('~/components/Storefront/SavedPage.vue').then(file => file.PageDrawing)),
   'loyalty_programme': eagerSection(() => import('~/components/Storefront/SavedPage.vue').then(file => file.PageDrawing)),
   'content_text': eagerSection(() => import('~/components/Storefront/SavedPage.vue').then(file => file.PageDrawing)),
+  // The cart is drawn by its page too, above the sections (`Storefront/SavedCart.vue`).
+  'cart_main': eagerSection(() => import('~/components/Storefront/SavedPage.vue').then(file => file.PageDrawing)),
   'message_result': eagerSection(() => import('~/components/Storefront/SavedPage.vue').then(file => file.PageDrawing)),
   'not_found': eagerSection(() => import('~/components/Storefront/SavedPage.vue').then(file => file.PageDrawing)),
   'product_main': eagerSection(() => import('~/components/Storefront/Product/Main.vue')),
@@ -149,18 +151,31 @@ export const elementRegistry: Record<string, Component> & { ui: Component } = {
 }
 
 /**
+ * The sections one page draws its own way, by page type, with the keys of
+ * `componentRegistry`. The products suggested on the cart go with its basket,
+ * not with a product, and the product page's file, which holds that page's own
+ * strip, is far too big to load for them.
+ */
+const pageSections: Partial<Record<AnchoredPageType, Record<string, Component>>> = {
+  cart: {
+    'product_suggestions': eagerSection(() => import('~/components/Cart/SuggestionsBand.vue')),
+    'product_suggestions@webside': eagerSection(() => import('~/components/variants/webside/Cart/SuggestionsBand.vue')),
+  },
+}
+
+/**
  * Resolve a section component with the tenant-variant fallback chain:
  * ``<type>@<tenantSchema>`` → ``<type>`` → undefined (skipped by the
- * Renderer). The section's ``component_type`` stays generic in the
+ * Renderer), first among the sections the page `pageType` draws its own way. The section's ``component_type`` stays generic in the
  * layout data — which RENDERING a tenant gets is a presentation
  * concern resolved here at runtime.
  */
 export function resolveSectionComponent(
   componentType: string,
   tenantSchema?: string | null,
+  pageType?: AnchoredPageType,
 ) {
-  return (
-    (tenantSchema && componentRegistry[`${componentType}@${tenantSchema}`])
-    || componentRegistry[componentType]
-  )
+  const inRegistry = (registry: Record<string, Component> | undefined) =>
+    (tenantSchema && registry?.[`${componentType}@${tenantSchema}`]) || registry?.[componentType]
+  return inRegistry(pageType && pageSections[pageType]) || inRegistry(componentRegistry)
 }

@@ -1,0 +1,39 @@
+/**
+ * The place of something the browser draws below a page once the page is there,
+ * kept from the server's HTML on, so that nothing a visitor sees moves when it
+ * comes: `attrs` for the box around it, `fill` for when it is drawn.
+ *
+ * The box is a window high, so what follows it (the footer) starts below the
+ * fold. Once filled it is as high as what it holds, but never lets what follows
+ * up into the window it was not in; and a visitor already scrolled to where the
+ * box ends keeps it as it is until its end is out of their sight.
+ *
+ * The editor's preview keeps none: what it draws changes with every edit.
+ */
+export function useKeptPlace(box: Readonly<Ref<HTMLElement | null>>) {
+  const kept = ref(useBuilderSurface() !== 'canvas')
+  const minHeight = ref<string>()
+  let filled = false
+
+  function letGo(): void {
+    if (!kept.value || !filled || !box.value) return
+    const { top, height } = box.value.getBoundingClientRect()
+    /** How much of the window is below the top of the box. */
+    const room = window.innerHeight - top
+    if (room > height) return
+    kept.value = false
+    if (room > box.value.scrollHeight) minHeight.value = `${room}px`
+  }
+  useEventListener('scroll', letGo, { passive: true })
+
+  return {
+    attrs: computed(() => ({
+      class: kept.value ? 'h-lvh overflow-clip' : undefined,
+      style: minHeight.value ? { minHeight: minHeight.value } : undefined,
+    })),
+    fill: () => {
+      filled = true
+      letGo()
+    },
+  }
+}

@@ -42,7 +42,7 @@ const TEMPLATES: Record<PageKey, readonly StaticLayoutPageType[] | typeof NOT_MO
   'email-unsubscribe': ['message'],
   'gift-cards-success': ['message'],
 
-  'cart': NOT_MOVED,
+  'cart': ['cart'],
   'checkout': NOT_MOVED,
   'checkout-success': NOT_MOVED,
 
@@ -97,7 +97,7 @@ const TEMPLATES: Record<PageKey, readonly StaticLayoutPageType[] | typeof NOT_MO
   'account-subscriptions': NOT_MOVED,
 }
 /** How many wait. Lower it with the pull request that moves one; never raise it. */
-const WAITING = 51
+const WAITING = 50
 
 /** The bodies of the messages stand inside `message-page`, which reads the sections. */
 const OUTLETS: ReadonlySet<string> = new Set(['newsletter-confirm', 'product-alert-confirm', 'email-unsubscribe', 'gift-cards-success'])
@@ -126,8 +126,8 @@ describe('page bodies and templates', () => {
     expect(Object.keys(TEMPLATES).filter(key => !read.has(key)).sort())
       .toEqual(['account-2fa', 'account-2fa-webauthn', 'account-email', 'account-providers', 'account-security', 'account-sessions'])
     const wrong = bodies
-      // The product's page is a file of its own beside its anchor's (`Product/Main.vue`, `ProductPage`).
-      .filter(([key]) => key !== 'product' && !OUTLETS.has(key))
+      // Their page is a file of its own beside its anchor's (`Product/Main.vue`, `ProductPage`; `Cart.vue`, `CartPage`).
+      .filter(([key]) => key !== 'product' && key !== 'cart' && !OUTLETS.has(key))
       .filter(([key, file]) => readsSections(file) !== (TEMPLATES[key as PageKey] !== NOT_MOVED))
       .map(([key, file]) => `${key} in ${file}`)
     expect(wrong).toEqual([])

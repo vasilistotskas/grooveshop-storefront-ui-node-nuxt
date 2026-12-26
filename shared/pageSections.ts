@@ -213,6 +213,7 @@ export function sectionDrawsBand(section: SectionLike): boolean {
     case 'message_result':
     case 'not_found':
     case 'search_results':
+    case 'cart_main':
     case 'product_main':
     case 'product_reviews':
     case 'product_suggestions':

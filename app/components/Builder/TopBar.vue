@@ -16,6 +16,7 @@ const localePath = useLocalePath()
 const tenantStore = useTenantStore()
 const store = useBuilderEditorStore()
 const assistant = useBuilderAssistantStore()
+const { documentKey } = useBuilderEditorView()
 
 const accountItems = computed<DropdownMenuItem[][]>(() => [
   [{ label: t('signOut'), icon: 'i-lucide-log-out', onSelect: () => emit('signOut') }],
@@ -133,7 +134,8 @@ const accountItems = computed<DropdownMenuItem[][]>(() => [
           </span>
         </UButton>
       </UTooltip>
-      <BuilderShareDialog v-if="store.status === 'ready' && store.canEdit" />
+      <!-- A page that is somebody's own is not one to send. -->
+      <BuilderShareDialog v-if="store.status === 'ready' && store.canEdit && !builderDocumentPrivate(documentKey)" />
       <BuilderVersionHistory v-if="store.status === 'ready'" />
       <BuilderPublish />
 

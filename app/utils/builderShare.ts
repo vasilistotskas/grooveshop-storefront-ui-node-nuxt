@@ -25,6 +25,8 @@ const SHARE_BODIES = {
   'loyalty-program': 'loyalty-program',
   'content-page': 'info',
   'message': 'message-page',
+  // Somebody's own: a link would draw it with whoever opens it.
+  'cart': 'error',
   'not-found': 'error',
   'contact': 'template-page',
   'feedback': 'template-page',

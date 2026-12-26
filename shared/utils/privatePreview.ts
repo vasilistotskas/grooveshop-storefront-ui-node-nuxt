@@ -1,12 +1,17 @@
 import { splitLocale } from '../i18n/localeFromPath'
-import { BUILDER_PRIVATE_ROUTE } from '../constants/builderEditor'
+import { BUILDER_PRIVATE_ROUTE, BUILDER_PRIVATE_STATE_QUERY } from '../constants/builderEditor'
 
 interface PrivatePage {
   /** The page's own address, without a locale prefix. What holds of that page by its path (the features it needs, that it is a sign-in page) holds of its preview. */
   address: `/${string}`
   /** Who the preview is drawn for. */
   visitor: 'guest' | 'customer'
+  /** The states the editor can show it in (`BUILDER_PRIVATE_STATE_QUERY`), the first one unasked; left out, it has one. */
+  states?: readonly PrivatePageState[]
 }
+
+/** What the sample visitor's cart is: with products in it, empty, or with products that ran out since. */
+export type PrivatePageState = 'full' | 'empty' | 'sold-out'
 
 /**
  * The private pages of a store (the cart, the checkout, the account, the
@@ -37,7 +42,7 @@ interface PrivatePage {
  * `test/browser/privatePreview.spec.ts` opens each as a signed-in person.
  */
 export const PRIVATE_PAGES = {
-  'cart': { address: '/cart', visitor: 'guest' },
+  'cart': { address: '/cart', visitor: 'guest', states: ['full', 'empty', 'sold-out'] },
   'checkout': { address: '/checkout', visitor: 'guest' },
   'account': { address: '/account', visitor: 'customer' },
   'sign-in': { address: '/account/login', visitor: 'guest' },
@@ -53,6 +58,19 @@ export function privatePreviewOf(path: string): PrivatePageKey | undefined {
   if (!route.startsWith(`${BUILDER_PRIVATE_ROUTE}/`)) return undefined
   const key = route.slice(BUILDER_PRIVATE_ROUTE.length + 1)
   return isPrivatePageKey(key) ? key : undefined
+}
+
+/** The states a private page can be previewed in; none for a page with one. */
+export function privatePageStates(name: string): readonly PrivatePageState[] {
+  if (!isPrivatePageKey(name)) return []
+  const page: PrivatePage = PRIVATE_PAGES[name]
+  return page.states ?? []
+}
+
+/** The state a preview's address (with its query) asks for: one its page has, else `full`. */
+export function privatePreviewState(path: string): PrivatePageState {
+  const asked = new URLSearchParams(path.split('#', 1)[0]!.split('?').slice(1).join('?')).get(BUILDER_PRIVATE_STATE_QUERY)
+  return privatePageStates(privatePreviewOf(path) ?? '').find(state => state === asked) ?? 'full'
 }
 
 /** Where the editor previews the private page of a template's name, without a locale prefix, or `undefined` for any other template. */

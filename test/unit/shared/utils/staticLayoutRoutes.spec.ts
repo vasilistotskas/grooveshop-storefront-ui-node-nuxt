@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PAGE_ANCHORS, STATIC_LAYOUT_ROUTES, anchorLeadsPage, anchorOpensPage, layoutAccepts, standardPageTypes, staticLayoutAddress, staticLayoutIndexed, staticLayoutPageTypesFor } from '~~/shared/utils/staticLayoutRoutes'
+import { PAGE_ANCHORS, PRIVATE_PAGE_SECTIONS, STATIC_LAYOUT_ROUTES, anchorLeadsPage, anchorOpensPage, layoutAccepts, standardPageTypes, staticLayoutAddress, staticLayoutIndexed, staticLayoutPageTypesFor } from '~~/shared/utils/staticLayoutRoutes'
 
 describe('staticLayoutPageTypesFor', () => {
   it('lists every page type for no design', () => {
@@ -11,12 +11,15 @@ describe('staticLayoutPageTypesFor', () => {
   })
 
   it('leaves the page types of another design out', () => {
-    expect(staticLayoutPageTypesFor('ekfyseosfyteias')).toEqual(['home', 'products', 'products-category', 'product', 'search', 'blog', 'blog-category', 'blog-categories', 'blog-author', 'blog-post', 'blog-post-middle', 'offers', 'gift-cards', 'loyalty-program', 'content-page', 'message', 'not-found', 'contact', 'feedback', 'withdrawal', 'about', 'vision'])
+    expect(staticLayoutPageTypesFor('ekfyseosfyteias')).toEqual(['home', 'products', 'products-category', 'product', 'search', 'blog', 'blog-category', 'blog-categories', 'blog-author', 'blog-post', 'blog-post-middle', 'offers', 'gift-cards', 'loyalty-program', 'content-page', 'message', 'cart', 'not-found', 'contact', 'feedback', 'withdrawal', 'about', 'vision'])
   })
 })
 
 describe('standardPageTypes', () => {
-  it('is the anchor alone, but for the product page, whose order each design has', () => {
+  it('is the anchor alone, but for the cart, and the product page, whose order each design has', () => {
+    expect(standardPageTypes('cart', 'demo')).toEqual(['cart_main', 'product_suggestions'])
+    expect(standardPageTypes('cart', 'webside')).toEqual(['cart_main', 'product_suggestions'])
+    expect(standardPageTypes('message', 'webside')).toEqual(['message_result'])
     expect(standardPageTypes('contact', 'webside')).toEqual(['contact_form'])
     expect(standardPageTypes('products')).toEqual(['product_listing'])
     expect(standardPageTypes('products-category', 'webside')).toEqual(['product_listing'])
@@ -33,6 +36,7 @@ describe('anchorOpensPage', () => {
     expect(anchorOpensPage('article')).toBe(true)
     expect(anchorOpensPage('content_text')).toBe(true)
     expect(anchorOpensPage('message_result')).toBe(true)
+    expect(anchorOpensPage('cart_main')).toBe(true)
     expect(anchorOpensPage('not_found')).toBe(true)
     expect(anchorOpensPage('gift_card_purchase')).toBe(false)
     expect(anchorOpensPage('offers_listing')).toBe(false)
@@ -66,9 +70,10 @@ describe('staticLayoutAddress', () => {
 })
 
 describe('a page that leads with its anchor or takes only some sections', () => {
-  it('is the message alone', () => {
-    expect(Object.values(PAGE_ANCHORS).filter(anchorLeadsPage)).toEqual(['message_result'])
-    expect(Object.keys(STATIC_LAYOUT_ROUTES).filter(layoutAccepts)).toEqual(['message'])
+  it('is a message and the cart, which takes the products suggested with it too', () => {
+    expect(Object.values(PAGE_ANCHORS).filter(anchorLeadsPage)).toEqual(['message_result', 'cart_main'])
+    expect(Object.keys(STATIC_LAYOUT_ROUTES).filter(layoutAccepts)).toEqual(['message', 'cart'])
+    expect(layoutAccepts('cart')).toEqual([...PRIVATE_PAGE_SECTIONS, 'product_suggestions'])
     expect(layoutAccepts('summer-sale')).toBeUndefined()
   })
 })

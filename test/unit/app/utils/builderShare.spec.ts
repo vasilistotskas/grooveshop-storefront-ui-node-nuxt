@@ -48,6 +48,8 @@ describe('builderShareBody', () => {
   })
 
   it('draws a message as the newsletter\'s, and the 404 without a second header and footer', () => {
+    // Somebody's own: whoever opened the link would see their own.
+    expect(builderShareBody('cart')).toEqual({ key: 'error', props: { error: { status: 404 }, bare: true } })
     expect(builderShareBody('message')).toEqual({ key: 'message-page', props: { message: 'newsletter-confirm' } })
     expect(builderShareBody('not-found')).toEqual({ key: 'error', props: { error: { status: 404 }, bare: true } })
   })

@@ -1,4 +1,21 @@
+<script lang="ts">
+import { h } from 'vue'
+import Page from '~/components/Storefront/CartPage.vue'
+import Cart from '~/components/Storefront/Cart.vue'
+
+/** The page every design shares, around this design's cart: in this file, so the page is one request. The cycle is read when the page renders. */
+export const CartPage = () => h(Page, { body: Cart })
+</script>
+
 <script lang="ts" setup>
+/** The cart's working part (`cart_main`), all of it always drawn. */
+defineProps<{
+  /** The store saved the page: the suggestions are one of its sections, below this. */
+  saved?: boolean
+  /** The open slot under the lines (`cart_main`'s `static`): the elements a merchant added. */
+  extras?: ElementGroupProps
+}>()
+
 const cartStore = useCartStore()
 const localePath = useLocalePath()
 const {
@@ -238,23 +255,25 @@ useSeoMeta({
               </li>
             </ul>
 
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <UButton
-                :to="localePath('products')"
-                color="neutral"
-                variant="ghost"
-                icon="i-lucide-chevron-left"
-              >
-                {{ t('continue_shopping') }}
-              </UButton>
-              <UButton
-                color="neutral"
-                variant="ghost"
-                @click="() => { isConfirmingClear = true }"
-              >
-                {{ t('clear.cta') }}
-              </UButton>
-            </div>
+            <CartExtras :group="extras">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <UButton
+                  :to="localePath('products')"
+                  color="neutral"
+                  variant="ghost"
+                  icon="i-lucide-chevron-left"
+                >
+                  {{ t('continue_shopping') }}
+                </UButton>
+                <UButton
+                  color="neutral"
+                  variant="ghost"
+                  @click="() => { isConfirmingClear = true }"
+                >
+                  {{ t('clear.cta') }}
+                </UButton>
+              </div>
+            </CartExtras>
           </template>
 
           <div
@@ -294,13 +313,13 @@ useSeoMeta({
       </div>
 
       <LazyProductSuggestions
-        v-if="suggestionsEnabled && getCartProductIds.length"
+        v-if="!saved && suggestionsEnabled && getCartProductIds.length"
         surface="cart"
         :seed-ids="getCartProductIds"
         hydrate-on-visible
       />
       <LazyProductSuggestions
-        v-else-if="suggestionsEnabled && !initialLoading && !cart?.items?.length"
+        v-else-if="!saved && suggestionsEnabled && !initialLoading && !cart?.items?.length"
         surface="empty_cart"
         hydrate-on-visible
       />
