@@ -102,7 +102,7 @@ describe.concurrent.each(DESIGNS)('an icon outside the usual ones, in the design
     await dialog.getByRole('button', { name: /^Ελεύθερη ενότητα/ }).click()
     await dialog.waitFor({ state: 'detached' })
     await page.getByRole('button', { name: 'Προσθήκη στοιχείου' }).click()
-    await dialog.getByRole('button', { name: /^Εικονίδιο/ }).click()
+    await dialog.getByRole('button', { name: 'Εικονίδιο', exact: true }).click()
     await dialog.waitFor({ state: 'detached' })
 
     const trigger = page.getByRole('button', { name: /^Αλλαγή εικονιδίου: Εικονίδιο/ })

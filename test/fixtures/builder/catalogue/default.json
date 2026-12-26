@@ -1,5 +1,5 @@
 {
-  "hash": "9dd81fd2bae436f1",
+  "hash": "ea06addc3a8d27a3",
   "blocks": [
     {
       "type": "accordion",
@@ -5081,6 +5081,82 @@
       ]
     },
     {
+      "type": "page_feature",
+      "version": 1,
+      "purpose": "An icon with a title and a line of text beside or under it, and a link over all of it if you want one. Use a few in a grid, in a card or beside a picture, for what the store offers.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "to": {
+            "$ref": "#/$defs/sd3286b7c"
+          },
+          "icon": {
+            "$ref": "#/$defs/saa4fabf0"
+          },
+          "orientation": {
+            "type": "string",
+            "enum": [
+              "vertical"
+            ]
+          },
+          "target": {
+            "type": "boolean"
+          },
+          "style": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "root",
+                "wrapper",
+                "leading",
+                "leadingIcon",
+                "title",
+                "description"
+              ]
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/s0b3b0e50"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/description",
+        "/title"
+      ],
+      "refs": {},
+      "linkRefs": [
+        "/to"
+      ],
+      "limits": {},
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
+        }
+      ]
+    },
+    {
       "type": "page_grid",
       "version": 1,
       "purpose": "A grid of equal columns, one on a phone and up to four on a desk, a cell for each element. Use it to put cards, pictures or numbers side by side.",
@@ -5311,6 +5387,92 @@
       ]
     },
     {
+      "type": "page_section",
+      "version": 1,
+      "purpose": "Words on one side, with a small line over the title, a title, a text and buttons, and any elements on the other: a table, tabs, a carousel, pictures. On a phone they stand one under the other. Use it to explain something beside what shows it; for one picture beside a text, the media_text section is simpler.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "headline": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "icon": {
+            "$ref": "#/$defs/saa4fabf0"
+          },
+          "reverse": {
+            "type": "boolean"
+          },
+          "style": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "root",
+                "container",
+                "wrapper",
+                "header",
+                "leading",
+                "leadingIcon",
+                "headline",
+                "title",
+                "description",
+                "body"
+              ]
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/s0b3b0e50"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/description",
+        "/headline",
+        "/title"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxBlocks": 50
+      },
+      "children": {
+        "allowed": [
+          "@element"
+        ]
+      },
+      "static": {
+        "body": "element_slot"
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {},
+          "blocks": [
+            {
+              "type": "image"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "type": "partner",
       "version": 1,
       "purpose": "One partner of a partner strip: its name, which links to its site when a link is set. Add one per partner.",
@@ -5415,6 +5577,152 @@
             },
             {
               "type": "partner"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "pricing_plan",
+      "version": 1,
+      "purpose": "One package of a service: its name, its price as it should be read, what it includes with one point on each line, and a button. Never an earlier price or a reduction.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "price": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "billingPeriod": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "billingCycle": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "features": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "terms": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "highlight": {
+            "type": "boolean"
+          },
+          "variant": {
+            "type": "string",
+            "enum": [
+              "soft",
+              "subtle"
+            ]
+          },
+          "badge": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "tagline": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [
+        "/badge",
+        "/billingCycle",
+        "/billingPeriod",
+        "/description",
+        "/features",
+        "/price",
+        "/tagline",
+        "/terms",
+        "/title"
+      ],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxBlocks": 2
+      },
+      "children": {
+        "allowed": [
+          "button"
+        ]
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {}
+        }
+      ]
+    },
+    {
+      "type": "pricing_plans",
+      "version": 1,
+      "purpose": "The packages of a service side by side, each with a name, a price in words, what it includes and a button. Use it for repairs, lessons, rentals or subscriptions; never for products, whose price, reduction and price per unit are the product's own.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "orientation": {
+            "type": "string",
+            "enum": [
+              "vertical"
+            ]
+          },
+          "style": {
+            "$ref": "#/$defs/s2f002f1d"
+          }
+        },
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxBlocks": 6
+      },
+      "children": {
+        "allowed": [
+          "pricing_plan"
+        ]
+      },
+      "kinds": [
+        "block"
+      ],
+      "presets": [
+        {
+          "id": "default",
+          "settings": {},
+          "blocks": [
+            {
+              "type": "pricing_plan"
+            },
+            {
+              "type": "pricing_plan"
+            },
+            {
+              "type": "pricing_plan"
             }
           ]
         }
@@ -13280,9 +13588,12 @@
       "link",
       "marquee",
       "page_columns",
+      "page_feature",
       "page_grid",
       "page_list",
       "page_logos",
+      "page_section",
+      "pricing_plans",
       "progress",
       "progress_group",
       "separator",

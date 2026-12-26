@@ -1,0 +1,11 @@
+kind: new
+area: content
+audience: admin
+feature: null
+guide: /admin/content/free-section
+el:
+  title: Πακέτα τιμών και κείμενο δίπλα σε στοιχεία στον Page Builder
+  body: Στην «Ελεύθερη ενότητα» προσθέτετε πακέτα τιμών για υπηρεσίες, κείμενο με ό,τι στοιχείο θέλετε δίπλα του (πίνακα, καρτέλες, εικόνα) και εικονίδιο με κείμενο. Η τιμή ενός προϊόντος μένει στο προϊόν, που υπολογίζει μόνο του τις προσφορές.
+en:
+  title: Price plans and text beside elements in the Page Builder
+  body: To a "Free section" you can add price plans for services, a text with any element beside it (a table, tabs, a picture) and an icon with text. The price of a product stays on the product, which works out its offers by itself.
