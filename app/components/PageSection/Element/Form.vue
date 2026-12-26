@@ -11,7 +11,12 @@ import type { FormErrorEvent, FormInputEvents } from '@nuxt/ui'
  *
  * Its button submits it natively, as the browser of a phone's app expects. It
  * is off until the page is live, and looks it: a submit before would post the
- * answers to the page, which no press and no Enter in a field does then.
+ * answers to the page, which no press and no Enter in a field does then. Where
+ * that takes long, or a script never comes, a line under it says so with the way
+ * to the contact page: the server draws it and the stylesheet alone shows it.
+ *
+ * While a send is on its way the fields rest: what was typed then would be in no
+ * answer, and gone with the thanks.
  *
  * Nothing of an answer leaves for a tracker: a recording of the visit reads no
  * word of it (`data-clarity-mask`), and stops from the first touch and while
@@ -136,7 +141,7 @@ const HALF = '@md:col-span-1 @md:row-span-2 @md:grid @md:grid-cols-1 @md:grid-ro
           v-model="values[field.nodeId!]"
           :type="type"
           :part="field"
-          :closed="closed"
+          :closed="closed || sending"
           :today="today"
           :eager="refusedOnce"
           :class="[`
@@ -241,10 +246,42 @@ const HALF = '@md:col-span-1 @md:row-span-2 @md:grid @md:grid-cols-1 @md:grid-ro
         >
           {{ sending ? t('sending') : button?.label || t('send') }}
         </UButton>
+        <!-- Takes no room until it shows, so that nothing moves when the page is live in time. -->
+        <p
+          v-if="!live && !closed"
+          data-form-late
+          class="invisible -mt-4 max-h-0 overflow-hidden text-sm text-toned"
+        >
+          <span class="block pt-4">
+            {{ t('late') }}{{ ' ' }}
+            <NuxtLink
+              :to="localePath('contact')"
+              class="
+                text-highlighted underline underline-offset-4
+                hover:no-underline
+              "
+            >
+              {{ t('contact') }}
+            </NuxtLink>
+          </span>
+        </p>
       </div>
     </UForm>
   </div>
 </template>
+
+<style scoped>
+[data-form-late] {
+  animation: form-late 1ms 6s forwards;
+}
+
+@keyframes form-late {
+  to {
+    max-height: none;
+    visibility: visible;
+  }
+}
+</style>
 
 <i18n lang="yaml">
 el:
@@ -256,6 +293,7 @@ el:
   kept_always: Κρατάμε τις απαντήσεις χωρίς χρονικό όριο.
   closed: Η φόρμα δεν δέχεται απαντήσεις αυτή τη στιγμή.
   contact: Επικοινώνησε με το κατάστημα
+  late: Η φόρμα αργεί να φορτώσει και δεν μπορεί ακόμα να σταλεί.
   failed: Η φόρμα δεν στάλθηκε
   again: Η απάντηση αργεί περισσότερο από το συνηθισμένο. Πάτησε ξανά το κουμπί. Αν η φόρμα είχε φτάσει, δεν θα καταχωριστεί δεύτερη φορά.
   preview: Αυτή είναι προεπισκόπηση. Η φόρμα στέλνει μόνο από τη δημοσιευμένη σελίδα.
@@ -287,6 +325,7 @@ en:
   kept_always: We keep your answer with no time limit.
   closed: This form takes no answers at the moment.
   contact: Contact the store
+  late: The form is slow to load and cannot be sent yet.
   failed: The form was not sent
   again: The answer is taking longer than usual. Press the button again. If the form did arrive, it will not be recorded twice.
   preview: This is a preview. The form sends only from the published page.

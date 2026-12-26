@@ -36,7 +36,7 @@ const PART: UiPart = { nodeId: 'form_1', name: 'Μέσα στο κατάστημ
 const SOURCE = { document: 'page:quote', version: 7 }
 
 /** The form of a page, which can be published anew under it (`shown`). */
-async function mountForm(part: Partial<UiPart> = {}, source: typeof SOURCE | null = SOURCE) {
+async function mountForm(part: Partial<UiPart> = {}, source: typeof SOURCE | null = SOURCE, route = '/quote?key=secret') {
   const shown = shallowRef<{ part: UiPart, source: typeof SOURCE | null }>({ part: { ...PART, ...part }, source })
   const wrapper = await mountSuspended(defineComponent({
     setup() {
@@ -44,7 +44,7 @@ async function mountForm(part: Partial<UiPart> = {}, source: typeof SOURCE | nul
       const drawn = computed(() => shown.value.part)
       return () => h(StoreForm, { part: drawn.value })
     },
-  }), { route: '/quote?key=secret', attachTo: document.body })
+  }), { route, attachTo: document.body })
   await flushPromises()
   return Object.assign(wrapper, { shown })
 }
@@ -166,9 +166,13 @@ describe('what a visitor is told', () => {
   it('that it takes nothing yet, until the page is live', async () => {
     const page = await drawnByTheServer(StoreForm, { part: PART })
     const button = page.container.querySelector<HTMLButtonElement>('[type="submit"]')!
+    const late = page.container.querySelector('[data-form-late]')!
     expect(button.disabled).toBe(true)
+    expect(late.textContent!.trim().replaceAll(/\s+/g, ' ')).toBe('Η φόρμα αργεί να φορτώσει και δεν μπορεί ακόμα να σταλεί. Επικοινώνησε με το κατάστημα')
+    expect(late.querySelector('a')!.getAttribute('href')).toBe('/contact')
     await page.takeOver()
     expect(button.disabled).toBe(false)
+    expect(page.container.querySelector('[data-form-late]')).toBeNull()
     page.remove()
   })
 
@@ -403,6 +407,81 @@ describe('what was typed', () => {
       expect(wrapper.find('[role="status"]').exists()).toBe(true)
       expect(sent()).toHaveLength(1)
     })
+  })
+
+  describe('in a form of a template, which stands on every product', () => {
+    const on = (product: number) => [{}, { document: 'template:product', version: 7 }, `/products/${product}/roof`] as const
+
+    it('is another form on each: the same words go under an id of their own after an answer that never came on the first', async () => {
+      api.routes({ [URL]: () => {
+        throw Object.assign(new Error('Gateway Timeout'), { status: 504, request: URL, options: { method: 'POST' } })
+      } })
+      const first = await mountForm(...on(1))
+      await input(first, 'name').setValue('Μαρία')
+      await press(first)
+      first.unmount()
+      const second = await mountForm(...on(2))
+      expect([input(second, 'name').element.value, alert(second)]).toEqual(['', undefined])
+      await input(second, 'name').setValue('Μαρία')
+      await press(second)
+      second.unmount()
+      const again = await form(...on(1))
+      expect(input(again, 'name').element.value).toBe('Μαρία')
+      await press(again)
+
+      const [one, two, back] = sent()
+      expect([one, two, back].map(({ path }) => path)).toEqual(['/products/1/roof', '/products/2/roof', '/products/1/roof'])
+      expect(two.answerId).not.toBe(one.answerId)
+      expect(back.answerId).toBe(one.answerId)
+    })
+
+    it('waits and is thanked for where it was sent, and not on the product opened meanwhile', async () => {
+      let done!: (answer: unknown) => void
+      api.routes({ [URL]: () => new Promise(resolve => done = resolve) })
+      const first = await mountForm(...on(1))
+      await input(first, 'name').setValue('Μαρία')
+      await press(first)
+      first.unmount()
+      const second = await form(...on(2))
+      expect(second.find('button[type="submit"]').text()).toBe('Στείλτε το')
+      done({})
+      await flushPromises()
+      expect(second.find('[role="status"]').exists()).toBe(false)
+      expect(input(second, 'name').element.value).toBe('')
+      second.unmount()
+      expect(input(await form(...on(1)), 'name').element.value).toBe('')
+    })
+
+    it('stays on its product where one form is drawn on through both', async () => {
+      const wrapper = await form(...on(1))
+      await input(wrapper, 'name').setValue('Μαρία')
+      await useRouter().push('/products/2/roof')
+      await flushPromises()
+      expect(input(wrapper, 'name').element.value).toBe('')
+      await useRouter().push('/products/1/roof')
+      await flushPromises()
+      expect(input(wrapper, 'name').element.value).toBe('Μαρία')
+    })
+  })
+
+  it('takes nothing more while it is on its way, since that would be in no answer, and is open again when it is refused', async () => {
+    let refuse!: () => void
+    api.routes({ [URL]: () => new Promise((_, reject) => {
+      refuse = () => reject(Object.assign(new Error('Gateway Timeout'), { status: 504, request: URL, options: { method: 'POST' } }))
+    }) })
+    const wrapper = await form({ elements: [...FIELDS, field('radio_group', 'topic', { items: items('Στέγη') })] })
+    await vi.waitFor(() => expect(wrapper.findAll('[role="radio"]')).toHaveLength(1))
+    await wrapper.find('[role="radio"]').trigger('click')
+    await input(wrapper, 'name').setValue('Μαρία')
+    const open = () => wrapper.findAll('input[name="name"], input[name="email"], [role="checkbox"], [role="radio"], button[aria-label^="Καθαρισμός"]').map(control => control.attributes('disabled') === undefined)
+    expect(open()).toEqual([true, true, true, true, true])
+    await press(wrapper)
+    expect(open()).toEqual([false, false, false, false, false])
+    refuse()
+    await flushPromises()
+    await flushPromises()
+    expect(open()).toEqual([true, true, true, true, true])
+    expect(input(wrapper, 'name').element.value).toBe('Μαρία')
   })
 
   it('belongs to its page: one made from it, with the same ids, starts empty', async () => {

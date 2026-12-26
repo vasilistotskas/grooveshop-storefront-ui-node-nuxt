@@ -14,7 +14,7 @@
 const props = defineProps<{
   type: string
   part: UiPart
-  /** The form takes no answer. */
+  /** The form takes no answer, or is sending the one it has. */
   closed: boolean
   /** The shop's day, once the page is live: it is cached for longer than a day may last. */
   today?: string
@@ -193,6 +193,7 @@ const picked = computed({ get: () => text.value, set: next => text.value = next 
         variant="link"
         size="sm"
         class="mt-1 px-0"
+        :disabled="disabled"
         :label="t('clear')"
         :aria-label="`${t('clear')}: ${label}`"
         @click="() => { text = undefined }"

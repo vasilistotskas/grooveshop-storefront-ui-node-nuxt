@@ -62,17 +62,17 @@ export function useStoreForm(form: () => UiPart | undefined, { t, unread }: { t:
 
   // The browser's alone: the server has nothing to keep, and the page would carry it to everybody.
   const open = import.meta.client ? useState<Record<string, OpenForm> | undefined>(STORE_FORMS_STATE, () => ({})) : ref<Record<string, OpenForm>>()
-  // A page made from another holds the same ids, and is not the same form.
-  const key = `${source()?.document ?? ''}#${id}`
+  // One form per page it stands on: a template's is another one on every product and post, and a page made from another holds the same ids.
+  const key = computed(() => `${source()?.document ?? ''}#${id}@${route.path}`)
   const kept = (): OpenForm => {
     open.value ??= {}
-    open.value[key] ??= { values: {}, sending: false, sent: false }
-    return open.value[key]
+    open.value[key.value] ??= { values: {}, sending: false, sent: false }
+    return open.value[key.value]!
   }
   const current = shallowRef(kept())
-  // Taken away under the visitor who signed out: the next one starts anew. One that was sent stays, for its thanks.
-  watch(() => open.value?.[key], (left) => {
-    if (!left && !current.value.sent) current.value = kept()
+  // Another page under the same form, or taken away under the visitor who signed out: the next one starts anew. One that was sent stays, for its thanks.
+  watch([key, () => open.value?.[key.value]], ([page, left], [before]) => {
+    if (page !== before || (!left && !current.value.sent)) current.value = kept()
   }, { flush: 'sync' })
   const values = computed(() => current.value.values)
 
@@ -103,8 +103,9 @@ export function useStoreForm(form: () => UiPart | undefined, { t, unread }: { t:
   /** Sends it, and answers the fields Django refused, if any. */
   async function send(): Promise<FormError[]> {
     const from = source()
-    // The one that is sent, whatever stands here when its answer comes.
+    // The one that is sent and the page it stood on, whatever stands here when its answer comes.
     const mine = current.value
+    const place = key.value
     if (mine.sending || mine.sent) return []
     mine.failure = undefined
     if (!from) {
@@ -119,7 +120,7 @@ export function useStoreForm(form: () => UiPart | undefined, { t, unread }: { t:
     try {
       await $api('/api/forms/answers', { method: 'POST', body })
       mine.sent = true
-      if (open.value?.[key] === mine) Reflect.deleteProperty(open.value, key)
+      if (open.value?.[place] === mine) Reflect.deleteProperty(open.value, place)
     }
     catch (error) {
       const described = describe(error, { title: t('failed') })
