@@ -13,7 +13,7 @@ mockNuxtImport('useBuilderSurface', () => () => surface.current)
 /** The elements that show data a merchant typed, and the ones that move. */
 const badge = (nodeId: string): ElementItem => ({ type: 'badge', part: { nodeId, label: nodeId } })
 const link = (nodeId: string): ElementItem => ({ type: 'link', part: { nodeId, label: nodeId, to: '/products' } })
-const EMPTY = 'Κενό στοιχείο: πάτησέ το για να το συμπληρώσεις'
+const EMPTY = 'Κενό στοιχείο: πατήστε το για να το συμπληρώσετε'
 
 async function mountElement(type: string, part: Partial<UiPart>, canvas = false) {
   surface.current = canvas ? 'canvas' : null

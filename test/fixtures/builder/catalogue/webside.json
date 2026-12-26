@@ -1,5 +1,5 @@
 {
-  "hash": "c785d58b5a0af29b",
+  "hash": "d4c8c03aa1c40a62",
   "blocks": [
     {
       "type": "about_content",
@@ -12476,6 +12476,29 @@
           }
         },
         {
+          "id": "soft-text-light",
+          "foreground": {
+            "mix": {
+              "pointer": "/colors/light/ground",
+              "fallback": "#ffffff"
+            },
+            "toward": "/colors/light/primary/scale/400",
+            "percent": 30,
+            "space": "srgb"
+          },
+          "background": "/colors/light/neutral/scale/700",
+          "min": 4.5,
+          "severity": "warning",
+          "label": {
+            "el": "Κείμενο στην απαλή απόχρωση, ανοιχτό",
+            "en": "Text on the soft tint, light"
+          },
+          "fix": {
+            "el": "Αλλάζει το απαλό φόντο όσο χρειάζεται για να διαβάζεται το κείμενο και στην απαλή απόχρωση, που είναι το ίδιο φόντο με λίγο από το κύριο χρώμα.",
+            "en": "Changes the muted ground just enough for text to read on the soft tint too, which is that ground with some of the primary colour."
+          }
+        },
+        {
           "id": "ground-text-dark",
           "foreground": {
             "pointer": "/colors/dark/ground",
@@ -12509,6 +12532,29 @@
           "fix": {
             "el": "Αλλάζει το απαλό φόντο όσο χρειάζεται για να διαβάζεται το δευτερεύον κείμενο πάνω του. Αν το φόντο δεν έχει περιθώριο, αλλάζει το δευτερεύον κείμενο.",
             "en": "Changes the muted ground just enough for the secondary text on it to read. If the ground has no room, it changes the secondary text."
+          }
+        },
+        {
+          "id": "soft-text-dark",
+          "foreground": {
+            "mix": {
+              "pointer": "/colors/dark/ground",
+              "fallback": "/colors/dark/neutral/scale/900"
+            },
+            "toward": "/colors/dark/primary/scale/400",
+            "percent": 12,
+            "space": "srgb"
+          },
+          "background": "/colors/dark/neutral/scale/200",
+          "min": 4.5,
+          "severity": "warning",
+          "label": {
+            "el": "Κείμενο στην απαλή απόχρωση, σκούρο",
+            "en": "Text on the soft tint, dark"
+          },
+          "fix": {
+            "el": "Αλλάζει το απαλό φόντο όσο χρειάζεται για να διαβάζεται το κείμενο και στην απαλή απόχρωση, που είναι το ίδιο φόντο με λίγο από το κύριο χρώμα.",
+            "en": "Changes the muted ground just enough for text to read on the soft tint too, which is that ground with some of the primary colour."
           }
         },
         {

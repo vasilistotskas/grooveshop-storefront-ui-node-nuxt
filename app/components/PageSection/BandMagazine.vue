@@ -108,8 +108,9 @@ const named = computed(() => props.colorScheme || props.ownColour ? undefined : 
             v-bind="button.mark"
             :to="button.to"
             class="
-              inline-flex min-h-11 items-center gap-2.5 text-base font-bold
-              text-highlighted underline underline-offset-4
+              inline-flex min-h-11 max-w-full items-center gap-2.5 text-base
+              font-bold wrap-anywhere text-highlighted underline
+              underline-offset-4
               hover:decoration-2
               focus-visible:outline-3 focus-visible:outline-offset-3
             "

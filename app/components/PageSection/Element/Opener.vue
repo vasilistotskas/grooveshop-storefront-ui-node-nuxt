@@ -82,8 +82,7 @@ const ARROW = {
   collapsible: { trailingIcon: icons.chevronDown, class: 'group', ui: { trailingIcon: 'transition-transform group-data-[state=open]:rotate-180' } },
 } as const
 function drawnButton(): VNode[] {
-  const own = ARROW[props.type as keyof typeof ARROW] as { ui?: object } | undefined
-  const drawn = h(Button, { button: button.value, ...own, ui: { ...own?.ui, label: 'overflow-visible text-center whitespace-normal' } })
+  const drawn = h(Button, { button: button.value, ...ARROW[props.type as keyof typeof ARROW] })
   return [onCanvas ? h('span', { ...mark(trigger.value), class: 'inline-flex max-w-full' }, [drawn]) : drawn]
 }
 
@@ -166,7 +165,7 @@ const Drawn = () => over.value
 
 <i18n lang="yaml">
 el:
-  unfinished: δεν φαίνεται ακόμη στη σελίδα, συμπλήρωσέ το
+  unfinished: δεν φαίνεται ακόμη στη σελίδα, συμπληρώστε το
   opened_elsewhere: 'Παράθυρο «{name}»: το ανοίγει άλλο κουμπί της σελίδας'
   unopened: 'Παράθυρο «{name}»: κανένα κουμπί δεν το ανοίγει'
 en:

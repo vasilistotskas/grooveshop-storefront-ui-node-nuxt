@@ -1,4 +1,5 @@
 import { splitLocale } from '~~/shared/i18n/localeFromPath'
+import { siteUrl } from './url'
 
 /**
  * The addresses that hold a secret: a key emailed to one person, or an order id
@@ -6,10 +7,10 @@ import { splitLocale } from '~~/shared/i18n/localeFromPath'
  *
  * Every tracker sends the page's address with its hits, and most offer no way
  * to change it. So no tracker runs while one of these is the address
- * (`useTrackingAllowed` in `app/composables/setups.ts`). On 2026-11-06 a
+ * (`useTrackingAllowed` in `app/composables/useStorageConsent.ts`). On 2026-11-06 a
  * password-reset key was seen reaching Google from webside this way.
  *
- * A new page with a secret in its path or query goes here.
+ * A new page with a secret in its path or query goes here, in small letters.
  * `test/unit/source-rules/private-urls.spec.ts` fails for a dynamic page named
  * as one that is not.
  */
@@ -27,16 +28,36 @@ const PRIVATE_PATHS: readonly RegExp[] = [
 /** Query parameters holding the address to go to next, as login's do. */
 const NEXT_ADDRESS_PARAMS: readonly string[] = ['next', 'redirect']
 
-/** Whether this address (path and query, any locale) holds a secret. */
-export function isPrivateUrl(url: string): boolean {
-  const queryAt = url.indexOf('?')
-  const path = queryAt === -1 ? url : url.slice(0, queryAt)
-  const { route } = splitLocale(path)
+/**
+ * How deep an address is looked into: each address inside it (`next`) and each
+ * encoding is one more. The app's own stay under it; one past it is private.
+ */
+const MAX_DEPTH = 5
+
+/** The address with its encoding taken off once; as it is where it is no encoded text. */
+function decodedOnce(address: string): string {
+  try {
+    return decodeURIComponent(address)
+  }
+  catch {
+    return address
+  }
+}
+
+/**
+ * Whether this address (any locale, with or without its query and its
+ * fragment) holds a secret. It is resolved as the browser does (`siteUrl`) and
+ * its path read as the router does, in any letter case. The secret is as
+ * readable to a tracker in an encoded spelling, so each is looked at too.
+ * What cannot be resolved, or is wrapped too deep, is taken for private.
+ */
+export function isPrivateUrl(address: string, depth = MAX_DEPTH): boolean {
+  const url = siteUrl(address)
+  if (!url || depth === 0) return true
+  const { route } = splitLocale(url.pathname.toLowerCase())
   if (PRIVATE_PATHS.some(pattern => pattern.test(route))) return true
-  if (queryAt === -1) return false
-  const query = new URLSearchParams(url.slice(queryAt + 1))
-  return NEXT_ADDRESS_PARAMS.some((name) => {
-    const next = query.get(name)
-    return next !== null && isPrivateUrl(next)
-  })
+  const inside = NEXT_ADDRESS_PARAMS.flatMap(name => url.searchParams.getAll(name))
+  const decoded = decodedOnce(address)
+  if (decoded !== address) inside.push(decoded)
+  return inside.some(held => isPrivateUrl(held, depth - 1))
 }

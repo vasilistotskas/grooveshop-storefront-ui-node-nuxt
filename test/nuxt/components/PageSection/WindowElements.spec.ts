@@ -161,7 +161,7 @@ describe('what opens at a press, on the editor\'s preview', () => {
     ['a box', { type: 'popover', part: { nodeId: 'w', trigger: { nodeId: 'w-trigger' }, elements: [{ type: 'text', part: { nodeId: 't' } }] } }],
   ])('is %s nobody has filled in, which says so and opens to be filled', async (_, element) => {
     await mountPage([element], true)
-    await until(() => expect(buttons()).toEqual(['Χωρίς όνομα: δεν φαίνεται ακόμη στη σελίδα, συμπλήρωσέ το']))
+    await until(() => expect(buttons()).toEqual(['Χωρίς όνομα: δεν φαίνεται ακόμη στη σελίδα, συμπληρώστε το']))
     await pick('w')
     await until(() => expect(dialog()?.textContent).toContain('Κενό στοιχείο'))
   })

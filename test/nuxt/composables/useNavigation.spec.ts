@@ -167,8 +167,9 @@ describe('useNavigation — a menu read that fails', () => {
     clearNuxtData([NAVIGATION_KEY])
     const wrapper = await mountSuspended(Probe, { route: false })
     mounted = wrapper
-    await vi.waitFor(() => expect(useNuxtData(NAVIGATION_KEY).data.value).toBeFalsy(), { interval: 1 })
-    await vi.waitFor(() => expect(wrapper.find('#header').attributes('data-configured')).toBe('false'), { interval: 1 })
+    // While the read is on its way the slots look the same.
+    await vi.waitFor(() => expect(useNuxtApp()._asyncData[NAVIGATION_KEY]?.status.value).toBe('error'), { interval: 1 })
+    await nextTick()
 
     for (const slot of ['#header', '#phone', '#footer']) expect(wrapper.find(slot).attributes('data-configured'), slot).toBe('false')
   })

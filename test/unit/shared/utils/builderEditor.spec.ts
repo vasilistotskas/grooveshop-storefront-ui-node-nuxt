@@ -1,19 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import {
-  builderDocumentAt,
   builderDocumentAnchor,
-  builderDocumentRecord,
-  builderRecordAt,
+  builderDocumentAt,
   builderDocumentKey,
+  builderDocumentMakesPage,
   builderDocumentOutlet,
   builderDocumentPath,
+  builderDocumentRecord,
   builderLinkingDocuments,
+  builderRecordAt,
   builderSharePath,
   builderSurfaceOf,
   hasBuilderCanvasMarker,
   isBuilderEditorPath,
   isBuilderSharePath,
   parseBuilderDocumentKey,
+  previewReadFailed,
 } from '~~/shared/utils/builderEditor'
 import type { PublishProblem } from '~~/shared/openapi/types.gen'
 import { makeBuilderDocumentInvalidError, makeBuilderProblem } from '~~/test/fixtures/builderDocument'
@@ -248,5 +250,27 @@ describe('builderLinkingDocuments', () => {
     ['a non-builder API body', { data: { detail: 'Bad request.', code: 'bad_request' } }],
   ])('returns undefined for a non-API or non-builder error (%s)', (_label, error) => {
     expect(builderLinkingDocuments(error)).toBeUndefined()
+  })
+})
+
+describe('builderDocumentMakesPage', () => {
+  it.each([
+    ['template:about', true], ['template:vision', true], ['page:lookbook', true], ['page:about', true],
+    ['template:home', false], ['template:contact', false], ['page:contact', false], ['template:blog-post-middle', false],
+    ['group:header', false], ['theme', false],
+  ])('%s: %s', (key, makes) => {
+    expect(builderDocumentMakesPage(key)).toBe(makes)
+  })
+})
+
+describe('previewReadFailed', () => {
+  const page = { sections: [] }
+
+  it.each([
+    ['nothing failed', { pages: { 'template:home': page }, navigation: {} }, false],
+    ['a section of the page', { pages: { 'template:home': { ...page, readFailed: true as const } }, navigation: {} }, true],
+    ['a section around the header or the footer', { pages: { 'template:home': page }, navigation: { readFailed: true as const } }, true],
+  ])('says whether something could not be read: %s', (_case, preview, failed) => {
+    expect(previewReadFailed(preview)).toBe(failed)
   })
 })

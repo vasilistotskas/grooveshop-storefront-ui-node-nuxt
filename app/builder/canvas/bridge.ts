@@ -179,7 +179,7 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
     keepIconDrawings(nuxtApp, ...previewIconDrawings(answer))
     preview.value = answer
     await nextTick()
-    tell({ channel: BUILDER_CANVAS_CHANNEL, type: 'drawn' })
+    tell({ channel: BUILDER_CANVAS_CHANNEL, type: 'drawn', readFailed: previewReadFailed(answer) })
     // A move or a duplicate redraws the page: the selection stays in view.
     showSelected()
   }
