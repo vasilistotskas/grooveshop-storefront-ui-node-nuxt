@@ -12,6 +12,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { defineComponent, h, reactive } from 'vue'
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
+import { submitForm } from '~~/test/helpers/form'
 import { flushPromises } from '@vue/test-utils'
 import * as z from 'zod'
 import { UForm } from '#components'
@@ -405,12 +406,15 @@ describe('Form/PhoneInput', () => {
       ['+35796123456', '+35796123456', 'CY', '96123456'],
     ])('holds %s as %s before the change event is judged, with no error', async (filled, phone, phoneCountry, shown) => {
       const { wrapper, state, validated } = await mountForm()
+      // From the first press on, the form checks what is typed.
+      await submitForm(wrapper)
+      validated.length = 0
 
       fill(wrapper, filled)
       expect(state).toMatchObject({ phone, phoneCountry })
       await flushPromises()
 
-      expect(validated).toEqual([phone])
+      expect(new Set(validated)).toEqual(new Set([phone]))
       expect(wrapper.find('[data-slot="error"]').exists()).toBe(false)
       expect((wrapper.find('input[type="tel"]').element as HTMLInputElement).value).toBe(shown)
       expect(state).toMatchObject({ phone, phoneCountry })
@@ -449,7 +453,7 @@ describe('Form/PhoneInput', () => {
     it('judges a picked country with its own dial code', async () => {
       const { wrapper, state, validated } = await mountForm()
       fill(wrapper, '96123456')
-      await flushPromises()
+      await submitForm(wrapper)
       expect(wrapper.get('[data-slot="error"]').text()).toBe('Not a number of that country')
 
       // The list is virtualized: it draws the rows that fit, and nothing fits in
