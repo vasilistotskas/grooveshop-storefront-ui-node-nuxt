@@ -97,3 +97,6 @@ export function settingProps(type: string, part: UiPart, { linkTo, pictureUrl, a
   if (ui) props.ui = ui
   return props
 }
+
+/** On a `UStepper`: Reka UI says the open step in English whatever the page's language, so its line is kept from being read, and `Steps` and `useElementItems` say it in the page's. */
+export const ENGLISH_STEP_HIDDEN = '[&>[role=status]]:hidden'

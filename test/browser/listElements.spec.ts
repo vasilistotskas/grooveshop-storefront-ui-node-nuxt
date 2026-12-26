@@ -45,12 +45,23 @@ const LISTS = { accordion, stepper, tabs, timeline }
 const upright = { orientation: 'vertical' }
 const across = { orientation: 'horizontal' }
 
+/** A small label as long as it may be, in words and in one. */
+const LABELS = [WORDS.slice(0, 48).trim(), 'Ω'.repeat(50)]
+const badged = (settings: Record<string, unknown> = {}) => node('tabs', settings, LABELS.map(badge => node('tabs_item', { label: 'Υλικά', badge, content: 'Κείμενο' })))
+const SCALES = Array.from({ length: 5 }, (_, at) => `Καρτέλα ${at + 1}`)
+
 const long = [WORDS.slice(0, 200).trim(), WORDS.slice(0, 200).trim().replaceAll(' ', ''), ...NAMES]
 const PAGES: Record<string, () => Record<string, BuilderNode>> = {
   plain: () => section([tabs(), tabs({ variant: 'link' }), tabs(upright), accordion({ defaultValue: 1 }), stepper(), stepper(upright), timeline(), timeline(across)]),
   long: () => section([tabs({}, long), tabs(upright, long), tabs({ variant: 'link' }, long), accordion({ defaultValue: 1 }, long), stepper({}, long), stepper(upright, long), timeline({}, long), timeline(across, long)]),
+  badged: () => section([badged(), badged({ variant: 'link' }), badged(upright)]),
+  // Three steps in five tabs, and in the last of six steps.
+  nested: () => section([
+    node('tabs', {}, SCALES.map(label => node('tabs_item', { label }, [stepper({}, NAMES.slice(0, 3))]))),
+    node('stepper', {}, ['1', '2', '3', '4', '5', '6'].map(title => node('stepper_item', { title }, [stepper({}, NAMES.slice(0, 3), false)]))),
+  ]),
   // What a narrow place on a desk makes of them.
-  narrow: () => section([node('page_grid', { columns: 4 }, [stepper(), timeline(across), tabs(upright), accordion()].map(list => node('card', { title: 'Κάρτα' }, [list])))]),
+  narrow: () => section([node('page_grid', { columns: 4 }, [stepper({}, NAMES.slice(0, 4), false), timeline(across), tabs(upright), accordion()].map(list => node('card', { title: 'Κάρτα' }, [list])))]),
   colours: () => section(COLOURS.flatMap(color => [tabs({ color }), tabs({ color, variant: 'link' }), stepper({ color, defaultValue: 2 }), timeline({ color, defaultValue: 2 })])),
   ink: () => section(Object.values(LISTS).map(list => list({ defaultValue: 2 })), { surface: 'ink' }),
   muted: () => section(Object.values(LISTS).map(list => list({ defaultValue: 2 })), { surface: 'muted' }),
@@ -108,6 +119,59 @@ const misfits = (page: Page) => page.evaluate(() => ({
 describe.concurrent.each(DESIGNS)('the list elements in the design %s', (design) => {
   it.each(['plain', 'long', 'narrow'].flatMap(name => WIDTHS.map(width => [name, width] as const)))('fit their place with every word in sight, %s at %i px', async (name, width) => {
     expect(await onPage(design, name, { width }, misfits)).toEqual({ width, past: [], cut: [] })
+  })
+
+  it.each(WIDTHS)('keep the small label of a tab inside it, whatever its length, %i px', async (width) => {
+    const { fit, outside } = await onPage(design, 'badged', { width }, async page => ({ fit: await misfits(page), outside: await page.evaluate(() => [...document.querySelectorAll('[data-slot="trailingBadge"]')].filter((badge) => {
+      const [inner, tab] = [badge, badge.closest('[role="tab"]')!].map(node => node.getBoundingClientRect()) as [DOMRect, DOMRect]
+      return inner.left < tab.left || inner.right > tab.right || inner.top < tab.top || inner.bottom > tab.bottom
+    }).length) }))
+
+    expect({ fit, outside }).toEqual({ fit: { width, past: [], cut: [] }, outside: 0 })
+  })
+
+  it('stand by the number of their own, whatever they are in', async () => {
+    const rows = await onPage(design, 'nested', { width: 768 }, page => page.evaluate(() => [...document.querySelectorAll('[data-slot="content"] [data-slot="header"]')].filter(list => list.checkVisibility())
+      .map(list => new Set([...list.querySelectorAll('[data-slot="item"]')].map(item => Math.round(item.getBoundingClientRect().top))).size)))
+
+    expect(rows).toEqual([1, 1])
+  })
+
+  it('press a step anywhere on it, with a hand to show it, and not one that has nothing to open', async () => {
+    const page = await onPage(design, 'plain', { width: 1280 }, async (page) => {
+      const step = page.locator('[data-slot="item"]:has([data-slot="trigger"])').filter({ hasText: 'Επιστροφές' }).first()
+      await expect.poll(async () => {
+        await step.getByText('Μία γραμμή για αυτό').click()
+        return page.getByText('Βήμα 4 από 4: Επιστροφές').count()
+      }, { timeout: 10000 }).toBe(1)
+      return [await step.evaluate(node => getComputedStyle(node).cursor), await step.locator('[data-slot="trigger"]').evaluate(node => [getComputedStyle(node).cursor, node === document.activeElement])]
+    })
+    expect(page).toEqual(['pointer', ['pointer', true]])
+
+    const still = await onPage(design, 'narrow', { width: 1280 }, page => page.locator('[data-slot="item"]:has([data-slot="trigger"]:disabled)').first().evaluate(node => getComputedStyle(node).cursor))
+    expect(still).not.toBe('pointer')
+  })
+
+  it('are opened by the browser\'s own search in the page, and closed ones are passed over by the keyboard', async () => {
+    const found = await onPage(design, 'plain', { width: 1280 }, async (page) => {
+      const hidden = () => page.evaluate(() => [...document.querySelectorAll('[role="tabpanel"], [data-held]')].filter(panel => panel.hasAttribute('hidden')).map(panel => `${panel.getAttribute('hidden')} ${panel.getAttribute('tabindex')}`))
+      await expect.poll(async () => [...new Set(await hidden())], { timeout: 10000 }).toEqual(['until-found null'])
+      // A jump to a place in a closed panel opens it as a find of the browser's own search does: a script cannot make that search.
+      const words = ['Κείμενο: Εγγύηση', 'Κείμενο: Επιστροφές']
+      const opened = []
+      for (const [at, selector] of ['[role="tabpanel"]', '[data-held]'].entries()) {
+        const panel = page.locator(selector).filter({ hasText: words[at] }).first()
+        const before = await panel.getAttribute('hidden')
+        await panel.evaluate((node, id) => {
+          node.querySelector('p')!.id = id
+          location.hash = id
+        }, `found-${at}`)
+        await expect.poll(() => panel.getAttribute('hidden'), { timeout: 5000 }).toBeNull()
+        opened.push([before, await panel.isVisible()])
+      }
+      return opened
+    })
+    expect(found).toEqual([['until-found', true], ['until-found', true]])
   })
 
   it('stand one under the other where their place is narrow, a phone or a card on a desk, and side by side where it is wide', async () => {

@@ -14,7 +14,7 @@ Accordion: container
   modelValue (list of string or string): out: the component's own state while it is used
   type (choice, default single): choice of multiple, single
   disabled (boolean, default false): boolean
-  unmountOnHide (boolean, default true): out: what is closed stays in the page, so a search engine reads it and a search in the page finds it
+  unmountOnHide (boolean, default true): out: what is closed stays in the page, so a search engine reads it and the browser's own search can open it
   AccordionItem.label (string): text, up to 200
   AccordionItem.icon (icon, any): icon
   AccordionItem.trailingIcon (icon, any): icon
@@ -581,7 +581,7 @@ Collapsible: container
   class (any): look
   ui (object): look
   disabled (boolean): boolean
-  unmountOnHide (boolean, default true): out: what is closed stays in the page, so a search engine reads it and a search in the page finds it
+  unmountOnHide (boolean, default true): out: what is closed stays in the page, so a search engine reads it and the browser's own search can open it
   open (boolean): out: the component's own state while it is used
   defaultOpen (boolean): boolean
   parts a style can be set on: content, root
@@ -1554,7 +1554,7 @@ Modal: container
   open (boolean): out: the component's own state while it is used
   defaultOpen (boolean): boolean
   modal (boolean, default true): out: an overlay always holds the keyboard inside it
-  unmountOnHide (boolean, default true): out: what is closed stays in the page, so a search engine reads it and a search in the page finds it
+  unmountOnHide (boolean, default true): out: what is closed stays in the page, so a search engine reads it and the browser's own search can open it
   parts a style can be set on: body, close, content, description, footer, header, overlay, title, wrapper
   #default: trigger
   #content: out: replaces the whole component, its title for a screen reader included: `body` holds the elements
@@ -1595,7 +1595,7 @@ NavigationMenu: working (a menu of the store)
   labelKey (DotPathKeys or string, default label): out: names the fields of a program's own objects: the builder's items have one shape
   class (any): look
   ui (object): look
-  unmountOnHide (boolean, default true): out: what is closed stays in the page, so a search engine reads it and a search in the page finds it
+  unmountOnHide (boolean, default true): out: what is closed stays in the page, so a search engine reads it and the browser's own search can open it
   delayDuration (number, default 0): out: the same on every page of every store
   disableClickTrigger (boolean, default false): boolean
   disableHoverTrigger (boolean, default false): boolean
@@ -2285,7 +2285,7 @@ Slideover: container
   open (boolean): out: the component's own state while it is used
   defaultOpen (boolean): boolean
   modal (boolean, default true): out: an overlay always holds the keyboard inside it
-  unmountOnHide (boolean, default true): out: what is closed stays in the page, so a search engine reads it and a search in the page finds it
+  unmountOnHide (boolean, default true): out: what is closed stays in the page, so a search engine reads it and the browser's own search can open it
   parts a style can be set on: body, close, content, description, footer, header, overlay, title, wrapper
   #default: trigger
   #content: out: replaces the whole component, its title for a screen reader included: `body` holds the elements
@@ -2475,7 +2475,7 @@ Tabs: container
   ui (object): look
   defaultValue (number or string, default 0): number, 1 to 50
   modelValue (number or string): out: the component's own state while it is used
-  unmountOnHide (boolean, default true): out: what is closed stays in the page, so a search engine reads it and a search in the page finds it
+  unmountOnHide (boolean, default true): out: what is closed stays in the page, so a search engine reads it and the browser's own search can open it
   activationMode (choice, default automatic): choice of automatic, manual
   TabsItem.label (string): text, up to 200
   TabsItem.icon (icon, any): icon
@@ -2882,7 +2882,7 @@ content/ContentNavigation: working (the category tree)
   ui (object): look
   type (choice, default multiple): choice of multiple, single
   disabled (boolean, default false): boolean
-  unmountOnHide (boolean, default true): out: what is closed stays in the page, so a search engine reads it and a search in the page finds it
+  unmountOnHide (boolean, default true): out: what is closed stays in the page, so a search engine reads it and the browser's own search can open it
   parts a style can be set on: content, item, itemWithChildren, link, linkLeadingIcon, linkTitle, linkTitleExternalIcon, linkTrailing, linkTrailingBadge, linkTrailingBadgeSize, linkTrailingIcon, list, listWithChildren, root, trigger
   #link: items
   #link-leading: items

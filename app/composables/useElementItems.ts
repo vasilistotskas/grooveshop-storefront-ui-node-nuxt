@@ -15,6 +15,28 @@ interface DrawnItems {
 /** The setting that names an item, by its element. */
 const NAMED_BY: Readonly<Record<string, string>> = { accordion: 'label', stepper: 'title', tabs: 'label', timeline: 'title' }
 
+/** What holds the panels of the elements that show one at a time: a panel of tabs is the component's, one of a step this module's own. */
+const PANELS: Readonly<Record<string, string>> = { stepper: '[data-held]', tabs: '[role="tabpanel"]' }
+/** The panels beside the one `event` came from, when that is this element's own and not of one inside it. */
+const panelsOf = (event: Event, own: string): Element[] => {
+  const panel = event.target as Element
+  return panel.closest('[data-slot="root"]') === event.currentTarget ? [...panel.parentElement!.children].filter(child => child.matches(PANELS[own]!)) : []
+}
+/**
+ * Lets the browser's own search find what a closed panel holds, and open it
+ * (`beforematch`), where the browser can; Reka UI does so for an accordion
+ * alone. Such a panel still has a box, so the keyboard must be told to pass it.
+ */
+function findable({ el }: VNode): void {
+  const held = el as HTMLElement
+  const tab = held.closest<HTMLElement>('[role="tabpanel"]')
+  const panel = tab?.contains(held) && held.parentElement === tab ? tab : held
+  if (panel.hidden) panel.setAttribute('hidden', 'until-found')
+  if (panel !== tab) return
+  if (panel.hidden) panel.removeAttribute('tabindex')
+  else panel.setAttribute('tabindex', '0')
+}
+
 /** Whether the node `id` is `part` or stands anywhere in it. */
 const holdsNode = (part: unknown, id: string): boolean => typeof part === 'object' && part !== null
   && ((part as UiPart).nodeId === id || Object.values(part).some(inner => holdsNode(inner, id)))
@@ -64,7 +86,7 @@ export function useElementItems(type: () => string, part: () => UiPart | undefin
     const text = item[main === 'description' ? main : 'content'] as string | undefined
     const elements = (item.elements ?? []).filter(element => onCanvas || draws(element))
     const inside = [
-      ...(hasContent(text) ? [h('p', text)] : []),
+      ...(hasContent(text) ? [h('p', { class: 'whitespace-pre-line' }, text)] : []),
       ...(elements.length > 0 ? [h('div', { class: 'text-base text-default' }, [h(Elements, { elements, gap: elementsGap(type(), main!, part()?.style) })])] : []),
     ]
     return inside.length === 0 && onCanvas && needs.includes('content') ? [h(EmptyNote)] : inside
@@ -78,6 +100,9 @@ export function useElementItems(type: () => string, part: () => UiPart | undefin
     const inside = new Map(shown.value.map(item => [item, held(item)]))
     const any = [...inside.values()].some(nodes => nodes.length > 0)
     const slot = (part?: string) => part ? `held-${part}` : 'held'
+    /** The moment a timeline is at says so to a screen reader too, by its title, or by its date without one. */
+    const current = own === 'timeline' ? shown.value.find(({ nodeId }) => nodeId === open.value[0]) : undefined
+    const saidBy = current && (hasContent(current[name]) ? name : hasContent(current.date) ? 'date' : undefined)
     const items = shown.value.map((item): DrawnItem => {
       const { content: _, ...settings } = settingsOf(item)
       const nodes = inside.get(item)!
@@ -87,14 +112,20 @@ export function useElementItems(type: () => string, part: () => UiPart | undefin
         ...(main === 'description' && nodes.length > 0 && { description: undefined }),
         ...(!hasContent(item[name]) && !draws.item(list.value!, item) && { [name]: t('builder_canvas.empty_element') }),
         // The component asks for a slot of this name, for the items that have something in it.
-        ...((nodes.length > 0 || onCanvas || own === 'stepper') && { slot: slot() }),
+        ...((nodes.length > 0 || onCanvas || own === 'stepper' || item === current) && { slot: slot() }),
         value: item.nodeId!,
         source: item,
       }
     })
     /** On the editor's preview the name of a tab or a step takes the press for all of it. */
     const nameOf = (item: DrawnItem) => onCanvas ? h('span', { class: 'after:absolute after:inset-0', ...mark(item.source) }, item[name] as string) : h('span', item[name] as string)
-    const place = (item: UiPart, hidden = false) => h('div', { key: item.nodeId, hidden: hidden || undefined, class: hidden ? undefined : 'flex w-full flex-col gap-4', ...mark(item) }, held(item))
+    const place = (item: UiPart, hidden = false) => h('div', {
+      key: item.nodeId,
+      hidden: hidden || undefined,
+      class: hidden ? undefined : 'flex w-full flex-col gap-4',
+      ...mark(item),
+      ...(PANELS[own] && { 'data-held': '', 'onVnodeMounted': findable, 'onVnodeUpdated': findable }),
+    }, held(item))
     const at = open.value[0]
     const step = items.findIndex(({ value }) => value === at)
 
@@ -110,11 +141,24 @@ export function useElementItems(type: () => string, part: () => UiPart | undefin
         // Steps that hold nothing have nothing to open: their circles are no buttons.
         ...(own === 'stepper' && !any && { disabled: true }),
         ...(['accordion', 'timeline'].includes(own) && mark.items(shown.value)),
+        ...(PANELS[own] && { onBeforematch: (event: Event) => {
+          const at = panelsOf(event, own).indexOf(event.target as Element)
+          if (at >= 0) chosen.value = [shown.value[at]!.nodeId!]
+        } }),
+        // The circle of a step is its button, and small: a press on its words is one on it.
+        ...(own === 'stepper' && any && { onClick: (event: MouseEvent) => {
+          const step = (event.target as Element).closest('[data-slot="item"]')
+          const button = step?.querySelector<HTMLButtonElement>('[data-slot="trigger"]')
+          if (!step || !button || button.disabled || button.contains(event.target as Element) || step.closest('[data-slot="root"]') !== event.currentTarget) return
+          button.focus()
+          chosen.value = [shown.value[[...step.parentElement!.children].indexOf(step)]!.nodeId!]
+        } }),
       },
       slots: {
         ...(any && { [slot(main === 'content' ? undefined : main)]: ({ item }) =>
           // The steps are drawn all, so what the closed ones hold is in the page too.
           own === 'stepper' ? shown.value.map(step => place(step, step.nodeId !== at)) : item ? [place(item.source)] : [] }),
+        ...(saidBy && { [slot(saidBy)]: ({ item }) => [item!.source === current ? h('span', { 'aria-current': 'true' }, item![saidBy] as string) : item![saidBy] as VNode] }),
         ...(own === 'tabs' && onCanvas && { default: ({ item }) => [nameOf(item!)] }),
         // The number in the circle of a step is part of what its button is called.
         ...(own === 'stepper' && { [slot(name)]: ({ item }) => [...(item!.icon ? [] : [h('span', { class: 'sr-only' }, `${items.indexOf(item!) + 1}. `)]), nameOf(item!)] }),

@@ -62,6 +62,40 @@ const tintOf = (color: unknown = 'primary') => ({
   '--on-tint': `var(${ON_TINT[color as string] ?? '--ui-text-inverted'})`,
 })
 
+/**
+ * How things across (steps, a timeline) go one under the other where their
+ * place is narrow: up to four fit side by side in half a desk's width, more
+ * need most of it. Two sets of classes and no mark on the box, since a box may
+ * stand in another of the other kind.
+ */
+const FEW_ACROSS = 4
+const STACKED = {
+  few: {
+    column: 'stacked:flex-col',
+    row: 'stacked:flex-row',
+    header: 'stacked:flex-col stacked:gap-4',
+    step: 'stacked:flex stacked:gap-3 stacked:text-start',
+    stepLine: 'stacked:start-[calc(50%-1px)] stacked:end-auto stacked:top-[calc(var(--circle)+6px)] stacked:-bottom-2.5 stacked:h-auto stacked:w-0.5',
+    stepWords: 'stacked:px-0',
+    line: 'stacked:h-auto stacked:w-0.5',
+    words: 'stacked:mt-1.5 stacked:pe-0 stacked:pb-6',
+  },
+  many: {
+    column: 'stacked-many:flex-col',
+    row: 'stacked-many:flex-row',
+    header: 'stacked-many:flex-col stacked-many:gap-4',
+    step: 'stacked-many:flex stacked-many:gap-3 stacked-many:text-start',
+    stepLine: 'stacked-many:start-[calc(50%-1px)] stacked-many:end-auto stacked-many:top-[calc(var(--circle)+6px)] stacked-many:-bottom-2.5 stacked-many:h-auto stacked-many:w-0.5',
+    stepWords: 'stacked-many:px-0',
+    line: 'stacked-many:h-auto stacked-many:w-0.5',
+    words: 'stacked-many:mt-1.5 stacked-many:pe-0 stacked-many:pb-6',
+  },
+} as const
+const stackedOf = (count: number) => STACKED[count > FEW_ACROSS ? 'many' : 'few']
+
+/** A ring around the circle of the one it is at, so it is told by more than its colour, which the ones before it have too. */
+const CURRENT = 'group-data-[state=active]:shadow-[0_0_0_2px_var(--ui-bg),0_0_0_4px_var(--tint)]'
+
 /** The few components that take what a merchant sets in a shape of their own. */
 const ADAPTED: Readonly<Record<string, (props: Record<string, unknown>, part: UiPart, drawn: UiDrawn & { avatar: (picture: UiPart) => Record<string, unknown> }) => Record<string, unknown>>> = {
   // The space between its titles, which stand in no row of their own; a title breaks where its place ends.
@@ -110,20 +144,24 @@ const ADAPTED: Readonly<Record<string, (props: Record<string, unknown>, part: Ui
     const upright = orientation === 'vertical'
     return { style: tintOf(color), ui: {
       ...(ui as object),
-      root: ['items-start gap-4', upright && 'stacked:flex-col', chosen?.root],
+      root: ['relative items-start gap-4', upright && 'stacked:flex-col', chosen?.root],
       list: [upright ? 'max-w-2/5 shrink-0 stacked:w-full stacked:max-w-full' : 'max-w-full flex-wrap', chosen?.list],
       indicator: 'hidden',
-      trigger: ['max-w-full', variant !== 'link'
+      // Its small label goes under the name where there is no room beside it, and takes more lines before it leaves the tab.
+      trigger: ['max-w-full flex-wrap', variant !== 'link'
         ? 'data-[state=active]:bg-(--tint) data-[state=active]:text-(--on-tint)'
         : ['rounded-none data-[state=active]:text-highlighted', upright ? 'data-[state=active]:shadow-[inset_2px_0_0_var(--tint)]' : 'data-[state=active]:shadow-[inset_0_-2px_0_var(--tint)]'], chosen?.trigger],
       // Of a colour a merchant chose for the names, the open one keeps the one that reads on its ground.
       label: ['overflow-visible text-center whitespace-normal', chosen?.label, 'in-data-[state=active]:text-inherit'],
-      content: ['min-w-0', chosen?.content],
+      trailingBadge: ['max-w-full shrink *:overflow-visible *:whitespace-normal *:wrap-anywhere', chosen?.trailingBadge],
+      // A closed one the browser's search can open (`useElementItems`) keeps a box, which takes no room here.
+      content: ['min-w-0 [&[hidden]]:absolute', chosen?.content],
     } }
   },
   stepper: ({ ui, color, size, orientation }, { style, linear }, { count }) => {
     const chosen = styleClasses(style)
     const across = orientation !== 'vertical' && count <= MOST_ACROSS
+    const stacked = across ? stackedOf(count) : undefined
     return {
       // A page asks for no order of reading, as a form does: only where the merchant wants one.
       linear: linear === true,
@@ -131,14 +169,15 @@ const ADAPTED: Readonly<Record<string, (props: Record<string, unknown>, part: Ui
       style: { ...tintOf(color), '--circle': STEP_CIRCLE[size as string ?? 'md'] },
       ui: {
         ...(ui as object),
-        // Reka UI says the step in English, whatever the page's language: `useElementItems` says it in the page's.
-        root: ['w-full [&>[role=status]]:hidden', !across && 'stacked:flex-col', chosen?.root],
-        header: [across ? 'stacked:flex-col stacked:gap-4' : 'min-w-0 flex-1', chosen?.header],
-        item: [across && 'stacked:flex stacked:gap-3 stacked:text-start', chosen?.item],
+        root: ['w-full', ENGLISH_STEP_HIDDEN, !across && 'stacked:flex-col', chosen?.root],
+        header: [stacked?.header ?? 'min-w-0 flex-1', chosen?.header],
+        // The whole of a step presses its button (`useElementItems`), where it has one to press.
+        item: ['not-data-disabled:cursor-pointer', stacked?.step, chosen?.item],
         container: ['shrink-0', chosen?.container],
-        trigger: ['text-toned group-data-[state=active]:text-(--on-tint) group-data-[state=completed]:text-(--on-tint)', chosen?.trigger],
-        separator: [across && 'stacked:start-[calc(50%-1px)] stacked:end-auto stacked:top-[calc(var(--circle)+6px)] stacked:-bottom-2.5 stacked:h-auto stacked:w-0.5', chosen?.separator],
-        wrapper: ['min-w-0', across && 'px-1 stacked:px-0', chosen?.wrapper],
+        trigger: ['cursor-[inherit] text-toned group-data-[state=active]:text-(--on-tint) group-data-[state=completed]:text-(--on-tint)', CURRENT, chosen?.trigger],
+        separator: [stacked?.stepLine, chosen?.separator],
+        wrapper: ['min-w-0', across && 'px-1', stacked?.stepWords, chosen?.wrapper],
+        description: ['whitespace-pre-line', chosen?.description],
         content: ['min-w-0', !across && 'flex-1', chosen?.content],
       },
     }
@@ -146,14 +185,15 @@ const ADAPTED: Readonly<Record<string, (props: Record<string, unknown>, part: Ui
   timeline: ({ ui, color, orientation }, { style }, { count }) => {
     const chosen = styleClasses(style)
     const across = orientation === 'horizontal' && count <= MOST_ACROSS
+    const stacked = across ? stackedOf(count) : undefined
     return { orientation: across ? 'horizontal' : 'vertical', style: tintOf(color), ui: {
       ...(ui as object),
-      root: ['w-full', across && 'stacked:flex-col', chosen?.root],
-      item: ['min-w-0', across && 'stacked:flex-row', chosen?.item],
-      container: [across && 'stacked:flex-col', chosen?.container],
-      indicator: ['text-toned group-data-[state=active]:text-(--on-tint) group-data-[state=completed]:text-(--on-tint)', chosen?.indicator],
-      separator: [across && 'stacked:h-auto stacked:w-0.5', chosen?.separator],
-      wrapper: ['min-w-0', across && 'stacked:mt-1.5 stacked:pe-0 stacked:pb-6', chosen?.wrapper],
+      root: ['w-full', stacked?.column, chosen?.root],
+      item: ['min-w-0', stacked?.row, chosen?.item],
+      container: [stacked?.column, chosen?.container],
+      indicator: ['text-toned group-data-[state=active]:text-(--on-tint) group-data-[state=completed]:text-(--on-tint)', CURRENT, chosen?.indicator],
+      separator: [stacked?.line, chosen?.separator],
+      wrapper: ['min-w-0', stacked?.words, chosen?.wrapper],
       // Nuxt UI's own grey for it is under 3:1.
       date: ['text-muted', chosen?.date],
     } }

@@ -571,7 +571,7 @@ async function handleReorder() {
         </div>
       </template>
 
-      <UStepper
+      <Steps
         :items="orderSteps"
         :model-value="currentStepValue"
         disabled

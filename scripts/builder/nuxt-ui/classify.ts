@@ -170,7 +170,7 @@ const WHY = {
   part: 'a button inside the component: its icon and switch are settings, its look follows the component',
   deprecated: 'deprecated by Nuxt UI',
   replaced: 'another setting says it',
-  kept: 'what is closed stays in the page, so a search engine reads it and a search in the page finds it',
+  kept: 'what is closed stays in the page, so a search engine reads it and the browser\'s own search can open it',
 } as const
 
 const LONG_TEXT = 2000

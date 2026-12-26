@@ -74,13 +74,17 @@ describe.concurrent.each(DESIGNS)('a free section in the editor, in the design %
 
     await holds.getByRole('button', { name: 'Καρτέλα', exact: true }).nth(1).click()
     await vi.waitFor(async () => expect(await openTab()).toEqual(['false', 'true']), { timeout: 15000 })
+    // Pressing the name of a tab on the preview picks it. While one is picked, the bar of its actions stands at its own name and leaves the other free; an element inside would bring the bar over the names.
+    await preview.getByRole('tab').first().click()
+    await vi.waitFor(async () => expect(await openTab()).toEqual(['true', 'false']), { timeout: 15000 })
+    await preview.getByRole('tab').nth(1).click()
+    await vi.waitFor(async () => expect(await openTab()).toEqual(['false', 'true']), { timeout: 15000 })
+
     await holds.getByRole('button', { name: 'Προσθήκη στοιχείου' }).click()
     await library.getByRole('button', { name: /^Badge/ }).click()
     await library.waitFor({ state: 'detached' })
-    await preview.getByRole('tabpanel').locator('[data-builder-node]').last().waitFor()
-    // Pressing the name of a tab on the preview picks it.
-    await preview.getByRole('tab').first().click()
-    await vi.waitFor(async () => expect(await openTab()).toEqual(['true', 'false']), { timeout: 15000 })
+    await preview.getByRole('tabpanel').getByText('Νέο', { exact: true }).waitFor()
+    expect(await openTab()).toEqual(['false', 'true'])
 
     await vi.waitFor(() => {
       const { sections, order } = saved.draft!

@@ -138,6 +138,18 @@ describe('steps', () => {
     expect(wrapper.findAll('button').map(button => button.attributes('disabled') !== undefined)).toEqual([false, false, true])
   })
 
+  it('open at a press on their words, but not one that is off or not yet reached', async () => {
+    const press = async (part: Partial<UiPart>, at: number, items = FULL) => {
+      const wrapper = await mountElement('stepper', items, part)
+      await wrapper.findAll('[data-slot="wrapper"]')[at]!.trigger('click')
+      return steps(wrapper)
+    }
+    expect(await press({}, 2)).toEqual(['Κείμενο 3'])
+    // The first holds nothing, so what is open is empty.
+    expect(await press({ linear: true }, 2)).toEqual([''])
+    expect(await press({}, 2, FULL.map((step, at) => ({ ...step, disabled: at === 2 })))).toEqual([''])
+  })
+
   it('stand one under the other when they are too many for a row', async () => {
     const many = (count: number) => Array.from({ length: count }, (_, index) => ({ nodeId: `s${index}`, title: `Βήμα ${index}` }))
     const directionOf = async (count: number) => (await mountElement('stepper', many(count))).get('[data-slot="root"]').attributes('data-orientation')
@@ -152,6 +164,20 @@ describe('a timeline', () => {
     const wrapper = await mountElement('timeline', ITEMS, { defaultValue: 2 })
     expect(wrapper.findAll('[data-slot="item"]').map(item => [item.text(), item.attributes('data-state')])).toEqual([['2019Ανοίξαμε', 'completed'], ['2024ΜετακομίσαμεΣτο κέντροΝέος χώρος', 'active']])
     expect((await mountElement('timeline', ITEMS)).findAll('[data-state]')).toHaveLength(0)
+  })
+})
+
+describe('what is written in an item', () => {
+  it('keeps its lines', async () => {
+    const wrapper = await mountElement('accordion', [{ nodeId: 'a', label: 'Επιστροφές', content: 'Πρώτα.\nΜετά.\n\nΤέλος.' }], { defaultValue: 1 })
+    expect(wrapper.get('p').classes()).toContain('whitespace-pre-line')
+    expect(wrapper.get('p').element.textContent).toBe('Πρώτα.\nΜετά.\n\nΤέλος.')
+  })
+
+  it.each([[{ title: 'Μετακομίσαμε', date: '2024' }, 'Μετακομίσαμε'], [{ date: '2024' }, '2024']])('says which moment a timeline is at, by %j', async (current, said) => {
+    const wrapper = await mountElement('timeline', [{ nodeId: 'm1', title: 'Ανοίξαμε' }, { nodeId: 'm2', ...current }], { defaultValue: 2 })
+    expect(wrapper.findAll('[aria-current]').map(node => node.text())).toEqual([said])
+    expect((await mountElement('timeline', [{ nodeId: 'm1', title: 'Ανοίξαμε' }])).find('[aria-current]').exists()).toBe(false)
   })
 })
 

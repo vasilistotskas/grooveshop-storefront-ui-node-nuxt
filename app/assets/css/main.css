@@ -16,17 +16,9 @@
 
 /* Things across (steps, a timeline) in a box too narrow for them: they go one
    under the other. The box is the `@container` around them, so a narrow card on
-   a desk does as a phone does. `data-many` on it: more than four of them. */
-@custom-variant stacked {
-  @container (width < 36rem) {
-    @slot;
-  }
-  @container (width < 56rem) {
-    &:where([data-many] *) {
-      @slot;
-    }
-  }
-}
+   a desk does as a phone does; `stacked-many` is for more than four of them. */
+@custom-variant stacked (@container (width < 36rem));
+@custom-variant stacked-many (@container (width < 56rem));
 
 /* High contrast (`accessibility.css`) is white on black in either colour mode,
    so a page in it takes the `dark:` side of every class: a fixed light shade
