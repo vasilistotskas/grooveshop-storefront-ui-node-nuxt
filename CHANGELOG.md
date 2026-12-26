@@ -1,3 +1,9 @@
+# [3.428.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.427.0...v3.428.0) (2026-12-26)
+
+### Features
+
+* **builder:** a carousel, tables, charts and more in a free section ([#926](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/926)) ([dd6d09b](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/dd6d09bd35b2bd5465f869c7483ca15a6ac62793)), closes [#893](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/893)
+
 # [3.427.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.426.0...v3.427.0) (2026-12-26)
 
 ### Features
