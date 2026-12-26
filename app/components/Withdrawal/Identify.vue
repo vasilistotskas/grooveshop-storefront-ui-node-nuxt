@@ -24,7 +24,7 @@ const { t } = useStoreI18n('components/Withdrawal/Identify')
 const { loggedIn } = useUserSession()
 const { withdrawalTakesGiftCards } = useStoreSettings()
 
-const kinds = computed(() => [
+const kinds = computed<{ label: string, value: PurchaseKind }[]>(() => [
   { label: t('kind.order'), value: 'order' },
   { label: t('kind.gift_card'), value: 'gift_card' },
 ])

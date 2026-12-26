@@ -1,6 +1,4 @@
 <script lang="ts" setup>
-import type { Locale } from '@nuxt/ui'
-
 const { locale, t } = useStoreI18n('components/variants/webside/Language/Switcher')
 const { setLanguage } = useUserLanguage()
 const tenantStore = useTenantStore()
@@ -21,9 +19,7 @@ const currentLocale = ref(locale.value)
  * includes languages the current store 404s — see
  * `middleware/locale-available.global.ts`.
  */
-const tenantLocales = computed<Locale<unknown>[]>(() =>
-  toUiLocales(tenantStore.availableLocales),
-)
+const tenantLocales = computed(() => toUiLocales(tenantStore.availableLocales))
 
 /**
  * The control's accessible name: the language it shows, then what it does.

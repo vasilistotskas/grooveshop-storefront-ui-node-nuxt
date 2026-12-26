@@ -136,10 +136,10 @@ const DAY_MS = 24 * 60 * 60 * 1000
 const maxDeliverDate = computed(() =>
   validityDays.value === null ? undefined : shopDay(Date.now() + (validityDays.value - 1) * DAY_MS))
 const sendItems = computed(() => [
-  { label: t('fields.send_now'), value: 'now', icon: 'i-lucide-send' },
+  { label: t('fields.send_now'), value: 'now' as const, icon: 'i-lucide-send' },
   {
     label: t('fields.send_date'),
-    value: 'date',
+    value: 'date' as const,
     icon: 'i-lucide-calendar',
     // A card valid for a single day has no later day to go out on.
     disabled: maxDeliverDate.value !== undefined && maxDeliverDate.value < minDeliverDate.value,
