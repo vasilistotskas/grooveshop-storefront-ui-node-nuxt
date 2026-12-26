@@ -63,7 +63,7 @@ describe('the presets the library inserts', () => {
     expect(withoutPreset).toEqual(AWAITING_MEDIA)
   })
 
-  it('lists every section under a tab of the library, and a block that only sits inside another under none', () => {
+  it('lists every section under a group of the library, and a block that only sits inside another under none', () => {
     const misplaced = offered.filter(block => Boolean(block.editor.category) !== block.kinds.includes('section')).map(block => block.type)
 
     expect(misplaced).toEqual([])

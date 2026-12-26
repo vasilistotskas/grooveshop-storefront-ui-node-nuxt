@@ -4,27 +4,11 @@ export interface BuilderIconChoice {
   icon: string
   /** What is inside its `<svg>`; none for an icon the app holds itself, which `UIcon` draws. */
   body?: string
-  /** What it is found by, as `iconTerm` writes it. */
+  /** What it is found by, as `builderSearchTerm` writes it. */
   terms: readonly string[]
   /** One of those shown first. */
   usual: boolean
 }
-
-/**
- * The ending of a Greek word, so «δώρα» and «δώρων» find «δώρο», «μηνύματα» «μήνυμα» and «καφέδες» «καφές». Here and below
- * only where at least three letters stay to tell the word by.
- */
-const GREEK_ENDING = /(?<=^.{3,})(?:(?<=μ)ατ(?:α|εσ|οσ|ων)|(?:α|ε|ου)δ(?:εσ|ων)|[αεηιουω]+[σν]?)$/
-/** The ending of an English plural: `boxes`, then `carts`. */
-const ENGLISH_PLURAL = /(?<=^.{3,})(?:(?<=x|z|ch|sh|ss)es|(?<=[^s])s)$/
-/** What `cherry` and `cherries`, `cookie` and `cookies` differ in once the plural is off. */
-const ENGLISH_Y = /(?<=^.{3,})(?:(?<=[^aeiou])y|ie)$/
-
-/** A word as the search compares it: without case, accents or the ending its number and case give it. */
-export const iconTerm = (word: string): string => foldText(word).replaceAll('ς', 'σ')
-  .replace(GREEK_ENDING, '').replace(ENGLISH_PLURAL, '').replace(ENGLISH_Y, 'i')
-
-const termsOf = (text: string): string[] => text.split(/[\s-]+/).filter(Boolean).map(iconTerm)
 
 /** Whether the name `part` stands in `name` as whole words: `cart` in `shopping-cart`, not in `carton`. */
 const holdsWords = (name: string, part: string) => `-${name}-`.includes(`-${part}-`)
@@ -59,7 +43,7 @@ export async function loadBuilderIcons(usual: readonly string[], namesOf: (icon:
     return {
       icon,
       ...(own && { body: set.icons[name]!.body }),
-      terms: [...new Set([...names, ...inGreek, ...namesOf(icon)].flatMap(termsOf))],
+      terms: [...new Set([...names, ...inGreek, ...namesOf(icon)].flatMap(builderSearchTerms))],
       usual: first.has(icon),
     }
   }
@@ -75,14 +59,5 @@ export async function loadBuilderIcons(usual: readonly string[], namesOf: (icon:
  * them, in their own order, for an empty query.
  */
 export function searchBuilderIcons(choices: readonly BuilderIconChoice[], query: string): readonly BuilderIconChoice[] {
-  const wanted = termsOf(query)
-  if (wanted.length === 0) return choices
-  return choices
-    .flatMap((choice) => {
-      if (!wanted.every(word => choice.terms.some(term => term.startsWith(word)))) return []
-      const partly = wanted.filter(word => !choice.terms.includes(word)).length
-      return [{ choice, rank: [partly, choice.usual ? 0 : 1, choice.icon.split('-').length] as const }]
-    })
-    .sort((a, b) => a.rank[0] - b.rank[0] || a.rank[1] - b.rank[1] || a.rank[2] - b.rank[2])
-    .map(({ choice }) => choice)
+  return searchByBuilderTerms(choices, query, ({ terms, usual, icon }, wanted) => [builderTermsMissing(terms, wanted), usual ? 0 : 1, icon.split('-').length])
 }

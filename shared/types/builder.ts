@@ -221,7 +221,7 @@ export interface BlockEditorConfig {
    * `defineBlock` checks.
    */
   title?: readonly string[]
-  /** The tab of the add-section library a section is listed under (`BUILDER_BLOCK_CATEGORIES`); a block that only sits inside another has none. */
+  /** The group of the editor's library a section is listed under (`BUILDER_BLOCK_CATEGORIES`); a block that only sits inside another has none. */
   category?: (typeof BUILDER_BLOCK_CATEGORIES)[number]
   /**
    * The settings a design's own component draws, by design: the tenant

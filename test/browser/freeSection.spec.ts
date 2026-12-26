@@ -26,12 +26,12 @@ describe.concurrent.each(DESIGNS)('a free section in the editor, in the design %
 
     await page.getByRole('button', { name: 'Προσθήκη ενότητας: Αυτή η σελίδα' }).click()
     const library = page.getByRole('dialog')
-    await library.getByRole('button', { name: /^Ελεύθερη ενότητα/ }).click()
+    await library.getByRole('option', { name: /^Ελεύθερη ενότητα/ }).click()
     await library.waitFor({ state: 'detached' })
     await preview.getByRole('link', { name: 'Δείτε τα προϊόντα' }).waitFor()
 
     await page.getByRole('button', { name: 'Προσθήκη στοιχείου' }).click()
-    await library.getByRole('button', { name: /^Κάρτα/ }).click()
+    await library.getByRole('option', { name: /^Κάρτα/ }).click()
     await library.waitFor({ state: 'detached' })
     // It arrives empty, a note for each part, and takes its words from the form.
     await preview.locator('[data-slot="body"]').getByText('Κενό στοιχείο').waitFor()
@@ -67,10 +67,10 @@ describe.concurrent.each(DESIGNS)('a free section in the editor, in the design %
     const openTab = () => preview.getByRole('tab').evaluateAll(tabs => tabs.map(tab => tab.getAttribute('aria-selected')))
 
     await page.getByRole('button', { name: 'Προσθήκη ενότητας: Αυτή η σελίδα' }).click()
-    await library.getByRole('button', { name: /^Ελεύθερη ενότητα/ }).click()
+    await library.getByRole('option', { name: /^Ελεύθερη ενότητα/ }).click()
     await library.waitFor({ state: 'detached' })
     await page.getByRole('button', { name: 'Προσθήκη στοιχείου' }).click()
-    await library.getByRole('button', { name: /^Καρτέλες/ }).click()
+    await library.getByRole('option', { name: /^Καρτέλες/ }).click()
     await library.waitFor({ state: 'detached' })
     await preview.getByRole('tab').first().waitFor()
     expect(await openTab()).toEqual(['true', 'false'])
@@ -84,7 +84,7 @@ describe.concurrent.each(DESIGNS)('a free section in the editor, in the design %
     await vi.waitFor(async () => expect(await openTab()).toEqual(['false', 'true']), { timeout: 15000 })
 
     await holds.getByRole('button', { name: 'Προσθήκη στοιχείου' }).click()
-    await library.getByRole('button', { name: /^Badge/ }).click()
+    await library.getByRole('option', { name: /^Badge/ }).click()
     await library.waitFor({ state: 'detached' })
     await preview.getByRole('tabpanel').getByText('Νέο', { exact: true }).waitFor()
     expect(await openTab()).toEqual(['false', 'true'])
@@ -110,10 +110,10 @@ describe.concurrent.each(DESIGNS)('a free section in the editor, in the design %
     })
 
     await page.getByRole('button', { name: 'Προσθήκη ενότητας: Αυτή η σελίδα' }).click()
-    await library.getByRole('button', { name: /^Ελεύθερη ενότητα/ }).click()
+    await library.getByRole('option', { name: /^Ελεύθερη ενότητα/ }).click()
     await library.waitFor({ state: 'detached' })
     await page.getByRole('button', { name: 'Προσθήκη στοιχείου' }).click()
-    await library.getByRole('button', { name: /^Καρουζέλ/ }).click()
+    await library.getByRole('option', { name: /^Καρουζέλ/ }).click()
     await library.waitFor({ state: 'detached' })
     await preview.locator('[data-slot="viewport"]').waitFor()
     await vi.waitFor(async () => expect(await inSight()).toEqual([true, false, false]), { timeout: 15000 })
@@ -140,19 +140,19 @@ describe.concurrent.each(DESIGNS)('a free section in the editor, in the design %
     }
 
     await page.getByRole('button', { name: 'Προσθήκη ενότητας: Αυτή η σελίδα' }).click()
-    await library.getByRole('button', { name: /^Ελεύθερη ενότητα/ }).click()
+    await library.getByRole('option', { name: /^Ελεύθερη ενότητα/ }).click()
     await library.waitFor({ state: 'detached' })
     await page.getByRole('button', { name: 'Προσθήκη στοιχείου' }).click()
-    await library.getByRole('button', { name: /^Πίνακας/ }).click()
+    await library.getByRole('option', { name: /^Πίνακας/ }).click()
     await library.waitFor({ state: 'detached' })
     for (let column = 3; column <= 8; column++) {
       await holds.getByRole('button', { name: 'Προσθήκη στοιχείου' }).click()
-      await library.getByRole('button', { name: /^Στήλη/ }).click()
+      await library.getByRole('option', { name: /^Στήλη/ }).click()
       await library.waitFor({ state: 'detached' })
       await back()
     }
     await holds.getByRole('button', { name: 'Προσθήκη στοιχείου' }).click()
-    const ninth = library.getByRole('button', { name: /^Στήλη/ })
+    const ninth = library.getByRole('option', { name: /^Στήλη/ })
     await ninth.waitFor()
     expect([await ninth.getAttribute('aria-disabled'), await ninth.textContent()]).toEqual(['true', expect.stringContaining('Ένας πίνακας έχει έως 8 στήλες, γιατί κάθε γραμμή έχει 8 κείμενα.')])
 

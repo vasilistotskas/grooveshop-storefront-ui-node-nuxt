@@ -56,3 +56,51 @@ function setPath(settings: Record<string, unknown>, path: string, value: unknown
   }
   cursor[keys.at(-1)!] = value
 }
+
+/**
+ * The elements of the library by what they are for, in the order it shows the
+ * groups. Every element that may stand among others (in a free section, a
+ * card, a section's open slot) is in one; a part of one element only (a row of
+ * a table) is in none. A section has its category instead
+ * (`BUILDER_BLOCK_CATEGORIES`).
+ */
+export const BUILDER_ELEMENT_GROUPS = {
+  text: ['text', 'badge', 'alert', 'empty', 'chat_message', 'chat_shimmer', 'kbd'],
+  actions: ['button', 'field_group', 'link'],
+  pictures: ['image', 'color_mode_image', 'icon', 'avatar', 'avatar_group', 'color_mode_avatar', 'user', 'chip', 'page_logos'],
+  arrange: ['container', 'card', 'page_grid', 'page_columns', 'page_section', 'page_feature', 'carousel', 'marquee', 'separator'],
+  reveal: ['page_list', 'accordion', 'tabs', 'stepper', 'timeline', 'tree'],
+  figures: ['table', 'chart', 'progress', 'progress_group', 'pricing_plans'],
+} as const satisfies Record<string, readonly string[]>
+export type BuilderElementGroup = keyof typeof BUILDER_ELEMENT_GROUPS
+
+export const BUILDER_ELEMENT_GROUP_NAMES = Object.keys(BUILDER_ELEMENT_GROUPS) as BuilderElementGroup[]
+
+/** The group an element is listed under, or none for a part of one element only. */
+export const builderElementGroup = (type: string): BuilderElementGroup | undefined => BUILDER_ELEMENT_GROUP_NAMES.find(group => (BUILDER_ELEMENT_GROUPS[group] as readonly string[]).includes(type))
+
+/** What a block of the library is found by, each as the words of a text. */
+export interface BuilderLibraryTexts {
+  /** Its names, in every language of the editor. */
+  names: readonly string[]
+  /** Other words people use for it, in every language. */
+  words: readonly string[]
+  /** What it is, in a line, in every language. */
+  descriptions: readonly string[]
+}
+
+/**
+ * The entries every word of `query` finds in their texts, the ones found by
+ * name first, then by another word for them, then by their description; within
+ * each, a whole word before the start of one. Otherwise in their own order.
+ */
+export function searchBuilderLibrary<T extends { texts: BuilderLibraryTexts }>(entries: readonly T[], query: string): readonly T[] {
+  const choices = entries.map((entry) => {
+    const names = entry.texts.names.flatMap(builderSearchTerms)
+    const words = [...names, ...entry.texts.words.flatMap(builderSearchTerms)]
+    return { entry, names, words, terms: [...words, ...entry.texts.descriptions.flatMap(builderSearchTerms)] }
+  })
+  const unfound = (terms: readonly string[], wanted: readonly string[]) => wanted.filter(word => !terms.some(term => term.startsWith(word))).length
+  return searchByBuilderTerms(choices, query, ({ names, words, terms }, wanted) => [unfound(names, wanted), unfound(words, wanted), builderTermsMissing(terms, wanted)])
+    .map(({ entry }) => entry)
+}
