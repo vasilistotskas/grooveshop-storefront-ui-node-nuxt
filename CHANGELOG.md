@@ -1,3 +1,9 @@
+# [3.433.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.432.0...v3.433.0) (2026-12-26)
+
+### Features
+
+* **builder:** blog posts, the store's menu, contents, search and language as elements ([#937](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/937)) ([d1d432d](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/d1d432d8493575dc445ab3f5aabf7a74504c07f7))
+
 # [3.432.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.431.0...v3.432.0) (2026-12-26)
 
 ### Features
