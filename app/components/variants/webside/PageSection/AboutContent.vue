@@ -182,4 +182,46 @@ el:
       τεχνολογικών προιόντων, μέσω του οποίου μπορείς να αγοράσεις χρήσιμα
       tech gadgets τα οποία κατά κύριο λόγο θα συνδέονται άμεσα με το
       αντικείμενο των εκπαιδευτικών ενοτήτων (PC, Mobile, AI κ.α.).
+en:
+  title: What Is {storeName}
+  about:
+    headline: '{storeName}'
+    platform:
+      title: The platform at a glance
+    pillars:
+      headline: Our three pillars
+      title: Education, Security, Shop
+      description: One unified experience combining microlearning, digital protection, and curated tech products.
+      education:
+        title: Microlearning
+        description: Short, bite-sized lessons so you can learn quickly and effectively.
+      security:
+        title: Cybersecurity
+        description: Practical guidance and tips to protect yourself from modern online threats.
+      shop:
+        title: Tech Shop
+        description: Curated gadgets that complement your digital journey.
+    cta:
+      vision: Our Vision
+      what: What is Microlearning
+  body:
+    p1: >-
+      Guided by the "Microlearning" e-learning model, the "{storeName}"
+      application was built in its final form.
+    p2: >-
+      {storeName} is an online Microlearning and e-commerce platform where you
+      can learn and get useful information about protecting yourself from
+      online threats, and stay informed for free on best practices, advice, and
+      tips in technology (PC, Mobile, AI, etc.).
+    p3: >-
+      The goal of {storeName} is to build a culture of tech literacy and
+      cybersecurity in an era of growing everyday technology use.
+    p4: >-
+      To create and deliver content across all digital channels (website,
+      social media, etc.), we use educational methods such as Microlearning so
+      that every user can absorb information easily and quickly in small doses.
+    p5: >-
+      At the same time, {storeName} includes an online tech store where you can
+      buy useful tech gadgets directly related to the topics covered in our
+      learning modules (PC, Mobile, AI, etc.).
 </i18n>

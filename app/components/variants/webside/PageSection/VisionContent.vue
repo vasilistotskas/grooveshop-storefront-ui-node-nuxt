@@ -199,4 +199,21 @@ el:
     cta:
       about: Τι είναι το {storeName}
       microlearning: Τι είναι το Microlearning
+en:
+  title: Vision
+  vision:
+    lead: >-
+      At {storeName}, we envision a world where everyone harnesses the power of
+      technology with confidence and safety. Our mission is to cultivate a
+      culture of digital literacy and online security in an era where
+      technology touches every aspect of our lives.
+    education:
+      title: Education for everyone
+    community:
+      title: A community that protects
+    shop:
+      title: Beyond education
+    cta:
+      about: What is {storeName}
+      microlearning: What is Microlearning
 </i18n>

@@ -230,4 +230,32 @@ el:
       title: Συγκράτηση σε λιγοστό χρόνο
     cta:
       what: Τι είναι το Microlearning
+en:
+  microlearning:
+    title: Microlearning
+    seo_title: "Why Microlearning: The benefits"
+    seo_description: "Why microlearning works: built for limited time, with flexible access and interactive content that improves retention."
+    why: Why Microlearning
+    why_alt_1: Modern user in a distraction-filled digital environment
+    why_alt_2: Flexible learning anywhere and anytime
+    why_alt_3: Higher knowledge retention through microlearning
+    reasons:
+      headline: The benefits
+      title: Why microlearning works
+      description: Three key reasons this model fits the demands of today's audience.
+      time:
+        title: Limited time
+        description: Designed for busy people who learn in short breaks throughout the day.
+      flexible:
+        title: Flexible access
+        description: Content available wherever and whenever it fits the learner's schedule.
+      interactive:
+        title: Interactive
+        description: Gamification and interactivity boost engagement and retention.
+    flexible:
+      title: Flexibility and gamification
+    attention:
+      title: Retention in limited time
+    cta:
+      what: What is Microlearning
 </i18n>

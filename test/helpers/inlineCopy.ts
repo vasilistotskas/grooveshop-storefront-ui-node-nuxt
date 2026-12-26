@@ -34,8 +34,6 @@ export type InlineTranslate = (key: string, params?: Record<string, unknown>, pl
  * (`a | b`): the raw text `inlineCopy` gives is not what the component
  * draws. A plain message is `inlineCopy(file).key`, already the exact text.
  * The global `$i18n` holds only the app's shared messages, never a block's.
- * A block with no messages in a locale (webside's Greek-only ones) has none
- * there.
  */
 export function inlineT(file: string, locale: SupportedLocale = DEFAULT_LOCALE): InlineTranslate {
   // Every locale the app has, as the type requires: a new one fails here.

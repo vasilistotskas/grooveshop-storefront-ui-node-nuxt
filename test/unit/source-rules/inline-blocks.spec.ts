@@ -18,15 +18,8 @@ import { APP, appLabel, parseSfc, vueFiles } from '../../helpers/sourceText'
  * renders nothing at all. Each translation also keeps the placeholders and
  * plural forms of the default one: dropping `{amount}` or a plural form
  * drops the amount or the count it was meant to show.
- *
- * The `webside` design is NOT translatable.
- * `app/components/variants/webside/**` is webside's own set of templates.
- * Adding a locale to one of those blocks would change that store's
- * rendered output, which the design-render snapshots exist to catch; that
- * store serves Greek only.
  */
 const DEFAULT_BLOCK_LOCALE = 'el'
-const WEBSIDE_DESIGN_DIR = 'components/variants/webside/'
 
 /**
  * Messages whose translation names a parameter the default leaves out, on
@@ -50,7 +43,6 @@ let blocks: Block[]
 
 beforeAll(() => {
   blocks = vueFiles(APP)
-    .filter(file => !appLabel(file).startsWith(WEBSIDE_DESIGN_DIR))
     .flatMap(file => parseSfc(file).customBlocks
       .filter(block => block.type === 'i18n')
       .map(block => ({ file: appLabel(file), messages: (YAML.parse(block.content) ?? {}) as Record<string, unknown> })))

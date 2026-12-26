@@ -318,9 +318,6 @@ Rules:
   `test/unit/source-rules/webside-fetches-nothing.spec.ts` fails on any
   `$api` / `useApi` / `useLazyApi` / `useRequestApi` / `useAsyncData` under
   `variants/webside/`.
-- Its Greek-only `<i18n>` blocks are excluded from the translation debt list on
-  purpose (`test/unit/source-rules/inline-blocks.spec.ts`): adding a locale would change
-  that store's render.
 - `test/unit/source-rules/webside-isolation.spec.ts` fails on an unprefixed
   reference; `test/unit/app/utils/variantRegistry.spec.ts` fails when a page or
   chrome key loses its `@webside` entry, which would hand webside the redesign.

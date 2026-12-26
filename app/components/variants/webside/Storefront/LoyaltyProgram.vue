@@ -892,4 +892,84 @@ el:
     description: Κάθε αγορά σας μετράει. Ξεκινήστε να συγκεντρώνετε πόντους και απολαύστε εκπτώσεις στις επόμενες αγορές σας.
     shop_now: Αγοράστε Τώρα
     view_points: Δείτε τους Πόντους σας
+en:
+  title: Rewards Programme
+  meta_description: Learn how the rewards programme works. Earn points with every purchase and redeem them for discounts.
+  breadcrumb:
+    items:
+      loyalty_program:
+        label: Rewards Programme
+        icon: i-heroicons-star
+  intro:
+    subtitle: Earn points with every purchase and enjoy discounts!
+    description: The rewards programme is our way of thanking you for your trust. Every time you shop with us, you earn points that you can turn into discounts on your next orders. It is simple, transparent, and rewarding!
+  how_it_works:
+    title: How It Works
+    step1:
+      title: 1. Earn Points
+      description: Every euro you spend gives you points. The more you shop, the more points you collect!
+    step2:
+      title: 2. Collect Points
+      description: Your points build up in your account and you can track them anytime from your profile.
+    step3:
+      title: 3. Redeem Points
+      description: Use your points at checkout to get an instant discount on your order total!
+  earning:
+    title: How Do I Earn Points?
+    purchases:
+      title: Product Purchases
+      description: For every {euros}€ you spend, you earn {points} point. It is that simple! The larger your purchase, the more points you collect.
+    special_events:
+      title: Special Offers & Events
+      description: From time to time we offer double or triple points on selected products or categories. Stay tuned so you don't miss out!
+    new_customer_bonus:
+      title: New Customer Bonus
+      description: Earn {points} bonus points with your first order! A great way to start collecting points.
+  redeeming:
+    title: How Do I Redeem Points?
+    description: Redeeming points is very easy! At checkout, you will see the option to use your points. Simply choose how many points you want to redeem and the discount will be applied automatically to your order total.
+    conversion:
+      title: Points Value
+      description: Every {points} points equal a {euros}€ discount. For example, {examplePoints} points = {exampleEuros}€ discount!
+    when:
+      title: When Can I Redeem?
+      description: You can redeem your points anytime at checkout, as long as you have at least 1 point in your account.
+    flexibility:
+      title: Redemption Flexibility
+      description: You decide how many points to use each time. You can save them for larger orders or use them gradually.
+  benefits:
+    title: Why Join?
+    save_money:
+      title: Save Money
+      description: Every purchase brings you closer to discounts on your next orders.
+    exclusive_offers:
+      title: Exclusive Offers
+      description: Programme members get access to special offers and double points.
+    reward_loyalty:
+      title: Rewards
+      description: The more you shop, the more benefits you enjoy!
+      description_with_tiers: The more you shop, the more benefits you enjoy! Climb to higher tiers to earn even more points with every purchase.
+  faq:
+    title: Frequently Asked Questions
+    q1:
+      question: Do my points expire?
+      answer_no_expiration: No! Your points never expire as long as your account stays active. You can collect and use them whenever you want.
+      answer_with_expiration: Your points expire {days} days after the date they were earned. Make sure to use them before they expire!
+    q2:
+      question: Can I combine points with other discounts?
+      answer: Yes! You can use your points together with other offers and discount codes for even greater savings.
+    q3:
+      question: How can I see my points balance?
+      answer: You can check your points balance anytime on the "Rewards Programme" page in your account. You will also find your transaction history there.
+    q4:
+      question: What happens if I return a product?
+      answer: If you return a product, the points you earned from that purchase will be removed from your account. If you used points for a discount, they will be returned to your account.
+    q5:
+      question: Do I need to do anything special to join?
+      answer: No! All registered users are enrolled in the rewards programme automatically. Just shop and your points will be added automatically!
+  cta:
+    title: Start Earning Points Today!
+    description: Every purchase counts. Start collecting points and enjoy discounts on your next orders.
+    shop_now: Shop Now
+    view_points: View Your Points
 </i18n>

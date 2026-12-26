@@ -196,4 +196,19 @@ el:
       title: Τι είναι το microcontent
     cta:
       why: Γιατί Microlearning
+en:
+  microlearning:
+    title: Microlearning
+    seo_title: "What is Microlearning: The complete guide"
+    seo_description: "What microlearning is: learning in short modules, the forgetting curve theory behind it, and what microcontent is."
+    what: What is Microlearning
+    what_alt_1: Learner using microlearning on a mobile device
+    what_alt_2: Ebbinghaus's forgetting curve and microlearning
+    what_alt_3: Examples of microcontent — videos, images, and articles
+    section_curve:
+      title: The theory behind the model
+    section_content:
+      title: What is microcontent
+    cta:
+      why: Why Microlearning
 </i18n>

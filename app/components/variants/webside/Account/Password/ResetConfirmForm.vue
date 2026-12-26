@@ -150,4 +150,33 @@ el:
   error:
     title: Σφάλμα επαναφοράς
     description: Ο σύνδεσμος επαναφοράς μπορεί να έχει λήξει ή να είναι άκυρος.
+en:
+  form:
+    newPassword1:
+      label: Password
+    newPassword2:
+      label: Confirm password
+      errors:
+        match: Password confirmation must match the password
+    submit: Reset
+  password:
+    placeholder: Enter new password
+    placeholder_confirm: Confirm new password
+    strength:
+      none: Enter a password
+      weak: Weak password
+      medium: Medium password
+      strong: Strong password
+    requirements:
+      title: Must contain
+      length: At least 8 characters
+      number: At least 1 number
+      lowercase: At least 1 lowercase letter
+      uppercase: At least 1 uppercase letter
+      complete: Complete all requirements to continue
+  success:
+    description: Your password has been reset successfully.
+  error:
+    title: Reset failed
+    description: The reset link may have expired or is invalid.
 </i18n>
