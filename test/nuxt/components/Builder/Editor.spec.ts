@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 import { UApp } from '#components'
 import BuilderEditor from '~/components/Builder/Editor.vue'
 import BuilderLayout from '~/layouts/builder.vue'
@@ -40,6 +40,12 @@ import { makeEmptyBrandGuide } from '~~/test/fixtures/brandGuide'
  * the selection in the address, and switches pages from the top bar.
  */
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
+/** The size of the preview's pane, for a test that measures in it: happy-dom lays nothing out. */
+const pane = vi.hoisted(() => ({ size: undefined as { width: number, height: number } | undefined }))
+mockNuxtImport('useElementSize', original => (...given: Parameters<typeof original>) => {
+  const measured = original(...given)
+  return pane.size ? { ...measured, width: ref(pane.size.width), height: ref(pane.size.height) } : measured
+})
 mockNuxtImport('$api', () => api)
 // The record pickers read through `useLazyApi`, which fetches with Nuxt's `$fetch`.
 mockNuxtImport('$fetch', () => api)
@@ -81,6 +87,8 @@ const HOME = detail('template:home', 'template', {
   },
   order: ['hero', 'grid', 'news'],
 })
+/** The page's tree in the outline, under the header's and the phone menu's. */
+const PAGE_TREE = 2
 const HEADER = detail('group:header', 'group', { sections: { menu: { type: 'header_menu@1', settings: {} } }, order: ['menu'] })
 const FOOTER = detail('group:footer', 'group', { sections: { menu: { type: 'footer_menu@1', settings: {} } }, order: ['menu'] })
 const ABOUT = detail('page:summer-sale', 'page', { sections: {}, order: [] })
@@ -166,7 +174,8 @@ describe('the page editor', () => {
     const wrapper = await open()
 
     expect(outline(wrapper)).toEqual([
-      { heading: 'Κεφαλίδα, σε κάθε σελίδα', rows: ['Μενού κεφαλίδας'] },
+      { heading: 'Κεφαλίδα, σε κάθε σελίδα', rows: ['Κεφαλίδα του καταστήματος, κλειδωμένη: τη χρειάζεται κάθε σελίδα, γι\' αυτό μόνο μετακινείται'] },
+      { heading: 'Μενού κινητού, σε κάθε σελίδα', rows: [] },
       { heading: 'Αυτή η σελίδα', rows: ['Ενέργεια για όλη τη μέρα, Κεντρικό banner', 'Πλέγμα προϊόντων', 'Εγγραφή στο newsletter, Κρυφό'] },
       { heading: 'Υποσέλιδο, σε κάθε σελίδα', rows: ['Υποσέλιδο του καταστήματος, κλειδωμένη: τη χρειάζεται κάθε σελίδα, γι\' αυτό μόνο μετακινείται'] },
     ])
@@ -195,7 +204,7 @@ describe('the page editor', () => {
   it('says a page has no sections yet', async () => {
     const wrapper = await open('/_builder?doc=page:summer-sale')
 
-    expect(outline(wrapper)[1]).toEqual({ heading: 'Αυτή η σελίδα', rows: [] })
+    expect(outline(wrapper)[PAGE_TREE]).toEqual({ heading: 'Αυτή η σελίδα', rows: [] })
     expect(wrapper.text()).toContain('Δεν έχει ενότητες ακόμη.')
   })
 
@@ -267,7 +276,7 @@ describe('the page editor', () => {
     it('still lets them browse the outline', async () => {
       const wrapper = await open('/_builder', staffSession)
 
-      expect(outline(wrapper).map(tree => tree.heading)).toEqual(['Κεφαλίδα, σε κάθε σελίδα', 'Αυτή η σελίδα', 'Υποσέλιδο, σε κάθε σελίδα'])
+      expect(outline(wrapper).map(tree => tree.heading)).toEqual(['Κεφαλίδα, σε κάθε σελίδα', 'Μενού κινητού, σε κάθε σελίδα', 'Αυτή η σελίδα', 'Υποσέλιδο, σε κάθε σελίδα'])
     })
   })
 
@@ -326,7 +335,7 @@ describe('the preview', () => {
     const wrapper = await openWithCanvas('/_builder?node=template:home/hero')
 
     tell({ type: 'ready' })
-    expect(sentKeys()).toEqual([['template:home', 'group:header', 'group:footer']])
+    expect(sentKeys()).toEqual([['template:home', 'group:header', 'group:mobile', 'group:footer']])
     expect(sent.mock.calls[0]![1]).toBe(window.location.origin)
 
     await wrapper.get('button[aria-label="Μετακίνηση κάτω"]').trigger('click')
@@ -482,22 +491,43 @@ describe('the preview', () => {
   it('outlines the section under the pointer and the selected one, with the selection\'s toolbar', async () => {
     const wrapper = await openWithCanvas('/_builder?node=template:home/hero')
 
-    tell({ type: 'boxes', hover: box('grid'), selected: box('hero'), changed: [] })
+    tell({ type: 'boxes', hover: box('grid'), selected: box('hero'), changed: [], closes: [] })
     await flushPromises()
 
     expect(wrapper.find('[data-builder-outline="hover"]').exists()).toBe(true)
     expect(wrapper.find('[data-builder-outline="selected"]').exists()).toBe(true)
     expect(wrapper.findAll('[role="toolbar"]')).toHaveLength(2)
 
-    tell({ type: 'boxes', hover: null, selected: null, changed: [] })
+    tell({ type: 'boxes', hover: null, selected: null, changed: [], closes: [] })
     await flushPromises()
     expect(wrapper.find('[data-builder-outline]').exists()).toBe(false)
+  })
+
+  it.each([
+    // Its place is above the element at 443, as high as it may be, or lower where a closing button is.
+    ['off the button that closes a window over the element', { x: 200, y: 367 }, 473 + BUILDER_CANVAS_TOOLBAR.gap],
+    ['where it was, with that button beside it', { x: 100 + BUILDER_CANVAS_TOOLBAR.width, y: 367 }, 443 - BUILDER_CANVAS_TOOLBAR.height - BUILDER_CANVAS_TOOLBAR.gap],
+    ['where it was, with that button before it', { x: 68, y: 367 }, 443 - BUILDER_CANVAS_TOOLBAR.height - BUILDER_CANVAS_TOOLBAR.gap],
+  ])('stands the selection\'s toolbar %s', async (_, close, top) => {
+    pane.size = { width: 1200, height: 800 }
+    try {
+      const wrapper = await openWithCanvas('/_builder?node=template:home/hero&device=full')
+      tell({ type: 'boxes', hover: null, selected: { node: 'hero', x: 100, y: 443, width: 500, height: 30 }, changed: [], closes: [{ node: 'w-trigger', width: 32, height: 32, ...close }] })
+      await flushPromises()
+
+      const outline = wrapper.get('[data-builder-outline="selected"]').element
+      const over = wrapper.findAll<HTMLElement>('[role="toolbar"]').map(({ element }) => element.closest<HTMLElement>('[style*="top"]')).filter(place => place !== null && place !== outline)
+      expect(over.map(place => [place!.style.left, place!.style.top])).toEqual([['100px', `${top}px`]])
+    }
+    finally {
+      pane.size = undefined
+    }
   })
 
   it('outlines the selection for STAFF, with no toolbar to change it', async () => {
     const wrapper = await openWithCanvas('/_builder?node=template:home/hero', { ...session, staff: { ...session.staff, role: 'staff' } })
 
-    tell({ type: 'boxes', hover: null, selected: box('hero'), changed: [] })
+    tell({ type: 'boxes', hover: null, selected: box('hero'), changed: [], closes: [] })
     await flushPromises()
 
     expect(wrapper.find('[data-builder-outline="selected"]').exists()).toBe(true)
@@ -511,18 +541,18 @@ describe('the preview', () => {
     it('offers to add a section below the one under the pointer, and above the first', async () => {
       const wrapper = await openWithCanvas()
 
-      tell({ type: 'boxes', hover: box('grid'), selected: null, changed: [] })
+      tell({ type: 'boxes', hover: box('grid'), selected: null, changed: [], closes: [] })
       await flushPromises()
       expect(points(wrapper)).toEqual(['Προσθήκη ενότητας κάτω από: Πλέγμα προϊόντων'])
 
-      tell({ type: 'boxes', hover: box('hero'), selected: null, changed: [] })
+      tell({ type: 'boxes', hover: box('hero'), selected: null, changed: [], closes: [] })
       await flushPromises()
       expect(points(wrapper)).toEqual(['Προσθήκη ενότητας κάτω από: Ενέργεια για όλη τη μέρα', 'Προσθήκη ενότητας πάνω από: Ενέργεια για όλη τη μέρα'])
     })
 
     it('opens the library at the place the point names', async () => {
       const wrapper = await openWithCanvas()
-      tell({ type: 'boxes', hover: box('grid'), selected: null, changed: [] })
+      tell({ type: 'boxes', hover: box('grid'), selected: null, changed: [], closes: [] })
       await flushPromises()
 
       await wrapper.get('[data-builder-insert]').trigger('click')
@@ -532,16 +562,16 @@ describe('the preview', () => {
 
     it('keeps a point while the pointer is on it, though it left the frame', async () => {
       const wrapper = await openWithCanvas()
-      tell({ type: 'boxes', hover: box('grid'), selected: null, changed: [] })
+      tell({ type: 'boxes', hover: box('grid'), selected: null, changed: [], closes: [] })
       await flushPromises()
 
       await wrapper.get('[data-builder-insert]').trigger('mouseenter')
-      tell({ type: 'boxes', hover: null, selected: null, changed: [] })
+      tell({ type: 'boxes', hover: null, selected: null, changed: [], closes: [] })
       await flushPromises()
       expect(points(wrapper)).toHaveLength(1)
 
       await wrapper.get('[data-builder-insert]').trigger('mouseleave')
-      tell({ type: 'boxes', hover: null, selected: null, changed: [] })
+      tell({ type: 'boxes', hover: null, selected: null, changed: [], closes: [] })
       await flushPromises()
       expect(points(wrapper)).toEqual([])
     })
@@ -549,7 +579,7 @@ describe('the preview', () => {
     it('offers STAFF nowhere to add', async () => {
       const wrapper = await openWithCanvas('/_builder', { ...session, staff: { ...session.staff, role: 'staff' } })
 
-      tell({ type: 'boxes', hover: box('grid'), selected: null, changed: [] })
+      tell({ type: 'boxes', hover: box('grid'), selected: null, changed: [], closes: [] })
       await flushPromises()
 
       expect(points(wrapper)).toEqual([])
@@ -573,7 +603,7 @@ describe('editing the structure of a page', () => {
   const HERO = '/_builder?node=template:home/hero'
 
   /** The rows of "This page". */
-  const pageRows = (wrapper: Awaited<ReturnType<typeof open>>) => outline(wrapper)[1]!.rows
+  const pageRows = (wrapper: Awaited<ReturnType<typeof open>>) => outline(wrapper)[PAGE_TREE]!.rows
 
   const button = (wrapper: Awaited<ReturnType<typeof open>>, label: string) => wrapper.get(`button[aria-label="${label}"]`)
 
@@ -938,7 +968,7 @@ describe('editing the structure of a page', () => {
   describe('dragging in the outline', () => {
     /** The page's tree, its rows' list items, and the Sortable.js instance on it. */
     function pageTree(wrapper: Awaited<ReturnType<typeof open>>) {
-      const list = wrapper.findAll('nav[aria-label="Δομή σελίδας"] section')[1]!.get('[role="tree"]').element as HTMLElement
+      const list = wrapper.findAll('nav[aria-label="Δομή σελίδας"] section')[PAGE_TREE]!.get('[role="tree"]').element as HTMLElement
       const sortable = Sortable.get(list)!
       return { list, rows: () => [...list.children] as HTMLElement[], options: sortable.options }
     }
@@ -1029,7 +1059,7 @@ describe('editing the structure of a page', () => {
       await openPublish(wrapper)
       const picked = [...document.querySelectorAll<HTMLElement>('[role="dialog"] [role="checkbox"]')].map(box => box.getAttribute('aria-checked'))
       // The page (changed), the header and the footer (unchanged, so not picked).
-      expect(picked).toEqual(['true', 'false', 'false'])
+      expect(picked).toEqual(['true', 'false', 'false', 'false'])
       dialogButton('Δημοσίευση τώρα').click()
       await vi.waitFor(() => expect(api.callsTo(PUBLISH_URL)).toHaveLength(1))
       await flushPromises()
@@ -1326,7 +1356,7 @@ describe('editing the structure of a page', () => {
 
         await openPublish(wrapper)
         expect(entries().at(-1)).toEqual([THEME_LABEL, 'true'])
-        expect(entries().slice(0, -1).map(([, checked]) => checked)).toEqual(['false', 'false', 'false'])
+        expect(entries().slice(0, -1).map(([, checked]) => checked)).toEqual(['false', 'false', 'false', 'false'])
         await vi.waitFor(() => expect(dialogButton('Δημοσίευση τώρα').disabled).toBe(false))
         dialogButton('Δημοσίευση τώρα').click()
         await vi.waitFor(() => expect(api.callsTo(PUBLISH_URL)).toHaveLength(1))
@@ -1358,7 +1388,7 @@ describe('editing the structure of a page', () => {
         const wrapper = await open()
 
         await openPublish(wrapper)
-        expect(entries().map(([, checked]) => checked)).toEqual(['false', 'false', 'false', 'true'])
+        expect(entries().map(([, checked]) => checked)).toEqual(['false', 'false', 'false', 'false', 'true'])
         expect(document.querySelector('[role="dialog"] section')?.textContent).toContain(THEME_LABEL)
         ;[...document.querySelectorAll<HTMLElement>('[role="dialog"] [role="radio"]')].find(radio => radio.closest('[data-slot="item"]')?.textContent?.includes('Σε συγκεκριμένη ώρα'))!.click()
         await flushPromises()
@@ -1381,7 +1411,7 @@ describe('editing the structure of a page', () => {
 
         await openPublish(wrapper)
         await vi.waitFor(() => expect(document.body.textContent).toContain(`${THEME_LABEL}: ${problem.message}`))
-        expect(entries().map(([, checked]) => checked)).toEqual(['false', 'false', 'false', 'true'])
+        expect(entries().map(([, checked]) => checked)).toEqual(['false', 'false', 'false', 'false', 'true'])
         expect(dialogButton('Δημοσίευση τώρα').disabled).toBe(true)
         dialogButton('Εμφάνιση').click()
 
@@ -2042,7 +2072,7 @@ describe('editing the structure of a page', () => {
         const wrapper = await open()
 
         await openHistory(wrapper)
-        expect(await showHistoryOf(THEME_LABEL)).toEqual(['Αρχική σελίδα', labels.groups.header, labels.groups.footer, THEME_LABEL])
+        expect(await showHistoryOf(THEME_LABEL)).toEqual(['Αρχική σελίδα', labels.groups.header, labels.groups.mobile, labels.groups.footer, THEME_LABEL])
         await vi.waitFor(() => expect(api.callsTo(THEME_VERSIONS)).toHaveLength(1))
         await flushPromises()
 
@@ -2073,7 +2103,7 @@ describe('editing the structure of a page', () => {
 
         expect(previewFrame()!.getAttribute('src')).toBe('/?builder-canvas')
         expect(canvas.commands('theme').at(-1).settings).toEqual(earlier)
-        expect(Object.keys(canvas.commands('documents').at(-1).documents)).toEqual(['template:home', 'group:header', 'group:footer'])
+        expect(Object.keys(canvas.commands('documents').at(-1).documents)).toEqual(['template:home', 'group:header', 'group:mobile', 'group:footer'])
         expect(useBuilderEditorStore().theme!.copy.draft.settings).toEqual(themeDefaultsFor(design))
       })
 

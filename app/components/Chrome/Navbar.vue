@@ -25,10 +25,23 @@ import type { NavigationMenuItem } from '@nuxt/ui'
  * 1024px the row used to push the page 192px past the viewport and
  * squeeze the logo to nothing (measured on staging, 2026-10-02).
  *
+ * What a store may leave out or choose is its header's settings (`header_menu`):
+ * the favourites (its account has them), the language and the colour mode (the
+ * phone's menu always has both, and the footer), and whether the bar follows the
+ * page. The logo, the menu, the search, the cart and the account are none: each
+ * is the way to a page the store has.
+ *
  * Everything per-visitor (cart count, favourites, the account menu,
  * notifications) is `ClientOnly`: this header is part of the cached
  * anonymous render on `/`, `/products/**` and `/blog/**`.
  */
+defineProps<{
+  hideFavourites?: boolean
+  hideLanguages?: boolean
+  hideColorMode?: boolean
+  scrollsAway?: boolean
+}>()
+
 const { t } = useStoreI18n('components/Chrome/Navbar')
 const route = useRoute()
 const localePath = useLocalePath()
@@ -37,6 +50,7 @@ const { loggedIn } = useUserSession()
 const tenantStore = useTenantStore()
 
 const { headerItems, mobileLinks } = useNavigation()
+const standardLinks = useStandardHeader()
 const mark = useBuilderMark()
 const { categories, hasCategories } = useCategoryMenu()
 const { blogCategories, hasBlogCategories } = useBlogCategoryMenu()
@@ -46,11 +60,7 @@ const cartEnabled = useStoreFeature('cart')
 // Every link here is shown while the page it opens is serving, as the
 // one table of gated routes says (`shared/utils/gatedRoutes.ts`).
 const savedServing = useGatedRoute('/account/favourites/products')
-const giftCardsServing = useGatedRoute('/gift-cards')
 const offersServing = useGatedRoute('/offers')
-const loyaltyServing = useGatedRoute('/loyalty-program')
-const shopServing = useGatedRoute('/products')
-const blogServing = useGatedRoute('/blog')
 const searchServing = useGatedRoute('/search')
 const { signIn } = useAuthLinks()
 // Sign-in and the account menu: a store without customer accounts has neither.
@@ -63,13 +73,6 @@ const isRouteActive = (base: string) => {
   const name = routeName.value
   if (typeof name !== 'string') return false
   return name === base || name.startsWith(`${base}-`)
-}
-
-/** Operator items carry paths, so they match by path prefix. */
-const isPathActive = (path?: string) => {
-  if (!path?.startsWith('/')) return false
-  if (path === '/') return route.path === '/'
-  return route.path === path || route.path.startsWith(`${path}/`)
 }
 
 const SHOP = 'shop'
@@ -144,7 +147,7 @@ const fromLinks = (configured: NavLink[]): NavigationMenuItem[] =>
       to: item.to ? localePath(pathLocation(item.to)) : undefined,
       href: item.to ? undefined : item.href,
       target: item.href ? '_blank' : undefined,
-      active: isPathActive(item.to),
+      active: isUnderLink(item.to, route.path),
     }
   })
 
@@ -158,37 +161,15 @@ const items = computed<NavigationMenuItem[]>(() => {
   const configured = headerItems.value
   if (configured) return fromLinks(configured)
 
-  const base: NavigationMenuItem[] = []
-  if (shopServing.value) base.push(shopItem.value)
-  if (offersServing.value) {
-    base.push({
-      label: t('offers'),
-      to: localePath('offers'),
-      active: isRouteActive('offers'),
-    })
-  }
-  if (blogServing.value) base.push(blogItem.value)
-  if (giftCardsServing.value) {
-    base.push({
-      label: t('gift_cards'),
-      to: localePath('gift-cards'),
-      active: isRouteActive('gift-cards'),
-    })
-  }
-  if (loyaltyServing.value) {
-    base.push({
-      label: t('loyalty'),
-      to: localePath('loyalty-program'),
-      active: isRouteActive('loyalty-program'),
-    })
-  }
-  return base
+  return standardLinks.value.map(({ label, route }) => {
+    const dropdown = menuDropdownFor(route)
+    const name = route.slice(1)
+    return dropdown
+      ? dropdownItems.value[dropdown]
+      : { label: t(label), to: localePath(pathLocation(route)), active: isRouteActive(name) }
+  })
 })
 
-/**
- * What the phone menu lists: the store's Mobile menu, else its Header
- * menu, else the code menu above.
- */
 /** Where the menu hydrates: see the template. */
 const MENU_HYDRATION: (keyof HTMLElementEventMap)[] = ['pointermove', 'pointerdown', 'focusin']
 
@@ -221,6 +202,7 @@ const barItems = computed(() => withDropdownToggles(withCurrentPage(items.value,
   open: openItem.value,
 }))
 
+/** What the phone menu lists: the store's Mobile menu, else its Header menu, else the standard links above. */
 const mobileMenuItems = computed(() =>
   mobileLinks.value ? fromLinks(mobileLinks.value) : items.value,
 )
@@ -236,7 +218,11 @@ const appTitle = computed(() => tenantStore.storeName || '')
 </script>
 
 <template>
-  <div data-sticky-header class="sticky top-0 z-50">
+  <div
+    data-sticky-header
+    :data-scrolls-away="scrollsAway ? '' : undefined"
+    :class="[scrollsAway ? 'relative' : 'sticky top-0', 'z-50']"
+  >
     <ChromeAnnouncementBar />
 
     <header
@@ -358,7 +344,7 @@ const appTitle = computed(() => tenantStore.storeName || '')
           />
 
           <LazyLanguageSwitcher
-            v-if="tenantStore.availableLocales.length > 1"
+            v-if="!hideLanguages && tenantStore.availableLocales.length > 1"
             compact
             hydrate-on-interaction
             class="
@@ -368,6 +354,7 @@ const appTitle = computed(() => tenantStore.storeName || '')
           />
 
           <UColorModeButton
+            v-if="!hideColorMode"
             color="neutral"
             variant="ghost"
             class="
@@ -377,7 +364,7 @@ const appTitle = computed(() => tenantStore.storeName || '')
           />
 
           <UButton
-            v-if="savedServing"
+            v-if="savedServing && !hideFavourites"
             :to="loggedIn ? localePath('account-favourites-products') : localePath(signIn)"
             :aria-label="t('favourites')"
             icon="i-heroicons-heart"

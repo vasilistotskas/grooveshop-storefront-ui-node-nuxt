@@ -64,6 +64,15 @@ async function mountForm(nodeId = 'news') {
 const label = (setting: keyof typeof labels.settings) => labels.settings[setting].label
 
 describe('BuilderSettingsForm', () => {
+  it('says beside a free section\'s heading that a long one over the header moves the page', async () => {
+    api.routes({
+      '/api/builder/documents': [makeBuilderDocumentRow()],
+      [`/api/builder/documents/${encodeURIComponent('template:home')}`]: { ...HOME, draft: { sections: { words: { type: 'free_section@1', settings: {} } }, order: ['words'] } },
+    })
+
+    expect((await mountForm('words')).text()).toContain('Πάνω από την κεφαλίδα, βάλτε τίτλο που χωρά σε μία γραμμή')
+  })
+
   it('leaves out the settings a design\'s own component does not draw', async () => {
     setDesignDrawing('blog_posts_grid', ['heading', 'subheading', 'posts', 'seeAllButton'])
     const wrapper = await mountForm()

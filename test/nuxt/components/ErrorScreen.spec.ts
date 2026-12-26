@@ -14,16 +14,15 @@ import { makeBuilderSection } from '~~/test/fixtures/builderPage'
  * that renders outside every layout, so this body draws the header,
  * footer and tab bar itself — here as stand-ins that name their slot.
  */
-const { clearError, footer } = vi.hoisted(() => ({
+const { clearError, around } = vi.hoisted(() => ({
   clearError: vi.fn(() => Promise.resolve()),
-  footer: { above: [] as unknown[] },
+  around: { above: [] as unknown[] },
 }))
 
 mockNuxtImport('clearError', () => clearError)
 mockNuxtImport('useNavigation', () => () => ({
-  footerSettings: computed(() => ({})),
-  footerAbove: computed(() => footer.above),
-  footerBelow: computed(() => []),
+  // The same sections around the header and the footer.
+  regions: Object.fromEntries(['header', 'footer'].map(group => [group, { settings: computed(() => ({})), above: computed(() => around.above), below: computed(() => []) }])),
 }))
 mockNuxtImport('resolveChrome', () => (key: string) => defineComponent({
   name: `Chrome-${key}`,
@@ -52,7 +51,7 @@ const mountScreen = async (status = 404) => {
 
 beforeEach(() => {
   setTenant()
-  footer.above = []
+  around.above = []
 })
 
 describe('ErrorScreen', () => {
@@ -70,26 +69,26 @@ describe('ErrorScreen', () => {
     expect(order).toEqual(['navbar', 'main', 'footer', 'mobile_nav'])
   })
 
-  it('draws the store\'s sections around the footer of a page that is not there', async () => {
-    footer.above = [makeBuilderSection({ componentType: 'free_section' })]
+  it('draws the store\'s sections around the header and the footer of a page that is not there', async () => {
+    around.above = [makeBuilderSection({ componentType: 'free_section' })]
 
     const wrapper = await mountScreen(404)
 
-    await vi.waitFor(() => expect(wrapper.findAll('[data-test="section"]')).toHaveLength(1))
+    await vi.waitFor(() => expect(wrapper.findAll('[data-test="section"]')).toHaveLength(2))
   })
 
-  it.each([500, 403])('draws the footer alone on a %i, whatever the store put around it', async (status) => {
-    footer.above = [makeBuilderSection({ componentType: 'free_section' })]
+  it.each([500, 403])('draws the header and the footer alone on a %i, whatever the store put around them', async (status) => {
+    around.above = [makeBuilderSection({ componentType: 'free_section' })]
     // The chunk that draws them, loaded, so that "none" is not merely "not yet".
-    await import('~/components/Chrome/FooterSections.vue')
+    await import('~/components/Chrome/GroupSections.vue')
 
     const wrapper = await mountScreen(status)
 
     expect(wrapper.find('[data-test="section"]').exists()).toBe(false)
-    expect(wrapper.find('[data-chrome="footer"]').exists()).toBe(true)
+    expect(wrapper.findAll('[data-chrome="navbar"], [data-chrome="footer"]')).toHaveLength(2)
   })
 
-  // Its footer's sections have buttons (add to cart) whose refusal is a toast.
+  // Its header's and footer's sections have buttons (add to cart) whose refusal is a toast.
   it('shows what the page says on a 404 the store never built a page for', async () => {
     const toast = useToast()
     await mountScreen(404)

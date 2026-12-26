@@ -33,7 +33,9 @@ describe('builderPlacementAllowed', () => {
   // Django reads the same from the catalogue's `groupAccepts`.
   it.each([
     ['free_section', undefined, 'group:footer', true],
-    ['free_section', undefined, 'group:header', false],
+    ['free_section', undefined, 'group:header', true],
+    ['free_section', undefined, 'group:mobile', false],
+    ['header_menu', ['header'], 'group:header', true],
     ['free_section', undefined, 'template:home', true],
     ['rich_text', undefined, 'group:footer', false],
     ['footer_menu', ['footer'], 'group:footer', true],

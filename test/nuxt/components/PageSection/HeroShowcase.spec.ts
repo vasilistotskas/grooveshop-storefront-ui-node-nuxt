@@ -311,10 +311,10 @@ describe('PageSection/HeroShowcase', () => {
     expect(wrapper.get('h1').classes()).toContain('wrap-break-word')
     for (const href of ['/products', '/blog']) {
       const button = wrapper.get(`a[href="${href}"]`)
-      expect(button.classes()).toContain('min-w-0')
+      expect(button.classes()).toEqual(expect.arrayContaining(['min-w-0', 'max-w-full', 'wrap-anywhere']))
       // The label wraps: Nuxt UI's own label span truncates.
       expect(button.find('[data-slot="label"]').exists()).toBe(false)
-      expect(button.get('span.wrap-break-word').text()).not.toBe('')
+      expect(button.get('span.text-balance').text()).not.toBe('')
     }
   })
 
