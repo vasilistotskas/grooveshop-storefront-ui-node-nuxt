@@ -53,6 +53,10 @@ const byType = new Map(definitions.map(block => [block.type, block]))
 const registry = readSource(resolve(APP, 'utils/componentRegistry.ts'))
 const entries = [...registry.matchAll(/^\s*'([a-z_]+)(?:@([A-Za-z_]\w*))?':\s*\w+\(\(\) => import\('~\/([^']+)'\)\)/gm)]
   .map(([, type, design, path]) => ({ type: type!, design, file: resolve(APP, path!), key: design ? `${type}@${design}` : type! }))
+/** The footer is the chrome's, one component per design, each given the settings of `footer_menu` (`Chrome/FooterGroup`). */
+const chrome = readSource(resolve(APP, 'utils/variantRegistry.ts'))
+entries.push(...[...chrome.matchAll(/^\s*(?:'chrome:footer@(\w+)'|footer): lazy\(\(\) => import\('~\/([^']+)'\)\)/gm)]
+  .map(([, design, path]) => ({ type: 'footer_menu', design, file: resolve(APP, path!), key: design ? `footer_menu@${design}` : 'footer_menu' })))
 const hasVariant = (type: string, design: string) => entries.some(entry => entry.type === type && entry.design === design)
 
 const isPropsRead = (node: AstNode, parent: AstNode | undefined) =>
@@ -165,6 +169,7 @@ describe('the settings form of each design', () => {
   it('reads the registry, its components and their props', () => {
     expect(entries.length).toBeGreaterThanOrEqual(35)
     expect(entries.filter(entry => entry.design).length).toBeGreaterThanOrEqual(4)
+    expect(entries.filter(entry => entry.type === 'footer_menu')).toHaveLength(3)
     expect(entries.filter(entry => !byType.has(entry.type)).map(entry => entry.key)).toEqual([])
     expect(propsOf(resolve(APP, 'components/PageSection/BlogPosts.vue')).declared).toContain('colorScheme')
   })

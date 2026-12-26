@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Locator, Page } from 'playwright-core'
 import type { BuilderNode } from '../../shared/types/builder'
-import { elementPages, findings, misfits, node, opening, pageOpener, section, under, withoutScripts } from './elementPages'
+import { answering, elementPages, findings, misfits, node, opening, pageOpener, section, under, withoutScripts } from './elementPages'
 import { DESIGNS } from './store'
 import { chunkOf, startStorefront } from './storefront'
 import type { Storefront } from './storefront'
@@ -82,10 +82,6 @@ const until = (check: () => Promise<void>) => vi.waitFor(check, { timeout: 10000
 const press = (page: Page, name: string) => page.locator('#main-content').getByRole('button', { name, exact: true, includeHidden: true })
 /** What is open over the page, by its name: a store's own menu waits closed in the page as a dialog too. */
 const shown = (page: Page) => page.locator('[role="dialog"], [role="menu"]').evaluateAll(all => all.filter(one => one.checkVisibility()).map(one => document.getElementById(one.getAttribute('aria-labelledby')!)!.textContent!.trim()))
-/** Once a button answers: Vue marks an element whose listeners it attached (`_vei`), each element's own script in its time. */
-const answering = async (page: Page, button: Locator) => {
-  await page.waitForFunction(element => Object.getOwnPropertySymbols(element!).some(({ description }) => description === '_vei'), await button.elementHandle())
-}
 /** Presses until it is answered: each element is started by its own script. */
 async function openBy(page: Page, button: Locator, key = 'Enter'): Promise<void> {
   await until(async () => {

@@ -161,10 +161,12 @@ describe('useNavigation — a menu read that fails', () => {
     mounted = wrapper
     await vi.waitFor(() => expect(wrapper.find('#header').attributes('data-configured')).toBe('true'), { interval: 1 })
 
-    for (const slot of ['#header', '#phone', '#footer']) {
+    for (const slot of ['#header', '#phone']) {
       expect(wrapper.find(slot).attributes('data-configured'), slot).toBe('true')
       expect(wrapper.findAll(`${slot} > li`), slot).toHaveLength(0)
     }
+    // The footer is left to its standard links: they lead only where every store has a page, and no page may be without the legal ones.
+    expect(wrapper.find('#footer').attributes('data-configured')).toBe('false')
   })
 
   it('leaves a slot the store never configured to the built-in menu', async () => {

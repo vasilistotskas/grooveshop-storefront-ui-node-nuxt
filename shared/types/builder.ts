@@ -407,6 +407,12 @@ export interface BlockCatalogue {
   templatesAnchorFirst: string[]
   /** The only sections a template takes besides its anchor, by block type; one it does not name takes every section allowed there. */
   templateAccepts: Record<string, string[]>
+  /** The working part of each section group that has one, by block type: its document holds it exactly once, at the top level and shown. */
+  groupAnchors: Record<string, string>
+  /** The document of each of those groups, as a store that saved none has it. */
+  groupDefaults: Record<string, BuilderDocument>
+  /** The sections each of them takes besides those whose own `groups` name it; they stay a page's too. */
+  groupAccepts: Record<string, string[]>
   /**
    * The first path segments no custom page can take (`RESERVED_SEGMENTS`): the
    * storefront's routes, its locales, the gateway's paths and every page type

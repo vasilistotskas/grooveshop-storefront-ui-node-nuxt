@@ -1,5 +1,6 @@
 import type { BlockDefinition, BuilderDocument } from '../types/builder'
-import type { NavigationItems, NavigationSlot, NavLink } from '../types/navigation'
+import type { FooterSettings, NavigationItems, NavigationSlot, NavLink } from '../types/navigation'
+import { hasVisibleWord } from '../utils/translations'
 import { BUILDER_FIELD_PATTERNS } from './fields'
 import { sectionProps } from './props'
 import { parseVersionedType } from './upgrade'
@@ -28,11 +29,12 @@ interface ColumnProps {
 /**
  * A link as the chrome renders it, or `undefined` when it must be hidden: one
  * `resolveLinks` took out (a page, a record or a feature the store no longer
- * has) is an advertised 404. An external address is `href`, a path of the
- * store `to`.
+ * has) is an advertised 404, and one whose label shows no word in this
+ * language (`hasVisibleWord`) is a link nobody can read. An external address is
+ * `href`, a path of the store `to`.
  */
 function visibleLink({ nodeId, label, icon, to }: LinkProps): NavLink | undefined {
-  if (to === undefined) return undefined
+  if (to === undefined || !hasVisibleWord(label)) return undefined
   const target = BUILDER_FIELD_PATTERNS.httpsUrl.test(to) ? { href: to } : { to }
   return { ...(nodeId && { nodeId }), label, ...target, ...(icon && { icon }) }
 }
@@ -45,6 +47,7 @@ function visibleLink({ nodeId, label, icon, to }: LinkProps): NavLink | undefine
  * (`nodeId`, and `nodes` for the menus themselves) for the editor's preview to
  * pick. A hidden link is dropped, and a footer column left with no visible
  * link goes with them: a bare heading is noise. A disabled menu is not there.
+ * What the store leaves out of its footer comes along (`footerSettings`).
  */
 export function navigationItems(
   document: BuilderDocument,
@@ -56,16 +59,19 @@ export function navigationItems(
     const slot = node && !node.disabled ? MENU_SLOTS[parseVersionedType(node.type)?.type ?? ''] : undefined
     if (!node || !slot) continue
     // Parsed props: the blocks' own schemas have already vouched for these shapes.
-    const props = sectionProps(node, id, registry) as { links?: LinkProps[], columns?: ColumnProps[] }
+    const props = sectionProps(node, id, registry) as { links?: LinkProps[], columns?: ColumnProps[] } & FooterSettings
     items.nodes = { ...items.nodes, [slot]: id }
     if (slot === 'footer') {
-      items.footer = (props.columns ?? []).flatMap((column) => {
+      if (Object.keys(node.settings).length > 0) items.footerSettings = node.settings
+      let drawn = 0
+      items.footer = (props.columns ?? []).flatMap((column, place) => {
         const children = (column.children ?? []).flatMap(link => visibleLink(link) ?? [])
         return children.length > 0
           ? [{
               ...(column.nodeId && { nodeId: column.nodeId }),
               label: column.label,
               ...(column.showsMerchantIdentity && { showsMerchantIdentity: true }),
+              ...(place !== drawn++ && { place }),
               children,
             }]
           : []

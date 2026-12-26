@@ -1,4 +1,5 @@
 import { splitLocale } from '~~/shared/i18n/localeFromPath'
+import type { NavLink } from '../types/navigation'
 
 export interface FooterLink {
   /** The node of the link in the store's footer menu, for the editor's preview (`NavLink.nodeId`). */
@@ -61,4 +62,18 @@ export function dedupeFooterContentPages(
   return children.filter(
     child => !linkedRoutes.has(splitLocale(child.to).route),
   )
+}
+
+/** A link of the store's menu as the footers draw it. */
+export const footerLinkOf = ({ nodeId, label, to, href, icon }: NavLink): FooterLink => ({ nodeId, label, to: to ?? href ?? '/', icon })
+
+/**
+ * What a footer links besides its columns: the store's published content
+ * pages, then its legal texts, each only where nothing before it leads there.
+ * So the terms, the privacy policy and the cookie policy are in every footer,
+ * though a store's menu leaves them out or its pages could not be read.
+ */
+export function unlinkedFooterPages(base: readonly FooterLinkColumn[], contentPages: readonly FooterLink[], legal: readonly FooterLink[]): FooterLink[] {
+  const pages = dedupeFooterContentPages(base, contentPages)
+  return [...pages, ...dedupeFooterContentPages([...base, { label: '', children: pages }], legal)]
 }

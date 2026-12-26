@@ -8,95 +8,45 @@
  *   desktop footer's bottom bar, one collapsed row on a phone.
  *
  * An operator-configured footer (the store's builder `group:footer` menu)
- * replaces the code defaults, as it always has: its first two columns
+ * replaces the standard columns (`useStandardFooter`): its first two columns
  * are the primary ones and every later column's links are secondary —
  * the demo store's Shop, Help, Company and Legal columns land exactly
  * as the design draws them.
  *
- * The code defaults carry only what every store has, behind the same
- * gates as the pages they link to, so the footer never advertises a
- * page that would 404 (gift cards, promotions and loyalty are two-tier
- * and fail closed; feedback is a merchant setting that fails open).
+ * A column's weight is its place in the menu: one that is not drawn, because
+ * a feature took all its links away, does not move the next up.
  *
  * Published content pages the columns do not already link are added to
- * the secondary links, so no published document is left unreachable.
+ * the secondary links, so no published document is left unreachable, and the
+ * legal texts with them (`unlinkedFooterPages`).
  *
  * The webside footer reads `useFooterLinks`; this is the default
  * tree's own.
  */
+/** How many columns of the menu are the footer's own columns; the later ones are its small links. */
+const PRIMARY_COLUMNS = 2
+
 export function useFooterNavigation() {
-  const { $i18n } = useNuxtApp()
-  const t = $i18n.t.bind($i18n)
-  const localePath = useLocalePath()
   const { footerColumns } = useNavigation()
   const { links: contentPageLinks } = useFooterContentPages()
+  const standard = useStandardFooter()
+  const legal = useLegalLinks()
 
-  const catalogueEnabled = useStoreFeature('catalogue')
-  const feedbackEnabled = useStoreFeature('feedback')
-  const promotionsEnabled = useStoreFeature('promotions')
-  const giftCardsServing = useGatedRoute('/gift-cards')
-  const loyaltyEnabled = useStoreFeature('loyalty')
-  const blogEnabled = useStoreFeature('blog')
+  const columns = computed(() => footerColumns.value?.map((column, index) => ({
+    place: column.place ?? index,
+    nodeId: column.nodeId,
+    label: column.label,
+    showsMerchantIdentity: column.showsMerchantIdentity,
+    children: column.children.map(footerLinkOf),
+  })) ?? standard.value.map((column, place) => ({ ...column, place })).filter(({ children }) => children.length > 0))
 
-  const configured = computed<FooterLinkColumn[] | null>(() =>
-    footerColumns.value?.map(column => ({
-      nodeId: column.nodeId,
-      label: column.label,
-      children: column.children.map(child => ({
-        nodeId: child.nodeId,
-        label: child.label,
-        to: child.to ?? child.href ?? '/',
-        icon: child.icon,
-      })),
-    })) ?? null,
-  )
+  const primary = computed<FooterLinkColumn[]>(() =>
+    columns.value.filter(({ place }) => place < PRIMARY_COLUMNS).map(({ place: _, ...column }) => column))
 
-  const defaultPrimary = computed<FooterLinkColumn[]>(() => {
-    const shop: FooterLink[] = []
-    if (catalogueEnabled.value) {
-      shop.push({ label: t('footer.all_products'), to: localePath('products') })
-    }
-    if (promotionsEnabled.value) {
-      shop.push({ label: t('offers'), to: localePath('offers') })
-    }
-    if (giftCardsServing.value) {
-      shop.push({ label: t('gift_cards'), to: localePath('gift-cards') })
-    }
-    if (loyaltyEnabled.value) {
-      shop.push({ label: t('footer.rewards_programme'), to: localePath('loyalty-program') })
-    }
-
-    const help: FooterLink[] = [
-      { label: t('footer.contact.us'), to: localePath('contact') },
-    ]
-    if (feedbackEnabled.value) {
-      help.push({ label: t('footer.leave_feedback'), to: localePath('feedback') })
-    }
-
-    return [
-      { label: t('footer.shop'), children: shop },
-      { label: t('footer.help'), children: help },
-    ].filter(column => column.children.length > 0)
-  })
-
-  const defaultSecondary = computed<FooterLink[]>(() => [
-    ...(blogEnabled.value ? [{ label: t('blog'), to: localePath('blog') }] : []),
-    { label: t('footer.term_of_use'), to: localePath('terms-of-use') },
-    { label: t('footer.privacy_policy'), to: localePath('privacy-policy') },
-    { label: t('footer.cookies_policy'), to: localePath('cookies-policy') },
+  const secondary = computed<FooterLink[]>(() => [
+    ...columns.value.filter(({ place }) => place >= PRIMARY_COLUMNS).flatMap(({ children }) => children),
+    ...unlinkedFooterPages(columns.value, contentPageLinks.value, legal.value),
   ])
-
-  const primary = computed(() =>
-    configured.value ? configured.value.slice(0, 2) : defaultPrimary.value,
-  )
-
-  const secondary = computed<FooterLink[]>(() => {
-    const base = configured.value
-      ? configured.value.slice(2).flatMap(column => column.children)
-      : defaultSecondary.value
-    const linked: FooterLinkColumn[] = [...primary.value, { label: '', children: base }]
-    return [...base, ...dedupeFooterContentPages(linked, contentPageLinks.value)]
-  })
 
   return { primary, secondary }
 }

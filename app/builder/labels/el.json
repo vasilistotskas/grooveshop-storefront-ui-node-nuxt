@@ -257,9 +257,7 @@
       "words": "σύνδεσμοι μενού footer"
     },
     "footer_menu": {
-      "label": "Μενού υποσέλιδου",
-      "description": "Οι σύνδεσμοι στο κάτω μέρος κάθε σελίδας, σε στήλες.",
-      "words": "σύνδεσμοι κάτω μέρος footer"
+      "label": "Υποσέλιδο του καταστήματος"
     },
     "free_section": {
       "label": "Ελεύθερη ενότητα",
@@ -1882,6 +1880,29 @@
       "label": "Ποιο μενού",
       "help": "Προεπιλογή: το μενού κεφαλίδας. Τους συνδέσμους τους αλλάζετε στο ίδιο το μενού, και αλλάζουν παντού."
     },
+    "hideIntro": {
+      "label": "Χωρίς λογότυπο και μήνυμα",
+      "help": "Κρύβει το λογότυπο και το μήνυμα δίπλα του."
+    },
+    "hideNewsletter": {
+      "label": "Χωρίς φόρμα newsletter"
+    },
+    "hideSocials": {
+      "label": "Χωρίς κοινωνικά δίκτυα"
+    },
+    "hideHours": {
+      "label": "Χωρίς ωράριο"
+    },
+    "hidePayments": {
+      "label": "Χωρίς τρόπους πληρωμής και αποστολής",
+      "help": "Το καλάθι και το checkout τους δείχνουν πάντα."
+    },
+    "hideLanguages": {
+      "label": "Χωρίς επιλογή γλώσσας"
+    },
+    "hideColorMode": {
+      "label": "Χωρίς επιλογή φωτεινού ή σκούρου θέματος"
+    },
     "headline": {
       "label": "Υπέρτιτλος"
     },
@@ -2432,6 +2453,11 @@
     "anchor_repeated": "Η ενότητα «{name}» είναι ο σκοπός αυτής της σελίδας και μπαίνει μόνο μία φορά.",
     "section_not_accepted": "Αυτή η σελίδα δεν δέχεται την ενότητα «{name}»."
   },
+  "groupProblems": {
+    "anchor_missing": "Λείπει η ενότητα «{name}»: τη χρειάζεται κάθε σελίδα του καταστήματος.",
+    "anchor_hidden": "Η ενότητα «{name}» δεν μπορεί να είναι κρυφή: τη χρειάζεται κάθε σελίδα του καταστήματος.",
+    "anchor_repeated": "Η ενότητα «{name}» υπάρχει σε κάθε σελίδα του καταστήματος και μπαίνει μόνο μία φορά."
+  },
   "styleParts": {
     "root": "Ολόκληρο",
     "base": "Ολόκληρο",
@@ -2655,6 +2681,24 @@
     "rocket": "Πύραυλος",
     "sun": "Ήλιος με ακτίνες",
     "moon": "Φεγγάρι"
+  },
+  "standardFooter": {
+    "footer.term_of_use": "Όροι Χρήσης",
+    "footer.privacy_policy": "Πολιτική Απορρήτου",
+    "footer.cookies_policy": "Πολιτική Cookies",
+    "footer.shop": "Κατάστημα",
+    "footer.all_products": "Όλα τα προϊόντα",
+    "offers": "Προσφορές",
+    "gift_cards": "Δωροκάρτες",
+    "footer.rewards_programme": "Πρόγραμμα επιβράβευσης",
+    "footer.help": "Εξυπηρέτηση",
+    "footer.contact.us": "Επικοινωνία",
+    "footer.leave_feedback": "Αξιολόγησέ μας",
+    "footer.company_legal": "Εταιρεία & όροι",
+    "blog": "Blog",
+    "footer.terms_conditions": "Όροι και Προϋποθέσεις",
+    "footer.help_center": "Κέντρο βοηθείας",
+    "footer.feedback": "Σχόλια & Παρατηρήσεις"
   },
   "presetNames": {
     "input": {

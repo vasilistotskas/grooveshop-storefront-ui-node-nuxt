@@ -74,6 +74,30 @@ describe('navigationItems', () => {
     })
   })
 
+  it.each([
+    ['a space', ' '],
+    ['a no-break space', '\u00A0'],
+    ['a zero-width space', '\u200B'],
+    ['a filler letter nobody sees', '\u3164'],
+  ])('draws no link whose label is %s, in any of the three menus', (_, blank) => {
+    const links = () => ({
+      terms: link({ label: blank, contentPage: 'terms' }),
+      contact: link({ label: 'Επικοινωνία', route: '/contact' }),
+    })
+    const contact = [{ nodeId: 'contact', label: 'Επικοινωνία', to: '/contact' }]
+
+    expect(menus(menu(node('header_menu', {}, links())), everything).header).toEqual(contact)
+    expect(menus(menu(node('mobile_menu', {}, links())), everything).mobile).toEqual(contact)
+    expect(menus(menu(node('footer_menu', {}, { company: node('footer_column', { label: 'Εταιρεία' }, links()) })), everything).footer)
+      .toEqual([{ nodeId: 'company', label: 'Εταιρεία', children: contact }])
+  })
+
+  it('draws a link whose label is an emoji alone', () => {
+    const home = menu(node('header_menu', {}, { home: link({ label: '🏠', route: '/' }) }))
+
+    expect(menus(home, everything).header).toEqual([{ nodeId: 'home', label: '🏠', to: '/' }])
+  })
+
   it('sends a content page through its legal route, and any other to /info/<slug>', () => {
     const document = menu(node('header_menu', {}, {
       terms: link({ label: 'Όροι', contentPage: 'terms' }),
@@ -113,7 +137,15 @@ describe('navigationItems', () => {
 
   it('drops a footer column left with no visible link, instead of a bare heading', () => {
     expect(menus(footer(), nothing).footer)
-      .toEqual([{ nodeId: 'details', label: 'Στοιχεία', showsMerchantIdentity: true, children: [{ nodeId: 'contact', label: 'Επικοινωνία', to: '/contact' }] }])
+      .toEqual([{ nodeId: 'details', label: 'Στοιχεία', showsMerchantIdentity: true, place: 1, children: [{ nodeId: 'contact', label: 'Επικοινωνία', to: '/contact' }] }])
+  })
+
+  it('says what the store leaves out of its footer, and nothing when it leaves out nothing', () => {
+    const settled = footer()
+    settled.sections.menu!.settings = { hideNewsletter: true }
+
+    expect(menus(settled, everything).footerSettings).toEqual({ hideNewsletter: true })
+    expect(menus(footer(), everything)).not.toHaveProperty('footerSettings')
   })
 
   it('has no footer entry at all when no column is left, which the chrome reads as its built-in menu being used', () => {

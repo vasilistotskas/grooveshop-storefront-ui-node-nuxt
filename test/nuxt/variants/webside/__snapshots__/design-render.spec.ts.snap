@@ -119,6 +119,7 @@ exports[`webside design render > auth frame > is what the default layout draws a
   </main>
   <div class="pb-[calc(var(--dock-inset)+var(--dock-tabbar)+var(--dock-bar))]">
     <!--v-if-->
+    <!--v-if-->
     <footer data-slot="root" class="mt-6 hidden border-t-2 border-primary-500 bg-primary-50 md:block dark:bg-primary-900">
       <div data-slot="top" class="py-8 lg:py-12">
         <div class="w-full max-w-(--ui-container) mx-auto px-4 sm:px-6 lg:px-8">
@@ -184,6 +185,7 @@ exports[`webside design render > auth frame > is what the default layout draws a
         </div>
       </div>
     </footer>
+    <!--v-if-->
   </div>
   <!--v-if-->
   <!--v-if-->
@@ -363,6 +365,7 @@ exports[`webside design render > default layout with the webside schema 1`] = `
   </main>
   <div class="pb-[calc(var(--dock-inset)+var(--dock-tabbar)+var(--dock-bar))]">
     <!--v-if-->
+    <!--v-if-->
     <footer data-slot="root" class="mt-6 hidden border-t-2 border-primary-500 bg-primary-50 md:block dark:bg-primary-900">
       <div data-slot="top" class="py-8 lg:py-12">
         <div class="w-full max-w-(--ui-container) mx-auto px-4 sm:px-6 lg:px-8">
@@ -428,6 +431,7 @@ exports[`webside design render > default layout with the webside schema 1`] = `
         </div>
       </div>
     </footer>
+    <!--v-if-->
   </div>
   <!--v-if-->
   <!--v-if-->
@@ -1583,6 +1587,7 @@ exports[`webside design render > signed in > account chrome 1`] = `
   </main>
   <div class="pb-[calc(var(--dock-inset)+var(--dock-tabbar)+var(--dock-bar))]">
     <!--v-if-->
+    <!--v-if-->
     <footer data-slot="root" class="mt-6 hidden border-t-2 border-primary-500 bg-primary-50 md:block dark:bg-primary-900">
       <div data-slot="top" class="py-8 lg:py-12">
         <div class="w-full max-w-(--ui-container) mx-auto px-4 sm:px-6 lg:px-8">
@@ -1648,6 +1653,7 @@ exports[`webside design render > signed in > account chrome 1`] = `
         </div>
       </div>
     </footer>
+    <!--v-if-->
   </div>
   <!--v-if-->
   <!--v-if-->

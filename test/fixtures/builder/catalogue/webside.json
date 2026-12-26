@@ -1,5 +1,5 @@
 {
-  "hash": "7a98222a31f2375b",
+  "hash": "388c023fbee0bdee",
   "blocks": [
     {
       "type": "about_content",
@@ -4410,14 +4410,36 @@
     {
       "type": "footer_menu",
       "version": 1,
-      "purpose": "The footer menu, a set of columns each with its own links. It belongs to the footer group and appears at the foot of the store's pages, except checkout and sign-in, which do not use it.",
+      "purpose": "The store's footer, at the foot of its pages: columns of links, with the store's logo and line, newsletter form, social networks, opening hours, ways to pay, language and colour controls around them. The footer group holds it exactly once and always shown; it can be moved among the group's other sections, never hidden or removed. The seller's legal details, the withdrawal link, the terms, privacy and cookie texts and the consent settings are always in it; a setting leaves out each of the other parts. With no columns it shows the standard links.",
       "accepts": [
         1
       ],
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
-        "properties": {},
+        "properties": {
+          "hideIntro": {
+            "type": "boolean"
+          },
+          "hideNewsletter": {
+            "type": "boolean"
+          },
+          "hideSocials": {
+            "type": "boolean"
+          },
+          "hideHours": {
+            "type": "boolean"
+          },
+          "hidePayments": {
+            "type": "boolean"
+          },
+          "hideLanguages": {
+            "type": "boolean"
+          },
+          "hideColorMode": {
+            "type": "boolean"
+          }
+        },
         "additionalProperties": false
       },
       "translatable": [],
@@ -13011,6 +13033,27 @@
       "spacer",
       "store_assurances",
       "trust_badges"
+    ]
+  },
+  "groupAnchors": {
+    "footer": "footer_menu"
+  },
+  "groupDefaults": {
+    "footer": {
+      "sections": {
+        "footer_menu": {
+          "type": "footer_menu@1",
+          "settings": {}
+        }
+      },
+      "order": [
+        "footer_menu"
+      ]
+    }
+  },
+  "groupAccepts": {
+    "footer": [
+      "free_section"
     ]
   },
   "reservedSegments": [

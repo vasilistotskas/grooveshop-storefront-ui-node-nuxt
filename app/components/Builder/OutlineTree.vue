@@ -77,6 +77,8 @@ function toItem(node: BuilderOutlineNode, problems: ReadonlySet<string>, depth =
   }
 }
 
+/** Whether the document is a section group, whose working part is every page's. */
+const everyPage = computed(() => parseBuilderDocumentKey(props.documentKey).kind === 'group')
 /** The node the assistant is working on in this document, while it does. */
 const assistantNode = computed(() => assistant.working?.documentKey === props.documentKey ? assistant.working.nodeId : null)
 
@@ -236,7 +238,7 @@ watch(reducedMotion, () => option('animation', animation()))
             name="i-lucide-lock"
             class="ms-1 size-3.5 shrink-0 align-middle text-dimmed"
           />
-          <span class="sr-only">, {{ t('locked') }}</span>
+          <span class="sr-only">, {{ t(everyPage ? 'lockedGroup' : 'locked') }}</span>
         </template>
         <template v-if="item.problem">
           <UIcon
@@ -278,12 +280,14 @@ watch(reducedMotion, () => option('animation', animation()))
 el:
   hidden: Κρυφό
   locked: "κλειδωμένη: η σελίδα τη χρειάζεται, γι' αυτό μόνο μετακινείται"
+  lockedGroup: "κλειδωμένη: τη χρειάζεται κάθε σελίδα, γι' αυτό μόνο μετακινείται"
   problem: δεν αποθηκεύτηκε
   assistant: Βοηθός
   empty: Δεν έχει ενότητες ακόμη.
 en:
   hidden: Hidden
   locked: "locked: the page needs it, so it can only be moved"
+  lockedGroup: "locked: every page needs it, so it can only be moved"
   problem: not saved
   assistant: Assistant
   empty: No sections yet.

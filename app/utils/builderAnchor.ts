@@ -6,10 +6,12 @@
  * had one.
  */
 
-/** The page `documentKey` as a store of the design `design` (its tenant schema) that saved none has it, or `undefined` for a document without an anchor. */
+/** The page or section group `documentKey` as a store of the design `design` (its tenant schema) that saved none has it, or `undefined` for a document without an anchor. */
 export function builderStandardPage(documentKey: string, blocks: ReadonlyMap<string, BlockDefinition>, design: string | null | undefined): BuilderWorkingCopy | undefined {
-  if (builderDocumentAnchor(documentKey) === undefined) return undefined
-  const { name } = parseBuilderDocumentKey(documentKey)
+  const anchor = builderDocumentAnchor(documentKey)
+  if (anchor === undefined) return undefined
+  const { kind, name } = parseBuilderDocumentKey(documentKey)
+  if (kind === 'group') return builderStandardFooter(anchor, blocks, design)
   return { draft: standardPageDocument(standardPageTypes(name as AnchoredPageType, design), blocks), i18n: {} }
 }
 
@@ -27,6 +29,15 @@ export function builderUnsavedPages(stored: readonly string[], tenant: Pick<Tena
     .filter(page => !stored.includes(builderDocumentKey('template', page)) && !stored.includes(builderDocumentKey('page', page)))
     .filter(page => !isFeaturePathBlocked(staticLayoutAddress(page) ?? '/', blocked))
     .map(page => builderDocumentKey('template', page))
+}
+
+/**
+ * The section groups with a working part (`ANCHORED_GROUPS`: the footer) that
+ * nobody has saved. Every page draws one all the same, so the editor offers it
+ * as it stands, and Django creates it with the first save.
+ */
+export function builderUnsavedGroups(stored: readonly string[]): string[] {
+  return ANCHORED_GROUPS.map(group => builderDocumentKey('group', group)).filter(key => !stored.includes(key))
 }
 
 /** The sections of a document that are its page's anchor, by id: one, once Django has accepted it. */
