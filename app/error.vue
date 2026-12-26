@@ -22,6 +22,19 @@ const body = computed(() => resolvePage('error', tenantStore.schemaName))
 // `app.vue` does not render here, so the page's `<html lang dir>` is set here.
 useHtmlLanguage()
 
+// A direct visit to a gone address already passed `server/plugins/store-redirects.ts`
+// before this shell hydrated. A link inside the store did not: the browser drew
+// the route itself and hit 404. Ask the server once whether the address moves
+// before showing the store's 404, and let it answer the address when it does.
+const nuxtApp = useNuxtApp()
+const checkRedirect = import.meta.client && !nuxtApp.isHydrating && props.error?.status === 404
+const checkingRedirect = ref(checkRedirect)
+let redirectCheck: AbortController | undefined
+
+onBeforeUnmount(() => {
+  redirectCheck?.abort()
+})
+
 // Transient SSR failures (backend readiness gaps during HPA churn —
 // prod audit 2026-07-02) reach the visitor as a 5xx error page even
 // though the backend recovers within seconds. Retry ONCE via
@@ -34,14 +47,41 @@ onMounted(() => {
   const status = props.error?.status ?? 0
   if (!import.meta.dev && status >= 500) {
     reloadNuxtApp({ ttl: 30000 })
+    return
   }
+  if (!checkRedirect) return
+  const controller = new AbortController()
+  redirectCheck = controller
+  void (async () => {
+    try {
+      // A route middleware's 404 pushes the refused address right after `showError`
+      // (`nuxt/pages/runtime/plugins/router.js`): wait one microtask so
+      // `window.location.href` already names that address.
+      await Promise.resolve()
+      if (controller.signal.aborted) return
+      const response = await fetch(window.location.href, {
+        method: 'HEAD',
+        redirect: 'manual',
+        signal: controller.signal,
+      })
+      if (controller.signal.aborted) return
+      if (response.type === 'opaqueredirect' || (response.status >= 300 && response.status < 400)) {
+        window.location.reload()
+        return
+      }
+    }
+    catch {
+      // Network failure or abort: settle on the store's 404 below.
+    }
+    if (!controller.signal.aborted) checkingRedirect.value = false
+  })()
 })
 </script>
 
 <template>
   <component
     :is="body"
-    v-if="error"
+    v-if="error && !checkingRedirect"
     :error="error"
   />
 </template>
