@@ -574,7 +574,7 @@ en:
   b2b_pricing_applied: 'Wholesale pricing: {group}'
   b2b_pricing_applied_generic: Wholesale pricing
   b2b_below_minimum: The minimum wholesale order value is {minimum}. Add products to complete your order.
-  subtotal: Product Cost | Products Cost
+  subtotal: Subtotal
   shipping: Shipping
   shipping_from: from {price}
   shipping_free: Free

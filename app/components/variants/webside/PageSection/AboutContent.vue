@@ -206,8 +206,8 @@ en:
       what: What is Microlearning
   body:
     p1: >-
-      Guided by the "Microlearning" e-learning model, the "{storeName}"
-      application was built in its final form.
+      {storeName} is built around microlearning, an e-learning model that
+      teaches in small doses.
     p2: >-
       {storeName} is an online Microlearning and e-commerce platform where you
       can learn and get useful information about protecting yourself from

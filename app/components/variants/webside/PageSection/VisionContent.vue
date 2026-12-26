@@ -86,13 +86,10 @@ useHead({
         {{ t('vision.education.title') }}
       </h2>
       <p>
-        Πιστεύουμε ότι η εκπαίδευση είναι ο ακρογωνιαίος λίθος της ενδυνάμωσης. Μέσω της προσέγγισής μας αναλύουμε
-        πολύπλοκες τεχνολογικές έννοιες σε εύπεπτες δόσεις περιεχομένου, διασφαλίζοντας ότι η μάθηση είναι προσβάσιμη
-        και ελκυστική για όλους.
+        {{ t('vision.education.p1') }}
       </p>
       <p>
-        Είτε είσαι αρχάριος που περιηγείται στο ψηφιακό τοπίο είτε έμπειρος λάτρης της τεχνολογίας, το {{ storeName }} σου
-        παρέχει τα εργαλεία και τις γνώσεις για να ευδοκιμήσετις στο διαρκώς εξελισσόμενο τεχνολογικό οικοσύστημα.
+        {{ t('vision.education.p2', { storeName }) }}
       </p>
     </section>
 
@@ -114,11 +111,7 @@ useHead({
         {{ t('vision.community.title') }}
       </h2>
       <p>
-        Το όραμά μας εκτείνεται πέρα από την απλή εκπαίδευση. Προσπαθούμε να καλλιεργήσουμε μια κοινότητα όπου τα
-        άτομα όχι μόνο κατανοούν τη σημασία της διαδικτυακής ασφάλειας, αλλά και συμβάλλουν ενεργά στη διαμόρφωση ενός
-        ασφαλέστερου ψηφιακού περιβάλλοντος για όλους. Εξοπλίζοντας τους χρήστες μας με πρακτικές γνώσεις, βέλτιστες
-        πρακτικές και συμβουλές ειδικών, τους δίνουμε τη δυνατότητα να προστατεύουν το ψηφιακό τους αποτύπωμα και να
-        περιηγούνται στο ψηφιακό πεδίο με αυτοπεποίθηση.
+        {{ t('vision.community.p1') }}
       </p>
     </section>
 
@@ -140,12 +133,10 @@ useHead({
         {{ t('vision.shop.title') }}
       </h2>
       <p>
-        Επιπλέον, το {{ storeName }} δεν είναι απλώς μια πλατφόρμα εκμάθησης- είναι μια πύλη προς μια επιμελημένη επιλογή
-        προϊόντων τεχνολογίας αιχμής.
+        {{ t('vision.shop.p1', { storeName }) }}
       </p>
       <p>
-        Το ηλεκτρονικό μας κατάστημα θα προσφέρει μια επιλεγμένη ποικιλία από gadgets και εργαλεία που έχουν
-        σχεδιαστεί για να βελτιώνουν την ψηφιακή σας εμπειρία και να συμπληρώνουν το μαθησιακό σας ταξίδι.
+        {{ t('vision.shop.p2') }}
       </p>
     </section>
 
@@ -174,8 +165,7 @@ useHead({
           dark:text-primary-50
         "
       >
-        Ελάτε μαζί μας στην αποστολή μας να απομυθοποιήσουμε την τεχνολογία, να προωθήσουμε την ασφάλεια στο διαδίκτυο
-        και να ανοίξουμε το δρόμο για ένα πιο έξυπνο, πιο συνδεδεμένο και ασφαλές μέλλον.
+        {{ t('vision.invitation') }}
       </p>
     </UCard>
   </div>
@@ -192,10 +182,38 @@ el:
       ασφάλειας σε μια εποχή όπου η τεχνολογία διαπερνά κάθε πτυχή της ζωής μας.
     education:
       title: Εκπαίδευση για όλους
+      p1: >-
+        Πιστεύουμε ότι η εκπαίδευση είναι ο ακρογωνιαίος λίθος της ενδυνάμωσης. Μέσω της
+        προσέγγισής μας αναλύουμε πολύπλοκες τεχνολογικές έννοιες σε εύπεπτες δόσεις
+        περιεχομένου, διασφαλίζοντας ότι η μάθηση είναι προσβάσιμη και ελκυστική για
+        όλους.
+      p2: >-
+        Είτε είσαι αρχάριος που περιηγείται στο ψηφιακό τοπίο είτε έμπειρος λάτρης της
+        τεχνολογίας, το {storeName} σου παρέχει τα εργαλεία και τις γνώσεις για να
+        ευδοκιμήσετις στο διαρκώς εξελισσόμενο τεχνολογικό οικοσύστημα.
     community:
       title: Μια κοινότητα που προστατεύει
+      p1: >-
+        Το όραμά μας εκτείνεται πέρα από την απλή εκπαίδευση. Προσπαθούμε να
+        καλλιεργήσουμε μια κοινότητα όπου τα άτομα όχι μόνο κατανοούν τη σημασία της
+        διαδικτυακής ασφάλειας, αλλά και συμβάλλουν ενεργά στη διαμόρφωση ενός
+        ασφαλέστερου ψηφιακού περιβάλλοντος για όλους. Εξοπλίζοντας τους χρήστες μας με
+        πρακτικές γνώσεις, βέλτιστες πρακτικές και συμβουλές ειδικών, τους δίνουμε τη
+        δυνατότητα να προστατεύουν το ψηφιακό τους αποτύπωμα και να περιηγούνται στο
+        ψηφιακό πεδίο με αυτοπεποίθηση.
     shop:
       title: Πέρα από την εκπαίδευση
+      p1: >-
+        Επιπλέον, το {storeName} δεν είναι απλώς μια πλατφόρμα εκμάθησης- είναι μια πύλη
+        προς μια επιμελημένη επιλογή προϊόντων τεχνολογίας αιχμής.
+      p2: >-
+        Το ηλεκτρονικό μας κατάστημα θα προσφέρει μια επιλεγμένη ποικιλία από gadgets
+        και εργαλεία που έχουν σχεδιαστεί για να βελτιώνουν την ψηφιακή σας εμπειρία και
+        να συμπληρώνουν το μαθησιακό σας ταξίδι.
+    invitation: >-
+      Ελάτε μαζί μας στην αποστολή μας να απομυθοποιήσουμε την τεχνολογία, να
+      προωθήσουμε την ασφάλεια στο διαδίκτυο και να ανοίξουμε το δρόμο για ένα πιο
+      έξυπνο, πιο συνδεδεμένο και ασφαλές μέλλον.
     cta:
       about: Τι είναι το {storeName}
       microlearning: Τι είναι το Microlearning
@@ -209,10 +227,33 @@ en:
       technology touches every aspect of our lives.
     education:
       title: Education for everyone
+      p1: >-
+        We believe that education is the cornerstone of empowerment. We break complex
+        technological ideas down into bite-sized content, so that learning is accessible
+        and engaging for everyone.
+      p2: >-
+        Whether you are a beginner finding your way around the digital world or an
+        experienced technology enthusiast, {storeName} gives you the tools and the
+        knowledge to thrive in an ever-changing technological ecosystem.
     community:
       title: A community that protects
+      p1: >-
+        Our vision goes beyond education alone. We strive to build a community where
+        people not only understand why online safety matters, but also help to create a
+        safer digital environment for everyone. We give our users practical knowledge,
+        best practices and expert advice, so that they can protect their digital
+        footprint and explore the digital world with confidence.
     shop:
       title: Beyond education
+      p1: >-
+        {storeName} is also more than a learning platform: it is a gateway to a curated
+        selection of cutting-edge technology products.
+      p2: >-
+        Our online shop will offer a hand-picked range of gadgets and tools designed to
+        improve your digital experience and complement your learning journey.
+    invitation: >-
+      Join us in our mission to demystify technology, promote online safety and pave the
+      way for a smarter, more connected and safer future.
     cta:
       about: What is {storeName}
       microlearning: What is Microlearning

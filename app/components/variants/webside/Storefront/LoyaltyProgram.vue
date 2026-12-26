@@ -390,7 +390,7 @@ const { page, sections } = await useBuilderPage('loyalty-program')
                         dark:text-primary-300
                       "
                     >
-                      {{ t('earning.purchases.description', { euros: earningRate.euros, points: earningRate.points }) }}
+                      {{ t('earning.purchases.description', { euros: earningRate.euros, points: earningRate.points }, earningRate.points) }}
                     </p>
                   </div>
                 </div>
@@ -838,7 +838,7 @@ el:
     title: Πώς Κερδίζω Πόντους;
     purchases:
       title: Αγορές Προϊόντων
-      description: Για κάθε {euros}€ που ξοδεύετε, κερδίζετε {points} πόντο. Είναι τόσο απλό! Όσο μεγαλύτερη η αγορά σας, τόσο περισσότεροι πόντοι συγκεντρώνετε.
+      description: Για κάθε {euros}€ που ξοδεύετε, κερδίζετε {points} πόντο. Είναι τόσο απλό! Όσο μεγαλύτερη η αγορά σας, τόσο περισσότεροι πόντοι συγκεντρώνετε. | Για κάθε {euros}€ που ξοδεύετε, κερδίζετε {points} πόντους. Είναι τόσο απλό! Όσο μεγαλύτερη η αγορά σας, τόσο περισσότεροι πόντοι συγκεντρώνετε.
     special_events:
       title: Ειδικές Προσφορές & Εκδηλώσεις
       description: Κατά καιρούς προσφέρουμε διπλάσιους ή τριπλάσιους πόντους σε επιλεγμένα προϊόντα ή κατηγορίες. Μείνετε συντονισμένοι για να μην χάσετε τις ευκαιρίες!
@@ -918,7 +918,7 @@ en:
     title: How Do I Earn Points?
     purchases:
       title: Product Purchases
-      description: For every {euros}€ you spend, you earn {points} point. It is that simple! The larger your purchase, the more points you collect.
+      description: For every €{euros} you spend, you earn {points} point. It is that simple! The larger your purchase, the more points you collect. | For every €{euros} you spend, you earn {points} points. It is that simple! The larger your purchase, the more points you collect.
     special_events:
       title: Special Offers & Events
       description: From time to time we offer double or triple points on selected products or categories. Stay tuned so you don't miss out!
@@ -930,7 +930,7 @@ en:
     description: Redeeming points is very easy! At checkout, you will see the option to use your points. Simply choose how many points you want to redeem and the discount will be applied automatically to your order total.
     conversion:
       title: Points Value
-      description: Every {points} points equal a {euros}€ discount. For example, {examplePoints} points = {exampleEuros}€ discount!
+      description: Every {points} points equal a €{euros} discount. For example, {examplePoints} points = €{exampleEuros} discount!
     when:
       title: When Can I Redeem?
       description: You can redeem your points anytime at checkout, as long as you have at least 1 point in your account.

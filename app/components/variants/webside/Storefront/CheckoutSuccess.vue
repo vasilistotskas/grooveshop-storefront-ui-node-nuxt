@@ -596,7 +596,7 @@ en:
     carrier: Shipping Carrier
   pricing:
     breakdown: Cost Breakdown
-    subtotal: Product Cost | Products Cost
+    subtotal: Subtotal
     shipping: Shipping Cost
     extras: Extra Costs
     discount: Promotion discount
