@@ -122,10 +122,14 @@ describe.concurrent.each(DESIGNS)('the list elements in the design %s', (design)
   })
 
   it.each(WIDTHS)('keep the small label of a tab inside it, whatever its length, %i px', async (width) => {
-    const { fit, outside } = await onPage(design, 'badged', { width }, async page => ({ fit: await misfits(page), outside: await page.evaluate(() => [...document.querySelectorAll('[data-slot="trailingBadge"]')].filter((badge) => {
-      const [inner, tab] = [badge, badge.closest('[role="tab"]')!].map(node => node.getBoundingClientRect()) as [DOMRect, DOMRect]
-      return inner.left < tab.left || inner.right > tab.right || inner.top < tab.top || inner.bottom > tab.bottom
-    }).length) }))
+    const { fit, outside } = await onPage(design, 'badged', { width }, async page => ({ fit: await misfits(page), outside: await page.evaluate(() => {
+      const leaves = (inner: Element, outer: Element) => {
+        const [one, other] = [inner, outer].map(node => node.getBoundingClientRect()) as [DOMRect, DOMRect]
+        return one.left < other.left || one.right > other.right || one.top < other.top || one.bottom > other.bottom
+      }
+      // Its words in its frame, and the frame in the tab.
+      return [...document.querySelectorAll('[data-slot="trailingBadge"]')].filter(badge => leaves(badge.firstElementChild!, badge) || leaves(badge, badge.closest('[role="tab"]')!)).length
+    }) }))
 
     expect({ fit, outside }).toEqual({ fit: { width, past: [], cut: [] }, outside: 0 })
   })

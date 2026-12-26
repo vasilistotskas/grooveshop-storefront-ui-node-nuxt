@@ -153,7 +153,7 @@ const ADAPTED: Readonly<Record<string, (props: Record<string, unknown>, part: Ui
         : ['rounded-none data-[state=active]:text-highlighted', upright ? 'data-[state=active]:shadow-[inset_2px_0_0_var(--tint)]' : 'data-[state=active]:shadow-[inset_0_-2px_0_var(--tint)]'], chosen?.trigger],
       // Of a colour a merchant chose for the names, the open one keeps the one that reads on its ground.
       label: ['overflow-visible text-center whitespace-normal', chosen?.label, 'in-data-[state=active]:text-inherit'],
-      trailingBadge: ['max-w-full shrink *:overflow-visible *:whitespace-normal *:wrap-anywhere', chosen?.trailingBadge],
+      trailingBadge: ['h-auto max-w-full shrink *:overflow-visible *:whitespace-normal *:wrap-anywhere', chosen?.trailingBadge],
       // A closed one the browser's search can open (`useElementItems`) keeps a box, which takes no room here.
       content: ['min-w-0 [&[hidden]]:absolute', chosen?.content],
     } }
