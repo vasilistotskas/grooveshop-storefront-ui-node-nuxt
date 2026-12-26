@@ -64,6 +64,11 @@ export function storeFormAnswers(questions: readonly ElementItem[], values: Read
   }))
 }
 
+/** The answers as one text, the same whatever order the form asks in or the visitor ticked in. */
+export const storeFormSaid = (answers: Readonly<Record<string, StoreFormValue>>): string => JSON.stringify(Object.entries(answers)
+  .map(([field, answer]) => [field, Array.isArray(answer) ? answer.toSorted() : answer])
+  .toSorted(([a], [b]) => String(a) < String(b) ? -1 : 1))
+
 /** Why an answer would be refused, with the limit it passes: Django's own codes, and `tick` for a box that must be ticked. */
 export interface StoreFormProblem {
   code: 'required' | 'tick' | 'email' | 'phone' | 'url' | 'min_length' | 'max_length' | 'min_value' | 'max_value' | 'too_early' | 'too_late' | 'too_many' | 'year'

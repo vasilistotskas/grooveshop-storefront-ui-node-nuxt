@@ -14,7 +14,8 @@ const ANSWER = {
   values: { full_name: 'Μαρία Π.', topic: ['topic_b'], news: true, pieces: 2, left: null },
   trap: '',
 }
-const send = (body: unknown = ANSWER) => callRoute(handler, { route: '/api/forms/answers', method: 'POST', body, context: { locale: 'el' } })
+/** As the page sends it, by the customer `customer`. */
+const send = (answer: unknown = ANSWER, customer: number | null = null) => callRoute(handler, { route: '/api/forms/answers', method: 'POST', body: { ...answer as object, customer }, context: { locale: 'el' } })
 
 beforeEach(() => {
   serveStore(storeWithFeatures())
@@ -35,21 +36,34 @@ describe('POST /api/forms/answers', () => {
   it('names the customer who is signed in', async () => {
     testSession.set({ user: { id: 6 }, secure: { accessToken: 'knox-1' } })
     backend.reply(taken)
-    await send()
-    expect(backend.requests.map(({ headers }) => headers.get('authorization'))).toEqual(['Bearer knox-1'])
+    await send(ANSWER, 6)
+    expect(backend.requests.map(({ headers, body }) => [headers.get('authorization'), body])).toEqual([['Bearer knox-1', ANSWER]])
+  })
+
+  it('refuses what one customer typed under the session of another, and asks Django nothing', async () => {
+    testSession.set({ user: { id: 6 }, secure: { accessToken: 'knox-1' } })
+    expect(await send(ANSWER, 5)).toMatchObject({ status: 409, body: { code: 'form_other_customer' } })
+    expect(backend.requests).toEqual([])
+  })
+
+  it.each([['a guest typed under a session that came since', { user: { id: 6 }, secure: { accessToken: 'knox-1' } }, null], ['a customer typed whose session is gone', {}, 6]])('sends what %s, as nobody\'s', async (_, session, customer) => {
+    testSession.set(session)
+    backend.reply(taken)
+    expect((await send(ANSWER, customer)).body).toEqual(taken)
+    expect(backend.requests.map(({ headers }) => headers.get('authorization'))).toEqual([null])
   })
 
   it('sends it without the customer when Django no longer takes their session, once', async () => {
     testSession.set({ user: { id: 6 }, secure: { accessToken: 'ended' } })
     backend.reply(({ headers }) => headers.get('authorization') ? jsonResponse({ detail: 'Invalid token.' }, 401) : taken)
-    expect((await send()).body).toEqual(taken)
+    expect((await send(ANSWER, 6)).body).toEqual(taken)
     expect(backend.requests.map(({ headers }) => headers.get('authorization'))).toEqual(['Bearer ended', null])
   })
 
   it('sends nothing twice for any other refusal', async () => {
     testSession.set({ user: { id: 6 }, secure: { accessToken: 'knox-1' } })
     backend.reply(() => jsonResponse({ detail: 'Closed.', code: 'form_closed' }, 409))
-    expect(await send()).toMatchObject({ status: 409, body: { code: 'form_closed' } })
+    expect(await send(ANSWER, 6)).toMatchObject({ status: 409, body: { code: 'form_closed' } })
     expect(backend.requests).toHaveLength(1)
   })
 

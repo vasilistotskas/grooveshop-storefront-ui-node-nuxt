@@ -115,13 +115,20 @@ describe.concurrent.each(DESIGNS)('a free section in the editor, in the design %
     await library.getByRole('option', { name: /^Φόρμα: ζήτηση προσφοράς/ }).click()
     await library.waitFor({ state: 'detached' })
     await preview.getByLabel('Τι χρειάζεστε;').waitFor()
-    await preview.getByRole('button', { name: 'Ζητήστε προσφορά' }).click()
 
     const form = () => {
       const { sections, order } = saved.draft!
       return Object.values(sections[order.at(-1)!]!.blocks!).find(({ type }) => type === 'form@1')!
     }
     await vi.waitFor(() => expect(form().blockOrder!.map(id => form().blocks![id]!.type)).toEqual(['textarea@1', 'input_number@1', 'input_date@1', 'input@1', 'input@1', 'input@1', 'button@1']), { timeout: 15000 })
+    // Filled in, so that only its being a preview stops it.
+    await preview.getByLabel('Τι χρειάζεστε;').fill('Μια στέγη')
+    await preview.getByLabel('Ονοματεπώνυμο').fill('Μαρία Π.')
+    await preview.getByLabel('Email').fill('maria@example.com')
+    await preview.getByRole('button', { name: 'Ζητήστε προσφορά' }).click()
+    // A press on the preview picks what it is on, and its frame (`sandbox`) lets no form be submitted: without both, the form itself refuses.
+    await preview.locator('form').evaluate(form => form.dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true })))
+    await preview.getByText('Αυτή είναι προεπισκόπηση.').waitFor()
     expect(sent).toEqual([])
     await visitor.close()
   })

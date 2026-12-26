@@ -207,3 +207,6 @@ export const BUILDER_PAGE_DATA = 'builder-page-'
  * session of whoever signs out.
  */
 export const STORE_FORMS_STATE = 'store-forms-unsent'
+
+/** The storefront's own refusal of an answer (409): one customer typed it, and another is signed in by now. */
+export const FORM_OTHER_CUSTOMER = 'form_other_customer'

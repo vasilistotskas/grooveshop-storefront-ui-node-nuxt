@@ -62,6 +62,8 @@ const PAGES: Record<string, () => Record<string, BuilderNode>> = {
     'modal-trigger': node('button', { label: 'Άνοιγμα' }),
     'modal-footer': node('element_slot'),
   }) }) }),
+  /** The same window, opened from a section that holds no form. */
+  elsewhere: () => ({ opener: node('free_section', {}, { go: node('button', { label: 'Από αλλού', action: { kind: 'openWindow', window: 'modal' } }) }), ...PAGES.window!() }),
 }
 
 /** What Django has got, by the name the visitor wrote, and what it says to each of these. */
@@ -88,7 +90,7 @@ let storefront: Storefront
 const onPage = pageOpener(() => storefront)
 beforeAll(async () => {
   storefront = await startStorefront({ upstream: (req, res, url) => {
-    const name = url.pathname.match(/\/builder\/published\/([\w-]+)$/)?.[1] ?? ''
+    const name = url.pathname.match(/\/builder\/(?:published|preview\/shared-preview-token-0000)\/([\w-]+)$/)?.[1] ?? ''
     if (Object.hasOwn(PAGES, name)) {
       const sections = PAGES[name]!()
       sendJson(res, { release: 1, locale: 'el', embeddedVideos: [], theme: null, groups: {}, page: { key: `page:${name}`, version: 7, settings: {}, sections, order: Object.keys(sections) } })
@@ -300,6 +302,36 @@ describe.concurrent.each(DESIGNS)('a form of the store in the design %s', (desig
     })
     expect(read).toBe('Σε ευχαριστούμε. Λάβαμε όσα μας έστειλες.')
     expect(from(name)).toEqual([expect.objectContaining({ document: 'page:window', version: 7, form: 'form', values: { name } })])
+  })
+
+  it('in a window is sent from a button of another section too', async () => {
+    const name = `elsewhere-${design}`
+    await onPage(design, 'elsewhere', {}, async (page) => {
+      const opened = page.getByRole('dialog', { name: 'Ζητήστε προσφορά' })
+      await until(async () => {
+        await page.getByRole('button', { name: 'Από αλλού', exact: true }).click()
+        await opened.waitFor({ timeout: 1000 })
+      })
+      await opened.getByLabel('Ονοματεπώνυμο').fill(name)
+      await opened.getByRole('button', { name: 'Στείλτε το' }).click()
+      await opened.getByRole('status').filter({ hasText: 'Σε ευχαριστούμε.' }).waitFor()
+    })
+    expect(from(name)).toEqual([expect.objectContaining({ document: 'page:elsewhere', version: 7, form: 'form', values: { name } })])
+  })
+
+  it('sends nothing from a share link, filled in and pressed, and says so', async () => {
+    const name = `shared-${design}`
+    const asked: string[] = []
+    const said = await onPage(design, '_builder/preview/shared-preview-token-0000/small', {}, async (page) => {
+      page.on('request', request => request.url().includes('/api/forms') && asked.push(request.url()))
+      await live(page)
+      await form(page).getByLabel('Ονοματεπώνυμο').fill(name)
+      await send(page).click()
+      await form(page).getByRole('alert').waitFor()
+      return form(page).getByRole('alert').innerText()
+    })
+    expect(said).toBe('Αυτή είναι προεπισκόπηση. Η φόρμα στέλνει μόνο από τη δημοσιευμένη σελίδα.')
+    expect([asked, from(name)]).toEqual([[], []])
   })
 
   it('asks the server nothing of the form until it is sent', async () => {

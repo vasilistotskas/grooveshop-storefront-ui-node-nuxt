@@ -124,7 +124,8 @@ function update(path: string, value: unknown): void {
   const document = store.opened[props.documentKey]
   if (!document) return
   const replaced = replacedBy(path, value)
-  publish.changed(props.documentKey, props.nodeId, path)
+  // What stops a publish is said of the draft: a translation of it solves nothing.
+  if (!translations.value) publish.changed(props.documentKey, props.nodeId, path)
   const next = translations.value
     ? setNodeTranslation(document.copy, locale.value, props.nodeId, `/${path.split('.').join('/')}`, value)
     : setNodeSetting(replaced ? setNodeSetting(document.copy, props.nodeId, replaced, undefined) : document.copy, props.nodeId, path, value)

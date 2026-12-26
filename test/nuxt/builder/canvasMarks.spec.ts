@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { defineComponent, h } from 'vue'
 import { UApp } from '#components'
@@ -88,6 +88,11 @@ const sections = [...builderEditorBlocks.values()].filter(block => block.kinds.i
   // Those that show what their page loads: `productCanvasMarks.spec.ts`, `ListingTemplates.spec.ts`, `BlogTemplates.spec.ts`.
   && !block.templates?.some(layoutRecordKind) && !block.anchorOf?.some(page => builderShareBody(page).key !== 'template-page'))
 
+// A free section holds every element there is, each a chunk of its own: they are read before a test is timed.
+beforeAll(async () => {
+  await Promise.all([...Object.values(import.meta.glob('~/components/PageSection/**/*.vue')), ...Object.values(UI_COMPONENTS).flatMap(component => '__asyncLoader' in component ? [component.__asyncLoader as () => Promise<unknown>] : [])].map(load => load()))
+})
+
 describe('the canvas marks every node a section draws', () => {
   describe.each(DESIGNS)('%s', (design) => {
     const drawn = sections.filter(block => resolveSectionComponent(block.type, schemaOf(design)) !== undefined)
@@ -120,7 +125,7 @@ describe('the canvas marks every node a section draws', () => {
         return ['sec', ...nodeIds(props)].filter(id => !left.includes(id) && !marked.includes(id) && !items.includes(id))
       }
       const closed = closedIds(node)
-      await vi.waitFor(() => expect(missing().filter(id => !closed.includes(id))).toEqual([]), { timeout: 12000 })
+      await vi.waitFor(() => expect(missing().filter(id => !closed.includes(id))).toEqual([]), { timeout: 4000 })
       // Each that is closed shows itself, and all it holds with it, when it is picked.
       const seen = new Set<string>()
       for (const id of closed.filter(id => !left.includes(id))) {
@@ -130,7 +135,6 @@ describe('the canvas marks every node a section draws', () => {
         for (const other of closed) if (!missing().includes(other)) seen.add(other)
       }
       useBuilderCanvasSelection().value = null
-    // A free section holds every element there is, each a chunk of its own.
-    }, 20_000)
+    })
   })
 })

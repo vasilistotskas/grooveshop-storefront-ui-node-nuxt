@@ -1,8 +1,9 @@
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, defineComponent, h, nextTick, shallowRef } from 'vue'
+import { computed, defineComponent, h, nextTick, ref, shallowRef } from 'vue'
 import PageSectionElement from '~/components/PageSection/Element.vue'
+import OpenWindow from '~/components/PageSection/Action/OpenWindow.vue'
 import StoreForm from '~/components/PageSection/Element/Form.vue'
 import { failWith } from '~~/test/helpers/api'
 import { drawnByTheServer, fillBeforeHydration } from '~~/test/helpers/hydration'
@@ -22,6 +23,23 @@ mockNuxtImport('useGA4', () => () => ({ trackLead }))
 const { settings } = vi.hoisted(() => ({ settings: { value: null as { formAnswersRetentionDays?: number } | null } }))
 mockNuxtImport('useStoreSettings', () => () => ({ values: settings }))
 mockNuxtImport('refreshNuxtData', () => refreshNuxtData)
+/** Who the tab knows to be signed in, and who the browser's cookie says when it is asked again. */
+const shopper = await vi.hoisted(async () => {
+  const { computed, ref } = await import('vue')
+  const user = ref<{ id: number } | null>(null)
+  return { user, cookie: null as { id: number } | null, loggedIn: computed(() => user.value !== null) }
+})
+mockNuxtImport('useUserSession', () => () => ({
+  user: shopper.user,
+  loggedIn: shopper.loggedIn,
+  session: ref({}),
+  ready: ref(true),
+  fetch: () => {
+    shopper.user.value = shopper.cookie
+    return Promise.resolve()
+  },
+  clear: () => Promise.resolve(),
+}))
 mockNuxtImport('useRecordingHold', () => () => ({ held: { value: false }, holdWhile: (active: () => boolean) => holds.push(active) }))
 
 const URL = '/api/forms/answers'
@@ -65,12 +83,15 @@ const form = async (...given: Parameters<typeof mountForm>) => mounted = await m
 beforeEach(() => {
   setTenant({ schemaName: 'test', assetsDomain: '' })
   surface.current = null
+  shopper.user.value = null
+  shopper.cookie = null
   settings.value = { formAnswersRetentionDays: 365 }
   holds.length = 0
   useState(STORE_FORMS_STATE).value = {}
   api.routes({ [URL]: (_url: string, { body }: { body: { answerId: string } }) => ({ answerId: body.answerId }) })
 })
 afterEach(() => {
+  vi.useRealTimers()
   mounted?.unmount()
   mounted = undefined
 })
@@ -108,9 +129,13 @@ describe('what a visitor is told', () => {
     expect(wrapper.find('a').element.parentElement!.textContent!.trim().replaceAll(/\s+/g, ' ')).toBe(`Για να σας απαντήσουμε. ${said} Πολιτική απορρήτου`)
   })
 
-  it('nothing of how long where the settings could not be read, and the rest as ever', async () => {
+  it('where to read for how long, where the settings could not be read, and is sent as ever', async () => {
     settings.value = null
-    expect((await form()).find('a').element.parentElement!.textContent!.trim().replaceAll(/\s+/g, ' ')).toBe('Για να σας απαντήσουμε. Πολιτική απορρήτου')
+    const wrapper = await form()
+    expect(wrapper.find('a').element.parentElement!.textContent!.trim().replaceAll(/\s+/g, ' ')).toBe('Για να σας απαντήσουμε. Για πόσο κρατάμε τις απαντήσεις το γράφει η πολιτική απορρήτου. Πολιτική απορρήτου')
+    await input(wrapper, 'name').setValue('Μαρία')
+    await press(wrapper)
+    expect(sent()).toHaveLength(1)
   })
 
   it('a notice between the fields has the look a free section gives it', async () => {
@@ -191,7 +216,7 @@ describe('sending', () => {
     await wrapper.find('[role="checkbox"]').trigger('click')
     await press(wrapper)
 
-    expect(sent()).toEqual([{ ...SOURCE, answerId: expect.stringMatching(/^[\da-f-]{36}$/), form: 'form_1', locale: 'el', path: '/quote', values: { name: ' Μαρία ', news: true }, trap: '' }])
+    expect(sent()).toEqual([{ ...SOURCE, answerId: expect.stringMatching(/^[\da-f-]{36}$/), form: 'form_1', locale: 'el', path: '/quote', values: { name: ' Μαρία ', news: true }, trap: '', customer: null }])
     expect(wrapper.find('form').exists()).toBe(false)
     expect(wrapper.find('[role="status"]').text()).toBe('Θα σας πάρουμε αύριο.')
     expect(document.activeElement).toBe(wrapper.find('[role="status"]').element)
@@ -214,13 +239,14 @@ describe('sending', () => {
     const type = async (text: string) => {
       email.element.value = text
       await email.trigger('input')
-      await new Promise(resolve => setTimeout(resolve, 400))
+      await vi.advanceTimersByTimeAsync(400)
     }
     const leave = async () => {
       await email.trigger('change')
       await email.trigger('blur')
       await flushPromises()
     }
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     await input(wrapper, 'name').setValue('Μαρία')
     await type('maria')
     await leave()
@@ -263,9 +289,9 @@ describe('sending', () => {
     expect(sent()[0].trap).toBe('spam')
   })
 
-  it.each(['canvas', 'share'] as const)('sends nothing from a preview (%s), and says so', async (on) => {
+  it.each(['canvas', 'share'] as const)('sends nothing from a preview (%s), also while it shows the published page, and says so', async (on) => {
     surface.current = on
-    const wrapper = await form({}, null)
+    const wrapper = await form()
     await input(wrapper, 'name').setValue('Μαρία')
     await press(wrapper)
     expect(alert(wrapper)).toBe('Αυτή είναι προεπισκόπηση. Η φόρμα στέλνει μόνο από τη δημοσιευμένη σελίδα.')
@@ -462,6 +488,131 @@ describe('what was typed', () => {
       await flushPromises()
       expect(input(wrapper, 'name').element.value).toBe('Μαρία')
     })
+  })
+
+  it('goes again under the same id where the form asks the same in another order by now, and where the same boxes were ticked in another', async () => {
+    api.routes({ [URL]: failWith(500) })
+    const ticks = field('checkbox_group', 'extras', { items: items('Α', 'Β') })
+    const wrapper = await form({ elements: [...FIELDS, ticks] })
+    await vi.waitFor(() => expect(wrapper.findAll('[role="checkbox"]')).toHaveLength(3))
+    const boxes = () => wrapper.findAll('fieldset [role="checkbox"]')
+    await input(wrapper, 'name').setValue('Μαρία')
+    await boxes()[0]!.trigger('click')
+    await boxes()[1]!.trigger('click')
+    await press(wrapper)
+    wrapper.shown.value = { source: { ...SOURCE, version: 8 }, part: { ...PART, elements: [ticks, ...FIELDS.toReversed()] } }
+    await flushPromises()
+    await boxes()[0]!.trigger('click')
+    await boxes()[0]!.trigger('click')
+    await press(wrapper)
+    const [first, again] = sent()
+    expect([first.values.extras, again.values.extras]).toEqual([['id-Α', 'id-Β'], ['id-Β', 'id-Α']])
+    expect(again.answerId).toBe(first.answerId)
+  })
+
+  it.each([['after', true], ['before', false]])('has what a field was refused for at the field, in a form that was closed on its way and opened again %s, until it is answered anew', async (_, late) => {
+    const REFUSAL = { values: { email: ['Όχι αυτό.'] }, code: 'invalid', fields: { values: { email: [{ message: 'Όχι αυτό.', code: 'invalid' }] } } }
+    let refuse!: () => void
+    const given = new Promise<void>(resolve => refuse = resolve)
+    api.routes({ [URL]: async (...asked: Parameters<ReturnType<typeof failWith>>) => {
+      await given
+      return failWith(400, REFUSAL)(...asked)
+    } })
+    const first = await mountForm()
+    await input(first, 'name').setValue('Μαρία')
+    await input(first, 'email').setValue('maria@example.com')
+    await press(first)
+    first.unmount()
+    if (late) refuse()
+    await flushPromises()
+    const second = await mountForm()
+    refuse()
+    await flushPromises()
+    await flushPromises()
+    expect(wrong(second)).toEqual(['Όχι αυτό.'])
+    await input(second, 'email').setValue('maria@example.gr')
+    second.unmount()
+    expect(wrong(await form())).toEqual([])
+  })
+
+  describe('by a customer', () => {
+    const typedBy = async (id: number | null) => {
+      shopper.user.value = id === null ? null : { id }
+      const wrapper = await form()
+      await input(wrapper, 'name').setValue('Μαρία')
+      return wrapper
+    }
+
+    it('is sent as theirs, and by a guest who signed in since, as the customer they are', async () => {
+      await press(await typedBy(7))
+      mounted!.unmount()
+      const wrapper = await typedBy(null)
+      shopper.user.value = { id: 8 }
+      await press(wrapper)
+      expect(sent().map(({ customer }) => customer)).toEqual([7, 8])
+    })
+
+    it('stays theirs in a tab that only learned of the next one, and what is typed after a sign-out is nobody\'s', async () => {
+      const wrapper = await typedBy(7)
+      // Gone without a word, and the next one after: neither is a swap the auth plugin sees.
+      shopper.user.value = null
+      await nextTick()
+      shopper.user.value = { id: 8 }
+      await nextTick()
+      shopper.cookie = { id: 8 }
+      api.routes({ [URL]: failWith(409, { code: 'form_other_customer' }) })
+      await press(wrapper)
+      expect(sent().map(({ customer }) => customer)).toEqual([7])
+      expect(input(wrapper, 'name').element.value).toBe('')
+
+      // A sign-out empties the forms while the tab still names the one who leaves.
+      clearNuxtState(STORE_FORMS_STATE)
+      shopper.user.value = null
+      await input(wrapper, 'name').setValue('Νίκος')
+      await press(wrapper)
+      expect(sent().at(-1).customer).toBeNull()
+    })
+
+    it('is gone from a tab whose session is another\'s by now, which says so', async () => {
+      const wrapper = await typedBy(7)
+      shopper.cookie = { id: 8 }
+      api.routes({ [URL]: failWith(409, { code: 'form_other_customer' }) })
+      await press(wrapper)
+      expect(alert(wrapper)).toContain('Ο λογαριασμός άλλαξε')
+      expect(alert(wrapper)).toContain('δεν στάλθηκαν και σβήστηκαν')
+      expect(input(wrapper, 'name').element.value).toBe('')
+      expect(shopper.user.value).toEqual({ id: 8 })
+      await input(wrapper, 'name').setValue('Νίκος')
+      await press(wrapper)
+      expect(sent().at(-1).customer).toBe(8)
+    })
+  })
+
+  it('from a window goes to the page of the section it stands in, whichever section\'s button opened it', async () => {
+    const window: ElementItem = { type: 'modal', part: { nodeId: 'w', title: 'Προσφορά', elements: [{ type: 'form', part: PART }] } }
+    const section = (id: string, elements: ElementItem[]) => ({ id, componentType: 'free_section', props: { elements }, embeddedVideos: [] })
+    const page = await mountSuspended(defineComponent({
+      setup() {
+        providePageSections(() => [section('a', []), { ...section('b', [window]), formSource: SOURCE }])
+        // The section of the button holds no form.
+        provideFormSource(() => undefined)
+        provideClosedElements()
+        return () => h(OpenWindow, { action: { kind: 'openWindow', window: 'w' } }, { default: ({ label, control }: ButtonActionDrawing) => h('button', { id: 'go', onClick: control.onClick }, label) })
+      },
+    }), { route: '/quote', attachTo: document.body })
+    await page.find('#go').trigger('click')
+    const name = await vi.waitFor(() => {
+      const found = document.querySelector<HTMLInputElement>('[role="dialog"] input[name="name"]')
+      expect(found).not.toBeNull()
+      return found!
+    })
+    name.value = 'Μαρία'
+    name.dispatchEvent(new Event('input'))
+    document.querySelector('[role="dialog"] form')!.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }))
+    await flushPromises()
+    await flushPromises()
+    page.unmount()
+    expect(sent()).toEqual([expect.objectContaining({ ...SOURCE, values: { name: 'Μαρία', news: false } })])
   })
 
   it('takes nothing more while it is on its way, since that would be in no answer, and is open again when it is refused', async () => {

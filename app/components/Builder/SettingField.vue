@@ -107,6 +107,16 @@ function set(next: unknown): void {
   emit('update', props.field.path, next)
 }
 
+/** A date or a time with a part missing is empty to a script (`badInput`): the saved one stays, and is shown again once the field is left. */
+function setMoment(event: Event): void {
+  const { value: next, validity } = event.target as HTMLInputElement
+  if (!validity.badInput) set(next || undefined)
+}
+function showMoment(event: Event): void {
+  const input = event.target as HTMLInputElement
+  if (input.validity.badInput) input.value = text.value
+}
+
 function setChoice(next: unknown): void {
   set(next === UNSET ? undefined : next)
 }
@@ -202,7 +212,8 @@ function moveListItem(index: number, delta: -1 | 1): void {
       :type="field.kind"
       :disabled="locked"
       class="w-full"
-      @update:model-value="(next: string) => set(next || undefined)"
+      @input="setMoment"
+      @blur="showMoment"
     />
     <UTextarea
       v-else-if="field.kind === 'textarea'"

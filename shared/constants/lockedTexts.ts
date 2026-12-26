@@ -79,7 +79,7 @@ export const LOCKED_TEXTS: readonly LockedTextRule[] = [
     // to its privacy policy, named what it is, and for how long an answer is
     // kept, which is the store's own setting.
     namespace: component('PageSection/Element/Form'),
-    key: /^(?:privacy|kept|kept_always)$/,
+    key: /^(?:privacy|kept|kept_always|kept_unknown)$/,
     reason: 'Privacy notice of a form (GDPR)',
   },
   {

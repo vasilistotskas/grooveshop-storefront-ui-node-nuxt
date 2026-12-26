@@ -1,4 +1,5 @@
 import type { FormError } from '@nuxt/ui'
+import type { FormAnswerSent } from '~~/shared/schemas/body/formAnswer'
 
 /** Why a form was not sent, in words, where no field of it is what is wrong. */
 export interface StoreFormFailure {
@@ -18,6 +19,10 @@ interface OpenForm {
   sending: boolean
   sent: boolean
   failure?: StoreFormFailure
+  /** The fields Django refused, each with the answer it refused. */
+  refused?: (FormError & { answer: StoreFormValue })[]
+  /** Who was signed in when it was filled in; none for a guest, until they sign in. */
+  customer?: number
 }
 
 /** The store would not have room for the answer, whoever sends it. */
@@ -42,7 +47,9 @@ const CHANGED = 'form_changed'
  * was left: what was typed with the id it went under, a send on its way, and why
  * one was refused. Django's yes ends it, whether the form is still there or not,
  * and so does a sign-out (`plugins/auth.ts`). It is kept in memory, never in the
- * browser's storage.
+ * browser's storage. A send says which customer typed it, so a tab that missed a
+ * sign-out sends nothing of theirs under the next one's session: the route
+ * refuses it, and it is gone from the tab.
  *
  * `unread` names the fields that show something the browser gives no value of.
  */
@@ -54,6 +61,7 @@ export function useStoreForm(form: () => UiPart | undefined, { t, unread }: { t:
   const nuxtApp = useNuxtApp()
   const route = useRoute()
   const source = useFormSource()
+  const { user, fetch: readSession } = useUserSession()
 
   const id = form()?.nodeId ?? ''
   const questions = computed(() => storeFormQuestions(form()?.elements))
@@ -82,6 +90,14 @@ export function useStoreForm(form: () => UiPart | undefined, { t, unread }: { t:
   /** Something is filled in, whoever is looking at it by now. */
   const filled = computed(() => storeFormFilled(questions.value, values.value))
 
+  watch([() => user.value?.id, filled, current], ([customer, isFilled, form]) => {
+    form.customer = isFilled ? form.customer ?? customer : undefined
+  }, { immediate: true, flush: 'sync' })
+  /** The fields Django refused, but the ones answered anew since. */
+  const refused = (): FormError[] => (current.value.refused ?? [])
+    .filter(({ name, answer }) => questions.value.some(({ part }) => part.nodeId === name) && storeFormSaid({ answer }) === storeFormSaid({ answer: values.value[name!] }))
+    .map(({ name, message }) => ({ name, message }))
+
   /** What Django would refuse, as `UForm` takes it. */
   function check(): FormError[] {
     const today = shopDay(new Date())
@@ -99,22 +115,23 @@ export function useStoreForm(form: () => UiPart | undefined, { t, unread }: { t:
   /** The page's sections read again: a page is cached for everybody, what this asks is not. */
   const readAgain = () => refreshNuxtData(Object.keys(nuxtApp.payload.data).filter(key => key.startsWith(BUILDER_PAGE_DATA)))
 
-  /** Sends it, and answers the fields Django refused, if any. */
-  async function send(): Promise<FormError[]> {
+  /** Sends it. What comes of it is kept with the form, for whoever opens it again. */
+  async function send(): Promise<void> {
     const from = source()
     // The one that is sent and the page it stood on, whatever stands here when its answer comes.
     const mine = current.value
     const place = key.value
-    if (mine.sending || mine.sent) return []
+    if (mine.sending || mine.sent) return
     mine.failure = undefined
+    mine.refused = undefined
     if (!from) {
       mine.failure = { title: t('preview') }
-      return []
+      return
     }
     const answers = storeFormAnswers(questions.value, mine.values)
-    const said = JSON.stringify(answers)
+    const said = storeFormSaid(answers)
     if (mine.attempt?.said !== said) mine.attempt = { said, answerId: crypto.randomUUID() }
-    const body: FormAnswerRequest = { ...from, answerId: mine.attempt.answerId, form: id, locale: locale.value, path: route.path, values: answers, trap: trap.value }
+    const body: FormAnswerSent = { ...from, answerId: mine.attempt.answerId, form: id, locale: locale.value, path: route.path, values: answers, trap: trap.value, customer: mine.customer ?? null }
     mine.sending = true
     try {
       await $api('/api/forms/answers', { method: 'POST', body })
@@ -123,17 +140,25 @@ export function useStoreForm(form: () => UiPart | undefined, { t, unread }: { t:
     }
     catch (error) {
       const described = describe(error, { title: t('failed') })
-      const refused = described.fieldErrors.flatMap(({ name, message }) => {
+      if (described.code === FORM_OTHER_CUSTOMER) {
+        clearNuxtState(STORE_FORMS_STATE)
+        await readSession()
+        // The tab forgets the customer it knew first (`plugins/auth.ts`).
+        await nextTick()
+        current.value.failure = { title: t('other.title'), description: t('other.description') }
+        return
+      }
+      mine.refused = described.fieldErrors.flatMap(({ name, message }) => {
         const field = name.replace(/^values\./, '')
-        return questions.value.some(({ part }) => part.nodeId === field) ? [{ name: field, message }] : []
+        return questions.value.some(({ part }) => part.nodeId === field) ? [{ name: field, message, answer: mine.values[field] }] : []
       })
       if (described.code === CHANGED) await readAgain()
-      if (refused.length === 0) {
+      if (mine.refused.length === 0) {
         mine.failure = described.code === CHANGED
           ? { title: t('changed.title'), description: t('changed.description') }
           : { title: described.title, description: described.unanswered ? t('again') : described.description, ...(described.code === FULL && { contact: true }) }
       }
-      return refused
+      return
     }
     finally {
       mine.sending = false
@@ -145,11 +170,10 @@ export function useStoreForm(form: () => UiPart | undefined, { t, unread }: { t:
       // The answer is kept: a tag that fails must not say otherwise.
       log.warn('forms', 'Could not report a sent form to GA4')
     }
-    return []
   }
 
   return {
-    questions, values, filled, trap, check, send,
+    questions, values, filled, trap, check, refused, send,
     sending: computed(() => current.value.sending),
     sent: computed(() => current.value.sent),
     failure: computed(() => current.value.failure),

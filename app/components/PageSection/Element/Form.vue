@@ -32,7 +32,7 @@ const { holdWhile } = useRecordingHold()
 /** A date or a time with a part missing, or a day no month has, is empty to a script: only the browser tells it from one left alone. */
 const root = useTemplateRef<HTMLElement>('root')
 const unread = () => [...root.value?.querySelectorAll<HTMLInputElement>('input[type="date"], input[type="time"]') ?? []].filter(({ validity }) => validity.badInput).map(({ name }) => name)
-const { questions, values, filled, trap, sending, sent, failure, check, send } = useStoreForm(() => props.part, { t, unread })
+const { questions, values, filled, trap, sending, sent, failure, check, refused, send } = useStoreForm(() => props.part, { t, unread })
 
 const live = ref(false)
 const today = ref<string>()
@@ -45,7 +45,7 @@ useKeepTypedBeforeHydration(values.value)
 const touched = ref(false)
 holdWhile(() => (touched.value || filled.value) && !sent.value)
 
-/** For how long the store keeps an answer (GDPR art. 13); not said while the store's settings could not be read. */
+/** For how long the store keeps an answer (GDPR art. 13): while its settings cannot be read, that the privacy policy says it. */
 const { values: settings } = useStoreSettings()
 const days = computed(() => settings.value?.formAnswersRetentionDays)
 
@@ -75,12 +75,24 @@ function goToFirst({ errors }: Pick<FormErrorEvent, 'errors'>) {
   scrollToFirstFormError({ errors: errors.map(error => ({ ...error, id: error.id ?? storeFormFieldId(error.name ?? '') })) })
 }
 
+/** What Django said of the fields, at each: also where the window was closed when it came. */
+function sayRefused() {
+  const errors = refused()
+  if (errors.length === 0 || !form.value) return false
+  refusedOnce.value = true
+  form.value.setErrors(errors)
+  return true
+}
+onMounted(sayRefused)
+watch(sending, (now) => {
+  if (!now) sayRefused()
+}, { flush: 'post' })
+
 async function submit() {
-  const refused = await send()
+  await send()
   await nextTick()
   if (sent.value) thanks.value?.focus()
-  else if (refused.length > 0 && form.value) {
-    form.value.setErrors(refused)
+  else if (sayRefused() && form.value) {
     await nextTick()
     goToFirst({ errors: form.value.getErrors?.() ?? [] })
   }
@@ -185,9 +197,7 @@ const HALF = '@md:col-span-1 @md:row-span-2 @md:grid @md:grid-cols-1 @md:grid-ro
       >
         <p class="text-sm whitespace-pre-line text-toned">
           {{ part.purpose }}
-          <template v-if="days !== undefined">
-            {{ days === 0 ? t('kept_always') : t('kept', { days }, days) }}{{ ' ' }}
-          </template>
+          {{ days === undefined ? t('kept_unknown') : days === 0 ? t('kept_always') : t('kept', { days }, days) }}{{ ' ' }}
           <NuxtLink
             :to="localePath('privacy-policy')"
             class="
@@ -291,6 +301,7 @@ el:
   privacy: Πολιτική απορρήτου
   kept: 'Κρατάμε τις απαντήσεις για {days} ημέρα. | Κρατάμε τις απαντήσεις για {days} ημέρες.'
   kept_always: Κρατάμε τις απαντήσεις χωρίς χρονικό όριο.
+  kept_unknown: Για πόσο κρατάμε τις απαντήσεις το γράφει η πολιτική απορρήτου.
   closed: Η φόρμα δεν δέχεται απαντήσεις αυτή τη στιγμή.
   contact: Επικοινώνησε με το κατάστημα
   late: Η φόρμα αργεί να φορτώσει και δεν μπορεί ακόμα να σταλεί.
@@ -300,6 +311,9 @@ el:
   changed:
     title: Η φόρμα άλλαξε όσο τη συμπλήρωνες
     description: Όσα έγραψες είναι εδώ. Δες ξανά τη φόρμα και πάτησε το κουμπί.
+  other:
+    title: Ο λογαριασμός άλλαξε
+    description: Σε αυτόν τον browser συνδέθηκε άλλος λογαριασμός. Όσα είχαν γραφτεί με τον προηγούμενο δεν στάλθηκαν και σβήστηκαν.
   problem:
     required: Συμπλήρωσε αυτό το πεδίο.
     tick: Τσέκαρε το πλαίσιο για να συνεχίσεις.
@@ -323,6 +337,7 @@ en:
   privacy: Privacy policy
   kept: 'We keep your answer for {days} day. | We keep your answer for {days} days.'
   kept_always: We keep your answer with no time limit.
+  kept_unknown: Our privacy policy says for how long we keep the answers.
   closed: This form takes no answers at the moment.
   contact: Contact the store
   late: The form is slow to load and cannot be sent yet.
@@ -332,6 +347,9 @@ en:
   changed:
     title: The form changed while you were filling it in
     description: What you typed is still here. Look over the form and press the button again.
+  other:
+    title: The account has changed
+    description: Another account signed in in this browser. What was typed with the one before was not sent and is gone.
   problem:
     required: Fill in this field.
     tick: Tick the box to go on.

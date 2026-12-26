@@ -126,6 +126,18 @@ describe('the library', () => {
     expect([...rows()[0]!.closest('[role="group"]')!.querySelectorAll<HTMLElement>('[role="option"]')].map(nameOf)).toEqual([labels.formDesigns.quote.label])
   })
 
+  it('offers only the forms that fit in the levels left', async () => {
+    // Boxes in boxes: the innermost has room for two levels, and the visit form takes three.
+    const boxes = (levels: number, inner: BuilderNode): BuilderNode => levels === 0 ? inner : { type: 'container@1', settings: {}, blocks: { [`c${levels}`]: boxes(levels - 1, inner) }, blockOrder: [`c${levels}`] }
+    await openWith(boxes(4, { type: 'container@1', settings: {} }))
+    await openIn('c1')
+    const forms = [labels.blocks.form.label, ...Object.values(labels.formDesigns).map(({ label }) => label)]
+    expect(names().filter(name => forms.includes(name)).toSorted()).toEqual([labels.blocks.form.label, labels.formDesigns.quote.label].toSorted())
+    useBuilderLibraryStore().open(KEY, { parentId: 'c2', index: 0 })
+    await flushPromises()
+    expect(names().filter(name => forms.includes(name))).toHaveLength(3)
+  })
+
   it('finds a ready kind by its name', async () => {
     await openWith(form())
     await openIn('f')
@@ -156,6 +168,20 @@ describe('what stops a publish', () => {
     await flushPromises()
     expect(wrapper.text()).not.toContain('Πείτε γιατί ζητάτε τα στοιχεία.')
     expect(publish.of(KEY, 'i').map(({ code }) => code)).toEqual(['field_label_missing'])
+  })
+
+  it('is still said after the setting was translated, which solves nothing of the draft', async () => {
+    await openWith(form())
+    useBuilderPublishProblems().report([problem(`${PATH}/settings/purpose`, 'form_purpose_missing', 'Πείτε γιατί ζητάτε τα στοιχεία.')])
+    const { setLocale } = useBuilderEditorView()
+    const wrapper = await show(() => h(BuilderSettingsForm, { documentKey: KEY, nodeId: 'f' }))
+    await setLocale('en')
+    await flushPromises()
+    await wrapper.findAll('textarea')[0]!.setValue('So that we can answer.')
+    await flushPromises()
+    await setLocale('el')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Πείτε γιατί ζητάτε τα στοιχεία.')
   })
 
   it('is said over the form itself where it has no field, until it holds one', async () => {
@@ -194,6 +220,13 @@ describe('the settings of a form', () => {
     const first = wrapper.find<HTMLInputElement>('input[type="date"]')
     await first.setValue('2027-01-10')
     expect(free().blocks!.f!.blocks!.d!.settings).toEqual({ label: 'Ημέρα', minValue: '2027-01-10' })
+    // A part of it taken out: empty to a script, and the saved day comes back once the field is left.
+    const half = vi.spyOn(first.element, 'validity', 'get').mockReturnValue({ badInput: true } as ValidityState)
+    await first.setValue('')
+    expect(free().blocks!.f!.blocks!.d!.settings).toEqual({ label: 'Ημέρα', minValue: '2027-01-10' })
+    await first.trigger('blur')
+    expect(first.element.value).toBe('2027-01-10')
+    half.mockRestore()
     await first.setValue('')
     expect(free().blocks!.f!.blocks!.d!.settings).toEqual({ label: 'Ημέρα' })
   })

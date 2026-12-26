@@ -1,6 +1,6 @@
 import { FetchError } from 'ofetch'
-import { defineEventHandler, useRuntimeConfig } from 'nuxt/server'
-import { ZodFormAnswersFull } from '~~/shared/schemas/body/formAnswer'
+import { defineEventHandler, setResponseStatus, useRuntimeConfig } from 'nuxt/server'
+import { ZodFormAnswerSent, ZodFormAnswersFull } from '~~/shared/schemas/body/formAnswer'
 
 /** What Django takes of a request (`docs/builder/forms.md`: twice what it keeps of an answer). */
 const BODY_MAX_BYTES = 128 * 1024
@@ -11,14 +11,24 @@ const BODY_MAX_BYTES = 128 * 1024
  * customer who is signed in is recorded with it; anybody may send one, so a
  * session Django no longer takes (401, before it reads the answer) loses the
  * customer and never the answer. Anybody may, so no more is read than Django would.
+ *
+ * What one customer typed never goes out under another's name: a tab that
+ * missed a sign-out still shows it, while the cookie is the next one's. That is
+ * refused (`FORM_OTHER_CUSTOMER`), and what a guest typed goes as a guest's.
  */
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
   try {
-    const parsed = zCreateFormAnswerBody.safeParse(await readCappedJson(event, BODY_MAX_BYTES))
+    const parsed = ZodFormAnswerSent.safeParse(await readCappedJson(event, BODY_MAX_BYTES))
     if (!parsed.success) throw requestValidationError(parsed.error.issues)
-    const body = parsed.data
-    const accessToken = await getAllAuthAccessToken(event)
+    const { customer, ...body } = parsed.data
+    const { user, secure } = await readUserSession(event)
+    const signedIn = user?.id ?? null
+    if (customer !== null && signedIn !== null && signedIn !== customer) {
+      setResponseStatus(event, 409)
+      return { code: FORM_OTHER_CUSTOMER } as never
+    }
+    const accessToken = signedIn === customer ? secure?.accessToken : undefined
     const send = (headers?: Record<string, string>) =>
       useBackendFetch(event)(`${config.apiBaseUrl}/forms/answers`, { method: 'POST', body, ...(headers && { headers }) })
     const response = accessToken

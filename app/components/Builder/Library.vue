@@ -34,7 +34,7 @@ const parentType = computed(() => parent.value && builderBlockType(parent.value)
  */
 const offers = computed<BuilderLibraryOffer[]>((before) => {
   const now = offersNow()
-  return before?.length === now.length && now.every(({ definition, refusal }, at) => definition === before[at]!.definition && refusal === before[at]!.refusal) ? before : now
+  return before?.length === now.length && now.every(({ definition, refusal, room }, at) => definition === before[at]!.definition && refusal === before[at]!.refusal && room === before[at]!.room) ? before : now
 })
 function offersNow(): BuilderLibraryOffer[] {
   const target = library.target
@@ -58,13 +58,14 @@ interface LibraryPick {
   design?: string
 }
 
-const picksOf = ({ definition: { type, presets } }: BuilderLibraryOffer): LibraryPick[] => [
+const picksOf = ({ definition: { type, presets }, room }: BuilderLibraryOffer): LibraryPick[] => [
   { key: type, said: blockOffer(type) },
   ...(presets ?? []).flatMap(({ id }) => {
     const said = presetOffer(type, id)
     return said ? [{ key: `${type}-${id}`, said, preset: id }] : []
   }),
-  ...(type === 'form' ? [...builderFormDesigns.keys()].map(design => ({ key: `${type}-${design}`, said: formDesignOffer(design), design })) : []),
+  // A ready form goes deeper than the empty one: only where all of it fits.
+  ...(type === 'form' ? [...builderFormDesigns].filter(([, { node }]) => builderNodeLevels(node) <= room).map(([design]) => ({ key: `${type}-${design}`, said: formDesignOffer(design), design })) : []),
 ]
 
 /** The palette's row of an offer. */

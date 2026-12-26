@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { longestAnswer, storeFormAnswers, storeFormAsks, storeFormBounds, storeFormFilled, storeFormOffered, storeFormProblem, storeFormQuestions } from '~/utils/storeForm'
+import { longestAnswer, storeFormAnswers, storeFormAsks, storeFormBounds, storeFormFilled, storeFormOffered, storeFormProblem, storeFormQuestions, storeFormSaid } from '~/utils/storeForm'
 import type { StoreFormValue } from '~/utils/storeForm'
 
 /** What a form asks, sends and refuses by itself, by the rules Django holds an answer to (`forms.values`, `builder.forms`). */
@@ -54,6 +54,14 @@ describe('what a form holds', () => {
   it('is something once one field is filled in', () => {
     const asked = [field('input'), field('checkbox'), field('input_number')]
     expect([{}, { input: ' ', checkbox: false }, { checkbox: true }, { input_number: 0 }].map(values => storeFormFilled(asked, values))).toEqual([false, false, true, true])
+  })
+})
+
+describe('what two sends of a form have in common', () => {
+  it('is the same answers, in whatever order they were asked and ticked', () => {
+    const said = storeFormSaid({ name: 'Μαρία', extras: ['b', 'a'], news: false })
+    expect(storeFormSaid({ news: false, extras: ['a', 'b'], name: 'Μαρία' })).toBe(said)
+    expect([{ name: 'Μαρία', extras: ['b'], news: false }, { name: 'Μαρία', extras: ['b', 'a'], news: true }].map(storeFormSaid)).not.toContain(said)
   })
 })
 
