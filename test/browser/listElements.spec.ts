@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Locator, Page } from 'playwright-core'
 import type { BuilderNode } from '../../shared/types/builder'
 import { elementPages, findings, misfits, node, pageOpener, section } from './elementPages'
@@ -64,6 +64,9 @@ afterAll(async () => {
   await storefront?.stop()
 })
 
+/** Until an element has started: each is answered by its own script. Not `expect.poll`, which loses its test where several run side by side. */
+const until = (check: () => Promise<void>) => vi.waitFor(check, { timeout: 10000, interval: 200 })
+
 describe.concurrent.each(DESIGNS)('the list elements in the design %s', (design) => {
   it.each(['plain', 'long', 'narrow'].flatMap(name => WIDTHS.map(width => [name, width] as const)))('fit their place with every word in sight, %s at %i px', async (name, width) => {
     expect(await onPage(design, name, { width }, misfits)).toEqual({ width, past: [], cut: [] })
@@ -92,10 +95,10 @@ describe.concurrent.each(DESIGNS)('the list elements in the design %s', (design)
   it('press a step anywhere on it, with a hand to show it, and not one that has nothing to open', async () => {
     const page = await onPage(design, 'plain', { width: 1280 }, async (page) => {
       const step = page.getByRole('group').first().locator('[data-slot="item"]').filter({ hasText: 'Επιστροφές' })
-      await expect.poll(async () => {
+      await until(async () => {
         await step.getByText('Μία γραμμή για αυτό').click()
-        return page.getByText('Βήμα 4 από 4: Επιστροφές').count()
-      }, { timeout: 10000 }).toBe(1)
+        expect(await page.getByText('Βήμα 4 από 4: Επιστροφές').count()).toBe(1)
+      })
       return [await step.evaluate(node => getComputedStyle(node).cursor), await step.locator('[data-slot="trigger"]').evaluate(node => [getComputedStyle(node).cursor, node === document.activeElement])]
     })
     expect(page).toEqual(['pointer', ['pointer', true]])
@@ -107,7 +110,7 @@ describe.concurrent.each(DESIGNS)('the list elements in the design %s', (design)
   it('are opened by the browser\'s own search in the page, and closed ones are passed over by the keyboard', async () => {
     const found = await onPage(design, 'plain', { width: 1280 }, async (page) => {
       const hidden = () => page.evaluate(() => [...document.querySelectorAll('[role="tabpanel"], [data-held]')].filter(panel => panel.hasAttribute('hidden')).map(panel => `${panel.getAttribute('hidden')} ${panel.getAttribute('tabindex')}`))
-      await expect.poll(async () => [...new Set(await hidden())], { timeout: 10000 }).toEqual(['until-found null'])
+      await until(async () => expect([...new Set(await hidden())]).toEqual(['until-found null']))
       // A jump to a place in a closed panel opens it as a find of the browser's own search does: a script cannot make that search.
       const words = ['Κείμενο: Εγγύηση', 'Κείμενο: Επιστροφές']
       const opened = []
@@ -118,7 +121,7 @@ describe.concurrent.each(DESIGNS)('the list elements in the design %s', (design)
           node.querySelector('p')!.id = id
           location.hash = id
         }, `found-${at}`)
-        await expect.poll(() => panel.getAttribute('hidden'), { timeout: 5000 }).toBeNull()
+        await until(async () => expect(await panel.getAttribute('hidden')).toBeNull())
         opened.push([before, await panel.isVisible()])
       }
       return opened
@@ -145,12 +148,12 @@ describe.concurrent.each(DESIGNS)('the list elements in the design %s', (design)
       const title = page.getByRole('button', { name: 'Αποστολή', exact: true }).first()
       const step = page.getByRole('group').getByRole('button', { name: '4. Επιστροφές' }).first()
       // Each is answered once its own script has started.
-      const answers = (element: Locator, key: string, answered: () => Promise<boolean>) => expect.poll(async () => {
-        if (await answered()) return true
+      const answers = (element: Locator, key: string, answered: () => Promise<boolean>) => until(async () => {
+        if (await answered()) return
         await element.focus()
         await page.keyboard.press(key)
-        return answered()
-      }, { timeout: 10000 }).toBe(true)
+        expect(await answered()).toBe(true)
+      })
       await answers(page.getByRole('tab', { name: 'Υλικά' }).first(), 'ArrowRight', async () => (await panel()).includes('Κείμενο: Μεγέθη'))
       await answers(title, 'Enter', async () => await title.getAttribute('aria-expanded') === 'true')
       await answers(step, 'Enter', async () => await page.getByText('Βήμα 4 από 4: Επιστροφές').count() === 1)

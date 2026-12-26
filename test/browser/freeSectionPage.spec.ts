@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import type { Page } from 'playwright-core'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { STYLE_CLASSES } from '../../shared/builder/nuxt-ui/style'
 import written from '../../shared/builder/nuxt-ui/elements.json'
 import type { UiElementData } from '../../shared/builder/nuxt-ui/data'
@@ -161,10 +161,10 @@ describe.concurrent.each(DESIGNS)('a free section in the design %s', (design) =>
       const count = () => page.evaluate(() => document.querySelectorAll('#main-content section.py-12').length)
       const before = await count()
       // The press is answered once the page has started.
-      await expect.poll(async () => {
+      await vi.waitFor(async () => {
         await close.click({ timeout: 500 }).catch(() => undefined)
-        return notice.count()
-      }, { timeout: 10000 }).toBe(0)
+        expect(await notice.count()).toBe(0)
+      }, { timeout: 10000 })
       return [before, await count()]
     })
 
