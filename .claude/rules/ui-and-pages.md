@@ -208,6 +208,36 @@ and no purge, and have no search-engine copy.
 
 `InfoTemplates.spec.ts` and `test/browser/infoPages.spec.ts` hold them all.
 
+**The private pages are previewed on sample data** (`PRIVATE_PAGES`,
+`shared/utils/privatePreview.ts`: the cart, the checkout, the account, the sign-in), at
+`/_builder/template/<key>`, never at their own address. That address is an `alias` of the
+real page file, so the preview is that page: shell, layout, middleware and route name. Nobody
+is behind it, by three rules, each with tests in `test/browser/privatePreview.spec.ts` that
+fail without it:
+1. **It is a page Nitro caches** (`SWR_ROUTE_PATTERN_RULES`), so the render gets no cookie.
+   Asked for past the cache there is no page, only a guarded 404 (`app/private-preview/server.ts`).
+2. **The browser sends no cookie and reads nothing of its own** (`guard.ts`, the page's first
+   script), and no press, key or form of it does anything, framed or not. `setup.ts`,
+   `auth.ts` and `websocket.client.ts` do not start; the server seats the sample visitor
+   through the stores' own actions (`seatSampleVisitor`).
+3. **Every request is answered from a table** (`requests.ts`): a sample (`samples.ts`), or a
+   read of the store that says the same to everyone. Anything else throws, is logged as
+   `private-preview:refused`, and the editor names it. A private page that asks for something
+   new gets its line there. A route goes in `STORE_READS` only when it never reads who asks; the
+   sign-in's configuration is the one exception, safe because rules 1 and 2 send no cookie.
+
+The address is a document of its own: a link to it inside the store's app loads it anew
+(`app/middleware/0.private-preview.global.ts`), and an encoded spelling is redirected to the
+plain one (`server/middleware/4.private-preview-address.ts`).
+
+A new private page is a key in `PRIVATE_PAGES`, the `alias` on its page file and the lines the
+table lacks. The editor asks for the drafts' preview itself and sends the frame the answer
+(`preview` command), since the frame holds no session. Never build the address with
+`localePath`: it knows the page by its name and answers the page's own. The store's sections
+stand below the working part (`Storefront/PrivateSections.vue`): the short list
+`PRIVATE_PAGE_SECTIONS` alone, drawn in the browser, with a second for their document to
+arrive. Until a private page is a template, only the preview draws them.
+
 **A template that every page of a record draws** (`STATIC_LAYOUT_ROUTES`' `record`: the
 product's, the category's, the blog post's, the blog category's, the author's and the store's texts') has one h1, the record's, as a message and the 404 have their own: the page says so
 (`provideRecordHeading`; a page with an anchor through `providePageAnchor`) and a hero there draws its heading as an h2 (`useHeroHeading`).
@@ -277,6 +307,23 @@ are one table for the pages and the editor (`shared/utils/standardHeader.ts`,
 - A section over the header is the first thing on the page: its pictures are asked for at
   once (`above-header`, `usePictureLoading`), without the LCP hints of the page's hero.
 `test/browser/header.spec.ts` and `footer.spec.ts` hold the regions in every design.
+
+**The trail over a page has one place, `PageTrail`** (`Page/Trail.vue`, with the room it
+takes as its class). A page's body draws its breadcrumb inside one, in every design;
+`useBuilderSections` says where the store has it (`usePageTrail`): at the top of a page
+that says nothing of it, nowhere with the page setting `hideTrail` (a hidden section never
+reaches the storefront, so the choice is the page's), or in the section that shows the
+`page_trail` element, which draws the same breadcrumb. The server says which one that is
+(`shared/builder/trail.ts: withPlacedTrail`, one for each page): never one in a window, a
+tab, a slide or anything else that keeps it from someone, nor in a document that has no
+trail of its own (the band inside an article, a header). It draws nothing there and the
+trail stays at the top; the editor's preview says so. A body whose breadcrumb is inside
+its anchor's own drawing (webside's search, the default loyalty programme,
+ekfyseosfyteias's blog) also says what draws it as it is set up (`trail.crumbs`): a section
+above the anchor is drawn first on the server. The structured data is the page's own and
+stays whatever the store chose. `pageHasTrail` names the pages without one, for the
+editor's switch, and `test/browser/pageTrail.spec.ts` holds it and every page of every
+design to it: a new page is held there by its route alone.
 
 **An entity page's `[slug]` is decorative, and a stale one is redirected.** The
 id names the record, so `/products/2/any-slug` would render. A page that

@@ -1,4 +1,5 @@
 import { splitLocale } from '~~/shared/i18n/localeFromPath'
+import { PRIVATE_PAGES, privatePreviewPath } from './privatePreview'
 
 /**
  * The storefront routes a tenant may have switched off, and the rule
@@ -24,7 +25,7 @@ export interface FeatureGatedRoute {
   features?: readonly StoreFeatureName[]
 }
 
-export const FEATURE_GATED_ROUTES: readonly FeatureGatedRoute[] = [
+const PAGES: readonly FeatureGatedRoute[] = [
   { path: '/loyalty-program', features: ['loyalty'] },
   { path: '/offers', features: ['promotions'] },
   // Gift cards are bought from the catalogue (`app/pages/gift-cards`).
@@ -47,6 +48,18 @@ export const FEATURE_GATED_ROUTES: readonly FeatureGatedRoute[] = [
   { path: '/account/reviews', features: ['accountReviews'] },
   { path: '/account/subscriptions', features: ['newsletter'] },
   { path: '/account/business', features: ['wholesale'] },
+]
+
+const under = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`)
+
+/** The features the pages of `routes` that `path` lies under need, all of them on. */
+const featuresAt = (path: string, routes: readonly FeatureGatedRoute[]) =>
+  [...new Set(routes.filter(route => under(path, route.path)).flatMap(({ features }) => features ?? []))]
+
+/** Every gated route: the pages, and the previews of the private ones, which are not there either when their page is not. */
+export const FEATURE_GATED_ROUTES: readonly FeatureGatedRoute[] = [
+  ...PAGES,
+  ...Object.entries(PRIVATE_PAGES).map(([key, { address }]) => ({ path: privatePreviewPath(key)!, features: featuresAt(address, PAGES) })),
 ]
 
 /** Whether ONE gated route is serving for a tenant. */
@@ -74,14 +87,7 @@ export function blockedFeaturePaths(
  * locale prefix stripped), sorted and deduplicated.
  */
 export function routeFeatures(path: string): StoreFeatureName[] {
-  const { route } = splitLocale(path)
-  const features = new Set<StoreFeatureName>()
-  for (const entry of FEATURE_GATED_ROUTES) {
-    if (route === entry.path || route.startsWith(`${entry.path}/`)) {
-      for (const feature of entry.features ?? []) features.add(feature)
-    }
-  }
-  return [...features].toSorted()
+  return featuresAt(splitLocale(path).route, FEATURE_GATED_ROUTES).toSorted()
 }
 
 /**
@@ -99,8 +105,5 @@ export function isFeaturePathBlocked(
   blocked: ReadonlySet<string>,
 ): boolean {
   const { route } = splitLocale(path)
-  for (const prefix of blocked) {
-    if (route === prefix || route.startsWith(`${prefix}/`)) return true
-  }
-  return false
+  return [...blocked].some(prefix => under(route, prefix))
 }

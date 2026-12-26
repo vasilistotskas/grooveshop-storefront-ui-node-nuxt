@@ -150,7 +150,7 @@ const breadcrumb = computed(() => {
   ]
 })
 
-// The trail the page shows, Home first as PageBreadcrumb draws it.
+// Where the page stands, for search engines, Home first as PageBreadcrumb draws it: said whether the store shows the trail or not.
 useSchemaOrg([
   defineBreadcrumb(computed(() => ({
     itemListElement: [
@@ -211,7 +211,9 @@ onReactivated(async () => {
       lg:gap-10 lg:pb-22
     "
   >
-    <PageBreadcrumb :items="breadcrumb" />
+    <PageTrail>
+      <PageBreadcrumb :items="breadcrumb" />
+    </PageTrail>
 
     <PageSectionStack
       v-if="above.length"

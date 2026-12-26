@@ -38,6 +38,14 @@ export interface StaticLayoutRoute {
   readonly noindex?: true
 }
 
+/**
+ * The only sections a page takes that is somebody's own (a message's, whose
+ * address holds a key; the cart, the checkout, the account and the sign-in,
+ * `PRIVATE_PAGES`), by block type: text, a picture with text, questions, trust
+ * marks, promises, a call to action and spacing.
+ */
+export const PRIVATE_PAGE_SECTIONS = ['rich_text', 'media_text', 'faq', 'trust_badges', 'store_assurances', 'cta_banner', 'spacer', 'divider'] as const
+
 /** The kinds of record a template can be drawn for: one page per product, product category, blog post, blog category, author or content page (`/info/<slug>` and the four legal pages). */
 export type LayoutRecordKind = 'product' | 'category' | 'blogPost' | 'blogCategory' | 'blogAuthor' | 'contentPage'
 
@@ -161,7 +169,7 @@ export const STATIC_LAYOUT_ROUTES = {
     anchorLeads: true,
     // Its address holds a key: only sections that show the store's own words and
     // promises, none that loads another site, reads who is there or asks for more.
-    accepts: ['rich_text', 'media_text', 'faq', 'trust_badges', 'store_assurances', 'cta_banner', 'spacer', 'divider'],
+    accepts: PRIVATE_PAGE_SECTIONS,
   },
   'not-found': { preview: '/not-found', requiresLayout: false, anchor: 'not_found', anchorFirst: true },
   'contact': { path: '/contact', requiresLayout: false, anchor: 'contact_form' },
