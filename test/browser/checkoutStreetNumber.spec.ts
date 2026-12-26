@@ -54,15 +54,23 @@ async function deliveryStep(page: Page, design: Design): Promise<void> {
 const focused = (page: Page) => page.evaluate(() => (document.activeElement as HTMLInputElement | null)?.labels?.[0]?.textContent?.trim())
 
 describe.each(DESIGNS)('%s: checkout navigation', (design) => {
-  it('keeps focus on the details step when going back with Enter', async () => {
+  /** The words of the step that has the focus, when it is the open one. */
+  const openStep = (page: Page) => page.evaluate(() => document.activeElement?.closest('[aria-current]')?.textContent ?? null)
+
+  it.each([
+    { way: 'the stepper', name: /Στοιχεία/ },
+    { way: 'the button Back', name: /^(?:Πίσω|Επιστροφή)/ },
+  ])('puts the focus on the open step, forward and back with $way', async ({ name }) => {
     const visitor = await shopper(design)
     try {
       const page = await visitor.newPage()
       await deliveryStep(page, design)
-      const details = page.getByRole('button', { name: /Στοιχεία/ })
-      await details.press('Enter')
+      await expect.poll(() => openStep(page)).toMatch(/Αποστολή|Παράδοση/)
+
+      await page.locator('#main-content').getByRole('button', { name }).press('Enter')
+
       await page.locator('input[autocomplete="email"]').waitFor()
-      await expect.poll(() => page.locator('[aria-current]:focus, [aria-current] :focus').count()).toBe(1)
+      await expect.poll(() => openStep(page)).toContain('Στοιχεία')
     }
     finally {
       await visitor.close()
