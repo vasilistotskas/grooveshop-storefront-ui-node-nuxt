@@ -296,7 +296,7 @@ describe.concurrent.each(DESIGNS)('the cart in the design %s', (design) => {
     await drawn(page)
     expect(counted).toEqual([])
     const shown = page.waitForRequest('**/api/analytics/recommendation-event')
-    await strip.scrollIntoViewIfNeeded()
+    await strip.evaluate(heading => heading.closest('section')!.scrollIntoView({ block: 'center' }))
     expect((await shown).postDataJSON()).toMatchObject({ surface: 'cart', kind: 'impression' })
     await visitor.close()
   }, 30000)

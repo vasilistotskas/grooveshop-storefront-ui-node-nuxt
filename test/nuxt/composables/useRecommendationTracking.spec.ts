@@ -184,6 +184,22 @@ describe('useRecommendationTracking', () => {
       expect(calls[0]!.options.body).not.toHaveProperty('impressionId')
     })
 
+    it('goes by the share that GA4 calls seen: half of it, or half the screen when it is taller', async () => {
+      const strip = await mountStrip(ref(response([item(7, 'curated')])))
+      viewport.move(strip, 0.4)
+      await nextTick()
+      expect(api.callsTo(ENDPOINT)).toEqual([])
+      viewport.move(strip, 0.5)
+      expect(api.callsTo(ENDPOINT)).toHaveLength(1)
+
+      const tall = await mountStrip(ref(response([item(8, 'popular')])))
+      viewport.place(tall, { element: 3000, visible: 390, screen: 800 })
+      await nextTick()
+      expect(api.callsTo(ENDPOINT)).toHaveLength(1)
+      viewport.place(tall, { element: 3000, visible: 400, screen: 800 })
+      expect(api.callsTo(ENDPOINT)).toHaveLength(2)
+    })
+
     it('reports what was there before it was seen when it is, each showing once', async () => {
       const data = ref(response([item(7, 'curated')]))
       const strip = await mountStrip(data)

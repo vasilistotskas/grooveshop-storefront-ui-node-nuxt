@@ -52,24 +52,22 @@ export function useRecommendationTracking(surface: SurfaceEnum, seedId?: number)
   }
 
   /**
-   * Report an impression for what the strip shows: once `strip` is in the
-   * visitor's sight with something in it, and again when what it shows changes
-   * (the cart's strip answers for another basket), which is another showing.
-   * Sight, not mount: a server-rendered strip under `hydrate-on-visible` mounts
-   * when it scrolls into view, but one the browser draws itself (after a
-   * navigation, in a saved cart) mounts at once, however far down it is. Call
-   * from the strip's setup.
+   * Report an impression for what the strip shows: once `strip` is seen
+   * (`useListVisibility`, the rule GA4's lists go by) with something in it, and
+   * again when what it shows changes (the cart's strip answers for another
+   * basket), which is another showing. Seen, not mounted: a strip the browser
+   * draws itself (after a navigation, in a saved cart) mounts at once, however
+   * far down it is. Call from the strip's setup.
    */
   const trackImpressionWhenShown = (response: Ref<ApiV1RecommendationsRetrieveResponse | null>, strip: MaybeComputedElementRef) => {
-    let reported = ''
-    const seen = useElementVisibility(strip)
-    onMounted(() => {
-      watch([response, seen], ([value, inSight]) => {
-        const shown = value?.items.map(item => item.product.id).join() ?? ''
-        if (!inSight || !value || !shown || shown === reported) return
-        reported = shown
-        trackImpression(value.items)
-      }, { immediate: true })
+    const shown = computed(() => response.value?.items.map(item => item.product.id).join() ?? '')
+    const reported = ref('')
+    useListVisibility(() => {
+      const element = unrefElement(strip)
+      return shown.value && shown.value !== reported.value && element instanceof HTMLElement ? element : undefined
+    }, () => {
+      reported.value = shown.value
+      trackImpression(response.value!.items)
     })
   }
 

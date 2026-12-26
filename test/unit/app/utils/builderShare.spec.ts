@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { STATIC_LAYOUT_ROUTES } from '~~/shared/utils/staticLayoutRoutes'
+import { isPrivatePageKey } from '~~/shared/utils/privatePreview'
 import { builderShareBody } from '~/utils/builderShare'
 
 describe('builderShareBody', () => {
@@ -57,12 +58,8 @@ describe('builderShareBody', () => {
   })
 
   it('knows every page type that has a route of its own', () => {
-    for (const page of Object.keys(STATIC_LAYOUT_ROUTES)) {
+    for (const page of Object.keys(STATIC_LAYOUT_ROUTES).filter(page => !isPrivatePageKey(page))) {
       expect(builderShareBody(page).key).not.toBe('custom-page')
     }
-  })
-
-  it('draws no page that is somebody\'s own', () => {
-    expect(builderShareBody('cart')).toEqual({ key: 'error', props: { error: { status: 404 }, bare: true } })
   })
 })

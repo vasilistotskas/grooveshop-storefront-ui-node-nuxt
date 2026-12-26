@@ -5,7 +5,7 @@ feature: cart
 requires: []
 el:
   title: Το καλάθι φτιάχνεται στον επεξεργαστή σελίδων
-  body: Βάλτε δικές σας ενότητες κάτω από το καλάθι, όπως συχνές ερωτήσεις ή όσα υπόσχεστε, και μικρά στοιχεία κάτω από τα προϊόντα. Δείτε το γεμάτο, άδειο ή με εξαντλημένα πριν το δημοσιεύσετε. Τα προϊόντα, το σύνολο και το κουμπί για το ταμείο μένουν πάντα. Αν δεν αλλάξετε κάτι, το καλάθι μένει όπως είναι.
+  body: Βάλτε δικές σας ενότητες κάτω από το καλάθι, όπως ερωτήσεις ή υποσχέσεις, και μικρά στοιχεία κάτω από τα προϊόντα. Στον επεξεργαστή το βλέπετε γεμάτο, άδειο ή με εξαντλημένα. Τα προϊόντα, το σύνολο και το κουμπί για την Ολοκλήρωση αγοράς μένουν πάντα.
 en:
   title: Build your cart page in the page editor
-  body: Add your own sections below the cart, such as questions and answers or your promises, and small elements under the products. Look at it full, empty or with sold out products before you publish. The products, the total and the checkout button always stay. If you change nothing, the cart stays as it is.
+  body: Add your own sections below the cart, such as questions or your promises, and small elements under the products. In the editor you see it full, empty or with sold out products. The products, the total and the Checkout button always stay.

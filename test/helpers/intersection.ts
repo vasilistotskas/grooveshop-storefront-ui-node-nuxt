@@ -54,7 +54,6 @@ export function createViewportMock() {
       this.callback(
         [{
           target,
-          time: performance.now(),
           isIntersecting: !!placement,
           intersectionRatio: ratio,
           boundingClientRect: rect(placement?.element ?? 1),

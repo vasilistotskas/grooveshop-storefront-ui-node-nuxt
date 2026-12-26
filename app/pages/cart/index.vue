@@ -9,9 +9,11 @@ definePageMeta({
   middleware: ['cart-enabled'],
 })
 const tenantStore = useTenantStore()
-const body = computed(() => resolvePage('cart', tenantStore.schemaName))
+const body = computed(() => resolvePage('cart-page', tenantStore.schemaName))
 </script>
 
 <template>
-  <StorefrontCartPage :body="body" />
+  <component
+    :is="body"
+  />
 </template>

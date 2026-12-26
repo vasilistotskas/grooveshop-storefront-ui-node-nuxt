@@ -245,7 +245,7 @@ private page has no share link: whoever opened it would see their own, so its ad
 publish of its template purges the preview's cached render, the only one there is
 (`builderDocumentMatchers`). A video in a text stays a link on all of them (`videosAsLinks`).
 
-**The cart is a template** (`template:cart`, `Storefront/CartPage.vue`, each design's
+**The cart is a template** (`template:cart`; the page's body is `cart-page`, `Storefront/CartPage.vue`, each design's
 `Storefront/Cart.vue` inside it). Its rules, for the private pages after it too:
 
 - **A document is never needed.** The server reads it for at most
@@ -269,8 +269,9 @@ publish of its template purges the preview's cached render, the only one there i
 - **The suggestions are a section of a saved cart** and part of an unsaved one. The cart draws
   `product_suggestions` its own way (`product_suggestions:cart` in `componentRegistry.ts`), seeded with the
   basket, since the product page's strip lives in that page's file; when the cart and the answer
-  take over a second it is not drawn. Like every strip it counts as shown once it is in sight
-  (`useRecommendationTracking`), not when it is mounted: Django weighs the suggestions by it.
+  take over a second it is not drawn. Like every strip it counts as shown once it is seen, not
+  when it is mounted (Django weighs the suggestions by it), and seen is one rule for Django and GA4:
+  half of the list, or half the screen (`useListVisibility`).
 - `test/browser/cartPage.spec.ts` holds all of it in every design.
 
 **A template that every page of a record draws** (`STATIC_LAYOUT_ROUTES`' `record`: the

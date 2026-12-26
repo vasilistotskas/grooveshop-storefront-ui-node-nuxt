@@ -19,7 +19,8 @@ const slots = defineSlots<{ default: (props: object) => VNode[] }>()
 const trail = usePageTrail()
 if (trail) trail.crumbs.value ??= () => slots.default({})
 
-const here = computed(() => shown && trail?.atTop.value !== false)
+const atTop = useTrailAtTop()
+const here = computed(() => shown && atTop.value)
 </script>
 
 <template>

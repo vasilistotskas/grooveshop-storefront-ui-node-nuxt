@@ -1,10 +1,10 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockComponent, mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
-import { defineComponent, h } from 'vue'
-import CartPage from '~/components/Storefront/CartPage.vue'
 import CartRoute from '~/pages/cart/index.vue'
 import { useCartStore } from '~/stores/cart'
+import { resolvePage } from '~/utils/variantRegistry'
+import '~/components/Storefront/CartPage.vue'
 import '~/components/Storefront/Cart.vue'
 import '~/components/variants/webside/Storefront/Cart.vue'
 import '~/components/Cart/SuggestionsBand.vue'
@@ -24,6 +24,12 @@ import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
 mockNuxtImport('$api', () => api)
 mockNuxtImport('$fetch', () => api)
+
+const { preload } = vi.hoisted(() => ({ preload: vi.fn() }))
+mockNuxtImport<typeof preloadComponent>('preloadComponent', original => (component) => {
+  preload(component)
+  original(component)
+})
 
 mockComponent('CartItemCard', { props: ['cartItem'], template: '<div data-stub="item" />' })
 mockComponent('WebsideCartItemCard', { props: ['cartItem'], template: '<div data-stub="item" />' })
@@ -58,6 +64,7 @@ const routes = {
 beforeEach(async () => {
   clearNuxtData()
   await useCartStore().cleanCartState()
+  useCartStore().loaded = true
   useCartStore().cart = makeCart({ items: [{ id: 1, quantity: 1, product: { id: 7 } }, { id: 2, quantity: 1, product: { id: 5 } }] })
   page = { page: null }
   suggest = () => ({ surface: 'cart', items: [] })
@@ -174,12 +181,12 @@ it('goes on without suggestions that take longer than a second, for good', async
 it('asks for the cart\'s file together with its document, not after it', async () => {
   const answered = Promise.withResolvers<unknown>()
   page = answered.promise
-  const file = vi.fn(async () => defineComponent({ setup: () => () => h('p', 'the cart') }))
-  const mounted = mountSuspended(CartPage, { props: { body: lazyComponent(file) }, route: false })
+  preload.mockClear()
+  const mounted = mount('test')
   await vi.waitFor(() => expect(api.callsTo('/api/builder/pages/cart')).toHaveLength(1))
-  expect(file).toHaveBeenCalledOnce()
+  expect(preload.mock.calls).toEqual([[resolvePage('cart', 'test')]])
   answered.resolve({ page: null })
-  expect((await mounted).text()).toBe('the cart')
+  expect(drawn(await mounted).slice(0, 2)).toEqual(['item', 'item'])
 })
 
 it('stays as it began: a document that comes late does not mount the cart anew under whoever uses it', async () => {
@@ -200,8 +207,11 @@ describe('the suggestions of a cart that is still read when the sections come', 
     const held = Promise.withResolvers<Cart>()
     api.routes({ ...routes, '/api/cart': () => held.promise })
     useCartStore().cart = null
-    const read = useCartStore().setupCart()
+    useCartStore().loaded = false
+    // Not even asked for yet, as on a page the server kept: no cart is not an empty one.
+    let read: Promise<void> | undefined
     cartIsRead = async () => {
+      read ??= useCartStore().setupCart()
       held.resolve(makeCart({ items: [{ id: 1, quantity: 1, product: { id: 7 } }] }))
       await read
       await vi.advanceTimersByTimeAsync(10)
@@ -216,6 +226,16 @@ describe('the suggestions of a cart that is still read when the sections come', 
     const wrapper = await mount('test')
     expect(drawn(wrapper)).toEqual([])
     await cartIsRead()
+    expect(drawn(wrapper)).toEqual(['item', 'cart:7', 'last'])
+  })
+
+  it('wait for it while it is on its way too', async () => {
+    const reading = cartIsRead
+    const wrapper = await mount('test')
+    void useCartStore().setupCart()
+    await vi.advanceTimersByTimeAsync(10)
+    expect(drawn(wrapper)).toEqual([])
+    await reading()
     expect(drawn(wrapper)).toEqual(['item', 'cart:7', 'last'])
   })
 

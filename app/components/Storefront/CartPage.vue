@@ -1,19 +1,18 @@
 <script lang="ts" setup>
-import type { Component } from 'vue'
-
 /**
- * The cart, in every design: `body` is the design's own (`Storefront/Cart.vue`),
- * the page's anchor (`PAGE_ANCHORS`), always there.
+ * The cart, in every design: the design's own (`resolvePage('cart')`), the
+ * page's anchor (`PAGE_ANCHORS`), always there.
  *
  * A document is never needed. A cart no store saved, or whose document could
  * not be read or has not come in a second, is the design's own, with nothing
  * around it, for as long as it is open: one that came later would mount the
  * cart anew under whoever is using it.
  */
-const props = defineProps<{ body: Component }>()
+const tenantStore = useTenantStore()
+const body = computed(() => resolvePage('cart', tenantStore.schemaName))
 
 // On a navigation in the browser the cart's file is asked for together with its document, not after it.
-if (import.meta.client) preloadComponent(props.body)
+if (import.meta.client) preloadComponent(body.value)
 
 const { page, sections } = await useBuilderSections('cart', { within: PRIVATE_SECTIONS_WITHIN_MS })
 /** What the store saved. A later read that fails (`useStoreForm` asks again) leaves it as it is. */

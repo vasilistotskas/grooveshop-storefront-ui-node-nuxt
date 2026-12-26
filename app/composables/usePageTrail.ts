@@ -21,3 +21,9 @@ export function providePageTrail(page: () => BuilderPage | null, pageKey: string
 
 /** The trail of the page around, or `undefined` outside a page of the store's sections (the checkout). */
 export const usePageTrail = () => inject(PAGE_TRAIL, undefined)
+
+/** Whether a page draws its trail in its own place for it: always, outside a page of the store's sections. */
+export function useTrailAtTop(): ComputedRef<boolean> {
+  const trail = usePageTrail()
+  return computed(() => trail?.atTop.value ?? true)
+}

@@ -8,9 +8,9 @@
  */
 export async function useCartSuggestions() {
   const enabled = useStoreFeature('productSuggestions')
-  const { cart, initialLoading, getCartProductIds } = storeToRefs(useCartStore())
+  const { cart, loaded, getCartProductIds } = storeToRefs(useCartStore())
   const asked = computed(() => {
-    if (!enabled.value || initialLoading.value) return undefined
+    if (!enabled.value || !loaded.value) return undefined
     return cart.value?.items?.length
       ? { surface: 'cart' as const, seedIds: getCartProductIds.value }
       : { surface: 'empty_cart' as const }
@@ -19,7 +19,7 @@ export async function useCartSuggestions() {
   const inPageScope = useSetupScope()
   const { isPending: waiting, stop } = useTimeoutFn(() => {}, PRIVATE_SECTIONS_WITHIN_MS)
   const late = until(waiting).toBe(false)
-  await Promise.race([until(initialLoading).toBe(false), late])
+  await Promise.race([until(loaded).toBe(true), late])
   const surface = asked.value?.surface
   if (waiting.value && surface) {
     // It follows the basket, as the strip that reads the same answer does.
