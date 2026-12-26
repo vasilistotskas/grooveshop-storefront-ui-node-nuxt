@@ -98,7 +98,7 @@ const selectedNode = computed(() => {
 })
 
 /** Where the section under the pointer and the selected one are drawn in the canvas (its CSS pixels). */
-const boxes = ref<{ hover: BuilderCanvasBox | null, selected: BuilderCanvasBox | null, changed: BuilderCanvasBox[] }>({ hover: null, selected: null, changed: [] })
+const boxes = ref<{ hover: BuilderCanvasBox | null, selected: BuilderCanvasBox | null, changed: BuilderCanvasBox[], closes: BuilderCanvasBox[] }>({ hover: null, selected: null, changed: [], closes: [] })
 
 function tellSelection(): void {
   const command: BuilderCanvasCommand = { channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: selectedNode.value }
@@ -165,6 +165,7 @@ useEventListener(window, 'message', (event: MessageEvent) => {
         hover: message.data.hover ?? (onInsertPoint.value ? boxes.value.hover : null),
         selected: message.data.selected,
         changed: message.data.changed,
+        closes: message.data.closes,
       }
       break
     case 'assistant':
@@ -280,13 +281,18 @@ const changedOutlines = computed(() => boxes.value.changed.flatMap((box) => {
 }))
 const pixels = (value: number) => `${value}px`
 
-/** The toolbar sits beside what is selected (`builderToolbarTop`), and never past the pane's edges. */
+/** The toolbar sits beside what is selected (`builderToolbarTop`), never past the pane's edges nor over the button that closes a window. */
 const toolbarStyle = computed(() => {
   const outline = selectedOutline.value
   if (!outline) return undefined
+  const left = Math.min(Math.max(outline.left, BUILDER_CANVAS_TOOLBAR.gap), paneWidth.value - BUILDER_CANVAS_TOOLBAR.width - BUILDER_CANVAS_TOOLBAR.gap)
+  const inItsWay = boxes.value.closes.flatMap((box) => {
+    const close = inPane(box)
+    return close && close.left < left + BUILDER_CANVAS_TOOLBAR.width && close.left + close.width > left ? [close] : []
+  })
   return {
-    top: pixels(builderToolbarTop(outline, paneHeight.value)),
-    left: pixels(Math.min(Math.max(outline.left, BUILDER_CANVAS_TOOLBAR.gap), paneWidth.value - BUILDER_CANVAS_TOOLBAR.width - BUILDER_CANVAS_TOOLBAR.gap)),
+    top: pixels(builderToolbarTop(outline, paneHeight.value, inItsWay)),
+    left: pixels(left),
     width: pixels(BUILDER_CANVAS_TOOLBAR.width),
   }
 })

@@ -48,8 +48,8 @@ export const ZodBuilderCanvasEvent = z.discriminatedUnion('type', [
   message({ type: z.literal('navigate'), path: z.string().startsWith('/').max(2048) }),
   /** A section was clicked: the editor selects it. */
   message({ type: z.literal('pick'), node: zNodeId }),
-  /** Where the section under the pointer and the selected one are drawn now; `null` for none in view. */
-  message({ type: z.literal('boxes'), hover: zBox.nullable(), selected: zBox.nullable(), changed: z.array(zBox) }),
+  /** Where the section under the pointer and the selected one are drawn now; `null` for none in view. `closes` are the closing buttons of the windows open there. */
+  message({ type: z.literal('boxes'), hover: zBox.nullable(), selected: zBox.nullable(), changed: z.array(zBox), closes: z.array(zBox) }),
   /** The assistant's shortcut (Ctrl+K / Cmd+K) was pressed inside the canvas, where the store's own search does not answer it. */
   message({ type: z.literal('assistant') }),
 ])

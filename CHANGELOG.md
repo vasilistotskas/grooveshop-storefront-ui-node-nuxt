@@ -1,3 +1,9 @@
+## [3.436.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.436.0...v3.436.1) (2026-12-26)
+
+### Bug Fixes
+
+* **builder:** a window on the preview closes with its own button ([#958](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/958)) ([af07b72](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/af07b7268b274fa2f128786dba577b127f8058eb))
+
 # [3.436.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.435.0...v3.436.0) (2026-12-26)
 
 ### Features
