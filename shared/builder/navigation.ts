@@ -1,5 +1,6 @@
 import type { BlockDefinition, BuilderDocument } from '../types/builder'
 import type { FooterSettings, NavigationItems, NavigationSlot, NavLink } from '../types/navigation'
+import { hasVisibleWord } from '../utils/translations'
 import { BUILDER_FIELD_PATTERNS } from './fields'
 import { sectionProps } from './props'
 import { parseVersionedType } from './upgrade'
@@ -28,11 +29,12 @@ interface ColumnProps {
 /**
  * A link as the chrome renders it, or `undefined` when it must be hidden: one
  * `resolveLinks` took out (a page, a record or a feature the store no longer
- * has) is an advertised 404. An external address is `href`, a path of the
- * store `to`.
+ * has) is an advertised 404, and one whose label shows no word in this
+ * language (`hasVisibleWord`) is a link nobody can read. An external address is
+ * `href`, a path of the store `to`.
  */
 function visibleLink({ nodeId, label, icon, to }: LinkProps): NavLink | undefined {
-  if (to === undefined) return undefined
+  if (to === undefined || !hasVisibleWord(label)) return undefined
   const target = BUILDER_FIELD_PATTERNS.httpsUrl.test(to) ? { href: to } : { to }
   return { ...(nodeId && { nodeId }), label, ...target, ...(icon && { icon }) }
 }

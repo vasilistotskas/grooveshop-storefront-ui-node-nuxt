@@ -6,17 +6,23 @@
  * whatever the store saved, and with nothing saved, or nothing readable, it is
  * the design's standard one.
  *
- * Only a store that added sections loads what draws them. They stay off a
- * message a mail or a payment opens (`footerSections: false` in its page), which
- * takes no section that may load another site or sell.
+ * Only a store that added sections loads what draws them. They stay off a page
+ * a mail or a payment opens, which takes no section that may load another site
+ * or sell: every address that holds a secret (`isPrivateUrl`), and a page that
+ * says so itself (`footerSections: false`).
  */
+const props = defineProps<{
+  /** The footer alone, without the store's sections: an error that is not a 404. */
+  alone?: boolean
+}>()
+
 const { footerSettings, footerAbove, footerBelow } = useNavigation()
 const tenantStore = useTenantStore()
 const route = useRoute()
 const surface = useBuilderSurface()
 
 const footer = computed(() => resolveChrome('footer', tenantStore.schemaName))
-const takesSections = computed(() => route.meta.footerSections !== false)
+const takesSections = computed(() => !props.alone && route.meta.footerSections !== false && !isPrivateUrl(route.fullPath))
 const above = computed(() => takesSections.value ? footerAbove.value : [])
 const below = computed(() => takesSections.value ? footerBelow.value : [])
 

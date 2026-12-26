@@ -74,6 +74,24 @@ describe('navigationItems', () => {
     })
   })
 
+  it.each([
+    ['a space', ' '],
+    ['a no-break space', '\u00A0'],
+    ['a zero-width space', '\u200B'],
+    ['a filler letter nobody sees', '\u3164'],
+  ])('draws no link whose label is %s, in any of the three menus', (_, blank) => {
+    const links = () => ({
+      terms: link({ label: blank, contentPage: 'terms' }),
+      contact: link({ label: 'Επικοινωνία', route: '/contact' }),
+    })
+    const contact = [{ nodeId: 'contact', label: 'Επικοινωνία', to: '/contact' }]
+
+    expect(menus(menu(node('header_menu', {}, links())), everything).header).toEqual(contact)
+    expect(menus(menu(node('mobile_menu', {}, links())), everything).mobile).toEqual(contact)
+    expect(menus(menu(node('footer_menu', {}, { company: node('footer_column', { label: 'Εταιρεία' }, links()) })), everything).footer)
+      .toEqual([{ nodeId: 'company', label: 'Εταιρεία', children: contact }])
+  })
+
   it('sends a content page through its legal route, and any other to /info/<slug>', () => {
     const document = menu(node('header_menu', {}, {
       terms: link({ label: 'Όροι', contentPage: 'terms' }),

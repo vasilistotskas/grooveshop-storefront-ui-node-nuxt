@@ -15,7 +15,7 @@ const ownsClearance = computed(() => resolveDesign(tenantStore.schemaName) !== n
 
 <template>
   <section
-    :aria-label="t('label')"
+    :aria-label="t(last ? 'below' : 'above')"
     :class="last && ownsClearance && footerDockClearance(mobileBottomNavEnabled)"
   >
     <PageSectionRenderer
@@ -30,7 +30,9 @@ const ownsClearance = computed(() => resolveDesign(tenantStore.schemaName) !== n
 
 <i18n lang="yaml">
 el:
-  label: Περισσότερα από το κατάστημα
+  above: Πάνω από το υποσέλιδο
+  below: Κάτω από το υποσέλιδο
 en:
-  label: More from the store
+  above: Above the footer
+  below: Below the footer
 </i18n>

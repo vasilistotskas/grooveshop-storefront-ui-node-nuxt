@@ -20,7 +20,7 @@ const state = vi.hoisted(() => ({
   above: [] as unknown[],
   below: [] as unknown[],
   phone: false,
-  route: { meta: {} as Record<string, unknown> },
+  route: { meta: {} as Record<string, unknown>, fullPath: '/' },
   surface: null as string | null,
 }))
 
@@ -33,7 +33,7 @@ mockNuxtImport('useNavigation', () => () => ({
   footerBelow: computed(() => state.below),
 }))
 mockNuxtImport('useDevice', () => () => ({ isMobileOrTablet: state.phone, isMobile: state.phone, isDesktop: !state.phone }))
-mockNuxtImport('useRoute', original => () => ({ ...original(), meta: state.route.meta }))
+mockNuxtImport('useRoute', original => () => ({ ...original(), meta: state.route.meta, fullPath: state.route.fullPath }))
 mockNuxtImport('useBuilderSurface', () => () => state.surface)
 
 registerEndpoint('/api/tenant/legal-identity', () => ({
@@ -50,10 +50,12 @@ const DESIGNS = ['test', 'webside', 'ekfyseosfyteias'] as const
 const EVERYTHING: Required<FooterSettings> = { hideIntro: true, hideNewsletter: true, hideSocials: true, hideHours: true, hidePayments: true, hideLanguages: true, hideColorMode: true }
 const LINKS_ALONE: NavColumn[] = [{ label: 'Κατάστημα', children: [{ label: 'Προϊόντα', to: '/products' }] }]
 
-async function mount(schemaName: string) {
+const SECTION = { PageSectionRenderer: { props: ['section'], template: '<div data-test="section">{{ section.id }}</div>' } }
+
+async function mount(schemaName: string, { alone = false, stubs = SECTION }: { alone?: boolean, stubs?: Partial<typeof SECTION> } = {}) {
   setTenant({ schemaName, metaPixelId: '123', socialsFacebook: 'https://www.facebook.com/store', availableLocales: ['el', 'en'] })
   clearNuxtData(['tenant-legal-identity', 'footer-content-pages', 'store-settings'])
-  const wrapper = await mountSuspended(FooterGroup, { route: false, global: { stubs: { PageSectionRenderer: { props: ['section'], template: '<div data-test="section">{{ section.id }}</div>' } } } })
+  const wrapper = await mountSuspended(FooterGroup, { route: false, props: { alone }, global: { stubs } })
   await vi.waitFor(() => expect(wrapper.find('address').exists()).toBe(true))
   await flushPromises()
   return wrapper
@@ -73,7 +75,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   Object.assign(state, { columns: null, settings: {}, above: [], below: [], phone: false, surface: null })
-  state.route.meta = {}
+  state.route = { meta: {}, fullPath: '/' }
 })
 
 describe('Chrome/FooterGroup', () => {
@@ -119,7 +121,9 @@ describe('Chrome/FooterGroup', () => {
 
       const drawn = wrapper.findAll('[data-test="section"], address').map(node => node.attributes('data-test') ? node.text() : 'footer')
       expect(drawn.filter((name, index) => name !== drawn[index - 1])).toEqual(['one', 'two', 'footer', 'three'])
-      expect(wrapper.findAll('section[aria-label="Περισσότερα από το κατάστημα"]')).toHaveLength(2)
+      // Two regions, so two names: a screen reader lists them side by side.
+      expect(wrapper.findAll('[data-test="section"]').map(node => node.element.closest('section')!.getAttribute('aria-label')))
+        .toEqual(['Πάνω από το υποσέλιδο', 'Πάνω από το υποσέλιδο', 'Κάτω από το υποσέλιδο'])
     })
   })
 
@@ -137,6 +141,42 @@ describe('Chrome/FooterGroup', () => {
 
     expect(wrapper.findAll('section[aria-label]')).toHaveLength(0)
     expect(wrapper.find('address').exists()).toBe(true)
+  })
+
+  it.each([
+    '/checkout/success/8b1f',
+    '/checkout/checking?order=1',
+    '/account/password/reset/key/abc',
+    '/cart/recover/8b1f',
+    '/en/newsletter/confirm/abc',
+  ])('keeps them off %s, whose address holds a secret', async (fullPath) => {
+    state.above = [makeBuilderSection({ id: 'one', componentType: 'free_section' })]
+    state.below = [makeBuilderSection({ id: 'two', componentType: 'free_section' })]
+    state.route.fullPath = fullPath
+
+    const wrapper = await mount('test')
+
+    expect(wrapper.findAll('[data-test="section"]')).toHaveLength(0)
+    expect(wrapper.find('address').exists()).toBe(true)
+  })
+
+  it('draws the footer alone where it is asked to', async () => {
+    state.above = [makeBuilderSection({ id: 'one', componentType: 'free_section' })]
+    state.below = [makeBuilderSection({ id: 'two', componentType: 'free_section' })]
+
+    const wrapper = await mount('test', { alone: true })
+
+    expect(wrapper.findAll('[data-test="section"]')).toHaveLength(0)
+    expect(wrapper.find('address').exists()).toBe(true)
+  })
+
+  it('says on the editor\'s preview that a list of the page\'s contents has nothing to list beside a footer', async () => {
+    state.surface = 'canvas'
+    state.above = [makeBuilderSection({ id: 'one', componentType: 'free_section', props: { elements: [{ type: 'page_contents', part: { nodeId: 'contents' } }] } })]
+
+    const wrapper = await mount('test', { stubs: {} })
+
+    await vi.waitFor(() => expect(wrapper.text()).toContain('Κενό στοιχείο: πάτησέ το για να το συμπληρώσεις'))
   })
 
   it('marks the footer on the editor\'s preview, and nothing on a store\'s page', async () => {

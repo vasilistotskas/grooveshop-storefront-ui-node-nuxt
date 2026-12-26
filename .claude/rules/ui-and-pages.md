@@ -238,7 +238,9 @@ editor (`shared/utils/standardFooter.ts`, `useStandardFooter`, `builderStandardF
   identity (N. 4919/2022 art. 22) with a phone and an email (Directive 2000/31/EC
   art. 5(1)(c)), the withdrawal link (Directive 2011/83/EU art. 11a), the terms, the
   privacy and the cookie policy, which a menu that leaves them out gets back
-  (`unlinkedFooterPages`), the cookie settings (GDPR art. 7(3)), and ekfyseosfyteias's
+  (`unlinkedFooterPages`; a link whose label shows no word in the page's language is
+  no link, in every menu and in the list of content pages: `hasVisibleWord`), the
+  cookie settings (GDPR art. 7(3)), and ekfyseosfyteias's
   EU funding banner. The strip above the header is the layout's own, in no document.
   `test/nuxt/components/Chrome/FooterGroup.spec.ts` holds them in every design with
   everything else left out: a new design's footer is added there.
@@ -249,8 +251,10 @@ editor (`shared/utils/standardFooter.ts`, `useStandardFooter`, `builderStandardF
   every design; in the default one only of its first two columns.
 - The sections travel with the menus (`footerAbove`, `footerBelow` of
   `/api/builder/navigation`), and only a store that has some gets the keys, the reads
-  and the script. They are off the messages a mail or a payment opens
-  (`footerSections: false` in the page's meta).
+  and the script. A read only they need that fails leaves them out, never the menus.
+- They are off every address that holds a secret (`isPrivateUrl`), off a page that
+  says so itself (`footerSections: false` in its meta, for a message whose address
+  holds none), and off every error page but the 404 (`FooterGroup`'s `alone`).
 - In the editor a store that never saved its footer finds the standard one
   (`builderUnsavedGroups`), and Django creates it with the first change.
 `test/browser/footer.spec.ts` holds the region in every design.

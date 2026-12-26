@@ -114,6 +114,23 @@ describe('GET /api/builder/navigation', () => {
     expect(body.footer).toEqual([{ nodeId: 'shop', label: 'Κατάστημα', place: 1, children: [{ nodeId: 'all', label: 'Όλα', to: '/products' }] }])
   })
 
+  it('draws no link whose label shows no word in the language asked for, and keeps it in the one that has it', async () => {
+    const BLANKS: Record<string, string> = { terms: ' ', privacy: '\u00A0', cookies: '\u200B' }
+    const footer = (locale: string) => group('footer', node('footer_menu', {}, {
+      company: node('footer_column', { label: 'Εταιρεία' }, {
+        ...Object.fromEntries(Object.entries(BLANKS).map(([slug, blank]) => [slug, node('nav_link', { label: locale === 'en' ? blank : slug, contentPage: slug })])),
+        all: node('nav_link', { label: 'All', route: '/products' }),
+      }),
+    }))
+    backend.reply(({ path, query }) => path.endsWith('/builder/published')
+      ? { release: 4, embeddedVideos: [], locale: query.locale, theme: null, groups: { footer: footer(String(query.locale)) }, pages: [] }
+      : { results: Object.keys(BLANKS).map(slug => ({ slug, translatedLocales: ['el', 'en'] })) })
+    const linked = async (locale: string) => (await get(locale)).body.footer[0].children.map(({ to }: { to: string }) => to)
+
+    expect(await linked('el')).toEqual(['/terms-of-use', '/privacy-policy', '/cookies-policy', '/products'])
+    expect(await linked('en')).toEqual(['/products'])
+  })
+
   describe('the store\'s own sections around the footer', () => {
     const words = (text: string, children: Record<string, TestNode> = {}) => node('free_section', { heading: text }, children)
     const around = (sections: Record<string, TestNode>, order = Object.keys(sections)) => ({ footer: { key: 'group:footer', version: 1, sections, order } })
@@ -156,6 +173,37 @@ describe('GET /api/builder/navigation', () => {
 
       expect(Object.keys(body).sort()).toEqual(['footer', 'header', 'nodes'])
       expect(new Set(backend.requests.map(({ path }) => path.replace(/^.*\/api\/v1/, '')))).toEqual(new Set(['/builder/published', '/content-page']))
+    })
+
+    it('hand the videos of the release to a section, so a player in it can play', async () => {
+      const videos = [{ videoId: 'AAAAAAAAAAA', madeForKids: false }]
+      backend.reply(({ path }) => path.endsWith('/builder/published')
+        ? { release: 4, embeddedVideos: videos, locale: 'el', theme: null, groups: around({ one: words('Ένα'), menu: MENU }), pages: [{ key: 'template:about', kind: 'template', updatedAt: '2026-11-01T10:00:00Z' }] }
+        : { results: [] })
+
+      const { body } = await get()
+
+      expect(body.footerAbove[0].embeddedVideos).toEqual(videos)
+    })
+
+    // A button to a product is asked for by the section alone: no menu link names one.
+    it('are left out, and the menus still answered, when a read only they need fails', async () => {
+      const sections = around({ one: words('Ένα', { buy: node('button', { label: 'Δες το', to: { ref: { kind: 'product', id: 7 } } }) }), menu: MENU })
+      backend.reply(({ path }) => {
+        if (path.endsWith('/builder/link-targets')) return jsonResponse({ detail: 'down' }, 503)
+        if (path.endsWith('/builder/published')) return { release: 4, embeddedVideos: [], locale: 'el', theme: null, groups: { header: HEADER, ...sections }, pages: [] }
+        return { results: [] }
+      })
+
+      const { status, body, headers } = await get()
+
+      expect(status).toBe(200)
+      expect(body.header).toEqual([{ nodeId: 'products', label: 'Προϊόντα', to: '/products' }])
+      expect(body.footer.map(({ nodeId }: { nodeId: string }) => nodeId)).toEqual(['shop'])
+      expect(body).not.toHaveProperty('footerAbove')
+      expect(body.readFailed).toBe(true)
+      expect(headers.get('cache-control')).toBe('no-store')
+      expect(log.error).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ action: 'builder:footer-sections' }))
     })
 
     it('is kept in no cache without the posts one of them shows', async () => {

@@ -129,6 +129,13 @@ describe('POST /api/builder/preview', () => {
     expect(body.navigation).toEqual({ header: [{ nodeId: expect.any(String), label: 'Πρόχειρο', to: '/products' }], nodes: { header: expect.any(String) } })
   })
 
+  it('hands the videos Django resolved to the footer\'s own sections, as a release does', async () => {
+    const footer = { key: 'group:footer', version: 0, sections: { words: { type: 'free_section@1', settings: { heading: 'Ένα' } } }, order: ['words'] }
+    const { body } = await post(HOME_AND_HEADER, { resolve: () => ({ ...RESOLVED, groups: { footer } }) })
+
+    expect(body.navigation.footerAbove).toEqual([expect.objectContaining({ id: 'words', embeddedVideos: RESOLVED.embeddedVideos })])
+  })
+
   it('answers only a staff session, asking Django nothing', async () => {
     const response = await post(HOME_AND_HEADER, { signedIn: false })
 
