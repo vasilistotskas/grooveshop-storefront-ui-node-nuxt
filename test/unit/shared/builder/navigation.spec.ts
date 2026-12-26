@@ -92,6 +92,12 @@ describe('navigationItems', () => {
       .toEqual([{ nodeId: 'company', label: 'Εταιρεία', children: contact }])
   })
 
+  it('draws a link whose label is an emoji alone', () => {
+    const home = menu(node('header_menu', {}, { home: link({ label: '🏠', route: '/' }) }))
+
+    expect(menus(home, everything).header).toEqual([{ nodeId: 'home', label: '🏠', to: '/' }])
+  })
+
   it('sends a content page through its legal route, and any other to /info/<slug>', () => {
     const document = menu(node('header_menu', {}, {
       terms: link({ label: 'Όροι', contentPage: 'terms' }),

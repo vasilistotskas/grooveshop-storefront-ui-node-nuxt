@@ -119,11 +119,11 @@ export function hasVisibleContent(value: string | null | undefined): value is st
   return false
 }
 
-/** A letter or a number that is drawn: the Hangul fillers are letters nobody sees. */
-const VISIBLE_WORD = /(?!\p{Default_Ignorable_Code_Point})[\p{L}\p{N}]/u
+/** A letter, a number or a picture (an emoji) that is drawn: the Hangul fillers are letters nobody sees. */
+const VISIBLE_WORD = /(?!\p{Default_Ignorable_Code_Point})[\p{L}\p{N}\p{Extended_Pictographic}]/u
 
 /**
- * Whether a plain text has a word a reader sees. A link's label without one
+ * Whether a plain text has a word, or an emoji, a reader sees. A link's label without one
  * (a space, a no-break space, a zero-width one) is a link nobody can read or
  * name, so it is drawn nowhere and stands for no page: the menus
  * (`navigationItems`) and the content pages the footers list
