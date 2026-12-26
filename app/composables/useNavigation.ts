@@ -62,11 +62,12 @@ export function useNavigation() {
   const headerItems = flatSlot('header')
   const mobileItems = flatSlot('mobile')
   // What a phone's menu lists: the store's Mobile menu when it set one,
-  // else the Header menu it already follows. Every phone menu reads this
-  // and none reads the slot alone, so the slot cannot be saved and then
-  // shown by none of them.
+  // else the Header menu, in a design whose phone menu follows it. Every
+  // phone menu reads this and none reads the slot alone, so the slot cannot
+  // be saved and then shown by none of them.
+  const tenantStore = useTenantStore()
   const mobileLinks = computed<NavLink[] | null>(
-    () => mobileItems.value ?? headerItems.value,
+    () => mobileItems.value ?? (phoneMenuFollowsHeader(tenantStore.schemaName) ? headerItems.value : null),
   )
 
   const footerColumns = computed<NavColumn[] | null>(() => {

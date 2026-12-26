@@ -6,13 +6,18 @@
  * had one.
  */
 
-/** The page or section group `documentKey` as a store of the design `design` (its tenant schema) that saved none has it, or `undefined` for a document without an anchor. */
+/** The page `documentKey` as a store of the design `design` (its tenant schema) that saved none has it, or `undefined` for a page without an anchor. */
 export function builderStandardPage(documentKey: string, blocks: ReadonlyMap<string, BlockDefinition>, design: string | null | undefined): BuilderWorkingCopy | undefined {
   const anchor = builderDocumentAnchor(documentKey)
-  if (anchor === undefined) return undefined
   const { kind, name } = parseBuilderDocumentKey(documentKey)
-  if (kind === 'group') return name === 'header' ? builderStandardHeader(anchor, blocks, design) : builderStandardFooter(anchor, blocks, design)
+  if (anchor === undefined || kind === 'group') return undefined
   return { draft: standardPageDocument(standardPageTypes(name as AnchoredPageType, design), blocks), i18n: {} }
+}
+
+/** The header or the footer in the same way, in the store's own words (`standardGroupWords`). */
+export function builderStandardGroup(group: AnchoredGroup, blocks: ReadonlyMap<string, BlockDefinition>, design: string | null | undefined, words: StandardGroupWords): BuilderWorkingCopy {
+  const standard = group === 'header' ? builderStandardHeader : builderStandardFooter
+  return standard(groupAnchor(group), blocks, design, words)
 }
 
 /**

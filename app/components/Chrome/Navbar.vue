@@ -75,13 +75,6 @@ const isRouteActive = (base: string) => {
   return name === base || name.startsWith(`${base}-`)
 }
 
-/** Operator items carry paths, so they match by path prefix. */
-const isPathActive = (path?: string) => {
-  if (!path?.startsWith('/')) return false
-  if (path === '/') return route.path === '/'
-  return route.path === path || route.path.startsWith(`${path}/`)
-}
-
 const SHOP = 'shop'
 const BLOG = 'blog'
 
@@ -154,7 +147,7 @@ const fromLinks = (configured: NavLink[]): NavigationMenuItem[] =>
       to: item.to ? localePath(pathLocation(item.to)) : undefined,
       href: item.to ? undefined : item.href,
       target: item.href ? '_blank' : undefined,
-      active: isPathActive(item.to),
+      active: isUnderLink(item.to, route.path),
     }
   })
 
@@ -177,10 +170,6 @@ const items = computed<NavigationMenuItem[]>(() => {
   })
 })
 
-/**
- * What the phone menu lists: the store's Mobile menu, else its Header
- * menu, else the code menu above.
- */
 /** Where the menu hydrates: see the template. */
 const MENU_HYDRATION: (keyof HTMLElementEventMap)[] = ['pointermove', 'pointerdown', 'focusin']
 
@@ -213,6 +202,7 @@ const barItems = computed(() => withDropdownToggles(withCurrentPage(items.value,
   open: openItem.value,
 }))
 
+/** What the phone menu lists: the store's Mobile menu, else its Header menu, else the standard links above. */
 const mobileMenuItems = computed(() =>
   mobileLinks.value ? fromLinks(mobileLinks.value) : items.value,
 )

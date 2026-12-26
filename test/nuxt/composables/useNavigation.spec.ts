@@ -129,6 +129,17 @@ describe('useNavigation — the published menus', () => {
     expect(without.texts('#phone')).toEqual(['/products', '/offers', '/contact'])
   })
 
+  it('leaves the phone menu of a design that has its own to that design, whatever the header holds', async () => {
+    withMobileSlot = false
+    setTenant({ schemaName: 'webside' })
+    const { wrapper, texts } = await render()
+    expect(texts('#header')).toEqual(['/products', '/offers', '/contact'])
+    expect(wrapper.find('#phone').attributes('data-configured')).toBe('false')
+
+    withMobileSlot = true
+    expect((await render()).texts('#phone')).toEqual(['/', '/en/loyalty-program', '/account/login'])
+  })
+
   it('draws every column with its links, an external one by its address', async () => {
     const { wrapper } = await render()
 

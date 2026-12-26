@@ -1,5 +1,5 @@
 {
-  "hash": "e68824a4610d7b8a",
+  "hash": "8c87f984fd2cd065",
   "blocks": [
     {
       "type": "accordion",
@@ -3582,7 +3582,7 @@
     {
       "type": "footer_menu",
       "version": 1,
-      "purpose": "The store's footer, at the foot of its pages: columns of links, with the store's logo and line, newsletter form, social networks, opening hours, ways to pay, language and colour controls around them. The footer group holds it exactly once and always shown; it can be moved among the group's other sections, never hidden or removed. The seller's legal details, the withdrawal link, the terms, privacy and cookie texts and the consent settings are always in it; a setting leaves out each of the other parts. With no columns it shows the standard links.",
+      "purpose": "The store's footer, at the foot of its pages: columns of links, with the store's logo and line, newsletter form, social networks, opening hours, ways to pay, language and colour controls around them. The footer group holds it exactly once and always shown; it can be moved among the group's other sections, never hidden or removed. The seller's legal details, the withdrawal link, the terms, privacy and cookie texts and the consent settings are always in it; a setting leaves out each of the other parts, but the language and colour controls stay while the header leaves them out. With no columns it shows the standard links.",
       "accepts": [
         1
       ],
@@ -3816,7 +3816,7 @@
     {
       "type": "header_menu",
       "version": 1,
-      "purpose": "The store's header, at the top of its pages, except checkout and sign-in, which have their own: a flat row of links, with the logo, search, account and cart around them. The header group holds it exactly once and always shown; it can be moved among the group's other sections, never hidden or removed. The logo, the menu, the search, the account and the cart are always in it; settings leave out the favourites, the language and the colour mode controls, and choose whether it follows the page as it scrolls. With no links it shows the standard ones.",
+      "purpose": "The store's header, at the top of its pages, except checkout and sign-in, which have their own: a flat row of links, with the logo, search, account and cart around them. The header group holds it exactly once and always shown; it can be moved among the group's other sections, never hidden or removed. The logo, the menu, the search, the account and the cart are always in it; settings leave out the favourites, the language and the colour mode controls (the footer shows the last two whenever the header does not), and choose whether it follows the page as it scrolls. With no links it shows the standard ones.",
       "accepts": [
         1
       ],
@@ -4860,7 +4860,7 @@
     {
       "type": "mobile_menu",
       "version": 1,
-      "purpose": "The mobile menu, a flat list of links shown on a phone. A store without one shows its header menu there. It belongs to the mobile group.",
+      "purpose": "The mobile menu, a flat list of links shown on a phone. Without one a phone shows the links of the header menu or, in a design whose phone menu has links of its own, those. It belongs to the mobile group.",
       "accepts": [
         1
       ],

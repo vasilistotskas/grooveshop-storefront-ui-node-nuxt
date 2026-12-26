@@ -6,6 +6,7 @@ import { useBuilderEditorStore } from '~/stores/builderEditor'
 import { moveNode, setNodeHidden, setNodeSetting } from '~/utils/builderWorkingCopy'
 import { useBuilderHistoryStore } from '~/stores/builderHistory'
 import { makeBuilderDocumentRow } from '~~/test/fixtures/builderDocument'
+import { failWith } from '~~/test/helpers/api'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 
 /**
@@ -228,12 +229,55 @@ describe('a page with a working part nobody has saved', () => {
   })
 })
 
+describe('the store\'s own words in a header and footer nobody has saved', () => {
+  const TEXTS: Record<string, unknown> = {
+    el: { 'global': { 'shop': 'Μαγαζί {\'@\'} Πάτρα', 'footer.help': 'Ρωτήστε μας' }, 'components/Chrome/Navbar': { loyalty: 'Πόντοι' } },
+    en: { global: { shop: 'Our shop' } },
+  }
+  const asked = () => api.callsTo('/api/texts/overrides').map(({ options }) => options.query.language)
+  const answer = (texts: unknown, stored: string[] = []) => api.routes({
+    '/api/builder/documents': [HOME, ...stored].map(row),
+    [url(HOME)]: envelope(HOME, HOME_DRAFT),
+    [url(HEADER)]: envelope(HEADER, HEADER_DRAFT),
+    [url(FOOTER)]: envelope(FOOTER, { sections: { menu: { type: 'footer_menu@1', settings: {} } }, order: ['menu'] }),
+    '/api/texts/overrides': texts,
+  })
+
+  it('are what the first save takes, in every language, as the pages draw them', async () => {
+    answer((_url: string, { query }: { query: { language: string } }) => TEXTS[query.language])
+    const { opened } = await open()
+
+    const header = opened[HEADER]!.copy
+    const labelOf = (id: string) => header.draft.sections.header_menu!.blocks![id]!.settings.label
+    expect([labelOf('header_menu_1'), labelOf('header_menu_2'), labelOf('header_menu_5')]).toEqual(['Μαγαζί @ Πάτρα', 'Προσφορές', 'Πόντοι'])
+    expect(header.i18n.en).toMatchObject({ header_menu_1: { '/label': 'Our shop' }, header_menu_5: { '/label': 'Rewards' } })
+    const footer = opened[FOOTER]!.copy
+    expect(footer.draft.sections.footer_menu!.blocks!.footer_menu_2!.settings.label).toBe('Ρωτήστε μας')
+    expect(footer.i18n.en!.footer_menu_2).toEqual({ '/label': 'Help' })
+    // Once for both groups.
+    expect(asked()).toEqual(['el', 'en'])
+  })
+
+  it('open no editor when they cannot be read, for a save would replace them', async () => {
+    answer(failWith(503))
+
+    expect((await open()).status).toBe('error')
+  })
+
+  it('are not asked for by a store that saved both', async () => {
+    answer(failWith(503), [HEADER, FOOTER])
+
+    expect((await open()).status).toBe('ready')
+    expect(asked()).toEqual([])
+  })
+})
+
 describe('the footer nobody has saved', () => {
   it('is a group of the editor, opened as every page draws it, and asks Django for nothing', async () => {
     const store = await open()
 
     expect(store.groups.map(({ group }) => group)).toEqual(['header', 'mobile', 'footer'])
-    // The phone's menu is empty until the store makes one: the phone lists the header's links.
+    // The phone's menu is empty until the store makes one: the phone lists the header's links, or its design's own.
     expect(store.opened[MOBILE]!.copy).toEqual({ draft: { sections: {}, order: [] }, i18n: {} })
     expect(store.opened[FOOTER]!.copy.draft.order).toEqual(['footer_menu'])
     expect(store.opened[FOOTER]!.copy.draft.sections.footer_menu!.blockOrder).toHaveLength(3)

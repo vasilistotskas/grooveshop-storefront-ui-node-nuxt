@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { builderStandardPage } from '~/utils/builderAnchor'
+import { builderStandardGroup } from '~/utils/builderAnchor'
+import { standardGroupWords } from '~/utils/builderStandardGroups'
 import elLabels from '~/builder/labels/el.json'
 import enLabels from '~/builder/labels/en.json'
 import el from '~~/i18n/locales/el-GR.json'
@@ -25,7 +26,9 @@ import { realBlocks } from '~~/test/helpers/realBlocks'
  */
 const blocks = new Map(realBlocks.map(block => [block.type, block]))
 const wordOf = (words: unknown, key: string) => key.split('.').reduce<unknown>((held, part) => (held as Record<string, unknown>)[part], words)
-const footerOf = (design: string) => builderStandardPage('group:footer', blocks, design)!
+/** The words of a store that reworded none. */
+const WORDS = standardGroupWords({}, text => text)
+const footerOf = (design: string) => builderStandardGroup('footer', blocks, design, WORDS)
 const DESIGNS = ['default', 'webside', 'ekfyseosfyteias']
 
 describe('the standard header and footer in the editor', () => {
@@ -68,7 +71,7 @@ describe('the standard header and footer in the editor', () => {
   it.each(DESIGNS.flatMap(design => off.map(features => [design, features] as const)))('draws the links the header of %s draws without it, with %j off', (design, features) => {
     const blocked = blockedFeaturePaths(storeWithFeatures(features))
     const targets: LinkTargets = { slugs: { product: new Map(), category: new Map(), blogPost: new Map(), blogCategory: new Map() }, published: { pages: new Set(), contentPages: new Set() }, blocked }
-    const { draft, i18n } = builderStandardPage('group:header', blocks, design)!
+    const { draft, i18n } = builderStandardGroup('header', blocks, design, WORDS)
     const { header } = navigationItems(resolveLinks(draft, targets, blocks), blocks)
 
     expect(header!.map(({ to }) => to)).toEqual(standardHeaderLinks(design).map(({ route }) => route).filter(route => !isFeaturePathBlocked(route, blocked)))

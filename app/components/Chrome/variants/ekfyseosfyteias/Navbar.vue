@@ -59,17 +59,7 @@ const mobileNavLinks = computed(() => mobileLinks.value ?? [])
 const phone = computed(() => identity.value?.phone?.trim() ?? '')
 const telHref = computed(() => `tel:${phone.value.replace(/\s+/g, '')}`)
 
-/**
- * Active state for an operator-configured PATH. The rows hold unprefixed
- * paths while the live route may carry a locale prefix, so the prefix
- * comes off through `splitLocale` before comparing.
- */
-const isActive = (path?: string) => {
-  if (!path) return false
-  const current = splitLocale(route.path).route
-  if (path === '/') return current === '/'
-  return current === path || current.startsWith(`${path}/`)
-}
+const isActive = (path?: string) => isUnderLink(path, route.path)
 
 watch(() => route.fullPath, () => {
   open.value = false

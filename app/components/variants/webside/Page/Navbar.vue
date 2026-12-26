@@ -37,15 +37,6 @@ const isRouteActive = (base: string) => {
   return typeof name === 'string' && name.startsWith(`${base}-`)
 }
 
-// Operator-configured items carry paths (not route names), so their
-// active state is a path-prefix match instead of the route-name match
-// above.
-const isPathActive = (path?: string) => {
-  if (!path || !path.startsWith('/')) return false
-  if (path === '/') return route.path === '/'
-  return route.path === path || route.path.startsWith(`${path}/`)
-}
-
 const { headerItems } = useNavigation()
 const standardLinks = useStandardHeader('webside')
 const mark = useBuilderMark()
@@ -140,7 +131,7 @@ const navItems = computed<NavigationMenuItem[]>(() => {
       to: item.to ? localePath(pathLocation(item.to)) : undefined,
       href: item.to ? undefined : item.href,
       target: item.href ? '_blank' : undefined,
-      active: isPathActive(item.to),
+      active: isUnderLink(item.to, route.path),
       value: item.to ?? item.href,
       ...panelOf(item.to),
     }))

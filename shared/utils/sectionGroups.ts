@@ -24,7 +24,8 @@ export type AnchoredGroup = keyof typeof SECTION_GROUPS
 
 export const ANCHORED_GROUPS = Object.keys(SECTION_GROUPS) as AnchoredGroup[]
 
-const isAnchoredGroup = (group: string): group is AnchoredGroup => Object.hasOwn(SECTION_GROUPS, group)
+/** Whether a section group has a working part of its own. */
+export const isAnchoredGroup = (group: string | undefined): group is AnchoredGroup => group !== undefined && Object.hasOwn(SECTION_GROUPS, group)
 
 /** The working part of a section group, or `undefined` for one without. */
 export function groupAnchor(group: AnchoredGroup): string

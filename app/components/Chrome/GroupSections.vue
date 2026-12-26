@@ -24,7 +24,7 @@ const ownsClearance = computed(() => resolveDesign(tenantStore.schemaName) !== n
       :key="section.id"
       :section="section"
       :position="position"
-      placement="below-content"
+      :placement="place === 'header_above' ? 'above-header' : 'below-content'"
     />
   </section>
 </template>

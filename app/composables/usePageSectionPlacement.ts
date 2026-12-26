@@ -6,9 +6,12 @@ import type { ComputedRef, InjectionKey } from 'vue'
  * so a hero loads it eagerly, preloaded, at high priority. `below-content`
  * is a layout under the page's own content (the bands under a blog post):
  * the same hints would pull a below-the-fold image ahead of the page's
- * real LCP, so its sections load normally and lazily.
+ * real LCP, so its sections load normally and lazily. `above-header` is the
+ * store's sections over its header, the first thing on every page: their
+ * pictures are asked for at once (`usePictureLoading`), without the page's
+ * LCP hints, which stay its own hero's.
  */
-export type PageSectionPlacement = 'top' | 'below-content'
+export type PageSectionPlacement = 'top' | 'above-header' | 'below-content'
 
 const PAGE_SECTION_PLACEMENT: InjectionKey<PageSectionPlacement> = Symbol('page-section-placement')
 
@@ -39,6 +42,11 @@ export function useHeroHeading(): ComputedRef<'h1' | 'h2'> {
   const sections = useHeadingSections()
   const drawn = useTrackingSection()
   return computed(() => record || (sections && drawn && headingSection(sections())?.id !== drawn().section.id) ? 'h2' : 'h1')
+}
+
+/** How a picture the store placed in a section is loaded: at once over the header, where it is on screen as the page opens, else as it nears the screen. */
+export function usePictureLoading(): 'eager' | 'lazy' {
+  return inject(PAGE_SECTION_PLACEMENT, 'top') === 'above-header' ? 'eager' : 'lazy'
 }
 
 /** Whether the enclosing layout leads its page: a layout drawn outside a host leads. */

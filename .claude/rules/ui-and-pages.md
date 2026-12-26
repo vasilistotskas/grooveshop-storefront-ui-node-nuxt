@@ -253,9 +253,12 @@ are one table for the pages and the editor (`shared/utils/standardHeader.ts`,
   `scrollsAway` lets a header that follows the page go up with it (`data-scrolls-away`,
   which `main.css` reads to reserve no room). Each design takes them as props and the
   block's `editor.designSettings` lists those it draws (`block-design-settings.spec.ts`).
+  The language and the colour mode the header leaves out are in the default footer
+  whatever its own settings say: a desktop has no other place for them.
 - The notice bar stays the store's `ANNOUNCEMENT_BAR` setting, inside each design's header.
 - The phone's menu is `group:mobile`, without a working part: empty, a phone lists the
-  header's links beside what each design's panel always holds.
+  header's links beside what each design's panel always holds, but in webside, whose
+  phone menu has links of its own (`phoneMenuFollowsHeader`).
 - The footer column that `showsMerchantIdentity` has the legal details under its links, in
   every design; in the default one only of its first two columns.
 - The sections travel with the menus (`headerAbove`, `footerBelow`, … of
@@ -266,7 +269,11 @@ are one table for the pages and the editor (`shared/utils/standardHeader.ts`,
   holds none), and off every error page but the 404 (`SectionGroup`'s `alone`). The
   checkout and the sign-in have headers of their own and neither region.
 - In the editor a store finds each group as it stands though it never saved it
-  (`builderUnsavedGroups`), and Django creates it with the first change.
+  (`builderUnsavedGroups`), in the words its pages have, the store's own texts in every
+  language included (`standardGroupWords`), and Django creates it with the first change.
+  A section added there changes nothing else a visitor sees (`Chrome/FirstSave.spec.ts`).
+- A section over the header is the first thing on the page: its pictures are asked for at
+  once (`above-header`, `usePictureLoading`), without the LCP hints of the page's hero.
 `test/browser/header.spec.ts` and `footer.spec.ts` hold the regions in every design.
 
 **An entity page's `[slug]` is decorative, and a stale one is redirected.** The

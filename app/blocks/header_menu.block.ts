@@ -10,7 +10,7 @@ import * as z from 'zod'
  */
 export default defineBlock({
   type: 'header_menu',
-  purpose: `The store's header, at the top of its pages, except checkout and sign-in, which have their own: a flat row of links, with the logo, search, account and cart around them. The header group holds it exactly once and always shown; it can be moved among the group's other sections, never hidden or removed. The logo, the menu, the search, the account and the cart are always in it; settings leave out the favourites, the language and the colour mode controls, and choose whether it follows the page as it scrolls. With no links it shows the standard ones.`,
+  purpose: `The store's header, at the top of its pages, except checkout and sign-in, which have their own: a flat row of links, with the logo, search, account and cart around them. The header group holds it exactly once and always shown; it can be moved among the group's other sections, never hidden or removed. The logo, the menu, the search, the account and the cart are always in it; settings leave out the favourites, the language and the colour mode controls (the footer shows the last two whenever the header does not), and choose whether it follows the page as it scrolls. With no links it shows the standard ones.`,
   version: 1,
   kinds: ['section'],
   schema: z.object({

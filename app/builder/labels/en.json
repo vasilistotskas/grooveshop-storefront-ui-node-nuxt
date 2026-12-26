@@ -197,10 +197,23 @@
       "label": "Footer column"
     },
     "footer_menu": {
-      "label": "Store footer"
+      "label": "Store footer",
+      "settings": {
+        "hideLanguages": {
+          "help": "It always shows here while the header leaves it out."
+        },
+        "hideColorMode": {
+          "help": "It always shows here while the header leaves it out."
+        }
+      }
     },
     "free_section": {
-      "label": "Free section"
+      "label": "Free section",
+      "settings": {
+        "heading": {
+          "help": "Above the header, use a heading that fits on one line, on a phone too: a longer one may move the page as its font loads."
+        }
+      }
     },
     "gallery_image": {
       "label": "Image"

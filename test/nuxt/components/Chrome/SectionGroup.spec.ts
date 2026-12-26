@@ -54,7 +54,7 @@ const DESIGNS = ['test', 'webside', 'ekfyseosfyteias'] as const
 const EVERYTHING: Required<FooterSettings> = { hideIntro: true, hideNewsletter: true, hideSocials: true, hideHours: true, hidePayments: true, hideLanguages: true, hideColorMode: true }
 const LINKS_ALONE: NavColumn[] = [{ label: 'Κατάστημα', children: [{ label: 'Προϊόντα', to: '/products' }] }]
 
-const SECTION = { PageSectionRenderer: { props: ['section'], template: '<div data-test="section">{{ section.id }}</div>' } }
+const SECTION = { PageSectionRenderer: { props: ['section', 'placement'], template: '<div data-test="section" :data-placement="placement">{{ section.id }}</div>' } }
 
 async function mountGroup(group: AnchoredGroup, schemaName: string, { alone = false, stubs = SECTION }: { alone?: boolean, stubs?: Partial<typeof SECTION> } = {}) {
   setTenant({ schemaName, metaPixelId: '123', socialsFacebook: 'https://www.facebook.com/store', availableLocales: ['el', 'en'] })
@@ -266,6 +266,8 @@ describe('Chrome/SectionGroup, the header', () => {
     // Named for their place; only what ends the page keeps clear of the bars at the foot of the screen.
     const regions = wrapper.findAll('section[aria-label]')
     expect(regions.map(region => region.attributes('aria-label'))).toEqual(['Πάνω από την κεφαλίδα', 'Κάτω από την κεφαλίδα'])
+    // Over the header is the first thing on the page: its pictures are asked for at once.
+    expect(wrapper.findAll('[data-test="section"]').map(section => section.attributes('data-placement'))).toEqual(['above-header', 'below-content'])
     expect(regions.every(region => !region.classes().some(name => name.includes('data-action-bar')))).toBe(true)
   })
 

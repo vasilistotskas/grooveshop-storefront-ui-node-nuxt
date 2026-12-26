@@ -77,8 +77,13 @@ function toItem(node: BuilderOutlineNode, problems: ReadonlySet<string>, depth =
   }
 }
 
-/** The phone's menu, which has no working part: without one of its own a phone lists the header's links. */
+/** The phone's menu, which has no working part: without one of the store's own a phone lists the header's links, or the design's (`phoneMenuFollowsHeader`). */
 const PHONE_MENU = builderDocumentKey('group', 'mobile')
+/** What a document without a section says. */
+const emptyLine = computed(() => {
+  if (props.documentKey !== PHONE_MENU) return 'empty'
+  return phoneMenuFollowsHeader(tenantStore.schemaName) ? 'phoneFollows' : 'phoneOwn'
+})
 /** Whether the document is a section group, whose working part is every page's. */
 const everyPage = computed(() => parseBuilderDocumentKey(props.documentKey).kind === 'group')
 /** The node the assistant is working on in this document, while it does. */
@@ -263,7 +268,7 @@ watch(reducedMotion, () => option('animation', animation()))
     v-else
     class="px-2 text-sm text-muted"
   >
-    {{ t(documentKey === PHONE_MENU ? 'phoneFollows' : 'empty') }}
+    {{ t(emptyLine) }}
   </p>
 </template>
 
@@ -287,6 +292,7 @@ el:
   assistant: Βοηθός
   empty: Δεν έχει ενότητες ακόμη.
   phoneFollows: Το μενού του κινητού δείχνει τους συνδέσμους της κεφαλίδας, μέχρι να του φτιάξετε δικό του.
+  phoneOwn: Το μενού του κινητού έχει δικούς του συνδέσμους, όπως την Αρχική και την Αναζήτηση, και δεν αλλάζει με την κεφαλίδα, μέχρι να του βάλετε τους δικούς σας.
 en:
   hidden: Hidden
   locked: "locked: the page needs it, so it can only be moved"
@@ -295,4 +301,5 @@ en:
   assistant: Assistant
   empty: No sections yet.
   phoneFollows: The phone menu shows the header's links until you make it one of its own.
+  phoneOwn: The phone menu has links of its own, such as Home and Search, and does not change with the header, until you give it yours.
 </i18n>

@@ -30,6 +30,14 @@ const STANDARD_HEADERS: { default: readonly StandardHeaderLink[] } & Readonly<Re
   ekfyseosfyteias: [],
 }
 
+/** The designs whose phone menu has links of its own, which a header's do not replace: webside's leads to the home page and the search, beside its shop and blog sections. */
+const OWN_PHONE_MENUS: ReadonlySet<string> = new Set(['webside'])
+
+/** Whether a phone lists the header's links in the design `design` while the store has made no phone menu: the menus draw by it (`useNavigation`) and the editor says it. */
+export function phoneMenuFollowsHeader(design?: string | null): boolean {
+  return !design || !OWN_PHONE_MENUS.has(design)
+}
+
 /** The standard header's links in the design `design` (a tenant schema). */
 export function standardHeaderLinks(design?: string | null): readonly StandardHeaderLink[] {
   return (design && STANDARD_HEADERS[design]) || STANDARD_HEADERS.default

@@ -118,7 +118,7 @@ describe('the footer', () => {
     expect(builderAnchorRule('group:footer', draft, 'menu')).toEqual({ anchor: true, mayHide: false, mayRemove: false })
     expect(builderAnchorRule('group:footer', draft, 'words')).toEqual({ anchor: false, mayHide: true, mayRemove: true })
     expect(builderAnchorRule('group:header', copyOf([['menu', node('header_menu@1')]]).draft, 'menu')).toEqual({ anchor: true, mayHide: false, mayRemove: false })
-    // The phone's menu may go: the phone lists the header's links then.
+    // The phone's menu may go: the phone lists the header's links then, or its design's own.
     expect(builderAnchorRule('group:mobile', copyOf([['menu', node('mobile_menu@1')]]).draft, 'menu')).toEqual({ anchor: false, mayHide: true, mayRemove: true })
   })
 
