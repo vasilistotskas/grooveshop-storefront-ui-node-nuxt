@@ -113,7 +113,7 @@ describe('steps', () => {
 
   it('are no buttons to press where none holds anything', async () => {
     const wrapper = await mountElement('stepper', PLAIN)
-    expect(wrapper.findAll('[data-slot="title"]').map(title => title.text())).toEqual(['Διαλέγετε', 'Πληρώνετε', 'Παραλαμβάνετε'])
+    expect(wrapper.findAll('[data-slot="title"]').map(title => title.text())).toEqual(['1. Διαλέγετε', '2. Πληρώνετε', '3. Παραλαμβάνετε'])
     expect(wrapper.findAll('button').map(button => button.attributes('disabled') !== undefined)).toEqual([true, true, true])
     expect(wrapper.find('.sr-only[role="status"]').exists()).toBe(false)
   })
@@ -125,6 +125,12 @@ describe('steps', () => {
 
     expect(steps(wrapper)).toEqual(['Κείμενο 3'])
     expect(wrapper.get('.sr-only[role="status"]').text()).toBe('Βήμα 3 από 3: Παραλαμβάνετε')
+  })
+
+  it('are called by the number in their circle too, unless an icon stands there', async () => {
+    const wrapper = await mountElement('stepper', [FULL[0]!, { ...FULL[1]!, icon: 'i-lucide-star' }])
+    expect(wrapper.findAll('[data-slot="indicator"]').map(circle => circle.text())).toEqual(['1', ''])
+    expect(wrapper.findAll('[data-slot="title"]').map(title => title.text())).toEqual(['1. Διαλέγετε', 'Πληρώνετε'])
   })
 
   it('open in order alone where the merchant asks for it', async () => {

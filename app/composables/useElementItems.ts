@@ -92,6 +92,8 @@ export function useElementItems(type: () => string, part: () => UiPart | undefin
         source: item,
       }
     })
+    /** On the editor's preview the name of a tab or a step takes the press for all of it. */
+    const nameOf = (item: DrawnItem) => onCanvas ? h('span', { class: 'after:absolute after:inset-0', ...mark(item.source) }, item[name] as string) : h('span', item[name] as string)
     const place = (item: UiPart, hidden = false) => h('div', { key: item.nodeId, hidden: hidden || undefined, class: hidden ? undefined : 'flex w-full flex-col gap-4', ...mark(item) }, held(item))
     const at = open.value[0]
     const step = items.findIndex(({ value }) => value === at)
@@ -113,10 +115,9 @@ export function useElementItems(type: () => string, part: () => UiPart | undefin
         ...(any && { [slot(main === 'content' ? undefined : main)]: ({ item }) =>
           // The steps are drawn all, so what the closed ones hold is in the page too.
           own === 'stepper' ? shown.value.map(step => place(step, step.nodeId !== at)) : item ? [place(item.source)] : [] }),
-        // On the editor's preview the name of a tab or a step takes the press for all of it.
-        ...(onCanvas && ['stepper', 'tabs'].includes(own) && {
-          [own === 'tabs' ? 'default' : slot(name)]: ({ item }: { item?: DrawnItem }) => item ? [h('span', { class: 'after:absolute after:inset-0', ...mark(item.source) }, item[name] as string)] : [],
-        }),
+        ...(own === 'tabs' && onCanvas && { default: ({ item }) => [nameOf(item!)] }),
+        // The number in the circle of a step is part of what its button is called.
+        ...(own === 'stepper' && { [slot(name)]: ({ item }) => [...(item!.icon ? [] : [h('span', { class: 'sr-only' }, `${items.indexOf(item!) + 1}. `)]), nameOf(item!)] }),
       },
       ...(own === 'stepper' && any && step >= 0 && { status: t('elements.step', { step: step + 1, total: items.length, name: items[step]!.title as string }) }),
     }

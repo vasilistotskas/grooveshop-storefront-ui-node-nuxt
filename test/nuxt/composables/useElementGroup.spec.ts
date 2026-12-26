@@ -16,6 +16,8 @@ const EMPTY_BADGE: ElementItem = { type: 'badge', part: { nodeId: 'in' } }
 const HOLDS = { finished: { elements: [BADGE] }, unfinished: { elements: [EMPTY_BADGE] } }
 /** A separator is a plain line with no setting: it has no unfinished state. */
 const PARTS: Record<string, { finished: UiPart, unfinished: UiPart }> = {
+  // One title of a list is enough, and each needs its name and something to open to.
+  accordion: { finished: { items: [{ nodeId: 'a' }, { nodeId: 'b', label: 'Πλύσιμο', content: 'Στους 30' }] }, unfinished: { items: [{ nodeId: 'a', label: 'Πλύσιμο', elements: [EMPTY_BADGE] }, { nodeId: 'b', content: 'Στους 30' }] } },
   alert: { finished: { title: 'Καθυστέρηση' }, unfinished: { icon: 'i-lucide-info' } },
   avatar: { finished: { text: 'ΑΠ' }, unfinished: { src: { status: 'missing' } } },
   avatar_group: HOLDS,
@@ -39,7 +41,10 @@ const PARTS: Record<string, { finished: UiPart, unfinished: UiPart }> = {
   page_grid: HOLDS,
   page_list: HOLDS,
   page_logos: { finished: { items: [{ nodeId: 'l', src: PICTURE }] }, unfinished: { title: 'Μάρκες', items: [{ nodeId: 'l', alt: 'Acme' }, { nodeId: 'k', src: { status: 'missing' }, alt: 'Χαμένο' }] } },
+  stepper: { finished: { items: [{ nodeId: 's', title: 'Διαλέγετε' }] }, unfinished: { items: [{ nodeId: 's', description: 'Από όλα', content: 'Κείμενο' }] } },
+  tabs: { finished: { items: [{ nodeId: 't', label: 'Υλικά', elements: [BADGE] }] }, unfinished: { items: [{ nodeId: 't', label: 'Υλικά', icon: 'i-lucide-info' }], color: 'success' } },
   text: { finished: { content: '<p>Λόγια</p>' }, unfinished: { content: '<p></p>' } },
+  timeline: { finished: { items: [{ nodeId: 'm', date: '2019' }] }, unfinished: { items: [{ nodeId: 'm', icon: 'i-lucide-info' }] } },
   user: { finished: { name: 'Άννα' }, unfinished: { avatar: { src: { status: 'missing' } } } },
 }
 

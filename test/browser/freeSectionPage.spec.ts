@@ -26,9 +26,9 @@ const ELEMENTS = written.elements as unknown as Readonly<Record<string, UiElemen
 const SENTENCE = 'Δείτε τα προϊόντα της νέας χειμερινής συλλογής με δωρεάν αποστολή '.repeat(8)
 const WORD = 'Ηλεκτροεγκεφαλογραφήματα'.repeat(20)
 
-/** Every text of every element, as long as its setting takes. */
+/** Every text of every element and of every item of a list, as long as its setting takes. */
 const filledWith = (words: string): Record<string, Record<string, unknown>> => ({
-  ...Object.fromEntries(Object.entries(ELEMENTS).map(([type, { settings }]) => [type, Object.fromEntries(Object.entries(settings)
+  ...Object.fromEntries(Object.entries(ELEMENTS).flatMap(([type, element]) => [[type, element] as const, ...Object.entries(element.items ?? {})]).map(([type, { settings }]) => [type, Object.fromEntries(Object.entries(settings)
     .flatMap(([name, setting]) => setting[0] === 'text' ? [[name, words.slice(0, setting[1]).trim()]] : []))])),
   text: { content: `<h3>${words.slice(0, 90)}</h3><p>${words.slice(0, 300)}</p>` },
 })

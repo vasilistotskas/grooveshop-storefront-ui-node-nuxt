@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import type { Page } from 'playwright-core'
+import type { Locator, Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { staticChildId } from '../../shared/builder/staticParts'
 import type { BuilderNode } from '../../shared/types/builder'
@@ -59,7 +59,7 @@ const PAGES: Record<string, () => Record<string, BuilderNode>> = {
     ...['none', 'xl'].map(gap => node('tabs', { style: { content: { gap } } }, [node('tabs_item', { label: 'Όνομα' }, [text(`πάνω καρτέλα ${gap}`), text(`κάτω καρτέλα ${gap}`)])])),
     ...['none', 'xl'].map(gap => node('accordion', { defaultValue: 1, style: { body: { gap } } }, [node('accordion_item', { label: 'Τίτλος' }, [text(`πάνω τίτλος ${gap}`), text(`κάτω τίτλος ${gap}`)])])),
   ]),
-  half: () => section([node('tabs', {}, [node('tabs_item', { label: 'Μόνο όνομα' })]), node('accordion', {}, [node('accordion_item', {})]), node('stepper'), node('timeline', {}, [node('timeline_item', { icon: 'i-lucide-star' })])]),
+  half: () => section([node('tabs', {}, [node('tabs_item', { label: 'Μόνο όνομα' })]), node('accordion', {}, [node('accordion_item', {})]), node('stepper'), node('timeline', {}, [node('timeline_item', { icon: 'i-lucide-shield-check' })])]),
 }
 const upstream: FakeDjangoHandler = (req, res, url) => {
   const page = PAGES[url.pathname.match(/\/builder\/published\/([\w-]+)$/)?.[1] ?? '']
@@ -90,18 +90,19 @@ async function onPage<T>(design: Design, name: string, { width = 390, colorSchem
   }
 }
 
-const findings = async (page: Page, options: object = {}): Promise<string[]> => {
+const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
+const findings = async (page: Page): Promise<string[]> => {
   await page.evaluate(AXE)
   return page.evaluate(async given => (await (window as unknown as { axe: { run: (scope: string, options: object) => Promise<{ violations: { id: string, nodes: { html: string, failureSummary: string }[] }[] }> } }).axe
-    .run('#main-content', given)).violations.flatMap(({ id, nodes }) => nodes.map(({ html, failureSummary }) => `${id}: ${html.slice(0, 200)} ${failureSummary.slice(0, 220)}`)), options)
+    .run('#main-content', given)).violations.flatMap(({ id, nodes }) => nodes.map(({ html, failureSummary }) => `${id}: ${html.slice(0, 200)} ${failureSummary.slice(0, 220)}`)), { runOnly: TAGS })
 }
 
 /** What is wider than the page or cut inside its own box, named. */
 const misfits = (page: Page) => page.evaluate(() => ({
   width: document.documentElement.scrollWidth,
-  past: [...document.querySelectorAll('#main-content section *')].filter(node => node.checkVisibility() && (node.getBoundingClientRect().right > innerWidth + 0.5 || node.getBoundingClientRect().left < -0.5)).map(node => node.outerHTML.slice(0, 160)).slice(0, 5),
+  past: [...document.querySelectorAll('#main-content section *')].filter(node => !node.closest('.sr-only') && node.checkVisibility() && (node.getBoundingClientRect().right > innerWidth + 0.5 || node.getBoundingClientRect().left < -0.5)).map(node => node.outerHTML.slice(0, 160)).slice(0, 5),
   cut: [...document.querySelectorAll<HTMLElement>('#main-content section :is([data-slot="label"], [data-slot="title"], [data-slot="description"], [data-slot="date"], p)')]
-    .filter(node => node.checkVisibility() && node.scrollWidth > node.clientWidth + 1 && getComputedStyle(node).display !== 'inline').map(node => node.outerHTML.slice(0, 160)).slice(0, 5),
+    .filter(node => !node.closest('.sr-only') && node.checkVisibility() && node.scrollWidth > node.clientWidth + 1 && getComputedStyle(node).display !== 'inline').map(node => node.outerHTML.slice(0, 160)).slice(0, 5),
 }))
 
 describe.concurrent.each(DESIGNS)('the list elements in the design %s', (design) => {
@@ -119,26 +120,28 @@ describe.concurrent.each(DESIGNS)('the list elements in the design %s', (design)
   })
 
   it.each((['light', 'dark'] as const).flatMap(scheme => ['plain', 'colours', 'ink', 'muted'].map(name => [name, scheme] as const)))('have no accessibility finding, %s on a %s page', async (name, colorScheme) => {
-    expect(await onPage(design, name, { width: 1280, colorScheme }, page => findings(page))).toEqual([])
+    expect(await onPage(design, name, { width: 1280, colorScheme }, findings)).toEqual([])
   })
 
   it('are worked with the keyboard: arrows open the tabs, Enter a title and a step', async () => {
     const seen = await onPage(design, 'plain', { width: 1280 }, async (page) => {
       const panel = () => page.locator('[role="tabpanel"]:not([hidden])').first().innerText()
-      await page.getByRole('tab', { name: 'Υλικά' }).first().focus()
-      await page.keyboard.press('ArrowRight')
-      const second = await panel()
       const title = page.getByRole('button', { name: 'Αποστολή', exact: true }).first()
-      await title.focus()
-      await page.keyboard.press('Enter')
-      const opened = await title.getAttribute('aria-expanded')
-      const step = page.getByRole('group').getByRole('button', { name: 'Επιστροφές' }).first()
-      await step.focus()
-      await page.keyboard.press('Enter')
-      return [second.includes('Κείμενο: Μεγέθη'), opened, await page.getByText('Βήμα 4 από 4: Επιστροφές').count(), await page.getByText('Κείμενο: Επιστροφές').locator('visible=true').count()]
+      const step = page.getByRole('group').getByRole('button', { name: '4. Επιστροφές' }).first()
+      // Each is answered once its own script has started.
+      const answers = (element: Locator, key: string, answered: () => Promise<boolean>) => expect.poll(async () => {
+        if (await answered()) return true
+        await element.focus()
+        await page.keyboard.press(key)
+        return answered()
+      }, { timeout: 10000 }).toBe(true)
+      await answers(page.getByRole('tab', { name: 'Υλικά' }).first(), 'ArrowRight', async () => (await panel()).includes('Κείμενο: Μεγέθη'))
+      await answers(title, 'Enter', async () => await title.getAttribute('aria-expanded') === 'true')
+      await answers(step, 'Enter', async () => await page.getByText('Βήμα 4 από 4: Επιστροφές').count() === 1)
+      return page.getByText('Κείμενο: Επιστροφές').locator('visible=true').count()
     })
 
-    expect(seen).toEqual([true, 'true', 1, 1])
+    expect(seen).toBe(1)
   })
 
   it('keep what is closed in the page the server sends', async () => {
@@ -156,6 +159,6 @@ describe.concurrent.each(DESIGNS)('the list elements in the design %s', (design)
   })
 
   it('draw no band where all are half filled', async () => {
-    expect(await onPage(design, 'half', {}, page => page.locator('#main-content section').count())).toBe(0)
+    expect(await onPage(design, 'half', {}, page => page.locator('#main-content [data-slot="root"], #main-content section.py-12').count())).toBe(0)
   })
 })

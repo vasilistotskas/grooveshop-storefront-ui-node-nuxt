@@ -98,7 +98,7 @@ const Drawn = () => {
   const drawn = h(component, {
     ...(!boxed && mark(part)),
     ...look,
-    ...uiElementProps(type, part, { ...context, holds: binding.value.main !== undefined && binding.value.main in filled, count: list.count.value }),
+    ...uiElementProps(type, part, context, { holds: binding.value.main !== undefined && binding.value.main in filled, count: list.count.value }),
     ...items?.props,
     ...(part.close === true && { 'onUpdate:open': onClose }),
     ...(binding.value.heading && { as: { title: `h${level.value}` } }),
