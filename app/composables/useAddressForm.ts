@@ -147,7 +147,7 @@ export async function useAddressForm(options: {
     )
   })
 
-  const floorOptions = computed(() => [
+  const floorOptions = computed<{ label: string, value: FloorEnum }[]>(() => [
     { label: t('form.floor_options.BASEMENT'), value: 'BASEMENT' },
     { label: t('form.floor_options.GROUND_FLOOR'), value: 'GROUND_FLOOR' },
     { label: t('form.floor_options.FIRST_FLOOR'), value: 'FIRST_FLOOR' },
@@ -158,7 +158,7 @@ export async function useAddressForm(options: {
     { label: t('form.floor_options.SIXTH_FLOOR_PLUS'), value: 'SIXTH_FLOOR_PLUS' },
   ])
 
-  const locationTypeOptions = computed(() => [
+  const locationTypeOptions = computed<{ label: string, value: LocationTypeEnum }[]>(() => [
     { label: t('form.location_type_options.HOME'), value: 'HOME' },
     { label: t('form.location_type_options.OFFICE'), value: 'OFFICE' },
     { label: t('form.location_type_options.OTHER'), value: 'OTHER' },
@@ -179,6 +179,12 @@ export async function useAddressForm(options: {
       ...event.data,
       // Canonical form, the same one Django stores.
       zipcode: normalizePostcode(event.data.zipcode),
+      // Django keeps the saved value of a field the request leaves out: one
+      // that is empty here is sent empty. A region kept so would be the old
+      // country's, which Django refuses.
+      floor: event.data.floor ?? '',
+      locationType: event.data.locationType ?? '',
+      region: event.data.region ?? null,
     }
     try {
       if (edit) {

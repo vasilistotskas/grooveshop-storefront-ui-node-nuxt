@@ -52,10 +52,12 @@ const REGIONLESS = { ...country('XX', 999, 'Xland', '12345678', ['\\d{4}', '1234
 
 let savedPhone = '+35796123456'
 let savedStreet: { street: string, streetNumber: string }
+let savedDetails: { floor?: string, locationType?: string }
 let regionRequests: unknown[] = []
 
 beforeEach(() => {
   savedStreet = { street: 'Main St', streetNumber: '1' }
+  savedDetails = {}
   clearNuxtData()
   savedPhone = '+35796123456'
   regionRequests = []
@@ -76,6 +78,7 @@ beforeEach(() => {
     firstName: 'Test',
     lastName: 'User',
     ...savedStreet,
+    ...savedDetails,
     city: 'Athens',
     addressLine2: '3ος όροφος',
     zipcode: '151 24',
@@ -286,10 +289,31 @@ describe.each(trees(EditAddressPage, WebsideEditAddressPage))('$tree address edi
       await flushPromises()
 
       const call = mockApi.mock.calls.find(([url]) => url === '/api/user/addresses/5')
-      expect(call?.[1]).toMatchObject({ method: 'PUT', body: { country: 'XX' } })
-      expect(call?.[1]?.body.region ?? '').toBe('')
+      // Sent empty: left out, Django keeps the old country's region and refuses the address.
+      expect(call?.[1]).toMatchObject({ method: 'PUT', body: { country: 'XX', region: null } })
     })
   })
+
+  // Django keeps what a save leaves out, so an emptied field is sent empty.
+  describe('emptying the floor and the kind of place', () => {
+    it('saves the address without them', async () => {
+      savedDetails = { floor: 'THIRD_FLOOR', locationType: 'OFFICE' }
+      mockApi.mockReset().mockResolvedValue({})
+      const { wrapper } = await mountPage()
+      await wrapper.find('input[type="tel"]').setValue('96123456')
+
+      for (const name of ['Όροφος: 3ος Όροφος', 'Τοποθεσία: Γραφείο']) {
+        await wrapper.get(`button[aria-label="${name}"] [data-slot="trailingClear"]`).trigger('click')
+      }
+      await wrapper.find('form').trigger('submit')
+      await flushPromises()
+
+      expect(wrapper.findAll('[data-slot="error"]').map(error => error.text())).toEqual([])
+      const call = mockApi.mock.calls.find(([url]) => url === '/api/user/addresses/5')
+      expect(call?.[1]?.body).toMatchObject({ floor: '', locationType: '' })
+    })
+  })
+
   describe('saving', () => {
     it('saves, says so and goes back to the addresses', async () => {
       mockApi.mockReset().mockResolvedValue({})
