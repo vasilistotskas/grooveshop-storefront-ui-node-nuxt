@@ -73,6 +73,27 @@ describe('PageSection/FreeSection', () => {
     expect(wrapper.get('[role="list"]').findAll(':scope > [role="listitem"]').map(item => item.text())).toEqual(['γ', 'δ'])
   })
 
+  it('joins the buttons of a group, in the size of the group and the look of the section', async () => {
+    const wrapper = await mountSection([{ type: 'field_group', part: { nodeId: 'g', size: 'xs', elements: [button('Πρώτο'), button('Δεύτερο', { variant: 'outline' })] } }])
+    await vi.waitFor(() => expect(wrapper.findAll('a').map(link => link.text())).toEqual(['Πρώτο', 'Δεύτερο']))
+
+    const joined = wrapper.findAllComponents({ name: 'UButton' })
+    expect(joined.map(link => [link.props('color'), link.props('variant'), link.props('size')])).toEqual([['primary', 'solid', 'xs'], ['primary', 'outline', 'xs']])
+    expect(new Set(joined.map(({ element }) => element.parentElement)).size).toBe(1)
+  })
+
+  it('stands the heading row where the elements stand', async () => {
+    const rowOf = async (align?: 'center' | 'end') => {
+      const wrapper = await mountSection([button('Αγορές')], { heading: 'Ενότητα', align })
+      await vi.waitFor(() => expect(wrapper.find('a').exists()).toBe(true))
+      return wrapper.get('h2').element.parentElement!.parentElement!.classList
+    }
+
+    expect([...await rowOf('center')]).toEqual(expect.arrayContaining(['items-center', 'text-center']))
+    expect([...await rowOf('end')]).toEqual(expect.arrayContaining(['items-end', 'text-end']))
+    expect([...await rowOf()]).toContain('items-start')
+  })
+
   it('counts the avatars of a group that do not fit', async () => {
     const wrapper = await mountSection([{ type: 'avatar_group', part: { nodeId: 'g', max: 2, elements: ['ΑΑ', 'ΒΒ', 'ΓΓ', 'ΔΔ'].map(text => ({ type: 'avatar', part: { nodeId: text, text } })) } }])
 
@@ -147,6 +168,17 @@ describe('PageSection/FreeSection', () => {
     const wrapper = await mountSection([{ type: 'chat_message', part: { nodeId: 'm', parts: 'Πότε έρχεται;', side: 'right' } }])
 
     await vi.waitFor(() => expect(wrapper.get('article').text()).toBe('Πότε έρχεται;'))
+  })
+
+  it('leaves room under a message only for its buttons', async () => {
+    const roomOf = async (elements: ElementItem[]) => {
+      const wrapper = await mountSection([{ type: 'chat_message', part: { nodeId: 'm', parts: 'Πότε έρχεται;', elements } }])
+      await vi.waitFor(() => expect(wrapper.find('[data-slot="container"]').exists()).toBe(true))
+      return wrapper.get('[data-slot="container"]').classes().filter(name => name.startsWith('pb-'))
+    }
+
+    expect(await roomOf([])).toEqual(['pb-0'])
+    expect(await roomOf([button('Αγορές')])).toEqual(['pb-8'])
   })
 
   it('leaves out what has nothing to show, and is no band when that is all there is', async () => {

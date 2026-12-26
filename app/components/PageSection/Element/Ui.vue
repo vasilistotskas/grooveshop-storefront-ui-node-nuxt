@@ -36,13 +36,25 @@ const binding = computed(() => UI_BINDINGS[props.type]!)
 /** Its title's level: one under the heading it stands below, and what it holds one under its own. */
 const level = useElementHeading(() => binding.value.heading === true && hasContent(props.part?.title))
 
+/** What dresses an element it holds bare: the look of a free section, but a group's members are of one size, the group's. */
+function lookOf(type: string): ElementLook | undefined {
+  const look = FREE_LOOKS[type]
+  switch (props.type) {
+    case 'avatar_group': return undefined
+    case 'field_group': return look && { ...look, ...(props.part?.size !== undefined && { size: props.part.size as string }) }
+    default: return look
+  }
+}
+/** A list's items stand apart, and hold the line between two of them. */
+const LIST_ITEM = 'relative py-3 first:pt-0 last:pb-0'
+
 type Slot = () => VNode[]
 /** What it holds, for the slot that takes it. */
 function held(elements: readonly ElementItem[], holds: UiBinding['holds']): Slot {
-  const bare = () => elements.filter(item => onCanvas || draws(item)).map(item => h(Element, { key: item.part.nodeId, ...item, noted: true }))
+  const bare = () => elements.filter(item => onCanvas || draws(item)).map(item => h(Element, { key: item.part.nodeId, ...item, look: lookOf(item.type), noted: true }))
   switch (holds) {
     case 'cells': return bare
-    case 'list': return () => bare().map(node => h('div', { key: node.key ?? undefined, role: 'listitem' }, [node]))
+    case 'list': return () => bare().map(node => h('div', { key: node.key ?? undefined, role: 'listitem', class: LIST_ITEM }, [node]))
     default: return () => [h(Elements, { elements })]
   }
 }

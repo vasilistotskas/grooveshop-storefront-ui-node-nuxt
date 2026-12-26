@@ -61,6 +61,8 @@ const props = withDefaults(defineProps<{
    * larger, and on a phone its link goes under it rather than beside.
    */
   headingSize?: 'md' | 'lg'
+  /** Where the heading row stands, over content that stands there too: left out, at the edge the text is read from. */
+  align?: 'center' | 'end'
   /** Drop the container for a band that runs edge to edge. */
   bleed?: boolean
   /** The section's look: `PageSection/BandBold` or `PageSection/BandMagazine`. */
@@ -93,6 +95,8 @@ const container = computed(() =>
 
 /** The bold look keeps to the page's surfaces. */
 const boldSurface = computed(() => props.surface === 'muted' || props.surface === 'inverted' ? props.surface : 'default')
+
+const ALIGNED = { center: 'flex-col items-center text-center', end: 'flex-col items-end text-end' } as const
 
 /** The colour of the heading row's small lines. */
 const lineColour = computed(() => props.surface === 'primary' ? 'text-highlighted' : 'text-muted')
@@ -161,7 +165,7 @@ const lineColour = computed(() => props.surface === 'primary' ? 'text-highlighte
         <div
           v-if="heading || subheading || eyebrow || button"
           class="flex justify-between gap-4"
-          :class="headingSize === 'lg'
+          :class="align ? ALIGNED[align] : headingSize === 'lg'
             ? `
               flex-col items-start gap-3.5
               lg:flex-row lg:items-end lg:gap-4

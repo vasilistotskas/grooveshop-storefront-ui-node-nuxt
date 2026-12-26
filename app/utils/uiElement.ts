@@ -99,7 +99,13 @@ export function uiElementProps(type: string, part: UiPart, context: UiPropsConte
 /** The few components that take what a merchant sets in a shape of their own. */
 const ADAPTED: Readonly<Record<string, (props: Record<string, unknown>, part: UiPart, avatar: (picture: UiPart) => Record<string, unknown>) => Record<string, unknown>>> = {
   avatar: (_, { src, alt }, avatar) => avatar({ src, alt }),
-  chat_message: (_, { nodeId, parts }) => ({ id: nodeId ?? '', role: 'user', parts: [{ type: 'text', text: parts }] }),
+  // The room under a message is its buttons': without any, none is left.
+  chat_message: ({ ui }, { nodeId, parts, elements, style }) => ({
+    id: nodeId ?? '',
+    role: 'user',
+    parts: [{ type: 'text', text: parts }],
+    ...(!elements?.length && { ui: { ...(ui as object), container: ['pb-0', styleClasses(style)?.container] } }),
+  }),
   color_mode_image: (_, { light, dark }) => {
     const picture = readyImage(light as ResolvedImage | undefined) ?? readyImage(dark as ResolvedImage | undefined)
     return { alt: picture?.alt ?? '', width: picture?.width, height: picture?.height, loading: 'lazy', class: 'h-auto max-w-full rounded-lg' }
