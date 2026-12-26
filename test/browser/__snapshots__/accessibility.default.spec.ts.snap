@@ -96,6 +96,8 @@ exports[`default > hero_carousel_pictures > undecided contrast 1`] = `"desktop l
 
 exports[`default > hero_showcase > undecided contrast 1`] = `"desktop light 10, desktop dark 10, phone light 10, phone dark 10"`;
 
+exports[`default > hero_showcase_bold > undecided contrast 1`] = `"desktop light 10, desktop dark 10, phone light 10, phone dark 10"`;
+
 exports[`default > image_gallery > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
 exports[`default > image_gallery_magazine > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
