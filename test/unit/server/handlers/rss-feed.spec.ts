@@ -12,6 +12,7 @@ import {
   rssPost as post,
   rssProductCategory as productCategory,
 } from '~~/test/fixtures/rssFeed'
+import { makePricePerUnit, makeProductCard } from '~~/test/fixtures/product'
 import type { BackendRequest } from '~~/test/helpers/nitro'
 import { backend, callRoute, jsonResponse, log, setRuntimeConfig } from '~~/test/helpers/nitro'
 
@@ -96,6 +97,30 @@ describe('GET /rss.xml', () => {
     expect(xml).toContain('<product:originalPrice>150</product:originalPrice>')
     expect(xml).toContain('<product:availability>in stock</product:availability>')
     expect(xml).toContain('<product:reviewCount>2</product:reviewCount>')
+  })
+
+  it('gives the price of one unit beside each price, for a product that has it', async () => {
+    const pack = { priorPrice: 7.5, quantity: 750, unit: 'ml' } as const
+    djangoServesTheCatalogue([
+      makeProductCard({ id: 1, finalPrice: 6, effectivePrice: 6, priorPrice: 7.5, announcedDiscountPercent: 20, pricePerUnit: makePricePerUnit(6, pack) }),
+      makeProductCard({ id: 2 }),
+    ])
+
+    const xml: string = (await feed()).body
+
+    expect(xml.match(/<product:(?:originalP|p)ricePerUnit.*?<\/product:\w+>/g)).toEqual([
+      '<product:pricePerUnit per="l">8</product:pricePerUnit>',
+      '<product:originalPricePerUnit per="l">10</product:originalPricePerUnit>',
+    ])
+  })
+
+  it('gives no unit price from before a reduction it does not announce', async () => {
+    djangoServesTheCatalogue([makeProductCard({ id: 1, finalPrice: 6, pricePerUnit: makePricePerUnit(6, { priorPrice: 7.5 }) })])
+
+    const xml: string = (await feed()).body
+
+    expect(xml).toContain('<product:pricePerUnit per="l">8</product:pricePerUnit>')
+    expect(xml).not.toContain('originalPricePerUnit')
   })
 
   it('serves images from the store\'s own asset host', async () => {

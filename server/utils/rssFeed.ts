@@ -392,6 +392,12 @@ async function processProducts(
       { 'product:price': productCurrentPrice(product) },
       { 'product:currency': currency },
     ]
+    // The feed offers the product at a price, so the law asks for the price
+    // per unit in it too (Directive 98/6/EC art. 3; `docs/price-per-unit.md` in Django).
+    const { pricePerUnit } = product
+    if (pricePerUnit) {
+      customElements.push(perUnitElement('product:pricePerUnit', pricePerUnit.amount, pricePerUnit.per))
+    }
 
     if (mainImageUrl) {
       customElements.push(mediaContent(mainImageUrl))
@@ -403,6 +409,9 @@ async function processProducts(
     if (announcement) {
       customElements.push({ 'product:discount': `${announcement.percent}%` })
       customElements.push({ 'product:originalPrice': announcement.priorPrice })
+      if (pricePerUnit?.priorAmount != null) {
+        customElements.push(perUnitElement('product:originalPricePerUnit', pricePerUnit.priorAmount, pricePerUnit.per))
+      }
     }
 
     if (typeof product.stock === 'number') {
@@ -427,6 +436,11 @@ async function processProducts(
   }
 
   return items
+}
+
+/** `<name per="l">8.67</name>`: the price of one litre. */
+function perUnitElement(name: string, amount: number, per: ReferenceUnitEnum): Record<string, unknown> {
+  return { [name]: [{ _attr: { per } }, amount] }
 }
 
 // No width or height: the variant is the box asked for, not the size served.

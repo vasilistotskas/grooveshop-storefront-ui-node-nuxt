@@ -69,6 +69,7 @@ watch(tiles, (items) => {
 const displayPrice = (product: Product) => pricingOf(product.id, product).price
 const wasPrice = (product: Product) => pricingOf(product.id, product).wasPrice
 const announcement = (product: Product) => pricingOf(product.id, product).announcement
+const perUnit = (product: Product) => pricingOf(product.id, product).perUnit
 
 // Two tiles per view on a phone (as the catalogue grid), three on a
 // tablet, four on desktop, with a peek of the next; arrows only where
@@ -257,6 +258,17 @@ const selectItem = useItemListTracking(() => titleId, () => 'Product suggestions
             {{ $i18n.n(displayPrice(item.product), 'currency') }}
           </span>
         </div>
+        <ProductPricePerUnit
+          v-if="perUnit(item.product)"
+          :amount="perUnit(item.product)!.amount"
+          :prior-amount="perUnit(item.product)!.priorAmount"
+          :per="perUnit(item.product)!.per"
+          prior-class="text-xs text-neutral-600 dark:text-neutral-400"
+          class="
+            text-base text-neutral-950
+            dark:text-neutral-50
+          "
+        />
       </article>
     </LazyUCarousel>
   </section>

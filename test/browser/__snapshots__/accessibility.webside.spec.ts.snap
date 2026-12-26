@@ -98,6 +98,8 @@ exports[`webside > hero_carousel_pictures > undecided contrast 1`] = `"desktop l
 
 exports[`webside > hero_showcase > undecided contrast 1`] = `"desktop light 10, desktop dark 10, phone light 10, phone dark 10"`;
 
+exports[`webside > hero_showcase_bold > undecided contrast 1`] = `"desktop light 10, desktop dark 10, phone light 10, phone dark 10"`;
+
 exports[`webside > image_gallery > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
 exports[`webside > image_gallery_magazine > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
@@ -172,11 +174,11 @@ exports[`webside > the product list > undecided contrast 1`] = `"desktop light 4
 
 exports[`webside > the product list under a hero > undecided contrast 1`] = `"desktop light 4, desktop dark 4, phone light 4, phone dark 4"`;
 
-exports[`webside > the product page > undecided contrast 1`] = `"desktop light 5, desktop dark 5, phone light 5, phone dark 5"`;
+exports[`webside > the product page > undecided contrast 1`] = `"desktop light 7, desktop dark 7, phone light 7, phone dark 7"`;
 
-exports[`webside > the product page without reviews > undecided contrast 1`] = `"desktop light 3, desktop dark 3, phone light 3, phone dark 3"`;
+exports[`webside > the product page without reviews > undecided contrast 1`] = `"desktop light 5, desktop dark 5, phone light 5, phone dark 5"`;
 
-exports[`webside > the product page, sold out > undecided contrast 1`] = `"desktop light 5, desktop dark 5, phone light 5, phone dark 5"`;
+exports[`webside > the product page, sold out > undecided contrast 1`] = `"desktop light 6, desktop dark 6, phone light 6, phone dark 6"`;
 
 exports[`webside > the search > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 

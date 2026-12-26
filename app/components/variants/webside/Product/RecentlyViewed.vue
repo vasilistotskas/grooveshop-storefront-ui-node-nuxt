@@ -36,12 +36,12 @@ const visibleItems = computed(() => {
 // so a B2B buyer doesn't see retail numbers right next to a wholesale
 // PDP price. The component is ClientOnly, so registering in a watcher
 // (post-mount by construction) is cache-safe.
-const { register: registerB2BPrice, finalPriceOf } = useB2BPricing()
+const { register: registerB2BPrice, pricingOf } = useB2BPricing()
 watch(visibleItems, (items) => {
   registerB2BPrice(items.map(item => item.id))
 }, { immediate: true })
-const displayPrice = (item: { id: number, finalPrice?: number | null }) =>
-  finalPriceOf(item.id, item.finalPrice)
+const pricing = (item: RecentlyViewedProduct) =>
+  pricingOf(item.id, { finalPrice: item.finalPrice, pricePerUnit: item.pricePerUnit })
 
 // Gracefully hide the whole section when empty — SSR renders nothing so
 // there's no CLS hit when localStorage hydrates with an empty history.
@@ -157,8 +157,17 @@ const selectItem = useItemListTracking(() => 'recently_viewed', () => 'Recently 
               dark:text-secondary-400
             "
           >
-            {{ $i18n.n(displayPrice(item) ?? 0, 'currency') }}
+            {{ $i18n.n(pricing(item).price ?? 0, 'currency') }}
           </p>
+          <ProductPricePerUnit
+            v-if="pricing(item).perUnit"
+            :amount="pricing(item).perUnit!.amount"
+            :per="pricing(item).perUnit!.per"
+            class="
+              text-sm text-secondary-600
+              dark:text-secondary-400
+            "
+          />
         </NuxtLinkLocale>
       </LazyUCarousel>
     </section>

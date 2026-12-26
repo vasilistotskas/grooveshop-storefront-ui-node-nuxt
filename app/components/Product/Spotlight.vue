@@ -44,7 +44,7 @@ const productReviewsEnabled = useStoreFeature('productReviews')
 
 const { product } = toRefs(props)
 
-const { name, to, soldOut, lowStockCount, displayFinalPrice, wasPrice, announcement, partInput, buy }
+const { name, to, soldOut, lowStockCount, displayFinalPrice, wasPrice, announcement, perUnit, partInput, buy }
   = useProductSpotlight(product, () => props.showAddToCart, {
     label: () => t('add_to_cart'),
     name: name => t('add_named', { name }),
@@ -183,6 +183,17 @@ const { name, to, soldOut, lowStockCount, displayFinalPrice, wasPrice, announcem
           >
             {{ $i18n.n(wasPrice, 'currency') }}
           </s>
+          <ProductPricePerUnit
+            v-if="perUnit"
+            :amount="perUnit.amount"
+            :prior-amount="perUnit.priorAmount"
+            :per="perUnit.per"
+            prior-class="text-sm text-muted"
+            class="
+              basis-full font-mono text-xl text-highlighted tabular-nums
+              sm:text-2xl
+            "
+          />
         </div>
 
         <!-- Above the stretched link, so it stays clickable. On a

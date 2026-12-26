@@ -1,3 +1,15 @@
+# [3.426.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.425.1...v3.426.0) (2026-12-26)
+
+### Features
+
+* **product:** the price per kilogram, litre and so on beside every price ([#928](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/928)) ([2ad6005](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/2ad60052f9c7dc48d1cf28143fb8d0bbc5e307d5)), references [vasilistotskas/grooveshop-django-api#1360](https://github.com/vasilistotskas/grooveshop-django-api/issues/1360)
+
+## [3.425.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.425.0...v3.425.1) (2026-12-26)
+
+### Bug Fixes
+
+* a redirect is followed after a click, and readable links on a warm band ([#929](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/929)) ([3e5757f](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/3e5757fd092349ac0f4ae5221a242f5d770946c1)), closes [#910](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/910) [#878](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/878) [#915](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/915)
+
 # [3.425.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.424.0...v3.425.0) (2026-12-26)
 
 ### Features

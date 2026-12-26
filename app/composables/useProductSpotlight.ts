@@ -22,7 +22,7 @@ export function useProductSpotlight(
 
   const productId = computed(() => product.value.id)
 
-  const { displayFinalPrice, wasPrice, announcement } = useShopperPrice(productId, product)
+  const { displayFinalPrice, wasPrice, announcement, perUnit } = useShopperPrice(productId, product)
 
   const name = computed(() => extractTranslated(product.value, 'name', locale.value) ?? '')
   const to = computed(() => localePath({ path: productUrl(product.value.id, product.value.slug) }))
@@ -43,5 +43,5 @@ export function useProductSpotlight(
     return cartEnabled.value && showAddToCart() ? resolvePart('product_add_to_cart', tenantStore.schemaName) : null
   })
 
-  return { name, to, soldOut, lowStockCount, displayFinalPrice, wasPrice, announcement, partInput, buy }
+  return { name, to, soldOut, lowStockCount, displayFinalPrice, wasPrice, announcement, perUnit, partInput, buy }
 }

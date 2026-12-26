@@ -1,4 +1,5 @@
 type ReductionFields = { priorPrice?: number | null, announcedDiscountPercent?: number | null }
+type PerUnitField = { pricePerUnit?: PricePerUnit | null }
 
 /** A price reduction a shopper may be told about (EU Omnibus rule). */
 export interface PriceAnnouncement {
@@ -34,6 +35,18 @@ export function productAnnouncement(product: ReductionFields): PriceAnnouncement
     : undefined
 }
 
+/**
+ * The price of one kilogram, litre, metre, wash, dose or piece, which the law
+ * asks for beside a price (Directive 98/6/EC; `Product/PricePerUnit`). Django
+ * works out each amount; the app only picks the one of the price it shows.
+ */
+export interface ShopperPricePerUnit {
+  amount: number
+  /** The same of the number to strike through, where one is struck. */
+  priorAmount: number | undefined
+  per: ReferenceUnitEnum
+}
+
 /** What a shopper is shown a product costs, and what stands beside it. */
 export interface ShopperPricing<F extends number | null | undefined = number> {
   price: number | F
@@ -45,6 +58,8 @@ export interface ShopperPricing<F extends number | null | undefined = number> {
   wasPrice: number | undefined
   /** The reduction a consumer may be told about: none under a wholesale price. */
   announcement: PriceAnnouncement | undefined
+  /** `price`, and `wasPrice` where there is one, for one unit: only for a product whose store wrote what the pack holds. */
+  perUnit: ShopperPricePerUnit | undefined
 }
 
 /**
@@ -68,8 +83,8 @@ export function shopperFinalPrice<R extends number | null | undefined>(
 
 /** {@link shopperFinalPrice} of a product, with what to say beside it. */
 export function shopperPricing<F extends number | null | undefined>(
-  product: { finalPrice: F, effectivePrice?: number | null } & ReductionFields,
-  wholesale: Pick<B2bPrice, 'finalPrice'> | undefined,
+  product: { finalPrice: F, effectivePrice?: number | null } & ReductionFields & PerUnitField,
+  wholesale: Pick<B2bPrice, 'finalPrice' | 'pricePerUnit'> | undefined,
   promotionsCombine: boolean,
 ): ShopperPricing<F> {
   const retail = productCurrentPrice(product)
@@ -79,11 +94,26 @@ export function shopperPricing<F extends number | null | undefined>(
   const paysWholesale = wholesale !== undefined && (!promotionsCombine || price !== retail)
   if (!paysWholesale) {
     const announcement = productAnnouncement(product)
-    return { price, wasPrice: announcement?.priorPrice, announcement }
+    return {
+      price,
+      wasPrice: announcement?.priorPrice,
+      announcement,
+      perUnit: perUnitOf(product.pricePerUnit, announcement && product.pricePerUnit?.priorAmount),
+    }
   }
+  const wasPrice = retail != null && price != null && price < retail ? retail : undefined
   return {
     price,
-    wasPrice: retail != null && price != null && price < retail ? retail : undefined,
+    wasPrice,
     announcement: undefined,
+    // The struck number is the retail price, so the struck price per unit is too.
+    perUnit: perUnitOf(wholesale.pricePerUnit, wasPrice !== undefined ? product.pricePerUnit?.amount : undefined),
   }
+}
+
+function perUnitOf(
+  own: PricePerUnit | null | undefined,
+  priorAmount: number | null | undefined,
+): ShopperPricePerUnit | undefined {
+  return own ? { amount: own.amount, priorAmount: priorAmount ?? undefined, per: own.per } : undefined
 }

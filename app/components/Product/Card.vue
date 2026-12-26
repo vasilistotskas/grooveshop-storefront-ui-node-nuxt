@@ -101,7 +101,7 @@ const productName = computed(() => {
 // English shopper to the Greek product page.
 const to = computed(() => localePath({ path: productUrl(productId.value, product.value.slug) }))
 
-const { displayFinalPrice, wasPrice, announcement } = useShopperPrice(productId, product)
+const { displayFinalPrice, wasPrice, announcement, perUnit } = useShopperPrice(productId, product)
 
 const outOfStock = computed(() => (product.value?.stock ?? 0) <= 0)
 
@@ -328,6 +328,17 @@ const onFavouriteDelete = () => emit('favourite-delete')
           "
         />
       </div>
+      <ProductPricePerUnit
+        v-if="perUnit"
+        :amount="perUnit.amount"
+        :prior-amount="perUnit.priorAmount"
+        :per="perUnit.per"
+        prior-class="text-sm text-muted"
+        class="
+          font-mono text-base text-highlighted tabular-nums
+          sm:text-lg
+        "
+      />
 
       <p
         v-if="lowStockCount"
