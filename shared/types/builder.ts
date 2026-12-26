@@ -328,6 +328,18 @@ export interface CatalogueDataLimits {
   maxQueriesPerDocument: number
 }
 
+/**
+ * One static template's route facts as the catalogue states them to Django
+ * (IndexNow and friends): where it is served, which store features must be
+ * on (`src/tenant/features.py`, snake_case) and whether search engines may
+ * index it.
+ */
+export interface CatalogueTemplateRoute {
+  path: `/${string}`
+  features: string[]
+  indexed: boolean
+}
+
 export interface BlockCatalogue {
   hash: string
   blocks: CatalogueBlock[]
@@ -345,6 +357,13 @@ export interface BlockCatalogue {
    * as the ones laid out on every blog post: a link cannot lead to one.
    */
   templatesWithoutAddress: string[]
+  /**
+   * Each template with an address of its own: its path, the store features it
+   * needs (Django's snake_case names, `src/tenant/features.py`) and whether
+   * search engines may index it. Templates in `templatesWithoutAddress` are
+   * omitted.
+   */
+  templateRoutes: Record<string, CatalogueTemplateRoute>
   /**
    * The document of each template that holds an anchor, as a store that saved
    * none has it: what the page draws, and what an editor starts from.

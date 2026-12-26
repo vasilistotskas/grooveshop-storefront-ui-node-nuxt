@@ -69,6 +69,22 @@ export function blockedFeaturePaths(
 }
 
 /**
+ * The store features a route needs, all of them on: every row of
+ * `FEATURE_GATED_ROUTES` whose prefix matches `path` (segment boundary,
+ * locale prefix stripped), sorted and deduplicated.
+ */
+export function routeFeatures(path: string): StoreFeatureName[] {
+  const { route } = splitLocale(path)
+  const features = new Set<StoreFeatureName>()
+  for (const entry of FEATURE_GATED_ROUTES) {
+    if (route === entry.path || route.startsWith(`${entry.path}/`)) {
+      for (const feature of entry.features ?? []) features.add(feature)
+    }
+  }
+  return [...features].toSorted()
+}
+
+/**
  * Whether a link's path lands on a blocked route.
  *
  * Compared with the locale prefix stripped, because menu rows carry
