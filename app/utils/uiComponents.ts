@@ -8,6 +8,8 @@ export interface UiListBinding {
   needs: readonly string[] | 'always'
   requires?: readonly string[]
   main?: string
+  /** The prop of an item that takes items of its own kind. */
+  inner?: string
 }
 
 /** How a page fills a Nuxt UI component: what the block's settings do not say. */
@@ -16,14 +18,14 @@ export interface UiBinding {
   needs: readonly string[] | 'always'
   /** The settings it cannot be drawn without, every one of them. */
   requires?: readonly string[]
-  /** The lists it is drawn from, each item by the same rule as an element. */
+  /** The lists it is drawn from, each item by the same rule as an element: one that draws in every list. */
   lists?: readonly UiListBinding[]
   /** The slot its own elements go in. */
   main?: string
   /** Its other slots that take elements: the block's part to the component's slot. */
   slots?: Readonly<Record<string, string>>
   /** It places what it holds itself. */
-  holds?: 'cells' | 'list'
+  holds?: 'cells' | 'list' | 'copies' | 'slides'
   /** It takes the whole width of its place. */
   wide?: true
   /** Its title is a heading. */
@@ -58,8 +60,15 @@ export const UI_COMPONENTS: Readonly<Record<string, Component>> = {
   color_mode_avatar: load(() => import('@nuxt/ui/components/color-mode/ColorModeAvatar.vue')),
   color_mode_image: load(() => import('@nuxt/ui/components/color-mode/ColorModeImage.vue')),
   accordion: load(() => import('@nuxt/ui/components/Accordion.vue')),
+  carousel: load(() => import('@nuxt/ui/components/Carousel.vue')),
+  chart: load(() => import('@nuxt/ui/components/Chart.vue')),
+  marquee: load(() => import('@nuxt/ui/components/Marquee.vue')),
+  progress: load(() => import('@nuxt/ui/components/Progress.vue')),
+  progress_group: load(() => import('@nuxt/ui/components/ProgressGroup.vue')),
   stepper: load(() => import('@nuxt/ui/components/Stepper.vue')),
+  table: load(() => import('@nuxt/ui/components/Table.vue')),
   tabs: load(() => import('@nuxt/ui/components/Tabs.vue')),
+  tree: load(() => import('@nuxt/ui/components/Tree.vue')),
   timeline: load(() => import('@nuxt/ui/components/Timeline.vue')),
 }
 
@@ -88,7 +97,14 @@ export const UI_BINDINGS: Readonly<Record<string, UiBinding>> = {
   color_mode_avatar: { needs: ['light', 'dark'] },
   color_mode_image: { needs: ['light', 'dark'] },
   accordion: { needs: [], lists: [{ prop: 'items', needs: ['content'], requires: ['label'], main: 'body' }], wide: true },
+  carousel: { needs: [], main: 'default', holds: 'slides', wide: true },
+  chart: { needs: [], lists: [{ prop: 'categories', needs: ['label'], requires: ['label'] }, { prop: 'data', needs: ['values'], requires: ['label'] }], wide: true },
+  marquee: { needs: [], main: 'default', holds: 'copies', wide: true },
+  progress: { needs: ['label'], requires: ['label', 'modelValue'], wide: true },
+  progress_group: { needs: [], lists: [{ prop: 'items', needs: ['label'], requires: ['label', 'value'] }], wide: true },
   stepper: { needs: [], lists: [{ prop: 'items', needs: ['title'], requires: ['title'], main: 'content' }], wide: true },
+  table: { needs: [], lists: [{ prop: 'columns', needs: ['label'], requires: ['label'] }, { prop: 'data', needs: ['cells'] }], wide: true },
   tabs: { needs: [], lists: [{ prop: 'items', needs: ['content'], requires: ['label'], main: 'content' }], wide: true },
+  tree: { needs: [], lists: [{ prop: 'items', needs: ['label'], requires: ['label'], inner: 'children' }], wide: true },
   timeline: { needs: [], lists: [{ prop: 'items', needs: ['date', 'title', 'description'], main: 'description' }], wide: true },
 }

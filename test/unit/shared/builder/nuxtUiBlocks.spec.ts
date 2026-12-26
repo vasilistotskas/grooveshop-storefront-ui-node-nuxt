@@ -22,6 +22,10 @@ const OWN: Record<string, readonly string[]> = {
   // Its words, which Nuxt UI takes as what is inside it.
   Link: ['label'],
   PageColumns: ['columns'],
+  // How many slides are in sight, and names Nuxt UI asks of the page.
+  Carousel: ['columns', 'label'],
+  Progress: ['label'],
+  Tree: ['label'],
   PageGrid: ['columns'],
 }
 
@@ -32,9 +36,9 @@ describe.each(Object.entries(OFFERED))('the element of %s', (name, offered) => {
   const settings = Object.keys(definition.schema.shape).filter(setting => setting !== 'style')
   const own = OWN[name] ?? []
 
-  it('has every setting the table gives its component, but the ones that wait, and its own', () => {
+  it('has every setting the table gives its component, and its own', () => {
     const given = [...set.values()].filter(({ decision }) => !['out', 'look', 'slot', 'items', 'action'].includes(decision.as)).map(prop => prop.name)
-    expect(settings.toSorted()).toEqual([...given.filter(prop => !offered.later?.includes(prop)), ...own].toSorted())
+    expect(settings.toSorted()).toEqual([...given, ...own].toSorted())
   })
 
   it.each(settings.filter(setting => !own.includes(setting)))('takes %s as the table says', (setting) => {
@@ -76,18 +80,19 @@ describe.each(ITEMS)('the item %s of %s', (type, name, offered) => {
 
   // The platform's own (a logo) has no properties of the package to be held to.
   it.runIf(set.length > 0)('has every setting the table gives it', () => {
-    expect(Object.keys(definition.schema.shape).toSorted()).toEqual(set.filter(({ decision }) => !['out', 'look', 'items', 'action'].includes(decision.as)).map(prop => prop.name).toSorted())
+    expect(Object.keys(definition.schema.shape).toSorted()).toEqual([...set.filter(({ decision }) => !['out', 'look', 'items', 'action'].includes(decision.as)).map(prop => prop.name), ...Object.keys(offered.own ?? {})].toSorted())
   })
 
   it('needs settings it has, and holds any element where the component has a place for them', () => {
     const settings = Object.keys(definition.schema.shape)
     expect([...offered.needs === 'always' ? [] : offered.needs ?? [], ...offered.requires ?? []].filter(need => !settings.includes(need))).toEqual([])
-    expect(definition.children.allowed).toEqual(offered.main ? ELEMENT_TYPES : [])
+    // A name of a tree holds names.
+    expect(definition.children.allowed).toEqual(offered.main ? ELEMENT_TYPES : type === 'tree_item' ? ['tree_item'] : [])
     expect(offered.main === undefined || table.get(name)!.slots.some(slot => slot.name === offered.main && slot.decision.as === 'items')).toBe(true)
   })
 
   it('stands in its own element alone', () => {
-    expect([...byType.values()].filter(({ children }) => children.allowed.includes(type)).map(block => block.type)).toEqual([typeOf(name)])
+    expect([...byType.values()].filter(({ children }) => children.allowed.includes(type)).map(block => block.type).filter(owner => owner !== type)).toEqual([typeOf(name)])
   })
 })
 

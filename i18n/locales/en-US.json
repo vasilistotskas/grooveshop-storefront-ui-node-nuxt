@@ -603,6 +603,12 @@
     }
   },
   "elements": {
-    "step": "Step {step} of {total}: {name}"
+    "step": "Step {step} of {total}: {name}",
+    "pause": "Pause",
+    "resume": "Resume",
+    "carousel": "Slides",
+    "table": "Table",
+    "tree": "List with levels",
+    "numbers": "See the numbers"
   }
 }

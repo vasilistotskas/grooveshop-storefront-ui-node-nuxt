@@ -28,12 +28,48 @@ const onCanvas = useBuilderSurface() === 'canvas'
 const Element = resolveComponent('PageSectionElement')
 const Elements = resolveComponent('PageSectionElements')
 const Logos = resolveComponent('PageSectionElementLogos')
+const Moving = resolveComponent('LazyPageSectionElementMoving')
+const Copy = resolveComponent('LazyPageSectionElementCopy')
 /** An avatar's picture through Media Stream, as every other picture of a page (Nuxt UI's own image component would send it through IPX, which serves the app's `public/` folder only). */
 const avatarPicture = { img: resolveComponent('ImgWithFallback') }
 const pictureUrl = (picture: ResolvedAsset, width: number) => image(picture.path, { width, format: 'webp' }, { provider: 'mediaStream' })
 
+const { t } = useI18n({ useScope: 'global' })
 const binding = computed(() => UI_BINDINGS[props.type]!)
 const list = useElementItems(() => props.type, () => props.part, { Elements, EmptyNote: resolveComponent('LazyPageSectionElementEmptyNote') })
+const data = useElementData(() => props.type, () => props.part, {
+  Scroll: resolveComponent('LazyPageSectionElementScroll'), Numbers: resolveComponent('LazyPageSectionElementNumbers'), Icon: resolveComponent('UIcon'), Link: resolveComponent('NuxtLink'),
+})
+
+/** What moves by itself stands still once the visitor stops it, for who asked for less motion, and while it is edited. */
+const stopped = ref(onCanvas)
+const calm = import.meta.client ? useMediaQuery('(prefers-reduced-motion: reduce)') : ref(false)
+const moves = computed(() => {
+  const { autoplay, autoScroll, marquee } = props.part ?? {}
+  return props.type === 'marquee' || (props.type === 'page_logos' && marquee === true) || (props.type === 'carousel' && (autoplay === true || autoScroll === true))
+})
+/** One object each, since a new one starts the carousel again. A press in it stops it for good, by the button's own switch. */
+const PLAYS = { stopOnInteraction: false, stopOnMouseEnter: true, stopOnFocusIn: true }
+const carouselProps = () => {
+  const playing = !stopped.value && !calm.value && PLAYS
+  const stop = () => {
+    if (moves.value) stopped.value = true
+  }
+  return {
+    'items': (props.part?.elements ?? []).filter(item => onCanvas || draws(item)),
+    'autoplay': props.part?.autoplay === true && playing,
+    'autoScroll': props.part?.autoScroll === true && playing,
+    'aria-label': props.part?.label || t('elements.carousel'),
+    'onPointerdown': stop,
+    'onKeydown': stop,
+  }
+}
+/** What a moving row holds, given as many times as the row asks for it: the first is for everyone, each other for the eye alone. */
+function repeated(nodes: () => VNode[], times: number): Slot {
+  let asked = 0
+  return () => asked++ % times === 0 ? nodes() : [h(Copy, null, { default: nodes })]
+}
+
 /** Its title's level: one under the heading it stands below, and what it holds one under its own. */
 const level = useElementHeading(() => binding.value.heading === true && hasContent(props.part?.title))
 
@@ -51,12 +87,13 @@ const FEW_ACROSS = 4
 /** A list's items stand apart, and hold the line between two of them. */
 const LIST_ITEM = ['relative py-3 first:pt-0 last:pb-0', ELEMENTS_FIT]
 
-type Slot = () => VNode[]
+type Slot = (scope?: { item: ElementItem }) => VNode[]
 /** What it holds, for `slot`, which takes it; `place` is the part of it these stand in (a card's foot), to be picked on the editor's preview. */
 function held(elements: readonly ElementItem[], slot: string, holds: UiBinding['holds'], place?: UiPart): Slot {
   const bare = () => elements.filter(item => onCanvas || draws(item)).map(item => h(Element, { key: item.part.nodeId, ...item, look: lookOf(item.type), noted: true }))
   switch (holds) {
     case 'cells': return bare
+    case 'copies': return repeated(bare, (props.part?.repeat as number | undefined) ?? MARQUEE_COPIES)
     case 'list': return () => bare().map(node => h('div', { key: node.key ?? undefined, role: 'listitem', class: LIST_ITEM }, [node]))
     default: return () => [h(Elements, { elements, gap: elementsGap(props.type, slot, props.part?.style), ...mark(place) })]
   }
@@ -67,7 +104,12 @@ function slotsOf(part: UiPart): Record<string, Slot> {
   const { main, slots = {}, holds } = binding.value
   const taken = (elements: readonly ElementItem[] | undefined) => elements?.some(item => onCanvas || draws(item)) ? elements : undefined
   const own = taken(part.elements)
-  if (props.type === 'page_logos') return { default: () => [h(Logos, { logos: part.items, logoClass: styleClasses(part.style)?.logo })] }
+  if (props.type === 'page_logos') {
+    const logos = () => [h(Logos, { logos: part.items, logoClass: styleClasses(part.style)?.logo })]
+    return { default: part.marquee === true ? repeated(logos, MARQUEE_COPIES) : logos }
+  }
+  // One slide each, laid out as anything alone in its place.
+  if (props.type === 'carousel') return { default: scope => [h(Elements, { key: scope!.item.part.nodeId, elements: [scope!.item] })] }
   if (props.type === 'link') return { default: () => [h('span', { class: ['inline-flex max-w-full flex-wrap items-center gap-2 underline underline-offset-4', ELEMENTS_FIT] }, [part.label as string, ...held(own ?? [], 'default', 'cells')()])] }
   return {
     ...(main && own && { [main]: held(own, main, holds) }),
@@ -85,6 +127,10 @@ const onClose = (open: boolean) => {
   if (!open && !onCanvas) close(props.part!)
 }
 
+const onPaused = (next: boolean) => {
+  stopped.value = next
+}
+
 const Drawn = () => {
   const { type, part, look } = props
   const component = UI_COMPONENTS[type]
@@ -92,17 +138,26 @@ const Drawn = () => {
   const slots = new Set([...Object.keys(binding.value.slots ?? {}), ...(binding.value.lists ?? []).map(({ prop }) => prop)])
   const context = { linkTo, pictureUrl, avatarPicture, slots }
   const filled = slotsOf(part)
-  const items = list.list.value && list.drawn(item => settingProps(type, item, context))
+  const settingsOf = (item: UiPart) => settingProps(type, item, context)
+  const items = list.list.value && list.drawn(settingsOf)
+  const figures = data(settingsOf)
   // Nuxt UI puts a chip's attributes on what it holds, which has a mark of its own: on the editor's preview the chip gets a box to carry its mark.
   const boxed = type === 'chip' && onCanvas
   const drawn = h(component, {
     ...(!boxed && mark(part)),
     ...look,
-    ...uiElementProps(type, part, context, { holds: binding.value.main !== undefined && binding.value.main in filled, count: list.count.value }),
+    ...uiElementProps(type, part, context, { holds: binding.value.main !== undefined && binding.value.main in filled, count: list.count.value, paused: stopped.value }),
+    ...(type === 'carousel' && carouselProps()),
+    ...(type === 'marquee' && { repeat: part.repeat ?? MARQUEE_COPIES }),
     ...items?.props,
+    ...figures?.props,
     ...(part.close === true && { 'onUpdate:open': onClose }),
     ...(binding.value.heading && { as: { title: `h${level.value}` } }),
-  }, { ...filled, ...items?.slots })
+  }, { ...filled, ...items?.slots, ...figures?.slots })
+  if (figures?.around) return figures.around(drawn)
+  const box = type === 'carousel' ? h('div', { class: '@container w-full' }, [drawn]) : drawn
+  if (moves.value) return h(Moving, { 'paused': stopped.value, 'onUpdate:paused': onPaused }, { default: () => [box] })
+  if (type === 'carousel') return box
   // What stands across changes with the room it has, not with the screen: a row of steps in a narrow card is a column.
   if (items) return h('div', { 'class': '@container', 'data-many': list.count.value > FEW_ACROSS ? '' : undefined }, [drawn, ...(items.status ? [h('p', { role: 'status', class: 'sr-only' }, items.status)] : [])])
   return boxed ? h('span', { ...mark(part), class: 'inline-flex' }, [drawn]) : drawn

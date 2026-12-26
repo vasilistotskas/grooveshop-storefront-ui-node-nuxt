@@ -166,6 +166,12 @@ export interface BlockConfig<Schema extends ZodObject = ZodObject> {
    */
   childList?: Readonly<Record<string, string>>
   /**
+   * Each item of a `childList` gets its place among its kind too (`place`,
+   * hidden ones counted): for lists that answer each other by place, such as
+   * the columns of a table and the texts of its rows.
+   */
+  childPlaces?: true
+  /**
    * The prop that receives ALL of the block's children as one list, in order,
    * each as `{ type, part }`: its block type (without the version) and its
    * settings with its own `nodeId`, a list the component draws element by

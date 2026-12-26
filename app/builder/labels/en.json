@@ -341,7 +341,12 @@
       }
     },
     "page_logos": {
-      "label": "Logos"
+      "label": "Logos",
+      "settings": {
+        "marquee": {
+          "help": "A shopper stops it with a button."
+        }
+      }
     },
     "partner": {
       "label": "Partner"
@@ -589,6 +594,144 @@
         },
         "avatar": {
           "help": "On the line, in place of the icon."
+        }
+      }
+    },
+    "carousel": {
+      "label": "Carousel",
+      "settings": {
+        "label": {
+          "label": "What it shows",
+          "help": "Not shown: it is read out to who cannot see the page, such as \"Pictures of the store\"."
+        },
+        "columns": {
+          "label": "How many are in sight",
+          "help": "On a computer. On a phone one is."
+        },
+        "duration": {
+          "label": "How slowly it changes",
+          "help": "From 10, quickly, to 60, slowly."
+        },
+        "align": {
+          "label": "Place of the current slide"
+        }
+      }
+    },
+    "chart": {
+      "label": "Chart",
+      "settings": {
+        "type": {
+          "label": "Kind",
+          "help": "Default: a line."
+        },
+        "height": {
+          "label": "Height in pixels",
+          "help": "Default: 300."
+        }
+      }
+    },
+    "chart_series": {
+      "label": "Series",
+      "settings": {
+        "label": {
+          "label": "Name",
+          "help": "What it counts, such as \"Sales\". The first series takes the first number of every point, the second the second."
+        }
+      }
+    },
+    "chart_point": {
+      "label": "Point",
+      "settings": {
+        "label": {
+          "label": "Name",
+          "help": "Such as a month."
+        }
+      }
+    },
+    "marquee": {
+      "label": "Moving row",
+      "settings": {
+        "reverse": {
+          "label": "The other way"
+        }
+      }
+    },
+    "progress": {
+      "label": "Progress bar",
+      "settings": {
+        "label": {
+          "label": "What it shows"
+        },
+        "status": {
+          "help": "Default: on."
+        }
+      }
+    },
+    "progress_group": {
+      "label": "Shared bar",
+      "settings": {
+        "max": {
+          "label": "What the whole is",
+          "help": "Empty: 100, so the parts are percentages."
+        },
+        "status": {
+          "label": "Show the percentage of all together"
+        }
+      }
+    },
+    "progress_group_item": {
+      "label": "Share",
+      "settings": {
+        "label": {
+          "label": "Name"
+        },
+        "value": {
+          "label": "How much it is"
+        }
+      }
+    },
+    "table": {
+      "label": "Table",
+      "settings": {
+        "caption": {
+          "label": "Title of the table"
+        }
+      }
+    },
+    "table_column": {
+      "label": "Table column",
+      "settings": {
+        "label": {
+          "label": "Name of the column"
+        },
+        "align": {
+          "help": "Right for numbers."
+        }
+      }
+    },
+    "table_row": {
+      "label": "Table row"
+    },
+    "tree": {
+      "label": "List with levels",
+      "settings": {
+        "label": {
+          "label": "What it shows",
+          "help": "Not shown: it is read out to who cannot see the page."
+        },
+        "disabled": {
+          "help": "Nothing opens or closes."
+        }
+      }
+    },
+    "tree_item": {
+      "label": "Name in a list",
+      "settings": {
+        "label": {
+          "label": "Name"
+        },
+        "to": {
+          "help": "Only on a name that holds no others: one that does opens instead."
         }
       }
     }
@@ -1018,6 +1161,193 @@
     "reverse": {
       "label": "From the newest to the oldest",
       "help": "The moments under the current one are in colour, not the ones over it. The order is yours to set."
+    },
+    "ariaDescription": {
+      "label": "Description for who cannot see the chart",
+      "help": "What it shows, in a sentence or two."
+    },
+    "ariaLabel": {
+      "label": "Name of the chart",
+      "help": "Not shown: it is read out to who cannot see the chart. Empty: the names of the series."
+    },
+    "arrows": {
+      "label": "Arrows",
+      "help": "Default: on. They stay while there are no dots, so a visitor who does not swipe can move it too."
+    },
+    "aspectRatio": {
+      "label": "Width to height",
+      "help": "2 means twice as wide as it is high. Not used when a height is set."
+    },
+    "autoHeight": {
+      "label": "As high as each slide"
+    },
+    "autoplay": {
+      "label": "Changes by itself",
+      "help": "A shopper stops it with a button. It does not move for who asked for less motion."
+    },
+    "autoScroll": {
+      "label": "Scrolls all the time",
+      "help": "A shopper stops it with a button. It does not move for who asked for less motion."
+    },
+    "cells": {
+      "label": "The texts of the row",
+      "help": "The first goes in the first column, the second in the second. If you change the order of the columns, change the texts too.",
+      "c1": {
+        "label": "Column 1"
+      },
+      "c2": {
+        "label": "Column 2"
+      },
+      "c3": {
+        "label": "Column 3"
+      },
+      "c4": {
+        "label": "Column 4"
+      },
+      "c5": {
+        "label": "Column 5"
+      },
+      "c6": {
+        "label": "Column 6"
+      },
+      "c7": {
+        "label": "Column 7"
+      },
+      "c8": {
+        "label": "Column 8"
+      }
+    },
+    "collapsedIcon": {
+      "label": "Icon while closed"
+    },
+    "containScroll": {
+      "label": "At the ends"
+    },
+    "curve": {
+      "label": "Shape of the line"
+    },
+    "defaultExpanded": {
+      "label": "Open at first"
+    },
+    "dots": {
+      "label": "Dots",
+      "help": "One for each slide, under it."
+    },
+    "dragFree": {
+      "label": "Stops where it is let go"
+    },
+    "expandedIcon": {
+      "label": "Icon while open"
+    },
+    "fade": {
+      "label": "One fades into the next",
+      "help": "One slide at a time."
+    },
+    "grid": {
+      "label": "Lines behind it",
+      "help": "Default: on."
+    },
+    "inverted": {
+      "label": "From the other side"
+    },
+    "legend": {
+      "label": "Key to the colours",
+      "help": "Default: when there is more than one colour."
+    },
+    "loop": {
+      "label": "Starts again at the end"
+    },
+    "modelValue": {
+      "label": "Percentage",
+      "help": "From 0 to 100."
+    },
+    "nextIcon": {
+      "label": "Icon of the next one"
+    },
+    "prevIcon": {
+      "label": "Icon of the one before"
+    },
+    "overlay": {
+      "label": "Fades at the edges",
+      "help": "Default: on."
+    },
+    "pauseOnHover": {
+      "label": "Stops under the mouse"
+    },
+    "points": {
+      "label": "Dots on the line"
+    },
+    "repeat": {
+      "label": "How many times it repeats",
+      "help": "More when there are few elements and a space is left."
+    },
+    "skipSnaps": {
+      "label": "A quick swipe passes over slides"
+    },
+    "slidesToScroll": {
+      "label": "How many change at once"
+    },
+    "stacked": {
+      "label": "One series on top of the other",
+      "help": "For parts of a whole. Not used by plain lines."
+    },
+    "startIndex": {
+      "label": "Which slide it starts at",
+      "help": "1 for the first."
+    },
+    "status": {
+      "label": "Show the percentage"
+    },
+    "thickness": {
+      "label": "Thickness of the ring"
+    },
+    "tooltip": {
+      "label": "The numbers under the mouse",
+      "help": "Default: on."
+    },
+    "transition": {
+      "label": "Moves when it changes",
+      "help": "Default: on."
+    },
+    "wheelGestures": {
+      "label": "The wheel moves it too"
+    },
+    "xAxis": {
+      "label": "Names under it",
+      "help": "Default: on."
+    },
+    "yAxis": {
+      "label": "Numbers at the side",
+      "help": "Default: on."
+    },
+    "xLabel": {
+      "label": "What the names under it are"
+    },
+    "yLabel": {
+      "label": "What the numbers at the side are",
+      "help": "Such as \"Kilos\"."
+    },
+    "values": {
+      "label": "The numbers of the point",
+      "help": "The first for the first series, the second for the second.",
+      "v1": {
+        "label": "Series 1"
+      },
+      "v2": {
+        "label": "Series 2"
+      },
+      "v3": {
+        "label": "Series 3"
+      },
+      "v4": {
+        "label": "Series 4"
+      },
+      "v5": {
+        "label": "Series 5"
+      },
+      "v6": {
+        "label": "Series 6"
+      }
     }
   },
   "documentSettings": {
@@ -1067,7 +1397,10 @@
       "solid": "Solid",
       "dashed": "Dashed",
       "dotted": "Dotted",
-      "multiple": "As many as the shopper likes"
+      "multiple": "As many as the shopper likes",
+      "area": "Line with colour under it",
+      "bar": "Bars",
+      "donut": "Ring"
     },
     "variant": {
       "thread": "Woven strip",
@@ -1088,7 +1421,8 @@
     "align": {
       "left": "Left",
       "center": "Centre",
-      "end": "Right"
+      "end": "Right",
+      "start": "Start"
     },
     "theme": {
       "light": "Light",
@@ -1210,6 +1544,13 @@
     },
     "activationMode": {
       "manual": "With Enter or Space"
+    },
+    "containScroll": {
+      "keepSnaps": "A stop for every slide"
+    },
+    "curve": {
+      "monotone": "Curved",
+      "step": "In steps"
     }
   },
   "routes": {
@@ -1376,6 +1717,57 @@
         "title": "Title",
         "description": "Write here what happened or will happen."
       }
+    },
+    "carousel": {
+      "default": {
+        "label": "Slides"
+      }
+    },
+    "chart": {
+      "default": {
+        "ariaLabel": "Sales by month"
+      }
+    },
+    "chart_series": {
+      "default": {
+        "label": "Sales"
+      }
+    },
+    "chart_point": {
+      "default": {
+        "label": "Month"
+      }
+    },
+    "progress": {
+      "default": {
+        "label": "Progress"
+      }
+    },
+    "progress_group_item": {
+      "default": {
+        "label": "Share"
+      }
+    },
+    "table": {
+      "default": {
+        "caption": "Table title"
+      }
+    },
+    "table_column": {
+      "default": {
+        "label": "Column"
+      }
+    },
+    "table_row": {
+      "default": {
+        "cells.c1": "Text",
+        "cells.c2": "Text"
+      }
+    },
+    "tree_item": {
+      "default": {
+        "label": "Name"
+      }
     }
   },
   "pageDesigns": {
@@ -1482,7 +1874,37 @@
     "list": "The row of names",
     "separator": "The line between",
     "trailingBadge": "Small label",
-    "trigger": "What is pressed"
+    "trigger": "What is pressed",
+    "viewport": "The room of the slides",
+    "controls": "The controls",
+    "prev": "The one before",
+    "next": "The next one",
+    "dots": "The dots",
+    "tooltip": "The box of numbers",
+    "tooltipTitle": "The title of the box",
+    "tooltipRow": "Each line of the box",
+    "tooltipIndicator": "The colour in the box",
+    "tooltipLabel": "The name in the box",
+    "tooltipValue": "The number in the box",
+    "segment": "Each share",
+    "status": "The percentage",
+    "itemLeadingIcon": "Icon of the share",
+    "itemLeadingDot": "Dot of the share",
+    "itemLabel": "Name of the share",
+    "itemTrailing": "Percentage of the share",
+    "caption": "Title of the table",
+    "thead": "The column names together",
+    "tbody": "The rows together",
+    "tr": "Each row",
+    "th": "Column name",
+    "td": "Each cell",
+    "link": "Each name",
+    "linkLeadingIcon": "Icon before the name",
+    "linkLabel": "The words of the name",
+    "linkTrailing": "The end of the line",
+    "linkTrailingIcon": "Icon after the name",
+    "listWithChildren": "The names of a level",
+    "itemWithChildren": "Each name further in"
   },
   "styleScales": {
     "padding": {

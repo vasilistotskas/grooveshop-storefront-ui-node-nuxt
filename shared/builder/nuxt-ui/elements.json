@@ -1,5 +1,71 @@
 {
   "groups": {
+    "cells": {
+      "c1": [
+        "text",
+        500
+      ],
+      "c2": [
+        "text",
+        500
+      ],
+      "c3": [
+        "text",
+        500
+      ],
+      "c4": [
+        "text",
+        500
+      ],
+      "c5": [
+        "text",
+        500
+      ],
+      "c6": [
+        "text",
+        500
+      ],
+      "c7": [
+        "text",
+        500
+      ],
+      "c8": [
+        "text",
+        500
+      ]
+    },
+    "values": {
+      "v1": [
+        "decimal",
+        -1000000000,
+        1000000000
+      ],
+      "v2": [
+        "decimal",
+        -1000000000,
+        1000000000
+      ],
+      "v3": [
+        "decimal",
+        -1000000000,
+        1000000000
+      ],
+      "v4": [
+        "decimal",
+        -1000000000,
+        1000000000
+      ],
+      "v5": [
+        "decimal",
+        -1000000000,
+        1000000000
+      ],
+      "v6": [
+        "decimal",
+        -1000000000,
+        1000000000
+      ]
+    },
     "avatar": {
       "alt": [
         "text",
@@ -811,6 +877,9 @@
       "component": "PageLogos",
       "purpose": "A title with a row of logos under it. Use it for the brands a store sells or works with.",
       "settings": {
+        "marquee": [
+          "boolean"
+        ],
         "title": [
           "text",
           200
@@ -1114,6 +1183,446 @@
         }
       }
     },
+    "carousel": {
+      "component": "Carousel",
+      "purpose": "Elements side by side, a few in sight and the rest a press or a swipe away, with arrows, dots or a movement of its own. Use it for pictures or cards there is no room for together; what every shopper must see does not belong in it.",
+      "settings": {
+        "align": [
+          "choice",
+          "start",
+          "end"
+        ],
+        "arrows": [
+          "boolean"
+        ],
+        "autoHeight": [
+          "boolean"
+        ],
+        "autoScroll": [
+          "boolean"
+        ],
+        "autoplay": [
+          "boolean"
+        ],
+        "columns": [
+          "number",
+          1,
+          4
+        ],
+        "containScroll": [
+          "choice",
+          "keepSnaps"
+        ],
+        "dots": [
+          "boolean"
+        ],
+        "dragFree": [
+          "boolean"
+        ],
+        "duration": [
+          "number",
+          10,
+          60
+        ],
+        "fade": [
+          "boolean"
+        ],
+        "label": [
+          "text",
+          200
+        ],
+        "loop": [
+          "boolean"
+        ],
+        "nextIcon": [
+          "icon"
+        ],
+        "orientation": [
+          "choice",
+          "vertical"
+        ],
+        "prevIcon": [
+          "icon"
+        ],
+        "skipSnaps": [
+          "boolean"
+        ],
+        "slidesToScroll": [
+          "number",
+          1,
+          6
+        ],
+        "startIndex": [
+          "number",
+          1,
+          50
+        ],
+        "wheelGestures": [
+          "boolean"
+        ]
+      },
+      "parts": [
+        "root",
+        "viewport",
+        "container",
+        "item",
+        "controls",
+        "prev",
+        "next",
+        "dots"
+      ],
+      "needs": [],
+      "main": "default",
+      "holds": "slides",
+      "wide": true,
+      "arrivesWith": [
+        "card",
+        "card",
+        "card"
+      ]
+    },
+    "chart": {
+      "component": "Chart",
+      "purpose": "Numbers drawn as lines, bars, filled areas or a ring, with the same numbers as a table under it. Use it to show how something changed or how a whole is shared out; for one or two numbers, write them.",
+      "settings": {
+        "ariaDescription": [
+          "text",
+          2000
+        ],
+        "ariaLabel": [
+          "text",
+          200
+        ],
+        "aspectRatio": [
+          "number",
+          1,
+          4
+        ],
+        "curve": [
+          "choice",
+          "monotone",
+          "step"
+        ],
+        "grid": [
+          "boolean"
+        ],
+        "height": [
+          "number",
+          100,
+          800
+        ],
+        "legend": [
+          "boolean"
+        ],
+        "points": [
+          "boolean"
+        ],
+        "stacked": [
+          "boolean"
+        ],
+        "thickness": [
+          "number",
+          1,
+          80
+        ],
+        "tooltip": [
+          "boolean"
+        ],
+        "transition": [
+          "boolean"
+        ],
+        "type": [
+          "choice",
+          "area",
+          "bar",
+          "donut"
+        ],
+        "xAxis": [
+          "boolean"
+        ],
+        "xLabel": [
+          "text",
+          200
+        ],
+        "yAxis": [
+          "boolean"
+        ],
+        "yLabel": [
+          "text",
+          200
+        ]
+      },
+      "parts": [
+        "root",
+        "base",
+        "tooltip",
+        "tooltipTitle",
+        "tooltipRow",
+        "tooltipIndicator",
+        "tooltipLabel",
+        "tooltipValue"
+      ],
+      "needs": [],
+      "wide": true,
+      "arrivesWith": [
+        "chart_series",
+        "chart_point",
+        "chart_point",
+        "chart_point"
+      ],
+      "items": {
+        "chart_series": {
+          "prop": "categories",
+          "purpose": "One line, one colour of bars, or the ring of a chart: its name and colour. The first takes the first number of every point, the second the second.",
+          "settings": {
+            "color": [
+              "choice",
+              "primary",
+              "secondary",
+              "success",
+              "info",
+              "warning",
+              "error",
+              "neutral"
+            ],
+            "label": [
+              "text",
+              200
+            ]
+          },
+          "needs": [
+            "label"
+          ],
+          "requires": [
+            "label"
+          ]
+        },
+        "chart_point": {
+          "prop": "data",
+          "purpose": "One point of a chart, such as a month: its name, and a number for each series in their order.",
+          "settings": {
+            "label": [
+              "text",
+              200
+            ],
+            "values": [
+              "group",
+              "values"
+            ]
+          },
+          "needs": [
+            "values"
+          ],
+          "requires": [
+            "label"
+          ],
+          "starts": {
+            "values": {
+              "v1": 10
+            }
+          }
+        }
+      }
+    },
+    "marquee": {
+      "component": "Marquee",
+      "purpose": "A row of small elements that moves by itself without an end, which a visitor can stop. Use it for logos, badges or a few words; not for what a shopper has to read or press.",
+      "settings": {
+        "orientation": [
+          "choice",
+          "vertical"
+        ],
+        "overlay": [
+          "boolean"
+        ],
+        "pauseOnHover": [
+          "boolean"
+        ],
+        "repeat": [
+          "number",
+          2,
+          10
+        ],
+        "reverse": [
+          "boolean"
+        ]
+      },
+      "parts": [
+        "root",
+        "content"
+      ],
+      "needs": [],
+      "main": "default",
+      "only": [
+        "icon",
+        "badge",
+        "avatar",
+        "kbd",
+        "button",
+        "chip",
+        "color_mode_avatar",
+        "color_mode_image",
+        "image",
+        "link",
+        "user"
+      ],
+      "holds": "copies",
+      "wide": true,
+      "arrivesWith": [
+        "badge",
+        "badge",
+        "badge"
+      ]
+    },
+    "progress": {
+      "component": "Progress",
+      "purpose": "A bar filled up to a percentage, with its name and the number over it. Use it for how far along something is, such as a collection of donations.",
+      "settings": {
+        "color": [
+          "choice",
+          "secondary",
+          "success",
+          "info",
+          "warning",
+          "error",
+          "neutral"
+        ],
+        "inverted": [
+          "boolean"
+        ],
+        "label": [
+          "text",
+          200
+        ],
+        "modelValue": [
+          "number",
+          0,
+          100
+        ],
+        "orientation": [
+          "choice",
+          "vertical"
+        ],
+        "size": [
+          "choice",
+          "2xs",
+          "xs",
+          "sm",
+          "lg",
+          "xl",
+          "2xl"
+        ],
+        "status": [
+          "boolean"
+        ]
+      },
+      "parts": [
+        "root",
+        "base",
+        "indicator"
+      ],
+      "needs": [
+        "label"
+      ],
+      "requires": [
+        "label",
+        "modelValue"
+      ],
+      "wide": true,
+      "starts": {
+        "modelValue": 60
+      }
+    },
+    "progress_group": {
+      "component": "ProgressGroup",
+      "purpose": "One bar shared out in colours, with a line under it for each part: its name and its share. Use it for what something is made of, such as the materials of a fabric.",
+      "settings": {
+        "color": [
+          "choice",
+          "secondary",
+          "success",
+          "info",
+          "warning",
+          "error",
+          "neutral"
+        ],
+        "max": [
+          "number",
+          1,
+          1000000
+        ],
+        "orientation": [
+          "choice",
+          "vertical"
+        ],
+        "size": [
+          "choice",
+          "2xs",
+          "xs",
+          "sm",
+          "lg",
+          "xl",
+          "2xl"
+        ],
+        "status": [
+          "boolean"
+        ]
+      },
+      "parts": [
+        "root",
+        "base",
+        "segment",
+        "indicator",
+        "status",
+        "list",
+        "item",
+        "itemLeadingIcon",
+        "itemLeadingDot",
+        "itemLabel",
+        "itemTrailing"
+      ],
+      "needs": [],
+      "wide": true,
+      "items": {
+        "progress_group_item": {
+          "prop": "items",
+          "purpose": "One part of a shared bar: its name, its size and its colour.",
+          "settings": {
+            "color": [
+              "choice",
+              "secondary",
+              "success",
+              "info",
+              "warning",
+              "error",
+              "neutral"
+            ],
+            "icon": [
+              "icon"
+            ],
+            "label": [
+              "text",
+              200
+            ],
+            "value": [
+              "number",
+              0,
+              1000000
+            ]
+          },
+          "needs": [
+            "label"
+          ],
+          "requires": [
+            "label",
+            "value"
+          ],
+          "starts": {
+            "value": 50
+          }
+        }
+      }
+    },
     "stepper": {
       "component": "Stepper",
       "purpose": "Numbered steps in a row on a desk and one under the other on a phone, each with a title and a line of text; a step may hold more, which shows when it is pressed. Use it for how something is done, such as how to order or to return.",
@@ -1204,6 +1713,65 @@
         }
       }
     },
+    "table": {
+      "component": "Table",
+      "purpose": "A table with a title, named columns and rows of short texts, which scrolls sideways in its own place on a phone. Use it for sizes, measurements or shipping costs.",
+      "settings": {
+        "caption": [
+          "text",
+          200
+        ]
+      },
+      "parts": [
+        "root",
+        "base",
+        "caption",
+        "thead",
+        "tbody",
+        "tr",
+        "th",
+        "td",
+        "separator"
+      ],
+      "needs": [],
+      "wide": true,
+      "items": {
+        "table_column": {
+          "prop": "columns",
+          "purpose": "One column of a table: its name, and on which side its texts stand. The first takes the first text of every row, the second the second.",
+          "settings": {
+            "align": [
+              "choice",
+              "center",
+              "end"
+            ],
+            "label": [
+              "text",
+              200
+            ]
+          },
+          "needs": [
+            "label"
+          ],
+          "requires": [
+            "label"
+          ]
+        },
+        "table_row": {
+          "prop": "data",
+          "purpose": "One row of a table: a text for each column, in their order.",
+          "settings": {
+            "cells": [
+              "group",
+              "cells"
+            ]
+          },
+          "needs": [
+            "cells"
+          ]
+        }
+      }
+    },
     "tabs": {
       "component": "Tabs",
       "purpose": "A row of tabs with one panel under it, which shows the text and the elements of the tab that is pressed. Use it for two to five things a shopper chooses between, such as sizes, materials or shipping.",
@@ -1289,6 +1857,85 @@
             "label"
           ],
           "main": "content"
+        }
+      }
+    },
+    "tree": {
+      "component": "Tree",
+      "purpose": "A list of names that open to more names under them, each level a step further in; one that holds no others can lead to a page. Use it for how things belong under each other, such as the parts of a guide.",
+      "settings": {
+        "collapsedIcon": [
+          "icon"
+        ],
+        "disabled": [
+          "boolean"
+        ],
+        "expandedIcon": [
+          "icon"
+        ],
+        "label": [
+          "text",
+          200
+        ],
+        "loop": [
+          "boolean"
+        ],
+        "size": [
+          "choice",
+          "xs",
+          "sm",
+          "lg",
+          "xl"
+        ],
+        "trailingIcon": [
+          "icon"
+        ]
+      },
+      "parts": [
+        "root",
+        "item",
+        "listWithChildren",
+        "itemWithChildren",
+        "link",
+        "linkLeadingIcon",
+        "linkLabel",
+        "linkTrailing",
+        "linkTrailingIcon"
+      ],
+      "needs": [],
+      "wide": true,
+      "items": {
+        "tree_item": {
+          "prop": "items",
+          "purpose": "One name of a tree, with an icon. It holds other names, or it leads to a page.",
+          "settings": {
+            "defaultExpanded": [
+              "boolean"
+            ],
+            "disabled": [
+              "boolean"
+            ],
+            "icon": [
+              "icon"
+            ],
+            "label": [
+              "text",
+              200
+            ],
+            "to": [
+              "link"
+            ],
+            "trailingIcon": [
+              "icon"
+            ]
+          },
+          "needs": [
+            "label"
+          ],
+          "requires": [
+            "label"
+          ],
+          "inner": "children"
         }
       }
     },

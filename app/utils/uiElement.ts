@@ -16,12 +16,12 @@ export interface ElementItem { type: string, part: UiPart }
 
 const isImage = (value: unknown): value is ResolvedImage => typeof value === 'object' && value !== null && 'status' in value
 
-/** Whether a setting has something to show: a picture that can be drawn, a text, an object or a list with something in it. */
+/** Whether a setting has something to show: a picture that can be drawn, a text, a number, an object or a list with something in it. */
 export function hasContent(value: unknown): boolean {
   if (isImage(value)) return readyImage(value) !== undefined
   if (Array.isArray(value)) return value.some(hasContent)
-  if (typeof value === 'object' && value !== null) return Object.entries(value).some(([name, inner]) => name !== 'nodeId' && hasContent(inner))
-  return typeof value === 'string' && value.trim() !== ''
+  if (typeof value === 'object' && value !== null) return Object.entries(value).some(([name, inner]) => !['nodeId', 'place'].includes(name) && hasContent(inner))
+  return typeof value === 'number' || (typeof value === 'string' && value.trim() !== '')
 }
 
 /** The classes of a style, by the part of the component they go on: its `ui`. */
@@ -41,7 +41,7 @@ export function styleClasses(style: ElementStyle | undefined): Record<string, st
 export const ELEMENTS_FIT = '[:where(&>*)]:max-w-full wrap-anywhere'
 
 /** The part of a component its own elements stand in, for one that takes them in its default slot; another's is named as the slot is (an alert's `actions`). */
-const MAIN_PART: Readonly<Record<string, string>> = { container: 'base', card: 'body' }
+const MAIN_PART: Readonly<Record<string, string>> = { container: 'base', card: 'body', carousel: 'container', marquee: 'content' }
 
 /** The space between the elements in a place of an element, if the merchant chose one for it: `slot` is the place they are given to. */
 export function elementsGap(type: string, slot: string, style: ElementStyle | undefined): string | undefined {

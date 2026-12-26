@@ -603,6 +603,12 @@
     }
   },
   "elements": {
-    "step": "Βήμα {step} από {total}: {name}"
+    "step": "Βήμα {step} από {total}: {name}",
+    "pause": "Παύση",
+    "resume": "Συνέχεια",
+    "carousel": "Διαφάνειες",
+    "table": "Πίνακας",
+    "tree": "Λίστα με επίπεδα",
+    "numbers": "Δείτε τους αριθμούς"
   }
 }
