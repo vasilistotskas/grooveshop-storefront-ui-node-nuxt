@@ -180,8 +180,9 @@
      reads on it. */
   --ui-primary-hover: color-mix(in srgb, var(--ui-primary) 85%, black);
   /* The action colour used AS SMALL TEXT (e.g. newsletter band links). A
-     store's theme computes it per scheme so it reads at 4.5:1 on every
-     ground of the scheme (`actionTextOn`, `shared/theme/compile.ts`),
+     store's theme computes it per scheme so it reads at 4.5:1 on the page and
+     on the muted ground (`actionTextOn`, `shared/theme/compile.ts`), not on
+     a tint or a band of the action or the accent colour,
      keeping the action colour unchanged wherever it already reads; this
      fallback draws the page editor and a page with no store. */
   --ui-primary-text: var(--ui-primary);

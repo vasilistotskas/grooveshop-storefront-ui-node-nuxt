@@ -31,6 +31,7 @@ describe('error.vue', () => {
   })
 
   afterEach(() => {
+    vi.useRealTimers()
     useNuxtApp().isHydrating = false
   })
 
@@ -131,6 +132,31 @@ describe('error.vue', () => {
 
     expect(reloadMock).not.toHaveBeenCalled()
     expect(wrapper.find('[data-error-body]').exists()).toBe(true)
+  })
+
+  it('shows the store 404 while a slow server thinks, and still follows its redirect', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    let answer!: (response: Response) => void
+    fetchMock.mockImplementationOnce(() => new Promise<Response>((resolve) => {
+      answer = resolve
+    }))
+
+    const wrapper = await mountSuspended(ErrorShell, {
+      route: false,
+      props: { error: createError({ status: 404, statusText: 'Page not found' }) },
+    })
+    vi.advanceTimersByTime(599)
+    await nextTick()
+    expect(wrapper.find('[data-error-body]').exists()).toBe(false)
+    vi.advanceTimersByTime(1)
+    await nextTick()
+    expect(wrapper.find('[data-error-body]').exists()).toBe(true)
+    expect(reloadMock).not.toHaveBeenCalled()
+
+    answer({ type: 'opaqueredirect', status: 0 } as Response)
+    vi.useRealTimers()
+    await flushPromises()
+    expect(reloadMock).toHaveBeenCalledTimes(1)
   })
 
   it('aborts an in-flight redirect check and does not reload if unmounted', async () => {

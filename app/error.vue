@@ -28,13 +28,17 @@ useHtmlLanguage()
 // before showing the store's 404, and let it answer the address when it does.
 const nuxtApp = useNuxtApp()
 const checkRedirect = import.meta.client && !nuxtApp.isHydrating && props.error?.status === 404
-/** How long the store's 404 waits for that answer: a server that hangs must not leave the page blank. */
+/** How long that answer may take. */
 const REDIRECT_CHECK_MS = 4000
+/** How long nothing is drawn meanwhile: after it the 404 shows, and a redirect that still comes is followed from there. */
+const BLANK_MS = 600
 const checkingRedirect = ref(checkRedirect)
 let redirectCheck: AbortController | undefined
+let showAnyway: ReturnType<typeof setTimeout> | undefined
 
 onBeforeUnmount(() => {
   redirectCheck?.abort()
+  clearTimeout(showAnyway)
 })
 
 // Transient SSR failures (backend readiness gaps during HPA churn —
@@ -54,6 +58,9 @@ onMounted(() => {
   if (!checkRedirect) return
   const controller = new AbortController()
   redirectCheck = controller
+  showAnyway = setTimeout(() => {
+    checkingRedirect.value = false
+  }, BLANK_MS)
   void (async () => {
     try {
       // A route middleware's 404 pushes the refused address right after `showError`
