@@ -63,7 +63,7 @@ const windows = computed(() => {
   const openable = openableWindows(draft)
   const found = builderDocumentNodes(draft).filter(({ id, node }) => (BUILDER_WINDOW_TYPES as readonly string[]).includes(builderBlockType(node)) && !builderSubtreeIds(draft, id).includes(ref.nodeId))
   const names = found.map(({ node }) => nodeLabel(node))
-  return found.map(({ id, node }, index) => {
+  return found.map(({ id }, index) => {
     const name = names[index]!
     const same = names.slice(0, index).filter(other => other === name).length
     return { value: id, label: names.indexOf(name) === names.lastIndexOf(name) ? name : `${name} (${same + 1})`, hidden: !builderNodeShown(draft, id), empty: !openable.has(id) }
