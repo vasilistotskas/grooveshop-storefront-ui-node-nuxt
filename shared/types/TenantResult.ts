@@ -5,7 +5,7 @@ import type { TenantConfig } from '~~/shared/openapi/types.gen'
  * callers can distinguish:
  *  - { type: 'ok', config }        — resolved successfully
  *  - { type: 'not_found', config: null } — Django returned 404 (unknown domain)
- *  - { type: 'error_5xx', config: null } — Django returned 5xx (transient, do NOT cache)
+ *  - { type: 'error_5xx', config: null } — Django failed, was not reached, or answered what this build cannot read (transient, do NOT cache)
  */
 export type TenantResult
   = | { type: 'ok', config: TenantConfig }

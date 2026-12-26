@@ -1,0 +1,11 @@
+kind: fixed
+area: content
+audience: admin
+feature: null
+guide: /admin/content/page-builder
+el:
+  title: Οι σελίδες χωρίς αποθήκευση φαίνονται στον Page Builder
+  body: Στον Page Builder, οι σελίδες «Μέσα στο άρθρο Blog» (όταν το Blog είναι ενεργό), «Σχετικά με εμάς» και «Όραμα» εμφανίζονται πλέον στη λίστα σελίδων και πριν αποθηκευτούν. Ανοίγουν κενές και δημιουργούνται με την πρώτη αλλαγή.
+en:
+  title: Unsaved store pages now appear in the Page Builder
+  body: In the Page Builder, the "Inside a blog post" (when the Blog is on), "About us" and "Vision" pages now appear in the page switcher even before they have been saved. They open empty and are created with your first change.

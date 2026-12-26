@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { BuilderDocument } from '../../shared/types/builder'
-import { PAGE_ANCHORS } from '../../shared/utils/staticLayoutRoutes'
+import { PAGE_ANCHORS, staticLayoutPageTypesFor } from '../../shared/utils/staticLayoutRoutes'
+import type { AnchoredPageType, StaticLayoutPageType } from '../../shared/utils/staticLayoutRoutes'
 import { makeEmptyBrandGuide } from '../fixtures/brandGuide'
 import { sendJson } from '../helpers/e2e'
 import { TEXTS, infoStoreUpstream } from './infoStore'
@@ -18,12 +19,11 @@ import type { Design } from './store'
 export const OLD_TEXT = 'Καλέστε μας όποτε θέλετε'
 const OLD_PAGE: BuilderDocument = { sections: { text: { type: 'rich_text@1', settings: { content: `<p>${OLD_TEXT}</p>` } } }, order: ['text'] }
 
-type AnchoredPage = keyof typeof PAGE_ANCHORS
 const WHEN = '2026-12-24T10:00:00+02:00'
 
 interface EditedPage {
   key: string
-  form: string
+  form?: string
   /** 0 until the first save creates it. */
   revision: number
   draft?: BuilderDocument
@@ -35,10 +35,11 @@ interface EditedPage {
 }
 const pages = new Map<string, EditedPage>()
 
-export function editedPage(design: Design, name: AnchoredPage): EditedPage {
+export function editedPage(design: Design, name: StaticLayoutPageType): EditedPage {
   const id = `${hostOf(design)}/${name}`
   const stored = name === 'contact' ? { revision: 1, draft: OLD_PAGE, published: OLD_PAGE } : { revision: 0 }
-  if (!pages.has(id)) pages.set(id, { key: `template:${name}`, form: PAGE_ANCHORS[name], saves: [], ...stored })
+  const form = Object.hasOwn(PAGE_ANCHORS, name) ? PAGE_ANCHORS[name as AnchoredPageType] : undefined
+  if (!pages.has(id)) pages.set(id, { key: `template:${name}`, form, saves: [], ...stored })
   return pages.get(id)!
 }
 
@@ -64,6 +65,7 @@ const release = (key: string, document: BuilderDocument) => ({
 
 /** Why Django does not take a draft of a page, or nothing. */
 function refusalOf(page: EditedPage, draft: BuilderDocument): { code: string, path: string } | undefined {
+  if (!page.form) return page.refuse
   const forms = draft.order.filter(id => draft.sections[id]!.type.startsWith(`${page.form}@`))
   if (forms.length === 0) return { code: 'anchor_missing', path: '/sections' }
   if (draft.sections[forms[0]!]!.disabled) return { code: 'anchor_hidden', path: `/sections/${forms[0]}/disabled` }
@@ -92,7 +94,7 @@ export function editorStoreUpstream(req: IncomingMessage, res: ServerResponse, u
 async function answer(req: IncomingMessage, res: ServerResponse, url: URL): Promise<boolean> {
   const design = String(req.headers['x-forwarded-host']).split('.')[0] as Design
   const call = `${req.method} ${decodeURIComponent(url.pathname.replace('/api/v1', ''))}`
-  const edited = (Object.keys(PAGE_ANCHORS) as AnchoredPage[]).map(name => editedPage(design, name))
+  const edited = staticLayoutPageTypesFor(design).map(name => editedPage(design, name))
   const answers: Record<string, () => unknown> = {
     'POST /builder/staff-session': () => ({ token: 'staff-token', expiresAt: new Date(Date.now() + 3_600_000).toISOString(), staff: { id: 7, name: 'Μαρία', role: 'admin' } }),
     'GET /builder/documents': () => listed(edited.filter(page => page.revision > 0).map(row)),

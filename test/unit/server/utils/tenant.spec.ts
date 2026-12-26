@@ -97,13 +97,16 @@ describe('getTenantConfig', () => {
     expect(backend.requests).toHaveLength(2)
   })
 
-  it('keeps a store open on its last copy while Django fails, asking again every 30 seconds', async () => {
+  it.each([
+    ['fails', jsonResponse({ detail: 'x' }, 504)],
+    ['answers what this build cannot read', { ...WEBSIDE, schemaName: undefined }],
+  ])('keeps a store open on its last copy while Django %s, asking again every 30 seconds', async (_name, reply) => {
     vi.useFakeTimers({ toFake: ['Date'] })
     const renamed = { ...WEBSIDE, name: 'renamed' }
     backend.reply(WEBSIDE)
     await getTenantConfig('webside.gr')
     vi.advanceTimersByTime(5 * 60 * 1000)
-    backend.reply(jsonResponse({ detail: 'x' }, 504))
+    backend.reply(reply)
 
     const down = await getTenantConfig('webside.gr')
     vi.advanceTimersByTime(30 * 1000 - 1)
@@ -271,14 +274,14 @@ describe('getTenantConfig', () => {
     expect(log.warn).toHaveBeenCalledWith(expect.objectContaining({ status: 'network-error' }))
   })
 
-  it('treats a payload that fails zTenantConfig as not_found, uncached, and warns', async () => {
+  it('reports a payload that fails zTenantConfig as a failure, never as a missing store, uncached, and warns', async () => {
     const { schemaName: _dropped, ...incomplete } = WEBSIDE
     failThen(0, 200, incomplete)
 
     const result = await getTenantConfig('webside.gr')
     await getTenantConfig('webside.gr')
 
-    expect(result).toEqual({ type: 'not_found', config: null })
+    expect(result).toEqual({ type: 'error_5xx', config: null })
     expect(log.warn).toHaveBeenCalledWith(expect.objectContaining({ tag: 'tenant', message: expect.stringContaining('Zod validation') }))
     expect(backend.requests).toHaveLength(2)
   })

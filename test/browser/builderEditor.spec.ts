@@ -147,6 +147,25 @@ describe.concurrent.each(DESIGNS)('the blog\'s pages in the editor, in the desig
 
     await visitor.close()
   })
+
+  it('opens blog-post-middle from the switcher when nobody has saved it, empty, and creates it with the first change', async () => {
+    const saved = editedPage(design, 'blog-post-middle')
+    const { visitor, page } = await openEditor(design, 'blog-post', undefined)
+
+    await page.getByLabel('Σελίδα για επεξεργασία').click()
+    await page.getByRole('option', { name: 'Μέσα στο άρθρο Blog' }).click()
+    await page.waitForURL(/doc=template:blog-post-middle/)
+    const preview = page.frameLocator('iframe').locator('main#main-content')
+    await preview.getByRole('heading', { level: 1, name: 'Άρθρο 1' }).waitFor({ state: 'attached' })
+    expect(await page.locator('iframe').getAttribute('src')).toBe('/blog/post/1/post-1?builder-canvas')
+    expect(saved.revision).toBe(0)
+
+    await page.getByRole('button', { name: 'Προσθήκη ενότητας: Αυτή η σελίδα' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: /^Κείμενο/ }).click()
+    await vi.waitFor(() => expect([saved.revision, saved.saves.map(order => order.length)]).toEqual([1, [1]]), { timeout: 15000 })
+
+    await visitor.close()
+  })
 })
 
 describe.concurrent.each(DESIGNS)('the pages of the store\'s texts, offers and messages in the editor, in the design %s', (design) => {

@@ -179,11 +179,11 @@ describe('a page with a working part nobody has saved', () => {
 
   it('is in the list with the stored ones, sorted, and not where the store does not serve it', async () => {
     const store = await openContact()
-    expect(store.pages.map(({ key }) => key)).toEqual([CONTACT, 'template:content-page', 'template:feedback', HOME, 'template:message', 'template:not-found', 'template:product', 'template:products', 'template:products-category', 'template:search', 'template:withdrawal'])
+    expect(store.pages.map(({ key }) => key)).toEqual(['template:about', CONTACT, 'template:content-page', 'template:feedback', HOME, 'template:message', 'template:not-found', 'template:product', 'template:products', 'template:products-category', 'template:search', 'template:vision', 'template:withdrawal'])
 
     setTenantFeatures({ feedback: false })
     await store.open(CONTACT)
-    expect(store.pages.map(({ key }) => key)).toEqual([CONTACT, 'template:content-page', HOME, 'template:message', 'template:not-found', 'template:product', 'template:products', 'template:products-category', 'template:search', 'template:withdrawal'])
+    expect(store.pages.map(({ key }) => key)).toEqual(['template:about', CONTACT, 'template:content-page', HOME, 'template:message', 'template:not-found', 'template:product', 'template:products', 'template:products-category', 'template:search', 'template:vision', 'template:withdrawal'])
   })
 
   it('opens as the store draws it, asking Django for no draft and no history, and writes nothing', async () => {
@@ -223,6 +223,77 @@ describe('a page with a working part nobody has saved', () => {
 
     expect(puts()).toEqual([[{ 'If-Match': '0' }, { draft: STANDARD, i18n: {} }]])
     expect(api.callsTo(`${url(CONTACT)}/checkpoint`)).toHaveLength(1)
+  })
+})
+
+describe('a template without a working part nobody has saved', () => {
+  const MIDDLE = 'template:blog-post-middle'
+  const EMPTY = { sections: {}, order: [] }
+  const TEXT = { type: 'rich_text@1', settings: { content: '<p>Γεια</p>' } }
+  const created = (key: string) => (_url: string, options: { body: { draft: unknown } }) =>
+    ({ ...envelope(key, options.body.draft), draftRevision: 1, publishedVersion: null, hasUnpublishedChanges: true })
+  const puts = (key: string) => api.callsTo(`${url(key)}/draft`).map(({ options }) => [options.headers, options.body])
+
+  beforeEach(() => {
+    setTenant()
+    setTenantFeatures({ blog: true })
+    api.routes({
+      '/api/builder/documents': [row(HOME), row(HEADER)],
+      [url(HEADER)]: envelope(HEADER, HEADER_DRAFT),
+      [`${url(MIDDLE)}/draft`]: created(MIDDLE),
+      [`${url(MIDDLE)}/checkpoint`]: {},
+      [`${url(MIDDLE)}/versions`]: { count: 0, results: [] },
+      [`${url('template:about')}/draft`]: created('template:about'),
+      [`${url('template:vision')}/draft`]: created('template:vision'),
+    })
+  })
+
+  async function openUnsaved(key: string) {
+    const store = useBuilderEditorStore()
+    store.role = 'admin'
+    await store.open(key)
+    return store
+  }
+
+  it('lists blog-post-middle while the blog is on, and drops it when the blog is off', async () => {
+    const store = await openUnsaved(MIDDLE)
+    expect(store.pages.map(({ key }) => key)).toContain(MIDDLE)
+
+    setTenantFeatures({ blog: false })
+    await store.open(MIDDLE)
+    expect(store.status).toBe('notFound')
+    expect(store.pages.map(({ key }) => key)).not.toContain(MIDDLE)
+  })
+
+  it.each(['template:blog-post-middle', 'template:about', 'template:vision'])('opens %s empty, asking Django for no draft and no history, and creates it with the first change', async (key) => {
+    const store = await openUnsaved(key)
+    const history = useBuilderHistoryStore()
+    await history.load(key)
+    await vi.runAllTimersAsync()
+
+    expect(store.status).toBe('ready')
+    expect(store.opened[key]!.copy).toEqual({ draft: EMPTY, i18n: {} })
+    expect([history.status, history.versions]).toEqual(['ready', []])
+    expect(api.callsTo(url(key))).toEqual([])
+    expect(api.callsTo(`${url(key)}/versions`)).toEqual([])
+    expect(puts(key)).toEqual([])
+
+    const withText = { draft: { sections: { text: TEXT }, order: ['text'] }, i18n: {} }
+    store.change(key, withText)
+    await vi.runAllTimersAsync()
+
+    expect(puts(key)).toEqual([[{ 'If-Match': '0' }, withText]])
+    expect(store.opened[key]!.meta.draftRevision).toBe(1)
+    expect(store.opened[key]!.meta.hasUnpublishedChanges).toBe(true)
+  })
+
+  it('is created before a version of it is named', async () => {
+    await openUnsaved(MIDDLE)
+
+    await useBuilderHistoryStore().save(MIDDLE, 'Πρώτη')
+
+    expect(puts(MIDDLE)).toEqual([[{ 'If-Match': '0' }, { draft: EMPTY, i18n: {} }]])
+    expect(api.callsTo(`${url(MIDDLE)}/checkpoint`)).toHaveLength(1)
   })
 })
 

@@ -151,9 +151,9 @@ async function lookUpTenant(domain: string, isCurrent: () => boolean): Promise<T
     )
 
     // Runtime-validate the response shape with the generated Zod schema.
-    // An unrecognised payload is treated as a misconfigured tenant — we
-    // log a warning and fall through to not_found rather than serving
-    // partial/corrupt data.
+    // An unrecognised payload is a failure of ours, never a missing store:
+    // Django knows the domain. The last copy stands in, or the lookup
+    // reports an error, rather than serving partial/corrupt data.
     let tenantConfig: TenantConfig
     try {
       // Cast: @hey-api/openapi-ts's zod plugin marks OpenAPI `readOnly`
@@ -167,7 +167,7 @@ async function lookUpTenant(domain: string, isCurrent: () => boolean): Promise<T
     }
     catch (parseError) {
       log.warn({ tag: 'tenant', message: 'getTenantConfig: response failed Zod validation', domain, parseError })
-      return { type: 'not_found', config: null }
+      return standIn(domain)
     }
 
     if (isCurrent()) rememberTenant(domain, tenantConfig, TENANT_CACHE_TTL)
@@ -216,14 +216,16 @@ async function lookUpTenant(domain: string, isCurrent: () => boolean): Promise<T
       domain,
       status: status || 'network-error',
     })
-    // None is left when a purge came while Django was asked.
-    const last = tenantCache.get(domain)
-    if (last) {
-      rememberTenant(domain, last.config, TENANT_STANDIN_MS)
-      return { type: 'ok', config: last.config }
-    }
-    return { type: 'error_5xx', config: null }
+    return standIn(domain)
   }
+}
+
+/** What a failed lookup answers: the store's last copy, asked for again in TENANT_STANDIN_MS. None is left when a purge came while Django was asked. */
+function standIn(domain: string): TenantResult {
+  const last = tenantCache.get(domain)
+  if (!last) return { type: 'error_5xx', config: null }
+  rememberTenant(domain, last.config, TENANT_STANDIN_MS)
+  return { type: 'ok', config: last.config }
 }
 
 export function clearTenantCache(host?: string) {

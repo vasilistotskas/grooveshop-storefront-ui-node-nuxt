@@ -109,8 +109,8 @@ away: it is drawn in a boundary (`useIsPageAnchor`), and `usePageAnchor()` (the 
 its place before it writes the head, so it leaves the page its title. Its block says `anchorOf` (`app/blocks/contact_form.block.ts`).
 In the editor (`app/utils/builderAnchor.ts`) it is a section with a lock: moved like any
 other, never hidden, copied or removed, and not in the library. A document saved before
-its page had one is opened with it (`withBuilderAnchor`), and a page nobody has saved is in
-the switcher and opens as the standard page (`builderUnsavedPages`; Django lists only what
+its page had one is opened with it (`withBuilderAnchor`), and a template nobody has saved is in
+the switcher and opens as the standard page, or empty where it has no anchor (`builderUnsavedPages`; Django lists only what
 is stored, and creates it with the first save, `If-Match: 0`). Nobody has to publish either;
 both are saved before a publish, a schedule, a share link or a named version asks Django to
 judge the draft (`completed`, `settle`). "Start again" in the page settings is

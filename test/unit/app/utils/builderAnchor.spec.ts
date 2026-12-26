@@ -84,13 +84,22 @@ describe('builderStandardPage', () => {
 })
 
 describe('builderUnsavedPages', () => {
-  it('names the pages with a working part nobody has saved, under either key', () => {
-    expect(builderUnsavedPages(['template:home', 'theme'], storeWithFeatures())).toEqual(['template:products', 'template:products-category', 'template:product', 'template:search', 'template:blog', 'template:blog-category', 'template:blog-categories', 'template:blog-author', 'template:blog-post', 'template:offers', 'template:gift-cards', 'template:loyalty-program', 'template:content-page', 'template:message', 'template:not-found', 'template:contact', 'template:feedback', 'template:withdrawal'])
-    expect(builderUnsavedPages(['template:contact', 'page:withdrawal', 'template:products', 'template:search', 'template:blog-post'], storeWithFeatures())).toEqual(['template:products-category', 'template:product', 'template:blog', 'template:blog-category', 'template:blog-categories', 'template:blog-author', 'template:offers', 'template:gift-cards', 'template:loyalty-program', 'template:content-page', 'template:message', 'template:not-found', 'template:feedback'])
+  it('names the templates of the design nobody has saved, under either key', () => {
+    expect(builderUnsavedPages(['template:home', 'theme'], storeWithFeatures())).toEqual(['template:products', 'template:products-category', 'template:product', 'template:search', 'template:blog', 'template:blog-category', 'template:blog-categories', 'template:blog-author', 'template:blog-post', 'template:blog-post-middle', 'template:offers', 'template:gift-cards', 'template:loyalty-program', 'template:content-page', 'template:message', 'template:not-found', 'template:contact', 'template:feedback', 'template:withdrawal', 'template:about', 'template:vision'])
+    expect(builderUnsavedPages(['template:home', 'template:contact', 'page:withdrawal', 'template:products', 'template:search', 'template:blog-post', 'template:blog-post-middle', 'page:about'], storeWithFeatures())).toEqual(['template:products-category', 'template:product', 'template:blog', 'template:blog-category', 'template:blog-categories', 'template:blog-author', 'template:offers', 'template:gift-cards', 'template:loyalty-program', 'template:content-page', 'template:message', 'template:not-found', 'template:feedback', 'template:vision'])
   })
 
   it('leaves out a page the store does not serve', () => {
-    expect(builderUnsavedPages([], storeWithFeatures(['feedback', 'catalogue', 'blog', 'promotions', 'loyalty', 'giftCards']))).toEqual(['template:content-page', 'template:message', 'template:not-found', 'template:contact', 'template:withdrawal'])
+    expect(builderUnsavedPages(['template:home'], storeWithFeatures(['feedback', 'catalogue', 'blog', 'promotions', 'loyalty', 'giftCards']))).toEqual(['template:content-page', 'template:message', 'template:not-found', 'template:contact', 'template:withdrawal', 'template:about', 'template:vision'])
+  })
+
+  it('includes a design\'s own templates only for that design', () => {
+    const webside = { ...storeWithFeatures(['feedback', 'catalogue', 'blog', 'promotions', 'loyalty', 'giftCards']), schemaName: 'webside' }
+    const ekfyseos = { ...storeWithFeatures(['feedback', 'catalogue', 'blog', 'promotions', 'loyalty', 'giftCards']), schemaName: 'ekfyseosfyteias' }
+
+    expect(builderUnsavedPages(['template:home'], webside)).toEqual(['template:content-page', 'template:message', 'template:not-found', 'template:contact', 'template:withdrawal', 'template:about', 'template:vision', 'template:what-is-microlearning', 'template:why-microlearning'])
+    expect(builderUnsavedPages(['template:home'], ekfyseos)).toEqual(['template:content-page', 'template:message', 'template:not-found', 'template:contact', 'template:withdrawal', 'template:about', 'template:vision'])
+    expect(builderUnsavedPages(['template:home'], null)).not.toContain('template:what-is-microlearning')
   })
 })
 
