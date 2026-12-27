@@ -76,6 +76,8 @@ async function order(page: Page, sections: readonly string[], atPayment: () => P
   await confirmed(page)
 }
 
+/** The store whose document is late. */
+const LATE = 'slow-order'
 /** The sections each saved page leaves on the screen, by its word. */
 const DRAWS: Record<string, readonly string[]> = {
   faulty: [WORDS.below, WORDS.last],
@@ -88,16 +90,17 @@ const FAULTS = faultsOnceChanged('app.$router.currentRoute.value.query.at === "p
 const AT_PAYMENT = FAULTS.at(-1)![0]
 
 describe.concurrent.each(DESIGNS)('an order in the design %s', (design) => {
-  it.each([...FRAMED_SAVED, 'slow-order', 'everything'])('goes through by the button of every step, with all the law asks, whatever the store saved: %s', async (word) => {
+  it.each([...FRAMED_SAVED, LATE, 'everything'])('goes through by the button of every step, with all the law asks, whatever the store saved: %s', async (word) => {
     const { visitor, at, orders } = await buyerOf(storefront, design, word)
     const page = await openLive(visitor, at(CHECKOUT))
+    // The page did not wait for its document; one that comes now changes nothing in the order.
+    if (word === LATE) letGo(design, word)
     const sections = STORE_TEXT_OF(word)
     if (sections.length) await page.getByText(sections.at(-1)!, { exact: true }).waitFor({ state: 'attached' })
     // A hero, or another page's part, is no section of a private page.
     expect((await wordsOf(page)).includes('Τίτλος του καταστήματος')).toBe(false)
     await order(page, sections)
     expect(orders).toHaveLength(1)
-    if (word === 'slow-order') letGo(design, word)
     await visitor.close()
   }, 60000)
 
