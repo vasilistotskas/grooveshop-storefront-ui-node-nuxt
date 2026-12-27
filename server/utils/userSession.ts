@@ -52,10 +52,7 @@ const ENDING_KEPT_S = 10 * 60
 const ANSWER_ARRIVES_MS = 10_000
 
 const endingKey = (generation: string) => `session-ending:${generation}`
-/** As long as a change may wait for Django: a note that could not be taken back goes with it. */
-const CHANGE_KEPT_S = WRITE_LIMIT_MS / 1000
-/** The notes of the changes under way: one for each, so that one that ends leaves the others' standing. */
-const changesOf = (generation: string) => `session-change:${generation}`
+const changeKey = (generation: string) => `session-change:${generation}`
 
 /** When the request began: `server/middleware/0.anonymous-session.ts` asks first. */
 export const requestBeganAt = (event: RequestEvent): number => (event.context.beganAt ??= Date.now())
@@ -101,22 +98,30 @@ async function noteEnding(generation: string, by: Ending['by']): Promise<void> {
  * session, and notes that it is under way. Django takes the old token no more
  * before it has answered (a confirmed address deletes it and then goes on), so
  * another request can be refused for it before there is an ending to note.
+ *
+ * The note stands as long as a change may wait for Django. Its end writes it
+ * again, for as long as an answer may still be on its way, and never takes it
+ * back: two tabs may change the session at once, and the end of one leaves the
+ * other's note standing that long. One that Django has not answered by then is
+ * not noted any more; that is accepted, as telling the changes apart would mean
+ * listing the cache's keys, which no request does. After a change that Django
+ * refused, a sign-in that has really ended is told so that much later.
  */
 export async function whileSessionMayChange<T>(event: RequestEvent, change: () => Promise<T>): Promise<T> {
   if (!(await readUserSession(event)).secure?.accessToken) return change()
-  const key = `${changesOf((await sessionOf(event)).generation)}:${randomUUID()}`
-  await noteChange(() => useStorage('cache').setItem(key, true, { ttl: CHANGE_KEPT_S }))
+  const { generation } = await sessionOf(event)
+  await noteChange(generation, WRITE_LIMIT_MS)
   try {
     return await change()
   }
   finally {
-    await noteChange(() => useStorage('cache').removeItem(key))
+    await noteChange(generation, ANSWER_ARRIVES_MS)
   }
 }
 
-async function noteChange(write: () => Promise<void>): Promise<void> {
+async function noteChange(generation: string, keptMs: number): Promise<void> {
   try {
-    await noteInTime(write())
+    await noteInTime(useStorage('cache').setItem(changeKey(generation), true, { ttl: keptMs / 1000 }))
   }
   catch (error) {
     // The change itself goes on: only what a call refused meanwhile is told may be wrong.
@@ -124,9 +129,10 @@ async function noteChange(write: () => Promise<void>): Promise<void> {
   }
 }
 
+/** Whether a change is under way, or ended so lately that a refusal of the token may be of its time. */
 async function changeUnderWay(generation: string): Promise<boolean> {
   try {
-    return (await noteInTime(useStorage('cache').getKeys(changesOf(generation)))).length > 0
+    return await noteInTime(useStorage('cache').hasItem(changeKey(generation)))
   }
   catch (error) {
     log.error({ action: 'session:change-unread', error })

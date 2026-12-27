@@ -1,3 +1,4 @@
+import type { Driver } from 'unstorage'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import verifyEmail from '~~/server/api/_allauth/app/v1/auth/email/verify.post'
 import readCart from '~~/server/api/cart/index.get'
@@ -5,7 +6,7 @@ import addToCart from '~~/server/api/cart/items/index.post'
 import { makeSessionResponse } from '~~/test/fixtures/allauth'
 import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 import { makeUserDetails } from '~~/test/fixtures/user'
-import { backend, callRoute, jsonResponse, serveStore, testSession } from '~~/test/helpers/nitro'
+import { backend, callRoute, jsonResponse, serveStore, testSession, useStorage } from '~~/test/helpers/nitro'
 
 /**
  * Confirming a changed email address gives the shopper a new token, and Django
@@ -18,6 +19,22 @@ import { backend, callRoute, jsonResponse, serveStore, testSession } from '~~/te
  */
 const ANNA = { user: { id: 7 }, secure: { sessionToken: 'anna', accessToken: 'knox-old', generation: 'g-anna' } }
 const REFUSAL = { detail: 'Invalid token.' }
+
+/** The cache as Redis keeps it: a note is gone once its `ttl` is over, which the harness's own storage ignores. */
+function expiringDriver(): Driver {
+  const notes = new Map<string, { value: string, until: number }>()
+  const read = (key: string) => {
+    const note = notes.get(key)
+    return note && Date.now() < note.until ? note.value : null
+  }
+  return {
+    hasItem: key => read(key) !== null,
+    getItem: read,
+    setItem: (key, value, { ttl }) => void notes.set(key, { value, until: Date.now() + ttl * 1000 }),
+    removeItem: key => void notes.delete(key),
+    getKeys: () => [...notes.keys()],
+  }
+}
 
 const calls = {
   'a read': () => callRoute(readCart, { route: '/api/cart', context: { beganAt: Date.now() } }),
@@ -50,6 +67,7 @@ async function confirmAddress(atDjango?: () => Promise<unknown>) {
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-27T10:00:00Z') })
+  useStorage().mount('cache', expiringDriver())
   serveStore(storeWithFeatures())
   testSession.set(ANNA)
 })
@@ -57,9 +75,12 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-/** The shopper types a wrong code. */
-async function wrongCode() {
-  backend.replyOnce(jsonResponse({ status: 400, errors: [{ code: 'incorrect_code', param: 'key', message: 'Incorrect code.' }] }, 400))
+/** The shopper types a wrong code; `atDjango` happens before Django refuses it. */
+async function wrongCode(atDjango?: () => Promise<unknown>) {
+  backend.replyOnce(async () => {
+    await atDjango?.()
+    return jsonResponse({ status: 400, errors: [{ code: 'incorrect_code', param: 'key', message: 'Incorrect code.' }] }, 400)
+  })
   const response = await callRoute(verifyEmail, { route: '/api/_allauth/app/v1/auth/email/verify', method: 'POST', body: { key: '000000' } })
   expect(response.status).toBe(400)
 }
@@ -80,10 +101,27 @@ describe.each(Object.entries(calls))('%s whose token was replaced', (_what, call
     expect(status).toBe(425)
   })
 
-  it('nor when another change, begun later in another tab, has ended first', async () => {
+  // Two tabs change the session at once. The end of one leaves the note the other needs.
+  it.each([
+    ['later', async () => () => wrongCode()],
+    ['earlier', async () => {
+      const [asked, refused] = [Promise.withResolvers<undefined>(), Promise.withResolvers<undefined>()]
+      const earlier = wrongCode(async () => {
+        asked.resolve(undefined)
+        await refused.promise
+      })
+      await asked.promise
+      return async () => {
+        refused.resolve(undefined)
+        await earlier
+      }
+    }],
+  ])('nor when another change, begun %s, has ended first', async (_when, begin) => {
+    const end = await begin()
     let status: number | undefined
     await confirmAddress(async () => {
-      await wrongCode()
+      await end()
+      vi.setSystemTime(Date.now() + 9_999)
       status = (await refusedCall(call)).status
     })
 
@@ -109,9 +147,14 @@ describe('a sign-in Django takes no more', () => {
     expect([response.status, response.body]).toEqual([401, REFUSAL])
   })
 
-  it('is said so after a change that changed nothing', async () => {
+  it('is said so ten seconds after a change that Django refused, and until then is a read that failed', async () => {
     await wrongCode()
 
-    expect((await refusedCall(calls['a read'])).status).toBe(401)
+    vi.setSystemTime(Date.now() + 9_999)
+    expect((await refusedCall(calls['a read'])).status).toBe(425)
+
+    vi.setSystemTime(Date.now() + 1)
+    const response = await refusedCall(calls['a read'])
+    expect([response.status, response.body]).toEqual([401, REFUSAL])
   })
 })
