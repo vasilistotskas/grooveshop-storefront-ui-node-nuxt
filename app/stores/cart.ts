@@ -1,3 +1,10 @@
+/**
+ * What reading the cart again found: a cart, that there is none (it was emptied in
+ * another tab, or its shopper signed out there), or nothing, as the read failed. Of
+ * the three only the last leaves on the page what may be true no more.
+ */
+export type CartRead = 'cart' | 'none' | 'failed'
+
 export const useCartStore = defineStore('cart', () => {
   const nuxtApp = useNuxtApp()
   const { $i18n } = nuxtApp
@@ -206,16 +213,15 @@ export const useCartStore = defineStore('cart', () => {
   }
 
   /**
-   * Read the cart from Django and hand it to `take`, in the same step as it is
-   * found to be the newest. An answer that a change overtook is dropped and the
-   * cart read again. One that only a later read overtook is dropped for that
+   * Read the cart from Django and take the answer, a cart or none, when it is the
+   * newest. One that a change overtook is dropped and the cart read again. One that only a later read overtook is dropped for that
    * read's answer, which the store holds already.
    *
    * It ends with the cart held as it is asked for, as a change does (`held`):
    * the answer names its cart in the cookie, which would bring one back that was
    * let go. One asked for while the session forgets a cart waits for that (`letGo`).
    */
-  async function readCart(take: (read: RetrieveCartResponse | null) => void): Promise<RetrieveCartResponse | null> {
+  async function readCart(): Promise<RetrieveCartResponse | null> {
     const headers = useRequestHeaders()
     const { signal } = held
     await letGo
@@ -226,8 +232,7 @@ export const useCartStore = defineStore('cart', () => {
       tell(read)
       if (askedAt > heldAsOf) {
         heldAsOf = askedAt
-        lastRead = read
-        take(read)
+        cart.value = lastRead = read
         return read
       }
       if (askedAt > changedAt) return lastRead
@@ -504,9 +509,7 @@ export const useCartStore = defineStore('cart', () => {
     const opId = crypto.randomUUID()
     inFlight.add(opId)
     try {
-      const data = await readCart((read) => {
-        cart.value = read
-      })
+      const data = await readCart()
       error.value = null
       // A signed-in shopper always has a cart in Django (the API creates
       // one on read), so no cart here means the load went wrong upstream
@@ -526,22 +529,19 @@ export const useCartStore = defineStore('cart', () => {
   }
 
   /**
-   * Reads the cart from Django again. Resolves whether it was read: a
-   * failure is logged (unless the cart was let go meanwhile) and leaves the cart on the page as it was, which a
-   * caller that must show the cart as it is now (checkout after a quote
-   * changed) cannot accept.
+   * Reads the cart from Django again and says what it found (`CartRead`). A
+   * failure is logged, unless the cart was let go meanwhile, and leaves the cart
+   * on the page as it was, which a caller that must show the cart as it is now
+   * (checkout after a quote changed) cannot accept.
    */
-  async function refreshCart(): Promise<boolean> {
-    if (!cartOn()) return false
+  async function refreshCart(): Promise<CartRead> {
+    if (!cartOn()) return 'none'
     try {
-      const data = await readCart((read) => {
-        if (read) cart.value = read
-      })
-      return Boolean(data)
+      return await readCart() ? 'cart' : 'none'
     }
     catch (err) {
       if (!isAborted(err)) log.error({ action: 'cart:refresh', error: err })
-      return false
+      return 'failed'
     }
   }
 

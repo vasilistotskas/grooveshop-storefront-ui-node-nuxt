@@ -84,7 +84,7 @@ describe('Quantity/Selector', () => {
     expect(spinbutton().attributes('aria-valuemax')).toBe('5')
   })
 
-  // Django takes no number for such a line, one that is not sold included.
+  // No number of it passes the checkout: only its removal helps.
   it('is closed on a line that can have none, and still says how many it asks for', async () => {
     const { button, spinbutton } = await mountStepper({ max: 0 })
 

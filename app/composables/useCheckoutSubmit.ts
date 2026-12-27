@@ -519,6 +519,8 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
     if (rejectionSettlesAttempt(error)) orderAttempt.value = null
   }
 
+  const { currentRoute } = useRouter()
+  const stillHeadedTo = useStillHeadedTo()
   // The cart and its quote being asked again after a quote changed under
   // the shopper (`reloadCartAndQuote`): the order button waits for both.
   const cartReload = shallowRef<Promise<void> | null>(null)
@@ -538,9 +540,12 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
    * next submit reloads instead of ordering.
    */
   const reloadCartAndQuote = (): Promise<void> => {
+    const here = currentRoute.value
     const reload = Promise.all([cartStore.refreshCart(), checkoutQuote.refresh()])
-      .then(([cartRead]) => {
-        cartUnread.value = !cartRead
+      .then(async ([cartRead]) => {
+        cartUnread.value = cartRead === 'failed'
+        // Emptied in another tab: there is nothing left to order here.
+        if (cartRead !== 'failed' && cartStore.getCartItems.length === 0 && stillHeadedTo(here)) await navigateTo(localePath('cart'))
       })
       .finally(() => {
         if (cartReload.value === reload) cartReload.value = null

@@ -345,6 +345,7 @@ export function sampleOrderDetail(locale: string): OrderDetail {
     orderTimeline: [],
     pricingBreakdown: { itemsSubtotal: order.totalPriceItems, shippingCost: order.shippingPrice, grandTotal: order.amountDue },
     analyticsPurchase: null,
+    trackingNumber: '',
     trackingDetails: null,
     hasInvoice: false,
     hasSpecimenReceipt: false,

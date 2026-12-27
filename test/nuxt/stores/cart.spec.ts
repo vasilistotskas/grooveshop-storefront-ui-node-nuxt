@@ -381,20 +381,26 @@ describe('Cart Store', () => {
       store.cart = twoLineCart()
       api.routes({ '/api/cart': cart })
 
-      await expect(store.refreshCart()).resolves.toBe(true)
+      await expect(store.refreshCart()).resolves.toBe('cart')
 
       expect(store.cart).toEqual(cart)
     })
 
-    it.each([
-      ['an empty response', () => null],
-      ['a failure', () => { throw new Error('502') }],
-    ])('keeps the previous cart on %s, and says it read none', async (_case, answer) => {
+    // Emptied in another tab: the session names no cart any more.
+    it('takes the answer that there is no cart', async () => {
+      store.cart = twoLineCart()
+      api.routes({ '/api/cart': () => null })
+
+      await expect(store.refreshCart()).resolves.toBe('none')
+      expect(store.cart).toBeNull()
+    })
+
+    it('keeps the previous cart when the read failed, and says so', async () => {
       const cart = twoLineCart()
       store.cart = cart
-      api.routes({ '/api/cart': answer })
+      api.routes({ '/api/cart': failWith(502, {}) })
 
-      await expect(store.refreshCart()).resolves.toBe(false)
+      await expect(store.refreshCart()).resolves.toBe('failed')
       expect(store.cart).toEqual(cart)
     })
   })
@@ -462,7 +468,7 @@ describe('Cart Store', () => {
       expect(store.getCartProductIds).toEqual([1, 2])
 
       again.resolve(lines(1, 2))
-      await expect(refresh).resolves.toBe(true)
+      await expect(refresh).resolves.toBe('cart')
       expect(store.getCartProductIds).toEqual([1, 2])
     })
 
@@ -532,11 +538,11 @@ describe('Cart Store', () => {
 
       const setup = store.setupCart()
       const refreshes = [store.refreshCart(), store.refreshCart(), store.refreshCart()]
-      await expect(store.refreshCart()).resolves.toBe(true)
+      await expect(store.refreshCart()).resolves.toBe('cart')
       for (const { resolve } of old) resolve(lines(1))
       await setup
 
-      await expect(Promise.all(refreshes)).resolves.toEqual([true, true, true])
+      await expect(Promise.all(refreshes)).resolves.toEqual(['cart', 'cart', 'cart'])
       expect(store.getCartProductIds).toEqual([1, 2])
       expect(cartReads()).toHaveLength(5)
     })
@@ -546,10 +552,10 @@ describe('Cart Store', () => {
       serve([old.promise, Promise.resolve(null)])
 
       const overtaken = store.refreshCart()
-      await expect(store.refreshCart()).resolves.toBe(false)
+      await expect(store.refreshCart()).resolves.toBe('none')
       old.resolve(lines(1))
 
-      await expect(overtaken).resolves.toBe(false)
+      await expect(overtaken).resolves.toBe('none')
       expect(cartReads()).toHaveLength(2)
     })
 

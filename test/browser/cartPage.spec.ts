@@ -1,4 +1,4 @@
-import type { BrowserContext } from 'playwright-core'
+import type { BrowserContext, Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { atRest } from './atRest'
 import { BROWSER_ACCEPT, requestAs } from '../helpers/e2e'
@@ -46,6 +46,14 @@ async function browserReads(visitor: BrowserContext, state: CartState) {
     reads.answered++
   })
   return reads
+}
+
+/** The checkout opened, and stays. */
+async function inTheCheckout(page: Page) {
+  await page.waitForURL(url => url.pathname === '/checkout')
+  await page.locator('#main-content input[autocomplete="email"]').waitFor()
+  await atRest(page)
+  expect(new URL(page.url()).pathname).toBe('/checkout')
 }
 
 /** Opens the page and waits for the cart it reads once it is live: what a test then puts in the store stays. */
@@ -106,10 +114,7 @@ describe.concurrent.each(DESIGNS)('the cart in the design %s', (design) => {
 
     await page.locator(CHECKOUT).click()
 
-    await page.waitForURL(url => url.pathname === '/checkout')
-    await page.locator('#main-content input[autocomplete="email"]').waitFor()
-    await atRest(page)
-    expect(new URL(page.url()).pathname).toBe('/checkout')
+    await inTheCheckout(page)
     await visitor.close()
   }, 30000)
 
@@ -129,6 +134,8 @@ describe.concurrent.each(DESIGNS)('the cart in the design %s', (design) => {
 
     await page.locator(CHECKOUT).waitFor()
     expect(await page.locator('#main-content').getByText(NONE_NOW).count()).toBe(0)
+    await page.locator(CHECKOUT).click()
+    await inTheCheckout(page)
     await visitor.close()
   }, 30000)
 
@@ -139,17 +146,61 @@ describe.concurrent.each(DESIGNS)('the cart in the design %s', (design) => {
     await vi.waitFor(() => expect(reads.answered).toBe(1))
     await goInside(page, '/checkout')
     await page.waitForURL(url => url.pathname === '/cart')
-    // The checkout's look, and the cart page's own.
-    await vi.waitFor(() => expect(reads.answered).toBe(3))
-    await drawn(page)
+    await page.locator('#main-content').getByText(NONE_NOW, { exact: true }).waitFor()
+    await atRest(page)
+    // The checkout's look, which serves the cart page too.
+    expect(reads.answered).toBe(2)
 
     reads.state = 'freed'
     await goInside(page, '/checkout')
 
-    await page.waitForURL(url => url.pathname === '/checkout')
-    await page.locator('#main-content input[autocomplete="email"]').waitFor()
+    await inTheCheckout(page)
+    await visitor.close()
+  }, 30000)
+
+  it('leaves a shopper on the page they chose while the checkout was still looking at their cart', async () => {
+    const { visitor, address } = await visitorOf(design, undefined, 'held')
+    const page = await openRead(visitor, address.replace('/cart', '/contact'))
+    const { promise, resolve } = Promise.withResolvers<true>()
+    await visitor.route('**/api/cart', async (route) => {
+      await promise
+      await route.fulfill({ json: CARTS.held })
+    })
+    const asked = page.waitForRequest('**/api/cart')
+    await goInside(page, '/checkout')
+    await asked
+    await goInside(page, '/blog')
+    await page.waitForURL(url => url.pathname === '/blog')
+
+    const answered = page.waitForResponse('**/api/cart')
+    resolve(true)
+    await (await answered).finished()
     await atRest(page)
-    expect(new URL(page.url()).pathname).toBe('/checkout')
+    expect(new URL(page.url()).pathname).toBe('/blog')
+    await visitor.close()
+  }, 30000)
+
+  it('has nobody fill in a checkout for a cart that was emptied meanwhile', async () => {
+    const { visitor, address } = await visitorOf(design, undefined, 'full')
+    const reads = await browserReads(visitor, 'full')
+    const page = await openRead(visitor, address)
+    reads.state = 'empty'
+
+    await page.locator(CHECKOUT).click()
+
+    await page.locator('#main-content').getByText('Το καλάθι σου είναι άδειο').first().waitFor()
+    await atRest(page)
+    expect(new URL(page.url()).pathname).toBe('/cart')
+    await visitor.close()
+  }, 30000)
+
+  // The provider's page loads the checkout anew, so it is the server that turns them back.
+  it.each(['held', 'empty'] as const)('says that the payment was canceled to a shopper who comes back with a cart the checkout does not take: %s', async (state) => {
+    const { visitor, address } = await visitorOf(design, undefined, state)
+    const page = await openLive(visitor, address.replace('/cart', '/checkout?canceled=true'))
+    await page.getByText('Η πληρωμή ακυρώθηκε', { exact: true }).first().waitFor()
+    await atRest(page)
+    expect(new URL(page.url()).href).toBe(address)
     await visitor.close()
   }, 30000)
 

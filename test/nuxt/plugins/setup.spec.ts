@@ -78,7 +78,7 @@ function spyStores() {
     setupAuthenticators: vi.spyOn(auth, 'setupAuthenticators').mockResolvedValue(undefined as never),
     setupAccount: vi.spyOn(user, 'setupAccount').mockResolvedValue(undefined as never),
     setupCart: vi.spyOn(cart, 'setupCart').mockResolvedValue(undefined as never),
-    refreshCart: vi.spyOn(cart, 'refreshCart').mockResolvedValue(true),
+    refreshCart: vi.spyOn(cart, 'refreshCart').mockResolvedValue('cart'),
     cleanCartState: vi.spyOn(cart, 'cleanCartState').mockResolvedValue(undefined as never),
     setupNotifications: vi.spyOn(notifications, 'setupNotifications').mockResolvedValue(undefined as never),
   }

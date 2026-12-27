@@ -1,7 +1,8 @@
 import type { Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { signIn } from './accountStore'
-import { CHECKOUT, ORDERS, PRODUCTS, WITHDRAWAL, buttonOf, buyerOf, checkoutPagesStore, confirmed, throughDelivery, throughDetails, throughPayment } from './checkoutStore'
+import { atRest } from './atRest'
+import { CHECKOUT, CONFIRMATION, ORDERS, PRODUCTS, WITHDRAWAL, buttonOf, buyerOf, checkoutPagesStore, confirmed, throughDelivery, throughDetails, throughPayment } from './checkoutStore'
 import { FRAMED_SAVED, WORDS, framedFaults } from './framedStore'
 import { among, drawn, faultsOnceChanged, goInside, live, openLive, wordsOf } from './sectionsBelow'
 import { DESIGNS } from './store'
@@ -16,9 +17,18 @@ import type { Storefront } from './storefront'
  * settings and who sells last on the page.
  */
 const { upstream, letGo } = checkoutPagesStore()
+/** By store: how many reads of the cart Django still answers at once, what it waits for with the rest, and how many wait. */
+const lateCarts = new Map<string, { atOnce: number, until: Promise<unknown>, waiting: number }>()
 let storefront: Storefront
 beforeAll(async () => {
-  storefront = await startStorefront({ upstream })
+  storefront = await startStorefront({ upstream: async (req, res, url) => {
+    const late = req.method === 'GET' && url.pathname === '/api/v1/cart' ? lateCarts.get(String(req.headers['x-forwarded-host'])) : undefined
+    if (!late || late.atOnce-- > 0) return upstream(req, res, url)
+    late.waiting++
+    await late.until
+    await upstream(req, res, url)
+    late.waiting--
+  } })
 })
 afterAll(async () => {
   await storefront?.stop()
@@ -150,6 +160,54 @@ describe.concurrent.each(DESIGNS)('an order in the design %s', (design) => {
     })).toEqual([[2, 1]]), { timeout: 5000 })
     await visitor.close()
   }, 60000)
+
+  describe('the ordered cart stays let go, though Django answers a read of it only once the session forgot it', () => {
+    const BACK = `${CONFIRMATION}/${ORDERS.paid.uuid}?session_id=cs_test`
+    /** A shopper in the store `word`, whose Django answers `atOnce` reads of the cart and holds the rest until the session has forgotten it. */
+    async function shopperOf(word: string, atOnce: number) {
+      const { visitor, at } = await buyerOf(storefront, design, word)
+      const { promise, resolve } = Promise.withResolvers<true>()
+      const late = { atOnce, until: promise, waiting: 0 }
+      lateCarts.set(new URL(at('/')).hostname, late)
+      const page = await visitor.newPage()
+      page.setDefaultTimeout(15000)
+      const forgot = page.waitForResponse('**/api/cart/clear-session')
+      const namedCarts = async () => (await visitor.cookies()).filter(({ name }) => name === 'cart-id')
+      /** The late answer names the cart in the cookie again, had anyone waited for it. */
+      const expectNoCart = async () => {
+        await (await forgot).finished()
+        resolve(true)
+        await vi.waitFor(() => expect(late.waiting).toBe(0))
+        await confirmed(page, ORDERS.paid)
+        await atRest(page)
+        expect(await namedCarts()).toEqual([])
+        await goInside(page, '/cart')
+        await page.locator('#main-content').getByText('Το καλάθι σου είναι άδειο').first().waitFor()
+        expect(await namedCarts()).toEqual([])
+        await visitor.close()
+      }
+      return { page, at, late, expectNoCart }
+    }
+
+    it('the read of the page that brings them back from the payment, as it comes alive', async () => {
+      const { page, at, expectNoCart } = await shopperOf('late-alive', 1)
+      await page.goto(at(BACK))
+      await expectNoCart()
+    }, 60000)
+
+    it('the read of the cart page they were on before', async () => {
+      const { page, at, late, expectNoCart } = await shopperOf('late-cart', Infinity)
+      const first = page.waitForResponse('**/api/cart')
+      await page.goto(at('/contact'))
+      await (await first).finished()
+      late.atOnce = 0
+      const asked = page.waitForRequest('**/api/cart')
+      await goInside(page, '/cart')
+      await asked
+      await goInside(page, BACK)
+      await expectNoCart()
+    }, 60000)
+  })
 
   it.each(FAULTS)('goes through, with the sections beside it, when one throws %s', async (when, setup) => {
     const { visitor, at, orders } = await buyerOf(storefront, design, 'faulty')

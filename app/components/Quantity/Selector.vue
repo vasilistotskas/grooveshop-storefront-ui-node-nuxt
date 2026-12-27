@@ -15,7 +15,7 @@
  * a press held down stops repeating too; reka still adds its own limits
  * ("+" off at the most that can be asked for, "-" off at one).
  *
- * A line that can have none is closed: Django takes no number for it, and all
+ * A line that can have none is closed: no number of it passes the checkout, so all
  * there is to do is remove it.
  */
 

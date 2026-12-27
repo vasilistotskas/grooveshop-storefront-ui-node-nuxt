@@ -114,7 +114,7 @@ const navigationTargets = new WeakMap<object, ReturnType<typeof createNavigation
  * The navigation target of one Nuxt app, shared by the route middleware that
  * sets it (`0.navigation-target.global.ts`), the error-reporting plugin that
  * reads and settles it, and what else reads it: the chunk-reload plugin and
- * what waits before it moves the visitor (`useSignedInAt`). Keyed by the app, so no state outlives it.
+ * what waits before it moves the visitor (`useStillHeadedTo`). Keyed by the app, so no state outlives it.
  */
 export function navigationTargetOf(nuxtApp: object): ReturnType<typeof createNavigationTarget> {
   let target = navigationTargets.get(nuxtApp)

@@ -996,7 +996,8 @@ export const zCartItemUpdateRequest = z.object({
 
 /**
  * The 400 body of adding a new product to a full cart
- * (``cart.limits.CartLineLimit``), alone or with "order again".
+ * (``cart.limits.CartLineLimit``), alone or with "order again", or of a
+ * whole list longer than a cart may be.
  *
  * The same actions also refuse with a plain error and a field-error map;
  * the schema hook adds both variants.
@@ -1005,6 +1006,23 @@ export const zCartLineLimitError = z.object({
   detail: z.string(),
   code: z.string(),
   limit: z.int(),
+})
+
+/**
+ * One line of the list. What the store refuses of it is judged for the
+ * whole list at once (``CartLines.replace``), so that one answer names every
+ * refused line.
+ */
+export const zCartListLineRequest = z.object({
+  product: z.coerce.bigint().gte(BigInt(1)).lte(BigInt(9223372036854776000)),
+  quantity: z.int(),
+})
+
+/**
+ * The whole list of a cart (``PUT /cart/item``).
+ */
+export const zCartListRequest = z.object({
+  items: z.array(zCartListLineRequest),
 })
 
 /**
@@ -7213,7 +7231,8 @@ export const zBoxNowLockerDetail = z.object({
  * - ``events`` — last 20 ``BoxNowParcelEvent`` records ordered by
  * ``event_time`` descending
  * - ``label_url`` — relative URL for downloading the parcel label PDF
- * via the Django proxy route; ``None`` when ``parcel_id`` is blank
+ * via the Django proxy route; ``None`` before there is a parcel and
+ * once it is canceled
  *
  * Imports of ``BoxNowLockerSerializer`` and
  * ``BoxNowParcelEventSerializer`` are deferred to method bodies to
@@ -7353,7 +7372,7 @@ export const zOrderDetail = z.object({
     }).nullish(),
   }).readonly().nullable(),
   appliedCouponCodes: z.array(z.string()).readonly(),
-  trackingNumber: z.string().max(255).optional(),
+  trackingNumber: z.string().max(255).readonly(),
   shippingCarrier: z.string().max(255).optional(),
   customerFullName: z.string().readonly(),
   isCompleted: z.boolean().readonly(),
@@ -7383,6 +7402,7 @@ export const zPaginatedBoxNowLockerList = z.object({
 
 export const zUpdateStatusRequest = z.object({
   status: zOrderStatus,
+  dropVoucherRequest: z.boolean().optional().default(false),
 })
 
 export const zUserAddress = z.object({
@@ -8697,6 +8717,14 @@ export const zCartItemMutationResponseWritable = z.object({
   pricePerUnit: zPricePerUnit.nullish(),
 })
 
+/**
+ * The whole list of a cart (``PUT /cart/item``).
+ */
+export const zCartListRequestWritable = z.object({
+  items: z.array(zCartListLineRequest),
+  attribution: zOrderAttributionInputRequest.optional(),
+})
+
 export const zContactWriteWritable = z.object({
   name: z.string().max(100),
   email: z.email().max(254),
@@ -9053,7 +9081,6 @@ export const zOrderDetailWritable = z.object({
     zBlankEnum,
   ]).optional(),
   paymentMethod: z.string().max(50).optional(),
-  trackingNumber: z.string().max(255).optional(),
   shippingCarrier: z.string().max(255).optional(),
 })
 
@@ -13952,6 +13979,15 @@ export const zCreateCartItemHeaders = z.object({
 
 export const zCreateCartItemResponse = zCartItemMutationResponse
 
+export const zReplaceCartItemsBody = zCartListRequestWritable
+
+export const zReplaceCartItemsHeaders = z.object({
+  'X-Cart-Id': z.uuid().optional(),
+  'X-Cart-Token': z.string().optional(),
+})
+
+export const zReplaceCartItemsResponse = zCart
+
 export const zDestroyCartItemHeaders = z.object({
   'X-Cart-Id': z.uuid().optional(),
   'X-Cart-Token': z.string().optional(),
@@ -15547,18 +15583,6 @@ export const zRestockOrderItemPath = z.object({
 })
 
 export const zRestockOrderItemResponse = zOrderItemRestockResponse
-
-export const zDestroyOrderPath = z.object({
-  id: z.union([
-    z.string().regex(/^-?\d+$/),
-    z.int(),
-  ]),
-})
-
-/**
- * No response body
- */
-export const zDestroyOrderResponse = z.void()
 
 export const zRetrieveOrderPath = z.object({
   id: z.union([

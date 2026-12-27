@@ -1498,6 +1498,18 @@ describe('useCheckoutSubmit', () => {
         expect(orderBodies().map(body => body.expectedCartDigest)).toEqual([CART_DIGEST, 'digest-of-the-cart-now'])
       })
 
+      it.each([
+        ['the session has no cart any more', null],
+        ['the cart holds nothing', makeCart({ items: [] })],
+      ])('goes to the cart page when another tab emptied it meanwhile: %s', async (_case, cart) => {
+        api.routes({ '/api/orders': cartChanged, '/api/cart': () => cart })
+        const { onSubmit } = setup(COD)
+
+        await onSubmit()
+
+        await vi.waitFor(() => expect(m.navigateTo.mock.calls).toEqual([['cart']]))
+      })
+
       // The cart could not be read again: the page may show lines the
       // quote is not for, so a click asks again instead of ordering, and
       // the click after the cart is back orders.
