@@ -442,6 +442,12 @@ export interface BlockCatalogue {
    * every schema.
    */
   iconSets: Readonly<Record<string, readonly string[]>>
+  /**
+   * The names among `iconSets` to offer nobody, by icon set
+   * (`builderFormerIcons`): an older name with the current one it stands for,
+   * a retired one with `null`. A page that holds one draws it still.
+   */
+  formerIcons: Readonly<Record<string, Readonly<Record<string, string | null>>>>
 }
 
 /** An icon's drawing, as @nuxt/icon takes it: what is inside its `<svg>`, and the box it is drawn in. */

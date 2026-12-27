@@ -23,13 +23,18 @@ definePageMeta({
       const path = [to.path, encodeURIComponent(slug)].join('/')
       return navigateTo({ path, query }, { replace: true })
     }
+    const token = String(to.params.token)
+    const page = String(to.params.page)
+    const locale = localeFromPath(to.path)
     // No link shows a page that is somebody's own.
-    if (isPrivatePageKey(String(to.params.page))) throw pageError({ status: 404 })
+    if (isPrivatePageKey(page)) throw pageError({ status: 404 })
+    // Beside the link, not after it: the page takes this answer.
+    if (import.meta.server) useBuilderPreviewRecord(layoutRecordKind(page), locale)
     // Read BEFORE the layout draws: the header and footer call `useNavigation`,
     // which reads `useBuilderCanvasPreview`. Setting it in the page's setup ran
     // after the layout's navbar had already rendered the published menu on the
     // server while the browser hydrated with the preview from the payload.
-    await useBuilderSharePreview(String(to.params.token), String(to.params.page), localeFromPath(to.path), { fromMiddleware: true })
+    await loadBuilderSharePreview(token, page, locale)
   },
 })
 defineRouteRules({
@@ -49,8 +54,7 @@ const page = String(route.params.page)
 const recordKind = layoutRecordKind(page)
 const { record, status: recordStatus, refresh: refreshRecord, loaded } = useBuilderPreviewRecord(recordKind)
 
-// Reuses the entry the route middleware above already settled before the layout drew.
-const { data: preview, error } = await useBuilderSharePreview(token, page, locale.value)
+const { data: preview, error } = useBuilderSharePreview(token, page, locale.value)
 /** What a section shows could not be read: an empty place there is not what was shared. */
 const readFailed = computed(() => !!preview.value && previewReadFailed(preview.value))
 
@@ -65,7 +69,6 @@ const refused = computed(() => LINK_REFUSALS.has(error.value?.status ?? 0))
 const body = computed(() => builderShareBody(page, record.value))
 const component = computed(() => resolvePage(body.value.key, tenantStore.schemaName))
 
-// Asked for once the link has answered: the middleware reads that before this page is set up.
 await loaded
 // The record such a template is shown on is still being read (a retry), could
 // not be read, or the store has none: a failure says so and offers another

@@ -31,9 +31,11 @@ const PREVIEW = { pages: { 'page:about': { sections: [] } }, navigation: {} }
 
 const mount = (query: string) => mountSuspended(SharePreviewPage, { route: `/_builder/preview/${TOKEN}${query}` })
 
-beforeEach(() => {
+beforeEach(async () => {
   resolved.keys = []
   clearNuxtData()
+  // The link is read on the way to its page: a test that starts on it would read nothing.
+  await useRouter().push('/')
 })
 
 describe('a share link opened', () => {
@@ -47,6 +49,19 @@ describe('a share link opened', () => {
     expect(call.options.query).toEqual({ page: 'about' })
     expect(wrapper.text()).toContain('Κοινή προεπισκόπηση')
     expect(useBuilderCanvasPreview().value).toEqual(PREVIEW)
+  })
+
+  it.each([
+    ['drawn', PREVIEW],
+    ['refused', failWith(404, { code: 'preview_link_expired' })],
+    ['not answered', failWith(503)],
+  ])('asks for a link once, %s', async (_case, answer) => {
+    api.routes({ [`/api/builder/shared/${TOKEN}`]: answer })
+
+    await mount('?page=about')
+    await flushPromises()
+
+    expect(api.callsTo(`/api/builder/shared/${TOKEN}`)).toHaveLength(1)
   })
 
   it.each([

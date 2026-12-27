@@ -13,10 +13,10 @@ import '~/assets/css/accessibility.css'
  * The panel is a dialog (`USlideover`): it takes focus, has a title for
  * its name, closes on Escape and gives focus back to the button. Every
  * preference is a toggle button that says whether it is on
- * (`aria-pressed`). Mounted at the app shell (`app.vue`, and
- * `ErrorScreen.vue` for error pages) via `optionalChrome` in
- * `app/utils/variantRegistry.ts`, so every layout — checkout and sign-in
- * included — keeps the visitor's preferences and the button.
+ * (`aria-pressed`). Drawn by `Chrome/SkipLink.vue`, which every layout and
+ * the error page open with, so the button is the second thing the keyboard
+ * meets and every page, checkout and sign-in included, keeps the visitor's
+ * preferences.
  */
 const { t } = useStoreI18n('components/Chrome/AccessibilityToolbar')
 const {

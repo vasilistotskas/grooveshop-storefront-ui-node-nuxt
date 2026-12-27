@@ -3,7 +3,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PAGE_ANCHORS } from '../../shared/utils/staticLayoutRoutes'
 import { sendJson } from '../helpers/e2e'
 import { listingStoreUpstream } from './listingStore'
+import { PAGE_LIMIT_MS, followRequests, inTime } from './inTime'
 import { DESIGNS, faults, sendSavedPage } from './store'
+import type { Design } from './store'
 import { startStorefront } from './storefront'
 import type { Storefront } from './storefront'
 
@@ -18,7 +20,18 @@ let storefront: Storefront
 const SHARE_TOKEN = 'share-preview-menu-token-0000'
 const EMPTY_MENUS_TOKEN = 'share-preview-empty-menu-0000'
 const UNREAD_TOKEN = 'share-preview-unread-posts-0000'
+const REFUSED_TOKEN = 'share-preview-expired-link-0000'
+const PRODUCT_TOKEN = 'share-preview-of-a-product-0000'
 const PREVIEW_LINK = 'Πρόχειρη επικοινωνία'
+
+/** The three links of the menu these stores published (`store.ts`). */
+const PUBLISHED_MENUS = [['Σύνδεσμος', 'Σύνδεσμος', 'Σύνδεσμος']]
+/** The menu of a header nobody set: ekfyseosfyteias's has none. */
+const STANDARD_MENUS: Record<Design, string[][]> = {
+  default: [['Κατάστημα', 'Προσφορές', 'Blog', 'Δωροκάρτες', 'Επιβράβευση']],
+  webside: [['Κατάστημα', 'Blog', 'Προσφορές', 'Δωροκάρτες']],
+  ekfyseosfyteias: [],
+}
 
 const PREVIEW_HEADER = {
   key: 'group:header',
@@ -55,11 +68,24 @@ const CONTACT_PAGE = {
   order: ['form'],
 }
 
+/** How often Django was asked for each link. */
+const asked = new Map<string, number>()
+/** Done once Django is asked for the product a template is shown on. It answers the link only then: a page that asks for the two in turn stands still. */
+let productAsked = Promise.withResolvers<true>()
+
 beforeAll(async () => {
   faults.clear()
   storefront = await startStorefront({
     upstream: (req, res, url) => {
       const path = url.pathname.replace('/api/v1', '')
+      const token = path.match(/^\/builder\/preview\/([^/]+)\//)?.[1]
+      if (token) asked.set(token, (asked.get(token) ?? 0) + 1)
+      if (token === REFUSED_TOKEN) return sendJson(res, { code: 'preview_link_expired', detail: 'Preview link expired.' }, 404)
+      if (path === '/product' && url.searchParams.get('ordering') === '-createdAt') productAsked.resolve(true)
+      if (token === PRODUCT_TOKEN) {
+        void productAsked.promise.then(() => sendSavedPage(res, 'product', { main: { type: `${PAGE_ANCHORS.product}@1`, settings: {} } }))
+        return
+      }
       for (const [token, header] of [[SHARE_TOKEN, PREVIEW_HEADER], [UNREAD_TOKEN, UNREAD_HEADER]] as const) {
         if (path !== `/builder/preview/${token}/contact`) continue
         return sendJson(res, {
@@ -86,10 +112,34 @@ afterAll(async () => {
 
 const live = (page: Page) => page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
 
-const headerNavTexts = (page: Page) =>
-  page.locator('header nav').first().locator('a').evaluateAll(links =>
-    links.map(link => link.textContent?.trim() ?? '').filter(Boolean),
+/** The links of every menu in the header, a list for each. */
+const headerMenus = (page: Page) =>
+  page.locator('header nav:visible').evaluateAll(menus =>
+    menus.map(menu => [...menu.querySelectorAll('a')].map(link => link.textContent.trim()).filter(Boolean)),
   )
+
+/** The menus of a page at `path` once it is awake, and what the browser complained of. */
+const visit = (design: Design, path: string, name: string) => inTime(`${design} ${path}, ${name}`, PAGE_LIMIT_MS, async ({ at, open }) => {
+  const page = await storefront.browser.newPage({ viewport: { width: 1440, height: 900 } })
+  try {
+    followRequests(page, open)
+    const said: string[] = []
+    page.on('console', message => ['warning', 'error'].includes(message.type()) && said.push(`${message.type()}: ${message.text()}`))
+    page.on('pageerror', error => said.push(`pageerror: ${error.message}`))
+    at('loading')
+    await page.goto(storefront.url(design, path))
+    at('waking up')
+    await live(page)
+    const menus = await headerMenus(page)
+    // A menu that waits to be pointed at (`LazyUNavigationMenu`) wakes up too, and may complain then.
+    const menu = page.locator('header nav:visible').first()
+    if (await menu.isVisible()) await menu.hover()
+    return { said, menus }
+  }
+  finally {
+    await page.close()
+  }
+})
 
 describe.each(DESIGNS)('in the design %s', (design) => {
   it('keeps what a visitor chose in the accessibility toolbar, and its button, where the design has one', async () => {
@@ -117,32 +167,58 @@ describe.each(DESIGNS)('in the design %s', (design) => {
 
   it('draws the preview header menu with no hydration mismatch across three visits', async () => {
     const path = `/_builder/preview/${SHARE_TOKEN}/contact`
-    for (const visit of [1, 2, 3]) {
+    for (const name of ['visit 1', 'visit 2', 'visit 3']) {
       const ssr = await storefront.request(design, path)
-      expect(ssr.statusCode, `visit ${visit}`).toBe(200)
-      const ssrHeader = ssr.body.match(/<header[\s\S]*?<\/header>/)?.[0] ?? ''
-      expect(ssrHeader, `visit ${visit}`).toContain(PREVIEW_LINK)
+      expect(ssr.statusCode, name).toBe(200)
+      expect(ssr.body.match(/<header[\s\S]*?<\/header>/)?.[0] ?? '', name).toContain(PREVIEW_LINK)
 
-      const page = await storefront.browser.newPage({ viewport: { width: 1440, height: 900 } })
-      const warnings: string[] = []
-      page.on('console', (message) => {
-        if (message.type() === 'warning' || message.type() === 'error') {
-          warnings.push(`${message.type()}: ${message.text()}`)
-        }
-      })
-      page.on('pageerror', error => warnings.push(`pageerror: ${error.message}`))
-
-      await page.goto(storefront.url(design, path))
-      await live(page)
-      // Hover the header navigation so lazily hydrated menus (`LazyUNavigationMenu`) hydrate too.
-      const nav = page.locator('header nav').first()
-      if (await nav.isVisible()) await nav.hover()
-
-      expect(warnings, `visit ${visit}`).toEqual([])
-      expect(await headerNavTexts(page), `visit ${visit}`).toEqual([PREVIEW_LINK])
-      await page.close()
+      expect(await visit(design, path, name), name).toEqual({ said: [], menus: [[PREVIEW_LINK]] })
     }
     expect([...faults]).toEqual([])
+  })
+
+  it.each([
+    ['one that shows a page', SHARE_TOKEN],
+    ['one that shows nothing any more', REFUSED_TOKEN],
+  ])('asks Django once for a link, %s', async (_link, token) => {
+    asked.clear()
+    await visit(design, `/_builder/preview/${token}/contact`, 'the only visit')
+    expect(asked.get(token)).toBe(1)
+  })
+
+  it('leaves the link for the store with a page of its own, and asks for the link again on the way back', async () => {
+    asked.clear()
+    await inTime(`${design} out of a link and back`, PAGE_LIMIT_MS, async ({ at, open }) => {
+      const page = await storefront.browser.newPage({ viewport: { width: 1440, height: 900 } })
+      try {
+        followRequests(page, open)
+        const link = `/_builder/preview/${SHARE_TOKEN}/contact`
+        at('opening the link')
+        await page.goto(storefront.url(design, link))
+        await live(page)
+        at('leaving for the store')
+        await page.locator('header nav').getByRole('link', { name: PREVIEW_LINK }).first().click()
+        await page.waitForURL(url => url.pathname === '/contact')
+        await live(page)
+        expect(await headerMenus(page)).toEqual(PUBLISHED_MENUS)
+
+        at('going back')
+        await page.goBack()
+        await page.waitForURL(url => url.pathname === link)
+        await live(page)
+        expect(await headerMenus(page)).toEqual([[PREVIEW_LINK]])
+      }
+      finally {
+        await page.close()
+      }
+    })
+    expect(asked.get(SHARE_TOKEN)).toBe(2)
+  })
+
+  it('asks for the product a template is shown on beside the link, not after it', async () => {
+    productAsked = Promise.withResolvers<true>()
+    const answer = await inTime(`${design} a product's template`, PAGE_LIMIT_MS, () => storefront.request(design, `/_builder/preview/${PRODUCT_TOKEN}/product`))
+    expect(answer.statusCode).toBe(200)
   })
 
   it('says that a section around the header could not be read, over the page it draws all the same', async () => {
@@ -155,32 +231,11 @@ describe.each(DESIGNS)('in the design %s', (design) => {
     expect([...faults]).toEqual([])
   })
 
-  it('draws no hydration mismatch and one menu across three visits when the link carries no draft menus', async () => {
-    const path = `/_builder/preview/${EMPTY_MENUS_TOKEN}/contact`
-    const menusSeen: string[][] = []
-
-    for (const visit of [1, 2, 3]) {
-      const page = await storefront.browser.newPage({ viewport: { width: 1440, height: 900 } })
-      const warnings: string[] = []
-      page.on('console', (message) => {
-        if (message.type() === 'warning' || message.type() === 'error') {
-          warnings.push(`${message.type()}: ${message.text()}`)
-        }
-      })
-      page.on('pageerror', error => warnings.push(`pageerror: ${error.message}`))
-
-      await page.goto(storefront.url(design, path))
-      await live(page)
-      const nav = page.locator('header nav').first()
-      if (await nav.isVisible()) await nav.hover()
-
-      expect(warnings, `visit ${visit}`).toEqual([])
-      menusSeen.push(await headerNavTexts(page))
-      await page.close()
+  it('draws the design\'s standard menu with no hydration mismatch across three visits when the link carries no draft menus', async () => {
+    for (const name of ['visit 1', 'visit 2', 'visit 3']) {
+      expect(await visit(design, `/_builder/preview/${EMPTY_MENUS_TOKEN}/contact`, name), name)
+        .toEqual({ said: [], menus: STANDARD_MENUS[design] })
     }
-
-    expect(menusSeen[1]).toEqual(menusSeen[0])
-    expect(menusSeen[2]).toEqual(menusSeen[0])
     expect([...faults]).toEqual([])
   })
 })

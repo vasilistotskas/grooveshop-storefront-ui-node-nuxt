@@ -1,6 +1,3 @@
-import type { NuxtApp } from '#app'
-import type { FetchError } from 'ofetch'
-
 /** The page builder surface this page is (`app/plugins/builder-surface.ts`), or `null` for a page of the store. */
 export function useBuilderSurface(): BuilderSurface | null {
   return useNuxtApp().$builderSurface
@@ -23,55 +20,49 @@ export function usePrivatePreviewRefused() {
  * (`app/builder/canvas/bridge.ts`) or the share page's route middleware
  * (`app/pages/_builder-preview/[token].vue`) and read by the two seams that
  * draw builder content, `useBuilderPage` and `useNavigation`. `null` on the
- * store's own pages, unless the visitor came to one from a share link in the
- * same visit: what the link drew stays.
+ * store's own pages: a share link is a document of its own
+ * (`app/middleware/0.share-preview.global.ts`).
  */
 export function useBuilderCanvasPreview() {
   return useState<BuilderPreviewResponse | null>(BUILDER_CANVAS_PREVIEW_STATE, () => null)
 }
 
-/** Per-app key of the share preview the route middleware just settled for the upcoming page render. */
-const sharePreviewFromMiddleware = new WeakMap<NuxtApp, string>()
+/** The request for a share link's page, the same for whoever makes it: Nuxt keeps one answer for one key. */
+function sharePreviewRequest(token: string, page: string, locale: string) {
+  const nuxtApp = useNuxtApp()
+  return {
+    url: `/api/builder/shared/${encodeURIComponent(token)}`,
+    options: {
+      key: `builder-share-${token}-${page}-${locale}`,
+      query: { [BUILDER_SHARE_PAGE_QUERY]: page },
+      headers: { 'X-Language': locale },
+      dedupe: 'defer' as const,
+      transform: (preview: BuilderPreviewResponse) => {
+        keepIconDrawings(nuxtApp, ...previewIconDrawings(preview))
+        return preview
+      },
+    },
+  }
+}
 
 /**
- * Reads a share link's preview (`GET /api/builder/shared/<token>?page=<page>`)
- * into `useBuilderCanvasPreview()` so the layout's `useNavigation()` sees the
- * preview's menus before it renders on the server and when it hydrates in the
- * browser. Called from the share page's route middleware (before the layout
- * draws) and read back by the page itself without issuing a second request
- * (even when the link answered 4xx/5xx).
+ * Asks for what a share link shows (`GET /api/builder/shared/<token>?page=<page>`)
+ * and puts it where the page and its menus are drawn from
+ * (`useBuilderCanvasPreview`). The share page's route middleware calls it, so
+ * the layout's `useNavigation()` has the draft's menus before it draws, on the
+ * server and as the browser takes the page over.
  */
-export async function useBuilderSharePreview(
-  token: string,
-  page: string,
-  locale: string,
-  { fromMiddleware = false }: { fromMiddleware?: boolean } = {},
-) {
-  const nuxtApp = useNuxtApp()
-  const key = `builder-share-${token}-${page}-${locale}`
-  if (!fromMiddleware && sharePreviewFromMiddleware.get(nuxtApp) === key) {
-    sharePreviewFromMiddleware.delete(nuxtApp)
-    const existing = nuxtApp._asyncData[key]
-    if (existing) {
-      useBuilderCanvasPreview().value = (existing.data.value as BuilderPreviewResponse | undefined) ?? null
-      return {
-        data: existing.data as Ref<BuilderPreviewResponse | undefined>,
-        error: existing.error as Ref<FetchError | undefined>,
-      }
-    }
-  }
-  const { data, error } = await useApi<BuilderPreviewResponse>(`/api/builder/shared/${encodeURIComponent(token)}`, {
-    key,
-    query: { [BUILDER_SHARE_PAGE_QUERY]: page },
-    headers: { 'X-Language': locale },
-    dedupe: 'defer',
-    transform: (preview) => {
-      keepIconDrawings(nuxtApp, ...previewIconDrawings(preview))
-      return preview
-    },
-  })
-  useBuilderCanvasPreview().value = data.value ?? null
-  if (fromMiddleware) sharePreviewFromMiddleware.set(nuxtApp, key)
+export async function loadBuilderSharePreview(token: string, page: string, locale: string): Promise<void> {
+  const shown = useBuilderCanvasPreview()
+  const { url, options } = sharePreviewRequest(token, page, locale)
+  const { data } = await useApi<BuilderPreviewResponse>(url, options)
+  shown.value = data.value ?? null
+}
+
+/** The answer `loadBuilderSharePreview` got, a refusal too, for the page: a second reader of its key that asks for nothing. */
+export function useBuilderSharePreview(token: string, page: string, locale: string) {
+  const { url, options } = sharePreviewRequest(token, page, locale)
+  const { data, error } = useApi<BuilderPreviewResponse>(url, { ...options, immediate: false })
   return { data, error }
 }
 

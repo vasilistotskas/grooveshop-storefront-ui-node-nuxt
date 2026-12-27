@@ -1,0 +1,10 @@
+kind: improved
+area: content
+audience: admin
+feature: null
+el:
+  title: Όλα τα πεδία μιας φόρμας έχουν το ίδιο ύψος
+  body: Στο βασικό σχέδιο, οι λίστες επιλογών, τα μεγάλα κείμενα, οι αριθμοί και οι ημερομηνίες έχουν πια το ίδιο ύψος και τις ίδιες γωνίες με τα απλά πεδία, στην επικοινωνία, στις διευθύνσεις και στις φόρμες που φτιάχνετε.
+en:
+  title: Every field of a form is the same height
+  body: In the standard design, choice lists, long texts, numbers and dates now have the same height and corners as the plain fields beside them, on the contact page, in addresses and in the forms you build.

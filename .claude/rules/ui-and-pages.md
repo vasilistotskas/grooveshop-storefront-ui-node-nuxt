@@ -87,9 +87,10 @@ and webside's `AUTH_PANEL` photo beside the page). The header and the footer are
 `Chrome/SectionGroup.vue` alone, in the default layout and on the error page ("The
 header and the footer", below). Optional chrome that only
 some designs offer (`accessibility_toolbar` for `ekfyseosfyteias`) resolves
-through `resolveOptionalChrome` in `app.vue` (and `ErrorScreen.vue` for error
-pages), so every layout keeps it without other designs downloading its chunk or
-stylesheet. Never put `definePageMeta`/`defineRouteRules` in a body (they are
+through `resolveOptionalChrome` in `Chrome/SkipLink.vue`, which every layout and
+`ErrorScreen.vue` open with: the link past the header first, the toolbar's button
+next (`test/browser/firstStops.spec.ts`), so every page keeps it without other
+designs downloading its chunk or stylesheet. A new layout starts with it. Never put `definePageMeta`/`defineRouteRules` in a body (they are
 inert outside `pages/`), and never put visitor-facing markup in a shell.
 ESLint enforces both across bodies and pages (`eslint.config.mjs`: page macros are banned under `app/components/**`, and a `useBuilderPage` or `useBuilderSections` anywhere in `app/**` that is awaited neither by itself nor in a `Promise.all`).
 
@@ -374,6 +375,9 @@ path and gets the redirect; never write one by hand. A share link
 own address, `/_builder/preview/<token>/<slug>` (the link's `?page=<slug>` moves into the
 path as it opens, so that the page's own `?page=2` and filters never replace it), and a 301 would leave for the live
 page and stay in the browser's cache.
+A share link is a document of its own (`app/middleware/0.share-preview.global.ts`): whatever
+leads out of it, to the store or to another page of the link, loads anew, so the draft's
+menus and texts stay behind and Django is asked for the link each time.
 
 **`localePath` takes a route name or a location, never a path string.** With
 typed pages, `@nuxtjs/i18n` types its argument as a name from `RouteMapI18n`
