@@ -1,9 +1,9 @@
 /**
  * Django's field errors (`apiFieldErrorsOf`) for a toast or an alert: one
  * line per field, its messages after its label from the shared `form.*`
- * i18n namespace (`Τηλέφωνο: …`), else after the raw field name, so an
- * unknown field still surfaces instead of vanishing. Errors that belong to
- * no field (`nonFieldErrors`) are shown bare.
+ * i18n namespace (`Τηλέφωνο: …`). Those of a field without a label there, and
+ * those that belong to no field (`nonFieldErrors`), are shown bare: Django's
+ * sentence says what is wrong, and a key such as `payWayId` nothing.
  */
 export function formatFieldErrors(
   errors: readonly DescribedFieldError[],
@@ -18,7 +18,7 @@ export function formatFieldErrors(
       if (field === 'nonFieldErrors' || field === '') return messages.join(' ')
       const labelKey = `form.${field.replace(/[A-Z]/g, char => `_${char.toLowerCase()}`)}`
       const label = t(labelKey)
-      return `${label === labelKey ? field : label}: ${messages.join(' ')}`
+      return label === labelKey ? messages.join(' ') : `${label}: ${messages.join(' ')}`
     })
     .join('\n')
 }

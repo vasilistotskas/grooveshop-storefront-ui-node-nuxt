@@ -17,6 +17,8 @@ import { flushPromises } from '@vue/test-utils'
 import * as z from 'zod'
 import { UForm } from '#components'
 import PhoneInput from '~/components/Form/PhoneInput.vue'
+import source from '~/components/Form/PhoneInput.vue?raw'
+import { componentTexts } from '~~/test/helpers/componentTexts'
 
 function row(alpha2: string, phoneCode: number, el: string, exampleMobile: string) {
   return {
@@ -137,7 +139,7 @@ describe('Form/PhoneInput', () => {
       expect(picker(wrapper).props('modelValue')).toBeUndefined()
       expect(wrapper.find('[data-slot="leading"]').exists()).toBe(false)
       expect(wrapper.html()).not.toContain('--dial-code-length')
-      expect(picker(wrapper).find('button').attributes('aria-label')).toBe('Κωδικός χώρας τηλεφώνου')
+      expect(picker(wrapper).find('button').attributes('aria-label')).toBe(componentTexts(source, 'PhoneInput.vue').t('country_label_unset'))
 
       // Typing a +code or picking a country still sets it afterwards.
       await type(wrapper, '+30 6912345678')

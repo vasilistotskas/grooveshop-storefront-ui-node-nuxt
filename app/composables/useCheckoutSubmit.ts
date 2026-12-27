@@ -200,8 +200,14 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
     }
   }
   const submitError = ref<CheckoutFailure | null>(null)
+  /** Says why the order was not placed: the alert is at the top of the page, a phone's order button at its end. */
+  const showFailure = (failure: CheckoutFailure) => {
+    submitError.value = failure
+    trackCheckoutFailure(failure.code)
+    goToPageTop()
+  }
   const failCheckout = (failure: { title: string, description?: string, code?: string, requestId?: string, paymentInProgress?: CheckoutFailure['paymentInProgress'] }) => {
-    submitError.value = {
+    showFailure({
       title: failure.title,
       description: failure.description ?? '',
       code: failure.code,
@@ -209,13 +215,10 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
       fieldErrors: [],
       serverFault: false,
       paymentInProgress: failure.paymentInProgress,
-    }
-    trackCheckoutFailure(failure.code)
+    })
   }
   const failCheckoutWith = (error: unknown, options: DescribeApiErrorOptions) => {
-    const described = describeApiError(error, options)
-    submitError.value = described
-    trackCheckoutFailure(described.code)
+    showFailure(describeApiError(error, options))
   }
 
   // An earlier order of the cart may already be paid: no order goes out

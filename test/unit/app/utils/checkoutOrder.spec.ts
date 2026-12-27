@@ -10,6 +10,9 @@ import { zOrderCreateFromCartRequestWritable } from '~~/shared/openapi/zod.gen'
 
 /** Echoes the key and its params, so a text names the translation it came from. */
 const t = (key: string, params?: Record<string, unknown>) => params ? `${key} ${JSON.stringify(params)}` : key
+/** The same with the labels two of the order's fields have; the others have none. */
+const LABELS: Record<string, string> = { 'form.zipcode': 'Ταχυδρομικός Κώδικας', 'form.street_number': 'Αριθμός Οδού' }
+const labelled = (key: string, params?: Record<string, unknown>) => LABELS[key] ?? t(key, params)
 /** Formats like the page would, so a text shows which amount it names. */
 const n = (value: number, format: string) => `${format}:${value.toFixed(2)}`
 
@@ -199,11 +202,11 @@ describe('classifyOrderError', () => {
       streetNumber: [message],
       code: 'street_number_is_postcode',
       fields: { streetNumber: [{ message, code: 'street_number_is_postcode' }] },
-    }, t, n)
+    }, labelled, n)
 
     expect(info).toEqual({
       title: 'form.submit.error.invalid_order_data',
-      description: `streetNumber: ${message}`,
+      description: `Αριθμός Οδού: ${message}`,
       shouldRetry: false,
       stepErrors: { [CHECKOUT_STEP.delivery]: [{ name: 'streetNumber', message }] },
       quoteChanged: false,
@@ -222,18 +225,19 @@ describe('classifyOrderError', () => {
     expect(info.stepErrors).toEqual({ [CHECKOUT_STEP.delivery]: [{ name: 'street', message }] })
   })
 
+  // A field without a label is never named by its key (#994).
   it('lists DRF field errors and hands each back to the step that shows it', () => {
     const info = classifyOrderError({
       zipcode: ['Enter a valid postcode.'],
       countryId: ['Select a valid country.'],
       billingFoo: ['Unknown.'],
-    }, t, n)
+    }, labelled, n)
 
     expect(info.title).toBe('form.submit.error.invalid_order_data')
     expect(info.description).toBe([
-      'zipcode: Enter a valid postcode.',
-      'countryId: Select a valid country.',
-      'billingFoo: Unknown.',
+      'Ταχυδρομικός Κώδικας: Enter a valid postcode.',
+      'Select a valid country.',
+      'Unknown.',
     ].join('\n'))
     expect(info.stepErrors).toEqual({
       [CHECKOUT_STEP.details]: [{ name: 'country', message: 'Select a valid country.' }],
@@ -275,7 +279,7 @@ describe('classifyOrderError', () => {
     expect(info.title).toBe('form.submit.error.pickup_point_refused')
     expect(info.description).toBe([
       'form.submit.error.pickup_point_unknown',
-      'billingVatId: Enter a valid VAT number.',
+      'Enter a valid VAT number.',
     ].join('\n'))
     expect(info.stepErrors[CHECKOUT_STEP.delivery]).toEqual([
       { name: 'boxnowLockerId', message: 'form.submit.error.pickup_point_unknown' },
