@@ -4,7 +4,7 @@ import type { ProductAttribute, ProductRetrieve, ProductVariantsResponse, Recomm
 import { FIXTURE_TIMESTAMP, fixtureUuid, makePricePerUnit, makeProduct, makeProductReview, makeProductSafety, makeReviewAnswer } from '../fixtures/product'
 import type { ProductOverrides } from '../fixtures/product'
 import { makeProductShipping } from '../fixtures/productShipping'
-import { makePromotion } from '../fixtures/promotion'
+import { makeProductPromotion } from '../fixtures/promotion'
 import { sendJson } from '../helpers/e2e'
 import { browserStoreUpstream, sendSavedPage, wordOf } from './store'
 import { realBlocks } from '../helpers/realBlocks'
@@ -125,7 +125,7 @@ function answerOf(path: string): unknown {
     case '/product/images': return [1, 2, 3].map(number => image(number, id))
     case '/product/reviews': return page(found.reviewCount ? REVIEWS : [])
     case '/product/variants': return VARIANTS
-    case '/promotion/product': return [{ ...makePromotion({ id: 1, endsAt: '2099-12-31T00:00:00Z' }), relation: 'PRODUCT' }]
+    case '/promotion/product': return [makeProductPromotion({ id: 1, endsAt: '2099-12-31T00:00:00Z', price: 46.8, priorPrice: 52, announcedDiscountPercent: 10, pricePerUnit: makePricePerUnit(46.8, { priorPrice: 52 }) })]
     case '/shipping/product': return makeProductShipping()
     case '/product/update_view_count': return { viewCount: 1 }
     default: return undefined

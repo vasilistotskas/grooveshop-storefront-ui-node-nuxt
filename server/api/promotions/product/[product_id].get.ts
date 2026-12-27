@@ -25,12 +25,13 @@ import { getQuery } from 'h3'
  * server-side, so without it the panel is monolingual whatever locale
  * the product page is being read in.
  *
- * Cached per tenant, per product AND per language: the offer set is a
- * function of
- * the promotion scopes, which change only when a merchant edits a
- * campaign. The Django ``promotions`` cache surface purges this handler
- * and the rendered ``/products`` pages on any promotion edit, so the
- * TTL is the backstop rather than the mechanism.
+ * Cached per tenant, per product AND per language: the answer follows
+ * the store's campaigns and, for the price a row gives, the product's own
+ * price. The Django ``promotions`` and ``products`` cache surfaces purge
+ * this handler and the rendered ``/products`` pages when either changes, so
+ * the TTL is the backstop rather than the mechanism. The prices are the
+ * consumer's for every caller: ``useProductPromotions`` leaves them out for
+ * a shopper with a wholesale price.
  */
 export default defineCachedRoute(async (event) => {
   requireStoreFeature(event, 'promotions')

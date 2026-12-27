@@ -573,6 +573,15 @@ YouTube's developer policies bind every page with one of its players. `sanitizeR
 
 The price, the struck-through number and the "−N%" beside a product are the ones THIS shopper gets, a wholesale price included: `useShopperPrice` for one product, `useB2BPricing`'s `register` and `pricingOf` for a list. Never read `finalPrice`, `effectivePrice` or `priorPrice` off the product, or call `productCurrentPrice` or `productAnnouncement`, to show one. `test/unit/source-rules/prices-are-the-shoppers.spec.ts` refuses it and names the files that read them for something else (analytics, structured data, a cart line's own price).
 
+## An offer's price on a product's page (`ProductOfferPrice`)
+
+An offer that asks for nothing more is a reduction of that product's price (Directive 98/6/EC, art. 6a; Django's `docs/offered-prices.md` quotes the texts and holds every case). So its row in "Offers for this product" says what one piece costs with it (`price`), the lowest price of the 30 days before it began (`priorPrice`, through `ProductPriorPrice`), the percent between them and both per unit. Django works all of it out.
+
+- **One component for every design**, `app/components/Product/OfferPrice.vue`; a design's `OfferRow` gives it the size of the price.
+- **What the row claims is `claim(offer)`** (`usePromotionOffer`), never `headline`: with a price it is `announcedDiscountPercent`, and nothing when that is null. The offer's own "-20%" or "-5 €" beside a price could promise more than the law allows. `headline` stays right where an offer is announced in general (`/offers`, the checkout).
+- **`price: null` is an offer with a condition**: the row says its terms, as before.
+- **A shopper with a wholesale price of the product sees none of them**: `useProductPromotions` leaves the four fields out, so no design has to ask.
+
 ## The price per unit (`ProductPricePerUnit`)
 
 Wherever a product's price is offered, what a kilogram, a litre, a metre and so on of it costs stands with it: «8,67 €/λίτρο» (Directive 98/6/EC; decision 91354/2017 art. 2Δ and 78; Django's `docs/price-per-unit.md` quotes them). One component for every design, `app/components/Product/PricePerUnit.vue`, drawn where the price is, and only for a product whose store wrote what the pack holds (`pricePerUnit`, optional and nullable): without it a page is what it was. Its words are locked (`shared/constants/lockedTexts.ts`).

@@ -14,25 +14,33 @@ defineProps<{
 const emit = defineEmits<{ copy: [code: string] }>()
 
 const { t } = useI18n()
-const { headline, conditions, icon, color, expiry } = usePromotionOffer()
+const { claim, conditions, icon, color, expiry } = usePromotionOffer()
 </script>
 
 <template>
   <li class="flex items-start gap-3 px-4 py-3">
     <UBadge
+      v-if="claim(offer)"
       :color="color(offer)"
       :icon="icon(offer)"
       variant="subtle"
       size="md"
       class="shrink-0 font-semibold"
     >
-      {{ headline(offer) }}
+      {{ claim(offer) }}
     </UBadge>
 
     <div class="min-w-0 flex-1 space-y-1">
       <p class="text-sm leading-tight font-medium">
         {{ offer.name }}
       </p>
+
+      <ProductOfferPrice
+        v-if="offer.price !== null"
+        :offer="offer"
+        :price="offer.price"
+        class="text-base"
+      />
 
       <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
         <span>{{ t(`promotion.relation.${offer.relation}`) }}</span>

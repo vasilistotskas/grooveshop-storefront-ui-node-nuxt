@@ -16,10 +16,12 @@ const props = defineProps<{
 const emit = defineEmits<{ copy: [code: string] }>()
 
 const { t } = useStoreI18n('components/Product/OfferRow')
-const { headline, conditions, expiry } = usePromotionOffer()
+const { claim, conditions, expiry } = usePromotionOffer()
 
 const detail = computed(() => [
-  props.offer.code ? props.offer.name : headline(props.offer),
+  props.offer.code && props.offer.name,
+  // A code's own row says what it gives once it says the price with it.
+  (!props.offer.code || props.offer.price !== null) && claim(props.offer),
   ...conditions(props.offer),
   expiry(props.offer.endsAt),
 ].filter(Boolean).join(' · '))
@@ -55,7 +57,16 @@ const detail = computed(() => [
         v-else
         class="text-[0.8125rem] font-bold text-highlighted"
       >{{ offer.name }}</span>
-      <span class="text-[0.8125rem] text-muted">{{ detail }}</span>
+      <span
+        v-if="detail"
+        class="text-[0.8125rem] text-muted"
+      >{{ detail }}</span>
+      <ProductOfferPrice
+        v-if="offer.price !== null"
+        :offer="offer"
+        :price="offer.price"
+        class="mt-1 font-mono text-base tabular-nums"
+      />
     </div>
 
     <!-- ClientOnly, not just the `v-if`: `isSupported` is FALSE during

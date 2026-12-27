@@ -90,6 +90,19 @@ export function usePromotionOffer() {
   }
 
   /**
+   * The headline of an offer on a product's page. Where the row says what the
+   * product costs with it, the offer is a reduction of that price: it claims
+   * the percent below the earlier price (EU Omnibus rule), as Django worked it
+   * out, and nothing where none may be announced.
+   */
+  function claim(offer: ProductPromotion): string | null {
+    if (offer.price === null) return headline(offer)
+    return offer.announcedDiscountPercent
+      ? t('promotion.benefit.percentage', { value: offer.announcedDiscountPercent })
+      : null
+  }
+
+  /**
    * The fine print, in the order a shopper cares about it. A list
    * rather than a sentence so a card with one condition does not
    * render a paragraph.
@@ -186,5 +199,5 @@ export function usePromotionOffer() {
     return message === key ? t('promotion.rejection.generic') : message
   }
 
-  return { headline, figure, conditions, icon, color, expiry, rejectionMessage }
+  return { headline, claim, figure, conditions, icon, color, expiry, rejectionMessage }
 }

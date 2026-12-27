@@ -104,7 +104,7 @@ describe('useB2BPricing', () => {
     setLoggedIn(true)
     setTenantFeatures({ wholesale: true })
 
-    const { register, pricingOf } = b2bPricing()
+    const { register, pricingOf, isWholesale } = b2bPricing()
     register(1)
     register([1, 2]) // 1 deduped, 2 appended before the flush
     await vi.advanceTimersByTimeAsync(FLUSH_DELAY_MS - 1)
@@ -117,6 +117,7 @@ describe('useB2BPricing', () => {
     ])
     expect(pricingOf(1, { finalPrice: 124 }).price).toBe(111.6)
     expect(pricingOf(2, { finalPrice: 124 }).price).toBe(124) // not in the response — retail
+    expect([1, 2].map(isWholesale)).toEqual([true, false])
   })
 
   it('never re-requests an id it already fetched', async () => {

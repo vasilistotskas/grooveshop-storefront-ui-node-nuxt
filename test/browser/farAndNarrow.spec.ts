@@ -6,9 +6,9 @@ import { makeContentPage } from '../fixtures/contentPage'
 import { makeGiftCard } from '../fixtures/giftCard'
 import { makeSummary, makeTransaction, makeTransactionPage } from '../fixtures/loyalty'
 import { makeOrder, makeOrderItem, makeOrderListItem } from '../fixtures/order'
-import { fixtureUuid, makeProductReview } from '../fixtures/product'
+import { fixtureUuid, makePricePerUnit, makeProductReview } from '../fixtures/product'
 import { makeAttribute, makeAttributeValue, makeBlogPostSearchResponse, makeBrand, makeCategory, makeProductSearchHit, makeProductSearchResponse } from '../fixtures/productFilters'
-import { makePromotion } from '../fixtures/promotion'
+import { makeProductPromotion, makePromotion } from '../fixtures/promotion'
 import { makeEmailPreferences } from '../fixtures/subscription'
 import { makeNotificationUserDetail, makeUserAddress, makeUserDetails } from '../fixtures/user'
 import { sendJson } from '../helpers/e2e'
@@ -60,7 +60,7 @@ const ANSWERS: Record<string, (query: URLSearchParams) => unknown> = {
   '/product/attribute': () => listOf([makeAttribute({ id: 1 })]),
   '/product/attribute/value': () => listOf([makeAttributeValue({ id: 1, attribute: 1 })]),
   '/promotion': () => [1, 2].map(id => makePromotion({ id, endsAt: '2099-12-01T22:30:00Z' })),
-  '/promotion/product/1': () => [{ ...makePromotion({ id: 1, endsAt: '2099-12-01T22:30:00Z' }), relation: 'PRODUCT' }],
+  '/promotion/product/1': () => [makeProductPromotion({ id: 1, endsAt: '2099-12-01T22:30:00Z', price: 55.8, priorPrice: 62, announcedDiscountPercent: 10, pricePerUnit: makePricePerUnit(55.8, { priorPrice: 62 }) })],
   '/product/1/reviews': () => listOf([1, 2].map(id => makeProductReview({ id, publishedAt: LATE, createdAt: LATE }))),
   '/blog/post': () => listOf([1, 2, 3].map(post)),
   '/blog/post/7': () => makeBlogPostDetail({ id: 7, slug: 'arthro', ...PICTURE, publishedAt: LATE, createdAt: LATE, updatedAt: LATE }),

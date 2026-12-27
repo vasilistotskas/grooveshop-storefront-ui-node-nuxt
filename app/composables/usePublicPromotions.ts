@@ -33,10 +33,18 @@ export function usePublicPromotions() {
  * store without promotions, a wasted round trip on the hot product page
  * (58 of them in six hours on webside.gr). `default` still covers the
  * enabled-but-empty case.
+ *
+ * The rows are the offers as THIS shopper sees them. The price an offer
+ * makes, and the earlier price, the percent and the price per unit beside
+ * it, are the consumer's, and the response is cached for everybody. A
+ * shopper with a wholesale price of the product is charged another one, so
+ * their rows have none and say the offer's terms alone.
  */
 export async function useProductPromotions(productId: MaybeRefOrGetter<number>) {
   const { locale } = useNuxtApp().$i18n
   const promotionsEnabled = useStoreFeature('promotions')
+  const { register, isWholesale } = useB2BPricing()
+  onMounted(() => register(toValue(productId)))
 
   const { data: offers } = await useApi(
     () => `/api/promotions/product/${toValue(productId)}`,
@@ -49,7 +57,13 @@ export async function useProductPromotions(productId: MaybeRefOrGetter<number>) 
     },
   )
 
-  const rows = computed(() => (promotionsEnabled.value ? offers.value ?? [] : []))
+  const rows = computed(() => {
+    if (!promotionsEnabled.value) return []
+    const listed = offers.value ?? []
+    return isWholesale(toValue(productId))
+      ? listed.map(offer => ({ ...offer, price: null, priorPrice: null, announcedDiscountPercent: null, pricePerUnit: null }))
+      : listed
+  })
 
   const specific = computed(() => rows.value.filter(o => o.relation !== 'ORDER'))
   const storeWide = computed(() => rows.value.filter(o => o.relation === 'ORDER'))

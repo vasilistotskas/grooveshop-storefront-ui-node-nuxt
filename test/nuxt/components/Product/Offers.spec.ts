@@ -8,6 +8,10 @@ import WebsideProductOffers from '~/components/variants/webside/Product/Offers.v
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 import { trees } from '~~/test/helpers/trees'
 import { failWith } from '~~/test/helpers/api'
+import { makePricePerUnit } from '~~/test/fixtures/product'
+import { makeProductPromotion } from '~~/test/fixtures/promotion'
+import { pricesPerUnit } from '~~/test/helpers/pricePerUnit'
+import { wholesalePricing } from '~~/test/helpers/wholesale'
 
 /**
  * The product page's offer panel.
@@ -34,34 +38,12 @@ mockNuxtImport('useToast', () => () => ({ add: toastAdd }))
 
 const OFFERS_URL = '/api/promotions/product/2'
 
-function offer(overrides: Partial<ProductPromotion> = {}): ProductPromotion {
-  return {
-    id: 1,
-    name: 'Προσφορά',
-    description: '',
-    trigger: 'AUTOMATIC',
-    benefitType: 'PERCENTAGE',
-    benefitValue: 10,
-    targetScope: 'ORDER',
-    code: null,
-    minSubtotal: null,
-    maxDiscountAmount: null,
-    minQuantity: null,
-    buyQuantity: null,
-    getQuantity: null,
-    getDiscountPercent: 100,
-    excludeDiscountedProducts: false,
-    firstOrderOnly: false,
-    stackable: true,
-    endsAt: null,
-    rewardProducts: [],
-    eligibleProducts: [],
-    eligibleProductCount: 0,
-    eligibleCategories: [],
-    relation: 'ORDER',
-    ...overrides,
-  }
-}
+const b2bPrice = vi.hoisted(() => vi.fn((_id: number): { finalPrice: string } | undefined => undefined))
+const registerB2BPrice = vi.hoisted(() => vi.fn())
+mockNuxtImport('useB2BPricing', () => () => wholesalePricing(b2bPrice, { register: registerB2BPrice }))
+
+const offer = (overrides: Partial<ProductPromotion> = {}) =>
+  makeProductPromotion({ name: 'Προσφορά', trigger: 'AUTOMATIC', code: null, relation: 'ORDER', ...overrides })
 
 describe.each(trees(ProductOffers, WebsideProductOffers))('$tree Product/Offers', ({ tree, C }) => {
   let offers: ProductPromotion[]
@@ -81,6 +63,7 @@ describe.each(trees(ProductOffers, WebsideProductOffers))('$tree Product/Offers'
     // to show it plays no part.
     setTenant({ promotionsEnabled: true })
     setTenantFeatures({ promotions: true })
+    b2bPrice.mockReset()
     offers = []
     settings = () => ({ settings: { PROMOTIONS_ENABLED: 'true' } })
     api.routes({
@@ -249,5 +232,110 @@ describe.each(trees(ProductOffers, WebsideProductOffers))('$tree Product/Offers'
 
     expect(clipboardCopy).toHaveBeenLastCalledWith('PICK20', { reveal: true })
     expect(toastAdd).not.toHaveBeenCalled()
+  })
+
+  /**
+   * An offer that asks for nothing more is a price reduction (Directive
+   * 98/6/EC, art. 6a): its price stands beside the lowest one of the 30 days
+   * before it, and both beside their price per unit.
+   */
+  describe('an offer that is a price of one piece', () => {
+    const LABEL = 'Ένα τεμάχιο με την προσφορά'
+    const EARLIER = 'Χαμηλότερη τιμή 30 ημερών πριν την έκπτωση'
+    const money = (value: number) => useNuxtApp().$i18n.n(value, 'currency')
+    /** 25% off by its terms, 6% below the earlier price. */
+    const priced = (overrides: Partial<ProductPromotion> = {}) => offer({
+      relation: 'PRODUCT',
+      trigger: 'CODE',
+      code: 'SUMMER',
+      benefitValue: 25,
+      price: 9.3,
+      priorPrice: 9.92,
+      announcedDiscountPercent: 6,
+      ...overrides,
+    })
+    const textOf = async () => (await mountPanel()).get('li').text()
+
+    it('says the price, the earlier one struck and named, and the percent between them', async () => {
+      offers = [priced()]
+
+      const row = (await mountPanel()).get('li')
+
+      expect(row.get('strong').text()).toBe(money(9.3))
+      expect(row.findAll('s').map(struck => struck.text())).toEqual([money(9.92)])
+      expect(row.text()).toContain(LABEL)
+      expect(row.text()).toContain(EARLIER)
+      expect(row.text()).toContain('-6%')
+      expect(row.text()).not.toContain('25%')
+    })
+
+    it('claims the percent for an amount off too', async () => {
+      offers = [priced({ trigger: 'AUTOMATIC', code: null, benefitType: 'FIXED_AMOUNT', benefitValue: 5, price: 7.4, priorPrice: 12.4, announcedDiscountPercent: 40 })]
+
+      const text = await textOf()
+
+      expect(text).toContain('-40%')
+      expect(text).toContain(money(7.4))
+      expect(text).not.toContain(money(5))
+    })
+
+    it('says the price alone where no reduction may be announced: no percent, no amount off', async () => {
+      offers = [priced({ priorPrice: null, announcedDiscountPercent: null })]
+
+      const row = (await mountPanel()).get('li')
+
+      expect(row.get('strong').text()).toBe(money(9.3))
+      expect(row.find('s').exists()).toBe(false)
+      expect(row.text()).not.toContain(EARLIER)
+      expect(row.text()).not.toContain('%')
+    })
+
+    it('says no percent that rounds down to nothing', async () => {
+      offers = [priced({ price: 9.9, announcedDiscountPercent: 0 })]
+
+      const text = await textOf()
+
+      expect(text).toContain(money(9.92))
+      expect(text).not.toContain('%')
+    })
+
+    it('has the price per unit beside both prices, for a pack that says what it holds', async () => {
+      offers = [priced({ pricePerUnit: makePricePerUnit(9.3, { priorPrice: 9.92, quantity: 500 }) })]
+
+      const wrapper = await mountPanel()
+
+      expect(pricesPerUnit(wrapper)).toEqual(['18,60 ευρώ ανά λίτρο', 'αντί για 19,84 ευρώ ανά λίτρο'])
+    })
+
+    it('strikes no price per unit without an earlier price', async () => {
+      offers = [priced({ priorPrice: null, announcedDiscountPercent: null, pricePerUnit: makePricePerUnit(9.3, { quantity: 500 }) })]
+
+      expect(pricesPerUnit(await mountPanel())).toEqual(['18,60 ευρώ ανά λίτρο'])
+    })
+
+    it('has no price where the offer asks for more, and says its terms as they are', async () => {
+      offers = [offer({ relation: 'PRODUCT', benefitValue: 25, minQuantity: 2 })]
+
+      const row = (await mountPanel()).get('li')
+
+      expect(row.find('strong').exists()).toBe(false)
+      expect(row.text()).not.toContain(LABEL)
+      expect(row.text()).toContain('-25%')
+    })
+
+    it('leaves the consumer\'s prices out for a shopper with a wholesale price of the product', async () => {
+      b2bPrice.mockImplementation(id => id === 2 ? { finalPrice: '3.00' } : undefined)
+      offers = [priced({ pricePerUnit: makePricePerUnit(9.3, { priorPrice: 9.92 }) })]
+
+      const wrapper = await mountPanel()
+      const row = wrapper.get('li')
+
+      expect(registerB2BPrice).toHaveBeenCalledWith(2)
+      expect(row.find('strong').exists()).toBe(false)
+      expect(row.find('s').exists()).toBe(false)
+      expect(row.text()).not.toContain('6%')
+      expect(pricesPerUnit(wrapper)).toEqual([])
+      expect(row.get('code').text()).toBe('SUMMER')
+    })
   })
 })
