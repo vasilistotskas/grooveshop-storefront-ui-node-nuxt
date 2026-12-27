@@ -28,7 +28,7 @@ const DJANGOS_WORDS = 'Django\'s own words'
 /** The stores, by the first word of their host, whose next answer with the shopper's cart tells it. */
 const untold = new Set<string>()
 const said = (host: string) => untold.delete(host) ? DJANGOS_WORDS : null
-/** The store whose shopper keeps the site in English: an address without a language is redirected. */
+/** Begins the stores whose shopper keeps the site in English: an address without a language is redirected. */
 const IN_ENGLISH = 'english'
 
 let storefront: Storefront
@@ -40,7 +40,7 @@ beforeAll(async () => {
       const signedIn = Boolean(req.headers.authorization)
       if (path === '/cart' && req.method === 'GET') return sendJson(res, makeCart({ mergeWarning: signedIn ? said(host) : null }))
       if (path === '/cart/claim') return sendJson(res, { cart: makeCart({ mergeWarning: said(host) }), merged: true })
-      if (signedIn && host.startsWith(`${IN_ENGLISH}.`) && path === '/user/account/9') return sendJson(res, makeUserDetails({ id: 9, languageCode: 'en' }))
+      if (signedIn && host.startsWith(IN_ENGLISH) && path === '/user/account/9') return sendJson(res, makeUserDetails({ id: 9, languageCode: 'en' }))
       accountStoreUpstream(req, res, url)
     },
   })
@@ -105,7 +105,7 @@ describe.concurrent.each(DESIGNS)('in the design %s the shopper is told what did
   })
 
   it('on the page they are redirected to, when the server had the answer before the redirect', async () => {
-    expect(await told(design, IN_ENGLISH, '/cart', { member: true, language: 'en' })).toEqual({ ...ONCE, at: '/en/cart' })
+    expect(await told(design, `${IN_ENGLISH}-at-the-cart`, '/cart', { member: true, language: 'en' })).toEqual({ ...ONCE, at: '/en/cart' })
   })
 
   it.each([
@@ -116,7 +116,7 @@ describe.concurrent.each(DESIGNS)('in the design %s the shopper is told what did
   })
 
   it('in the language the page turns to as they sign in', async () => {
-    const seen = await told(design, IN_ENGLISH, '/account/login', { member: false, language: 'en' }, async (page) => {
+    const seen = await told(design, `${IN_ENGLISH}-at-sign-in`, '/account/login', { member: false, language: 'en' }, async (page) => {
       const form = page.locator('form').filter({ has: page.locator('input[name="password"]') })
       await form.locator('input[name="email"]').fill('shopper@example.com')
       await form.locator('input[name="password"]').fill('a-test-password')
