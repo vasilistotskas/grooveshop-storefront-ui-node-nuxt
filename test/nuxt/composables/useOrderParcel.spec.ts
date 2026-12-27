@@ -31,6 +31,10 @@ const parcelOf = (order: Partial<OrderDetail>) => {
 /** The words of a state, by its key in the texts. */
 const t = (key: string) => useNuxtApp().$i18n.t(key)
 const ON_ITS_WAY = 'tracking.acs.state.in_transit'
+/** An order with no number, its shipment as Django leaves it when the store delivers the order itself. */
+const unbooked = (status: OrderDetail['status'], at: typeof station | null): Partial<OrderDetail> =>
+  ({ status, trackingDetails: NOTHING, acsShipment: makeAcsShipment({ shipmentState: 'pending_creation', station: at }) })
+const atStation = { number: null, url: null, labelUrl: null, state: null, point: POINT, scans: [] }
 
 describe('useOrderParcel', () => {
   it.each<[string, Partial<OrderDetail>, ReturnType<typeof parcelOf>]>([
@@ -38,6 +42,12 @@ describe('useOrderParcel', () => {
       { carrier: 'ACS', parcel: { number: A, url: acsPage(A), labelUrl: LABEL, state: ON_ITS_WAY, point: POINT, scans: ['acs-5'] } }],
     ['no number yet', { trackingDetails: NOTHING, acsShipment: makeAcsShipment({ station }) },
       { carrier: 'ACS', parcel: { number: null, url: null, labelUrl: null, state: 'tracking.acs.state.new', point: POINT, scans: [] } }],
+    ['not booked yet, and the order not sent', unbooked('PENDING', null),
+      { carrier: 'ACS', parcel: { number: null, url: null, labelUrl: null, state: 'tracking.acs.state.pending_creation', point: null, scans: [] } }],
+    ['shipped with no number, to an address', unbooked('SHIPPED', null), { carrier: 'ACS', parcel: null }],
+    ['shipped with no number, to a station', unbooked('SHIPPED', station), { carrier: 'ACS', parcel: atStation }],
+    ['delivered with no number, to an address', unbooked('DELIVERED', null), { carrier: 'ACS', parcel: null }],
+    ['delivered with no number, to a station', unbooked('DELIVERED', station), { carrier: 'ACS', parcel: atStation }],
     ['a canceled voucher and no other number', { trackingDetails: NOTHING, acsShipment: shipmentOfA({ voucherNo: null, labelUrl: null, shipmentState: 'canceled' }) },
       { carrier: 'ACS', parcel: { number: null, url: null, labelUrl: null, state: null, point: POINT, scans: [] } }],
     ['the same, to an address: nothing travels', { trackingDetails: NOTHING, acsShipment: shipmentOfA({ voucherNo: null, labelUrl: null, shipmentState: 'canceled', station: null }) },

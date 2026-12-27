@@ -4,8 +4,9 @@ import en from '~~/i18n/locales/en-US.json'
 
 /**
  * An order has its shipment from the moment it is placed, paid or not, and a shopper
- * reads its state (`useOrderParcel`). Before the courier has the parcel booked the
- * words are true of every such order, and none is of the store's back office.
+ * reads its state while the order has not left (`useOrderParcel`). Before the courier
+ * has the parcel booked the words are true of every such order, and none is of the
+ * store's back office.
  */
 it.each([
   ['Greek', el, 'Δεν έχει σταλεί ακόμη'],

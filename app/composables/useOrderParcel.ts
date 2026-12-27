@@ -33,8 +33,10 @@ export interface OrderParcel {
  * the same courier or not, and goes on reporting on the first one
  * (`docs/order/replaced-parcel.md` in the Django repository). So its state,
  * scans and label are the parcel's only while the order follows it: under the
- * shipment's own number, or while there is no number yet. Its locker or station
- * is where the parcel goes for as long as that courier has it.
+ * shipment's own number, or while there is no number and the order has not left.
+ * A store that delivers an order itself ships it with no number, and the shipment
+ * stays as it was. Its locker or station is where the parcel goes for as long as
+ * that courier has it.
  */
 export function useOrderParcel(order: MaybeRefOrGetter<OrderDetail | null | undefined>) {
   const { $i18n } = useNuxtApp()
@@ -101,7 +103,9 @@ export function useOrderParcel(order: MaybeRefOrGetter<OrderDetail | null | unde
     const number = value.trackingDetails?.trackingNumber || null
     const { code } = courierOf(value)
     const shipments = shipmentsOf(value)
-    const followed = shipments.find(shipment => !shipment.canceled && (number ? shipment.number === number : shipment.code === code))
+    const followed = shipments.find(shipment => !shipment.canceled && (number
+      ? shipment.number === number
+      : shipment.code === code && awaitsDispatch(value.status)))
     const point = shipments.find(shipment => shipment.code === code)?.point ?? null
     if (!number && !followed && !point) return null
     return {
