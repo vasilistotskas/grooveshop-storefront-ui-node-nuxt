@@ -1,3 +1,9 @@
+# [3.443.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.442.0...v3.443.0) (2026-12-27)
+
+### Features
+
+* **builder:** a hero with the whole picture beside its copy, a narrow text column, one brand page for every design ([#974](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/974)) ([0ed435e](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/0ed435e2addaefc18f775e6cd8cdf87cbe170a51)), references [#600](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/600)
+
 # [3.442.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.441.2...v3.442.0) (2026-12-27)
 
 ### Features
