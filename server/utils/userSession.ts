@@ -53,6 +53,12 @@ const ANSWER_ARRIVES_MS = 10_000
 /** By when it usually has: what is asked again then mostly brings the new session. */
 const ANSWER_USUALLY_ARRIVES_MS = 1_000
 
+/** A change that may end the session: when it began, or when it was `over`. */
+interface Change {
+  at: number
+  over: boolean
+}
+
 const endingKey = (generation: string) => `session-ending:${generation}`
 const changeKey = (generation: string) => `session-change:${generation}`
 
@@ -113,18 +119,18 @@ async function noteEnding(generation: string, by: Ending['by']): Promise<void> {
 export async function whileSessionMayChange<T>(event: RequestEvent, change: () => Promise<T>): Promise<T> {
   if (!(await readUserSession(event)).secure?.accessToken) return change()
   const { generation } = await sessionOf(event)
-  await noteChange(generation, WRITE_LIMIT_MS)
+  await noteChange(generation, { over: false, keptMs: WRITE_LIMIT_MS })
   try {
     return await change()
   }
   finally {
-    await noteChange(generation, ANSWER_ARRIVES_MS)
+    await noteChange(generation, { over: true, keptMs: ANSWER_ARRIVES_MS })
   }
 }
 
-async function noteChange(generation: string, keptMs: number): Promise<void> {
+async function noteChange(generation: string, { over, keptMs }: { over: boolean, keptMs: number }): Promise<void> {
   try {
-    await noteInTime(useStorage('cache').setItem<number>(changeKey(generation), Date.now(), { ttl: keptMs / 1000 }))
+    await noteInTime(useStorage('cache').setItem<Change>(changeKey(generation), { at: Date.now(), over }, { ttl: keptMs / 1000 }))
   }
   catch (error) {
     // The change itself goes on: only what a call refused meanwhile is told may be wrong.
@@ -132,10 +138,10 @@ async function noteChange(generation: string, keptMs: number): Promise<void> {
   }
 }
 
-/** When a change that is under way began, or one that has just ended did so, in epoch milliseconds: a refusal of the token may be of its time. */
-async function changeNotedAt(generation: string): Promise<number | null> {
+/** The change that is under way, or ended so lately that a refusal of the token may be of its time. */
+async function changeOf(generation: string): Promise<Change | null> {
   try {
-    return await noteInTime(useStorage('cache').getItem<number>(changeKey(generation)))
+    return await noteInTime(useStorage('cache').getItem<Change>(changeKey(generation)))
   }
   catch (error) {
     log.error({ action: 'session:change-unread', error })
@@ -171,16 +177,22 @@ export async function sessionMovedMeanwhile(event: RequestEvent): Promise<boolea
  * (`handleError`). An ending from before does not hide a change under way: a
  * browser that never got its answer goes on with that session.
  *
- * First it is the moment by which the new session has usually come; asked after
- * that, what is left of the time it may take.
+ * A moment while a change is under way, whose answer brings the new session, and
+ * right after it; asked later than that, what is left of the time the answer may
+ * take from the end of the change.
  */
 export async function sessionJudgedIn(event: RequestEvent): Promise<number | null> {
   if (!requestHasSession(event)) return null
   const { generation } = await sessionOf(event)
+  const change = await changeOf(generation)
+  if (change && !change.over) return ANSWER_USUALLY_ARRIVES_MS
   const ending = await endingOf(generation)
-  const since = ending?.by === 'moved' && beganBeforeTold(event, ending) ? ending.at : await changeNotedAt(generation)
-  if (since === null) return null
-  const passed = Date.now() - since
+  const ends = [
+    ...(change ? [change.at] : []),
+    ...(ending?.by === 'moved' && beganBeforeTold(event, ending) ? [ending.at] : []),
+  ]
+  if (!ends.length) return null
+  const passed = Date.now() - Math.max(...ends)
   return passed < ANSWER_USUALLY_ARRIVES_MS
     ? ANSWER_USUALLY_ARRIVES_MS
     : Math.max(ANSWER_ARRIVES_MS - passed, ANSWER_USUALLY_ARRIVES_MS)

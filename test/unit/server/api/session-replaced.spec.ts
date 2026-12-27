@@ -166,6 +166,25 @@ describe('says when to ask again', () => {
     expect(await waitOf(confirmAddress)).toBe('1')
   })
 
+  it('in a second as long as the change is under way, however long Django takes', async () => {
+    const waits: (string | null)[] = []
+    await confirmAddress(async () => {
+      for (const ms of [0, 1_500, 20_000]) {
+        vi.setSystemTime(Date.now() + ms)
+        waits.push(await waitOf())
+      }
+    })
+
+    expect(waits).toEqual(['1', '1', '1'])
+  })
+
+  it('counts its time from the end of the change', async () => {
+    await wrongCode(async () => void vi.setSystemTime(Date.now() + 5_000))
+
+    vi.setSystemTime(Date.now() + 1_000)
+    expect(await waitOf()).toBe('9')
+  })
+
   it.each([
     ['once the token was replaced', confirmAddress],
     ['once Django refused the change', wrongCode],

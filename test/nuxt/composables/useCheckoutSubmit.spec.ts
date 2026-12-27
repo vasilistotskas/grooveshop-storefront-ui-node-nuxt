@@ -2156,7 +2156,7 @@ describe('useCheckoutSubmit', () => {
 
   describe('a rejected order', () => {
     it('keeps the cart and releases the holds', async () => {
-      api.routes({ '/api/orders': orderRejected(422, { error: { type: 'invalid_order_data' }, detail: 'invalid data' }) })
+      api.routes({ '/api/orders': orderRejected(400, { error: { type: 'invalid_order_data' }, detail: 'invalid data' }) })
       const { onSubmit, isSubmitting } = setup(COD)
 
       await onSubmit()
@@ -2344,7 +2344,7 @@ describe('useCheckoutSubmit', () => {
     it.each([
       ['a dropped connection', droppedConnection],
       ['a server error', orderRejected(503, { detail: 'Service unavailable.' })],
-      ['an answer of Django we could not read', orderRejected(422, undefined)],
+      ['an answer of Django we could not read', orderRejected(UNREADABLE_ANSWER, undefined)],
       ['a duplicate still being processed', orderRejected(409, { detail: 'A duplicate request is already in progress.', code: 'idempotency_in_flight' })],
     ])('is reused when the submit ends in %s, because the order may exist', async (_outcome, failure) => {
       api.routes({ '/api/orders': inSequence(failure, orderCreated()) })
@@ -2395,6 +2395,57 @@ describe('useCheckoutSubmit', () => {
       })
       await onSubmit()
       expect(orderKeys()).toEqual(['0000-idem-key', '0000-idem-key'])
+    })
+
+    // Django refused the token before it looked at the key: what the first send did is as unknown as before.
+    it.each([401, SESSION_REPLACED])('is kept, with the page held, when the repeat of an unanswered send is refused with a %i', async (status) => {
+      const { held } = usePageHold()
+      api.routes({ '/api/orders': inSequence(droppedConnection, orderRejected(status, undefined), orderCreated()) })
+      const { onSubmit } = setup(COD)
+
+      await onSubmit()
+      await onSubmit()
+      expect(held.value).toBe(true)
+      await onSubmit()
+
+      expect(orderKeys()).toEqual(['0000-idem-key', '0000-idem-key', '0000-idem-key'])
+    })
+
+    it.each([401, SESSION_REPLACED])('is let go, and the page with it, when a first send is refused with a %i', async (status) => {
+      const { held } = usePageHold()
+      api.routes({ '/api/orders': orderRejected(status, undefined) })
+      const { onSubmit } = setup(COD)
+
+      await onSubmit()
+
+      expect(held.value).toBe(false)
+    })
+
+    it('is back to that of the unanswered order when a changed one is refused for its token', async () => {
+      api.routes({ '/api/orders': inSequence(droppedConnection, orderRejected(SESSION_REPLACED, undefined), orderCreated()) })
+      const formState = makeFormState()
+      const { onSubmit } = setup(COD, { formState })
+      await onSubmit()
+
+      const { firstName } = formState
+      formState.firstName = 'Άννα'
+      await onSubmit()
+      formState.firstName = firstName
+      await onSubmit()
+
+      expect(orderKeys()).toEqual(['0000-idem-key', '1111-idem-key', '0000-idem-key'])
+    })
+
+    it('says that the order may have been placed, and to look for its email, when we could not read the answer', async () => {
+      api.routes({ '/api/orders': orderRejected(UNREADABLE_ANSWER, undefined) })
+      const { onSubmit } = setup(COD)
+
+      await onSubmit()
+
+      expect(lastFailure()).toMatchObject({
+        title: t('form.submit.error.order_maybe_placed'),
+        description: t('form.submit.error.order_maybe_placed_description'),
+      })
     })
 
     it('is replaced once Django has rejected the order, which it would otherwise replay', async () => {

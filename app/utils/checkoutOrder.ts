@@ -338,20 +338,33 @@ export function describeLegalTextUnavailable(t: Translate): { title: string, des
   }
 }
 
+/** An order whose outcome is not known: the shopper has nothing to put right. */
+const NOTHING_TO_CORRECT = { shouldRetry: false, stepErrors: {}, quoteChanged: false, pickupPointRefused: false } as const
+
 /**
  * What to tell the shopper while the first submit with this key is still being
  * placed (Django's 409 `idempotency_in_flight`, or an answer we stopped waiting
  * for). Its outcome is not known yet, so nothing is wrong with the order: the
- * key is kept (`settlesAttempt`), and a later submit replays it.
+ * key is kept (`openAfter`), and a later submit replays it.
  */
 export function orderStillPlaced(t: Translate): OrderErrorInfo {
   return {
     title: t('form.submit.error.order_in_progress'),
     description: t('form.submit.error.order_in_progress_description'),
-    shouldRetry: false,
-    stepErrors: {},
-    quoteChanged: false,
-    pickupPointRefused: false,
+    ...NOTHING_TO_CORRECT,
+  }
+}
+
+/**
+ * The same when Django answered and we could not read it (`UNREADABLE_ANSWER`).
+ * Sent again with its key, the order gets that same answer for a day, so the
+ * shopper is not told to: the email says whether it was placed.
+ */
+export function orderMaybePlaced(t: Translate): OrderErrorInfo {
+  return {
+    title: t('form.submit.error.order_maybe_placed'),
+    description: t('form.submit.error.order_maybe_placed_description'),
+    ...NOTHING_TO_CORRECT,
   }
 }
 

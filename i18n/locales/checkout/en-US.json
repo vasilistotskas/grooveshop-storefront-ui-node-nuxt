@@ -171,6 +171,8 @@
         "reservation_expired_description": "The stock reservation expired. Please try again.",
         "order_in_progress": "Your order is already being placed",
         "order_in_progress_description": "Wait a few seconds and submit again: you will see the same order, and no second one is created.",
+        "order_maybe_placed": "Your order may have been placed",
+        "order_maybe_placed_description": "We could not read the answer. Look for an email about the order before you order again. If there is none, contact the store.",
         "shipping_unavailable": "Shipping is unavailable",
         "shipping_unavailable_description": "We could not confirm the shipping cost for your choice. Check the delivery method and try again.",
         "shipping_over_weight": "Your cart is over the shipping weight limit",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { apiErrorBodyOf, apiFieldErrorsOf, describeApiErrorWith, isAborted, settlesAttempt, wasRefused } from '~/utils/apiError'
-import { SESSION_REPLACED } from '~~/shared/constants'
+import { apiErrorBodyOf, apiFieldErrorsOf, describeApiErrorWith, isAborted, openAfter, wasRefused } from '~/utils/apiError'
+import { SESSION_REPLACED, UNREADABLE_ANSWER } from '~~/shared/constants'
 import { IDEMPOTENCY_IN_FLIGHT } from '~~/shared/constants/orderRefusals'
 
 const MESSAGES: Record<string, string> = {
@@ -102,27 +102,35 @@ describe('wasRefused', () => {
   })
 })
 
-describe('settlesAttempt', () => {
+describe('openAfter', () => {
+  const sends = { before: 'an earlier send', sent: 'this send' }
+
   it.each([
     ['a 400', { status: 400 }],
-    ['a 401', { status: 401 }],
     ['a 404', { status: 404 }],
     ['a 409 with a reason', { status: 409, data: { code: 'total_changed' } }],
-    ['too many requests, refused before anything', { status: 429 }],
-    ['a token that was replaced: Django refused the call', { status: SESSION_REPLACED }],
+    ['too many requests', { status: 429 }],
     ['an error that carries its response', { response: { status: 400 } }],
-  ])('%s: nothing was done', (_what, error) => {
-    expect(settlesAttempt(error)).toBe(true)
+  ])('nothing is after %s: Django looked at it and did nothing', (_what, error) => {
+    expect(openAfter(error, sends)).toBeNull()
   })
 
   it.each([
     ['no answer', new TypeError('Failed to fetch')],
     ['a 500', { status: 500 }],
     ['a 504', { status: 504 }],
-    ['an answer of Django we could not read', { status: 422 }],
+    ['an answer of Django we could not read', { status: UNREADABLE_ANSWER }],
     ['the same key still being answered', { status: 409, data: { code: IDEMPOTENCY_IN_FLIGHT } }],
-  ])('%s: it may have been done', (_what, error) => {
-    expect(settlesAttempt(error)).toBe(false)
+  ])('this send is after %s: it may have been done', (_what, error) => {
+    expect(openAfter(error, sends)).toBe('this send')
+  })
+
+  it.each([
+    ['a 401', { status: 401 }],
+    ['a token that was replaced', { status: SESSION_REPLACED }],
+  ])('what was before it is after %s, which came before Django looked at the change', (_what, error) => {
+    expect(openAfter(error, sends)).toBe('an earlier send')
+    expect(openAfter(error, { before: null, sent: 'this send' })).toBeNull()
   })
 })
 

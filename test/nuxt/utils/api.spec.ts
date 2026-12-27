@@ -144,26 +144,23 @@ describe('onFailedCall', () => {
       await vi.advanceTimersByTimeAsync(ms)
     }
 
-    // The server knows when it can judge (`sessionJudgedIn`): three more times and no more.
+    // The server knows when it can judge (`sessionJudgedIn`): five more times and no more.
     it.each([
       ['a read', () => ask('/api/_test/replaced')],
       ['a read sent as a POST', () => post('/api/cart/quote')],
-    ])('asks %s again when the server says, three times at most', async (_what, send) => {
-      waits = [1, 9, 2]
+    ])('asks %s again when the server says, five times at most', async (_what, send) => {
+      waits = [1, 1, 1, 9, 2]
       const read = send()
 
-      await wait(999)
-      expect(sent).toHaveLength(1)
-      await vi.advanceTimersByTimeAsync(1)
-      await until(() => sent.length === 2)
-      await wait(8_999)
-      expect(sent).toHaveLength(2)
-      await vi.advanceTimersByTimeAsync(1)
-      await until(() => sent.length === 3)
-      await wait(2_000)
+      for (const [index, seconds] of waits.entries()) {
+        await until(() => sent.length === index + 1)
+        await wait(seconds * 1_000 - 1)
+        expect(sent).toHaveLength(index + 1)
+        await vi.advanceTimersByTimeAsync(1)
+      }
       await read
 
-      expect(sent).toEqual(Array.from({ length: 4 }, () => sent[0]))
+      expect(sent).toEqual(Array.from({ length: 6 }, () => sent[0]))
     })
 
     it('never sends a change twice', async () => {

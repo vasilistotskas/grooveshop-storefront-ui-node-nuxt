@@ -107,29 +107,33 @@ function leftUnanswered(error: unknown): 'read' | 'write' | undefined {
 /**
  * Whether Django said no to what was asked FOR: there is no such thing, or it is
  * not this visitor's. For a page that asks for a record; whether a change that
- * failed was made is another question (`settlesAttempt`). Any other failure says nothing about what was asked
+ * failed was made is another question (`openAfter`). Any other failure says nothing about what was asked
  * for: no answer, a 5xx, too many requests (429), an answer we could not read
- * (422), a session replaced while the call was out (`SESSION_REPLACED`).
+ * (`UNREADABLE_ANSWER`), a session replaced while the call was out (`SESSION_REPLACED`).
  */
 export function wasRefused(error: unknown): boolean {
   const status = statusOf(error)
-  return status !== undefined && status >= 400 && status < 500 && ![422, SESSION_REPLACED, 429].includes(status)
+  return status !== undefined && status >= 400 && status < 500 && ![UNREADABLE_ANSWER, SESSION_REPLACED, 429].includes(status)
 }
 
 /**
- * Whether the answer to a failed change settles it: Django did nothing, so what
- * was kept to send the same again (a key, a hold on the page) is let go. It says
- * nothing of the shopper's sign-in, nor of a record (`wasRefused`).
+ * What is open of a change once a send of it failed: what was kept to send the same
+ * again (a key, a hold on the page) stays while Django may have made it, and is let
+ * go (`null`) when it did not. It says nothing of the shopper's sign-in, nor of a
+ * record (`wasRefused`).
  *
- * Every 4xx does, a token that was replaced meanwhile (`SESSION_REPLACED`: Django
- * refused the call) and too many requests among them. It stays open, as it may
- * have been made, after no answer at all, a 5xx, a 422 (Django answers none: the
- * storefront's server could not read what Django answered, `parseDataAs`), and the
- * 409 that says the same key is still being answered.
+ * - `sent`, this send, after no answer at all, a 5xx, one we could not read
+ *   (`UNREADABLE_ANSWER`), and the 409 that says the same key is still being answered.
+ * - `before`, what was open before this send, after a refusal of the token (a 401, or
+ *   `SESSION_REPLACED`): it comes before Django looks at the change or its key, so
+ *   an earlier send that was not answered is as unknown as it was.
+ * - Nothing after any other 4xx: Django looked at it and did nothing.
  */
-export function settlesAttempt(error: unknown): boolean {
+export function openAfter<Attempt>(error: unknown, { before, sent }: { before: Attempt | null, sent: Attempt }): Attempt | null {
   const status = statusOf(error)
-  return status !== undefined && status < 500 && status !== 422 && apiErrorBodyOf(error)?.code !== IDEMPOTENCY_IN_FLIGHT
+  if (status === 401 || status === SESSION_REPLACED) return before
+  if (status === undefined || status >= 500 || status === UNREADABLE_ANSWER) return sent
+  return apiErrorBodyOf(error)?.code === IDEMPOTENCY_IN_FLIGHT ? sent : null
 }
 
 /**

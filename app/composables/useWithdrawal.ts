@@ -161,6 +161,7 @@ export function useWithdrawal(owner?: WithdrawalOwner) {
     if (pending.value || step.value !== 'confirm' || !target || !written || !key.value) return
     pending.value = true
     const attempt = keys.value[said!]!
+    const before = attempt.unanswered
     attempt.unanswered = true
     error.value = null
     try {
@@ -169,7 +170,7 @@ export function useWithdrawal(owner?: WithdrawalOwner) {
       step.value = 'done'
     }
     catch (cause) {
-      if (settlesAttempt(cause)) attempt.unanswered = false
+      attempt.unanswered = openAfter(cause, { before, sent: true }) ?? false
       const refused = fail('withdrawal:confirm', cause)
       if (!refused.code || !STALE_LINES_CODES.includes(refused.code)) {
         error.value = refused

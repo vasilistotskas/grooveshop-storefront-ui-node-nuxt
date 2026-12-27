@@ -51,11 +51,11 @@ export function bypassBrowserCache({ request, options }: FetchContext): void {
 const GATEWAY_TIMEOUT = 504
 
 /**
- * How often a read is asked again while the server cannot judge its session: soon,
- * as the new session has usually come by then, and once the server can say whether
- * the sign-in has ended. The third is for a change that took longer than a moment.
+ * How often a read is asked again while the server cannot judge its session: every
+ * second of a change under way, which takes Django a few at most, and once it can
+ * say whether the sign-in has ended, ten seconds after the change.
  */
-const SESSION_REPLACED_REPEATS = 3
+const SESSION_REPLACED_REPEATS = 5
 
 /**
  * The `onRequest` hook for a call to the storefront's own `/api` that fails

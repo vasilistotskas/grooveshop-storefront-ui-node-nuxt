@@ -128,3 +128,9 @@ export const ARTICLE_IMAGE_SIZES = [
  * read is asked again when `Retry-After` says (`onFailedCall`).
  */
 export const SESSION_REPLACED = 425
+
+/**
+ * The answer of a route that could not read Django's (`parseDataAs`): Django has
+ * answered, so a change may well be made. Django gives none of its own.
+ */
+export const UNREADABLE_ANSWER = 422
