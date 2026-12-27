@@ -131,6 +131,19 @@ describe('the real blocks', () => {
     expect(parseDocument({ sections: { s1: bare }, order: ['s1'] }, 'page', registry, { featureOn: () => true }).sections.s1).not.toHaveProperty('blocks')
   })
 
+  it('state the rule that a hero\'s long subheading is for the layout that keeps its paragraphs, for Django and for the parse alike', () => {
+    const hero = buildBlockCatalogue(definitions).blocks.find(block => block.type === 'hero_banner')!
+    const taken = (settings: Record<string, unknown>) =>
+      Object.keys(parseDocument({ sections: { s1: { type: 'hero_banner@5', settings } }, order: ['s1'] }, 'page', registry, { featureOn: () => true }).sections)
+
+    expect(hero.schema).toMatchObject({
+      if: { properties: { layout: { const: 'split' } }, required: ['layout'] },
+      else: { properties: { subheading: { maxLength: 500 } } },
+    })
+    expect(['split', 'ring', 'card', 'type', undefined].map(layout => taken({ layout, subheading: 'α'.repeat(501) }))).toEqual([['s1'], [], [], [], []])
+    expect([taken({ subheading: 'α'.repeat(500) }), taken({ layout: 'split', subheading: 'α'.repeat(1501) })]).toEqual([['s1'], []])
+  })
+
   it('keep what a design does not draw out of that design catalogue, and miss nothing it draws', () => {
     const types = (design?: string) => definitionsForDesign(definitions, design).map(block => block.type)
 

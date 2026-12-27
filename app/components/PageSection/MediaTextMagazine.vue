@@ -4,7 +4,8 @@
  * photograph with its caption under it, the heading in large display type, the
  * body as paragraphs and the bullets as rows between dashed rules. A bullet
  * with a title, or written `Label: value`, prints its label beside its value.
- * With the picture under the text the heading keeps its place on the left.
+ * With the picture under the text the heading keeps its place on the left. One
+ * shown whole (`imageFit`) stands on the band's own ground, as in the usual look.
  *
  * The caption is the `note`. Where it is also the picture's description (the
  * picture has none of its own), it is hidden from assistive technology, which
@@ -86,10 +87,10 @@ const rows = computed(() => (props.bullets ?? []).map(({ title, text, icon, node
           v-bind="{ ...picture?.mark, ...USUAL, ...pictureBox(shown, whole, imageBelow), ...(!imageBelow && { sizes: USUAL.sizes }) }"
           :src="shown.path"
           :alt="alt"
-          class="block rounded-[28px] bg-elevated"
-          :class="whole ? 'h-auto max-w-full' : ['w-full object-cover', imageBelow ? `
-            aspect-video
-          ` : 'aspect-4/3']"
+          class="block rounded-[28px]"
+          :class="whole ? 'h-auto max-w-full' : [`
+            w-full bg-elevated object-cover
+          `, imageBelow ? 'aspect-video' : 'aspect-4/3']"
           densities="x1 x2"
           loading="lazy"
         />
