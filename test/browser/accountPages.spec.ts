@@ -1,6 +1,6 @@
 import type { BrowserContext, Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { ACCOUNT_PAGES, NO_APP, accountStoreUpstream, shopperCookie, signIn } from './accountStore'
+import { ACCOUNT_PAGES, NO_APP, NO_APP_UNSAVED, accountStoreUpstream, shopperCookie, signIn } from './accountStore'
 import { FRAMED_SAVED, PLACE, WORDS, framedFaults, framedHtml, framedStore } from './framedStore'
 import { STORE_TEXT } from './listingStore'
 import { VIEWPORTS, among, drawn, faultsOnceChanged, goInside, live, openDrawn, openLive, placeLetGo, shiftsOf, watchedVisitor, wordsOf } from './sectionsBelow'
@@ -65,12 +65,13 @@ describe.concurrent.each(DESIGNS)('the account in the design %s', (design) => {
 
   it('has every page as it is, with the place of the store\'s sections after it, in no cache and out of every search engine', async () => {
     const [cookie, plain] = await Promise.all(['short', undefined].map(word => shopperCookie(storefront.url(design, '/', word))))
-    const noApp = await shopperCookie(storefront.url(design, '/', NO_APP))
+    const [noApp, noAppPlain] = await Promise.all([NO_APP, NO_APP_UNSAVED].map(word => shopperCookie(storefront.url(design, '/', word))))
     for (const path of ACCOUNT_PAGES) {
-      // The page that sets an app up is there for who has none, in one store: its own look is that of the pages beside it.
+      // The page that sets an app up is there for who has none.
       const setsUp = path.endsWith('/totp/activate')
-      const saved = await (setsUp ? htmlOf(design, path, noApp, NO_APP) : htmlOf(design, path, cookie!, 'short'))
-      const own = setsUp ? saved.main.replace(PLACE, '<!---->') : (await htmlOf(design, path, plain!)).main
+      const [saved, { main: own }] = await Promise.all(setsUp
+        ? [htmlOf(design, path, noApp!, NO_APP), htmlOf(design, path, noAppPlain!, NO_APP_UNSAVED)] as const
+        : [htmlOf(design, path, cookie!, 'short'), htmlOf(design, path, plain!)] as const)
       expect([path, saved.statusCode, saved.main.match(PLACE)?.length, saved.cached]).toEqual([path, 200, 1, 'private, no-store'])
       expect(saved.body).toMatch(/<meta name="robots" content="[^"]*noindex/)
       expect(saved.main.replace(PLACE, '<!---->')).toBe(own)

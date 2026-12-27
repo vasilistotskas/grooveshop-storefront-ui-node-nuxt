@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { defineComponent, h, ref } from 'vue'
@@ -22,6 +22,10 @@ const posts = (...results: { id: number, slug: string }[]) => ({ count: results.
 const mount = (documentKey: string, route = '/_builder') => mountSuspended(defineComponent({
   setup: () => () => h(UApp, null, { default: () => h(BuilderCanvas, { documentKey }) }),
 }), { route })
+
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 beforeEach(() => {
   clearNuxtData()
@@ -183,7 +187,6 @@ describe('the canvas of a private page', () => {
     expect(types).not.toContain('documents')
     expect(sent.mock.calls.find(([message]) => (message as { type: string }).type === 'preview')?.[0]).toEqual({ channel: BUILDER_CANVAS_CHANNEL, type: 'preview', preview: PREVIEW })
     wrapper.unmount()
-    vi.useRealTimers()
   })
 
   it('names what the samples have no answer for, each once, and only what its own frame says', async () => {

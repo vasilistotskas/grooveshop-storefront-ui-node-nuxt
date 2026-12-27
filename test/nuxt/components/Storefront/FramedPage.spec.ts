@@ -1,5 +1,5 @@
 import { flushPromises } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { defineComponent, h, reactive } from 'vue'
 import AccountPage from '~/components/Storefront/AccountPage.vue'
@@ -58,6 +58,10 @@ const words = (wrapper: Awaited<ReturnType<typeof mount>>) => wrapper.findAll('p
 const goTo = (name: string) => {
   route.name = `${name}___el`
 }
+
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 beforeEach(() => {
   clearNuxtData()
@@ -130,7 +134,6 @@ it('is there while its sections wait for one that never finishes, which they do 
   expect(words(wrapper)).toEqual(['the page'])
   await vi.advanceTimersByTimeAsync(200)
   expect(words(wrapper)).toEqual(['the page', 'first', 'last'])
-  vi.useRealTimers()
 })
 
 it('waits for no document: the page is there while it is read', async () => {

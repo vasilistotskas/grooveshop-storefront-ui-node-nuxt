@@ -61,6 +61,9 @@ const routes = {
   '/api/shipping/policy': () => [],
   '/api/shipping/free-shipping-info': () => ({ providers: [], minThreshold: 50, maxThreshold: 50, currency: 'EUR', countryCode: 'GR' }),
 }
+afterEach(() => {
+  vi.useRealTimers()
+})
 beforeEach(async () => {
   clearNuxtData()
   await useCartStore().cleanCartState()
@@ -157,7 +160,6 @@ it('draws the sections together, and without the one that never finishes once th
   expect(drawn(wrapper)).toEqual(['item', 'item'])
   await vi.advanceTimersByTimeAsync(200)
   expect(drawn(wrapper)).toEqual(['item', 'item', 'first', 'last'])
-  vi.useRealTimers()
 })
 
 it('goes on without suggestions that take longer than a second, for good', async () => {
@@ -175,7 +177,6 @@ it('goes on without suggestions that take longer than a second, for good', async
   answer({ surface: 'cart', items: [] })
   await vi.advanceTimersByTimeAsync(100)
   expect(drawn(wrapper)).toEqual(['item', 'item', 'last'])
-  vi.useRealTimers()
 })
 
 it('asks for the cart\'s file together with its document, not after it', async () => {
@@ -219,7 +220,6 @@ describe('the suggestions of a cart that is still read when the sections come', 
   })
   afterEach(async () => {
     await cartIsRead()
-    vi.useRealTimers()
   })
 
   it('come with the others when it is there in time', async () => {
