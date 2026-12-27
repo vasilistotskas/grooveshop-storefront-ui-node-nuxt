@@ -237,6 +237,8 @@ describe.concurrent.each(VOLT_DESIGNS)('in the Volt design %s: form fields match
             const box = field.getBoundingClientRect()
             const style = getComputedStyle(field)
             const icons = [...(field.closest('[data-slot="root"]') ?? field).querySelectorAll('[data-slot="leadingIcon"], [data-slot="trailingIcon"]')]
+              // A number's two buttons have icons of their own.
+              .filter(icon => [null, field].includes(icon.closest('button')))
             return icons.filter((icon) => {
               const { left, right } = icon.getBoundingClientRect()
               const room = icon.getAttribute('data-slot') === 'leadingIcon'
