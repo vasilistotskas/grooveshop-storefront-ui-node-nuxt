@@ -1,3 +1,15 @@
+## [3.445.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.445.0...v3.445.1) (2026-12-27)
+
+### Bug Fixes
+
+* **app:** a script that is lost never wipes what somebody typed ([#975](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/975)) ([e96c148](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/e96c1484ffd680beec1e0944678261ade1d25bcc)), closes [#969](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/969)
+
+# [3.445.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.444.0...v3.445.0) (2026-12-27)
+
+### Features
+
+* **cart:** the shopper is told when the cart is full, what a sign-in left out and what is no longer sold ([#976](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/976)) ([a14bc91](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/a14bc915bd5e0d35d14d97df44ad32990277342b)), closes [#963](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/963)
+
 # [3.444.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.443.0...v3.444.0) (2026-12-27)
 
 ### Features

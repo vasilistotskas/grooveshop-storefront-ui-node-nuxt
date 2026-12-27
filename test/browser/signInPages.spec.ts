@@ -126,6 +126,10 @@ describe.concurrent.each(DESIGNS)('the sign-in and sign-up pages in the design %
 
   it('keep the form where it is when the sections come after it, from a link inside the store, and one page\'s for the next', async () => {
     const visitor = await visitorOf()
+    // The page goes on without sections that are late (`PRIVATE_SECTIONS_WITHIN_MS`): here they wait for the typing, however slow the machine is.
+    await visitor.addInitScript(() => {
+      AbortSignal.timeout = () => new AbortController().signal
+    })
     const page = await openLive(visitor, at('/contact', 'long'))
     const asked = Promise.withResolvers<true>()
     await page.route('**/api/builder/pages/sign-in**', async (route) => {

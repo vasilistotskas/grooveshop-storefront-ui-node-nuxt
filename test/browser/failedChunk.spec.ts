@@ -2,20 +2,23 @@ import type { BrowserContext, Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { DESIGNS, sectionPath } from './store'
 import type { Design } from './store'
-import { chunkOf, isComponentChunk, startStorefront } from './storefront'
+import { chunkOf, isComponentChunk, keepNothing, startStorefront } from './storefront'
 import type { Storefront } from './storefront'
 
 /**
  * A script that cannot be downloaded never costs the visitor the page the
  * server drew (storefront#609, #688, #621): the app loads the page once more
  * and, when the script fails again, leaves the server's page as it is, at the
- * address they opened.
+ * address they opened. A link whose page lost one opens that page all the same.
  *
  * Every script the app starts from is tried, whichever modules the build put
  * in it: the i18n config, the page's shell and the route middleware (the blog
  * has a named one) are in the ones asked for before the first component's.
  */
 const START_PATH = '/blog'
+
+const POST_PATH = '/blog/post/1/post-1'
+const postBody = (design: Design) => `components/${design === 'default' ? '' : `variants/${design}/`}Storefront/BlogPost.vue`
 
 const SECTION_PATH = sectionPath('media_text')
 const SECTION = 'components/PageSection/MediaText.vue'
@@ -128,5 +131,40 @@ describe.concurrent.each(DESIGNS)('%s', (design) => {
     expect(ending).toBe('runs')
     expect(await seen(page)).toEqual(drawn)
     await visitor.close()
+  })
+
+  // A page's body is asked for once the address is that page's, a layout before. webside's sign-in stands in the layout every page comes with.
+  it.each([
+    ['its body', `${POST_PATH}#blog-post-comments`, postBody(design)],
+    ...(design === 'webside' ? [] : [['its layout', '/account/login', 'layouts/auth-split.vue'] as const]),
+  ] as const)('opens the page a link leads to each time the script of %s is lost, also in a browser that keeps nothing', async (_part, path, script) => {
+    const drawn = await serverPage(design, path)
+    for (const keeps of [true, false]) {
+      const visitor = await storefront.browser.newContext({ locale: 'el-GR' })
+      if (!keeps) await keepNothing(visitor)
+      // Nuxt asks for a link's scripts ahead of the press, but not on a connection that saves data.
+      await visitor.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { saveData: true } }))
+      const page = await visitor.newPage()
+      const opened: string[] = []
+      page.on('request', request => request.isNavigationRequest() && opened.push(new URL(request.url()).pathname))
+      let lost = 0
+      await page.route(`**${chunkOf(script)}`, (route) => {
+        if (opened.at(-1) !== START_PATH) return route.fallback()
+        lost++
+        return route.abort()
+      })
+      for (const time of [1, 2]) {
+        await page.goto(storefront.url(design, START_PATH))
+        await vi.waitFor(async () => expect(await hydrated(page)).toBe(true), { timeout: 10_000 })
+        expect(lost).toBe(time - 1)
+        // What a link inside the store does when it is pressed: not every design has one to each of these pages.
+        await page.evaluate(to => void window.useNuxtApp!().$router.push(to), path)
+        await vi.waitFor(() => expect(opened).toHaveLength(time * 2), { timeout: 10_000 })
+        await vi.waitFor(async () => expect(await hydrated(page)).toBe(true), { timeout: 10_000 })
+        expect([lost, await seen(page)]).toEqual([time, drawn])
+      }
+      expect(opened).toEqual([START_PATH, drawn.address, START_PATH, drawn.address])
+      await visitor.close()
+    }
   })
 })
