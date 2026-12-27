@@ -19,9 +19,8 @@ interface UnheadBundlerVite {
  * deprecation warning on every Vite/Vitest run with `oxc-parser >= 0.163.0`
  * (storefront #699).
  *
- * Our `patches/@unhead__bundler@3.5.5.patch` probes `rawTransfer` and passes
- * it when the loaded `oxc-parser` reads it. This spec runs the real Vite
- * transform plugin and asserts no deprecation warning is emitted.
+ * Our `patches/@unhead__bundler@3.5.5.patch` passes the new name. This spec runs
+ * the real Vite transform plugin and asserts no deprecation warning is emitted.
  */
 describe('@unhead/bundler rawTransfer option', () => {
   it('parses source via oxc-parser without emitting OXC_PARSER_EXPERIMENTAL_RAW_TRANSFER', async () => {
