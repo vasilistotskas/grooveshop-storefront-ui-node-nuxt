@@ -4,9 +4,11 @@
  *
  * Deliberately a row, not a card: the panel sits beside the add-to-cart
  * button, so each offer gets one scannable line — the benefit, what it
- * is called, why it applies here, and how to claim it.
+ * is called, why it applies here, and how to claim it. What it may say of
+ * the first two is one rule for every design (`usePromotionOffer`'s
+ * `onProduct`).
  */
-defineProps<{
+const props = defineProps<{
   offer: ProductPromotion
   clipboardSupported: boolean
 }>()
@@ -14,25 +16,38 @@ defineProps<{
 const emit = defineEmits<{ copy: [code: string] }>()
 
 const { t } = useI18n()
-const { headline, conditions, icon, color, expiry } = usePromotionOffer()
+const { onProduct, icon, color, expiry } = usePromotionOffer()
+
+const says = computed(() => onProduct(props.offer))
 </script>
 
 <template>
   <li class="flex items-start gap-3 px-4 py-3">
     <UBadge
+      v-if="says.claim"
       :color="color(offer)"
       :icon="icon(offer)"
       variant="subtle"
       size="md"
       class="shrink-0 font-semibold"
     >
-      {{ headline(offer) }}
+      {{ says.claim }}
     </UBadge>
 
     <div class="min-w-0 flex-1 space-y-1">
-      <p class="text-sm leading-tight font-medium">
-        {{ offer.name }}
+      <p
+        v-if="says.name"
+        class="text-sm leading-tight font-medium"
+      >
+        {{ says.name }}
       </p>
+
+      <ProductOfferPrice
+        v-if="offer.price !== null"
+        :offer="offer"
+        :price="offer.price"
+        class="text-base"
+      />
 
       <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
         <span>{{ t(`promotion.relation.${offer.relation}`) }}</span>
@@ -46,10 +61,17 @@ const { headline, conditions, icon, color, expiry } = usePromotionOffer()
       </p>
 
       <p
-        v-if="conditions(offer).length"
+        v-if="says.outdone"
         class="text-xs text-muted"
       >
-        {{ conditions(offer).join(' · ') }}
+        {{ says.outdone }}
+      </p>
+
+      <p
+        v-if="says.conditions.length"
+        class="text-xs text-muted"
+      >
+        {{ says.conditions.join(' · ') }}
       </p>
 
       <!-- An AUTOMATIC promotion has no code, and saying so beats an

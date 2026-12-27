@@ -6474,6 +6474,19 @@ export const zStaffSessionTicketRequest = z.object({
 })
 
 /**
+ * * `PRICE` - Τιμή ενός τεμαχίου
+ * * `OUTDONE` - Μια άλλη προσφορά δίνει το ίδιο ή περισσότερο σε ένα τεμάχιο
+ * * `UNAVAILABLE` - Το προϊόν δεν μπορεί να αγοραστεί τώρα
+ * * `TERMS` - Δεν αφαιρεί τίποτα από ένα τεμάχιο ή δεν είναι τιμή
+ */
+export const zStandingEnum = z.enum([
+  'PRICE',
+  'OUTDONE',
+  'UNAVAILABLE',
+  'TERMS',
+])
+
+/**
  * Every ``TenantConfig.features`` name, with its state.
  */
 export const zStoreFeatureStates = z.object({
@@ -7090,6 +7103,7 @@ export const zProductPromotion = z.object({
   getDiscountPercent: z.number().gt(-1000).lt(1000).readonly(),
   excludeDiscountedProducts: z.boolean().readonly(),
   firstOrderOnly: z.boolean().readonly(),
+  usageLimitPerCustomer: z.int().readonly().nullable(),
   stackable: z.boolean().readonly(),
   endsAt: z.iso.datetime({ offset: true }).readonly().nullable(),
   rewardProducts: z.array(zPromotionProductRef).readonly(),
@@ -7097,6 +7111,12 @@ export const zProductPromotion = z.object({
   eligibleProductCount: z.int().readonly(),
   eligibleCategories: z.array(zPromotionCategoryRef).readonly(),
   relation: zRelationEnum,
+  standing: zStandingEnum,
+  validUntil: z.iso.datetime({ offset: true }).readonly().nullable(),
+  price: z.number().gt(-1000000000).lt(1000000000).readonly().nullable(),
+  priorPrice: z.number().gt(-1000000000).lt(1000000000).readonly().nullable(),
+  announcedDiscountPercent: z.int().readonly().nullable(),
+  pricePerUnit: zPricePerUnit.nullable(),
 })
 
 /**
@@ -7119,6 +7139,7 @@ export const zPublicPromotion = z.object({
   getDiscountPercent: z.number().gt(-1000).lt(1000).readonly(),
   excludeDiscountedProducts: z.boolean().readonly(),
   firstOrderOnly: z.boolean().readonly(),
+  usageLimitPerCustomer: z.int().readonly().nullable(),
   stackable: z.boolean().readonly(),
   endsAt: z.iso.datetime({ offset: true }).readonly().nullable(),
   rewardProducts: z.array(zPromotionProductRef).readonly(),
@@ -9883,6 +9904,17 @@ export const zProductImageDetailWritable = z.object({
     }).optional(),
   }),
 })
+
+/**
+ * A public offer, plus why it is relevant to one product.
+ *
+ * Everything the ``/offers`` card renders, so the storefront has ONE
+ * offer shape and one headline/conditions formatter across the offers
+ * page, the product panel and the checkout picker — plus ``relation``,
+ * which the product panel needs to phrase the claim ("this product is
+ * 20% off" vs "buy two and this one is your gift").
+ */
+export const zProductPromotionWritable = z.record(z.string(), z.unknown())
 
 /**
  * The product page's own payload.

@@ -17,6 +17,7 @@ import { APP, appLabel, readSource, withoutComments } from '../../helpers/source
  */
 const NOT_A_SHOPPERS_PRICE: Record<string, string> = {
   'composables/useB2BPricing.ts': 'the rule itself',
+  'composables/usePromotionOffer.ts': 'the percent of an offer\'s own price, which `useProductPromotions` leaves out for a wholesale shopper',
   'composables/useProductDetail.ts': 'the view the pixels report, and the retail prices the recently-viewed list stores',
   'composables/useProductSearchData.ts': 'the price range of the whole listing, which filters on the retail price',
   'composables/useReorder.ts': 'analytics',
@@ -24,6 +25,7 @@ const NOT_A_SHOPPERS_PRICE: Record<string, string> = {
   'stores/cart.ts': 'analytics',
   'utils/checkoutAnalytics.ts': 'analytics',
   'utils/productSchemaOrg.ts': 'structured data: public and cached, the consumer price',
+  'components/Product/OfferPrice.vue': 'an offer\'s own prices, which `useProductPromotions` leaves out for a wholesale shopper',
   'components/Product/RecentlyViewed.vue': 'the stored retail price, handed to `pricingOf`',
   'components/variants/webside/Product/RecentlyViewed.vue': 'the stored retail price, handed to `pricingOf`',
   'components/Cart/ItemCard.vue': 'the cart line\'s own price, as the cart charges it',

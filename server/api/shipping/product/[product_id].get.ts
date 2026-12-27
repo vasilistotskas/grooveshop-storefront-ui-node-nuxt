@@ -19,19 +19,15 @@ const PRODUCT_SHIPPING_MAX_AGE = 60 * 5
  *
  * The same answer for every visitor, so cached per store and product
  * (and per language, as `tenantCacheKey` keys every route, though the
- * payload carries no prose). Django's `shipping`,
- * `products` and `promotions` surfaces all purge `shipping.product`, since
- * a rate, the product and a promotion each move it; the TTL is the
- * backstop.
+ * payload carries no prose). Django's `shipping`, `products`,
+ * `promotions` and `categories` surfaces all purge `shipping.product`, since
+ * a rate, the product, a promotion and what one on a category covers each
+ * move it; the TTL is the backstop.
  *
  * The answer's `estimatedDelivery` holds only until
  * `estimatedDeliveryValidUntil`, and a copy of it "is shown only before"
  * that moment (Django's `product_shipping_max_age`, which cuts its own
- * `max-age` short there). So no entry outlives its date: it is never
- * served stale (`swr: false`, no `staleMaxAge`), and an answer whose date
- * stops holding before `maxAge` is up answers `no-store`, which Nitro does
- * not store. The first request after a cutoff therefore reaches Django, and
- * so does the refetch `useProductAssurances` makes at that moment.
+ * `max-age` short there). So no entry outlives its date.
  */
 export default defineCachedRoute(async (event) => {
   const config = useRuntimeConfig()
@@ -45,12 +41,7 @@ export default defineCachedRoute(async (event) => {
         timeout: COURIER_READ_LIMIT_MS,
       },
     )
-    const answer = await parseDataAs(response, zGetProductShippingResponse)
-    const validUntil = answer.estimate?.estimatedDeliveryValidUntil
-    if (validUntil && new Date(validUntil).getTime() < Date.now() + PRODUCT_SHIPPING_MAX_AGE * 1000) {
-      event.res.headers.set('Cache-Control', 'no-store')
-    }
-    return answer
+    return await parseDataAs(response, zGetProductShippingResponse)
   }
   catch (error) {
     return handleError(event, error)
@@ -58,7 +49,7 @@ export default defineCachedRoute(async (event) => {
 }, {
   name: 'shipping.product',
   maxAge: PRODUCT_SHIPPING_MAX_AGE,
-  swr: false,
+  validUntil: ({ estimate }) => [estimate?.estimatedDeliveryValidUntil],
   getKey: event =>
     tenantCacheKey(
       event,

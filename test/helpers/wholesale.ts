@@ -20,6 +20,7 @@ export function wholesalePricing(
   const row = (productId: number) => rowOf(productId) as unknown as { finalPrice: number, pricePerUnit?: PricePerUnit | null } | undefined
   return {
     register,
+    isWholesale: (productId: number) => row(productId) !== undefined,
     pricingOf: (productId: number, product: Parameters<typeof shopperPricing>[0]) =>
       shopperPricing(product, row(productId), promotionsCombine()),
   }

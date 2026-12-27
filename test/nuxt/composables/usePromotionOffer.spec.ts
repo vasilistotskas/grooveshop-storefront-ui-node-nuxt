@@ -29,6 +29,7 @@ function offer(over: Record<string, any> = {}) {
     minQuantity: null,
     maxDiscountAmount: null,
     firstOrderOnly: false,
+    usageLimitPerCustomer: null,
     excludeDiscountedProducts: false,
     stackable: true,
     ...over,

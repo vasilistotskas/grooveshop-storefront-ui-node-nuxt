@@ -28,6 +28,7 @@ type OfferLike = Pick<
   | 'minQuantity'
   | 'maxDiscountAmount'
   | 'firstOrderOnly'
+  | 'usageLimitPerCustomer'
   | 'excludeDiscountedProducts'
   | 'stackable'
   | 'name'
@@ -112,6 +113,9 @@ export function usePromotionOffer() {
       }))
     }
     if (offer.firstOrderOnly) out.push(t('promotion.condition.first_order'))
+    if (offer.usageLimitPerCustomer !== null) {
+      out.push(t('promotion.condition.per_customer', { count: offer.usageLimitPerCustomer }, offer.usageLimitPerCustomer))
+    }
     if (offer.excludeDiscountedProducts) {
       out.push(t('promotion.condition.no_sale_items'))
     }
@@ -119,6 +123,32 @@ export function usePromotionOffer() {
     const alwaysCombines = ['FREE_SHIPPING', 'FREE_GIFT'].includes(offer.benefitType)
     if (!offer.stackable && !alwaysCombines) out.push(t('promotion.condition.not_stackable'))
     return out
+  }
+
+  /**
+   * What an offer's row on a product's page may say of it, by what it is for
+   * one piece of that product (`standing`, Django's `docs/offered-prices.md`).
+   *
+   * An offer that asks for nothing more is a reduction of the product's price
+   * (EU Omnibus rule). So its row claims only the percent Django worked out
+   * from the earlier price, and nothing where there is none. The merchant's
+   * name for it ("20% off chargers"), its own percentage and the most it takes
+   * off would each announce a reduction too: they are for an offer that asks
+   * for more (`TERMS`), which the rule leaves out.
+   */
+  function onProduct(offer: ProductPromotion) {
+    const isTerms = offer.standing === 'TERMS'
+    return {
+      name: isTerms ? offer.name : null,
+      claim: isTerms
+        ? headline(offer)
+        : offer.announcedDiscountPercent
+          ? t('promotion.benefit.percentage', { value: offer.announcedDiscountPercent })
+          : null,
+      conditions: conditions(isTerms ? offer : { ...offer, maxDiscountAmount: null }),
+      /** Why it gives this product nothing, where another offer is the reason. */
+      outdone: offer.standing === 'OUTDONE' ? t('promotion.outdone') : null,
+    }
   }
 
   /**
@@ -186,5 +216,5 @@ export function usePromotionOffer() {
     return message === key ? t('promotion.rejection.generic') : message
   }
 
-  return { headline, figure, conditions, icon, color, expiry, rejectionMessage }
+  return { headline, onProduct, figure, conditions, icon, color, expiry, rejectionMessage }
 }

@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import handler from '~~/server/api/promotions/product/[product_id].get'
 import { backend, cacheOptionsOf, callRoute, createTestEvent, jsonResponse, serveStore } from '~~/test/helpers/nitro'
+import { makeProductPromotion } from '~~/test/fixtures/promotion'
 import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 
 const route = '/api/promotions/product/:product_id'
@@ -53,5 +54,37 @@ describe('GET /api/promotions/product/[product_id]', () => {
     expect(await keyFor('3', 'el')).not.toBe(base)
     expect(await keyFor('2', 'en')).not.toBe(base)
     expect(await keyFor('2', 'el')).toBe(base)
+  })
+
+  // `endsAt` is the offer's own end; a promotion with no row can end first.
+  describe('an answer with a row that stops holding', () => {
+    const NOW = Date.parse('2026-12-27T10:00:00Z')
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'], now: NOW })
+    })
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    const answer = async (seconds: number | null) => {
+      const validUntil = seconds === null ? null : new Date(NOW + seconds * 1000).toISOString()
+      backend.reply([makeProductPromotion({ id: 1 }), makeProductPromotion({ id: 2, endsAt: null, validUntil })])
+      const response = await callRoute(handler, { route, url: '/api/promotions/product/2' })
+      expect(response.status).toBe(200)
+      return response.headers.get('cache-control')
+    }
+
+    it('is not kept when one does before the entry is up', async () => {
+      expect(await answer(299)).toBe('no-store')
+    })
+
+    it.each([[null], [600]])('is kept when none does: %s seconds', async (seconds) => {
+      expect(await answer(seconds)).not.toBe('no-store')
+    })
+
+    it('is never served past its time', () => {
+      expect(cacheOptionsOf(handler)).toMatchObject({ swr: false, maxAge: 300 })
+      expect(cacheOptionsOf(handler).staleMaxAge).toBeUndefined()
+    })
   })
 })

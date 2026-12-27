@@ -86311,6 +86311,12 @@
                         "title": "Μόνο για την πρώτη παραγγελία",
                         "description": "Εφαρμογή μόνο σε πελάτες χωρίς προηγούμενες παραγγελίες. Για επισκέπτες ελέγχεται με βάση το email ολοκλήρωσης αγοράς και είναι κατά προσέγγιση."
                     },
+                    "usageLimitPerCustomer": {
+                        "type": "integer",
+                        "readOnly": true,
+                        "nullable": true,
+                        "title": "Όριο χρήσης ανά πελάτη"
+                    },
                     "stackable": {
                         "type": "boolean",
                         "readOnly": true,
@@ -86357,9 +86363,63 @@
                         ],
                         "description": "Why this offer is shown on the product: PRODUCT (the promotion names it), REWARD (the shopper receives it), CATEGORY (its category is targeted), ORDER (store-wide).\n\n* `PRODUCT` - Στοχεύει αυτό το προϊόν\n* `REWARD` - Αυτό το προϊόν είναι η ανταμοιβή\n* `CATEGORY` - Στοχεύει την κατηγορία αυτού του προϊόντος\n* `ORDER` - Ισχύει για ολόκληρη την παραγγελία",
                         "readOnly": true
+                    },
+                    "standing": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/StandingEnum"
+                            }
+                        ],
+                        "readOnly": true,
+                        "description": "Τι είναι η προσφορά για ένα τεμάχιο αυτού του προϊόντος μόνο του στο καλάθι, και επομένως τι μπορεί να πει μια εφαρμογή για αυτήν. PRICE: το καλάθι την παίρνει και το ``price`` λέει πόσο κοστίζει το τεμάχιο. OUTDONE: μια άλλη προσφορά δίνει στο καλάθι το ίδιο ή περισσότερο και η ολοκλήρωση αγοράς απορρίπτει αυτή. UNAVAILABLE: το προϊόν δεν μπορεί να αγοραστεί τώρα. TERMS: ζητά περισσότερα από ένα τεμάχιο, δεν αφαιρεί τίποτα από ένα, ή δεν είναι τιμή προϊόντος. Μόνο με TERMS μπορεί μια εφαρμογή να πει το ποσοστό, το ποσό ή το όνομα της ίδιας της προσφοράς, που μπορεί να δηλώνει μείωση.\n\n* `PRICE` - Τιμή ενός τεμαχίου\n* `OUTDONE` - Μια άλλη προσφορά δίνει το ίδιο ή περισσότερο σε ένα τεμάχιο\n* `UNAVAILABLE` - Το προϊόν δεν μπορεί να αγοραστεί τώρα\n* `TERMS` - Δεν αφαιρεί τίποτα από ένα τεμάχιο ή δεν είναι τιμή"
+                    },
+                    "validUntil": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "nullable": true,
+                        "description": "Πότε λήγει η πρώτη από τις προσφορές στις οποίες στηρίζεται αυτή η γραμμή, οπότε ένα αντίγραφό της δεν εμφανίζεται από εκεί και πέρα: η ίδια (``endsAt``) ή μια άλλη που παίρνει το καλάθι της, η οποία μπορεί να είναι ήδη στην τιμή του προϊόντος και να μην έχει γραμμή. Null όταν καμία δεν έχει λήξη."
+                    },
+                    "price": {
+                        "type": "number",
+                        "format": "double",
+                        "maximum": 1000000000,
+                        "minimum": -1000000000,
+                        "exclusiveMaximum": true,
+                        "exclusiveMinimum": true,
+                        "readOnly": true,
+                        "nullable": true,
+                        "description": "Τι πληρώνει ένας καταναλωτής για ένα τεμάχιο μόνο του στο καλάθι με αυτή την προσφορά, με ΦΠΑ. Null εκτός αν το ``standing`` είναι PRICE. Μια εφαρμογή που δείχνει στον πελάτη τιμή χονδρικής παραλείπει αυτή την τιμή και τα τρία πεδία που τη συνοδεύουν: η απάντηση είναι ίδια για όλους."
+                    },
+                    "priorPrice": {
+                        "type": "number",
+                        "format": "double",
+                        "maximum": 1000000000,
+                        "minimum": -1000000000,
+                        "exclusiveMaximum": true,
+                        "exclusiveMinimum": true,
+                        "readOnly": true,
+                        "nullable": true,
+                        "description": "Η χαμηλότερη τιμή που μπορούσαν να πληρώσουν όλοι στις 30 ημέρες πώλησης πριν ξεκινήσει η μείωση (Οδηγία 98/6/ΕΚ, άρθρο 6α), για να εμφανιστεί διαγραμμένη δίπλα στο ``price``. Null όταν δεν επιτρέπεται να ανακοινωθεί μείωση: η γραμμή δεν λέει τότε ούτε ποσοστό ούτε ποσό έκπτωσης."
+                    },
+                    "announcedDiscountPercent": {
+                        "type": "integer",
+                        "readOnly": true,
+                        "nullable": true,
+                        "description": "Ακέραιο ποσοστό ανάμεσα στο ``priorPrice`` και το ``price``, στρογγυλεμένο προς τα κάτω. Null όποτε είναι null το ``priorPrice``."
+                    },
+                    "pricePerUnit": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PricePerUnit"
+                            }
+                        ],
+                        "readOnly": true,
+                        "nullable": true
                     }
                 },
                 "required": [
+                    "announcedDiscountPercent",
                     "benefitType",
                     "benefitValue",
                     "buyQuantity",
@@ -86378,11 +86438,17 @@
                     "minQuantity",
                     "minSubtotal",
                     "name",
+                    "price",
+                    "pricePerUnit",
+                    "priorPrice",
                     "relation",
                     "rewardProducts",
                     "stackable",
+                    "standing",
                     "targetScope",
-                    "trigger"
+                    "trigger",
+                    "usageLimitPerCustomer",
+                    "validUntil"
                 ]
             },
             "ProductRetrieve": {
@@ -87714,6 +87780,12 @@
                         "title": "Μόνο για την πρώτη παραγγελία",
                         "description": "Εφαρμογή μόνο σε πελάτες χωρίς προηγούμενες παραγγελίες. Για επισκέπτες ελέγχεται με βάση το email ολοκλήρωσης αγοράς και είναι κατά προσέγγιση."
                     },
+                    "usageLimitPerCustomer": {
+                        "type": "integer",
+                        "readOnly": true,
+                        "nullable": true,
+                        "title": "Όριο χρήσης ανά πελάτη"
+                    },
                     "stackable": {
                         "type": "boolean",
                         "readOnly": true,
@@ -87775,7 +87847,8 @@
                     "rewardProducts",
                     "stackable",
                     "targetScope",
-                    "trigger"
+                    "trigger",
+                    "usageLimitPerCustomer"
                 ]
             },
             "PublicSettings": {
@@ -91259,6 +91332,16 @@
                 "required": [
                     "ticket"
                 ]
+            },
+            "StandingEnum": {
+                "enum": [
+                    "PRICE",
+                    "OUTDONE",
+                    "UNAVAILABLE",
+                    "TERMS"
+                ],
+                "type": "string",
+                "description": "* `PRICE` - Τιμή ενός τεμαχίου\n* `OUTDONE` - Μια άλλη προσφορά δίνει το ίδιο ή περισσότερο σε ένα τεμάχιο\n* `UNAVAILABLE` - Το προϊόν δεν μπορεί να αγοραστεί τώρα\n* `TERMS` - Δεν αφαιρεί τίποτα από ένα τεμάχιο ή δεν είναι τιμή"
             },
             "StoreFeatureStates": {
                 "type": "object",
