@@ -1,3 +1,9 @@
+# [3.447.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.446.2...v3.447.0) (2026-12-27)
+
+### Features
+
+* **builder:** the checkout and the order confirmation are templates of the page builder ([#978](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/978)) ([bc68d81](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/bc68d81605f98fcb2c18562936cfe225c8971f4b)), closes [#813](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/813), references [#809](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/809) [#814](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/814)
+
 ## [3.446.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.446.1...v3.446.2) (2026-12-27)
 
 ### Bug Fixes
