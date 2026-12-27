@@ -125,6 +125,6 @@ export const ARTICLE_IMAGE_SIZES = [
  * The answer to a request whose session was replaced while it was out (425 Too
  * Early): Django refused the token of before, and the browser has, or is about
  * to get, the one of now. Never a 401, which says that the sign-in has ended. A
- * read is asked again (`onFailedCall`).
+ * read is asked again when `Retry-After` says (`onFailedCall`).
  */
 export const SESSION_REPLACED = 425

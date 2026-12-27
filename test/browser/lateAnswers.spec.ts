@@ -26,6 +26,8 @@ const EMAILS: Record<string, number> = { 'anna@example.com': ANNA, 'basil@exampl
 const live = new Map<string, number>()
 /** The API tokens Django takes no more, though their session goes on or nobody has been told. */
 const revoked = new Set<string>()
+/** The sessions whose next code is wrong. */
+const wrongCodes = new Set<string>()
 let issued = 0
 let visitors = 1
 const signedIn = (user: number) => makeSessionResponse({ user: { id: user } })
@@ -56,6 +58,7 @@ const upstream: FakeDjangoHandler = async (req, res, url) => {
     return sendJson(res, { ...signedIn(who), meta: { is_authenticated: true, session_token: fresh, access_token: `access-${fresh}` } })
   }
   if (path === `${AUTH}/email/verify`) {
+    if (wrongCodes.delete(token!)) return sendJson(res, { status: 400, errors: [{ code: 'incorrect_code', param: 'key', message: 'Incorrect code.' }] }, 400)
     return sendJson(res, { ...signedIn(user!), meta: { is_authenticated: true, access_token: `access-${token}.${++issued}` } })
   }
   if (path === `${AUTH}/session` || path === '/_allauth/app/v1/config') {
@@ -319,6 +322,34 @@ describe.each(DESIGNS)('%s', (design: Design) => {
     })
   }, 60_000)
 })
+
+// Asked during a change, the server cannot say that a sign-in has ended; it says when it can, and the page asks again then.
+it('a sign-in that ended as a wrong code was typed is told without another press', async () => {
+  const visitor = await storefront.browser.newContext()
+  const page = await visitor.newPage()
+  await page.goto(storefront.url('default', '/contact', 'judged'))
+  await signIn(page, 'anna@example.com')
+  await page.reload()
+  await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
+  await page.waitForLoadState('networkidle')
+  const token = `token-${issued}`
+  wrongCodes.add(token)
+  const { hold, letThrough, release } = holdUp(page, /\/email\/verify$/)
+  const typed = send(page, CONFIRM)
+  await expect.poll(() => hold.waiting).toBe(1)
+  letThrough()
+
+  live.delete(token)
+  const refused = page.waitForResponse(answer => answer.url().endsWith('/api/cart'))
+  void readCart(page)
+  expect((await refused).status()).toBe(425)
+  release()
+  expect(await typed).toBe(400)
+
+  await toldOfTheEnd(page).waitFor({ timeout: 20_000 })
+  expect(await whoIs(page)).toBe(null)
+  await visitor.close()
+}, 60_000)
 
 it('a sign-in lasts a month, with or without a cart', async () => {
   const visitor = await storefront.browser.newContext()

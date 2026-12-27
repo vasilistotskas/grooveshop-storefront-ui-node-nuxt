@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { apiErrorBodyOf, apiFieldErrorsOf, describeApiErrorWith, isAborted, wasRefused } from '~/utils/apiError'
+import { apiErrorBodyOf, apiFieldErrorsOf, describeApiErrorWith, isAborted, settlesAttempt, wasRefused } from '~/utils/apiError'
 import { SESSION_REPLACED } from '~~/shared/constants'
+import { IDEMPOTENCY_IN_FLIGHT } from '~~/shared/constants/orderRefusals'
 
 const MESSAGES: Record<string, string> = {
   'error.default': 'Σφάλμα',
@@ -98,6 +99,30 @@ describe('a call that ended in 504', () => {
 describe('wasRefused', () => {
   it.each([[400, true], [403, true], [404, true], [422, false], [SESSION_REPLACED, false], [429, false], [500, false], [504, false], [undefined, false]])('of %s is %s', (status, refused) => {
     expect(wasRefused({ status })).toBe(refused)
+  })
+})
+
+describe('settlesAttempt', () => {
+  it.each([
+    ['a 400', { status: 400 }],
+    ['a 401', { status: 401 }],
+    ['a 404', { status: 404 }],
+    ['a 409 with a reason', { status: 409, data: { code: 'total_changed' } }],
+    ['too many requests, refused before anything', { status: 429 }],
+    ['a token that was replaced: Django refused the call', { status: SESSION_REPLACED }],
+    ['an error that carries its response', { response: { status: 400 } }],
+  ])('%s: nothing was done', (_what, error) => {
+    expect(settlesAttempt(error)).toBe(true)
+  })
+
+  it.each([
+    ['no answer', new TypeError('Failed to fetch')],
+    ['a 500', { status: 500 }],
+    ['a 504', { status: 504 }],
+    ['an answer of Django we could not read', { status: 422 }],
+    ['the same key still being answered', { status: 409, data: { code: IDEMPOTENCY_IN_FLIGHT } }],
+  ])('%s: it may have been done', (_what, error) => {
+    expect(settlesAttempt(error)).toBe(false)
   })
 })
 

@@ -3,10 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import verifyEmail from '~~/server/api/_allauth/app/v1/auth/email/verify.post'
 import readCart from '~~/server/api/cart/index.get'
 import addToCart from '~~/server/api/cart/items/index.post'
+import { endUserSession } from '~~/server/utils/userSession'
 import { makeSessionResponse } from '~~/test/fixtures/allauth'
 import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 import { makeUserDetails } from '~~/test/fixtures/user'
-import { backend, callRoute, jsonResponse, serveStore, testSession, useStorage } from '~~/test/helpers/nitro'
+import { backend, callRoute, createRequestEvent, jsonResponse, serveStore, testSession, useStorage } from '~~/test/helpers/nitro'
 
 /**
  * Confirming a changed email address gives the shopper a new token, and Django
@@ -137,6 +138,49 @@ describe.each(Object.entries(calls))('%s whose token was replaced', (_what, call
 
     vi.setSystemTime(Date.now() + 1)
     expect((await refusedCall(call)).status).toBe(401)
+  })
+})
+
+// The browser never got the answer that ended its session, and goes on with the old one.
+it.each<[string, () => Promise<unknown>]>([
+  ['moved', confirmAddress],
+  ['expired', () => endUserSession(createRequestEvent({ method: 'GET' }), 'expired')],
+])('an earlier ending (%s) hides no change that is under way', async (_by, end) => {
+  await end()
+  testSession.set(ANNA)
+  vi.setSystemTime(Date.now() + 11_000)
+
+  let status: number | undefined
+  await confirmAddress(async () => {
+    status = (await refusedCall(calls['a read'])).status
+  })
+
+  expect(status).toBe(425)
+})
+
+// Asked again when it says, the server gives the new session's answer or says that the sign-in has ended.
+describe('says when to ask again', () => {
+  const waitOf = async (meanwhile?: () => Promise<unknown>) => (await refusedCall(calls['a read'], meanwhile)).headers.get('Retry-After')
+
+  it('in a second, by when the new session has usually come', async () => {
+    expect(await waitOf(confirmAddress)).toBe('1')
+  })
+
+  it.each([
+    ['once the token was replaced', confirmAddress],
+    ['once Django refused the change', wrongCode],
+  ])('after that, when it can judge: %s', async (_when, change) => {
+    await change()
+    testSession.set(ANNA)
+    expect(await waitOf()).toBe('1')
+
+    vi.setSystemTime(Date.now() + 1_200)
+    const wait = await waitOf()
+    expect(wait).toBe('9')
+
+    vi.setSystemTime(Date.now() + Number(wait) * 1_000)
+    const response = await refusedCall(calls['a read'])
+    expect([response.status, response.headers.get('Retry-After')]).toEqual([401, null])
   })
 })
 

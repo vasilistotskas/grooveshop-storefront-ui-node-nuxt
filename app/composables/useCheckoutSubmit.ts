@@ -494,7 +494,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
    * answer, a 5xx, the same key still in flight) its retry must reuse its
    * key, so Django answers with the order if the first request made one:
    * a quote refreshed meanwhile must not mint a new key and place a second
-   * order. A refusal settles the attempt (``rejectionSettlesAttempt``),
+   * order. A refusal settles the attempt (``settlesAttempt``),
    * so a ``total_changed``, ``cart_changed`` or ``legal_document_changed``
    * 409 still sends the revised quote or texts under a new key.
    */
@@ -528,9 +528,9 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
     [IDEMPOTENCY_KEY_HEADER]: orderIdempotencyKey(fingerprint),
   })
 
-  /** Ends the attempt when ``error`` settles it (see ``rejectionSettlesAttempt``). */
+  /** Ends the attempt when ``error`` settles it (see ``settlesAttempt``). */
   const settleAttemptOnFailure = (error: unknown) => {
-    if (rejectionSettlesAttempt(error)) orderAttempt.value = null
+    if (settlesAttempt(error)) orderAttempt.value = null
   }
 
   // The cart and its quote being asked again after a quote changed under

@@ -2,7 +2,7 @@ import type { RequestEvent } from 'nuxt/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { processAllAuthSession } from '~~/server/utils/auth'
 import { NOTE_LIMIT_MS } from '~~/server/utils/noteInTime'
-import { endUserSession, requestBeganAt, sessionJustReplaced, whileSessionMayChange, writeUserSession } from '~~/server/utils/userSession'
+import { endUserSession, requestBeganAt, sessionJudgedIn, whileSessionMayChange, writeUserSession } from '~~/server/utils/userSession'
 import { makeSessionResponse } from '~~/test/fixtures/allauth'
 import { makeUserDetails } from '~~/test/fixtures/user'
 import { backend, createRequestEvent, log, testSession, useStorage } from '~~/test/helpers/nitro'
@@ -271,7 +271,6 @@ describe.each([
     testSession.set(ANNA)
     vi.spyOn(useStorage(), 'getItem').mockImplementation(answer)
     vi.spyOn(useStorage(), 'setItem').mockImplementation(answer)
-    vi.spyOn(useStorage(), 'hasItem').mockImplementation(answer)
   })
 
   /** What `run` answers, once both notes it may ask for have had their time. */
@@ -297,7 +296,7 @@ describe.each([
   })
 
   it('a refused token is taken at its word: nothing says that it was replaced', async () => {
-    expect(await inTime(sessionJustReplaced(sent().event))).toBe(false)
+    expect(await inTime(sessionJudgedIn(sent().event))).toBeNull()
   })
 
   it('an answer that starts nothing leaves the session as it is: it may be a late one', async () => {
@@ -324,7 +323,7 @@ describe('a note of a change of the session', () => {
       return write(...note)
     })
     const seen: boolean[] = []
-    const look = async () => seen.push(await sessionJustReplaced(sent().event))
+    const look = async () => seen.push(await sessionJudgedIn(sent().event) !== null)
 
     const answer = await whileSessionMayChange(sent('POST').event, async () => {
       await look()

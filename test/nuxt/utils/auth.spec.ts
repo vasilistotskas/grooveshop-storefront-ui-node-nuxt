@@ -158,6 +158,45 @@ describe('a sign-in that ends', () => {
     expect(told()).toHaveLength(2)
   })
 
+  /** Another shopper's session takes the tab (`app/plugins/auth.ts` moves the turn as the first is cleared and as the next comes). */
+  function nextSignIn() {
+    useState(SHOPPER_TURN_STATE, () => 0).value += 2
+  }
+
+  it('is told of each sign-in, though the page still moves for the one before', async () => {
+    const [first, second] = [Promise.withResolvers<undefined>(), Promise.withResolvers<undefined>()]
+    callHook.mockReturnValueOnce(first.promise as never).mockReturnValueOnce(second.promise as never)
+    const [gone, refused] = [answers['allauth\'s 410'], answers['a refused token']]
+
+    const anna = gone()
+    nextSignIn()
+    const basil = [refused(), gone()]
+    expect(told()).toHaveLength(2)
+
+    // The end of the first clears nothing of the second, which is still told once.
+    first.resolve(undefined)
+    await anna
+    basil.push(refused())
+    second.resolve(undefined)
+    await Promise.all(basil)
+    expect(told()).toHaveLength(2)
+  })
+
+  it('is waited for by a refusal that comes once the shopper is out', async () => {
+    const ended = Promise.withResolvers<undefined>()
+    callHook.mockReturnValueOnce(ended.promise as never)
+    const ending = answers['allauth\'s 410']()
+    session.loggedIn.value = false
+    useState(SHOPPER_TURN_STATE, () => 0).value++
+
+    const late = answers['a refused token']()
+    ended.resolve(undefined)
+
+    await expect(late).resolves.toBe(true)
+    await ending
+    expect(told()).toHaveLength(1)
+  })
+
   it.each([
     ['a step of a sign-in under way', { ...NOBODY, data: { flows: [{ id: 'mfa_authenticate', is_pending: true }] } }],
     ['a confirmation asked for', { status: 401, meta: { is_authenticated: true }, data: { flows: [{ id: 'reauthenticate' }] } }],

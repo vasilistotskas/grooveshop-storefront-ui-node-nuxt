@@ -2344,6 +2344,7 @@ describe('useCheckoutSubmit', () => {
     it.each([
       ['a dropped connection', droppedConnection],
       ['a server error', orderRejected(503, { detail: 'Service unavailable.' })],
+      ['an answer of Django we could not read', orderRejected(422, undefined)],
       ['a duplicate still being processed', orderRejected(409, { detail: 'A duplicate request is already in progress.', code: 'idempotency_in_flight' })],
     ])('is reused when the submit ends in %s, because the order may exist', async (_outcome, failure) => {
       api.routes({ '/api/orders': inSequence(failure, orderCreated()) })
@@ -2397,7 +2398,7 @@ describe('useCheckoutSubmit', () => {
     })
 
     it('is replaced once Django has rejected the order, which it would otherwise replay', async () => {
-      api.routes({ '/api/orders': inSequence(orderRejected(422, { detail: 'invalid data' }), orderCreated()) })
+      api.routes({ '/api/orders': inSequence(orderRejected(400, { detail: 'invalid data' }), orderCreated()) })
       const { onSubmit } = setup(COD)
 
       await onSubmit()

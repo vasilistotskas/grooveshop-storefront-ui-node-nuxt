@@ -105,14 +105,31 @@ function leftUnanswered(error: unknown): 'read' | 'write' | undefined {
 }
 
 /**
- * Whether Django answered the call with a refusal: there is no such thing, or
- * it is not this visitor's. Any other failure says nothing about what was asked
+ * Whether Django said no to what was asked FOR: there is no such thing, or it is
+ * not this visitor's. For a page that asks for a record; whether a change that
+ * failed was made is another question (`settlesAttempt`). Any other failure says nothing about what was asked
  * for: no answer, a 5xx, too many requests (429), an answer we could not read
  * (422), a session replaced while the call was out (`SESSION_REPLACED`).
  */
 export function wasRefused(error: unknown): boolean {
   const status = statusOf(error)
   return status !== undefined && status >= 400 && status < 500 && ![422, SESSION_REPLACED, 429].includes(status)
+}
+
+/**
+ * Whether the answer to a failed change settles it: Django did nothing, so what
+ * was kept to send the same again (a key, a hold on the page) is let go. It says
+ * nothing of the shopper's sign-in, nor of a record (`wasRefused`).
+ *
+ * Every 4xx does, a token that was replaced meanwhile (`SESSION_REPLACED`: Django
+ * refused the call) and too many requests among them. It stays open, as it may
+ * have been made, after no answer at all, a 5xx, a 422 (Django answers none: the
+ * storefront's server could not read what Django answered, `parseDataAs`), and the
+ * 409 that says the same key is still being answered.
+ */
+export function settlesAttempt(error: unknown): boolean {
+  const status = statusOf(error)
+  return status !== undefined && status < 500 && status !== 422 && apiErrorBodyOf(error)?.code !== IDEMPOTENCY_IN_FLIGHT
 }
 
 /**

@@ -50,6 +50,8 @@ interface Ending {
 const ENDING_KEPT_S = 10 * 60
 /** A request that began this long after a session ended had the time to be sent without it. */
 const ANSWER_ARRIVES_MS = 10_000
+/** By when it usually has: what is asked again then mostly brings the new session. */
+const ANSWER_USUALLY_ARRIVES_MS = 1_000
 
 const endingKey = (generation: string) => `session-ending:${generation}`
 const changeKey = (generation: string) => `session-change:${generation}`
@@ -105,7 +107,8 @@ async function noteEnding(generation: string, by: Ending['by']): Promise<void> {
  * other's note standing that long. One that Django has not answered by then is
  * not noted any more; that is accepted, as telling the changes apart would mean
  * listing the cache's keys, which no request does. After a change that Django
- * refused, a sign-in that has really ended is told so that much later.
+ * refused, a sign-in that has really ended is told so that much later
+ * (`sessionJudgedIn`).
  */
 export async function whileSessionMayChange<T>(event: RequestEvent, change: () => Promise<T>): Promise<T> {
   if (!(await readUserSession(event)).secure?.accessToken) return change()
@@ -121,7 +124,7 @@ export async function whileSessionMayChange<T>(event: RequestEvent, change: () =
 
 async function noteChange(generation: string, keptMs: number): Promise<void> {
   try {
-    await noteInTime(useStorage('cache').setItem(changeKey(generation), true, { ttl: keptMs / 1000 }))
+    await noteInTime(useStorage('cache').setItem<number>(changeKey(generation), Date.now(), { ttl: keptMs / 1000 }))
   }
   catch (error) {
     // The change itself goes on: only what a call refused meanwhile is told may be wrong.
@@ -129,14 +132,14 @@ async function noteChange(generation: string, keptMs: number): Promise<void> {
   }
 }
 
-/** Whether a change is under way, or ended so lately that a refusal of the token may be of its time. */
-async function changeUnderWay(generation: string): Promise<boolean> {
+/** When a change that is under way began, or one that has just ended did so, in epoch milliseconds: a refusal of the token may be of its time. */
+async function changeNotedAt(generation: string): Promise<number | null> {
   try {
-    return await noteInTime(useStorage('cache').hasItem(changeKey(generation)))
+    return await noteInTime(useStorage('cache').getItem<number>(changeKey(generation)))
   }
   catch (error) {
     log.error({ action: 'session:change-unread', error })
-    return false
+    return null
   }
 }
 
@@ -161,15 +164,26 @@ export async function sessionMovedMeanwhile(event: RequestEvent): Promise<boolea
 }
 
 /**
- * Whether the tokens of the request's session are being replaced, or were so
- * lately that the browser may not have the new ones yet. Django's refusal of
- * them then says nothing of the sign-in the shopper has now (`handleError`).
+ * In how many milliseconds Django's refusal of the request's tokens can be judged,
+ * `null` when it can be now: the sign-in has ended. It cannot be while they are
+ * being replaced, or were so lately that the browser may not have the new ones
+ * yet: the refusal then says nothing of the sign-in the shopper has now
+ * (`handleError`). An ending from before does not hide a change under way: a
+ * browser that never got its answer goes on with that session.
+ *
+ * First it is the moment by which the new session has usually come; asked after
+ * that, what is left of the time it may take.
  */
-export async function sessionJustReplaced(event: RequestEvent): Promise<boolean> {
-  if (!requestHasSession(event)) return false
+export async function sessionJudgedIn(event: RequestEvent): Promise<number | null> {
+  if (!requestHasSession(event)) return null
   const { generation } = await sessionOf(event)
   const ending = await endingOf(generation)
-  return ending ? ending.by === 'moved' && beganBeforeTold(event, ending) : changeUnderWay(generation)
+  const since = ending?.by === 'moved' && beganBeforeTold(event, ending) ? ending.at : await changeNotedAt(generation)
+  if (since === null) return null
+  const passed = Date.now() - since
+  return passed < ANSWER_USUALLY_ARRIVES_MS
+    ? ANSWER_USUALLY_ARRIVES_MS
+    : Math.max(ANSWER_ARRIVES_MS - passed, ANSWER_USUALLY_ARRIVES_MS)
 }
 
 /**

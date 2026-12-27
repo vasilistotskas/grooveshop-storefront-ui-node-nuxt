@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { registerEndpoint } from '@nuxt/test-utils/runtime'
-import { getRequestHeaders, readBody, setResponseStatus } from 'h3'
+import { getRequestHeaders, readBody, setResponseHeader, setResponseStatus } from 'h3'
+import type { H3Event } from 'h3'
 import type { SupportedLocale } from '~~/i18n/locales'
 
 /**
@@ -110,17 +111,22 @@ describe('onFailedCall', () => {
 
   describe('on a 425, the session replaced while the call was out', () => {
     const sent: unknown[] = []
-    for (const path of ['/api/cart/quote', '/api/cart/items'] as const) {
-      registerEndpoint(path, { method: 'POST', handler: async (event) => {
-        sent.push(await readBody(event))
-        setResponseStatus(event, SESSION_REPLACED)
-        return {}
-      } })
+    /** The seconds each refusal says to wait, the last for all after it. */
+    let waits = [1]
+    const refuse = async (event: H3Event) => {
+      sent.push(event.method === 'POST' ? await readBody(event) : null)
+      setResponseStatus(event, SESSION_REPLACED)
+      setResponseHeader(event, 'Retry-After', waits[Math.min(sent.length, waits.length) - 1]!)
+      return {}
     }
-    const post = (path: string) => () => $fetch(path, { method: 'POST', body: { countryCode: 'GR' }, onRequest: apiRequestHooks(useNuxtApp()) }).catch(() => undefined)
+    registerEndpoint('/api/_test/replaced', refuse)
+    registerEndpoint('/api/cart/quote', { method: 'POST', handler: refuse })
+    registerEndpoint('/api/cart/items', { method: 'POST', handler: refuse })
+    const ask = (path: string, options: object = {}, nuxtApp: any = useNuxtApp()) =>
+      $fetch(path, { ...options, onRequest: apiRequestHooks(nuxtApp) }).catch(() => undefined)
+    const post = (path: string) => ask(path, { method: 'POST', body: { countryCode: 'GR' } })
 
     beforeEach(() => {
-      status = SESSION_REPLACED
       sent.length = 0
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     })
@@ -128,35 +134,46 @@ describe('onFailedCall', () => {
       vi.useRealTimers()
     })
 
-    // The browser gets its new session a moment later.
-    it.each([
-      ['a read', () => call(useNuxtApp()), () => asked],
-      ['a read sent as a POST', post('/api/cart/quote'), () => sent.length],
-    ])('asks %s once more, a moment later', async (_what, ask, times) => {
-      const read = ask()
-      await vi.waitFor(() => expect(vi.getTimerCount()).toBe(1))
-      expect(times()).toBe(1)
-      await vi.advanceTimersByTimeAsync(SESSION_ARRIVES_MS)
-      await read
-      expect(times()).toBe(2)
-    })
+    /** Until `is`, without moving the clock, which `vi.waitFor` does at every look. */
+    async function until(is: () => boolean) {
+      while (!is()) await new Promise(resolve => setImmediate(resolve))
+    }
+    /** Lets the wait that has begun last `ms`. */
+    async function wait(ms: number) {
+      await until(() => vi.getTimerCount() === 1)
+      await vi.advanceTimersByTimeAsync(ms)
+    }
 
-    it('asks the same again', async () => {
-      const read = post('/api/cart/quote')()
-      await vi.waitFor(() => expect(vi.getTimerCount()).toBe(1))
-      await vi.advanceTimersByTimeAsync(SESSION_ARRIVES_MS)
+    // The server knows when it can judge (`sessionJudgedIn`): three more times and no more.
+    it.each([
+      ['a read', () => ask('/api/_test/replaced')],
+      ['a read sent as a POST', () => post('/api/cart/quote')],
+    ])('asks %s again when the server says, three times at most', async (_what, send) => {
+      waits = [1, 9, 2]
+      const read = send()
+
+      await wait(999)
+      expect(sent).toHaveLength(1)
+      await vi.advanceTimersByTimeAsync(1)
+      await until(() => sent.length === 2)
+      await wait(8_999)
+      expect(sent).toHaveLength(2)
+      await vi.advanceTimersByTimeAsync(1)
+      await until(() => sent.length === 3)
+      await wait(2_000)
       await read
-      expect(sent).toEqual([{ countryCode: 'GR' }, { countryCode: 'GR' }])
+
+      expect(sent).toEqual(Array.from({ length: 4 }, () => sent[0]))
     })
 
     it('never sends a change twice', async () => {
-      await post('/api/cart/items')()
-      expect(sent).toHaveLength(1)
+      await post('/api/cart/items')
+      expect(sent).toEqual([{ countryCode: 'GR' }])
     })
 
     it('asks no more while the server renders, which has the old session to the end', async () => {
-      await call(rendering({ context: {} }))
-      expect(asked).toBe(1)
+      await ask('/api/_test/replaced', {}, rendering({ context: {} }))
+      expect(sent).toHaveLength(1)
     })
   })
 

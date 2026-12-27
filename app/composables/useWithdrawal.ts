@@ -169,7 +169,7 @@ export function useWithdrawal(owner?: WithdrawalOwner) {
       step.value = 'done'
     }
     catch (cause) {
-      if (wasRefused(cause)) attempt.unanswered = false
+      if (settlesAttempt(cause)) attempt.unanswered = false
       const refused = fail('withdrawal:confirm', cause)
       if (!refused.code || !STALE_LINES_CODES.includes(refused.code)) {
         error.value = refused

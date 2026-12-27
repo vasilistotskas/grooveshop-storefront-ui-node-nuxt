@@ -217,7 +217,7 @@ function rejectError(
  *
  * A 401 for a token that was replaced while the request was out, or that the
  * browser may still send, is no word on the shopper's sign-in: it is thrown as
- * `SESSION_REPLACED` (`sessionJustReplaced`).
+ * `SESSION_REPLACED`, with when to ask again in `Retry-After` (`sessionJudgedIn`).
  *
  * It resolves to `never` on purpose, although a forwarded body IS
  * returned: the 4xx status makes `$fetch` reject, so the body is never a
@@ -228,7 +228,9 @@ function rejectError(
  * `test/unit/source-rules/handle-error-is-returned.spec.ts` fails a bare one.
  */
 export async function handleError(event: RequestEvent, error: unknown): Promise<never> {
-  if (error instanceof FetchError && error.status === 401 && await sessionJustReplaced(event)) {
+  const judgedIn = error instanceof FetchError && error.status === 401 ? await sessionJudgedIn(event) : null
+  if (judgedIn !== null) {
+    event.res.headers.set('Retry-After', String(Math.ceil(judgedIn / 1_000)))
     rejectError(event, createError({ status: SESSION_REPLACED, statusText: 'Session Replaced' }))
   }
   if (

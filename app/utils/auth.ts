@@ -7,8 +7,13 @@ export interface AuthChangeMeta {
   explicit?: boolean
 }
 
-/** The sign-in being ended in an app, for whoever else finds it ended meanwhile. By app: the server renders many at once. */
-const endings = new WeakMap<object, Promise<void>>()
+/** The end of a sign-in being told, and whose it is: the tab's turn then (`useSameShopper`). */
+interface Ending {
+  turn: number
+  told: Promise<void>
+}
+/** The last one of each app, for whoever else finds that sign-in ended meanwhile. By app: the server renders many at once. */
+const endings = new WeakMap<object, Ending>()
 
 /** Whether an answer says that nobody is signed in, and no sign-in is under way. */
 const saysNobodyIsSignedIn = (answer: AllAuthResponse | AllAuthResponseError) =>
@@ -18,7 +23,8 @@ const saysNobodyIsSignedIn = (answer: AllAuthResponse | AllAuthResponseError) =>
  * Tells the app what an answer says of who is signed in (`auth:change`), the one
  * way to. A sign-in ends once however many hear of it (allauth's 410, a refused
  * token, another tab's sign-out, the shopper's own): who does while it ends
- * waits for that, so the shopper is told once.
+ * waits for that, so the shopper is told once. Another sign-in may have taken the
+ * tab while the page still moves for the one before: its end is one of its own.
  */
 export const callAuthChangeHook = async (
   authData: AllAuthResponse | AllAuthResponseError,
@@ -29,9 +35,14 @@ export const callAuthChangeHook = async (
     await nuxtApp.callHook('auth:change', { detail: authData, ...meta })
   }
   if (!saysNobodyIsSignedIn(authData)) return await tell()
-  const ending = endings.get(nuxtApp) ?? tell().finally(() => endings.delete(nuxtApp))
+  const turn = useState(SHOPPER_TURN_STATE, () => 0).value
+  const running = endings.get(nuxtApp)
+  if (running?.turn === turn) return await running.told
+  const ending: Ending = { turn, told: tell().finally(() => {
+    if (endings.get(nuxtApp) === ending) endings.delete(nuxtApp)
+  }) }
   endings.set(nuxtApp, ending)
-  await ending
+  await ending.told
 }
 
 // Synthetic 410 response — for surfacing a server-driven session expiry
@@ -67,9 +78,14 @@ export function moveShopperTo(url: string) {
  */
 export async function endRejectedSession(error: unknown): Promise<boolean> {
   if (import.meta.server || statusOf(error) !== 401) return false
-  if (!endings.has(useNuxtApp()) && !useUserSession().loggedIn.value) return false
-  await callAuthChangeHook(SYNTHETIC_EXPIRED_SESSION)
-  return true
+  if (useUserSession().loggedIn.value) {
+    await callAuthChangeHook(SYNTHETIC_EXPIRED_SESSION)
+    return true
+  }
+  // The shopper is out already: this is of the sign-in that is being ended, if one is.
+  const running = endings.get(useNuxtApp())
+  await running?.told
+  return running !== undefined
 }
 
 export const onAllAuthResponse = async (

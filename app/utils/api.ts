@@ -50,8 +50,12 @@ export function bypassBrowserCache({ request, options }: FetchContext): void {
 
 const GATEWAY_TIMEOUT = 504
 
-/** Time enough for the answer that brings the browser its new session. */
-export const SESSION_ARRIVES_MS = 1_000
+/**
+ * How often a read is asked again while the server cannot judge its session: soon,
+ * as the new session has usually come by then, and once the server can say whether
+ * the sign-in has ended. The third is for a change that took longer than a moment.
+ */
+const SESSION_REPLACED_REPEATS = 3
 
 /**
  * The `onRequest` hook for a call to the storefront's own `/api` that fails
@@ -61,9 +65,10 @@ export const SESSION_ARRIVES_MS = 1_000
  *   no cache may keep it (`markDegradedRender`), whichever read it was.
  * - A 504 says Django let the time run out (`server/utils/djangoLimits.ts`):
  *   ofetch would ask the same again, and the visitor would wait twice.
- * - `SESSION_REPLACED`: the browser asks a read (`isReadCall`) once more, a
- *   moment later, with the new session; a change is never sent twice. The server
- *   that renders a page has the old one to the end, so it asks no more.
+ * - `SESSION_REPLACED`: the browser asks a read (`isReadCall`) again when the
+ *   answer's `Retry-After` says, with the session it has by then; a change is
+ *   never sent twice. The server that renders a page has the old session to the
+ *   end, so it asks no more.
  */
 export function onFailedCall(nuxtApp: NuxtApp) {
   const event = nuxtApp.ssrContext?.event
@@ -73,9 +78,9 @@ export function onFailedCall(nuxtApp: NuxtApp) {
       ({ response, options }) => {
         if (response.status === GATEWAY_TIMEOUT || (event && response.status === SESSION_REPLACED)) options.retry = false
         else if (response.status === SESSION_REPLACED) {
-          options.retryDelay = SESSION_ARRIVES_MS
-          // Of itself ofetch asks no POST again. It counts the tries down here, so the second finds a number.
-          if (isReadCall(request, options.method)) options.retry ??= 1
+          options.retryDelay = Number(response.headers.get('Retry-After')) * 1_000
+          // ofetch counts the tries down here, so the second finds a number.
+          if (isReadCall(request, options.method)) options.retry ??= SESSION_REPLACED_REPEATS
         }
         if (event && response.status >= 500) markDegradedRender(event)
       },

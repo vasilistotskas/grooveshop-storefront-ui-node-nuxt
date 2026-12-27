@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { acceptedQuoteChange, acceptedQuoteOf, billingSharesDelivery, buildOrderCreateBody, CHECKOUT_STEP, classifyOrderError, clearPickupPoint, describeCartChange, describeLegalTextsChanged, describeLegalTextUnavailable, describeTotalChange, failedStatusOf, paymentOrderCtaLabel, placeOrderAt, quoteRequestOf, refusedResponseOf, rejectionSettlesAttempt, sameExpectedTotal, setDocumentType } from '~/utils/checkoutOrder'
+import { acceptedQuoteChange, acceptedQuoteOf, billingSharesDelivery, buildOrderCreateBody, CHECKOUT_STEP, classifyOrderError, clearPickupPoint, describeCartChange, describeLegalTextsChanged, describeLegalTextUnavailable, describeTotalChange, paymentOrderCtaLabel, placeOrderAt, quoteRequestOf, refusedResponseOf, sameExpectedTotal, setDocumentType } from '~/utils/checkoutOrder'
 import type { OrderCreateBodyContext } from '~/utils/checkoutOrder'
 import { PICKUP_POINT_CHECK_UNAVAILABLE } from '~~/shared/constants/orderRefusals'
 import { makeCheckoutForm } from '~~/test/fixtures/checkoutForm'
@@ -775,18 +775,6 @@ describe('describeTotalChange', () => {
   })
 })
 
-describe('failedStatusOf', () => {
-  it.each([
-    ['an ofetch error', Object.assign(new Error('x'), { status: 422 }), 422],
-    ['an error carrying its response', Object.assign(new Error('x'), { response: { status: 503 } }), 503],
-    ['a dropped connection', new TypeError('fetch failed'), undefined],
-    ['something that is no error', 'boom', undefined],
-    ['nothing', null, undefined],
-  ])('reads the status of %s', (_label, error, status) => {
-    expect(failedStatusOf(error)).toBe(status)
-  })
-})
-
 describe('refusedResponseOf', () => {
   it('reads the answer a refused request got', () => {
     const response = { status: 400, _data: { code: 'out_of_stock' } }
@@ -801,29 +789,6 @@ describe('refusedResponseOf', () => {
     ['nothing', null],
   ])('finds no answer in %s', (_label, error) => {
     expect(refusedResponseOf(error)).toBeUndefined()
-  })
-})
-
-describe('rejectionSettlesAttempt', () => {
-  /** A refusal as ofetch rejects it: the status, and Django's body at `data`. */
-  const refused = (status: number, data: unknown = {}) =>
-    Object.assign(new Error(String(status)), { response: { status, _data: data }, data })
-
-  it.each([400, 401, 404, 422, 429])('settles the attempt on a %i, which Django replays for the same key', (status) => {
-    expect(rejectionSettlesAttempt(refused(status))).toBe(true)
-  })
-
-  it.each(['total_changed', 'legal_document_unavailable'])('settles the attempt on a 409 %s, a refusal Django replays too', (code) => {
-    expect(rejectionSettlesAttempt(refused(409, { code }))).toBe(true)
-  })
-
-  it.each([
-    ['no response', new TypeError('fetch failed')],
-    ['a 500', refused(500)],
-    ['a 503', refused(503)],
-    ['a 409 while the same key is still being processed', refused(409, { code: 'idempotency_in_flight' })],
-  ])('leaves the attempt open on %s, because the order may exist', (_label, error) => {
-    expect(rejectionSettlesAttempt(error)).toBe(false)
   })
 })
 
