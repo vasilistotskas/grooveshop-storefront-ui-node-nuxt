@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { shopperCookie, signIn } from './accountStore'
 import { FRAMED_SAVED, PLACE, WORDS, framedFaults, framedHtml, framedStore } from './framedStore'
 import { STORE_TEXT } from './listingStore'
-import { VIEWPORTS, among, drawn, faultsOnceChanged, goInside, live, openDrawn, openLive, placeLetGo, shiftsOf, watchedVisitor, wordsOf } from './sectionsBelow'
+import { VIEWPORTS, among, drawn, faultsOnceChanged, goInside, live, openDrawn, openLive, placeLetGo, shiftsOf, watchedVisitor, widthOf, wordsOf } from './sectionsBelow'
 import type { Viewport } from './sectionsBelow'
 import { RESET_KEY, SIGN_IN_PAGES, TWO_STEP, WRONG_PASSWORD, halfWay, signInStoreUpstream } from './signInStore'
 import { DESIGNS } from './store'
@@ -114,6 +114,16 @@ describe.concurrent.each(DESIGNS)('the sign-in and sign-up pages in the design %
     }
   }, 90000)
 
+  it('are no wider than a phone, whatever a store\'s text holds', async () => {
+    const visitor = await visitorOf('phone')
+    await Promise.all([LOGIN, SIGNUP].map(async (path) => {
+      const page = await openLive(visitor, at(path, 'wide'))
+      await page.getByText(WORDS.last).waitFor({ state: 'attached' })
+      expect([path, await widthOf(page)]).toEqual([path, { over: 0, tables: 1 }])
+    }))
+    await visitor.close()
+  }, 30000)
+
   it('keep the form where it is when the sections come after it, from a link inside the store, and one page\'s for the next', async () => {
     const visitor = await visitorOf()
     const page = await openLive(visitor, at('/contact', 'long'))
@@ -206,17 +216,23 @@ describe.concurrent.each(DESIGNS)('the sign-in and sign-up pages in the design %
     }
   }, 60000)
 
-  it('tell nobody the key in their address: no tracker, no other site, no referrer, and no section asks the store for anything', async () => {
-    /** What is asked for as `path` is opened and read to its end. */
-    const askedAt = async (path: string, word: string) => {
+  it('tell nobody the key in their address: no tracker, no other site, no referrer with a path, and no section asks the store for anything', async () => {
+    /** What is asked for as `path` is opened and read to its end, by its address or `from` another page of the store. */
+    const askedAt = async (path: string, word: string, from?: string) => {
       const visitor = await storefront.browser.newContext({ locale: 'el-GR' })
       await visitor.addCookies([['ncc_c', 'true'], ['ncc_e', 'n|ad_storage|ad_user_data|ad_personalization|analytics_storage|personalization_storage']].map(([name, value]) => ({ name: name!, value: encodeURIComponent(value!), url: at('/', word) })))
       const page = await visitor.newPage()
       page.setDefaultTimeout(15000)
       const requests: Request[] = []
       page.on('request', request => requests.push(request))
-      await page.goto(at(path, word))
+      await page.goto(at(from ?? path, word))
       await live(page)
+      if (from) {
+        await page.waitForLoadState('networkidle')
+        requests.length = 0
+        await goInside(page, path)
+        await page.waitForURL(url => url.href === at(path, word))
+      }
       await form(page).waitFor()
       if (word === 'everything') await page.getByText(WORDS.last).waitFor({ state: 'attached' })
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
@@ -229,8 +245,13 @@ describe.concurrent.each(DESIGNS)('the sign-in and sign-up pages in the design %
     expect(apiOf(saved!)).toEqual(apiOf(own!))
     const hosts = new Set(saved!.sent.filter(([url]) => url.protocol.startsWith('http')).map(([url]) => url.hostname))
     expect([...hosts].sort()).toEqual(['assets.localhost', new URL(at('/', 'everything')).hostname].sort())
+    // Whoever is asked learns the store and never the page, also on a page reached inside the store or on its way to one with a key.
+    const reached = await Promise.all([KEYED, `${LOGIN}?next=${KEYED}`].map(path => askedAt(path, 'everything', '/contact')))
+    for (const { sent } of [saved!, ...reached]) {
+      expect(sent.length).toBeGreaterThan(0)
+      expect(sent.filter(([, referer]) => !['', at('/', 'everything')].includes(referer)).map(([url, referer]) => [url.pathname, referer])).toEqual([])
+    }
     // The document itself, and the form's own look at the key, are the only ones that have it.
-    expect(saved!.sent.filter(([, referer]) => referer !== '').map(([url, referer]) => [url.pathname, referer])).toEqual([])
     expect(saved!.sent.filter(([url, , body]) => (url.href + body).includes(RESET_KEY)).map(([url]) => url.pathname)).toEqual([KEYED])
     // An address without a key takes them all.
     const open = await askedAt(LOGIN, 'everything')
@@ -238,8 +259,8 @@ describe.concurrent.each(DESIGNS)('the sign-in and sign-up pages in the design %
     // Nor does the page they go on to hear where they were.
     await saved!.page.evaluate(() => location.assign('/contact'))
     await saved!.page.waitForURL('**/contact')
-    expect(await saved!.page.evaluate(() => document.referrer)).toBe('')
-    await Promise.all([own!, saved!, open].map(({ visitor }) => visitor.close()))
+    expect(await saved!.page.evaluate(() => document.referrer)).toBe(at('/', 'everything'))
+    await Promise.all([own!, saved!, open, ...reached].map(({ visitor }) => visitor.close()))
   }, 60000)
 
   it('ask a shopper to say again that it is them with the sections below', async () => {

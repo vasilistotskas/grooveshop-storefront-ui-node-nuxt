@@ -1,5 +1,5 @@
 import type { BuilderNode } from '../../shared/types/builder'
-import { PAGE_ANCHORS } from '../../shared/utils/staticLayoutRoutes'
+import { PAGE_ANCHORS, PRIVATE_PAGE_SECTIONS } from '../../shared/utils/staticLayoutRoutes'
 import type { FramedPageType } from '../../shared/utils/staticLayoutRoutes'
 import { BROWSER_ACCEPT, requestAs } from '../helpers/e2e'
 import type { FakeDjangoHandler } from '../helpers/e2e'
@@ -7,7 +7,7 @@ import { NO_APP } from './accountStore'
 import { savedWith } from './listingStore'
 import type { Saved } from './listingStore'
 import { heldAnswers, mainOf } from './sectionsBelow'
-import { documentOf, faults, sendSavedPage, wordOf } from './store'
+import { WIDE, documentOf, faults, sendSavedPage, wordOf } from './store'
 import type { Design } from './store'
 import type { Storefront } from './storefront'
 
@@ -24,29 +24,32 @@ const banner: BuilderNode = { type: 'cta_banner@1', settings: { title: WORDS.ban
 /** More than a window of text. */
 const long = text('<p>Κείμενο του καταστήματος.</p>'.repeat(60))
 /** One of every section a private page takes, with all it can hold. */
-const everything = () => Object.fromEntries(['rich_text', 'media_text', 'faq', 'trust_badges', 'store_assurances', 'cta_banner'].flatMap(type => Object.entries(documentOf(type, 'page', {}, type).sections)))
+const everything = Object.fromEntries(PRIVATE_PAGE_SECTIONS.flatMap(type => Object.entries(documentOf(type, 'page', {}, type).sections)))
 
-const pagesOf = (anchor: (version?: number) => BuilderNode): Record<string, () => Record<string, BuilderNode> | number> => ({
-  ...Object.fromEntries(Object.entries(savedWith(anchor)).map(([word, saved]) => [word, () => saved])),
-  long: () => ({ page: anchor(), below, long, last }),
-  short: () => ({ page: anchor(), last }),
+/** What a store saved, by its word: a page's sections, or the status of an answer without them. */
+const pagesOf = (anchor: (version?: number) => BuilderNode) => new Map<string, Record<string, BuilderNode> | number>(Object.entries({
+  ...savedWith(anchor),
+  long: { page: anchor(), below, long, last },
+  short: { page: anchor(), last },
   /** What the store with a customer without an app saved. */
-  [NO_APP]: () => ({ page: anchor(), last }),
+  [NO_APP]: { page: anchor(), last },
   /** A section between two others, whose script the test replaces. */
-  faulty: () => ({ page: anchor(), below, banner, last }),
-  slow: () => ({ page: anchor(), below }),
-  everything: () => ({ page: anchor(), ...everything(), last }),
-})
+  faulty: { page: anchor(), below, banner, last },
+  slow: { page: anchor(), below },
+  wide: { page: anchor(), wide: text(WIDE), last },
+  everything: { page: anchor(), ...everything, last },
+}))
 export const FRAMED_SAVED = Object.keys(savedWith(() => text(''))) as Saved[]
 
 /** Django with `templates` as those stores saved them, and `rest` for whatever else it is asked. The document of a store whose word begins with `slow-` is held until `letGo`. */
 export function framedStore(templates: readonly FramedPageType[], rest: FakeDjangoHandler) {
   const { hold, letGo } = heldAnswers()
+  const saved = new Map(templates.map(template => [template, pagesOf((version = 1) => ({ type: `${PAGE_ANCHORS[template]}@${version}`, settings: {} }))]))
   const upstream: FakeDjangoHandler = (req, res, url) => {
     const template = templates.find(name => url.pathname.endsWith(`/builder/published/${name}`))
     if (!template) return rest(req, res, url)
     const word = wordOf(req)
-    const answer = () => sendSavedPage(res, template, pagesOf((version = 1) => ({ type: `${PAGE_ANCHORS[template]}@${version}`, settings: {} }))[word.replace(/^slow-.*/, 'slow')]?.() ?? 404)
+    const answer = () => sendSavedPage(res, template, saved.get(template)!.get(word.replace(/^slow-.*/, 'slow')) ?? 404)
     if (word.startsWith('slow-')) hold(req, answer)
     else answer()
   }

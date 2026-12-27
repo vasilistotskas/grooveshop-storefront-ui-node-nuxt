@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { ACCOUNT_PAGES, NO_APP, NO_APP_UNSAVED, accountStoreUpstream, shopperCookie, signIn } from './accountStore'
 import { FRAMED_SAVED, PLACE, WORDS, framedFaults, framedHtml, framedStore } from './framedStore'
 import { STORE_TEXT } from './listingStore'
-import { VIEWPORTS, among, drawn, faultsOnceChanged, goInside, live, openDrawn, openLive, placeLetGo, shiftsOf, watchedVisitor, wordsOf } from './sectionsBelow'
+import { VIEWPORTS, among, drawn, faultsOnceChanged, goInside, live, openDrawn, openLive, placeLetGo, shiftsOf, watchedVisitor, widthOf, wordsOf } from './sectionsBelow'
 import type { Viewport } from './sectionsBelow'
 import { DESIGNS } from './store'
 import type { Design } from './store'
@@ -120,6 +120,16 @@ describe.concurrent.each(DESIGNS)('the account in the design %s', (design) => {
       await visitor.close()
     }
   }, 90000)
+
+  it('is no wider than a phone, whatever a store\'s text holds', async () => {
+    const { visitor, at } = await shopperOf(design, 'wide', 'phone')
+    await Promise.all(PAGES.map(async (path) => {
+      const page = await openLive(visitor, at(path))
+      await page.getByText(WORDS.last).waitFor({ state: 'attached' })
+      expect([path, await widthOf(page)]).toEqual([path, { over: 0, tables: 1 }])
+    }))
+    await visitor.close()
+  }, 30000)
 
   it.each(FAULTS)('and the sections beside it stay when one throws %s, and an order can still be withdrawn from', async (_, setup) => {
     const { visitor, at } = await shopperOf(design, 'faulty')

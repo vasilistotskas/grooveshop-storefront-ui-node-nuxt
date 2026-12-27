@@ -184,10 +184,6 @@ export function setupPageHeader() {
       ...feedLinks.value,
     ],
     meta: [...(i18nHead.value.meta || []),
-      // An address that holds a key is told to nobody, the store's own files included: whatever the page asks for
-      // goes out without it. Right after the charset and the viewport (0: unhead's server weights), before all that
-      // loads, since what is asked for earlier takes the address along.
-      ...(isPrivateUrl(route.fullPath) ? [{ name: 'referrer' as const, content: 'no-referrer' as const, tagPriority: 0 }] : []),
       ...(tenantStore.pinterestDomainVerify
         ? [{
             name: 'p:domain_verify',

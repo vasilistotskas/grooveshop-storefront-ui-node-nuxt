@@ -132,6 +132,11 @@ export async function shiftsOf(page: Page): Promise<string[]> {
   await drawn(page)
   return evaluated(page, 'telling what moved', () => page.evaluate(() => (window as unknown as Counted).counted.shifts))
 }
+/** By how much the page is wider than its window, and how many of its texts' tables scroll in their own box. */
+export const widthOf = (page: Page) => evaluated(page, 'measuring', () => page.evaluate(() => ({
+  over: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
+  tables: [...document.querySelectorAll('.rich-table')].filter(box => box.scrollWidth > box.clientWidth).length,
+})))
 /** What the page's main part says, a line each. */
 export const wordsOf = async (page: Page) => (await page.locator('#main-content').innerText()).split('\n').map(line => line.trim()).filter(Boolean)
 /** The words of `wanted` the page has, in its order. */

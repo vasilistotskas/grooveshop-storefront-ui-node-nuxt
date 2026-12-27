@@ -187,6 +187,9 @@ export function documentOf(type: string, kind: 'page' | 'group', { settings: cho
   return document
 }
 
+/** A text wider than any phone: a table of many columns, and a word no line takes. */
+export const WIDE = `<table><tbody><tr>${'<td>Χαρακτηριστικά</td>'.repeat(12)}</tr></tbody></table><p>${'Ηλεκτροεγκεφαλογράφημα'.repeat(5)}</p>`
+
 /** The address of the page that holds one section, by its type or its name in `DRESSED`, and the page of the chrome alone. */
 export const sectionPath = (type: string) => `/section-${type.replaceAll('_', '-')}`
 export const CHROME_PATH = '/chrome'

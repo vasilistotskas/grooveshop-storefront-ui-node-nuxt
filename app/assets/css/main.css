@@ -722,7 +722,12 @@ button:disabled:active,
   filter: none;
 }
 
+/* What a store writes in the editor. A word or a link no line takes breaks
+   rather than widen the page; `anywhere` would also squeeze a table's columns
+   to a letter each, where a table scrolls in its own box (`.rich-table`). */
 .article {
+  @apply wrap-break-word;
+
   h1, h2, h3, h4, h5, h6 {
     @apply font-bold;
   }

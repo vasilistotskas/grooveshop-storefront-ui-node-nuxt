@@ -5,7 +5,7 @@ import { sendJson } from '../helpers/e2e'
 import { realBlocks } from '../helpers/realBlocks'
 import { STORE_TEXT, listingStoreUpstream, savedWith } from './listingStore'
 import type { Saved } from './listingStore'
-import { sendSavedPage, wordOf } from './store'
+import { WIDE, sendSavedPage, wordOf } from './store'
 
 /**
  * Django's side of the blog for the `browser` project: thirty posts in two
@@ -122,6 +122,10 @@ const middle = { inside: section('rich_text', { content: '<p>Μέσα στο ά�
 const bands = { carousel: section('hero_banner', { heading: 'Ζώνη κάτω από το άρθρο' }), text: section('rich_text', { content: `<p>${STORE_TEXT}</p>` }) }
 export const PUBLISHED_BEFORE = { 'was-below': { bands }, 'was-inside': { middle }, 'was-both': { bands, middle } } as const
 
+/** The word of the store with a text wider than a phone above its articles, inside and below them. */
+export const WIDE_ARTICLE = 'wide'
+const wide = section('rich_text', { content: WIDE })
+
 /** The blog's reads, and for the rest the shop's and the store's own. */
 export function blogStoreUpstream(req: IncomingMessage, res: ServerResponse, url: URL): void {
   const path = url.pathname.replace('/api/v1', '')
@@ -129,6 +133,8 @@ export function blogStoreUpstream(req: IncomingMessage, res: ServerResponse, url
   if (template) {
     const word = wordOf(req)
     const before: { bands?: Record<string, BuilderNode>, middle?: Record<string, BuilderNode> } | undefined = PUBLISHED_BEFORE[word as keyof typeof PUBLISHED_BEFORE]
+    if (word === WIDE_ARTICLE && template === 'blog-post') return sendSavedPage(res, template, { above: wide, article: section('article'), below: wide })
+    if (word === WIDE_ARTICLE && template === 'blog-post-middle') return sendSavedPage(res, template, { inside: wide })
     if (template === 'blog-post-middle') return sendSavedPage(res, template, before?.middle ?? 404)
     if (template === 'blog-post' && before) return sendSavedPage(res, template, before.bands ?? 404)
     if (Object.hasOwn(BLOG_PAGES, template)) {

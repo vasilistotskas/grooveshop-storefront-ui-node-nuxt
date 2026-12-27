@@ -6,7 +6,7 @@ defineProps<{ sections: readonly BuilderSection[], placement: PageSectionPlaceme
 <template>
   <div
     class="
-      grid gap-6
+      grid grid-cols-1 gap-6
       md:gap-10
     "
   >
