@@ -1,3 +1,9 @@
+# [3.444.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.443.0...v3.444.0) (2026-12-27)
+
+### Features
+
+* **builder:** the sign-in and sign-up pages are templates of the page builder ([#973](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/973)) ([2cf1935](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/2cf19351c7f2e8815293ca7e5cdc0ba7cc58d7d4)), closes [#815](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/815)
+
 # [3.443.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.442.0...v3.443.0) (2026-12-27)
 
 ### Features
