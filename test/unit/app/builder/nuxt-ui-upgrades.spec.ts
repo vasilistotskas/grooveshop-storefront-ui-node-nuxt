@@ -132,7 +132,7 @@ describe('the steps the generator writes by itself', () => {
     expect(addedTo('separator', updated({ Separator: change }))).toEqual([steps])
   })
 
-  it('treat no default and false as the same for a switch', () => {
+  it('take no default and false as the same for a switch', () => {
     // Separator.decorative has no default; Alert.close has default false.
     expect(addedTo('separator', updated({ Separator: ({ props }) => ({ props: { ...props, decorative: { ...props.decorative!, default: 'false' } } }) }))).toEqual([])
     expect(addedTo('alert', updated({ Alert: ({ props }) => ({ props: { ...props, close: { ...props.close!, default: undefined } } }) }))).toEqual([])
@@ -151,7 +151,7 @@ describe('the steps the generator writes by itself', () => {
     await expect(blocksOf(written)).rejects.toThrow('defineBlock(chat_shimmer): /duration left out was drawn 2, and is drawn 4 now: keep the look of the pages of before ({ "do": "set", "at": "/duration", "value": 2 })')
 
     written.upgrades.chat_shimmer![from] = [{ do: 'set', at: '/duration', value: '2' }]
-    await expect(blocksOf(written)).rejects.toThrow(/upgrade from version \d+ makes settings the schema refuses \(duration\)/)
+    await expect(blocksOf(written)).rejects.toThrow(/upgrade from version \d+ makes settings the schema refuses \(duration: /)
 
     written.upgrades.chat_shimmer![from] = [{ do: 'set', at: '/duration', value: 2 }]
     const shimmer = (await blocksOf(written)).get('chat_shimmer')!

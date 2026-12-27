@@ -18,7 +18,10 @@ import type { SettingsPointer, UndecidedStep, UpgradeStep } from '../../../share
 export interface NuxtUiElements {
   groups: Record<string, Record<string, UiSettingData>>
   elements: Record<string, UiElementData>
-  /** Choices offered by an element or item whose default Nuxt UI does not state (`<type>/<setting>`). */
+  /**
+   * The choices whose default is in no file of the package (`<type>/<setting>`): a change of one writes no step. Most are
+   * the platform's own (`offered.ts`); where a box opens (`side`, `align`) is stated with `content`, a line of `table.txt`.
+   */
   noDefaultKnown?: string[]
 }
 

@@ -172,16 +172,16 @@ describe('defineBlock', () => {
 
       it('refuses a `set` step whose value the schema refuses', () => {
         expect(() => define({ schema: typed, version: 2, upgrade: { 1: [{ do: 'set', at: '/duration', value: '2' }] } }))
-          .toThrow(/upgrade from version 1 makes settings the schema refuses \(duration\)/)
+          .toThrow(/upgrade from version 1 makes settings the schema refuses \(duration: /)
         expect(() => define({ schema: typed, version: 2, upgrade: { 1: [{ do: 'set', at: '/open', value: 'false' }] } }))
-          .toThrow(/upgrade from version 1 makes settings the schema refuses \(open\)/)
+          .toThrow(/upgrade from version 1 makes settings the schema refuses \(open: /)
         expect(() => define({ schema: typed, version: 2, upgrade: { 1: [{ do: 'set', at: '/size', value: 'md' }] } }))
-          .toThrow(/upgrade from version 1 makes settings the schema refuses \(size\)/)
+          .toThrow(/upgrade from version 1 makes settings the schema refuses \(size: /)
       })
 
       it('refuses a `map` step whose target value the schema refuses', () => {
         expect(() => define({ schema: typed, version: 2, upgrade: { 1: [{ do: 'map', at: '/size', values: { xs: 'tiny' } }] } }))
-          .toThrow(/upgrade from version 1 makes settings the schema refuses \(size\)/)
+          .toThrow(/upgrade from version 1 makes settings the schema refuses \(size: /)
       })
 
       it('accepts `set` and `map` steps whose results parse with the schema', () => {
