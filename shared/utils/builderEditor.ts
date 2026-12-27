@@ -5,6 +5,7 @@ import { groupAnchor } from './sectionGroups'
 import { PAGE_ANCHORS, STATIC_LAYOUT_ROUTES, isStaticLayoutPageType, layoutAnswersSearch, layoutOutletPreview, layoutRecordKind, staticLayoutPath } from './staticLayoutRoutes'
 import type { LayoutRecordKind } from './staticLayoutRoutes'
 import { BUILDER_CANVAS_QUERY, BUILDER_EDITOR_GROUPS, BUILDER_EDITOR_ROUTE, BUILDER_SHARE_PAGE_QUERY, BUILDER_SHARE_ROUTE } from '../constants/builderEditor'
+import { zBuilderDocumentInvalidError } from '../openapi/zod.gen'
 import type { BuilderDocumentKind } from '../types/builder'
 import type { BuilderEditorGroup, BuilderPreviewResponse, BuilderSurface } from '../types/builderEditor'
 

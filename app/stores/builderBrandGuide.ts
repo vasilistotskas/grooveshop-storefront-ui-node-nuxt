@@ -1,3 +1,5 @@
+import { zBuilderRevisionConflict } from '~~/shared/openapi/zod.gen'
+
 /** Where reading the store's brand guide (or its history) stands. */
 export type BuilderBrandGuideStatus = 'idle' | 'loading' | 'ready' | 'error'
 

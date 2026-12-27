@@ -1,5 +1,6 @@
 import type * as z from 'zod'
 import type { FormSubmitEvent } from '#ui/types'
+import { zBusinessProfileWriteRequest } from '~~/shared/openapi/zod.gen'
 
 /**
  * The shopper's wholesale (B2B) profile, apart from its drawing

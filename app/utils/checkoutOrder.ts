@@ -1,4 +1,5 @@
 import type { FormError } from '@nuxt/ui'
+import { zCheckoutQuote, zOrderCreateDocumentType } from '~~/shared/openapi/zod.gen'
 
 /** The checkout's steps, by their index in the page's stepper. */
 export const CHECKOUT_STEP = { details: 0, delivery: 1, payment: 2 } as const

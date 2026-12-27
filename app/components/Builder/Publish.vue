@@ -3,6 +3,7 @@ import { getLocalTimeZone, now, toCalendarDateTime, toZoned } from '@internation
 import type { CalendarDateTime } from '@internationalized/date'
 import { DEFAULT_LOCALE } from '~~/i18n/locales'
 import type { SupportedLocale } from '~~/i18n/locales'
+import { zBuilderDocumentInvalidError, zPublishWriteRequest } from '~~/shared/openapi/zod.gen'
 
 /**
  * Publishing the page being edited: the page, the section groups drawn

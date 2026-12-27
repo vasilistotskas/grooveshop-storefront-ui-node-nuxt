@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { googleTagIds } from '~/composables/useGoogleTag'
 import { setAnalyticsConsent, setConsent } from '~~/test/helpers/consent'
+import { zGa4ContextRequest } from '~~/shared/openapi/zod.gen'
 
 const { gtag, googleTag } = vi.hoisted(() => {
   const gtag = vi.fn()

@@ -8,6 +8,7 @@ import LoyaltyTransactions from '~/components/Loyalty/Transactions.vue'
 import { makeTransactionPage } from '~~/test/fixtures/loyalty'
 import { failWith } from '~~/test/helpers/api'
 import { setTenantFeatures } from '~~/test/helpers/tenant'
+import { zTransactionTypeEnum } from '~~/shared/openapi/zod.gen'
 
 /**
  * The account's points ledger. Mocked at the request (`useRequestApi`,

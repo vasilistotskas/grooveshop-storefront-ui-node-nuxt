@@ -652,6 +652,20 @@ export default defineNuxtConfig({
   },
   debug: false,
   hooks: {
+    // Generated OpenAPI Zod schemas (`shared/openapi/zod.gen.ts` and
+    // `shared/openapi-allauth/zod.gen.ts`, ~1,930 exports) are server-side
+    // validators; auto-importing them in the app injects each one into
+    // `ComponentCustomProperties` via `UnwrapRef<typeof import(...)>`, adding
+    // ~3.4 GB and ~6.7M symbols to `nuxt typecheck` (#987). Server code still
+    // auto-imports them via `nitro.imports.dirs`; the few app/test files that
+    // use a generated schema import it explicitly from `~~/shared/openapi/zod.gen`.
+    'imports:extend'(imports) {
+      for (let i = imports.length - 1; i >= 0; i--) {
+        if (imports[i]?.from.endsWith('/zod.gen.ts')) {
+          imports.splice(i, 1)
+        }
+      }
+    },
     // Trim the resource hints the SSR renderer emits (was 157
     // modulepreload + 82 prefetch links on the homepage):
     // - dynamicImports feed ONLY the rel=prefetch hint computation in

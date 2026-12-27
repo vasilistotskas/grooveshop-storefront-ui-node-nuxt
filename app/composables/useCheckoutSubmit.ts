@@ -1,3 +1,5 @@
+import { zPaymentProviderEnum, zSettlementEnum } from '~~/shared/openapi/zod.gen'
+
 export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selectedCountry, refetchShippingOptions, shippingOverWeight, onOrderCreated }: {
   /** The reactive form of ``useCheckoutForm``. */
   formState: CheckoutFormState

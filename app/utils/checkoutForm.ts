@@ -1,3 +1,5 @@
+import { zOrderCreateDocumentType } from '~~/shared/openapi/zod.gen'
+
 /** The checkout's form before anything is filled in. */
 export function emptyCheckoutForm() {
   return {

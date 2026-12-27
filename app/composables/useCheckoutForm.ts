@@ -1,4 +1,5 @@
 import * as z from 'zod'
+import { zOrderCreateDocumentType } from '~~/shared/openapi/zod.gen'
 
 export async function useCheckoutForm() {
   const { $i18n } = useNuxtApp()

@@ -2,6 +2,8 @@ import { parsePath, withQuery } from 'ufo'
 import type { Router } from 'vue-router'
 import type { FetchResponse } from 'ofetch'
 import type { H3Error } from 'h3'
+import { zAllAuthFlow } from '~~/shared/openapi-allauth/zod.gen'
+import { zReauthenticationRequired } from '~~/shared/openapi/zod.gen'
 
 export interface AuthChangeMeta {
   explicit?: boolean

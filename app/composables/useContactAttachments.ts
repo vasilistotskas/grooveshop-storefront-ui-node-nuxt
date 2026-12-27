@@ -1,4 +1,5 @@
 import * as z from 'zod'
+import { zCreateContactBody } from '~~/shared/openapi/zod.gen'
 
 /**
  * The contact form's attachment control: the store's policy, and one

@@ -1,3 +1,5 @@
+import { zCheckoutLegalDocumentEnum } from '~~/shared/openapi/zod.gen'
+
 /**
  * What the order says about the legal texts the shopper was shown
  * (`legalDocuments`, django #1140). A gift card purchase says the same

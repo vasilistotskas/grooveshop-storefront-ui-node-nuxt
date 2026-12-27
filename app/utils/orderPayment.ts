@@ -1,3 +1,5 @@
+import { zPaymentStatusEnum } from '~~/shared/openapi/zod.gen'
+
 /**
  * Whether the shopper may be offered a new payment link for an order, read
  * from what Django serves on the order (`OrderDetailSerializer`):

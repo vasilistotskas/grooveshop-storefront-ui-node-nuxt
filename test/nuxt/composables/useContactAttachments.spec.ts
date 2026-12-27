@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 import { makePublicValues } from '~~/test/fixtures/publicValues'
+import { zCreateContactBody } from '~~/shared/openapi/zod.gen'
 
 /**
  * The contact form's upload step. What matters:

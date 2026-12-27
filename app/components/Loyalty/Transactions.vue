@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import type { TableColumn } from '@nuxt/ui'
 import type { DateValue } from '@internationalized/date'
+import { zTransactionTypeEnum } from '~~/shared/openapi/zod.gen'
 
 /**
  * The account's points ledger, as the board draws it: a History card

@@ -1,3 +1,11 @@
+import {
+  zAllAuthAuthenticationResponse,
+  zAllAuthConflictResponse,
+  zAllAuthErrorResponse,
+  zAllAuthForbiddenResponse,
+  zAllAuthSessionGoneResponse,
+} from '../openapi-allauth/zod.gen'
+
 /**
  * allauth error-response type guards — zod ``safeParse`` against the
  * generated body shapes of allauth's headless document. Kept OUT of
