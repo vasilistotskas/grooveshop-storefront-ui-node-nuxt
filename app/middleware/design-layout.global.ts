@@ -10,5 +10,10 @@ export default defineNuxtRouteMiddleware((to) => {
   const name = useNuxtApp().$routeBaseName(to)
   if (typeof name !== 'string' || !isAuthPageRoute(name)) return
   const layout = resolveLayout('auth', useTenantStore().schemaName)
-  if (layout) setPageLayout(layout)
+  if (!layout) return
+  // In the browser `setPageLayout` gives it to the next navigation that ends,
+  // whichever it is: one the shopper chose while this one waited for their
+  // session (`useSignedInAt`) would be drawn as a sign-in page.
+  if (import.meta.server) setPageLayout(layout)
+  else to.meta.layout = layout
 })

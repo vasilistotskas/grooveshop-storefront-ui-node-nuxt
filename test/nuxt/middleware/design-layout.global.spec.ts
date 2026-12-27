@@ -12,10 +12,15 @@ import { setTenant } from '~~/test/helpers/tenant'
 const { setPageLayoutMock } = vi.hoisted(() => ({ setPageLayoutMock: vi.fn() }))
 mockNuxtImport('setPageLayout', () => setPageLayoutMock)
 
-const visit = (path: string) => {
+/** The layout the page at `path` is drawn in, on its way through the middleware. */
+const visit = async (path: string) => {
   const to = useRouter().resolve(path)
-  return designLayout(to, to)
+  await designLayout(to, to)
+  // `setPageLayout` would give it to whichever navigation ends next, one the shopper chose meanwhile included.
+  expect(setPageLayoutMock).not.toHaveBeenCalled()
+  return to.meta.layout
 }
+const own = (path: string) => useRouter().resolve(path).meta.layout
 
 describe('design-layout middleware', () => {
   beforeEach(() => {
@@ -28,29 +33,21 @@ describe('design-layout middleware', () => {
     ['account-2fa-authenticate-totp'],
     ['account-2fa-reauthenticate-webauthn'],
   ] as const)('frames %s in the split layout for a Volt store', async (name) => {
-    await visit(useLocalePath()(name))
-
-    expect(setPageLayoutMock).toHaveBeenCalledExactlyOnceWith('auth-split')
+    expect(await visit(useLocalePath()(name))).toBe('auth-split')
   })
 
   it('frames the English page the same way', async () => {
-    await visit(useLocalePath()('account-login', 'en'))
-
-    expect(setPageLayoutMock).toHaveBeenCalledExactlyOnceWith('auth-split')
+    expect(await visit(useLocalePath()('account-login', 'en'))).toBe('auth-split')
   })
 
   it('leaves every other page in its own layout', async () => {
-    await visit(useLocalePath()('account-orders'))
-    await visit(useLocalePath()('index'))
-
-    expect(setPageLayoutMock).not.toHaveBeenCalled()
+    for (const path of [useLocalePath()('account-orders'), useLocalePath()('index')]) expect(await visit(path)).toBe(own(path))
   })
 
   it('leaves webside on the layout its webside sign-in pages were captured in', async () => {
     setTenant({ schemaName: 'webside' })
 
-    await visit(useLocalePath()('account-login'))
-
-    expect(setPageLayoutMock).not.toHaveBeenCalled()
+    const path = useLocalePath()('account-login')
+    expect(await visit(path)).toBe(own(path))
   })
 })

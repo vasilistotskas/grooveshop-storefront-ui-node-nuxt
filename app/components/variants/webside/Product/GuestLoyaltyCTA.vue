@@ -16,7 +16,7 @@ const shouldShow = computed(() => enabled.value && props.potentialPoints > 0)
 <template>
   <div v-if="shouldShow">
     <NuxtLink
-      :to="localePath(authLink('account-signup'))"
+      :to="localePath(authLink('account-signup', { hash: PAGE_CONTENT }))"
       class="
         group flex items-center gap-2.5 rounded-lg bg-linear-to-r
         from-secondary-50 to-primary-50 px-3 py-2 ring-1 ring-secondary-200

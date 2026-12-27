@@ -1,3 +1,5 @@
+import { isNavigationFailure, NavigationFailureType } from 'vue-router'
+
 /**
  * Browser errors into the logs (`log.source:client` in VictoriaLogs).
  *
@@ -21,8 +23,10 @@ export default defineNuxtPlugin((nuxtApp) => {
   const navigation = navigationTargetOf(nuxtApp)
   // A navigation an earlier plugin started has landed by now.
   navigation.settle(router.currentRoute.value)
-  router.afterEach((to) => {
-    navigation.settle(to)
+  router.afterEach((to, _from, failure) => {
+    // A press on a link to the page they are on ends here, with no guard run.
+    if (isNavigationFailure(failure, NavigationFailureType.duplicated)) navigation.stay()
+    else navigation.settle(to)
   })
   router.onError((_error, to) => {
     navigation.fail(to)

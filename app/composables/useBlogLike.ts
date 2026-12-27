@@ -44,25 +44,6 @@ async function sendLike(options: {
 }
 
 /**
- * One like action at a time per button. A run asked for while one is going
- * (a double tap, or a tap while the sign-in's own like is on its way) is
- * dropped: the one going does what the shopper asked.
- */
-function oneAtATime() {
-  let running = false
-  return async (work: () => Promise<void>) => {
-    if (running) return
-    running = true
-    try {
-      await work()
-    }
-    finally {
-      running = false
-    }
-  }
-}
-
-/**
  * The like button of a blog post. Shared by every drawing of it
  * (`Button/Blog/Post/Like.vue` and the tenants' own), each passing its
  * own `t` so the words stay in its own messages.
@@ -88,7 +69,7 @@ export function useBlogPostLike(options: {
   const { blogPostId, t } = options
   const toast = useToast()
   const { notify } = useApiError()
-  const { loggedIn } = useUserSession()
+  const signedIn = useSignedIn()
   const { blogPostLiked, addLikedPost, removeLikedPost, accountSession } = useUserStore()
 
   const offered = useStoreFeature('customerAccounts')
@@ -123,13 +104,10 @@ export function useBlogPostLike(options: {
 
   const { open: signInOpen, ask: askToSignIn } = useSignInThen(() => exclusively(() => setPostLike(true)))
 
-  const toggle = async () => {
-    if (!loggedIn.value) {
-      askToSignIn()
-      return
-    }
-    await exclusively(() => setPostLike(!liked.value))
-  }
+  const toggle = () => exclusively(async () => {
+    if (await signedIn()) await setPostLike(!liked.value)
+    else askToSignIn()
+  })
 
   return { offered, liked, toggle, signInOpen }
 }
@@ -148,7 +126,7 @@ export function useBlogCommentLike(options: {
 }) {
   const { blogCommentId, t } = options
   const { notify } = useApiError()
-  const { loggedIn } = useUserSession()
+  const signedIn = useSignedIn()
   const { blogCommentLiked, addLikedComment, removeLikedComment, accountSession } = useUserStore()
 
   const liked = computed(() => blogCommentLiked(blogCommentId.value))
@@ -171,14 +149,10 @@ export function useBlogCommentLike(options: {
 
   const { open: signInOpen, ask: askToSignIn } = useSignInThen(() => exclusively(() => setCommentLike(true)))
 
-  const toggle = async () => {
-    if (!loggedIn.value) {
-      askToSignIn()
-      return
-    }
-
-    await exclusively(() => setCommentLike(!liked.value))
-  }
+  const toggle = () => exclusively(async () => {
+    if (await signedIn()) await setCommentLike(!liked.value)
+    else askToSignIn()
+  })
 
   return { liked, toggle, signInOpen }
 }

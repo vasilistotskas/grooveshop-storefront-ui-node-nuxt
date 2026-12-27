@@ -33,6 +33,7 @@ mockNuxtImport('useUserSession', () => () => ({
   user: ref(makeUserDetails({ email: 'maria@example.com' })),
   session: ref({}),
   ready: ref(true),
+  error: ref(null),
   fetch: () => Promise.resolve(),
   clear: () => Promise.resolve(),
 }))
