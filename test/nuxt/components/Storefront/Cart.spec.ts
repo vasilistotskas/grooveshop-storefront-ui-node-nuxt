@@ -465,7 +465,7 @@ describe('Storefront/Cart (webside)', () => {
 
     it('asks to fix the stock problems instead, and holds checkout back', async () => {
       useCartStore().cart = makeCart({
-        items: [{ id: 1, quantity: 5, product: { id: 1, price: 30, finalPrice: 30, stock: 1 } }],
+        items: [{ id: 1, quantity: 5, availableQuantity: 1, product: { id: 1, price: 30, finalPrice: 30 } }],
       })
 
       const wrapper = await mountWebside()
@@ -686,18 +686,28 @@ describe.each(trees(Cart, WebsideCart))('$tree cart with lines the checkout woul
 
   it('says it on the line, names it over them all, and holds the checkout back', async () => {
     useCartStore().cart = makeCart({ items: [
-      { id: 1, product: { id: 1, active: false } },
-      { id: 2, product: { id: 2, stock: 0 } },
+      { id: 1, product: { id: 1 }, isPurchasable: false, availableQuantity: 0 },
+      { id: 2, product: { id: 2 }, availableQuantity: 0 },
       { id: 3, product: { id: 3 } },
     ] })
 
     const wrapper = await mount()
 
     const problems = wrapper.getComponent({ name: 'CartProblems' })
-    expect(problems.findAll('li').map(item => item.text())).toEqual(['Δεν πωλείται πια: Προϊόν 1', 'Εξαντλήθηκε: Προϊόν 2'])
+    expect(problems.findAll('li').map(item => item.text())).toEqual(['Δεν πωλείται πια: Προϊόν 1', 'Δεν είναι διαθέσιμο αυτή τη στιγμή: Προϊόν 2'])
     expect(wrapper.findAllComponents({ name: 'CartLineProblem' }).map(item => item.text()))
-      .toEqual([`${line.not_sold.title}${line.not_sold.description}`, `${line.sold_out.title}${line.sold_out.description}`, ''])
+      .toEqual([`${line.not_sold.title}${line.not_sold.description}`, `${line.none_available.title}${line.none_available.description}`, ''])
     expect(heldBack(wrapper).length).toBeGreaterThan(0)
+  })
+
+  // The checkout replaces that order, so its units are the cart's again.
+  it('takes a cart whose own unpaid order holds the last units to the checkout', async () => {
+    useCartStore().cart = makeCart({ items: [{ id: 1, quantity: 3, availableQuantity: 3, product: { id: 1, stock: 0 } }] })
+
+    const wrapper = await mount()
+
+    expect(wrapper.findComponent({ name: 'CartProblems' }).exists()).toBe(false)
+    expect(heldBack(wrapper)).toEqual([])
   })
 
   it('says nothing of a cart the checkout takes', async () => {

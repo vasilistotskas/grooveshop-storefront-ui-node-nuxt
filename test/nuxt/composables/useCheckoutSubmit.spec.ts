@@ -17,6 +17,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { mount } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
+import type { RouteLocationNormalized } from 'vue-router'
 import { setActivePinia, createPinia, getActivePinia, piniaSymbol } from 'pinia'
 import { computed, defineComponent, effectScope, nextTick, reactive } from 'vue'
 import { useCartStore } from '~/stores/cart'
@@ -386,7 +387,7 @@ describe('useCheckoutSubmit', () => {
     })
 
     it('backToForm releases the holds, resyncs the cart, and a resubmit places a fresh order', async () => {
-      api.routes({ '/api/orders': orderCreated(), '/api/cart': null })
+      api.routes({ '/api/orders': orderCreated(), '/api/cart': makeCart() })
       const { onSubmit, backToForm, currentStep, createdOrder } = setup(STRIPE)
       await onSubmit()
       expect(m.releaseReservations).not.toHaveBeenCalled()
@@ -397,6 +398,61 @@ describe('useCheckoutSubmit', () => {
       expect(api.callsTo('/api/cart')).toHaveLength(1)
       expect(createdOrder.value).toBeNull()
       expect(currentStep.value).toBe(2)
+      expect(m.navigateTo).not.toHaveBeenCalled()
+    })
+  })
+
+  // The door asks the same (`checkout-admission`).
+  describe('a cart the checkout takes no more', () => {
+    const HELD = makeCart({ items: [{ id: 1, availableQuantity: 0 }] })
+    const NOT_TAKEN = [['no cart', null], ['an empty one', makeCart({ items: [] })], ['one with a line it refuses', HELD]] as const
+
+    it.each(NOT_TAKEN)('leads to the cart page after backToForm: %s', async (_case, cart) => {
+      api.routes({ '/api/orders': orderCreated(), '/api/cart': () => cart })
+      const { onSubmit, backToForm } = setup(STRIPE)
+      await onSubmit()
+
+      await backToForm()
+
+      await vi.waitFor(() => expect(m.navigateTo.mock.calls).toEqual([['cart']]))
+    })
+
+    // The page's own first read, the reminder's, a line removed in the drawer.
+    it.each(NOT_TAKEN)('leads there whoever read the cart: %s', async (_case, cart) => {
+      setup(COD)
+      expect(m.navigateTo).not.toHaveBeenCalled()
+
+      useCartStore().cart = cart
+      await nextTick()
+
+      expect(m.navigateTo.mock.calls).toEqual([['cart']])
+    })
+
+    it.each([
+      ['an order was made of it, whose confirmation is next', COD],
+      ['an order made of it waits to be paid', STRIPE],
+    ])('is no reason to leave once %s', async (_case, payWay) => {
+      api.routes({ '/api/orders': orderCreated() })
+      const { onSubmit } = setup(payWay)
+      await onSubmit()
+      useCartStore().cart = null
+      await nextTick()
+
+      expect(m.navigateTo.mock.calls.flat()).not.toContain('cart')
+    })
+
+    it('leaves a shopper alone who has already chosen another page', async () => {
+      setup(COD)
+      const target = navigationTargetOf(useNuxtApp())
+      target.start(useRouter().resolve('/contact') as unknown as RouteLocationNormalized)
+      try {
+        useCartStore().cart = null
+        await nextTick()
+        expect(m.navigateTo).not.toHaveBeenCalled()
+      }
+      finally {
+        target.stay()
+      }
     })
   })
 
@@ -1157,6 +1213,18 @@ describe('useCheckoutSubmit', () => {
       )
     })
 
+    it('asks for the cart again when its stock could not be held, so that the cart says which line', async () => {
+      const failedItems = [{ productId: 1, productName: 'Shirt', available: 0, requested: 1 }]
+      m.reserveStock.mockRejectedValue(Object.assign(new Error('Insufficient stock'), { code: 'insufficient_stock', failedItems }))
+      api.routes({ '/api/cart': makeCart({ items: [{ id: 1, availableQuantity: 0 }] }) })
+      const { onSubmit } = setup(COD)
+      expect(useCartStore().hasProblems).toBe(false)
+
+      await onSubmit()
+
+      await vi.waitFor(() => expect(useCartStore().hasProblems).toBe(true))
+    })
+
     it('reports any other reservation failure', async () => {
       m.reserveStock.mockRejectedValue(new Error('503'))
       const { onSubmit, stockError } = setup(COD)
@@ -1428,7 +1496,7 @@ describe('useCheckoutSubmit', () => {
 
       it.each(['cart_invalid', 'insufficient_stock'])('asks for the cart again when Django refuses one of its lines (%s), so that the cart says which', async (type) => {
         const refused = orderRejected(400, { detail: 'The cart cannot be checked out.', code: type, error: { type }, cart: ['Product is no longer available'] })
-        api.routes({ '/api/orders': refused, '/api/cart': makeCart({ items: [{ id: 1, product: { active: false } }] }) })
+        api.routes({ '/api/orders': refused, '/api/cart': makeCart({ items: [{ id: 1, isPurchasable: false, availableQuantity: 0 }] }) })
         const { onSubmit } = setup(COD)
 
         await onSubmit()
@@ -1484,6 +1552,18 @@ describe('useCheckoutSubmit', () => {
         await onSubmit()
 
         expect(orderBodies().map(body => body.expectedCartDigest)).toEqual([CART_DIGEST, 'digest-of-the-cart-now'])
+      })
+
+      it.each([
+        ['the session has no cart any more', null],
+        ['the cart holds nothing', makeCart({ items: [] })],
+      ])('goes to the cart page when another tab emptied it meanwhile: %s', async (_case, cart) => {
+        api.routes({ '/api/orders': cartChanged, '/api/cart': () => cart })
+        const { onSubmit } = setup(COD)
+
+        await onSubmit()
+
+        await vi.waitFor(() => expect(m.navigateTo.mock.calls).toEqual([['cart']]))
       })
 
       // The cart could not be read again: the page may show lines the

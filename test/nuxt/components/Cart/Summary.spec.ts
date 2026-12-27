@@ -176,7 +176,7 @@ describe('Cart/Summary', () => {
   })
 
   it('blocks checkout and says why while a line has a stock problem', async () => {
-    useCartStore().cart = makeCart({ items: [{ quantity: 3, product: { stock: 2 } }] })
+    useCartStore().cart = makeCart({ items: [{ quantity: 3, availableQuantity: 2 }] })
 
     const wrapper = await mountSummary()
 

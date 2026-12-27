@@ -33,7 +33,9 @@ const serverError = failWith(500)
 const LINE: CartItemOverrides = {
   id: 7,
   quantity: 2,
-  product: { id: 3, slug: 'kafetiera', price: 40, discountPercent: 10, stock: 4 },
+  // Of the nine in stock, other carts hold five.
+  availableQuantity: 4,
+  product: { id: 3, slug: 'kafetiera', price: 40, discountPercent: 10, stock: 9 },
 }
 
 /** The removal's toast, as it shows now: "Removing…", then "Removed" with Undo, or the failure. */
@@ -129,7 +131,7 @@ describe('Cart/ItemCard (default)', () => {
     expect(page.findAll('span').find(span => span.text() === 'Αφαίρεση')!.classes()).toEqual(['max-sm:hidden'])
   })
 
-  it('caps the quantity stepper at the product stock', async () => {
+  it('caps the quantity stepper at what the cart can have', async () => {
     const wrapper = await mount()
 
     const field = wrapper.get('[role="spinbutton"]')
@@ -246,7 +248,7 @@ describe('Cart/ItemCard (webside)', () => {
     expect(wrapper.find('h3 a').attributes('title')).toBe(name)
   })
 
-  it('caps the quantity stepper at the product stock', async () => {
+  it('caps the quantity stepper at what the cart can have', async () => {
     const wrapper = await mount()
 
     const field = wrapper.get('[role="spinbutton"]')
@@ -366,9 +368,10 @@ describe.each(trees(CartItemCard, WebsideCartItemCard))('$tree cart line, the pr
   })
 })
 
-describe.each(trees(CartItemCard, WebsideCartItemCard))('$tree cart line of a product that was switched off', ({ C }) => {
-  const mount = async (active: boolean) => {
-    const item = { ...LINE, product: { ...LINE.product, active } }
+describe.each(trees(CartItemCard, WebsideCartItemCard))('$tree cart line of a product that is not sold any more', ({ C }) => {
+  // A deleted product stays active: only the line says that it is not sold.
+  const mount = async (isPurchasable: boolean) => {
+    const item = { ...LINE, isPurchasable, availableQuantity: isPurchasable ? 4 : 0 }
     useCartStore().cart = makeCart({ items: [item] })
     return mountSuspended(C, { route: false, props: { cartItem: makeCartItem(item) } })
   }
@@ -387,8 +390,7 @@ describe.each(trees(CartItemCard, WebsideCartItemCard))('$tree cart line of a pr
   it('offers no more of it, and no Undo once it is removed', async () => {
     const wrapper = await mount(false)
 
-    expect(wrapper.find('button[aria-label="Αύξηση"]').exists()).toBe(false)
-    expect(wrapper.get('[role="spinbutton"]').attributes('aria-valuemax')).toBe('2')
+    expect(['Αύξηση', 'Μείωση'].map(name => wrapper.get(`button[aria-label="${name}"]`).attributes('disabled'))).toEqual(['', ''])
     await remove(wrapper)
     expect(removeToast()).toMatchObject({ title: 'Αφαιρέθηκε από το καλάθι', actions: [] })
   })

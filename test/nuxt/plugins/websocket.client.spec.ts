@@ -14,7 +14,7 @@ import { failWith } from '~~/test/helpers/api'
  * and each reconnect — fetches a fresh one, and reconnects back off
  * exponentially up to 30s, starting over only after a socket the server
  * answered twice. A ticket that cannot be fetched is tried again on the same
- * back-off; a ticket refused with 401/403 means the
+ * back-off; a ticket refused with 401 means the
  * session is gone, which goes through the canonical `auth:change`
  * pipeline rather than a bare session clear.
  */
@@ -34,12 +34,13 @@ interface SocketOptions {
   autoReconnect: boolean
 }
 
-const { session, channel, sockets, callAuthChangeHookMock, mockLog } = vi.hoisted(() => ({
+const { session, channel, sockets, callAuthChangeHookMock, endRejectedSessionMock, mockLog } = vi.hoisted(() => ({
   session: { loggedIn: undefined as undefined | Ref<boolean>, fetch: undefined as undefined | (() => Promise<void>) },
   /** The tabs' `notifications` BroadcastChannel: unsupported unless a test turns it on. */
   channel: { supported: false, post: undefined as undefined | ((message: Record<string, unknown>) => void), data: undefined as undefined | Ref<Record<string, unknown> | null> },
   sockets: [] as Array<{ url: string, options: SocketOptions, close: ReturnType<typeof vi.fn>, status: Ref<string> }>,
   callAuthChangeHookMock: vi.fn(() => Promise.resolve()),
+  endRejectedSessionMock: vi.fn((error: { status?: number }) => Promise.resolve(error.status === 401)),
   mockLog: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }))
 mockNuxtImport('log', () => mockLog)
@@ -67,6 +68,7 @@ mockNuxtImport('useBroadcastChannel', () => () => ({
   data: channel.data ?? ref(null),
 }))
 mockNuxtImport('callAuthChangeHook', () => callAuthChangeHookMock)
+mockNuxtImport('endRejectedSession', () => endRejectedSessionMock)
 
 const TICKET = '/api/websocket/user/ticket'
 let tickets = 0
@@ -285,15 +287,15 @@ describe('websocket plugin', () => {
     expect(sockets.map(socket => socket.url)).toEqual(['ws://api.test.local/ws/notifications/?ticket=t2'])
   })
 
-  it.each([[401], [403]])('treats a ticket refused with %s as an expired session, and stops', async (status) => {
-    api.routes({ [TICKET]: failWith(status) })
+  it('treats a ticket refused with 401 as an expired session, and stops', async () => {
+    api.routes({ [TICKET]: failWith(401) })
 
     await install()
     await vi.advanceTimersByTimeAsync(60000)
 
     expect(sockets).toEqual([])
     expect(api.callsTo(TICKET)).toHaveLength(1)
-    expect(callAuthChangeHookMock).toHaveBeenCalledWith(expect.objectContaining({ status: 410 }))
+    expect(endRejectedSessionMock).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ status: 401 }))
   })
 
   it('leaves the session alone when the ticket endpoint merely fails', async () => {
@@ -307,6 +309,8 @@ describe('websocket plugin', () => {
 
   it.each([
     ['a 502', failWith(502)],
+    // What Django gives a shopper it knows, or a firewall anyone: no word on the sign-in.
+    ['a 403', failWith(403)],
     ['no network', () => { throw new TypeError('Failed to fetch') }],
   ])('tries a ticket that failed with %s again, backing off, until one comes', async (_failure, fail) => {
     let failures = 2

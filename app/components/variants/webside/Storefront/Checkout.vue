@@ -1,38 +1,10 @@
 <script lang="ts" setup>
 const { loggedIn } = useUserSession()
-const localePath = useLocalePath()
 const { t, n } = useI18n()
-const route = useRoute()
 const toast = useToast()
 
 const cartStore = useCartStore()
-const { hasProblems, cart } = storeToRefs(cartStore)
-
-watchEffect(() => {
-  if (hasProblems.value) {
-    navigateTo(localePath('cart'))
-  }
-})
-
-// Handle return from payment provider after cancellation or failure.
-// Viva Wallet and Stripe hosted checkout redirect back to this page with
-// ?canceled=true or ?error=<code> when the user cancels or payment fails.
-onMounted(() => {
-  if (route.query.canceled) {
-    toast.add({
-      title: t('payment_canceled'),
-      description: t('payment_canceled_description'),
-      color: 'warning',
-    })
-  }
-  else if (route.query.error) {
-    toast.add({
-      title: t('payment_error_title'),
-      description: t('payment_error_description'),
-      color: 'error',
-    })
-  }
-})
+const { cart } = storeToRefs(cartStore)
 
 const {
   formState,

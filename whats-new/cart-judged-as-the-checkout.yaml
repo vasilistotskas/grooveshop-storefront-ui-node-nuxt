@@ -1,0 +1,12 @@
+kind: fixed
+area: sales
+audience: staff
+feature: cart
+requires:
+  - grooveshop-django-api#1483
+el:
+  title: Το καλάθι λέει ό,τι θα πει και η ολοκλήρωση αγοράς
+  body: Ένα προϊόν που διαγράψατε γράφει «Δεν πωλείται πια». Αν άλλοι κρατούν τα τεμάχια, το καλάθι γράφει πόσα μπορεί να πάρει ή «Δεν είναι διαθέσιμο αυτή τη στιγμή». Τα τεμάχια της δικής του απλήρωτης παραγγελίας μετρούν, όταν η νέα παίρνει τη θέση της.
+en:
+  title: The cart says what the checkout will say
+  body: A product you deleted says "No longer sold". If other shoppers hold the items, the cart says how many it can have, or "Not available right now". Items of the shopper's own unpaid order count for them when the new order takes its place.

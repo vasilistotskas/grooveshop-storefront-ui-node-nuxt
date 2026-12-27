@@ -53,9 +53,10 @@ const suggestions = (products: Array<ReturnType<typeof makeProduct>>) => ({
   items: products.map(product => ({ product, reason: { strategy: 'co_purchase', relationType: null, score: 1 } })),
 })
 
-// The store's shipping policy, which the delivery line reads: a route table
-// replaces the whole table, so each one names it.
-const NO_POLICY = { '/api/shipping/policy': () => [] }
+// What every drawer asks for: the store's shipping policy, for the delivery line,
+// and the cart as it is now. A route table replaces the whole table, so each one
+// names them.
+const ALWAYS_ASKED = { '/api/shipping/policy': () => [], '/api/cart': () => useCartStore().cart }
 
 beforeEach(() => {
   state.desktop = true
@@ -67,7 +68,7 @@ beforeEach(() => {
   const store = useCartStore()
   store.cart = makeCart({ items: [{ id: 1, quantity: 1, product: { id: 1, price: 40, vatPercent: 0 } }, { id: 2, quantity: 2, product: { id: 2, price: 10, vatPercent: 0 } }] })
   store.loaded = true
-  api.routes({ ...NO_POLICY, '/api/recommendations': () => suggestions([makeProduct({ id: 7, price: 10, vatPercent: 0 }), makeProduct({ id: 8 })]) })
+  api.routes({ ...ALWAYS_ASKED, '/api/recommendations': () => suggestions([makeProduct({ id: 7, price: 10, vatPercent: 0 }), makeProduct({ id: 8 })]) })
   useCartDrawer().show(null)
 })
 
@@ -83,9 +84,23 @@ const text = () => panel().textContent ?? ''
 const link = (label: string) => [...panel().querySelectorAll('a')].find(anchor => anchor.textContent?.trim() === label)
 
 describe('Cart/Drawer', () => {
+  it('reads the cart again each time the shopper opens it, and not when an add does, which answered with it', async () => {
+    const reads = () => api.callsTo('/api/cart').length
+    await mountDrawer()
+    expect(reads()).toBe(1)
+
+    for (const [added, total] of [['Προϊόν 1', 1], [null, 2]] as const) {
+      useCartDrawer().close()
+      await flushPromises()
+      useCartDrawer().show(null, added)
+      await flushPromises()
+      expect(reads()).toBe(total)
+    }
+  })
+
   it('says what delivery costs from, as Django prices the cart, while it does not ship free', async () => {
     api.routes({
-      ...NO_POLICY,
+      ...ALWAYS_ASKED,
       '/api/recommendations': () => suggestions([]),
       '/api/shipping/cart': () => ({ estimate: { countryCode: 'GR', price: 2.99, currency: 'EUR', free: false } }),
     })
@@ -98,7 +113,7 @@ describe('Cart/Drawer', () => {
   it('shows the new cart\'s delivery price when an add opens it after it was closed', async () => {
     const prices = [2.99, 3.99]
     api.routes({
-      ...NO_POLICY,
+      ...ALWAYS_ASKED,
       '/api/recommendations': () => suggestions([]),
       '/api/shipping/cart': () => ({ estimate: { countryCode: 'GR', price: prices.shift() ?? 0, currency: 'EUR', free: false } }),
     })
@@ -120,7 +135,7 @@ describe('Cart/Drawer', () => {
     // Django's answer for the cart as it is when asked: heavier, dearer.
     const store = useCartStore()
     api.routes({
-      ...NO_POLICY,
+      ...ALWAYS_ASKED,
       '/api/recommendations': () => suggestions([]),
       '/api/pay-way': () => ({ results: [] }),
       '/api/shipping/cart': () => ({ estimate: { countryCode: 'GR', price: store.cart!.totalWeightGrams > 4000 ? 3.99 : 2.99, currency: 'EUR', free: false } }),
@@ -182,8 +197,8 @@ describe('Cart/Drawer', () => {
 
   // Checkout sends a cart with a stock problem straight back to the cart.
   it.each([
-    ['too few of it', { quantity: 3, product: { id: 1, stock: 2 } }, 'Δεν υπάρχουν τόσα τεμάχια'],
-    ['switched off', { quantity: 1, product: { id: 1, active: false } }, 'Δεν πωλείται πια'],
+    ['too few of it', { quantity: 3, availableQuantity: 2 }, 'Δεν υπάρχουν τόσα τεμάχια'],
+    ['not sold any more', { quantity: 1, isPurchasable: false, availableQuantity: 0 }, 'Δεν πωλείται πια'],
   ])('says on the line what is wrong with it, and blocks checkout, as the cart page does: %s', async (_problem, line, words) => {
     useCartStore().cart = makeCart({ items: [{ id: 1, ...line }] })
 
@@ -225,7 +240,7 @@ describe('Cart/Drawer', () => {
   it('counts them as shown once they are in sight in the drawer', async () => {
     const viewport = createViewportMock()
     vi.stubGlobal('IntersectionObserver', viewport.Observer)
-    api.routes({ ...NO_POLICY, '/api/recommendations': () => suggestions([makeProduct({ id: 7 })]), '/api/analytics/recommendation-event': () => ({ detail: 'ok', impressionId: '7c4f1e2a-9b3d-4a5c-8e6f-1a2b3c4d5e6f' }) })
+    api.routes({ ...ALWAYS_ASKED, '/api/recommendations': () => suggestions([makeProduct({ id: 7 })]), '/api/analytics/recommendation-event': () => ({ detail: 'ok', impressionId: '7c4f1e2a-9b3d-4a5c-8e6f-1a2b3c4d5e6f' }) })
     await mountDrawer()
     expect(api.callsTo('/api/analytics/recommendation-event')).toEqual([])
 
@@ -258,7 +273,7 @@ describe('Cart/Drawer', () => {
   })
 
   it('prices a suggestion with its promotions, as its card does', async () => {
-    api.routes({ '/api/recommendations': { surface: 'cart', items: [{ product: makeProduct({ id: 7, price: 50, effectivePrice: 55.8 }), reason: { strategy: 'curated', relationType: null, score: 1 } }] } })
+    api.routes({ ...ALWAYS_ASKED, '/api/recommendations': { surface: 'cart', items: [{ product: makeProduct({ id: 7, price: 50, effectivePrice: 55.8 }), reason: { strategy: 'curated', relationType: null, score: 1 } }] } })
 
     await mountDrawer()
 
