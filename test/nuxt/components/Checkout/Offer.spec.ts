@@ -6,6 +6,7 @@ import CheckoutOffer from '~/components/Checkout/Offer.vue'
 import source from '~/components/Checkout/Offer.vue?raw'
 import CheckoutSidebar from '~/components/Checkout/Sidebar.vue'
 import WebsideCheckoutSidebar from '~/components/variants/webside/Checkout/Sidebar.vue'
+import { CART_FULL } from '~~/test/fixtures/cart'
 import { makePricePerUnit } from '~~/test/fixtures/product'
 import { makeCheckoutOffer, unpricedQuote } from '~~/test/fixtures/checkoutQuote'
 import { componentTexts } from '~~/test/helpers/componentTexts'
@@ -137,19 +138,17 @@ describe('Checkout/Offer', () => {
     expect(document.activeElement).toBe(wrapper.get(OUTCOME).element)
   })
 
-  it('shows Django\'s refusal, and keeps the offer the next quote still has', async () => {
-    const reason = 'Δεν υπάρχει αρκετό απόθεμα για «Κλιπ».'
-    const wrapper = await mountOffer({
-      add: () => Promise.reject(Object.assign(new Error('400'), {
-        status: 400,
-        data: { nonFieldErrors: [reason], code: 'insufficient_stock', fields: { nonFieldErrors: [{ message: reason, code: 'insufficient_stock' }] } },
-      })),
-    })
+  const reason = 'Δεν υπάρχει αρκετό απόθεμα για «Κλιπ».'
+  it.each([
+    ['too few of it', { nonFieldErrors: [reason], code: 'insufficient_stock', fields: { nonFieldErrors: [{ message: reason, code: 'insufficient_stock' }] } }, reason],
+    ['a full cart', CART_FULL, CART_FULL.detail],
+  ])('shows Django\'s refusal, and keeps the offer the next quote still has: %s', async (_refusal, data, words) => {
+    const wrapper = await mountOffer({ add: () => Promise.reject(Object.assign(new Error('400'), { status: 400, data })) })
 
     await wrapper.get(ADD).trigger('click')
     await flushPromises()
 
-    expect(wrapper.get(OUTCOME).text()).toBe(reason)
+    expect(wrapper.get(OUTCOME).text()).toBe(words)
     expect(wrapper.find(ADD).exists()).toBe(true)
   })
 

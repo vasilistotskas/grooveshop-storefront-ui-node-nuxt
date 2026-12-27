@@ -1,0 +1,10 @@
+kind: improved
+area: sales
+audience: staff
+feature: cart
+el:
+  title: Το καλάθι λέει ποιο προϊόν δεν πωλείται πια
+  body: Αν απενεργοποιήσετε ένα προϊόν ενώ βρίσκεται σε καλάθια, ο πελάτης το βλέπει στη γραμμή του και με το όνομά του στην αρχή, και το αφαιρεί πριν από την ολοκλήρωση αγοράς. Μαθαίνει επίσης αν κάποια προϊόντα δεν χώρεσαν όταν συνδέθηκε.
+en:
+  title: The cart says which product is no longer sold
+  body: If you switch a product off while it is in carts, the shopper sees it on its line and by name at the top, and removes it before checkout. They are also told if some products did not fit when they signed in.

@@ -294,7 +294,8 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
     // Django refused the order for a total or a cart that changed: show
     // the cart's lines at their prices now and the quote the shopper's
     // next submit accepts.
-    if (errorInfo.quoteChanged) void reloadCartAndQuote()
+    // Or for a line it no longer takes: the cart, read again, says which.
+    if (errorInfo.quoteChanged || errorInfo.cartRefused) void reloadCartAndQuote()
     // Django refused the order for a legal text no longer in force: the
     // notice links it, read again, and the next submit sends that version.
     if (errorInfo.legalDocumentsChanged) void legalTexts.refusedAsChanged(errorInfo.legalDocumentsChanged)

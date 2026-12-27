@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import type { MockInstance } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
+import { CART_FULL } from '~~/test/fixtures/cart'
 import { failWith } from '~~/test/helpers/api'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 
@@ -105,6 +106,15 @@ describe('useReorder', () => {
     expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ color: 'error' }))
     expect(navigateToMock).not.toHaveBeenCalled()
     expect(reordering.value).toBeNull()
+  })
+
+  it('says that the cart is full, in Django\'s words, and stays put', async () => {
+    api.routes({ [REORDER]: failWith(400, CART_FULL) })
+
+    await useReorder().reorder(7)
+
+    expect(toastAdd.mock.calls.map(([{ title, description }]) => [title, description])).toEqual([[useNuxtApp().$i18n.t('reorder.error_title'), CART_FULL.detail]])
+    expect(navigateToMock).not.toHaveBeenCalled()
   })
 
   it('names the order in flight and refuses a second one meanwhile', async () => {

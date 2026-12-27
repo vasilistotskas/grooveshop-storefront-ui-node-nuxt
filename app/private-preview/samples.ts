@@ -143,6 +143,7 @@ export function sampleCart(lines: readonly SampleLine[] = sampleLines()): Cart {
     id: FIRST_ID,
     uuid: uuid(FIRST_ID),
     user: null,
+    mergeWarning: null,
     items: lines.map((line, index) => {
       const { product, quantity } = line
       const id = FIRST_ID + index + 1

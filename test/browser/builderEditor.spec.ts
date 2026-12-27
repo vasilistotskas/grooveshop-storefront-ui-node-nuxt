@@ -229,7 +229,7 @@ describe.concurrent.each(DESIGNS)('the cart in the editor, in the design %s', (d
     await preview.getByText('Κεραμική κούπα (δείγμα)').waitFor({ state: 'detached' })
     await page.getByRole('combobox', { name: 'Τι δείχνει η σελίδα' }).click()
     await page.getByRole('option', { name: 'Με εξαντλημένα' }).click()
-    await preview.getByText('Μη Διαθέσιμο').first().waitFor()
+    await preview.getByText('Εξαντλήθηκε', { exact: true }).first().waitFor()
     expect(saved.revision).toBe(0)
 
     await page.getByRole('button', { name: 'Προσθήκη ενότητας: Αυτή η σελίδα' }).click()
