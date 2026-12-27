@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import cases from '~~/test/fixtures/builder/template-cases.json'
-import { builderAnchorRule, builderStandardPage, builderUnsavedGroups, builderUnsavedPages, moveBuilderNode, withBuilderAnchor, withLeadingAnchor, withProposedAnchor } from '~/utils/builderAnchor'
+import { builderAnchorRule, builderStandardPage, builderUnsavedGroups, builderUnsavedPages, moveBuilderNode, withBuilderAnchor, withLeadingAnchor } from '~/utils/builderAnchor'
 import { buildDesignCatalogue } from '~~/server/utils/builderCatalogue'
 import { PAGE_ANCHORS } from '~~/shared/utils/staticLayoutRoutes'
 import type { BuilderNode } from '~~/shared/types/builder'
@@ -64,32 +64,6 @@ describe('withLeadingAnchor', () => {
     const contact = copyOf([['text', text], ['form', FORM]])
     expect(withLeadingAnchor('template:contact', contact)).toBe(contact)
     expect(withLeadingAnchor('theme', contact)).toBe(contact)
-  })
-})
-
-describe('withProposedAnchor', () => {
-  const page = node('account_page@1')
-  const text = node('rich_text@1')
-  const base = copyOf([['page', page], ['text', text]])
-  const shape = ({ draft }: BuilderWorkingCopy) => draft.order.map(id => [id, draft.sections[id]!.blockOrder ?? []])
-
-  it.each([
-    ['puts something above it', copyOf([['new', text], ['page', page], ['text', text]]), [['page', []], ['new', []], ['text', []]]],
-    ['leaves it out', copyOf([['new', text], ['text', text]]), [['page', []], ['new', []], ['text', []]]],
-    ['puts it inside another section', copyOf([['text', { ...text, blocks: { page, other: text }, blockOrder: ['page', 'other'] }]]), [['page', []], ['text', ['other']]]],
-  ])('has a working part that stays first there when the proposal %s', (_case, proposed, wanted) => {
-    expect(shape(withProposedAnchor('template:account-page', base, proposed))).toEqual(wanted)
-  })
-
-  it('leaves what was in one that is left out to the proposal', () => {
-    const cart = copyOf([['cart', node('cart_main@1', { blocks: { extras: node('element_group@1') }, blockOrder: ['extras'] })]])
-    expect(withProposedAnchor('template:cart', cart, copyOf([['text', text]])).draft.sections.cart).toEqual(node('cart_main@1'))
-  })
-
-  it('is the proposal itself on a page whose working part moves, and on one that has none', () => {
-    const proposed = copyOf([['text', text], ['form', FORM]])
-    expect(withProposedAnchor('template:contact', copyOf([['form', FORM]]), proposed)).toBe(proposed)
-    expect(withProposedAnchor('template:home', copyOf([['text', text]]), proposed)).toBe(proposed)
   })
 })
 

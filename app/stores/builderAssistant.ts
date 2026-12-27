@@ -93,12 +93,8 @@ export const useBuilderAssistantStore = defineStore('builderAssistant', () => {
 
   /** The copy the editor holds of the document the last ask was about. */
   const current = computed(() => asked.value && editor.opened[asked.value.documentKey]?.copy)
-  /** What the assistant offers now: the idea being previewed, or its latest proposal, its page's working part where it stays (`withProposedAnchor`). */
-  const offered = computed(() => {
-    const ask = asked.value
-    const answered = ideas.value ? ideas.value[chosen.value] : proposal.value
-    return ask && answered && withProposedAnchor(ask.documentKey, ask.base, answered)
-  })
+  /** What the assistant offers now: the idea being previewed, or its latest proposal. */
+  const offered = computed(() => ideas.value ? ideas.value[chosen.value] : proposal.value)
 
   /** Whether the node asked about changed since the assistant read it. */
   const stale = computed(() => {
@@ -127,7 +123,7 @@ export const useBuilderAssistantStore = defineStore('builderAssistant', () => {
   const preview = computed<{ documentKey: string, copy: BuilderWorkingCopy, sections: string[] } | undefined>(() => {
     const ask = asked.value
     if (!ask || stale.value || !current.value || !offered.value || changes.value.length === 0) return undefined
-    const copy = applyBuilderAssistantChanges(current.value, offered.value, changes.value)
+    const copy = applyBuilderAssistantChanges(ask.documentKey, current.value, offered.value, changes.value)
     const touched = new Set(builderAssistantChangedNodes(changes.value))
     const sections = copy.draft.order.filter(id => builderSubtreeIds(copy.draft, id).some(node => touched.has(node)))
     return { documentKey: ask.documentKey, copy, sections }
@@ -372,7 +368,7 @@ export const useBuilderAssistantStore = defineStore('builderAssistant', () => {
       const saved = await autosave.keepFromAssistant(turn.documentKey, () => {
         const copy = editor.opened[turn.documentKey]?.copy
         if (!copy || stale.value || asked.value !== turn) return false
-        const next = applyBuilderAssistantChanges(copy, target, kept)
+        const next = applyBuilderAssistantChanges(turn.documentKey, copy, target, kept)
         // Only a change that took effect is done with: a node that cannot go where the proposal puts it (into its own subtree, say) stays on offer.
         const stuck = (change: BuilderAssistantChange) => change.kind === 'added'
           ? false
