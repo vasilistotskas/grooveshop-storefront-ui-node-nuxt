@@ -434,7 +434,7 @@ el:
   readFailed: Η έκδοση δεν άνοιξε
   unreadable:
     title: Αυτή η έκδοση δεν ανοίγει
-    description: Γράφτηκε σε μορφή που αυτή η έκδοση του επεξεργαστή δεν διαβάζει.
+    description: Έχει ενότητα που δεν υπάρχει πια στον επεξεργαστή ή γράφτηκε σε μορφή που δεν διαβάζει. Μένει στο ιστορικό όπως είναι.
   empty:
     title: Δεν υπάρχουν εκδόσεις ακόμη
     description: Οι εκδόσεις δημιουργούνται όταν δημοσιεύετε ή αποθηκεύετε μια έκδοση με όνομα. Οι αυτόματες αποθηκεύσεις δεν δημιουργούν εκδόσεις.
@@ -466,7 +466,7 @@ el:
       description: Περιμένετε να ολοκληρωθεί η αποθήκευση και δοκιμάστε ξανά.
     unreadable:
       title: "Αυτή η έκδοση δεν ανοίγει εδώ: {document}"
-      description: Γράφτηκε σε μορφή που αυτή η έκδοση του επεξεργαστή δεν διαβάζει.
+      description: Έχει ενότητα που δεν υπάρχει πια στον επεξεργαστή ή γράφτηκε σε μορφή που δεν διαβάζει. Μένει στο ιστορικό όπως είναι.
     failed:
       title: Η επαναφορά απέτυχε
       description: Δεν άλλαξε τίποτα. Δοκιμάστε ξανά σε λίγο.
@@ -493,7 +493,7 @@ en:
   readFailed: The version didn't open
   unreadable:
     title: This version can't be opened
-    description: It was written in a format this version of the editor can't read.
+    description: It has a section the editor no longer has, or was written in a format it can't read. It stays in the history as it is.
   empty:
     title: No versions yet
     description: Versions are made when you publish or save a named version. Autosaves don't make versions.
@@ -525,7 +525,7 @@ en:
       description: Wait for saving to finish and try again.
     unreadable:
       title: "This version can't be opened here: {document}"
-      description: It was written in a format this version of the editor can't read.
+      description: It has a section the editor no longer has, or was written in a format it can't read. It stays in the history as it is.
     failed:
       title: Restoring failed
       description: Nothing was changed. Try again in a moment.

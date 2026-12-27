@@ -131,15 +131,6 @@ export const componentRegistry: Record<string, Component> = {
   // The cart's go with its basket, not with a product, and that file is far too big to load for them.
   'product_suggestions:cart': eagerSection(() => import('~/components/Cart/SuggestionsBand.vue')),
   'product_suggestions:cart@webside': eagerSection(() => import('~/components/variants/webside/Cart/SuggestionsBand.vue')),
-
-  // webside tenant variants — full-page marketing/content sections with
-  // no props. Base (non-variant) entries deliberately do NOT exist for
-  // these componentTypes: a tenant without a published layout for them
-  // renders nothing.
-  'about_content@webside': lazySection(() => import('~/components/variants/webside/PageSection/AboutContent.vue')),
-  'vision_content@webside': lazySection(() => import('~/components/variants/webside/PageSection/VisionContent.vue')),
-  'what_is_microlearning@webside': lazySection(() => import('~/components/variants/webside/PageSection/WhatIsMicrolearning.vue')),
-  'why_microlearning@webside': lazySection(() => import('~/components/variants/webside/PageSection/WhyMicrolearning.vue')),
 }
 
 /**

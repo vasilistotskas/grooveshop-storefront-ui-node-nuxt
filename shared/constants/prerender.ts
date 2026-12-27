@@ -62,8 +62,6 @@ export const PRERENDERED_ROUTES = [
   '/cookies-policy',
   '/return-policy',
   '/vision',
-  '/what-is-microlearning',
-  '/why-microlearning',
 ] as const
 
 /**

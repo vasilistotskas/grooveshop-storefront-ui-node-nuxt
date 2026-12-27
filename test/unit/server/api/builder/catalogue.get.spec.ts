@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import handler from '~~/server/api/builder/catalogue.get'
-import * as z from 'zod'
 import { callRoute } from '~~/test/helpers/nitro'
 
 const get = (headers: Record<string, string> = {}, schema?: string, route = handler) => callRoute(route, {
@@ -70,28 +69,15 @@ describe('GET /api/builder/catalogue', () => {
   })
 
   describe('?schema', () => {
-    it('gives a design the blocks and page types every design has and those of its own, not another design', async () => {
-      vi.resetModules()
-      const { defineBlock } = await import('~~/shared/builder/defineBlock')
-      const { promoBanner, promoItem } = await import('~~/test/fixtures/builder/blocks')
-      const only = (type: string, design: string) => defineBlock({ type, purpose: 'A block for a test.', version: 1, kinds: ['section'], designs: [design], schema: z.object({}) })
-      vi.doMock('#builder-blocks', () => ({ default: [promoBanner, promoItem, only('about_content', 'webside'), only('partner_strip', 'fyteia')] }))
-      const { default: designHandler } = await import('~~/server/api/builder/catalogue.get')
-      const types = (response: { body: { blocks: Array<{ type: string }> } }) => response.body.blocks.map(block => block.type)
+    it('gives every design the same blocks and page types, and its own look', async () => {
+      const [plain, webside, other] = await Promise.all([get(), get({}, 'webside'), get({}, 'no_such_design')])
 
-      const [plain, webside, fyteia, unknown] = await Promise.all([get({}, undefined, designHandler), get({}, 'webside', designHandler), get({}, 'fyteia', designHandler), get({}, 'no_such_design', designHandler)])
-
-      expect(types(plain)).toEqual(['about_content', 'partner_strip', 'promo_banner', 'promo_item'])
-      expect(types(webside)).toEqual(['about_content', 'promo_banner', 'promo_item'])
-      expect(types(fyteia)).toEqual(['partner_strip', 'promo_banner', 'promo_item'])
-      expect(types(unknown)).toEqual(['promo_banner', 'promo_item'])
-      expect(plain.body.blocks[0]).toMatchObject({ type: 'about_content', designs: ['webside'] })
-      expect(webside.body.templates).toContain('why-microlearning')
-      expect(webside.body.templateRoutes['why-microlearning']).toEqual({ path: '/why-microlearning', features: [], indexed: true })
-      expect(fyteia.body.templates).not.toContain('why-microlearning')
-      expect(fyteia.body.templateRoutes).not.toHaveProperty('why-microlearning')
-      expect(fyteia.body.templates).toContain('about')
-      expect(new Set([plain, webside, fyteia, unknown].map(response => response.headers.get('etag'))).size).toBe(4)
+      for (const { body } of [webside, other]) {
+        expect(body.blocks).toEqual(plain.body.blocks)
+        expect([body.templates, body.templateRoutes, body.reservedSegments]).toEqual([plain.body.templates, plain.body.templateRoutes, plain.body.reservedSegments])
+      }
+      expect(webside.body.documentKinds.theme).not.toEqual(other.body.documentKinds.theme)
+      expect(webside.headers.get('etag')).not.toBe(other.headers.get('etag'))
     })
 
     it('answers a design the same every time, with its own hash for the ETag', async () => {

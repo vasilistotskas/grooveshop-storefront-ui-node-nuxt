@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { BuilderDocument } from '../../shared/types/builder'
 import { groupAnchor } from '../../shared/utils/sectionGroups'
-import { PAGE_ANCHORS, staticLayoutPageTypesFor } from '../../shared/utils/staticLayoutRoutes'
+import { PAGE_ANCHORS, STATIC_LAYOUT_PAGE_TYPES } from '../../shared/utils/staticLayoutRoutes'
 import type { AnchoredPageType, StaticLayoutPageType } from '../../shared/utils/staticLayoutRoutes'
 import { makeEmptyBrandGuide } from '../fixtures/brandGuide'
 import { sendJson } from '../helpers/e2e'
@@ -111,7 +111,7 @@ async function answer(req: IncomingMessage, res: ServerResponse, url: URL): Prom
   const design = String(req.headers['x-forwarded-host']).split('.')[0] as Design
   const call = `${req.method} ${decodeURIComponent(url.pathname.replace('/api/v1', ''))}`
   const groups = GROUPS.map(group => editedGroup(design, group))
-  const edited = [...staticLayoutPageTypesFor(design).map(name => editedPage(design, name)), ...groups]
+  const edited = [...STATIC_LAYOUT_PAGE_TYPES.map(name => editedPage(design, name)), ...groups]
   const answers: Record<string, () => unknown> = {
     'GET /builder/documents': () => listed(edited.filter(page => page.revision > 0).map(row)),
     'POST /builder/presence': () => ({ documents: {} }),

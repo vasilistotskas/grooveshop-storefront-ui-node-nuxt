@@ -26,7 +26,7 @@ const store: {
 } = { content: [], layouts: [] }
 
 /** The layout-backed static routes that 404 until their layout is published. */
-const BRAND_PAGE_TYPES = ['about', 'vision', 'what-is-microlearning', 'why-microlearning']
+const BRAND_PAGE_TYPES = ['about', 'vision']
 
 /** A translation with its body written; a key alone is no document. */
 const WRITTEN = { title: 'T', body: '<p>text</p>' }
@@ -615,16 +615,9 @@ describe('server/plugins/sitemap-tenant-gate', () => {
   })
 
   describe('layout-driven page gate', () => {
-    // `/about`, `/vision`, `/what-is-microlearning` and
-    // `/why-microlearning` call usePageConfig and throw a hard 404 when
-    // the tenant has published no layout. Only webside has any of them,
-    // so demo and fyteia were advertising three 404s each.
-    const LAYOUT_PATHS = [
-      '/about',
-      '/vision',
-      '/what-is-microlearning',
-      '/why-microlearning',
-    ]
+    // `/about` and `/vision` throw a hard 404 when the tenant has published
+    // no layout, and stores without them were advertising them.
+    const LAYOUT_PATHS = ['/about', '/vision']
     const URLS = LAYOUT_PATHS.map(p => ({ loc: `https://example.com${p}` }))
 
     async function runLayout(tenant: Record<string, unknown>) {
@@ -642,7 +635,6 @@ describe('server/plugins/sitemap-tenant-gate', () => {
     })
 
     it('drops every brand page for a tenant that has none', async () => {
-      // The state of every tenant but webside.
       store.layouts = []
 
       expect(await runLayout(OPEN)).toEqual([])

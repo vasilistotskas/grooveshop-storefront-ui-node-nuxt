@@ -121,9 +121,8 @@ describe('what a store renders, over the real tree', () => {
     expect(reaches('ekfyseosfyteias', 'components/Chrome/AccessibilityToolbar.vue')).toBe(true)
     expect(reaches('default', 'components/Chrome/AccessibilityToolbar.vue')).toBe(false)
     expect(reaches('webside', 'components/Chrome/AccessibilityToolbar.vue')).toBe(false)
-    // A section type with a webside variant only (no base entry) is not the default store's.
-    expect(reaches('webside', 'components/variants/webside/PageSection/AboutContent.vue')).toBe(true)
-    expect(reaches('default', 'components/variants/webside/PageSection/AboutContent.vue')).toBe(false)
+    expect(reaches('webside', 'components/variants/webside/Cart/SuggestionsBand.vue')).toBe(true)
+    expect(reaches('default', 'components/variants/webside/Cart/SuggestionsBand.vue')).toBe(false)
   })
 
   it('gives a webside store its own Security page, and leaves the design layout out of it', () => {

@@ -40,7 +40,7 @@ function offersNow(): BuilderLibraryOffer[] {
   const target = library.target
   const document = target && store.opened[target.documentKey]
   if (!target || !document) return []
-  return builderLibraryOffers(document.copy, target.documentKey, { parentId: target.parentId }, builderEditorBlocks, feature => storeFeatureOn(tenantStore.config, feature), tenantStore.schemaName)
+  return builderLibraryOffers(document.copy, target.documentKey, { parentId: target.parentId }, builderEditorBlocks, feature => storeFeatureOn(tenantStore.config, feature))
 }
 
 const query = ref('')

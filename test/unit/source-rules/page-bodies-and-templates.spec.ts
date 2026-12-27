@@ -28,7 +28,7 @@ const TEMPLATES: Record<PageKey, readonly StaticLayoutPageType[]> = {
   'gift-cards': ['gift-cards'],
   'loyalty-program': ['loyalty-program'],
   'template-page': ['contact', 'feedback', 'withdrawal'],
-  'brand-page': ['about', 'vision', 'what-is-microlearning', 'why-microlearning'],
+  'brand-page': ['about', 'vision'],
   'legal': ['content-page'],
   'info': ['content-page'],
   'custom-page': OWN_PAGES,
@@ -115,7 +115,8 @@ const bodies = [...registry.matchAll(/'(?:page:)?([\w-]+)(?:@\w+)?': lazy\(\(\) 
   .map(([, key, file]) => [key!, file!] as const)
   .filter(([key]) => Object.hasOwn(TEMPLATES, key))
 
-const readsSections = (file: string) => /\buseBuilder(?:Page|Sections)\(/.test(readSource(resolve(APP, file)))
+/** By itself, or through what every design's page of the store's own shares. */
+const readsSections = (file: string) => /\buse(?:Builder(?:Page|Sections)|CustomPage)\(/.test(readSource(resolve(APP, file)))
 
 describe('page bodies and templates', () => {
   it('draws every template with a page body, and no other', () => {

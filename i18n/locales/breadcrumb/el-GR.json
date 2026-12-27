@@ -89,14 +89,6 @@
         "label": "Όραμα",
         "icon": "i-heroicons-eye"
       },
-      "what-is-microlearning": {
-        "label": "Τι Είναι το Microlearning",
-        "icon": "i-heroicons-academic-cap"
-      },
-      "why-microlearning": {
-        "label": "Γιατί Microlearning",
-        "icon": "i-heroicons-question-mark-circle"
-      },
       "cookies-policy": {
         "label": "Πολιτική Cookies",
         "icon": "i-heroicons-cake"

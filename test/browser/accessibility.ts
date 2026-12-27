@@ -10,7 +10,7 @@ import { KNOWN_FINDINGS, MENUS } from './knownFindings'
 import { INFO_PAGES } from './infoStore'
 import { LISTINGS } from './listingStore'
 import { productAddress } from './productStore'
-import { BADGE_LINK, CHROME_PATH, DRESSED, SCHEMA, faults, pageSections, sectionPath, startPath, starts } from './store'
+import { BADGE_LINK, CHROME_PATH, DRESSED, SCHEMA, faults, PAGE_SECTIONS, sectionPath, startPath, starts } from './store'
 import type { Design } from './store'
 import { startStorefront } from './storefront'
 import { themeCss } from '../../shared/theme/compile'
@@ -243,7 +243,7 @@ export function describeAccessibility(design: Design): void {
   })
 
   describe.concurrent.each([design])('%s', (design) => {
-    it.for([...pageSections(design).map(({ type }) => type), ...Object.keys(DRESSED), ...Object.keys(RECORD_PAGES), ...Object.keys(START_PAGES)])('%s', async (type, { expect: expectHere }) => {
+    it.for([...PAGE_SECTIONS.map(({ type }) => type), ...Object.keys(DRESSED), ...Object.keys(RECORD_PAGES), ...Object.keys(START_PAGES)])('%s', async (type, { expect: expectHere }) => {
       const [address, saved] = RECORD_PAGES[type] ?? [START_PAGES[type] ?? sectionPath(type)]
       const page = await open(visitor, storefront.url(design, address, saved))
       await page.evaluate(AXE)
@@ -660,22 +660,10 @@ export function describeAccessibility(design: Design): void {
     })
   })
 
-  /** WCAG 1.4.10: at 320 px a page scrolls down only. The titles of these two hold a word that no line can break. */
-  describe.each([design].filter(design => design === 'webside'))('a page of %s on the narrowest phone', (design) => {
-    it.each(['what_is_microlearning', 'why_microlearning'])('%s does not scroll sideways', async (type) => {
-      const page = await open(visitor, storefront.url(design, sectionPath(type)))
-      await show(page, { width: 320, height: 640 }, 'light')
-      const widths = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth])
-      await page.close()
-
-      expect(widths).toEqual([320, 320])
-    })
-  })
-
   describe('the check itself', () => {
     it('knows findings only of sections it draws', () => {
       const unknown = KNOWN_FINDINGS.filter(({ designs, section }) => designs.includes(design)
-        && section !== MENUS && !Object.hasOwn(DRESSED, section) && !Object.hasOwn(RECORD_PAGES, section) && !Object.hasOwn(START_PAGES, section) && !pageSections(design).some(({ type }) => type === section))
+        && section !== MENUS && !Object.hasOwn(DRESSED, section) && !Object.hasOwn(RECORD_PAGES, section) && !Object.hasOwn(START_PAGES, section) && !PAGE_SECTIONS.some(({ type }) => type === section))
       expect(unknown).toEqual([])
     })
 
