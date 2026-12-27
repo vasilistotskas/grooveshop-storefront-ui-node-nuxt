@@ -3,6 +3,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { signIn } from './accountStore'
 import { atRest } from './atRest'
 import { CHECKOUT, CONFIRMATION, ORDERS, PRODUCTS, WITHDRAWAL, buttonOf, buyerOf, checkoutPagesStore, confirmed, throughDelivery, throughDetails, throughPayment } from './checkoutStore'
+import { makeCart } from '../fixtures/cart'
+import { sendJson } from '../helpers/e2e'
 import { FRAMED_SAVED, WORDS, framedFaults } from './framedStore'
 import { among, drawn, faultsOnceChanged, goInside, live, openLive, wordsOf } from './sectionsBelow'
 import { DESIGNS } from './store'
@@ -19,9 +21,12 @@ import type { Storefront } from './storefront'
 const { upstream, letGo } = checkoutPagesStore()
 /** By store: how many reads of the cart Django still answers at once, what it waits for with the rest, and how many wait. */
 const lateCarts = new Map<string, { atOnce: number, until: Promise<unknown>, waiting: number }>()
+/** The stores whose cart another tab has emptied by now. */
+const emptied = new Set<string>()
 let storefront: Storefront
 beforeAll(async () => {
   storefront = await startStorefront({ upstream: async (req, res, url) => {
+    if (req.method === 'GET' && url.pathname === '/api/v1/cart' && emptied.has(String(req.headers['x-forwarded-host']))) return sendJson(res, makeCart({ items: [] }))
     const late = req.method === 'GET' && url.pathname === '/api/v1/cart' ? lateCarts.get(String(req.headers['x-forwarded-host'])) : undefined
     if (!late || late.atOnce-- > 0) return upstream(req, res, url)
     late.waiting++
@@ -158,6 +163,26 @@ describe.concurrent.each(DESIGNS)('an order in the design %s', (design) => {
       const { cart } = window.useNuxtApp!().$pinia.state.value.cart as { cart: { items: { quantity: number, product: { id: number } }[] } | null }
       return cart?.items.map(({ quantity, product }) => [product.id, quantity])
     })).toEqual([[2, 1]]), { timeout: 5000 })
+    await visitor.close()
+  }, 60000)
+
+  // The provider's page is never reached: the shopper goes back to the form, and meanwhile another tab has paid or emptied the cart.
+  it('leads back to the cart, not to a payment step without an order button, when they give up on paying and the cart is empty by now', async () => {
+    const { visitor, at } = await buyerOf(storefront, design, 'gave-up')
+    await visitor.route(url => url.pathname.endsWith('/create-checkout-session'), () => {})
+    const page = await openLive(visitor, at(CHECKOUT))
+    await throughDetails(page)
+    await throughDelivery(page)
+    await throughPayment(page, 'online')
+    const back = page.getByRole('button', { name: 'Επιστροφή', exact: true })
+    await back.waitFor()
+    emptied.add(new URL(at('/')).hostname)
+
+    await back.click()
+
+    await page.locator('#main-content').getByText('Το καλάθι σου είναι άδειο').first().waitFor()
+    await atRest(page)
+    expect(new URL(page.url()).pathname).toBe('/cart')
     await visitor.close()
   }, 60000)
 

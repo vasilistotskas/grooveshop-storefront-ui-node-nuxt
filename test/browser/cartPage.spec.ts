@@ -1,7 +1,8 @@
 import type { BrowserContext, Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { signIn } from './accountStore'
 import { atRest } from './atRest'
-import { BROWSER_ACCEPT, requestAs } from '../helpers/e2e'
+import { BROWSER_ACCEPT, requestAs, sendJson } from '../helpers/e2e'
 import { CARTS, CART_PAGES, CART_STATES, WORDS, cartCookie, cartStoreUpstream, holdCart, letGo } from './cartStore'
 import type { CartState } from './cartStore'
 import { STORE_TEXT } from './listingStore'
@@ -19,8 +20,15 @@ import type { Storefront } from './storefront'
  * sees moves when they come.
  */
 let storefront: Storefront
+/** The stores whose Django has ended the shopper's sign-in: their token ran out, or the password was changed elsewhere. */
+const signInsEnded = new Set<string>()
 beforeAll(async () => {
-  storefront = await startStorefront({ upstream: cartStoreUpstream })
+  storefront = await startStorefront({ upstream: (req, res, url) => {
+    if (url.pathname === '/api/v1/cart' && req.headers.authorization && signInsEnded.has(String(req.headers['x-forwarded-host']))) {
+      return sendJson(res, { detail: 'Invalid token.' }, 401)
+    }
+    cartStoreUpstream(req, res, url)
+  } })
 })
 afterAll(async () => {
   await storefront?.stop()
@@ -198,6 +206,33 @@ describe.concurrent.each(DESIGNS)('the cart in the design %s', (design) => {
     await page.locator('#main-content').getByText('Το καλάθι σου είναι άδειο').first().waitFor()
     await atRest(page)
     expect(new URL(page.url()).pathname).toBe('/cart')
+    await visitor.close()
+  }, 30000)
+
+  // The cart is still theirs in Django: nobody may be told that it is empty.
+  it.each([
+    ['on the way to the checkout', (page: Page) => page.locator(CHECKOUT).click()],
+    ['as the cart is opened again', async (page: Page) => {
+      await goInside(page, '/contact')
+      await goInside(page, '/cart')
+    }],
+  ] as const)('says that the sign-in ended, not that the cart is empty, to a shopper whose token Django takes no more, %s', async (when, look) => {
+    const word = when === 'on the way to the checkout' ? 'ended-checkout' : 'ended-cart'
+    const { visitor, address } = await visitorOf(design, word, 'full')
+    await signIn(visitor, address)
+    const page = await openRead(visitor, address)
+    const said: string[] = []
+    await page.exposeFunction('noteWords', (words: string) => said.push(words))
+    await page.evaluate(() => new MutationObserver(() => (window as unknown as { noteWords: (words: string) => void }).noteWords(document.body.innerText)).observe(document.body, { childList: true, subtree: true, characterData: true }))
+    signInsEnded.add(new URL(address).hostname)
+
+    await look(page)
+
+    await page.getByText('Η συνεδρία έληξε', { exact: true }).first().waitFor()
+    await page.waitForURL(url => url.pathname === '/')
+    await atRest(page)
+    expect(said.filter(words => words.includes('Το καλάθι σου είναι άδειο'))).toEqual([])
+    expect(await page.evaluate(() => window.useNuxtApp!().payload.state['$snuxt-session']?.user ?? null)).toBeNull()
     await visitor.close()
   }, 30000)
 
