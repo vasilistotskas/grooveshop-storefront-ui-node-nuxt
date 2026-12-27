@@ -31,7 +31,9 @@ const appTitle = computed(() => tenantStore.storeName || (config.public.appTitle
     </div>
     <main>
       <section class="flex w-full flex-1 flex-col">
-        <slot />
+        <StorefrontAuthPage>
+          <slot />
+        </StorefrontAuthPage>
       </section>
     </main>
     <!-- No site footer here: the cookie settings, which the banner says are

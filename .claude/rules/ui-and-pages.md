@@ -238,9 +238,9 @@ table lacks. The editor asks for the drafts' preview itself and sends the frame 
 `localePath`: it knows the page by its name and answers the page's own. The store's sections
 stand below the working part (`Storefront/PrivateSections.vue`): the short list
 `PRIVATE_PAGE_SECTIONS` alone, drawn in the browser, with a second for their document to
-arrive. Until a private page is a template (the cart and the account are), only the preview draws them.
+arrive. Until a private page is a template (the checkout is the only one that is not), only the preview draws them.
 `PRIVATE_PAGES`' `oneOfMany` marks a template that draws other pages too (`account-page`, shown as
-the orders): the editor says that those have no preview of their own. `states` are what the editor can show a page in (`?state=`,
+the orders; `sign-in` and `sign-up`, shown as their first page): the editor says that those have no preview of their own. `states` are what the editor can show a page in (`?state=`,
 `privatePreviewState`); each one is a set of lines in `app/private-preview/samples.ts`. A
 private page has no share link: whoever opened it would see their own, so its address is a 404. A
 publish of its template purges the preview's cached render, the only one there is
@@ -278,7 +278,7 @@ publish of its template purges the preview's cached render, the only one there i
 **The account's pages are two templates**: `template:account`, the overview, and `template:account-page`, which every
 other page the account's frame holds shares. Both are outlets, and the sections belong to the frame, never to a page:
 each design's `AccountShell` puts `Storefront/AccountPage.vue` around its slot, which draws the page as it is and the
-sections below it, in the page's own column. So:
+sections below it, in the page's own column (`Storefront/FramedPage.vue`). So:
 
 - A page of the account knows nothing of the sections and does nothing for them, and a new one has them by standing in
   the frame. What the law asks to be there (the way out of the contract on an order's page, `Order/Withdrawal.vue`)
@@ -288,6 +288,19 @@ sections below it, in the page's own column. So:
 - Going from one page to the next keeps the sections that are drawn, and none of the room they were given
   (`useKeptPlace`); the overview has its own (`useOnAccountOverview`).
 - `test/browser/accountPages.spec.ts` holds all of it in every design.
+
+**The sign-in and sign-up pages are two more, in the same way** (`Storefront/AuthPage.vue`, on the same `FramedPage`):
+`template:sign-up` for the four pages that make an account (`isSignUpRoute`), `template:sign-in` for the other sixteen,
+to confirm it is the shopper included. Their frame is `layouts/auth-split.vue`, or `layouts/auth.vue` and `Chrome/AuthFrame`
+in a design of its own. Beyond the account's rules:
+
+- **The form never moves.** The page and the cookie settings under it fill the window by themselves, and the sections come
+  after them, so the form is centred where it was with sections, without, and when they come late.
+- **An address that holds a key** (`isPrivateUrl`: a new password's link, a provider's return, a `next` with one) is told to
+  nobody: no tracker (`useTrackingAllowed`), no other site, no `Referer` on whatever the page asks for (`setupPageHeader`'s
+  `referrer`, on every such address of the store), and no section that asks the store for something (`sectionsUnder`). A new
+  section of `PRIVATE_PAGE_SECTIONS` that reads the store as it is drawn goes in `ASKING_SECTIONS`.
+- `test/browser/signInPages.spec.ts` holds all of it in every design.
 
 **A template that every page of a record draws** (`STATIC_LAYOUT_ROUTES`' `record`: the
 product's, the category's, the blog post's, the blog category's, the author's and the store's texts') has one h1, the record's, as a message and the 404 have their own: the page says so

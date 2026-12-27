@@ -204,6 +204,24 @@ export const STATIC_LAYOUT_ROUTES = {
     anchorLeads: true,
     accepts: PRIVATE_PAGE_SECTIONS,
   },
+  // The pages a customer signs in on, and those that make an account, inside
+  // the frame their design has for them; the form is the page's own.
+  'sign-in': {
+    preview: '/_builder/template/sign-in',
+    requiresLayout: false,
+    anchor: 'auth_form',
+    anchorFirst: true,
+    anchorLeads: true,
+    accepts: PRIVATE_PAGE_SECTIONS,
+  },
+  'sign-up': {
+    preview: '/_builder/template/sign-up',
+    requiresLayout: false,
+    anchor: 'auth_form',
+    anchorFirst: true,
+    anchorLeads: true,
+    accepts: PRIVATE_PAGE_SECTIONS,
+  },
   'not-found': { preview: '/not-found', requiresLayout: false, anchor: 'not_found', anchorFirst: true },
   'contact': { path: '/contact', requiresLayout: false, anchor: 'contact_form' },
   'feedback': { path: '/feedback', requiresLayout: false, anchor: 'feedback_form', noindex: true },
@@ -215,6 +233,9 @@ export const STATIC_LAYOUT_ROUTES = {
 } as const satisfies Readonly<Record<string, LayoutTemplate>>
 
 export type StaticLayoutPageType = keyof typeof STATIC_LAYOUT_ROUTES
+
+/** The templates whose pages stand in a frame of their design, which draws the store's sections below them (`Storefront/FramedPage.vue`). */
+export type FramedPageType = 'account' | 'account-page' | 'sign-in' | 'sign-up'
 
 /** The page types whose working part is a section (`StaticLayoutRoute.anchor`). */
 export type AnchoredPageType = { [P in StaticLayoutPageType]: (typeof STATIC_LAYOUT_ROUTES)[P] extends { anchor: string } ? P : never }[StaticLayoutPageType]

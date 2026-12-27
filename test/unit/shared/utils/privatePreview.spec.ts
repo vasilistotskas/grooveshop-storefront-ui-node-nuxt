@@ -32,7 +32,7 @@ describe('the address of a private page\'s preview', () => {
   })
 
   it('stands for other pages where its template draws them too', () => {
-    expect([...KEYS, 'contact', 'constructor'].filter(privatePageIsOneOfMany)).toEqual(['account-page'])
+    expect([...KEYS, 'contact', 'constructor'].filter(privatePageIsOneOfMany)).toEqual(['account-page', 'sign-in', 'sign-up'])
   })
 
   it('belongs to a template alone', () => {

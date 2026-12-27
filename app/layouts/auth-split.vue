@@ -145,23 +145,44 @@ function goBack() {
       <main
         id="main-content"
         class="
-          flex flex-1 justify-center px-4 pt-7 pb-12
-          lg:items-center lg:px-12 lg:py-16
+          flex flex-1 flex-col px-4
+          *:not-first:mb-12
+          lg:px-12
         "
       >
-        <slot />
+        <StorefrontAuthPage>
+          <!-- The page and the cookie settings fill the window (less the bar on
+               a phone), whatever the store adds after them: the form stands in
+               the same place with its sections and without, also when they come
+               late. -->
+          <div
+            class="
+              flex min-h-[calc(100dvh-(--spacing(15)))] shrink-0 flex-col
+              lg:min-h-dvh
+            "
+          >
+            <div
+              class="
+                flex flex-1 justify-center pt-7 pb-12
+                lg:items-center lg:py-16
+              "
+            >
+              <slot />
+            </div>
+            <!-- No site footer here: the cookie settings, which the banner says are
+                 at the bottom of every page, sit under the form. -->
+            <footer class="flex justify-center">
+              <CookieSettingsButton
+                class="
+                  mb-6 flex min-h-11 items-center text-sm text-muted underline
+                  underline-offset-4
+                  hover:text-default
+                "
+              />
+            </footer>
+          </div>
+        </StorefrontAuthPage>
       </main>
-      <!-- No site footer here: the cookie settings, which the banner says are
-           at the bottom of every page, sit under the form. -->
-      <footer class="flex justify-center px-4">
-        <CookieSettingsButton
-          class="
-            mb-6 flex min-h-11 items-center text-sm text-muted underline
-            underline-offset-4
-            hover:text-default
-          "
-        />
-      </footer>
     </div>
   </div>
 </template>

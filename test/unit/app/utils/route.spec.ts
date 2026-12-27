@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { AuthFlowRoutes, AuthenticatedRoutes, ReauthenticateRoutes, isAuthFlowRoute, isAuthPageRoute, isRouteProtected, isSecurityPage } from '~/utils/route'
+import { AuthFlowRoutes, AuthenticatedRoutes, ReauthenticateRoutes, isAuthFlowRoute, isAuthPageRoute, isRouteProtected, isSecurityPage, isSignUpRoute } from '~/utils/route'
 import { RedirectToURLs } from '~~/shared/constants'
 
 /**
@@ -58,6 +58,10 @@ describe('isAuthFlowRoute', () => {
 })
 
 describe('isAuthPageRoute', () => {
+  it('tells the steps that make an account from the others', () => {
+    expect(AuthFlowRoutes.filter(isSignUpRoute)).toEqual(['account-signup', 'account-signup-passkey', 'account-signup-passkey-create', 'account-provider-signup'])
+  })
+
   it('covers every sign-in flow step and every re-authentication page', () => {
     expect([...AuthFlowRoutes, ...ReauthenticateRoutes].filter(name => !isAuthPageRoute(name))).toEqual([])
   })

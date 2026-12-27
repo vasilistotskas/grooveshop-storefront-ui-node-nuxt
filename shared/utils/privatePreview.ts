@@ -49,7 +49,9 @@ export const PRIVATE_PAGES = {
   'account': { address: '/account', visitor: 'customer' },
   // The orders stand for every page of the account but the overview.
   'account-page': { address: '/account/orders', visitor: 'customer', oneOfMany: true },
-  'sign-in': { address: '/account/login', visitor: 'guest' },
+  // The first page of each stands for the others: their codes, their second step, a new password.
+  'sign-in': { address: '/account/login', visitor: 'guest', oneOfMany: true },
+  'sign-up': { address: '/account/signup', visitor: 'guest', oneOfMany: true },
 } as const satisfies Readonly<Record<string, PrivatePage>>
 
 export type PrivatePageKey = keyof typeof PRIVATE_PAGES

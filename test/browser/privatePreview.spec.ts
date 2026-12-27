@@ -32,6 +32,7 @@ const SAMPLE: Record<PrivatePageKey, Record<keyof typeof LANGUAGES, string>> = {
   'account-page': { el: 'sample@example.com', en: 'sample@example.com' },
   // Nobody is signed in: the form is there to be filled.
   'sign-in': { el: 'type="password"', en: 'type="password"' },
+  'sign-up': { el: 'type="password"', en: 'type="password"' },
 }
 
 /** What Django was asked, and with whose key. */

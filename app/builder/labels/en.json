@@ -392,6 +392,9 @@
     "account_page": {
       "label": "Account page"
     },
+    "auth_form": {
+      "label": "Sign-in or sign-up form"
+    },
     "cart_main": {
       "label": "Cart"
     },
@@ -1324,6 +1327,8 @@
     "cart": "Cart",
     "account": "Account overview",
     "account-page": "Account pages",
+    "sign-in": "Sign-in pages",
+    "sign-up": "Sign-up pages",
     "not-found": "Page not found",
     "contact": "Contact",
     "feedback": "Feedback",

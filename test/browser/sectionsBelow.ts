@@ -120,5 +120,5 @@ export const wordsOf = async (page: Page) => (await page.locator('#main-content'
 /** The words of `wanted` the page has, in its order. */
 export const among = (words: string[], wanted: readonly string[]) => words.filter(word => wanted.includes(word))
 /** The main part of the server's HTML, without what is made anew for every answer: the ids Vue and Reka UI count. */
-export const mainOf = (html: string) => html.slice(html.indexOf('id="main-content"'), html.indexOf('</main>'))
+export const mainOf = (html: string) => html.slice(html.indexOf('<main'), html.indexOf('</main>'))
   .replace(/\bv-\d+(?:-\d+)*/g, 'v-0')
