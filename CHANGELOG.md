@@ -1,3 +1,9 @@
+## [3.448.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.448.0...v3.448.1) (2026-12-27)
+
+### Bug Fixes
+
+* **cart:** the cart judges each line as the checkout does, and the checkout opens only for a cart it takes ([#984](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/984)) ([a684dcd](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/a684dcd1f119046236adfc26ef1728047c51c265)), closes [vasilistotskas/grooveshop-django-api#1472](https://github.com/vasilistotskas/grooveshop-django-api/issues/1472), references [vasilistotskas/grooveshop-django-api#1472](https://github.com/vasilistotskas/grooveshop-django-api/issues/1472) [vasilistotskas/grooveshop-django-api#1483](https://github.com/vasilistotskas/grooveshop-django-api/issues/1483) [vasilistotskas/grooveshop-docs#357](https://github.com/vasilistotskas/grooveshop-docs/issues/357) [#983](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/983)
+
 # [3.448.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.447.0...v3.448.0) (2026-12-27)
 
 ### Features
