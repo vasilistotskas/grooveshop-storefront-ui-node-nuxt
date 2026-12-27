@@ -72,6 +72,7 @@ export const SECONDS: Readonly<Record<string, number>> = {
   'checkoutOffer': 7,
   'firstStops': 7,
   'relatedPosts': 6,
+  'bandRules': 6,
   'languageSwitch': 5,
   'pageDescriptions': 3,
   'ssrCaches': 3,
