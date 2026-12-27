@@ -626,6 +626,16 @@ A page prints an address through `joinStreetNumber` or `addressLine`, which leav
 
 `useCheckoutQuote.ts` is the checkout's one pricing path: Django's quote (`POST /api/cart/quote`) of the order the form would place. The summary, «Pay …», the delivery cards (`shippingOptions`), the pay-way fees (`payWays`, `useQuotedPayWayOptions.ts`) and the points cap (`freeThresholdValue`) print it as it came, nothing is priced in the app, and the order sends its `expectedTotal` and `cartDigest` (as `expectedCartDigest`; the quote carries the pickup point so the two digests cover the same order), so Django creates it only at that total and of that cart (a 409 `total_changed` or `cart_changed`, told by `code`, refreshes the cart and the quote and says what changed; the next click accepts it). The order button waits for a total to accept: no order is placed at a total or a cart the page did not show.
 
+## A line the checkout refuses (`cartLineProblem`)
+
+One rule says what is wrong with a cart line, as Django judges it (`app/utils/cartProblems.ts`): its product was switched off (`product.active`), there is none left, or fewer than the line asks for. `cartStore.problemLines` and `hasProblems` are that rule over the cart: they hold every way to the checkout back, and a checkout opened with such a cart returns to the cart page. Two shared components say it in every design: `Cart/LineProblem` over the line, on the page and in the drawer, and `Cart/Problems` over them all, by name. A product that is not sold offers no more of itself (`QuantitySelector`'s `no-more`) and no Undo once removed. A quantity or an order that Django refuses for the product reads the cart again, so the line says why.
+
+Django refuses a new product to a full cart (`cart_line_limit`, a 400 with its sentence): nothing in the app counts lines, and whatever adds shows that sentence through `useApiError` as any other refusal.
+
+## What Django says once of the cart (`useCartNotice`)
+
+`mergeWarning` of a cart is said by one answer and never again: products of another cart, at a sign-in or by a link, that did not fit. Every answer with a cart goes through `tell` as it arrives, before the store may drop it for a newer one (`takeCart` and `readCart` in `stores/cart.ts`; a new way to a cart goes through them). The browser shows it at once. A server render cannot: the page may still become a redirect, and a toast in its payload would be lost, so it goes in the `cart-notice` cookie, as does that of a cart link (`openCartLink`), and the first page that is live shows it and drops it (`plugins/cart-notice.client.ts`). Never read it off the cart the store keeps. `test/browser/cartNotice.spec.ts` holds the four ways in every design.
+
 ## Opening the cart drawer (`useCartDrawer`)
 
 `show(pressed, addedName)` takes the control that was pressed, and closing gives it the focus back; one that is gone gives it to the page's content (`focusPlace`). Name the control from the event (`currentTarget`; a Nuxt UI menu item's `onSelect` gets Reka UI's event, whose `detail.originalEvent` is the press), never from `document.activeElement`: Safari gives a pressed button no focus. `test/browser/buttonActions.spec.ts` presses the way Safari does.

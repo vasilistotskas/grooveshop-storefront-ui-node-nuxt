@@ -9,7 +9,8 @@
  * beside the stepper. The quantity control is the shared
  * `QuantitySelector` (one write at a time, its buttons waiting for it,
  * revert on a refusal). Removing a line offers "Undo" in a toast, which
- * adds the same product and quantity back.
+ * adds the same product and quantity back, while the product is sold. What
+ * is wrong with a line is said over it (`Cart/LineProblem`).
  *
  * The cart payload carries no variant axes (the product page fetches
  * them per product), so the board's "Black · 20,000mAh" line is left
@@ -30,13 +31,14 @@ const { deleteCartItem, createCartItem } = useCartStore()
 const name = computed(() => extractTranslated(props.cartItem.product, 'name', locale.value) ?? '')
 const link = computed(() => ({ path: productUrl(props.cartItem.product.id, props.cartItem.product.slug) }))
 const quantity = computed(() => props.cartItem.quantity ?? 1)
+const notSold = computed(() => cartLineProblem(props.cartItem) === 'not_sold')
 
 const removing = ref(false)
 
 async function remove() {
   // The line is gone once Django deletes it, so "Undo" can only add the
   // same product and quantity back as a new line.
-  const snapshot = { productId: props.cartItem.product.id, quantity: quantity.value, name: name.value }
+  const snapshot = { productId: props.cartItem.product.id, quantity: quantity.value, name: name.value, notSold: notSold.value }
   removing.value = true
   showOrUpdateToast(toast, CART_REMOVE_TOAST_ID, pendingToastContent(loadingIcon, {
     title: t('toast.removing_title'),
@@ -60,21 +62,24 @@ async function remove() {
     color: 'neutral',
     icon: 'i-lucide-trash-2',
     duration: 8000,
-    actions: [{
-      label: t('toast.undo'),
-      color: 'neutral',
-      variant: 'outline',
-      onClick: async (event?: Event) => {
-        event?.stopPropagation?.()
-        try {
-          await createCartItem({ product: snapshot.productId, quantity: snapshot.quantity })
-        }
-        catch (error) {
-          log.error({ action: 'cart:undoRemove', error })
-          notify('ItemCard:2', error, { title: t('toast.undo_failed') })
-        }
-      },
-    }],
+    // Django would refuse a product that is not sold any more.
+    actions: snapshot.notSold
+      ? []
+      : [{
+          label: t('toast.undo'),
+          color: 'neutral',
+          variant: 'outline',
+          onClick: async (event?: Event) => {
+            event?.stopPropagation?.()
+            try {
+              await createCartItem({ product: snapshot.productId, quantity: snapshot.quantity })
+            }
+            catch (error) {
+              log.error({ action: 'cart:undoRemove', error })
+              notify('ItemCard:2', error, { title: t('toast.undo_failed') })
+            }
+          },
+        }],
   })
 }
 </script>
@@ -171,6 +176,7 @@ async function remove() {
             :max="cartItem.product.stock"
             :cart-item-id="cartItem.id"
             :label="t('quantity_named', { name })"
+            :no-more="notSold"
           />
         </div>
         <!-- The word «Αφαίρεση» comes with the room for it (from sm up). Below,

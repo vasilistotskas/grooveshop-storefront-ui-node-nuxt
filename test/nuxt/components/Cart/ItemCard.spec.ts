@@ -4,7 +4,7 @@ import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import CartItemCard from '~/components/Cart/ItemCard.vue'
 import WebsideCartItemCard from '~/components/variants/webside/Cart/ItemCard.vue'
 import { useCartStore } from '~/stores/cart'
-import { makeCart, makeCartItem } from '~~/test/fixtures/cart'
+import { CART_FULL, makeCart, makeCartItem } from '~~/test/fixtures/cart'
 import type { CartItemOverrides } from '~~/test/fixtures/cart'
 import { makePricePerUnit } from '~~/test/fixtures/product'
 import { failWith } from '~~/test/helpers/api'
@@ -363,5 +363,43 @@ describe.each(trees(CartItemCard, WebsideCartItemCard))('$tree cart line, the pr
 
   it('is absent for a product without a quantity', async () => {
     expect(pricesPerUnit(await mount({}))).toEqual([])
+  })
+})
+
+describe.each(trees(CartItemCard, WebsideCartItemCard))('$tree cart line of a product that was switched off', ({ C }) => {
+  const mount = async (active: boolean) => {
+    const item = { ...LINE, product: { ...LINE.product, active } }
+    useCartStore().cart = makeCart({ items: [item] })
+    return mountSuspended(C, { route: false, props: { cartItem: makeCartItem(item) } })
+  }
+  const remove = async (wrapper: Awaited<ReturnType<typeof mount>>) => {
+    await wrapper.findAll('button').find(button => button.attributes('aria-label')?.startsWith('Αφαίρεση'))!.trigger('click')
+    await flushPromises()
+  }
+
+  beforeEach(() => {
+    setTenant()
+    window.sessionStorage.clear()
+    api.routes({ '/api/cart': makeCart({ items: [] }) })
+    toast.toasts.value = []
+  })
+
+  it('offers no more of it, and no Undo once it is removed', async () => {
+    const wrapper = await mount(false)
+
+    expect(wrapper.find('button[aria-label="Αύξηση"]').exists()).toBe(false)
+    expect(wrapper.get('[role="spinbutton"]').attributes('aria-valuemax')).toBe('2')
+    await remove(wrapper)
+    expect(removeToast()).toMatchObject({ title: 'Αφαιρέθηκε από το καλάθι', actions: [] })
+  })
+
+  it('offers both while it is sold, and says that the cart is full when it filled up meanwhile', async () => {
+    const wrapper = await mount(true)
+
+    expect(wrapper.find('button[aria-label="Αύξηση"]').exists()).toBe(true)
+    await remove(wrapper)
+    api.routes({ '/api/cart/items': failWith(400, CART_FULL) })
+    await clickUndo()
+    expect(toast.toasts.value.at(-1)).toMatchObject({ description: CART_FULL.detail, color: 'error' })
   })
 })

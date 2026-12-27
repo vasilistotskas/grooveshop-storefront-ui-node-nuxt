@@ -54,6 +54,7 @@ export const SECONDS: Readonly<Record<string, number>> = {
   'sharePreview': 26,
   'pricePerUnit': 24,
   'reviewAnswer': 22,
+  'cartNotice': 22,
   'freeSectionPage': 20,
   'newPage': 18,
   'featureCards': 17,

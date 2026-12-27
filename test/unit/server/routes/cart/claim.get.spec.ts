@@ -10,6 +10,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import handler from '~~/server/routes/cart/claim.get'
+import { CART_NOTICE_COOKIE, CART_NOTICE_COOKIE_MAX_AGE } from '~~/shared/constants/cartNotice'
 import { useCartSession } from '~~/server/utils/cartSession'
 import { makeCart } from '~~/test/fixtures/cart'
 import { validTenantConfig } from '~~/test/fixtures/tenantConfig'
@@ -68,6 +69,22 @@ describe('GET /cart/claim', () => {
     expect(backend.lastRequest.headers.get('x-forwarded-host')).toBe('shop.test')
     expect(await sessionCartId(response, `cart-id=${EXISTING}`)).toBe(CLAIMED)
     expect(response.logger.fields).toMatchObject({ cart: { claimed: CLAIMED, merged: false } })
+  })
+
+  it('hands what Django says once of the cart on to the page it leads to', async () => {
+    const mergeWarning = 'Κάποια προϊόντα έμειναν εκτός.'
+    const notices = (response: RouteResponse) => response.headers.getSetCookie().filter(cookie => cookie.startsWith(`${CART_NOTICE_COOKIE}=`))
+    backend.reply(claimed({ uuid: MERGED, mergeWarning }, true))
+
+    const [notice, ...more] = notices(await claim(`?uuid=${CLAIMED}`, `cart-id=${EXISTING}`))
+    expect(more).toEqual([])
+    const [value, ...attributes] = notice!.split('; ')
+    expect(decodeURIComponent(value!.slice(CART_NOTICE_COOKIE.length + 1))).toBe(mergeWarning)
+    // The page reads it, so it is not HttpOnly.
+    expect(attributes.toSorted()).toEqual([`Max-Age=${CART_NOTICE_COOKIE_MAX_AGE}`, 'Path=/', 'SameSite=Lax', 'Secure'])
+
+    backend.reply(claimed({ uuid: MERGED }, true))
+    expect(notices(await claim(`?uuid=${CLAIMED}`))).toEqual([])
   })
 
   it('keeps the cart Django answers with, the account\'s for a signed-in shopper', async () => {

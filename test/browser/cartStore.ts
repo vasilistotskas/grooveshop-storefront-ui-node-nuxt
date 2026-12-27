@@ -19,6 +19,7 @@ const CARTS = {
   full: makeCart({ uuid: fixtureUuid(2, 11), items: [{ id: 1, quantity: 1, product: { id: 1 } }, { id: 2, quantity: 2, product: { id: 2 } }] }),
   empty: makeCart({ uuid: fixtureUuid(2, 12), items: [] }),
   soldOut: makeCart({ uuid: fixtureUuid(2, 13), items: [{ id: 1, quantity: 3, product: { id: 1, stock: 1 } }, { id: 2, quantity: 1, product: { id: 2, stock: 0 } }] }),
+  switchedOff: makeCart({ uuid: fixtureUuid(2, 14), items: [{ id: 1, quantity: 2, product: { id: 1, stock: 9, active: false } }, { id: 2, quantity: 1, product: { id: 2, stock: 0 } }, { id: 3, quantity: 1, product: { id: 3 } }] }),
 }
 export type CartState = keyof typeof CARTS
 export const CART_STATES = Object.keys(CARTS) as CartState[]

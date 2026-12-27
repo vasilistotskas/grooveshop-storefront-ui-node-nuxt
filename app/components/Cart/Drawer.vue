@@ -19,7 +19,7 @@ const { t, n, locale } = useStoreI18n('components/Cart/Drawer')
 const localePath = useLocalePath()
 const { open, added, desktop, close, restoreFocus } = useCartDrawer()
 const cartStore = useCartStore()
-const { cart, loaded, hasStockIssues, getCartProductIds } = storeToRefs(cartStore)
+const { cart, loaded, hasProblems, getCartProductIds } = storeToRefs(cartStore)
 const suggestionsFeature = useStoreFeature('productSuggestions')
 const suggestionsInDrawer = useStorePreference('cartDrawerSuggestions')
 const suggestionsEnabled = computed(() => suggestionsFeature.value && suggestionsInDrawer.value)
@@ -163,10 +163,11 @@ const UDrawer = resolveComponent('UDrawer')
             v-for="item in items"
             :key="item.id"
             class="
-              py-4
+              flex flex-col gap-3 py-4
               first:pt-0
             "
           >
+            <CartLineProblem :cart-item="item" />
             <CartItemCard
               :cart-item="item"
               compact
@@ -274,8 +275,8 @@ const UDrawer = resolveComponent('UDrawer')
              stock problem straight back to the cart. -->
           <UButton
             :to="localePath('checkout')"
-            :disabled="hasStockIssues"
-            :color="hasStockIssues ? 'warning' : 'secondary'"
+            :disabled="hasProblems"
+            :color="hasProblems ? 'warning' : 'secondary'"
             icon="i-lucide-lock"
             size="lg"
             block
@@ -284,7 +285,7 @@ const UDrawer = resolveComponent('UDrawer')
               @min-[21rem]:order-0
             "
           >
-            <span class="min-w-0 text-center text-balance">{{ hasStockIssues ? t('fix_stock_issues_first') : t('checkout') }}</span>
+            <span class="min-w-0 text-center text-balance">{{ hasProblems ? t('fix_stock_issues_first') : t('checkout') }}</span>
           </UButton>
         </div>
       </div>

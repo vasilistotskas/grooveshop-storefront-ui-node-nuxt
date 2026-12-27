@@ -1,4 +1,4 @@
-import { sendRedirect } from 'nuxt/server'
+import { sendRedirect, setCookie } from 'nuxt/server'
 import type { RequestEvent } from 'nuxt/server'
 import * as z from 'zod'
 import { localizedPath } from '~~/shared/i18n/localeFromPath'
@@ -9,6 +9,9 @@ import { servedLocale } from '~~/shared/i18n/tenantLocales'
  * session (`claimCart`) and send them to the cart page in the link's
  * language. A server route does it, so no page script has to run and no
  * other cart read of a page can race the claim.
+ *
+ * What of the link's products did not fit in the shopper's cart is said by this
+ * answer alone, so it goes with them to that page (`useCartNotice` shows it).
  *
  * Any failure (a malformed uuid, a link whose cart is gone while the
  * shopper's own holds nothing) lands on the cart page with the session
@@ -38,7 +41,9 @@ export async function openCartLink(
 
   let merged: boolean
   try {
-    ({ merged } = await claimCart(event, z.uuid().parse(options.uuid)))
+    const claim = await claimCart(event, z.uuid().parse(options.uuid))
+    merged = claim.merged
+    if (claim.cart.mergeWarning) setCookie(event, CART_NOTICE_COOKIE, claim.cart.mergeWarning, CART_NOTICE_COOKIE_OPTIONS)
   }
   catch (error) {
     log.warn({

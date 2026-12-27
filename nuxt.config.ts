@@ -7,6 +7,7 @@ import { CLIENT_CHUNK_BUDGET_BYTES, ROUTE_BOOT_CHUNK_NAME, SHARED_CHUNK_MAX_MODU
 import nuxtUiElements from './shared/builder/nuxt-ui/elements.json' with { type: 'json' }
 import { BUILDER_ICONS, builderIconBundleName } from './shared/builder/icons.ts'
 import { NEWS_SITEMAP_CACHE_SECONDS, NEWS_SITEMAP_PATH, RSS_FEED_PATHS } from './shared/constants/feeds.ts'
+import { CART_NOTICE_COOKIE } from './shared/constants/cartNotice.ts'
 import { MARKETING_OPT_OUT_COOKIE } from './shared/constants/marketingOptOut.ts'
 import { PAYMENT_LANGUAGE_COOKIE } from './shared/constants/paymentLanguage.ts'
 import { REFERRAL_COOKIE } from './shared/constants/referral.ts'
@@ -837,7 +838,9 @@ export default defineNuxtConfig({
           // `PAYMENT_LANGUAGE_COOKIE`: the language a shopper left for Viva's
           // payment page in, so the page they come back to is in it. It holds
           // nothing else, for a day at most.
-          targetCookieIds: ['i18n_redirected', 'ncc_c', 'ncc_e', 'ncc_s', REFERRAL_COOKIE, MARKETING_OPT_OUT_COOKIE, PAYMENT_LANGUAGE_COOKIE],
+          // `CART_NOTICE_COOKIE`: one sentence about the shopper's cart, on its
+          // way to the page that shows it and drops it.
+          targetCookieIds: ['i18n_redirected', 'ncc_c', 'ncc_e', 'ncc_s', REFERRAL_COOKIE, MARKETING_OPT_OUT_COOKIE, PAYMENT_LANGUAGE_COOKIE, CART_NOTICE_COOKIE],
         },
         {
           id: 'functionality_storage',

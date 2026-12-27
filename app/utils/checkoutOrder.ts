@@ -205,6 +205,12 @@ export interface OrderErrorInfo {
    */
   quoteChanged: boolean
   /**
+   * Django refused a line of the cart (`cart_invalid`: its product was switched
+   * off since the page read the cart): the caller reads the cart again, whose
+   * page then says which one.
+   */
+  cartRefused?: true
+  /**
    * Django refused the order's pickup point (`PICKUP_POINT_REFUSALS`): the
    * caller drops it, and the shopper chooses another.
    */
@@ -527,7 +533,15 @@ export function classifyOrderError(errorData: any, t: Translate, n: FormatNumber
     errorDescription = errorData.detail
   }
 
-  return { title: errorTitle, description: errorDescription, shouldRetry: false, stepErrors, quoteChanged: false, pickupPointRefused }
+  return {
+    title: errorTitle,
+    description: errorDescription,
+    shouldRetry: false,
+    stepErrors,
+    quoteChanged: false,
+    pickupPointRefused,
+    ...(errorType === 'cart_invalid' && { cartRefused: true }),
+  }
 }
 
 /** The checkout state an order body is built from, besides the form. */

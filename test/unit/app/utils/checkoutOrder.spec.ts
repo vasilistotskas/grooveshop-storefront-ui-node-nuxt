@@ -174,6 +174,8 @@ describe('classifyOrderError', () => {
 
     expect(info.title).toBe(title)
     expect(info.description).toBe('Shirt: 1 left. Hat is gone')
+    // The lines on the page may not show it yet.
+    expect(info.cartRefused).toBe(type === 'cart_invalid' ? true : undefined)
   })
 
   it('shows cart_invalid\'s detail when no line message came, and nothing invented', () => {
