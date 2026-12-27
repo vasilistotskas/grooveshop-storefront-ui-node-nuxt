@@ -1,6 +1,6 @@
 {
   "name": "grooveshop-storefront-ui-node-nuxt",
-  "version": "3.448.4",
+  "version": "3.450.0",
   "description": "Grooveshop Storefront UI Node Nuxt",
   "type": "module",
   "repository": {
@@ -61,6 +61,7 @@
     "@pinia/nuxt": "1.0.4",
     "@protomaps/basemaps": "5.7.2",
     "@tanstack/charts": "1.6.1",
+    "@tiptap/extension-table": "3.35.3",
     "@vueuse/integrations": "14.4.0",
     "@vueuse/nuxt": "14.4.0",
     "defu": "6.1.7",

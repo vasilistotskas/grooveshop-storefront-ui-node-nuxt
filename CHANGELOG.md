@@ -1,3 +1,15 @@
+# [3.450.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.449.0...v3.450.0) (2026-12-27)
+
+### Features
+
+* **builder:** tables in a Text section, with a button to add and edit them ([#996](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/996)) ([8875d5b](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/8875d5bb4c263f7f3061ea8511420aaa7c88ecda)), closes [#989](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/989)
+
+# [3.449.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.448.4...v3.449.0) (2026-12-27)
+
+### Features
+
+* **promotions:** an offer on a product's page says its price and the earlier one ([#986](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/986)) ([3ca15f2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/3ca15f2904f03f0a5f0b5b210bf7101bd6e1e59f)), closes [vasilistotskas/grooveshop-django-api#1366](https://github.com/vasilistotskas/grooveshop-django-api/issues/1366), references [django#1469](https://github.com/django/issues/1469) [grooveshop-django-api#1469](https://github.com/grooveshop-django-api/issues/1469) [#995](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/995) [vasilistotskas/grooveshop-docs#361](https://github.com/vasilistotskas/grooveshop-docs/issues/361)
+
 ## [3.448.4](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.448.3...v3.448.4) (2026-12-27)
 
 ### Bug Fixes

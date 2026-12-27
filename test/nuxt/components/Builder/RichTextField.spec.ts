@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { defineComponent, h } from 'vue'
@@ -43,7 +43,7 @@ describe('BuilderRichTextField', () => {
     const { wrapper } = await mount('<p>Κείμενο</p>')
 
     const offered = wrapper.findAll('button[aria-label]').map(button => button.attributes('aria-label'))
-    expect(offered).toEqual(['Έντονα', 'Πλάγια', 'Υπογράμμιση', 'Διακριτή διαγραφή', 'Μορφή κειμένου', 'Λίστα με κουκκίδες', 'Αριθμημένη λίστα', 'Παράθεση', 'Διαχωριστική γραμμή', 'Σύνδεσμος'])
+    expect(offered).toEqual(['Έντονα', 'Πλάγια', 'Υπογράμμιση', 'Διακριτή διαγραφή', 'Μορφή κειμένου', 'Λίστα με κουκκίδες', 'Αριθμημένη λίστα', 'Παράθεση', 'Διαχωριστική γραμμή', 'Πίνακας', 'Σύνδεσμος'])
   })
 
   it('writes what is typed as HTML, and an emptied field as no text', async () => {
@@ -57,6 +57,29 @@ describe('BuilderRichTextField', () => {
     await flushPromises()
 
     expect(updates).toEqual(['<p>Κείμενο νέο</p>', undefined, undefined])
+  })
+
+  it('keeps the setting while there is no editor to say whether the field is empty', async () => {
+    const { wrapper, updates } = await mount('<p>Κείμενο</p>')
+    const field = wrapper.findComponent(UEditor)
+    const exposed = field.vm.$.exposed as { editor: ShallowRef<TiptapEditor | undefined> }
+    const instance = exposed.editor.value
+
+    exposed.editor.value = undefined
+    field.vm.$emit('update:modelValue', '<p>Νέο</p>')
+    exposed.editor.value = instance
+
+    expect(updates).toEqual(['<p>Νέο</p>'])
+  })
+
+  it('continues below a list at the end of the text, not inside it', async () => {
+    const { updates, editor } = await mount('<ul><li><p>β</p></li></ul>')
+
+    editor().chain().focus('end').run()
+    editor().chain().focus('end').insertContent('ΝΕΟ').run()
+    await flushPromises()
+
+    expect(updates.at(-1)).toBe('<ul><li><p>β</p></li></ul><p>ΝΕΟ</p>')
   })
 
   it('keeps a field that holds only a divider: it shows something, though it has no text', async () => {
@@ -96,5 +119,120 @@ describe('BuilderRichTextField', () => {
 
     expect(area(wrapper).attributes('contenteditable')).toBe('false')
     expect(wrapper.find('button[aria-label="Έντονα"]').exists()).toBe(false)
+  })
+
+  it('inserts a table with a header row and no inline styles or colgroup, and edits rows, columns, header and removal', async () => {
+    const { wrapper, updates, editor } = await mount('')
+
+    const pickTableAction = async (label: string) => {
+      await wrapper.get('button[aria-label="Πίνακας"]').trigger('click')
+      await flushPromises()
+      const item = [...document.querySelectorAll<HTMLElement>('[role^="menuitem"]')].find(el => el.textContent?.trim() === label)
+      expect(item, `table menu item "${label}"`).toBeDefined()
+      item!.click()
+      await flushPromises()
+    }
+
+    await pickTableAction('Εισαγωγή πίνακα')
+    const inserted = updates.at(-1)!
+    expect(inserted).toContain('<table><tbody><tr><th><p></p></th><th><p></p></th><th><p></p></th></tr>')
+    expect(inserted).not.toMatch(/colgroup|colwidth|style=/)
+
+    const rowCount = () => area(wrapper).findAll('tr').length
+    const colCount = () => area(wrapper).find('tr').findAll('th, td').length
+    expect([rowCount(), colCount()]).toEqual([3, 3])
+    expect(area(wrapper).findAll('th')).toHaveLength(3)
+
+    // Move into a body cell so adding/removing rows and toggling the header row work from anywhere in the table.
+    editor().commands.goToNextCell()
+    editor().commands.goToNextCell()
+    editor().commands.goToNextCell()
+
+    await pickTableAction('Προσθήκη γραμμής κάτω')
+    expect(rowCount()).toBe(4)
+    await pickTableAction('Προσθήκη γραμμής πάνω')
+    expect(rowCount()).toBe(5)
+    await pickTableAction('Διαγραφή γραμμής')
+    expect(rowCount()).toBe(4)
+
+    await pickTableAction('Προσθήκη στήλης δεξιά')
+    expect(colCount()).toBe(4)
+    await pickTableAction('Προσθήκη στήλης αριστερά')
+    expect(colCount()).toBe(5)
+    await pickTableAction('Διαγραφή στήλης')
+    expect(colCount()).toBe(4)
+
+    // Header row off, then back on (from a body cell).
+    expect(area(wrapper).findAll('th')).toHaveLength(4)
+    await pickTableAction('Γραμμή επικεφαλίδας')
+    expect(area(wrapper).findAll('th')).toHaveLength(0)
+    await pickTableAction('Γραμμή επικεφαλίδας')
+    expect(area(wrapper).findAll('th')).toHaveLength(4)
+
+    // Deleting the only table leaves the field empty (`undefined`).
+    await pickTableAction('Διαγραφή πίνακα')
+    expect(area(wrapper).find('table').exists()).toBe(false)
+    expect(editor().isEmpty).toBe(true)
+    expect(updates.at(-1)).toBeUndefined()
+  })
+
+  it('keeps a pasted table from Word or a web page and drops styles, colgroup and colwidth', async () => {
+    const { updates, editor } = await mount('')
+    const pasted = [
+      '<table class="MsoTableGrid" border="1" width="600" style="width:450pt;mso-border-alt:solid windowtext .5pt">',
+      '<colgroup><col width="200"><col width="400"></colgroup>',
+      '<thead><tr><th width="200" scope="col" style="font-family:Arial">Μέγεθος</th><th width="400" colwidth="400">Μήκος</th></tr></thead>',
+      '<tbody><tr><td width="200" class="MsoNormal" data-extra="1">S</td><td colspan="1">40</td></tr>',
+      '<tr><td colspan="2">Σημείωση</td></tr></tbody></table>',
+    ].join('')
+
+    editor().commands.insertContent(pasted)
+    await flushPromises()
+
+    expect(updates.at(-1)).toBe(
+      '<table><tbody>'
+      + '<tr><th scope="col"><p>Μέγεθος</p></th><th><p>Μήκος</p></th></tr>'
+      + '<tr><td><p>S</p></td><td><p>40</p></td></tr>'
+      + '<tr><td colspan="2"><p>Σημείωση</p></td></tr>'
+      + '</tbody></table>',
+    )
+  })
+
+  it('says the header row is on only while the whole first row is a header', async () => {
+    const { wrapper, editor } = await mount('<table><tbody><tr><th><p>α</p></th><td><p>β</p></td></tr><tr><th><p>γ</p></th><td><p>δ</p></td></tr></tbody></table>')
+
+    const headerRow = async () => {
+      await wrapper.get('button[aria-label="Πίνακας"]').trigger('click')
+      await flushPromises()
+      return [...document.querySelectorAll<HTMLElement>('[role="menuitemcheckbox"]')].find(el => el.textContent?.trim() === 'Γραμμή επικεφαλίδας')!
+    }
+
+    const headerColumnOnly = await headerRow()
+    expect(headerColumnOnly.getAttribute('aria-checked')).toBe('false')
+    headerColumnOnly.click()
+    await flushPromises()
+
+    expect(editor().getHTML()).toBe('<table><tbody><tr><th><p>α</p></th><th><p>β</p></th></tr><tr><th><p>γ</p></th><td><p>δ</p></td></tr></tbody></table>')
+    const wholeRow = await headerRow()
+    await vi.waitFor(() => expect(wholeRow.getAttribute('aria-checked')).toBe('true'))
+  })
+
+  it('shows a stored caption as a line above its table, never as a row of it', async () => {
+    const { editor } = await mount('<table><caption>Μεγέθη σε <strong>cm</strong></caption><tbody><tr><th><p>S</p></th></tr></tbody></table>')
+
+    expect(editor().getHTML()).toBe('<p>Μεγέθη σε <strong>cm</strong></p><table><tbody><tr><th><p>S</p></th></tr></tbody></table>')
+  })
+
+  it('round-trips stored table HTML unchanged, with no line added below a last table', async () => {
+    const stored = '<table><tbody>'
+      + '<tr><th scope="col"><p>Μέγεθος</p></th><th scope="col"><p>Μήκος</p></th></tr>'
+      + '<tr><td rowspan="2"><p>S</p></td><td><p>40</p></td></tr>'
+      + '<tr><td><p>42</p></td></tr>'
+      + '</tbody></table>'
+
+    const { editor } = await mount(stored)
+    editor().commands.focus('end')
+
+    expect(editor().getHTML()).toBe(stored)
   })
 })

@@ -63,6 +63,7 @@ const LOCKFILE = 'pnpm-lock.yaml'
 const LOCKSTEP_FAMILIES = [
   {
     name: 'vue-i18n / @intlify core',
+    anchor: 'vue-i18n',
     members: [
       'vue-i18n',
       '@intlify/shared',
@@ -71,9 +72,36 @@ const LOCKSTEP_FAMILIES = [
       '@intlify/message-compiler',
       '@intlify/devtools-types',
     ],
+    reason: [
+      'These are published under one shared version number and are aliased',
+      'globally by @nuxtjs/i18n, so a split silently downgrades the whole',
+      'bundle and the production build fails with MISSING_EXPORT.',
+    ],
     remediation: [
       'pnpm update @intlify/shared @intlify/core @intlify/core-base \\',
       '            @intlify/message-compiler @intlify/devtools-types --depth 10',
+    ],
+  },
+  {
+    name: '@tiptap core',
+    anchor: '@tiptap/core',
+    members: [
+      '@tiptap/core',
+      '@tiptap/pm',
+      '@tiptap/vue-3',
+      '@tiptap/starter-kit',
+      '@tiptap/extensions',
+      '@tiptap/extension-table',
+    ],
+    reason: [
+      'These are published under one shared version number from the TipTap',
+      'monorepo (@tiptap/extension-table pins exact peer versions of',
+      '@tiptap/core and @tiptap/pm), so a split duplicates the editor runtime',
+      'or breaks peer resolution.',
+    ],
+    remediation: [
+      'Pin @tiptap/extension-table in package.json to the version of @tiptap/core',
+      'that @nuxt/ui resolves, then run pnpm install.',
     ],
   },
 ]
@@ -147,7 +175,7 @@ function main() {
 
   for (const { family, present } of failures) {
     const width = Math.max(...present.map(entry => entry.name.length))
-    const expected = present.find(entry => entry.name === 'vue-i18n')?.found.join(', ')
+    const expected = present.find(entry => entry.name === family.anchor)?.found.join(', ')
 
     console.error(`\n✖ ${LOCKFILE}: "${family.name}" packages have drifted apart.\n`)
     for (const entry of present) {
@@ -155,12 +183,9 @@ function main() {
       const ok = expected !== undefined && shown === expected
       console.error(`    ${entry.name.padEnd(width)}  ${shown}${ok ? '' : '   <- mismatch'}`)
     }
-    console.error(
-      '\n  These are published under one shared version number and are aliased'
-      + '\n  globally by @nuxtjs/i18n, so a split silently downgrades the whole'
-      + '\n  bundle and the production build fails with MISSING_EXPORT.'
-      + '\n\n  Fix:\n',
-    )
+    console.error('')
+    for (const line of family.reason) console.error(`  ${line}`)
+    console.error('\n  Fix:\n')
     for (const line of family.remediation) console.error(`    ${line}`)
     console.error('\n  See the header of scripts/check-lockstep-deps.mjs for why'
       + '\n  `pnpm dedupe` and pnpm `overrides` do not solve this.\n')

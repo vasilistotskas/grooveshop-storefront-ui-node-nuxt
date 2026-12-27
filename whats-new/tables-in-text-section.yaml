@@ -1,0 +1,11 @@
+kind: new
+area: content
+audience: staff
+feature: null
+requires: []
+el:
+  title: Πίνακες στην ενότητα κειμένου του επεξεργαστή σελίδων
+  body: Βάλτε ή επικολλήστε έναν πίνακα στην ενότητα κειμένου, προσθέστε ή αφαιρέστε γραμμές και στήλες και ενεργοποιήστε γραμμή επικεφαλίδας. Στο κινητό οι πλατιοί πίνακες κυλούν μέσα στο δικό τους πλαίσιο.
+en:
+  title: Tables in a Text section of the page editor
+  body: Insert or paste a table into a Text section, add or remove rows and columns, and switch the first row between title cells and regular cells. On a phone, wide tables scroll inside their own box.
