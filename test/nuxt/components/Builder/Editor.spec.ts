@@ -2424,7 +2424,7 @@ describe('the store\'s own pages', () => {
 
   /** Opens the new-page dialog and fills it in. */
   async function fill(wrapper: Awaited<ReturnType<typeof open>>, title: string, address: string) {
-    await wrapper.get(`button[aria-label="${newPage.t('title')}"]`).trigger('click')
+    await wrapper.get(`button[aria-label="${labels.windows.newPage}"]`).trigger('click')
     await flushPromises()
     const [titleInput, addressInput] = dialog().querySelectorAll<HTMLInputElement>('input')
     titleInput!.value = title
@@ -2545,7 +2545,7 @@ describe('the store\'s own pages', () => {
   it('offers STAFF no new page', async () => {
     const wrapper = await open('/_builder', { ...session, staff: { ...session.staff, role: 'staff' } })
 
-    expect(wrapper.find(`button[aria-label="${newPage.t('title')}"]`).exists()).toBe(false)
+    expect(wrapper.find(`button[aria-label="${labels.windows.newPage}"]`).exists()).toBe(false)
   })
 
   it('deletes a page against the revision it holds, then opens the home page', async () => {

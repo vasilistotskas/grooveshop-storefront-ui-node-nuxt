@@ -171,7 +171,7 @@ describe.each(DESIGNS)('%s: the online payment view', (design) => {
     const page = await openCheckout(design, `?${query}`)
 
     await page.getByText(words).first().waitFor()
-    await page.locator('input[autocomplete="email"]').waitFor()
+    expect(await page.locator('#main-content [aria-current]').first().textContent()).toContain('Στοιχεία')
     await page.context().close()
   })
 })
