@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 
-const { add, reload } = vi.hoisted(() => ({ add: vi.fn(), reload: vi.fn() }))
-mockNuxtImport('useToast', () => () => ({ add }))
+const { add, remove, reload } = vi.hoisted(() => ({ add: vi.fn(), remove: vi.fn(), reload: vi.fn() }))
+mockNuxtImport('useToast', () => () => ({ add, remove }))
 mockNuxtImport('reloadNuxtApp', () => reload)
 
 const App = defineComponent({
@@ -18,7 +18,7 @@ describe('useLostPartNotice', () => {
     useLostPart().value = false
   })
 
-  it('tells of a lost part until it is closed, with a button that loads the page again, and of the next one after that', async () => {
+  it('tells of a lost part until it is closed, with a button that loads the page again, and of the next one after that, and no more once nothing is missing', async () => {
     const wrapper = await mountSuspended(App)
     await vi.waitFor(async () => {
       useLostPart().value = true
@@ -35,6 +35,11 @@ describe('useLostPartNotice', () => {
     useLostPart().value = true
     await nextTick()
     expect(add).toHaveBeenCalledTimes(2)
+
+    remove.mockClear()
+    useLostPart().value = false
+    await nextTick()
+    expect(remove).toHaveBeenCalledExactlyOnceWith(toast.id)
     wrapper.unmount()
   })
 })

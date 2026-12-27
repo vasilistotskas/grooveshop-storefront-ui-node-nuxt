@@ -198,7 +198,7 @@ describe.concurrent.each(DESIGNS)('the account in the design %s', (design) => {
     page.on('domcontentloaded', () => loads++)
     const again = page.waitForEvent('domcontentloaded', { predicate: () => loads > 1 })
     await page.goto(at(ORDER))
-    // What `chunk-reload` does for any script that cannot be downloaded (#969).
+    // What `chunk-reload` does for any script that cannot be downloaded, on a page nobody has typed in.
     await again
     const lost = page.waitForEvent('requestfailed', request => request.url().endsWith(chunkOf('components/PageSection/CtaBanner.vue')))
     await live(page)

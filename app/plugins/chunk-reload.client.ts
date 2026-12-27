@@ -1,26 +1,15 @@
-/**
- * How long one address counts as loaded again. A script on a stalled
- * connection can take far longer to fail than `reloadNuxtApp`'s own ten
- * seconds, and the page then loaded again after every failure, without end.
- */
-const RELOADED_FOR_MS = 5 * 60 * 1000
+import type { ComponentPublicInstance } from 'vue'
 
-/** What `reloadNuxtApp` remembers for the tab, which it renews when it loads a page again. */
-function lastReload(): string | null {
-  try {
-    return sessionStorage.getItem('nuxt:reload')
-  }
-  catch {
-    // A browser that keeps nothing: every reload is the first.
-    return null
-  }
-}
+/**
+ * How long one address counts as loaded again: longer than a script on a stalled
+ * connection takes to fail, or the page would load after every failure, without end.
+ */
+const LOADED_AGAIN_FOR_MS = 5 * 60 * 1000
 
 /**
  * Loads the page again when one of its scripts cannot be downloaded or a newer
  * build is out: the build the browser holds may be gone. After a failed script,
- * once in `RELOADED_FOR_MS` for one address, which `reloadNuxtApp` remembers
- * for the tab.
+ * once in `LOADED_AGAIN_FOR_MS` for one address (`loadAgainOnce`).
  *
  * Nuxt's own plugin for it (`emitRouteChunkError: 'automatic-immediate'`)
  * reloads at the route being navigated to, else at `nuxtApp._route`, which is
@@ -37,12 +26,15 @@ function lastReload(): string | null {
  * whose form is what was lost, loads again. A newer build comes with the next page
  * they open, since Nuxt tells of it once.
  *
- * Whoever keeps a page without one of its parts is told so (`useLostPartNotice`):
- * after what they typed, after a second failure, and once their connection is back.
+ * Whoever keeps a page without one of its parts is told so (`useLostPartNotice`),
+ * for as long as the part is missing from the page they are on. That takes an app
+ * that runs: one that could not start a second time leaves the server's page, whose
+ * links are plain links, without a word.
  *
  * A browser that is offline keeps the page it shows: loading it again would
- * put the browser's own error page in its place. A navigation still goes to
- * its page, as a plain link would.
+ * put the browser's own error page in its place. What becomes of it is decided
+ * once the connection is back. A navigation still goes to its page, as a plain
+ * link would.
  *
  * Ordered with the guard, before every plugin that downloads a script.
  */
@@ -53,42 +45,55 @@ export default defineNuxtPlugin({
     const navigation = navigationTargetOf(nuxtApp)
     const typedHere = watchTyping()
     const lost = useLostPart()
-    /** The parts that lost their script as the page came alive: what the server drew of them answers to nothing. */
-    const deadParts: Node[] = []
-    let lostAtStart = false
+    let app: 'starting' | 'live' | 'failed' = 'starting'
+    /** The parts whose script was lost: what the server drew of one answers to nothing. */
+    let parts: ComponentPublicInstance[] = []
+    let undecided = false
+    let toldAt: string | undefined
 
-    const tell = () => {
+    function tell() {
       lost.value = true
+      toldAt = window.location.pathname
     }
-    function loadAgain() {
-      const before = lastReload()
-      // Without a path it reloads the address as it is, query and fragment included.
-      reloadNuxtApp({ ttl: RELOADED_FOR_MS })
-      if (lastReload() === before) tell()
+    function loadAgain(path?: string) {
+      if (!loadAgainOnce(LOADED_AGAIN_FOR_MS, path)) tell()
+    }
+
+    /** What becomes of a page that lost a script, asked whenever something it waits for has come. */
+    function decide() {
+      if (!undecided || !navigator.onLine) return
+      const typed = [...typedHere()]
+      if (typed.length > 0 && app === 'starting') return
+      undecided = false
+      if (typed.length === 0 || app === 'failed' || parts.some(part => typed.some(field => isInPart(part.$el, field)))) loadAgain()
+      else tell()
     }
 
     nuxtApp.hook('page:part-lost', (part) => {
-      deadParts.push(part)
+      parts.push(part)
     })
     nuxtApp.hook('app:chunkError', () => {
       const heading = navigation.fullPath()
       const { pathname, search, hash } = window.location
-      if (heading !== undefined && heading !== pathname + search + hash) {
-        reloadNuxtApp({ path: heading, ttl: RELOADED_FOR_MS })
-      }
-      else if (!navigator.onLine) window.addEventListener('online', tell, { once: true })
-      else if (typedHere().size === 0) loadAgain()
-      else if (nuxtApp.isHydrating) lostAtStart = true
-      else tell()
+      if (heading !== undefined && heading !== pathname + search + hash) return loadAgain(heading)
+      undecided = true
+      decide()
     })
     nuxtApp.hooks.hookOnce('app:suspense:resolve', () => {
-      if (!lostAtStart) return
-      const typed = [...typedHere()]
-      if (deadParts.some(part => typed.some(field => isInPart(part, field)))) loadAgain()
-      else tell()
+      app = 'live'
+      decide()
     })
     nuxtApp.hook('app:error', (error) => {
-      if (lostAtStart && error instanceof StartupFailedError) loadAgain()
+      if (!(error instanceof StartupFailedError)) return
+      app = 'failed'
+      decide()
+    })
+    useEventListener(window, 'online', decide)
+
+    // The next page is told of only what it misses itself: a part of the header went along, one of the last page did not.
+    nuxtApp.hook('page:finish', () => {
+      parts = parts.filter(part => part.$el?.isConnected)
+      if (toldAt !== window.location.pathname && parts.length === 0) lost.value = false
     })
 
     nuxtApp.hook('app:manifest:update', () => {

@@ -43,16 +43,15 @@ onBeforeUnmount(() => {
 
 // Transient SSR failures (backend readiness gaps during HPA churn —
 // prod audit 2026-07-02) reach the visitor as a 5xx error page even
-// though the backend recovers within seconds. Retry ONCE via
-// reloadNuxtApp: its built-in ttl guard (sessionStorage) ignores a
-// second reload request within the window, so a real outage settles
+// though the backend recovers within seconds. Retry ONCE: a second
+// request within the window is ignored, so a real outage settles
 // on this page instead of looping. Skipped in dev so errors stay
 // visible while debugging. Lives in the shell, not ErrorScreen, so the
 // retry fires even if the lazy chunk fails to load.
 onMounted(() => {
   const status = props.error?.status ?? 0
   if (!import.meta.dev && status >= 500) {
-    reloadNuxtApp({ ttl: 30000 })
+    loadAgainOnce(30_000)
     return
   }
   if (!checkRedirect) return

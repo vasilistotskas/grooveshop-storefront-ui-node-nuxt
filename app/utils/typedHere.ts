@@ -20,7 +20,7 @@ export function watchTyping(): () => ReadonlySet<Element> {
  * Whether `field` is in what the server drew of the part of a page that begins at
  * `first`: one element, or several between the comments Vue sets around them.
  */
-export function isInPart(first: Node, field: Element): boolean {
+export function isInPart(first: Node | null, field: Element): boolean {
   let open = 0
   for (let node: Node | null = first; node; node = node.nextSibling) {
     if (node.contains(field)) return true

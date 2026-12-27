@@ -14,7 +14,8 @@ import type { Storefront } from './storefront'
  * is out, for as long as it is of use to them: the page went live, and the form
  * with it, whichever script is missing (`plugins/chunk-reload.client.ts`). They
  * are told that a part did not load. A page that could not start, or whose form
- * is what was lost, loads again.
+ * is what was lost, loads again. A connection that is gone puts that off until it is
+ * back, and a browser that cannot note that it loaded a page again never does.
  */
 const FORM = 'components/Storefront/TemplatePage.vue'
 const SECTION = 'components/PageSection/MediaText.vue'
@@ -28,6 +29,9 @@ beforeAll(async () => {
   storefront = await startStorefront({
     upstream: (req, res, url) => {
       if (url.pathname.endsWith('/shipping/options')) return sendJson(res, [acsHomeDeliveryOption(), boxNowLockerOption()])
+      if (url.pathname.endsWith('/builder/published/gift-cards')) {
+        return sendSavedPage(res, 'gift-cards', { buy: { type: 'gift_card_purchase@1', settings: {} }, text: { type: 'rich_text@1', settings: { content: '<p>Κείμενο</p>' } } })
+      }
       if (!url.pathname.endsWith('/builder/published/contact')) return browserStoreUpstream(req, res, url)
       sendSavedPage(res, 'contact', {
         form: { type: 'contact_form@1', settings: {} },
@@ -76,6 +80,19 @@ async function typedEarly(visitor: BrowserContext, design: Design) {
   return { page, loads, go: () => resolve(true) }
 }
 
+/** A script the app starts from: the first asked for after the entry. */
+async function startScript(visitor: BrowserContext, design: Design): Promise<string> {
+  const { page } = await counted(visitor)
+  const scripts: string[] = []
+  page.on('request', request => request.resourceType() === 'script' && scripts.push(new URL(request.url()).pathname))
+  await page.goto(storefront.url(design, '/contact'))
+  await live(page)
+  await page.close()
+  const start = scripts[1]!
+  expect(isComponentChunk(start)).toBe(false)
+  return start
+}
+
 describe.concurrent.each(DESIGNS)('what is typed in the design %s', (design) => {
   const visitorOf = (options = {}) => storefront.browser.newContext({ locale: 'el-GR', ...options })
 
@@ -107,15 +124,7 @@ describe.concurrent.each(DESIGNS)('what is typed in the design %s', (design) => 
 
   it('goes with a page that could not start: that page loads again', async () => {
     const visitor = await visitorOf()
-    const first = await counted(visitor)
-    const scripts: string[] = []
-    first.page.on('request', request => request.resourceType() === 'script' && scripts.push(new URL(request.url()).pathname))
-    await first.page.goto(storefront.url(design, '/contact'))
-    await live(first.page)
-    await first.page.close()
-    // The entry comes first; the next is one the app starts from.
-    const start = scripts[1]!
-    expect(isComponentChunk(start)).toBe(false)
+    const start = await startScript(visitor, design)
     await lose(visitor, start, { times: 1 })
     const { page, loads, go } = await typedEarly(visitor, design)
     go()
@@ -124,7 +133,20 @@ describe.concurrent.each(DESIGNS)('what is typed in the design %s', (design) => 
     await visitor.close()
   })
 
-  it('is never taken off the page by a script that is lost once and then comes: what the server drew stays', async () => {
+  // A page's body is of our own making; a layout, and a `<Lazy…>` component as the saved page is, are of Nuxt's.
+  it.each([
+    ['the page\'s body', '/contact', FORM],
+    // webside's sign-in stands in the layout every page comes with.
+    ...(design === 'webside' ? [] : [['the layout', '/account/login', 'layouts/auth-split.vue'] as const]),
+    ['a saved page', '/gift-cards', 'components/Storefront/SavedPage.vue'],
+  ] as const)('is never taken off the page by a script that is lost once and then comes: what the server drew stays, of %s', async (_part, path, script) => {
+    const partsOf = async (page: Page) => [await page.locator('main form').count(), await page.locator('h1').count()]
+    const reader = await visitorOf({ javaScriptEnabled: false })
+    const sent = await reader.newPage()
+    await sent.goto(storefront.url(design, path))
+    const drawn = await partsOf(sent)
+    expect(drawn).not.toContain(0)
+    await reader.close()
     const visitor = await visitorOf()
     const { page, loads } = await counted(visitor)
     let asked = 0
@@ -132,12 +154,62 @@ describe.concurrent.each(DESIGNS)('what is typed in the design %s', (design) => 
     page.on('domcontentloaded', () => {
       asked = 0
     })
-    await visitor.route(`**${chunkOf(FORM)}`, route => asked++ === 0 ? route.abort() : route.fallback())
-    await page.goto(storefront.url(design, '/contact'))
+    await visitor.route(`**${chunkOf(script)}`, route => asked++ === 0 ? route.abort() : route.fallback())
+    await page.goto(storefront.url(design, path))
     await vi.waitFor(() => expect(loads()).toBe(2), { timeout: 10_000 })
     await live(page)
     await notice(page).waitFor()
-    expect([await page.locator('main form').count(), await page.locator('h1').count(), asked]).toEqual([1, 1, 1])
+    expect([await partsOf(page), asked]).toEqual([drawn, 1])
+    await visitor.close()
+  })
+
+  it.each([['the app starts from', 'start'], ['of the form', 'form']])('is lost with a page that lost a script %s while the connection was gone: that page loads again once it is back', async (_script, which) => {
+    const visitor = await visitorOf()
+    const script = which === 'start' ? await startScript(visitor, design) : chunkOf(FORM)
+    const { promise, resolve } = Promise.withResolvers<true>()
+    await lose(visitor, script, { times: 1, when: promise })
+    const { page, loads, go } = await typedEarly(visitor, design)
+    // All but the one are there when the connection goes.
+    const open = new Set<string>()
+    page.on('request', request => request.resourceType() === 'script' && open.add(request.url()))
+    page.on('requestfinished', request => open.delete(request.url()))
+    go()
+    await vi.waitFor(() => expect([...open].map(url => new URL(url).pathname)).toEqual([script]), { timeout: 10_000 })
+    await visitor.setOffline(true)
+    const lost = page.waitForEvent('requestfailed', request => request.url().endsWith(script))
+    resolve(true)
+    await lost
+    expect(loads()).toBe(1)
+    await visitor.setOffline(false)
+    await vi.waitFor(() => expect(loads()).toBe(2), { timeout: 10_000 })
+    await live(page)
+    expect(await page.locator('main form').count()).toBe(1)
+    await visitor.close()
+  })
+
+  it('stays, and the page is not loaded again and again, in a browser that keeps nothing', async () => {
+    const visitor = await visitorOf()
+    await visitor.addInitScript(() => Object.defineProperty(window, 'sessionStorage', { get: () => {
+      throw new DOMException('refused', 'SecurityError')
+    } }))
+    await lose(visitor, chunkOf(FORM))
+    const { page, loads, go } = await typedEarly(visitor, design)
+    go()
+    await live(page)
+    await notice(page).waitFor()
+    expect([loads(), await field(page).inputValue()]).toEqual([1, EMAIL])
+    await visitor.close()
+  })
+
+  it('stays with a notice that is of this page alone: the next one misses nothing', async () => {
+    const visitor = await visitorOf()
+    await lose(visitor, chunkOf(SECTION))
+    const { page, loads, go } = await typedEarly(visitor, design)
+    go()
+    await notice(page).waitFor()
+    await page.evaluate(() => void window.useNuxtApp!().$router.push('/blog'))
+    await notice(page).waitFor({ state: 'detached' })
+    expect([loads(), new URL(page.url()).pathname, await page.getByText('Το κατάστημά μας').count()]).toEqual([1, '/blog', 0])
     await visitor.close()
   })
 

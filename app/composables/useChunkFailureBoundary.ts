@@ -28,8 +28,7 @@ export function useChunkFailureBoundary() {
   const nuxtApp = useNuxtApp()
   onErrorCaptured((error, instance) => {
     if (!isChunkLoadError(serializeClientError(error))) return
-    const part: unknown = instance?.$el
-    if (part instanceof Node) void nuxtApp.callHook('page:part-lost', part)
+    if (instance) void nuxtApp.callHook('page:part-lost', instance)
     return false
   })
 }
