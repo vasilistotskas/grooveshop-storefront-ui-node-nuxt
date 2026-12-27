@@ -174,7 +174,10 @@
   },
   {
     "slug": "account",
-    "servedOn": []
+    "servedOn": [
+      "default",
+      "webside"
+    ]
   },
   {
     "slug": "api",

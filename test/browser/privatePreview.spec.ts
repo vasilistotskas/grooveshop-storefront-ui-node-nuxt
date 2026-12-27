@@ -29,6 +29,7 @@ const SAMPLE: Record<PrivatePageKey, Record<keyof typeof LANGUAGES, string>> = {
   'cart': { el: 'Κεραμική κούπα (δείγμα)', en: 'Ceramic mug (sample)' },
   'checkout': { el: 'Κεραμική κούπα (δείγμα)', en: 'Ceramic mug (sample)' },
   'account': { el: 'sample@example.com', en: 'sample@example.com' },
+  'account-page': { el: 'sample@example.com', en: 'sample@example.com' },
   // Nobody is signed in: the form is there to be filled.
   'sign-in': { el: 'type="password"', en: 'type="password"' },
 }

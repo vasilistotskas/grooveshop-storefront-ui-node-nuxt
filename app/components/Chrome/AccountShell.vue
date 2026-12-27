@@ -21,7 +21,8 @@ const { t, n, locale } = useStoreI18n('components/Chrome/AccountShell')
 const localePath = useLocalePath()
 const img = useMediaStreamImage()
 const { user } = useUserSession()
-const { items, onOverview } = useAccountNavigation()
+const { items } = useAccountNavigation()
+const onOverview = useOnAccountOverview()
 const { signOut, signingOut } = useSignOut()
 
 const { data: summary } = useLazyApi<AccountSummary>('/api/user/account/summary', {
@@ -249,7 +250,9 @@ const CHIP = 'bg-(--ui-text-inverted)/10 text-inverted ring-0'
           />
           {{ t('account_nav.back') }}
         </ULink>
-        <slot />
+        <StorefrontAccountPage>
+          <slot />
+        </StorefrontAccountPage>
       </div>
     </UContainer>
   </div>

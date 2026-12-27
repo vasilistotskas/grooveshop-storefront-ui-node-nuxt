@@ -7,8 +7,8 @@ import { sendJson } from '../helpers/e2e'
 import { accountStoreUpstream } from './accountStore'
 import { savedWith } from './listingStore'
 import type { Saved } from './listingStore'
-import { hostOf, sendSavedPage, wordOf } from './store'
-import type { Design } from './store'
+import { heldAnswers } from './sectionsBelow'
+import { sendSavedPage, wordOf } from './store'
 
 /**
  * Django's side of the cart for the `browser` project: the cart in each state a
@@ -59,17 +59,10 @@ const PAGES: Record<string, Record<string, BuilderNode> | number> = {
   waits: { cart: anchor(), below, suggestions, long, last },
 }
 export const CART_PAGES = Object.keys(savedWith(anchor)) as Saved[]
-/** The answers Django holds back, by the store's host, until the test lets go of them (`letGo`). */
-const held = new Map<string, (() => void)[]>()
-const letGoOf = new Set<string>()
+/** The answers Django holds back until the test lets go of them. */
+const { hold, letGo } = heldAnswers()
+export { letGo }
 const heldBack = (word: string, path: string) => (word.startsWith('slow-') && path === '/builder/published/cart') || (word === 'waits' && path === '/recommendations')
-/** Has what Django holds back answered, in the store `word` of `design`, and whatever it is asked there from now on. */
-export function letGo(design: Design, word: string): void {
-  const host = `${word}.${hostOf(design)}`.toLowerCase()
-  letGoOf.add(host)
-  held.get(host)?.forEach(answer => answer())
-  held.delete(host)
-}
 
 /** The cart's reads, and for the rest the account's and the store's own. */
 export function cartStoreUpstream(req: IncomingMessage, res: ServerResponse, url: URL): void {
@@ -82,7 +75,6 @@ export function cartStoreUpstream(req: IncomingMessage, res: ServerResponse, url
   const answer = path === '/builder/published/cart'
     ? () => sendSavedPage(res, 'cart', PAGES[word.replace(/^slow-.*/, 'slow')] ?? 404)
     : () => accountStoreUpstream(req, res, url)
-  const host = String(req.headers['x-forwarded-host']).split(':')[0]!
-  if (heldBack(word, path) && !letGoOf.has(host)) held.set(host, [...held.get(host) ?? [], answer])
+  if (heldBack(word, path)) hold(req, answer)
   else answer()
 }

@@ -7,7 +7,8 @@
  * fold. Once filled it is as high as what it holds, and at least what of it was
  * in the window, so that what follows does not come up into it; and a visitor
  * already scrolled to where the box ends keeps it as it is until its end is out
- * of their sight.
+ * of their sight. What was in the window is that page's: where the box stays
+ * from one page to the next (the account's), the next one measures its own.
  *
  * The editor's preview keeps none: what it draws changes with every edit.
  */
@@ -26,6 +27,11 @@ export function useKeptPlace(box: Readonly<Ref<HTMLElement | null>>) {
     if (room > 0) minHeight.value = `${room}px`
   }
   useEventListener('scroll', letGo, { passive: true })
+  const route = useRoute()
+  watch(() => route.path, () => {
+    minHeight.value = undefined
+    letGo()
+  }, { flush: 'post' })
 
   return {
     attrs: computed(() => ({

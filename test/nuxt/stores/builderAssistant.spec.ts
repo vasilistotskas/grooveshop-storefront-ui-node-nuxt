@@ -360,6 +360,53 @@ describe('keeping and undoing', () => {
   })
 })
 
+/** The page draws it first and the editor keeps it there, so what is proposed over it is shown, listed and kept below it. */
+describe('a proposal over a working part that stays first', () => {
+  const ACCOUNT = 'template:account'
+  const page = { type: 'account_overview@1', settings: {} }
+  const note = { type: 'rich_text@1', settings: { content: '<p>Σημείωση</p>' } }
+  const news = { type: 'rich_text@1', settings: { content: '<p>Νέο</p>' } }
+  const changed = { ...note, settings: { content: '<p>Άλλη</p>' } }
+  const openAccount = async (proposed: object) => {
+    const url = `/api/builder/documents/${encodeURIComponent(ACCOUNT)}`
+    const stored = { key: ACCOUNT, draft: { sections: { page, note }, order: ['page', 'note'] } }
+    api.routes({
+      '/api/builder/documents': [makeBuilderDocumentRow({ key: ACCOUNT })],
+      [url]: { ...envelope(3), ...stored },
+      [`${url}/draft`]: (_url: string, options: { body: object }) => ({ ...envelope(4, options.body), key: ACCOUNT }),
+    })
+    const editor = useBuilderEditorStore()
+    editor.role = 'admin'
+    await editor.open(ACCOUNT)
+    const assistant = useBuilderAssistantStore()
+    assistant.state = { available: true, settingsUrl: null, budget: { exhausted: false, resetsAt: RESETS_AT } }
+    fetchMock.mockResolvedValueOnce(turn([], { draft: proposed, i18n: {} }))
+    await assistant.ask('Βάλε ένα νέο πάνω', { documentKey: ACCOUNT, nodeId: null })
+    return { editor, assistant }
+  }
+
+  it.each([
+    ['above it', { sections: { news, page, note: changed }, order: ['news', 'page', 'note'] }],
+    ['without it', { sections: { news, note: changed }, order: ['news', 'note'] }],
+  ])('keeps one of two changes and still offers the other: a section %s', async (_case, proposed) => {
+    const { editor, assistant } = await openAccount(proposed)
+    expect(assistant.changes.map(({ id }) => id)).toEqual(['added:news', 'setting:note:content'])
+    expect(assistant.preview?.copy.draft.order).toEqual(['page', 'news', 'note'])
+
+    await assistant.keep(['added:news'])
+    expect(editor.opened[ACCOUNT]!.copy.draft.order).toEqual(['page', 'news', 'note'])
+    expect([assistant.stale, assistant.changes.map(({ id }) => id)]).toEqual([false, ['setting:note:content']])
+
+    await assistant.keep()
+    expect(editor.opened[ACCOUNT]!.copy.draft.sections.note!.settings).toEqual(changed.settings)
+  })
+
+  it('offers no order that could do nothing', async () => {
+    const { assistant } = await openAccount({ sections: { note, page }, order: ['note', 'page'] })
+    expect([assistant.changes, assistant.preview]).toEqual([[], undefined])
+  })
+})
+
 describe('what Keep may write', () => {
   it('offers nothing outside the node asked about, so a Keep cannot overwrite an edit made there meanwhile', async () => {
     const { editor, assistant } = await open()

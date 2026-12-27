@@ -239,8 +239,9 @@ table lacks. The editor asks for the drafts' preview itself and sends the frame 
 `localePath`: it knows the page by its name and answers the page's own. The store's sections
 stand below the working part (`Storefront/PrivateSections.vue`): the short list
 `PRIVATE_PAGE_SECTIONS` alone, drawn in the browser, with a second for their document to
-arrive. Until a private page is a template (the cart is), only the preview draws them.
-`PRIVATE_PAGES`' `states` are what the editor can show a page in (`?state=`,
+arrive. Until a private page is a template (the cart and the account are), only the preview draws them.
+`PRIVATE_PAGES`' `oneOfMany` marks a template that draws other pages too (`account-page`, shown as
+the orders): the editor says that those have no preview of their own. `states` are what the editor can show a page in (`?state=`,
 `privatePreviewState`); each one is a set of lines in `app/private-preview/samples.ts`. A
 private page has no share link: whoever opened it would see their own, so its address is a 404. A
 publish of its template purges the preview's cached render, the only one there is
@@ -263,7 +264,7 @@ publish of its template purges the preview's cached render, the only one there i
   with the delivery and the payment, the reminder of an unpaid order and the empty state are
   always drawn. `extras`, its open slot under the lines, is the product page's (`PageSection/OpenSlot.vue`).
 - **On a saved cart** (`Storefront/SavedCart.vue`) the browser draws the sections below, all
-  together, in a place the server's HTML keeps for them (`useKeptPlace`): nothing a visitor
+  together, in a place the server's HTML keeps for them (`Storefront/SectionsBelow.vue`, `useKeptPlace`): nothing a visitor
   sees moves when they come. The place is let go once its end is out of their sight. A section
   that is not done in `PRIVATE_SECTIONS_TOGETHER_MS` keeps the others waiting no longer, and
   only one that comes after that may move the ones under it.
@@ -274,6 +275,20 @@ publish of its template purges the preview's cached render, the only one there i
   when it is mounted (Django weighs the suggestions by it), and seen is one rule for Django and GA4:
   half of the list, or half the screen (`useListVisibility`).
 - `test/browser/cartPage.spec.ts` holds all of it in every design.
+
+**The account's pages are two templates**: `template:account`, the overview, and `template:account-page`, which every
+other page the account's frame holds shares. Both are outlets, and the sections belong to the frame, never to a page:
+each design's `AccountShell` puts `Storefront/AccountPage.vue` around its slot, which draws the page as it is and the
+sections below it, in the page's own column. So:
+
+- A page of the account knows nothing of the sections and does nothing for them, and a new one has them by standing in
+  the frame. What the law asks to be there (the way out of the contract on an order's page, `Order/Withdrawal.vue`)
+  is the page's, so no document reaches it.
+- The document is the store's, the same for every customer, and nothing of a customer is in it. The browser never waits
+  for it (`hold: false`) and the server only for `PRIVATE_SECTIONS_WITHIN_MS`, so that their place is in its HTML.
+- Going from one page to the next keeps the sections that are drawn, and none of the room they were given
+  (`useKeptPlace`); the overview has its own (`useOnAccountOverview`).
+- `test/browser/accountPages.spec.ts` holds all of it in every design.
 
 **A template that every page of a record draws** (`STATIC_LAYOUT_ROUTES`' `record`: the
 product's, the category's, the blog post's, the blog category's, the author's and the store's texts') has one h1, the record's, as a message and the 404 have their own: the page says so
