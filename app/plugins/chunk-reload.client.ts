@@ -21,9 +21,12 @@ const LOADED_AGAIN_FOR_MS = 5 * 60 * 1000
  * guard keeps.
  *
  * A page a link leads to is opened as a document whenever a script of it is lost
- * on the way there, as a plain link would, offline or not and however often: the
- * visitor asked for it, and what loads is a page that decides for itself, so
- * nothing loads without end. So is the next page when the part it would stand in, a
+ * on the way there, as a plain link would, offline or not and however often. A
+ * redirect as the app starts (a sign-in, the saved language) is such a move too.
+ * Nothing loads without end all the same: the server draws the document from the
+ * session, the cart and the language the browser then reads, so both send the
+ * visitor to the same place. A redirect only one of the two makes would break that.
+ * So is the next page when the part it would stand in, a
  * layout or a frame, is what the page they leave had lost: nothing would draw it.
  *
  * A page somebody has typed in stays as long as what they typed is of use
