@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
-import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 // The files the pages are made of, loaded before a test mounts one (`BlogTemplates.spec.ts`).
 import '~/components/ErrorScreen.vue'
 import '~/components/Storefront/Info.vue'
@@ -10,9 +10,9 @@ import '~/components/Storefront/SavedPage.vue'
 import '~/components/variants/webside/ErrorScreen.vue'
 import '~/components/variants/webside/Storefront/Info.vue'
 import '~/components/variants/webside/Storefront/Legal.vue'
-import SharePreviewPage from '~/pages/_builder-preview/[token].vue'
 import { makeContentPage } from '~~/test/fixtures/contentPage'
 import { failWith } from '~~/test/helpers/api'
+import { openShareLink } from '~~/test/helpers/shareLink'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 
 /** A share link of the page of every text, of a message and of the 404 draws the store's real page, in each design. */
@@ -20,7 +20,8 @@ const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).c
 mockNuxtImport('$api', () => api)
 mockNuxtImport('$fetch', () => api)
 mockNuxtImport('useRequestApi', () => () => api)
-mockNuxtImport('useBuilderSurface', () => () => 'share')
+const surface = vi.hoisted(() => ({ is: null as 'share' | null }))
+mockNuxtImport('useBuilderSurface', () => () => surface.is)
 const { navigateToMock } = vi.hoisted(() => ({ navigateToMock: vi.fn() }))
 mockNuxtImport('navigateTo', () => navigateToMock)
 
@@ -42,7 +43,7 @@ function serve(page: string, anchor: string, texts: unknown = list([])) {
 }
 
 async function open(page: string) {
-  const wrapper = await mountSuspended(SharePreviewPage, { route: `/_builder/preview/${TOKEN}/${page}` })
+  const wrapper = await openShareLink(surface, `/_builder/preview/${TOKEN}/${page}`)
   await flushPromises()
   return wrapper
 }
