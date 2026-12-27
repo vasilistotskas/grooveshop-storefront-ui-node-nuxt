@@ -1,0 +1,10 @@
+kind: fixed
+area: content
+audience: admin
+feature: null
+el:
+  title: Οι φόρμες του καταστήματος στέλνουν με το πρώτο πάτημα
+  body: Όταν ένας πελάτης άφηνε λάθος σε ένα πεδίο και πατούσε το κουμπί, το μήνυμα λάθους το μετακινούσε και το πάτημα χανόταν. Τώρα τα λάθη φαίνονται με το πάτημα και διορθώνονται όσο γράφει, σε επικοινωνία, σύνδεση, εγγραφή, ολοκλήρωση αγοράς και παντού αλλού.
+en:
+  title: Your store's forms answer the first press
+  body: When a shopper left a mistake in a field and pressed the button, the error message moved it and the press was lost. Mistakes now show at the press and clear as they type, in contact, sign-in, sign-up, checkout and everywhere else.

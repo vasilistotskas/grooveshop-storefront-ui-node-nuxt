@@ -39,18 +39,22 @@ defineProps<{
             hover:underline
           "
         >{{ row.text }}</ULink>
-        <span
+        <ProductAssuranceLine
           v-else
+          :text="row.text"
+          :room="row.note ? undefined : row.room"
           class="font-medium text-highlighted"
-        >{{ row.text }}</span>
+        />
         <span
           v-if="row.estimate"
           class="text-default"
         >{{ row.estimate }}</span>
-        <span
+        <ProductAssuranceLine
           v-if="row.note"
+          :text="row.note"
+          :room="row.room"
           class="text-xs text-muted"
-        >{{ row.note }}</span>
+        />
         <ul
           v-if="row.marks"
           class="mt-1.5 flex list-none flex-wrap gap-x-3 gap-y-1.5"

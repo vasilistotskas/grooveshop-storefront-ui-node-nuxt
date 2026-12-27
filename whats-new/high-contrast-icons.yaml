@@ -1,0 +1,10 @@
+kind: fixed
+area: content
+audience: admin
+feature: null
+el:
+  title: Τα εικονίδια παραμένουν ορατά με τα χρώματα υψηλής αντίθεσης του συστήματος
+  body: Όταν οι επισκέπτες χρησιμοποιούν θέμα υψηλής αντίθεσης στη συσκευή τους, τα εικονίδια του καταστήματος παίρνουν το χρώμα του κειμένου. Έτσι βλέπουν και το κουμπί που κλείνει το καλάθι.
+en:
+  title: Store icons stay visible with system high contrast colours
+  body: When visitors use a high contrast theme on their device, store icons follow the text colour. That includes the button that closes the cart.

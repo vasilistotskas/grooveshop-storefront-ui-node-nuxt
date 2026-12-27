@@ -8,6 +8,7 @@ import quote from '../../app/builder/forms/quote.json'
 import visit from '../../app/builder/forms/visit.json'
 import { sendJson } from '../helpers/e2e'
 import { findings, misfits, pageOpener } from './elementPages'
+import { press } from './press'
 import { browserStoreUpstream, DESIGNS } from './store'
 import { startStorefront } from './storefront'
 import type { Storefront } from './storefront'
@@ -57,6 +58,7 @@ const PAGES: Record<string, () => Record<string, BuilderNode>> = {
   quote: () => ready(quote.node),
   visit: () => ready(visit.node),
   small: () => page(small),
+  number: () => page({ name: small.name, people: node('input_number', { label: 'Άτομα', min: 1, max: 10 }) }),
   window: () => ({ section: node('free_section', {}, { modal: node('modal', { title: 'Ζητήστε προσφορά' }, {
     ...page(small).section.blocks,
     'modal-trigger': node('button', { label: 'Άνοιγμα' }),
@@ -174,11 +176,45 @@ describe.concurrent.each(DESIGNS)('a form of the store in the design %s', (desig
       await form(page).getByLabel('Ονοματεπώνυμο').fill('press')
       await form(page).getByRole('radio', { name: /Στέγη/ }).click()
       await form(page).getByLabel('Email').fill('maria')
-      await send(page).click({ position: { x: 40, y: 6 }, delay: 90 })
+      await press(page, send(page))
       await form(page).locator('input[name="email"]:focus').waitFor()
       return page.locator('[data-slot="error"]').allInnerTexts()
     })
     expect(read).toEqual(['Γράψε ένα έγκυρο email.'])
+  })
+
+  it('takes the press on its button, on its lower edge too, from a number that is put right', async () => {
+    const name = `number-${design}`
+    await onPage(design, 'number', { width: 1280 }, async (page) => {
+      await live(page)
+      const people = form(page).getByRole('spinbutton')
+      await form(page).getByLabel('Ονοματεπώνυμο').fill(name)
+      await people.fill('20')
+      await send(page).click()
+      await page.locator('[data-slot="error"]').waitFor()
+      await people.fill('5')
+      await press(page, send(page), 'lower')
+      await until(() => expect(from(name)).toHaveLength(1))
+    })
+  })
+
+  it('is live only when each of its fields is, so what is typed in one whose script comes late is sent', async () => {
+    const name = `late-${design}`
+    await onPage(design, 'number', { width: 1280 }, async (page) => {
+      await page.route('**/_nuxt/*.js', async (route) => {
+        const response = await route.fetch()
+        const body = await response.text()
+        // The script that draws a number field, in whichever file the build put it.
+        if (body.includes('inputNumber.decrement')) await new Promise(resolve => setTimeout(resolve, 1000))
+        await route.fulfill({ response, body })
+      })
+      await page.reload({ waitUntil: 'commit' })
+      await live(page)
+      await form(page).getByLabel('Ονοματεπώνυμο').fill(name)
+      await form(page).getByRole('spinbutton').fill('5')
+      await send(page).click()
+      await until(() => expect(from(name).map(({ values }) => Object.values(values as object))).toEqual([[name, 5]]))
+    })
   })
 
   it('is filled in with the keyboard alone and sent once, and says so where the reader is', async () => {
