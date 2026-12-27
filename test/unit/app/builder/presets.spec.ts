@@ -80,19 +80,25 @@ describe('the presets the library inserts', () => {
     expect(numbers).toEqual([])
   })
 
-  /** The settings a text is one of: the block's, or those of the part whose slot it starts with (`trigger.label`). */
-  const settingsAt = (block: BlockDefinition, path: string) => {
-    const [slot] = path.split('.')
-    const part = block.static[slot!]
-    return part ? { [slot!]: blocks.get(part)!.schema.shape[path.slice(slot!.length + 1)] } : block.schema.shape
+  /** A preset names a setting of the block or of one of its static parts. */
+  const hasSetting = (block: BlockDefinition, path: string): boolean => {
+    const [name, field, ...rest] = path.split('.')
+    if (field === undefined) return Object.hasOwn(block.schema.shape, name!)
+    const part = blocks.get(block.static[name!]!)
+    return !!part && !rest.length && Object.hasOwn(part.schema.shape, field)
   }
+
+  it('rejects a misspelled field on a static part', () => {
+    const hero = blocks.get('hero_showcase')!
+    expect(hasSetting(hero, 'primaryButton.lable')).toBe(false)
+  })
 
   it('names text only for presets and settings that exist', () => {
     const stray = Object.entries(el.presets as Record<string, Record<string, Record<string, string>>>).flatMap(([type, presets]) =>
       Object.entries(presets).flatMap(([preset, settings]) => {
         const block = blocks.get(type)
         if (!block?.presets?.some(({ id }) => id === preset)) return [`${type}.${preset}`]
-        return Object.keys(settings).filter(path => !(path.split('.')[0]! in settingsAt(block, path))).map(path => `${type}.${preset}.${path}`)
+        return Object.keys(settings).filter(path => !hasSetting(block, path)).map(path => `${type}.${preset}.${path}`)
       }))
 
     expect(stray).toEqual([])

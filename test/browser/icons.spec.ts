@@ -19,7 +19,16 @@ const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.mi
 const holding = (blocks: Record<string, BuilderNode>): Record<string, BuilderNode> =>
   ({ section: { type: 'free_section@1', settings: {}, blocks, blockOrder: Object.keys(blocks) } })
 const PAGES: Record<string, Record<string, BuilderNode>> = {
-  'with-usual-icons': holding({ usual: { type: 'icon@1', settings: { name: 'i-lucide-shield-check', size: 64 } } }),
+  'with-usual-icons': {
+    ...holding({ usual: { type: 'icon@1', settings: { name: 'i-lucide-shield-check', size: 64 } } }),
+    text: {
+      type: 'rich_text@1',
+      settings: {
+        content: '<details class="mce-accordion"><summary>Περισσότερα</summary><p>Κείμενο</p></details>'
+          + '<iframe src="https://www.youtube.com/embed/eIiZ-JHL5aw"></iframe>',
+      },
+    },
+  },
   'with-other-icons': holding({
     cake: { type: 'icon@1', settings: { name: 'i-lucide-cake', size: 64 } },
     unknown: { type: 'badge@1', settings: { label: 'Χωρίς εικονίδιο', icon: 'i-lucide-no-such-icon' } },
@@ -155,3 +164,54 @@ describe.concurrent.each(DESIGNS)('an icon outside the usual ones, in the design
     await visitor.close()
   })
 })
+
+describe.each(DESIGNS)('icon colours in %s', (design: Design) => {
+  it('keeps the builder icon, a link and the cart close button in the text colour in high contrast', async () => {
+    const page = await storefront.browser.newPage({ locale: 'el-GR', reducedMotion: 'reduce' })
+    page.setDefaultTimeout(15000)
+    await page.goto(storefront.url(design, '/with-usual-icons'))
+    await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
+
+    if (design === 'ekfyseosfyteias') {
+      await page.getByRole('button', { name: 'Εργαλεία προσβασιμότητας' }).click()
+      await page.getByRole('button', { name: 'Υψηλή αντίθεση' }).click()
+      await page.locator('html.a11y-contrast').waitFor()
+      await page.keyboard.press('Escape')
+      await page.getByRole('dialog').waitFor({ state: 'hidden' })
+    }
+
+    const close = page.getByRole('dialog').getByRole('button', { name: 'Κλείσιμο', exact: true })
+    for (const forcedColors of ['none', 'active'] as const) {
+      if (forcedColors === 'none' && design !== 'ekfyseosfyteias') continue
+      await page.emulateMedia({ forcedColors })
+      expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(forcedColors === 'active')
+      await checkIcon(page.locator('#main-content .i-lucide\\:shield-check'))
+      await checkIcon(page.locator('a .i-mdi\\:facebook:visible').first())
+      await checkIcon(page.locator('details.mce-accordion > summary'), '::after')
+      if (forcedColors === 'active') await checkIcon(page.locator('.embed-facade__play'), '::after')
+
+      await page.evaluate(() => {
+        window.useNuxtApp!().payload.state['$scart-drawer:open'] = true
+      })
+      await checkIcon(close.locator('.i-lucide\\:x'))
+      await close.click()
+      await page.getByRole('dialog').waitFor({ state: 'hidden' })
+    }
+    await page.close()
+  })
+})
+
+/** A mask alone leaves the icon invisible when its fill is the colour of the page. */
+async function checkIcon(icon: Locator, pseudo?: '::after') {
+  await icon.waitFor()
+  const { shape, fill, text } = await icon.evaluate((node, pseudo) => {
+    const style = getComputedStyle(node, pseudo)
+    return {
+      shape: style.maskImage.startsWith('url(') || style.clipPath.startsWith('polygon('),
+      fill: style.backgroundColor,
+      text: getComputedStyle(pseudo ? node : node.parentElement!).color,
+    }
+  }, pseudo)
+  expect(shape, icon.toString()).toBe(true)
+  expect.soft(fill, icon.toString()).toBe(text)
+}

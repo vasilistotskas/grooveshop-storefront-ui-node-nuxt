@@ -1,7 +1,5 @@
 import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { createServer } from 'node:net'
-import type { AddressInfo } from 'node:net'
 import { createInterface } from 'node:readline'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright-core'
@@ -23,7 +21,7 @@ import type { Design } from './store'
 const SERVER = '.output/server/index.mjs'
 const MANIFEST = '.output/server/chunks/virtual/precomputed.mjs'
 
-/** How long the server may take to answer: it boots in about a second. */
+/** How long the server may take to listen: it boots in about a second. */
 const BOOT_TIMEOUT_MS = 30_000
 
 export interface Storefront {
@@ -45,7 +43,6 @@ export async function startStorefront({ preload, upstream = browserStoreUpstream
   const django = await startFakeDjango(upstream)
   const djangoUrl = `http://127.0.0.1:${django.port}`
   const pictures = `http://assets.localhost:${django.port}`
-  const port = await freePort()
   const server = spawn(process.execPath, [...(preload ? ['--import', preload.href] : []), SERVER], {
     // Nothing of this process's own environment but what Node needs.
     env: {
@@ -53,7 +50,8 @@ export async function startStorefront({ preload, upstream = browserStoreUpstream
       TZ: process.env.TZ,
       NODE_ENV: 'production',
       HOST: '127.0.0.1',
-      PORT: String(port),
+      // One the system gives as the server takes it, so no two files that run at once can have the same.
+      PORT: '0',
       NUXT_API_BASE_URL: `${djangoUrl}/api/v1`,
       NUXT_DJANGO_URL: djangoUrl,
       NUXT_AGENT_GATEWAY_URL: 'http://127.0.0.1:1',
@@ -66,9 +64,13 @@ export async function startStorefront({ preload, upstream = browserStoreUpstream
     stdio: ['ignore', 'pipe', 'pipe'],
   })
   let output = ''
+  const listening = Promise.withResolvers<number>()
+  server.once('exit', code => listening.reject(new Error(`The storefront did not start (exit code ${code}):\n${output.slice(-4000)}`)))
   for (const input of [server.stdout, server.stderr]) {
     createInterface({ input }).on('line', (line) => {
       output += `${line}\n`
+      const [, port] = line.match(/^Listening on http:\/\/127\.0\.0\.1:(\d+)/) ?? []
+      if (port) listening.resolve(Number(port))
       // evlog writes one JSON line an event: an answer of the fake Django the storefront refuses is an error here.
       if (line.includes('"level":"error"')) faults.add(`storefront: ${line.slice(0, 600)}`)
     })
@@ -82,16 +84,10 @@ export async function startStorefront({ preload, upstream = browserStoreUpstream
     django.server.close()
   }
 
-  const deadline = Date.now() + BOOT_TIMEOUT_MS
-  while (!(await answers(port))) {
-    if (server.exitCode !== null || Date.now() > deadline) {
-      await stop()
-      throw new Error(`The storefront did not start (exit code ${server.exitCode}):\n${output.slice(-4000)}`)
-    }
-    await new Promise(resolve => setTimeout(resolve, 100))
-  }
-
+  const late = setTimeout(() => listening.reject(new Error(`The storefront did not start in ${BOOT_TIMEOUT_MS} ms:\n${output.slice(-4000)}`)), BOOT_TIMEOUT_MS)
+  let port: number
   try {
+    port = await listening.promise.finally(() => clearTimeout(late))
     browser = await chromium.launch({
       args: [
         // Only this machine: a store's page also names hosts of others (social sign-in, fonts).
@@ -149,16 +145,3 @@ export async function holdBack(visitor: BrowserContext, path: string): Promise<{
 const componentChunks = new Set(Object.entries(manifest).filter(([path]) => path.startsWith('components/')).map(([, { file }]) => chunkUrl(file)))
 /** Whether the script at `url` is one component's own. */
 export const isComponentChunk = (url: string) => componentChunks.has(url)
-
-const answers = (port: number) => fetch(`http://127.0.0.1:${port}/robots.txt`).then(() => true, () => false)
-
-async function freePort(): Promise<number> {
-  const probe = createServer()
-  await new Promise<void>((resolve, reject) => {
-    probe.once('error', reject)
-    probe.listen(0, '127.0.0.1', resolve)
-  })
-  const { port } = probe.address() as AddressInfo
-  await new Promise(resolve => probe.close(resolve))
-  return port
-}

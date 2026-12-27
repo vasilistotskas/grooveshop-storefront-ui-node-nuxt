@@ -1,6 +1,6 @@
 import type { ComponentInternalInstance, InjectionKey } from 'vue'
 
-type PageSections = (() => readonly BuilderSection[])[]
+export type PageSections = (() => readonly BuilderSection[])[]
 export const PAGE_SECTIONS: InjectionKey<PageSections> = Symbol('page-sections')
 /** A page may be made of two documents (an article's, and the one inside its text): one list for each component that draws them. */
 const pages = new WeakMap<ComponentInternalInstance, PageSections>()

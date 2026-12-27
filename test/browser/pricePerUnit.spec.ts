@@ -4,6 +4,7 @@ import { makeCheckoutOffer, unpricedQuote } from '../fixtures/checkoutQuote'
 import { fixtureUuid, makePricePerUnit } from '../fixtures/product'
 import { sendJson } from '../helpers/e2e'
 import { listingStoreUpstream } from './listingStore'
+import { drawn } from './press'
 import { productAddress } from './productStore'
 import { DESIGNS, faults, hostOf, sectionPath } from './store'
 import type { Design } from './store'
@@ -158,7 +159,7 @@ describe.concurrent.each(DESIGNS)('%s, the price per unit', (design) => {
       })
       for (const width of WIDTHS) {
         await page.setViewportSize({ width, height: 900 })
-        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+        await drawn(page)
         const { shown, wrong } = await judge(page)
         if (shown < least) found[`${place} at ${width}`] = `${shown} of ${least}`
         if (wrong.length > 0) found[`${place} at ${width}, wrong`] = wrong
