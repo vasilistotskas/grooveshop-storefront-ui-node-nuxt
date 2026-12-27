@@ -1,5 +1,3 @@
-const NOTICE_ID = 'lost-part'
-
 /** Whether a part of the page has no script and the page stays all the same (`plugins/chunk-reload.client.ts`). */
 export const useLostPart = () => useState('lost-part', () => false)
 
@@ -15,10 +13,15 @@ export function useLostPartNotice(): void {
   const lost = useLostPart()
   const toast = useToast()
   const { t } = useNuxtApp().$i18n
+  // Each notice has an id of its own: `remove` takes away what has the id 200 ms later, a notice made since too.
+  let shown: ReturnType<typeof toast.add>['id'] | undefined
   onNuxtReady(() => watch(lost, (isLost) => {
-    if (!isLost) return toast.remove(NOTICE_ID)
-    toast.add({
-      'id': NOTICE_ID,
+    if (!isLost) {
+      if (shown !== undefined) toast.remove(shown)
+      shown = undefined
+      return
+    }
+    const notice = toast.add({
       'title': t('error.part_lost.title'),
       'description': t('error.part_lost.description'),
       'icon': 'i-lucide-unplug',
@@ -26,8 +29,9 @@ export function useLostPartNotice(): void {
       'duration': 0,
       'actions': [{ label: t('error.part_lost.reload'), color: 'neutral', variant: 'outline', onClick: () => reloadNuxtApp({ force: true }) }],
       'onUpdate:open': (open: boolean) => {
-        lost.value = open
+        if (!open && shown === notice.id) lost.value = false
       },
     })
+    shown = notice.id
   }, { immediate: true }))
 }
