@@ -334,6 +334,10 @@ describe.concurrent.each(DESIGNS)('the checkout in the design %s', (design) => {
 describe.concurrent.each(DESIGNS)('the order confirmation in the design %s', (design) => {
   it('has the order first, the sections once it is there and never before, and the way to withdraw', async () => {
     const { visitor, at } = await buyerOf(design, 'long')
+    // The browser has the sections' scripts by then: nothing but the order holds them back.
+    const earlier = await openLive(visitor, at(`${CONFIRMATION}/${ORDERS.placed.uuid}`))
+    await earlier.getByText(WORDS.last).waitFor({ state: 'attached' })
+    await earlier.close()
     const page = await visitor.newPage()
     page.setDefaultTimeout(15000)
     const { promise, resolve } = Promise.withResolvers<true>()
