@@ -109,10 +109,10 @@ describe('useAccountNavigation', () => {
   })
 
   it('knows when the overview itself is on screen', () => {
-    expect(navigation().onOverview.value).toBe(true)
+    expect(useOnAccountOverview().value).toBe(true)
 
     state.route = 'account-orders___el'
-    expect(navigation().onOverview.value).toBe(false)
+    expect(useOnAccountOverview().value).toBe(false)
   })
 
   it('counts unseen notifications beside their entry, and nothing when all are seen', () => {

@@ -1,3 +1,9 @@
+# [3.441.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.440.1...v3.441.0) (2026-12-27)
+
+### Features
+
+* **builder:** the account's pages are templates of the page builder ([#964](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/964)) ([ba8a13f](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/ba8a13fcc37bc7a9be1ea53f4ddd8e061be1c6f7))
+
 ## [3.440.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.440.0...v3.440.1) (2026-12-27)
 
 ### Bug Fixes

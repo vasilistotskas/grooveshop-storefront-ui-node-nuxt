@@ -32,7 +32,8 @@ mockNuxtImport('$fetch', () => api)
 vi.mock('~/pages/_builder.vue', () => ({ default: defineComponent({ render: () => null }) }))
 
 const CONTACT = 'template:contact'
-const URL = `/api/builder/documents/${encodeURIComponent(CONTACT)}`
+const urlOf = (key: string) => `/api/builder/documents/${encodeURIComponent(key)}`
+const URL = urlOf(CONTACT)
 const FORM = { type: 'contact_form@1', settings: {} }
 const TEXT = { type: 'rich_text@1', settings: { content: '<p>Γεια</p>' } }
 const NAME = labels.blocks.contact_form.label
@@ -41,8 +42,8 @@ const settings = componentTexts(settingsSource, 'PageSettings.vue')
 const outline = componentTexts(outlineSource, 'OutlineTree.vue')
 const inspector = componentTexts(inspectorSource, 'Inspector.vue')
 
-const detail = (sections: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({
-  ...makeBuilderDocumentRow({ key: CONTACT }),
+const detail = (sections: Record<string, unknown>, { key = CONTACT, extra = {} }: { key?: string, extra?: Record<string, unknown> } = {}) => ({
+  ...makeBuilderDocumentRow({ key }),
   draft: { sections, order: Object.keys(sections), ...extra },
   i18n: {},
   draftCatalogueHash: 'h',
@@ -50,17 +51,17 @@ const detail = (sections: Record<string, unknown>, extra: Record<string, unknown
 
 let unmount: (() => void) | undefined
 
-async function mount(component: Component, { node = 'form', sections = { text: TEXT, form: FORM } as Record<string, unknown>, extra = {}, props = {} } = {}) {
-  api.routes({ '/api/builder/documents': [makeBuilderDocumentRow({ key: CONTACT })], [URL]: detail(sections, extra) })
+async function mount(component: Component, { key = CONTACT, node = 'form', sections = { text: TEXT, form: FORM } as Record<string, unknown>, extra = {}, props = {} } = {}) {
+  api.routes({ '/api/builder/documents': [makeBuilderDocumentRow({ key })], [urlOf(key)]: detail(sections, { key, extra }) })
   const store = useBuilderEditorStore()
   store.role = 'admin'
-  await store.open(CONTACT)
+  await store.open(key)
   const wrapper = await mountSuspended(defineComponent({
     render: () => h(UApp, null, { default: () => h(component, props) }),
-  }), { route: `/_builder?doc=${CONTACT}&node=${CONTACT}/${node}`, attachTo: document.body })
+  }), { route: `/_builder?doc=${key}&node=${key}/${node}`, attachTo: document.body })
   await flushPromises()
   unmount = () => wrapper.unmount()
-  return { wrapper, store, order: () => store.opened[CONTACT]!.copy.draft.order }
+  return { wrapper, store, order: () => store.opened[key]!.copy.draft.order }
 }
 
 const named = (wrapper: Awaited<ReturnType<typeof mount>>['wrapper']) => wrapper.findAll('button').map(button => button.attributes('aria-label') ?? button.text())
@@ -86,6 +87,40 @@ describe('the outline', () => {
       `${NAME}, κλειδωμένη: η σελίδα τη χρειάζεται, γι' αυτό μόνο μετακινείται`,
     ])
     expect(rows.every(row => row.find('[data-builder-drag]').exists())).toBe(true)
+  })
+})
+
+/** The pages whose working part stays above every other section: each surface says so, and none offers to move it or to put a section over it. */
+describe.each([
+  ['template:cart', 'cart_main'],
+  ['template:account', 'account_overview'],
+  ['template:account-page', 'account_page'],
+] as const)('a working part that stays first (%s)', (key, type) => {
+  const sections = { main: { type: `${type}@1`, settings: {} }, text: TEXT }
+  const at = { key, sections, node: 'main' }
+
+  it('is said to stay first in the outline', async () => {
+    const { wrapper } = await mount(BuilderOutlineTree, { ...at, props: { documentKey: key, label: 'Αυτή η σελίδα' } })
+    expect(wrapper.findAll('[role="treeitem"]')[0]!.text().replace(/\s+/g, ' ').trim()).toBe(`${labels.blocks[type].label}, κλειδωμένη: η σελίδα τη χρειάζεται, γι' αυτό μένει πάντα πρώτη`)
+  })
+
+  it('is said to in the toolbar, where neither it nor the section below it is moved past the other', async () => {
+    const { wrapper } = await mount(BuilderNodeActions, at)
+    const disabled = (name: string) => wrapper.get(`button[aria-label="${actions.t(name)}"]`).attributes('disabled') !== undefined
+    expect([disabled('moveUp'), disabled('moveDown')]).toEqual([true, true])
+    await wrapper.get(`button[aria-label="${actions.t('locked.label')}"]`).trigger('click')
+    await vi.waitFor(() => expect(document.body.textContent).toContain(actions.t('locked.whyFirst')))
+    wrapper.unmount()
+
+    resetBuilderEditorStores()
+    const below = await mount(BuilderNodeActions, { ...at, node: 'text' })
+    expect(below.wrapper.get(`button[aria-label="${actions.t('moveUp')}"]`).attributes('disabled')).toBeDefined()
+  })
+
+  it('is said to in the settings pane', async () => {
+    const { wrapper } = await mount(BuilderInspector, at)
+    expect(wrapper.text()).toContain(inspector.t('locked.staysFirst'))
+    expect(wrapper.text()).not.toContain(inspector.t('locked.description'))
   })
 })
 

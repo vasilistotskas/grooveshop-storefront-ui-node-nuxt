@@ -224,7 +224,7 @@ function expectOnlyKnown(design: Design, section: string, checked: Checked[]) {
 
 const undecidedContrast = (checked: Checked[]) => checked.map(({ state, undecided }) => `${state} ${undecided}`).join(', ')
 
-/** What a signed-in shopper has: the cart, the checkout and the account's pages, which no section draws. */
+/** What a signed-in shopper has: the cart, the checkout and the account's pages, as a store that saved none of them has them. */
 const SHOPPER_PAGES = ['/cart', '/checkout', '/account', '/account/orders', '/account/addresses', '/account/addresses/new', '/account/favourites/products', '/account/favourites/posts', '/account/reviews', '/account/email']
 
 /**

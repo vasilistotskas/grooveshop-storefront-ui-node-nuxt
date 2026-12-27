@@ -263,13 +263,13 @@ export const useBuilderEditorStore = defineStore('builderEditor', () => {
   /**
    * Moves a node to place `to` among its siblings (0 is the first), as a
    * change, however it was asked for: the toolbar, a shortcut or a drag.
-   * Nothing happens where it cannot go (`canMoveNode`, `withLeadingAnchor`).
+   * Nothing happens where it cannot go (`moveBuilderNode`).
    */
   function move(key: string, nodeId: string, to: number): void {
     const copy = opened.value[key]?.copy
-    if (!canEdit.value || !copy || !canMoveNode(copy, nodeId, to)) return
-    const next = withLeadingAnchor(key, moveNode(copy, nodeId, to))
-    if (sameWorkingCopy(copy, next)) return
+    if (!canEdit.value || !copy) return
+    const next = moveBuilderNode(key, copy, nodeId, to)
+    if (next === copy) return
     change(key, next)
     moved.value = { documentKey: key, nodeId, index: to, count: builderNodeSiblings(next, nodeId)!.length }
   }

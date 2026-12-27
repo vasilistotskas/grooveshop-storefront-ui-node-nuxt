@@ -201,6 +201,17 @@ describe('the canvas of a private page', () => {
     wrapper.unmount()
   })
 
+  it('says of the account that only the orders are shown, and of no page that is shown itself', async () => {
+    api.routes({ '/api/builder/preview': PREVIEW })
+    const says = async (documentKey: string) => {
+      const wrapper = await mount(documentKey)
+      return [wrapper.get('iframe').attributes('src'), wrapper.text().includes('Οι άλλες σελίδες του λογαριασμού δεν έχουν δική τους προεπισκόπηση')]
+    }
+    expect(await says('template:account-page')).toEqual([`/_builder/template/account-page?${BUILDER_CANVAS_QUERY}`, true])
+    expect(await says('template:account')).toEqual([`/_builder/template/account?${BUILDER_CANVAS_QUERY}`, false])
+    expect(await says('template:cart')).toEqual([`/_builder/template/cart?${BUILDER_CANVAS_QUERY}`, false])
+  })
+
   it('is shown in the state the person picks, and as it opens again on another page', async () => {
     api.routes({ '/api/builder/preview': PREVIEW })
     const documentKey = ref('template:cart')

@@ -2,7 +2,7 @@
  * The selected section or block, as the editor's controls act on it: which
  * document and node it is, what it is called, whether it is hidden, and the
  * structural changes it allows (move, duplicate, hide or show, remove; a
- * page's working part only moves, `builderAnchorRule`), each
+ * page's working part only moves, or stays first, `builderAnchorRule`), each
  * already applied through the editor store, so it is recorded for undo and
  * saved. `undefined` while nothing is selected, or the selected node is gone
  * (removed, or the address names one that does not exist).
@@ -23,7 +23,7 @@ export function useBuilderSelection() {
     // A static part of its section: hidden or shown, never moved, copied or removed.
     const slot = builderStaticSlot(copy, parsed.nodeId, builderEditorBlocks)
     const part = slot !== undefined
-    const { anchor, mayHide, mayRemove } = builderAnchorRule(parsed.documentKey, copy.draft, parsed.nodeId)
+    const { anchor, staysFirst, mayHide, mayRemove } = builderAnchorRule(parsed.documentKey, copy.draft, parsed.nodeId)
     return {
       ...parsed,
       label: part ? partLabel(slot) : nodeLabel(node),
@@ -31,12 +31,13 @@ export function useBuilderSelection() {
       index,
       part,
       anchor,
+      staysFirst,
       /** The section group whose working part it is: every page of the store has it, so the reasons it stays are not one page's. */
       group: anchor && parseBuilderDocumentKey(parsed.documentKey).kind === 'group' ? parseBuilderDocumentKey(parsed.documentKey).name as AnchoredGroup : undefined,
       canHide: mayHide,
       canRemove: !part && mayRemove,
-      canMoveUp: !part && canMoveNode(copy, parsed.nodeId, index - 1),
-      canMoveDown: !part && canMoveNode(copy, parsed.nodeId, index + 1),
+      canMoveUp: !part && moveBuilderNode(parsed.documentKey, copy, parsed.nodeId, index - 1) !== copy,
+      canMoveDown: !part && moveBuilderNode(parsed.documentKey, copy, parsed.nodeId, index + 1) !== copy,
       canDuplicate: canDuplicateNode(copy, parsed.nodeId, builderEditorBlocks),
     }
   })

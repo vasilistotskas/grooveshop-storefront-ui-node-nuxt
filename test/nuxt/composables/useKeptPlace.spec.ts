@@ -20,8 +20,11 @@ async function boxAt(top: number) {
     await wrapper.vm.$nextTick()
     return [box.className, box.style.minHeight]
   }
-  return { fill, look, scrollTo: (value: number) => {
+  const moveTo = (value: number) => {
     at.top = value
+  }
+  return { fill, look, moveTo, scrollTo: (value: number) => {
+    moveTo(value)
     window.dispatchEvent(new Event('scroll'))
   } }
 }
@@ -39,6 +42,22 @@ describe('useKeptPlace', () => {
     expect(await look()).toEqual(['', '600px'])
     scrollTo(100)
     expect(await look()).toEqual(['', '600px'])
+  })
+
+  it('measures its own on the page the visitor goes on to, when the box stays', async () => {
+    const { look, fill } = await boxAt(300)
+    fill()
+    expect(await look()).toEqual(['', '500px'])
+    await useRouter().push('/contact')
+    await vi.waitFor(async () => expect(await look()).toEqual(['', '']))
+
+    // One not let go of yet does it by where the next page has it.
+    const late = await boxAt(-200)
+    late.fill()
+    expect(await late.look()).toEqual(WAITS)
+    late.moveTo(500)
+    await useRouter().push('/contact')
+    await vi.waitFor(async () => expect(await late.look()).toEqual(['', '300px']))
   })
 
   it('keeps nothing of a box that is below the window', async () => {

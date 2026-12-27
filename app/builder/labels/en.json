@@ -386,6 +386,12 @@
         }
       }
     },
+    "account_overview": {
+      "label": "Account overview"
+    },
+    "account_page": {
+      "label": "Account page"
+    },
     "cart_main": {
       "label": "Cart"
     },
@@ -1316,6 +1322,8 @@
     "content-page": "Text page",
     "message": "Message page",
     "cart": "Cart",
+    "account": "Account overview",
+    "account-page": "Account pages",
     "not-found": "Page not found",
     "contact": "Contact",
     "feedback": "Feedback",

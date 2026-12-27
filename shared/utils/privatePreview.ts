@@ -8,6 +8,8 @@ interface PrivatePage {
   visitor: 'guest' | 'customer'
   /** The states the editor can show it in (`BUILDER_PRIVATE_STATE_QUERY`), the first one unasked; left out, it has one. */
   states?: readonly PrivatePageState[]
+  /** The template draws other pages too, which have no preview of their own: the editor says so. */
+  oneOfMany?: true
 }
 
 /** What the sample visitor's cart is: with products in it, empty, or with products that ran out since. */
@@ -45,6 +47,8 @@ export const PRIVATE_PAGES = {
   'cart': { address: '/cart', visitor: 'guest', states: ['full', 'empty', 'sold-out'] },
   'checkout': { address: '/checkout', visitor: 'guest' },
   'account': { address: '/account', visitor: 'customer' },
+  // The orders stand for every page of the account but the overview.
+  'account-page': { address: '/account/orders', visitor: 'customer', oneOfMany: true },
   'sign-in': { address: '/account/login', visitor: 'guest' },
 } as const satisfies Readonly<Record<string, PrivatePage>>
 
@@ -67,6 +71,9 @@ export function privatePageStates(name: string): readonly PrivatePageState[] {
   const page: PrivatePage = PRIVATE_PAGES[name]
   return page.states ?? []
 }
+
+/** Whether a template's preview shows one of the pages it draws, and stands for the others. */
+export const privatePageIsOneOfMany = (name: string): boolean => isPrivatePageKey(name) && 'oneOfMany' in PRIVATE_PAGES[name]
 
 /** The state a preview's address (with its query) asks for: one its page has, else `full`. */
 export function privatePreviewState(path: string): PrivatePageState {

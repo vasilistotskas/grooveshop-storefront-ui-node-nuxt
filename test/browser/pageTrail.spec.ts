@@ -3,11 +3,13 @@ import type { BuilderNode } from '../../shared/types/builder'
 import { pageHasTrail } from '../../shared/utils/pageTrail'
 import { STATIC_LAYOUT_ROUTES, layoutAccepts, staticLayoutPageTypesFor } from '../../shared/utils/staticLayoutRoutes'
 import type { StaticLayoutPageType } from '../../shared/utils/staticLayoutRoutes'
+import { isPrivatePageKey, PRIVATE_PAGES } from '../../shared/utils/privatePreview'
 import { BROWSER_ACCEPT, requestAs, sendJson } from '../helpers/e2e'
 import type { FakeDjangoHandler } from '../helpers/e2e'
+import { accountStoreUpstream, shopperCookie } from './accountStore'
 import { BLOG_PAGES } from './blogStore'
 import { findings, node, opening, section } from './elementPages'
-import { INFO_PAGES, infoStoreUpstream } from './infoStore'
+import { INFO_PAGES } from './infoStore'
 import { LISTINGS } from './listingStore'
 import { productAddress } from './productStore'
 import { DESIGNS, RELEASE, SCHEMA, sendSavedPage, wordOf } from './store'
@@ -40,7 +42,7 @@ const upstream: FakeDjangoHandler = (req, res, url) => {
   const page = PAGES[wordOf(req)]
   // The band inside the article holds one too, beside the page's own.
   if (page && template === 'blog-post-middle' && wordOf(req) === 'over') return sendSavedPage(res, template, { inside: placed })
-  if (!page || !template || !Object.hasOwn(STATIC_LAYOUT_ROUTES, template) || template === 'blog-post-middle') return infoStoreUpstream(req, res, url)
+  if (!page || !template || !Object.hasOwn(STATIC_LAYOUT_ROUTES, template) || template === 'blog-post-middle') return accountStoreUpstream(req, res, url)
   const route = STATIC_LAYOUT_ROUTES[template]
   const { settings = {}, sections } = page('anchor' in route ? { anchor: { type: `${route.anchor}@1`, settings: {} } } : {})
   sendJson(res, { ...RELEASE, groups: {}, page: { key: `template:${template}`, version: 1, settings, sections, order: Object.keys(sections) } })
@@ -50,7 +52,7 @@ const upstream: FakeDjangoHandler = (req, res, url) => {
 const addressOf = (page: StaticLayoutPageType): string => {
   const route = STATIC_LAYOUT_ROUTES[page]
   if ('path' in route) return route.path
-  if (page === 'cart') return '/cart'
+  if (isPrivatePageKey(page)) return PRIVATE_PAGES[page].address
   return { ...LISTINGS, ...BLOG_PAGES }[page as keyof typeof LISTINGS]?.address
     ?? (page === 'product' ? productAddress('plain') : Object.values(INFO_PAGES).find(({ template }) => template === page)!.address)
 }
@@ -66,7 +68,10 @@ afterAll(async () => {
 /** The trails the server's HTML has (Nuxt UI's own name for one, and ekfyseosfyteias's), each by the words of its links and where it stands. */
 async function trails(design: Design, page: StaticLayoutPageType, store: string) {
   const { hostname, port } = new URL(storefront.url(design, '/', store))
-  const { statusCode, body } = await requestAs(new URL(addressOf(page), `http://127.0.0.1:${port}`), hostname, BROWSER_ACCEPT)
+  // A page of the account is there for who is signed in.
+  const cookie = isPrivatePageKey(page) && PRIVATE_PAGES[page].visitor === 'customer' ? await shopperCookie(storefront.url(design, '/', store)) : undefined
+  const { statusCode, body } = await requestAs(new URL(addressOf(page), `http://127.0.0.1:${port}`), hostname, { ...BROWSER_ACCEPT, ...(cookie && { cookie }) })
+  expect(statusCode).not.toBe(302)
   const main = body.slice(body.indexOf('<main'))
   const start = main.indexOf(START)
   return {

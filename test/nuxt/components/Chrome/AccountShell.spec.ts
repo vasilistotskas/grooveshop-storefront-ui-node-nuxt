@@ -31,8 +31,8 @@ mockNuxtImport('useAccountNavigation', () => () => ({
     current: key === 'orders' ? state.ordersMark : undefined,
     ...(key === 'notifications' ? { badge: 3 } : {}),
   }))),
-  onOverview: computed(() => state.onOverview),
 }))
+mockNuxtImport('useOnAccountOverview', () => () => computed(() => state.onOverview))
 mockNuxtImport('useSignOut', () => () => ({ signOut, signingOut: ref(false) }))
 mockNuxtImport('useUserSession', () => () => ({
   loggedIn: ref(true),
