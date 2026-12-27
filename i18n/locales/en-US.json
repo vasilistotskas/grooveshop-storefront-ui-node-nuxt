@@ -37,7 +37,12 @@
     "rejected": "The request was not accepted.",
     "details": "Details",
     "code_label": "Code",
-    "request_id_label": "Request ID"
+    "request_id_label": "Request ID",
+    "part_lost": {
+      "title": "Part of the page did not load",
+      "description": "If something on the page does not respond, it has to load again. Anything typed and not sent will be lost.",
+      "reload": "Load again"
+    }
   },
   "chat": {
     "error": {

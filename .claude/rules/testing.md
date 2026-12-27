@@ -289,6 +289,13 @@ address (`startup-guard.client.ts`, `chunk-reload.client.ts`,
 `useChunkFailureBoundary`). It finds the scripts through the build's manifest
 (`chunkOf`), never by a file name.
 
+`test/browser/typedText.spec.ts` does the same to a page somebody has typed in, in
+every design: what they typed stays once the page and its form are live, whichever
+script is missing, and they are told that a part did not load
+(`useLostPartNotice`). A page that could not start, or whose form is what was lost,
+loads again. A test of a lost script holds a second one back until the first has
+failed: on a fast line everything is live before the loss is told, and a wrong rule passes.
+
 ## The late-answer check
 
 `test/browser/lateAnswers.spec.ts` holds the answer to a request back while the

@@ -52,6 +52,7 @@ export const SECONDS: Readonly<Record<string, number>> = {
   'earlyPress': 28,
   'footer': 27,
   'sharePreview': 26,
+  'typedText': 25,
   'pricePerUnit': 24,
   'reviewAnswer': 22,
   'freeSectionPage': 20,

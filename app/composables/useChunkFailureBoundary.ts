@@ -13,17 +13,23 @@
  * part and page-builder section (each a `defineAsyncComponent`:
  * `variantRegistry.ts`, `componentRegistry.ts`), and around each section
  * (`PageSection/Body.vue`), whose own error boundary would otherwise take
- * this error for the section's and remove it. Browser only: on the
+ * this error for the section's and remove it. Any other error boundary needs one
+ * inside it too (`ChunkFailureBoundary.vue`). Browser only: on the
  * server a chunk that cannot be imported is a broken image and must fail.
  *
  * Nothing is lost by stopping it here: Vite reports the failed import as
  * `vite:preloadError`, which Nuxt turns into `app:chunkError`, which
- * reloads the page once (`plugins/chunk-reload.client.ts`) and which
- * `plugins/error-reporting.client.ts` logs.
+ * reloads the page once, or tells the visitor that a part is missing
+ * (`plugins/chunk-reload.client.ts`, which hears here where that part is),
+ * and which `plugins/error-reporting.client.ts` logs.
  */
 export function useChunkFailureBoundary() {
   if (import.meta.server) return
-  onErrorCaptured((error) => {
-    if (isChunkLoadError(serializeClientError(error))) return false
+  const nuxtApp = useNuxtApp()
+  onErrorCaptured((error, instance) => {
+    if (!isChunkLoadError(serializeClientError(error))) return
+    const part: unknown = instance?.$el
+    if (part instanceof Node) void nuxtApp.callHook('page:part-lost', part)
+    return false
   })
 }

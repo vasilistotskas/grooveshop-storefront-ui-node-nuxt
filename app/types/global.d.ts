@@ -41,6 +41,8 @@ declare module '#app' {
 
   interface RuntimeNuxtHooks {
     'auth:change': (payload: { detail: AllAuthResponse | AllAuthResponseError, explicit?: boolean }) => HookResult
+    /** A part of the page has no script: `part` is where what the server drew of it begins (`useChunkFailureBoundary`). */
+    'page:part-lost': (part: Node) => HookResult
   }
 }
 

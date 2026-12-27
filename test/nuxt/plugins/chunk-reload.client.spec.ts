@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { navigationTargetOf } from '~/utils/clientErrors'
 
@@ -20,6 +20,13 @@ describe('chunk-reload plugin', () => {
 
   beforeEach(() => {
     window.history.replaceState(null, '', '/blog?page=2#posts')
+    useLostPart().value = false
+    // `reloadNuxtApp` notes each reload; one it refuses leaves the note as it was.
+    let reloads = 0
+    reload.mockImplementation(() => sessionStorage.setItem('nuxt:reload', String(++reloads)))
+  })
+  afterEach(() => {
+    sessionStorage.clear()
   })
 
   it('loads the address in the browser again while nothing is navigating', async () => {
@@ -63,10 +70,12 @@ describe('chunk-reload plugin', () => {
       vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
     })
 
-    it('keeps the page it shows', async () => {
+    it('keeps the page it shows, and says what is missing once the connection is back', async () => {
       await failed()
+      expect([reload.mock.calls, useLostPart().value]).toEqual([[], false])
 
-      expect(reload).not.toHaveBeenCalled()
+      window.dispatchEvent(new Event('online'))
+      expect([reload.mock.calls, useLostPart().value]).toEqual([[], true])
     })
 
     it('still loads the page a navigation heads for', async () => {
@@ -79,9 +88,44 @@ describe('chunk-reload plugin', () => {
     })
   })
 
+  it('says that a part is missing when the page was loaded again for it already, and not when it is now', async () => {
+    await failed()
+    expect(useLostPart().value).toBe(false)
+
+    reload.mockImplementation(() => {})
+    await failed()
+    expect(useLostPart().value).toBe(true)
+  })
+
   it('loads the page again when a newer build is out', async () => {
     await useNuxtApp().callHook('app:manifest:update', undefined)
 
     expect(reload).toHaveBeenCalledExactlyOnceWith()
+  })
+
+  describe('a page somebody has typed in', () => {
+    beforeEach(() => {
+      const field = document.body.appendChild(document.createElement('input'))
+      field.dispatchEvent(new Event('input', { bubbles: true }))
+      field.remove()
+    })
+
+    it('stays once it is live, and says that a part is missing', async () => {
+      await failed()
+
+      expect([reload.mock.calls, useLostPart().value]).toEqual([[], true])
+    })
+
+    it('still loads the page they go on to, and is one they typed in no more there', async () => {
+      const to = at('/products')
+      navigationTargetOf(useNuxtApp()).start(to)
+      await failed()
+      navigationTargetOf(useNuxtApp()).settle(to)
+      expect(reload).toHaveBeenCalledExactlyOnceWith({ path: '/products', ttl: FIVE_MINUTES })
+
+      window.history.replaceState(null, '', '/products')
+      await failed()
+      expect(reload).toHaveBeenCalledTimes(2)
+    })
   })
 })

@@ -235,67 +235,69 @@ useSeoMeta({
           <CheckoutDeliveryAndPayment v-if="currentStep === 0 && !awaitsOnlinePayment" />
 
           <NuxtErrorBoundary @error="onBoundaryError">
-            <!-- Stripe or Viva Wallet, once the order exists. -->
-            <CheckoutOnlinePaymentView
-              v-if="awaitsOnlinePayment && createdOrder"
-              :created-order="createdOrder"
-              :selected-pay-way="selectedPayWay!"
-              :is-stripe-payment="isStripePayment"
-              :is-viva-wallet-payment="isVivaWalletPayment"
-              @payment-error="onPaymentError"
-              @back-to-form="backToForm"
-            />
+            <ChunkFailureBoundary>
+              <!-- Stripe or Viva Wallet, once the order exists. -->
+              <CheckoutOnlinePaymentView
+                v-if="awaitsOnlinePayment && createdOrder"
+                :created-order="createdOrder"
+                :selected-pay-way="selectedPayWay!"
+                :is-stripe-payment="isStripePayment"
+                :is-viva-wallet-payment="isVivaWalletPayment"
+                @payment-error="onPaymentError"
+                @back-to-form="backToForm"
+              />
 
-            <CheckoutStepPersonalInfo
-              v-else-if="currentStep === 0"
-              v-model:form-state="formState"
-              :schema="step1Schema"
-              :country-options="countryOptions"
-              :server-errors="stepErrors[CHECKOUT_STEP.details]"
-              :saved-addresses="savedAddresses"
-              :selected-saved-address-id="selectedSavedAddressId"
-              :address-ids-needing-update="addressIdsNeedingUpdate"
-              :mode="addressEntryMode"
-              @next="() => nextStep(CHECKOUT_STEP.details)"
-              @select-saved-address="selectSavedAddress"
-              @use-new-address="useNewAddress"
-              @edit-address="editSelectedAddress"
-            />
+              <CheckoutStepPersonalInfo
+                v-else-if="currentStep === 0"
+                v-model:form-state="formState"
+                :schema="step1Schema"
+                :country-options="countryOptions"
+                :server-errors="stepErrors[CHECKOUT_STEP.details]"
+                :saved-addresses="savedAddresses"
+                :selected-saved-address-id="selectedSavedAddressId"
+                :address-ids-needing-update="addressIdsNeedingUpdate"
+                :mode="addressEntryMode"
+                @next="() => nextStep(CHECKOUT_STEP.details)"
+                @select-saved-address="selectSavedAddress"
+                @use-new-address="useNewAddress"
+                @edit-address="editSelectedAddress"
+              />
 
-            <CheckoutStepShipping
-              v-else-if="currentStep === 1"
-              v-model:form-state="formState"
-              :schema="step2Schema"
-              :api-options="shippingOptions"
-              :quoted-options="quote?.shippingOptions ?? null"
-              :quote-pending="quotePending"
-              :options-error="shippingOptionsError"
-              :over-weight="shippingOverWeight"
-              :region-options="regionOptions"
-              :retry-regions="retryRegions"
-              :postcode-example="postcodeExample"
-              :selected-country="selectedCountry"
-              :acs-enabled="acsEnabled"
-              :b2b-invoicing-enabled="b2bInvoicingEnabled"
-              :mode="addressEntryMode"
-              :selected-saved-address-id="selectedSavedAddressId"
-              :server-errors="stepErrors[CHECKOUT_STEP.delivery]"
-              @next="() => nextStep(CHECKOUT_STEP.delivery)"
-              @back="prevStep"
-              @retry-options="retryShippingOptions"
-            />
+              <CheckoutStepShipping
+                v-else-if="currentStep === 1"
+                v-model:form-state="formState"
+                :schema="step2Schema"
+                :api-options="shippingOptions"
+                :quoted-options="quote?.shippingOptions ?? null"
+                :quote-pending="quotePending"
+                :options-error="shippingOptionsError"
+                :over-weight="shippingOverWeight"
+                :region-options="regionOptions"
+                :retry-regions="retryRegions"
+                :postcode-example="postcodeExample"
+                :selected-country="selectedCountry"
+                :acs-enabled="acsEnabled"
+                :b2b-invoicing-enabled="b2bInvoicingEnabled"
+                :mode="addressEntryMode"
+                :selected-saved-address-id="selectedSavedAddressId"
+                :server-errors="stepErrors[CHECKOUT_STEP.delivery]"
+                @next="() => nextStep(CHECKOUT_STEP.delivery)"
+                @back="prevStep"
+                @retry-options="retryShippingOptions"
+              />
 
-            <CheckoutStepPayment
-              v-else-if="currentStep === 2"
-              v-model:form-state="formState"
-              v-model:newsletter-wanted="newsletter.wants.value"
-              :schema="step3Schema"
-              :pay-way-options="quotedPayWayOptions"
-              :is-submitting="isSubmitting"
-              :legal-texts-changed="legalTextsChanged"
-              :newsletter-consent="newsletter.available.value ? newsletter.consent.value : null"
-              @submit="onSubmit"
-            />
+              <CheckoutStepPayment
+                v-else-if="currentStep === 2"
+                v-model:form-state="formState"
+                v-model:newsletter-wanted="newsletter.wants.value"
+                :schema="step3Schema"
+                :pay-way-options="quotedPayWayOptions"
+                :is-submitting="isSubmitting"
+                :legal-texts-changed="legalTextsChanged"
+                :newsletter-consent="newsletter.available.value ? newsletter.consent.value : null"
+                @submit="onSubmit"
+              />
+            </ChunkFailureBoundary>
 
             <template #error="{ error, clearError }">
               <UAlert
