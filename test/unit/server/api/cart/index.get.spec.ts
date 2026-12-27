@@ -108,13 +108,16 @@ describe('GET /api/cart', () => {
       expect(response.logger.level).toBe('warn')
     })
 
-    it('warns when a signed-in session carries neither a token nor a cart, which is no visitor without a cart', async () => {
+    it.each([
+      ['no cart', undefined, false],
+      ['the cart of a guest', { cookie: `cart-id=${CART_UUID}` }, true],
+    ])('warns when a signed-in session lost its token, with %s, and takes it for no guest', async (_cart, headers, cartId) => {
       testSession.set({ user: { id: 6 } })
 
-      const response = await getCart()
+      const response = await getCart(headers)
 
       expect(response.status).toBe(401)
-      expect(response.logger.fields).toMatchObject({ cart: { signedIn: true, accessToken: false, cartId: false, outcome: 'no-identity' } })
+      expect(response.logger.fields).toMatchObject({ cart: { signedIn: true, accessToken: false, cartId, outcome: 'no-identity' } })
       expect(response.logger.level).toBe('warn')
       expect(backend.requests).toEqual([])
     })

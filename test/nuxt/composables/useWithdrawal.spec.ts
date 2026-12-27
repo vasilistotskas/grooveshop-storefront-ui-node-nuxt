@@ -97,6 +97,43 @@ describe('useWithdrawal', () => {
       expect([flow.step.value, held.value]).toEqual(['confirm', false])
     })
 
+    // The shopper's right by law: Django refused the old token and recorded nothing, so the statement goes again at once.
+    it('no longer once it was refused for a token replaced meanwhile, and it is sent again at once', async () => {
+      const { held } = usePageHold()
+      api.routes({ [LOOKUP]: makeWithdrawalEligibility(), [SEND]: failWith(SESSION_REPLACED) })
+      const flow = await guestAtConfirmation()
+      await flow.confirm()
+      expect([flow.step.value, flow.pending.value, held.value]).toEqual(['confirm', false, false])
+
+      api.routes({ [LOOKUP]: makeWithdrawalEligibility(), [SEND]: makeWithdrawal() })
+      await flow.confirm()
+      expect([flow.step.value, held.value, sent()[1]]).toEqual(['done', false, sent()[0]])
+    })
+
+    // Django refused the token before it looked at the statement: the first send may still be recorded.
+    it.each([401, SESSION_REPLACED])('still when the repeat of an unanswered one is refused with a %i', async (status) => {
+      const { held } = usePageHold()
+      api.routes({ [LOOKUP]: makeWithdrawalEligibility(), [SEND]: failWith(502) })
+      const flow = await guestAtConfirmation()
+      await flow.confirm()
+
+      api.routes({ [LOOKUP]: makeWithdrawalEligibility(), [SEND]: failWith(status) })
+      await flow.confirm()
+      expect(held.value).toBe(true)
+
+      api.routes({ [LOOKUP]: makeWithdrawalEligibility(), [SEND]: makeWithdrawal() })
+      await flow.confirm()
+      expect([flow.step.value, held.value, new Set(sent().map(({ key }) => key)).size]).toEqual(['done', false, 1])
+    })
+
+    it('still when Django\'s answer could not be read: it may be recorded', async () => {
+      const { held } = usePageHold()
+      api.routes({ [LOOKUP]: makeWithdrawalEligibility(), [SEND]: failWith(UNREADABLE_ANSWER) })
+      const flow = await guestAtConfirmation()
+      await flow.confirm()
+      expect(held.value).toBe(true)
+    })
+
     it('also after the dialog of a statement without an answer is closed, until it is sent again and answered', async () => {
       const { held } = usePageHold()
       api.routes({ [LOOKUP]: makeWithdrawalEligibility(), [SEND]: failWith(502) })

@@ -82,6 +82,13 @@ export function statusOf(error: unknown): number | undefined {
 /** The app's `/api` calls that are a POST only because what they ask does not fit an address: they order and change nothing. */
 const READS_BY_POST = /\/(?:cart\/quote|giftcard\/check|withdrawal\/lookup|address-validation|favourites-by-products|liked-comments|liked-posts|builder\/preview|publish\/check)$/
 
+const isGet = (method: unknown) => typeof method !== 'string' || ['GET', 'HEAD'].includes(method.toUpperCase())
+
+/** Whether a call to `/api` only reads, sent as a GET or as a POST (`READS_BY_POST`): asked twice, it does nothing twice. */
+export function isReadCall(request: unknown, method: unknown): boolean {
+  return isGet(method) || (typeof request === 'string' && READS_BY_POST.test(request.split('?')[0]!))
+}
+
 /**
  * What a call that ended because its time was up was: a `read` sent as a POST,
  * or a `write`; undefined for any other failure, and for a GET, whose caller says
@@ -93,19 +100,40 @@ function leftUnanswered(error: unknown): 'read' | 'write' | undefined {
   const call = isRecord(error.options) ? error : error.cause
   if (!isRecord(call) || !isRecord(call.options)) return undefined
   const { method } = call.options
-  if (typeof method !== 'string' || ['GET', 'HEAD'].includes(method.toUpperCase())) return undefined
-  return typeof call.request === 'string' && READS_BY_POST.test(call.request.split('?')[0]!) ? 'read' : 'write'
+  if (isGet(method)) return undefined
+  return isReadCall(call.request, method) ? 'read' : 'write'
 }
 
 /**
- * Whether Django answered the call with a refusal: there is no such thing, or
- * it is not this visitor's. Any other failure says nothing about what was asked
+ * Whether Django said no to what was asked FOR: there is no such thing, or it is
+ * not this visitor's. For a page that asks for a record; whether a change that
+ * failed was made is another question (`openAfter`). Any other failure says nothing about what was asked
  * for: no answer, a 5xx, too many requests (429), an answer we could not read
- * (422).
+ * (`UNREADABLE_ANSWER`), a session replaced while the call was out (`SESSION_REPLACED`).
  */
 export function wasRefused(error: unknown): boolean {
   const status = statusOf(error)
-  return status !== undefined && status >= 400 && status < 500 && ![422, 429].includes(status)
+  return status !== undefined && status >= 400 && status < 500 && ![UNREADABLE_ANSWER, SESSION_REPLACED, 429].includes(status)
+}
+
+/**
+ * What is open of a change once a send of it failed: what was kept to send the same
+ * again (a key, a hold on the page) stays while Django may have made it, and is let
+ * go (`null`) when it did not. It says nothing of the shopper's sign-in, nor of a
+ * record (`wasRefused`).
+ *
+ * - `sent`, this send, after no answer at all, a 5xx, one we could not read
+ *   (`UNREADABLE_ANSWER`), and the 409 that says the same key is still being answered.
+ * - `before`, what was open before this send, after a refusal of the token (a 401, or
+ *   `SESSION_REPLACED`): it comes before Django looks at the change or its key, so
+ *   an earlier send that was not answered is as unknown as it was.
+ * - Nothing after any other 4xx: Django looked at it and did nothing.
+ */
+export function openAfter<Attempt>(error: unknown, { before, sent }: { before: Attempt | null, sent: Attempt }): Attempt | null {
+  const status = statusOf(error)
+  if (status === 401 || status === SESSION_REPLACED) return before
+  if (status === undefined || status >= 500 || status === UNREADABLE_ANSWER) return sent
+  return apiErrorBodyOf(error)?.code === IDEMPOTENCY_IN_FLIGHT ? sent : null
 }
 
 /**

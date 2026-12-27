@@ -359,5 +359,5 @@ it.each([401, 500])('handles the sign-out response %i through the shared flow', 
     await flushPromises()
     wrapper.unmount()
   })
-  expect(useState('auth:userInitiatedLogout').value).toBe(status === 401)
+  expect(useState('auth:userInitiatedLogout').value).toBe(false)
 })

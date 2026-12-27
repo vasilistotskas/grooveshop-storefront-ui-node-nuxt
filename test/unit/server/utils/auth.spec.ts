@@ -213,6 +213,12 @@ describe('session token readers', () => {
     await expect(inRequest(event => getAllAuthAccessToken(event))).resolves.toBeUndefined()
   })
 
+  it('getAllAuthAccessToken takes a signed-in session that lost its token for no guest', async () => {
+    testSession.set({ user: { id: 7 }, secure: { sessionToken: 'session-1' } })
+
+    await expect(inRequest(event => getAllAuthAccessToken(event))).rejects.toMatchObject({ statusCode: 401 })
+  })
+
   it('getAllAuthAccessToken takes an explicit event outside a bound request', async () => {
     testSession.set({ secure: { accessToken: 'knox-1' } })
 

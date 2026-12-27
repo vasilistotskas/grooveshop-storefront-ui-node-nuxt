@@ -32,10 +32,13 @@ export function withoutAllAuthTokens<T>(body: T): WithoutAllAuthTokens<T> {
 /**
  * The handler of every route that asks allauth: whatever it answers goes to
  * the browser without tokens. An answer it throws or forwards is stripped by
- * `server/utils/error.ts`.
+ * `server/utils/error.ts`. One that does something, never a read, may change the
+ * shopper's session, which is noted while it is out (`whileSessionMayChange`).
  * `test/unit/source-rules/allauth-routes-answer-without-tokens.spec.ts`
  * fails a route that is defined without it.
  */
 export function defineAllAuthHandler<T>(handler: (event: RequestEvent) => Promise<T>) {
-  return defineEventHandler(async event => withoutAllAuthTokens(await handler(event)))
+  return defineEventHandler(async event => withoutAllAuthTokens(event.req.method === 'GET'
+    ? await handler(event)
+    : await whileSessionMayChange(event, () => handler(event))))
 }

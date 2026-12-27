@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { registerEndpoint } from '@nuxt/test-utils/runtime'
-import { getRequestHeaders, setResponseStatus } from 'h3'
+import { getRequestHeaders, readBody, setResponseHeader, setResponseStatus } from 'h3'
+import type { H3Event } from 'h3'
 import type { SupportedLocale } from '~~/i18n/locales'
 
 /**
@@ -106,6 +107,71 @@ describe('onFailedCall', () => {
     const event = { context: {} as { degradedRender?: boolean } }
     await call(rendering(event))
     expect(event.context.degradedRender).toBe(degraded)
+  })
+
+  describe('on a 425, the session replaced while the call was out', () => {
+    const sent: unknown[] = []
+    /** The seconds each refusal says to wait, the last for all after it. */
+    let waits = [1]
+    const refuse = async (event: H3Event) => {
+      sent.push(event.method === 'POST' ? await readBody(event) : null)
+      setResponseStatus(event, SESSION_REPLACED)
+      setResponseHeader(event, 'Retry-After', waits[Math.min(sent.length, waits.length) - 1]!)
+      return {}
+    }
+    registerEndpoint('/api/_test/replaced', refuse)
+    registerEndpoint('/api/cart/quote', { method: 'POST', handler: refuse })
+    registerEndpoint('/api/cart/items', { method: 'POST', handler: refuse })
+    const ask = (path: string, options: object = {}, nuxtApp: any = useNuxtApp()) =>
+      $fetch(path, { ...options, onRequest: apiRequestHooks(nuxtApp) }).catch(() => undefined)
+    const post = (path: string) => ask(path, { method: 'POST', body: { countryCode: 'GR' } })
+
+    beforeEach(() => {
+      sent.length = 0
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    })
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    /** Until `is`, without moving the clock, which `vi.waitFor` does at every look. */
+    async function until(is: () => boolean) {
+      while (!is()) await new Promise(resolve => setImmediate(resolve))
+    }
+    /** Lets the wait that has begun last `ms`. */
+    async function wait(ms: number) {
+      await until(() => vi.getTimerCount() === 1)
+      await vi.advanceTimersByTimeAsync(ms)
+    }
+
+    // The server knows when it can judge (`sessionJudgedIn`): five more times and no more.
+    it.each([
+      ['a read', () => ask('/api/_test/replaced')],
+      ['a read sent as a POST', () => post('/api/cart/quote')],
+    ])('asks %s again when the server says, five times at most', async (_what, send) => {
+      waits = [1, 1, 1, 9, 2]
+      const read = send()
+
+      for (const [index, seconds] of waits.entries()) {
+        await until(() => sent.length === index + 1)
+        await wait(seconds * 1_000 - 1)
+        expect(sent).toHaveLength(index + 1)
+        await vi.advanceTimersByTimeAsync(1)
+      }
+      await read
+
+      expect(sent).toEqual(Array.from({ length: 6 }, () => sent[0]))
+    })
+
+    it('never sends a change twice', async () => {
+      await post('/api/cart/items')
+      expect(sent).toEqual([{ countryCode: 'GR' }])
+    })
+
+    it('asks no more while the server renders, which has the old session to the end', async () => {
+      await ask('/api/_test/replaced', {}, rendering({ context: {} }))
+      expect(sent).toHaveLength(1)
+    })
   })
 
   it('still runs the hook of the call itself', async () => {

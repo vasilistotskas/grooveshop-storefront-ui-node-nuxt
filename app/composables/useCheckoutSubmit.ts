@@ -303,7 +303,9 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
         contentType: response.headers?.get('content-type'),
       })
     }
-    const errorInfo = response.status === 504 ? orderStillPlaced(t) : classifyOrderError(errorData, t, n)
+    const errorInfo = response.status === 504
+      ? orderStillPlaced(t)
+      : response.status === UNREADABLE_ANSWER ? orderMaybePlaced(t) : classifyOrderError(errorData, t, n)
     // The only retryable error is an expired hold: drop the dead
     // reservation ids so the retry re-reserves stock.
     if (errorInfo.shouldRetry) reservationIds.value = []
@@ -494,7 +496,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
    * answer, a 5xx, the same key still in flight) its retry must reuse its
    * key, so Django answers with the order if the first request made one:
    * a quote refreshed meanwhile must not mint a new key and place a second
-   * order. A refusal settles the attempt (``rejectionSettlesAttempt``),
+   * order. A refusal ends the attempt (``openAfter``),
    * so a ``total_changed``, ``cart_changed`` or ``legal_document_changed``
    * 409 still sends the revised quote or texts under a new key.
    */
@@ -527,11 +529,6 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
     ...useRequestHeaders(),
     [IDEMPOTENCY_KEY_HEADER]: orderIdempotencyKey(fingerprint),
   })
-
-  /** Ends the attempt when ``error`` settles it (see ``rejectionSettlesAttempt``). */
-  const settleAttemptOnFailure = (error: unknown) => {
-    if (rejectionSettlesAttempt(error)) orderAttempt.value = null
-  }
 
   // The cart and its quote being asked again after a quote changed under
   // the shopper (`reloadCartAndQuote`): the order button waits for both.
@@ -677,8 +674,8 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
    * Posts the order, in the language its legal texts were read in (Django
    * judges each version in the order's `X-Language`), and answers it, or
    * `null` when Django refused it: the
-   * refusal is then classified for the shopper (`handleOrderError`), ends
-   * the attempt when it settles it, and is retried when retryable.
+   * refusal is then classified for the shopper (`handleOrderError`), leaves
+   * open of the attempt what `openAfter` says, and is retried when retryable.
    * `onRefused` runs first, for what the caller's flow drops on a refusal.
    * A request that got no answer at all rejects, for the caller's catch.
    *
@@ -691,6 +688,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
     fingerprint: string,
     onRefused?: () => void,
   ): Promise<OrderDetail | null> => {
+    const before = orderAttempt.value
     try {
       return await $api<OrderDetail>('/api/orders', {
         method: 'POST',
@@ -702,7 +700,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
       const response = refusedResponseOf(error)
       if (!response) throw error
       onRefused?.()
-      settleAttemptOnFailure(error)
+      orderAttempt.value = openAfter(error, { before, sent: orderAttempt.value })
       handleRetryableError(handleOrderError(response))
       return null
     }
@@ -801,7 +799,6 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
       log.error({ action: 'checkout:orderCreation', error })
       // An order request that got no answer: the shopper must hear that the
       // order was not placed, not see the button do nothing.
-      settleAttemptOnFailure(error)
       failCheckoutWith(error, { title: t('form.submit.error.general'), fallback: t('error_occurred') })
     }
   }
