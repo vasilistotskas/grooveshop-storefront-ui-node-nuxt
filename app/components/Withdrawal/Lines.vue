@@ -157,7 +157,6 @@ function onSubmit(event: FormSubmitEvent<z.output<typeof schema>>) {
       <UInput
         v-model="state.fullName"
         autocomplete="name"
-        size="lg"
       />
     </UFormField>
 

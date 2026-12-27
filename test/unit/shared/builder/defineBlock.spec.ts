@@ -186,6 +186,8 @@ describe('defineBlock', () => {
         ]).optional(), size: z.enum(['sm', 'lg']).optional() })
         const renamed = (values: Record<string, string>) => () => define({ schema: products, version: 2, upgrade: { 1: [{ do: 'map', at: '/products/ordering', values }] } })
         expect(renamed({ newest: 'latest' })).not.toThrow()
+        // No choice of `mode` takes it.
+        expect(renamed({ newest: 'bogus' })).toThrow(/upgrade from version 1 makes settings the schema refuses \(products\.ordering: /)
         // With no setting at all it is what the block draws, and is held to all of it.
         expect(() => define({ schema: products, version: 2, upgrade: { 1: [{ do: 'set', at: '/products/ordering', value: 'latest' }] } }))
           .toThrow(/upgrade from version 1 makes settings the schema refuses \(products\.mode: /)

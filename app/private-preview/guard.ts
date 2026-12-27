@@ -28,9 +28,7 @@
  *
  * Whatever is refused is told to the editor, which names it.
  *
- * It travels as its own source, so it uses nothing from outside itself, and
- * reaches the page through `globalThis` alone: Nuxt's server build writes
- * `undefined` for a bare `window`, `document`, `navigator` or `location`.
+ * It runs as the page's first script (`useFirstScript`, whose rules it keeps).
  */
 export function guardPrivatePreview(channel: string): void {
   const page = globalThis

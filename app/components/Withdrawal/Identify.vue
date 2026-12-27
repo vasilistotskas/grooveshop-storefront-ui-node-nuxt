@@ -100,7 +100,6 @@ function onSubmit(event: FormSubmitEvent<z.output<typeof schema.value>>) {
           v-model="state.number"
           inputmode="numeric"
           autocomplete="off"
-          size="lg"
         />
       </UFormField>
       <UFormField
@@ -113,7 +112,6 @@ function onSubmit(event: FormSubmitEvent<z.output<typeof schema.value>>) {
           v-model="state.email"
           type="email"
           autocomplete="email"
-          size="lg"
         />
       </UFormField>
       <UButton

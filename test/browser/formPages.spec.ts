@@ -3,6 +3,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { PAGE_ANCHORS } from '../../shared/utils/staticLayoutRoutes'
 import type { TemplatePageType } from '../../shared/utils/staticLayoutRoutes'
 import { makeCart } from '../fixtures/cart'
+import { makeWithdrawalEligibility } from '../fixtures/withdrawal'
+import { sendJson } from '../helpers/e2e'
 import { accountStoreUpstream, signIn } from './accountStore'
 import { findings, misfits } from './elementPages'
 import { STORE_TEXT, savedWith } from './listingStore'
@@ -25,6 +27,7 @@ beforeAll(async () => {
   storefront = await startStorefront({
     upstream: (req, res, url) => {
       const page = PAGES.find(page => url.pathname.endsWith(`/builder/published/${page}`))
+      if (url.pathname.endsWith('/order/withdrawal/lookup')) return sendJson(res, makeWithdrawalEligibility())
       if (!page) return accountStoreUpstream(req, res, url)
       sendSavedPage(res, page, savedWith((version = 1) => ({ type: `${PAGE_ANCHORS[page]}@${version}`, settings: {} }))[wordOf(req) as Saved] ?? 404)
     },
@@ -207,12 +210,26 @@ describe.concurrent.each(VOLT_DESIGNS)('in the Volt design %s: form fields match
       await visitor.addCookies([{ name: 'cart-id', value: makeCart().uuid, domain: hostOf(design), path: '/' }])
       await signIn(visitor, storefront.url(design, '/'))
       const seen: Record<string, { heights: number[], close: string[] }> = {}
-      for (const path of ['/contact', '/checkout', '/account/addresses/new', '/account/settings']) {
+      const phoneOrText = (page: Page) => page.locator('#main-content form input[type="tel"], #main-content form textarea').first().waitFor()
+      const forms: [string, string, (page: Page) => Promise<unknown>][] = [
+        ['the contact form', '/contact', phoneOrText],
+        ['the checkout', '/checkout', phoneOrText],
+        ['a new address', '/account/addresses/new', phoneOrText],
+        ['the settings', '/account/settings', phoneOrText],
+        ['the withdrawal, which order', '/withdrawal', page => page.locator('#main-content form input[name="number"]').waitFor()],
+        ['the withdrawal, what of it', '/withdrawal', async (page) => {
+          await page.locator('#main-content form input[name="number"]').fill('1')
+          await page.locator('#main-content form input[name="email"]').fill('maria@example.com')
+          await page.locator('#main-content form button[type="submit"]').click()
+          await page.locator('#main-content form textarea').waitFor()
+        }],
+      ]
+      for (const [form, path, ready] of forms) {
         const page = await visitor.newPage()
         await page.goto(storefront.url(design, path), { waitUntil: 'load' })
         await live(page)
-        await page.locator('#main-content form input[type="tel"], #main-content form textarea').first().waitFor()
-        seen[path] = await page.locator('#main-content form').evaluateAll((forms) => {
+        await ready(page)
+        seen[form] = await page.locator('#main-content form').evaluateAll((forms) => {
           const lines = forms.flatMap(form => [...form.querySelectorAll<HTMLElement>('[data-slot="base"]')])
             .filter(field => field.checkVisibility() && field.matches('input, [role="combobox"], [aria-haspopup="listbox"], :has(> [data-segment])'))
           // From an icon to where the words may start or end.
@@ -232,7 +249,7 @@ describe.concurrent.each(VOLT_DESIGNS)('in the Volt design %s: form fields match
         })
         await page.close()
       }
-      expect(seen).toEqual(Object.fromEntries(Object.keys(seen).map(path => [path, { heights: [44], close: [] }])))
+      expect(seen).toEqual(Object.fromEntries(forms.map(([form]) => [form, { heights: [44], close: [] }])))
     }
     finally {
       await visitor.close()

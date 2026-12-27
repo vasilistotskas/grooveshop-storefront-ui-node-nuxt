@@ -19,7 +19,6 @@ export default defineNuxtPlugin({
     if (useBuilderSurface() !== 'share') return
     hideAddressTags(injectHead())
     useHead({ meta: [{ name: 'referrer', content: 'strict-origin' }] })
-    // Before every other script of the head, whatever registers it.
-    if (import.meta.server) useHead({ script: [{ innerHTML: `(${keepShareFrame.toString()})(${JSON.stringify(BUILDER_SHARE_ROUTE)})`, tagPriority: -1000 }] })
+    useFirstScript(keepShareFrame, BUILDER_SHARE_ROUTE)
   },
 })

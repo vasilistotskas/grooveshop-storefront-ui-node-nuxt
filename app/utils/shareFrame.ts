@@ -7,9 +7,7 @@
  * without a link (a search) `0.share-preview.global.ts` stops. A link to another
  * page of the link, to another site or to a tab of its own works as ever.
  *
- * It travels as its own source (`app/plugins/builder-share-head.ts`), so it uses
- * nothing from outside itself, and reaches the page through `globalThis` alone,
- * as `guardPrivatePreview` does and for its reasons.
+ * It runs as the page's first script (`useFirstScript`, whose rules it keeps).
  */
 export function keepShareFrame(shareRoute: string): void {
   const page = globalThis

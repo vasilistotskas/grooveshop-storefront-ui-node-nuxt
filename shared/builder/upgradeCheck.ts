@@ -1,3 +1,4 @@
+import * as z from 'zod'
 import type { ZodObject, ZodType } from 'zod'
 import type { BlockConfig, SettingsPointer, UndecidedStep } from '../types/builder'
 import { parsePointer } from './pointers'
@@ -25,31 +26,38 @@ export function decisionWanted(step: UndecidedStep, schema: ZodObject): string {
     : `${changed}, and the block does not accept ${shown(step.was)} at ${step.at}: set an accepted value ${setTo('...')}`
 }
 
-/** Whether settings hold something at a path. */
-const holdsAt = (settings: unknown, [name, ...rest]: readonly PropertyKey[]): boolean =>
-  name === undefined || (typeof settings === 'object' && settings !== null && Object.hasOwn(settings, name) && holdsAt((settings as Record<PropertyKey, unknown>)[name], rest))
+interface Refusal { path: readonly PropertyKey[], message: string }
+
+const firstIssue = (schema: ZodType, value: unknown): Refusal | undefined => schema.safeParse(value).error?.issues[0]
 
 /**
- * What the schema refuses of settings an upgrade made, or nothing. A block that
- * draws with no settings is held to its whole schema. One that needs a setting
- * is held to each setting there is: which ones a store saved is not known here
- * (and Zod's `partial()` takes no schema with a `refine`). `alone` are the
- * settings of one value, tried without the ones a store saved beside it: what is
- * refused for being absent says nothing of it.
+ * What a schema refuses of a value tried alone, without the settings a store
+ * saved beside it, which are not known here: each setting there is, held to its
+ * own schema. In a choice of shapes (`mode`) one has to take it: which one
+ * the store chose is not known either.
  */
-function refusalOf(schema: ZodObject, made: Record<string, unknown>, alone: boolean): string | undefined {
-  const said = (path: readonly PropertyKey[], message: string) => `${path.join('.') || 'settings'}: ${message}`
-  if (schema.safeParse({}).success) {
-    const issue = schema.safeParse(made).error?.issues.find(({ path }) => !alone || holdsAt(made, path))
-    return issue && said(issue.path, issue.message)
+function refusedAlone(schema: ZodType, value: unknown): Refusal | undefined {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return firstIssue(schema, value)
+  if (schema instanceof z.ZodOptional || schema instanceof z.ZodNullable || schema instanceof z.ZodDefault) return refusedAlone(schema.unwrap() as ZodType, value)
+  if (schema instanceof z.ZodUnion) {
+    const refusals = schema.options.map(option => refusedAlone(option as ZodType, value))
+    return refusals.includes(undefined) ? undefined : refusals[0]
   }
-  for (const [name, value] of Object.entries(made)) {
-    const setting = schemaAt(schema, [name])
-    if (!setting) return said([name], 'not a setting of the schema')
-    const issue = setting.safeParse(value).error?.issues.find(({ path }) => !alone || holdsAt(value, path))
-    if (issue) return said([name, ...issue.path], issue.message)
+  if (!(schema instanceof z.ZodObject)) return firstIssue(schema, value)
+  for (const [name, held] of Object.entries(value)) {
+    const setting = Object.hasOwn(schema.shape, name) ? schema.shape[name] as ZodType : undefined
+    const refusal = setting ? refusedAlone(setting, held) : { path: [], message: 'not a setting of the schema' }
+    if (refusal) return { path: [name, ...refusal.path], message: refusal.message }
   }
 }
+
+/**
+ * What the schema refuses of the settings a node with none is brought up to. A
+ * block that draws with no settings is held to its whole schema; of one that
+ * needs a setting, those there are.
+ */
+const refusedFromNone = (schema: ZodObject, made: Record<string, unknown>): Refusal | undefined =>
+  schema.safeParse({}).success ? firstIssue(schema, made) : refusedAlone(schema, made)
 
 const settingsWith = (pointer: SettingsPointer, value: unknown): Record<string, unknown> =>
   parsePointer(pointer).reduceRight<unknown>((inner, key) => ({ [key]: inner }), value) as Record<string, unknown>
@@ -71,7 +79,7 @@ export function refusedUpgrade(config: BlockConfig<ZodObject>): string | undefin
       if (step.do === 'map') return Object.keys(step.values).filter(value => step.values[value] !== null).map(value => upgraded(from, settingsWith(step.at, value)))
       return step.do === 'mark' ? [upgraded(from + 1, { icon: step.icon })] : []
     })
-    const refusal = refusalOf(config.schema, upgraded(from, {}), false) ?? values.map(made => refusalOf(config.schema, made, true)).find(Boolean)
-    if (refusal) return `upgrade from version ${from} makes settings the schema refuses (${refusal})`
+    const refusal = refusedFromNone(config.schema, upgraded(from, {})) ?? values.map(made => refusedAlone(config.schema, made)).find(Boolean)
+    if (refusal) return `upgrade from version ${from} makes settings the schema refuses (${refusal.path.join('.') || 'settings'}: ${refusal.message})`
   }
 }

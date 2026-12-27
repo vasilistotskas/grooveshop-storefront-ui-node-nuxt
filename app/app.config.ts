@@ -78,7 +78,8 @@ export default defineAppConfig({
       slots: {
         root: 'w-full',
         placeholder: 'text-muted',
-        // Text before the line (a phone's dial code), as large as the line's own.
+        // Text before the line (a phone's dial code), as large as the line's own at `md` and `lg`. An `xl` line stays 16px on
+        // a wide screen, where this is 14px.
         leading: 'text-base md:text-sm',
       },
     },
