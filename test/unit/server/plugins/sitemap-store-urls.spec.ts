@@ -422,7 +422,7 @@ describe('server/plugins/sitemap-store-urls — a record in each language it is 
     posts: [post(names)],
     bodies: { 1: Object.fromEntries(Object.keys(names).filter(locale => names[locale as 'el' | 'en']?.trim()).map(locale => [locale, '<p>Κείμενο</p>'])) },
     blogCategories: [makeBlogCategory({ id: 10, slug: 'tech', updatedAt: UPDATED, translations: named(names) })],
-    products: [makeProductCard({ id: 100, slug: 'my-product', updatedAt: UPDATED, mainImagePath: null, translations: named(names) })],
+    products: [makeProductCard({ id: 100, slug: 'my-product', updatedAt: UPDATED, mainImagePath: undefined, translations: named(names) })],
     productCategories: [makeProductCategory({ id: 200, slug: 'electronics', updatedAt: UPDATED, translations: named(names) })],
     contentPages: [{ slug: 'shipping', updatedAt: UPDATED, translatedLocales: Object.entries(names).filter(([, name]) => name.trim()).map(([locale]) => locale) }],
   })
