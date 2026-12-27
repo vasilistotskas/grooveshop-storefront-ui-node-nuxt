@@ -12,8 +12,8 @@
  * store has published one. The phone is the merchant's published
  * contact (`useMerchantIdentity`).
  *
- * Rendered by the default checkout body rather than `layouts/checkout`,
- * which the webside checkout shares.
+ * Drawn by the default design's frame of the checkout
+ * (`Chrome/CheckoutFrame.vue`), below the sections a store adds.
  */
 const { t } = useStoreI18n('components/Checkout/LegalFooter')
 const localePath = useLocalePath()

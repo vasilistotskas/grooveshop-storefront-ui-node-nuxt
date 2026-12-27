@@ -7,15 +7,13 @@ import { APP, appLabel, readSource, vueFiles } from '../../helpers/sourceText'
 
 /**
  * Every page of every store is built in the page builder: each page body
- * (`variantRegistry.ts`) is drawn from one of the templates, or waits here
- * (`NOT_MOVED`) for the pull request that moves it. A new page body does not
- * compile until it says which, and the ones that wait may only get fewer.
+ * (`variantRegistry.ts`) is drawn from one of the templates. A new page body
+ * does not compile until it says which.
  */
-const NOT_MOVED = false
 /** The page body of any page a store makes itself. */
 const OWN_PAGES: readonly StaticLayoutPageType[] = []
 
-const TEMPLATES: Record<PageKey, readonly StaticLayoutPageType[] | typeof NOT_MOVED> = {
+const TEMPLATES: Record<PageKey, readonly StaticLayoutPageType[]> = {
   'home': ['home'],
   'products': ['products'],
   'products-category': ['products-category'],
@@ -45,8 +43,11 @@ const TEMPLATES: Record<PageKey, readonly StaticLayoutPageType[] | typeof NOT_MO
   // `cart-page` draws the design's cart inside the template.
   'cart-page': ['cart'],
   'cart': ['cart'],
-  'checkout': NOT_MOVED,
-  'checkout-success': NOT_MOVED,
+
+  // The checkout's frame draws it as it is, with the sections below it (`Chrome/CheckoutFrame.vue`); `confirmation-page` draws the design's confirmation so.
+  'checkout': ['checkout'],
+  'confirmation-page': ['checkout-success'],
+  'checkout-success': ['checkout-success'],
 
   // Their frame draws each page as it is, with the sections below it (`Storefront/AuthPage.vue`).
   'login': ['sign-in'],
@@ -100,15 +101,13 @@ const TEMPLATES: Record<PageKey, readonly StaticLayoutPageType[] | typeof NOT_MO
   'account-settings-privacy': ['account-page'],
   'account-subscriptions': ['account-page'],
 }
-/** How many wait. Lower it with the pull request that moves one; never raise it. */
-const WAITING = 2
 
-/** The bodies of the messages and each design's cart stand inside `message-page` and `cart-page`, and the account's, the sign-in's and the sign-up's inside a frame (`FRAMED`), which read the sections. */
+/** The bodies of the messages and each design's cart stand inside `message-page` and `cart-page`, and those of `FRAMED` inside a frame or a page of theirs, which read the sections. */
 const OUTLETS: ReadonlySet<string> = new Set(['newsletter-confirm', 'product-alert-confirm', 'email-unsubscribe', 'gift-cards-success', 'cart'])
 
-/** Whether a page stands in a frame of its design that draws the sections (`Storefront/FramedPage.vue`). */
-const FRAMED: ReadonlySet<StaticLayoutPageType> = new Set<FramedPageType>(['account', 'account-page', 'sign-in', 'sign-up'])
-const isFramed = (key: string) => (TEMPLATES[key as PageKey] || []).some(template => FRAMED.has(template))
+/** Whether a page is drawn as it is, with the sections below it (`Storefront/FramedPage.vue`). */
+const FRAMED: ReadonlySet<StaticLayoutPageType> = new Set<FramedPageType>(['checkout', 'checkout-success', 'account', 'account-page', 'sign-in', 'sign-up'])
+const isFramed = (key: string) => TEMPLATES[key as PageKey].some(template => FRAMED.has(template))
 
 const registry = readSource(resolve(APP, 'utils/variantRegistry.ts'))
 /** The page bodies of the registry that have a file of their own, in every design: `[page key, file]`. */
@@ -120,15 +119,11 @@ const readsSections = (file: string) => /\buseBuilder(?:Page|Sections)\(/.test(r
 
 describe('page bodies and templates', () => {
   it('draws every template with a page body, and no other', () => {
-    const drawn = Object.values(TEMPLATES).flatMap(templates => templates || [])
+    const drawn = Object.values(TEMPLATES).flat()
     expect([...new Set(drawn)].sort()).toEqual(Object.keys(STATIC_LAYOUT_ROUTES).sort())
   })
 
-  it('leaves no more page bodies outside the builder than before', () => {
-    expect(Object.values(TEMPLATES).filter(templates => templates === NOT_MOVED)).toHaveLength(WAITING)
-  })
-
-  it('reads the sections of a page in every body that has moved, and in none that waits', () => {
+  it('reads the sections of a page in every body that draws them itself', () => {
     const read = new Set(bodies.map(([key]) => key))
     // These six share one body, `account-security`'s (`securityPage`).
     expect(Object.keys(TEMPLATES).filter(key => !read.has(key)).sort())
@@ -136,18 +131,20 @@ describe('page bodies and templates', () => {
     const wrong = bodies
       // The product's page is a file of its own beside its anchor's (`Product/Main.vue`, `ProductPage`).
       .filter(([key]) => key !== 'product' && !OUTLETS.has(key) && !isFramed(key))
-      .filter(([key, file]) => readsSections(file) !== (TEMPLATES[key as PageKey] !== NOT_MOVED))
+      .filter(([, file]) => !readsSections(file))
       .map(([key, file]) => `${key} in ${file}`)
     expect(wrong).toEqual([])
   })
 
-  it('draws the sections of the account, the sign-in and the sign-up in their frame, in every design, never in the page, and loads their code once there are some', () => {
-    const frames = [...registry.matchAll(/\b(?:account_shell|auth_frame)(?:@\w+)?'?: lazy\(\(\) => import\('~\/(components\/[^']+)'\)/g)].map(([, file]) => file!)
+  it('draws the sections of the checkout, its confirmation, the account, the sign-in and the sign-up around the page, in every design, never in the page, and loads their code once there are some', () => {
+    const frames = [...registry.matchAll(/\b(?:checkout_frame|account_shell|auth_frame)(?:@\w+)?'?: lazy\(\(\) => import\('~\/(components\/[^']+)'\)/g)].map(([, file]) => file!)
     /** How many slots a file has, and how many of them stand in the frame's page. */
-    const slotsOf = (file: string) => [/<slot \/>/g, /<Storefront(?:Account|Auth)Page[^>]*>(?:(?!<\/Storefront)[\s\S])*<slot \/>/g].map(pattern => readSource(resolve(APP, file)).match(pattern)?.length)
+    const slotsOf = (file: string) => [/<slot \/>/g, /<Storefront(?:Account|Auth|Framed)Page[^>]*>(?:(?!<\/Storefront)[\s\S])*<slot \/>/g].map(pattern => readSource(resolve(APP, file)).match(pattern)?.length)
     expect([...frames, 'layouts/auth.vue', 'layouts/auth-split.vue'].map(file => [file, slotsOf(file)])).toEqual([
+      ['components/Chrome/CheckoutFrame.vue', [1, 1]],
       ['components/Chrome/AccountShell.vue', [1, 1]],
       ['components/Chrome/AuthFrame.vue', [1, 1]],
+      ['components/variants/webside/Chrome/CheckoutFrame.vue', [1, 1]],
       ['components/variants/webside/Chrome/AccountShell.vue', [1, 1]],
       ['components/variants/webside/Chrome/AuthFrame.vue', [2, 2]],
       ['layouts/auth.vue', [1, 1]],
@@ -155,6 +152,7 @@ describe('page bodies and templates', () => {
     ])
     expect(bodies.filter(([key, file]) => isFramed(key) && readsSections(file))).toEqual([])
     expect(readSource(resolve(APP, 'components/Storefront/FrameSections.vue')).match(/<(?:Lazy)?PageSection\w+/g)).toEqual(['<LazyPageSectionStack'])
+    expect(readSource(resolve(APP, 'components/Storefront/SectionBands.vue'))).not.toMatch(/<(?:Lazy)?PageSection\w+/)
   })
 
   // Every visitor of every page downloads what a page file imports (`route-boot`, `shared/constants/clientChunks.ts`).

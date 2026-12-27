@@ -20,7 +20,7 @@ const PAGE_KEYS: PageKey[] = [
   'home', 'products', 'products-category', 'product', 'search',
   'blog', 'blog-post', 'blog-category', 'blog-author', 'blog-categories',
   'offers', 'gift-cards', 'gift-cards-success', 'loyalty-program',
-  'cart', 'checkout', 'checkout-success',
+  'cart', 'checkout', 'confirmation-page', 'checkout-success',
   'brand-page', 'legal', 'info', 'custom-page', 'error',
   'login', 'login-code', 'login-code-confirm', 'signup', 'signup-passkey',
   'signup-passkey-create', 'password-reset', 'password-reset-key',
@@ -49,6 +49,7 @@ const CHROME_KEYS = Object.keys({
   footer: true,
   mobile_nav: true,
   checkout_header: true,
+  checkout_frame: true,
   account_shell: true,
   auth_frame: true,
   cookie_consent: true,
@@ -57,7 +58,7 @@ const CHROME_KEYS = Object.keys({
 } satisfies Record<ChromeKey, true>) as ChromeKey[]
 
 describe('variantRegistry', () => {
-  it.each(PAGE_KEYS)('resolves a webside body for page %s', (key) => {
+  it.each(PAGE_KEYS.filter(key => key !== 'confirmation-page'))('resolves a webside body for page %s', (key) => {
     const platform = resolvePage(key, 'ekfyseosfyteias')
     const webside = resolvePage(key, 'webside')
     expect(platform).toBeDefined()

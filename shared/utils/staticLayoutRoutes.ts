@@ -186,6 +186,24 @@ export const STATIC_LAYOUT_ROUTES = {
     accepts: [...PRIVATE_PAGE_SECTIONS, 'product_suggestions'],
     standard: ['cart_main', 'product_suggestions'],
   },
+  // The checkout, inside the frame its design has for it, and the page after an
+  // order; what the law asks beside an order is the checkout's own.
+  'checkout': {
+    preview: '/_builder/template/checkout',
+    requiresLayout: false,
+    anchor: 'checkout_main',
+    anchorFirst: true,
+    anchorLeads: true,
+    accepts: PRIVATE_PAGE_SECTIONS,
+  },
+  'checkout-success': {
+    preview: '/_builder/template/checkout-success',
+    requiresLayout: false,
+    anchor: 'order_confirmation',
+    anchorFirst: true,
+    anchorLeads: true,
+    accepts: PRIVATE_PAGE_SECTIONS,
+  },
   // The pages of the customer's account, inside its frame: the overview, and the
   // one template of all the others, each of which is drawn as it is.
   'account': {
@@ -234,8 +252,8 @@ export const STATIC_LAYOUT_ROUTES = {
 
 export type StaticLayoutPageType = keyof typeof STATIC_LAYOUT_ROUTES
 
-/** The templates whose pages stand in a frame of their design, which draws the store's sections below them (`Storefront/FramedPage.vue`). */
-export type FramedPageType = 'account' | 'account-page' | 'sign-in' | 'sign-up'
+/** The templates whose pages are drawn as they are, with the store's sections below them (`Storefront/FramedPage.vue`): in a frame of their design, or on their own (the order confirmation). */
+export type FramedPageType = 'checkout' | 'checkout-success' | 'account' | 'account-page' | 'sign-in' | 'sign-up'
 
 /** The page types whose working part is a section (`StaticLayoutRoute.anchor`). */
 export type AnchoredPageType = { [P in StaticLayoutPageType]: (typeof STATIC_LAYOUT_ROUTES)[P] extends { anchor: string } ? P : never }[StaticLayoutPageType]

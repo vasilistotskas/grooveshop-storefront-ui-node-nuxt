@@ -21,9 +21,12 @@ export function openPrivatePreview(nuxtApp: NuxtApp, key: PrivatePageKey): void 
     const event: BuilderCanvasEvent = { channel: BUILDER_CANVAS_CHANNEL, type: 'refused', request }
     window.parent.postMessage(event, origin)
   }
+  const samples = privateSamples(key, localeFromPath(pathname), privatePreviewState(`${pathname}${search}`))
+  // The order confirmation reads from the tab which order it is for; the guard has given the page a storage of its own.
+  if (key === 'checkout-success') writeCheckoutArrival({ orderUuid: samples.order.uuid })
   window.fetch = privatePreviewFetch({
     origin,
-    samples: privateSamples(key, localeFromPath(pathname), privatePreviewState(`${pathname}${search}`)),
+    samples,
     read: window.fetch,
     onRefused: (request) => {
       if (!refused.value.includes(request)) refused.value.push(request)

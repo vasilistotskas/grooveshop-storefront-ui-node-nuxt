@@ -56,8 +56,8 @@ export function framedStore(templates: readonly FramedPageType[], rest: FakeDjan
   return { upstream, letGo }
 }
 
-/** The room the server keeps for the sections. */
-export const PLACE = /<div class="h-lvh overflow-clip"[^>]*><span><\/span><\/div>/
+/** The room the server keeps for the sections; a page it does not draw has them wait for it. */
+export const PLACE = /<div class="h-lvh overflow-clip"[^>]*>(?:<span><\/span>|<!---->)<\/div>/
 
 /** The server's HTML of `path` for who has `cookie`, at the store `word`, and its main part. */
 export async function framedHtml(storefront: Storefront, design: Design, path: string, cookie: string | undefined, word?: string) {

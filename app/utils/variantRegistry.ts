@@ -26,7 +26,7 @@ import type { AsyncComponentLoader, Component } from 'vue'
  * hop costs nothing on first paint.
  */
 
-export type ChromeKey = 'navbar' | 'footer' | 'mobile_nav' | 'checkout_header' | 'account_shell' | 'auth_frame' | 'cookie_consent' | 'assistant' | 'page_frame'
+export type ChromeKey = 'navbar' | 'footer' | 'mobile_nav' | 'checkout_header' | 'checkout_frame' | 'account_shell' | 'auth_frame' | 'cookie_consent' | 'assistant' | 'page_frame'
 
 /**
  * Optional chrome: only designs listed in `optionalChrome` mount it;
@@ -53,6 +53,7 @@ export type PageKey
     | 'cart-page'
     | 'cart'
     | 'checkout'
+    | 'confirmation-page'
     | 'checkout-success'
     | 'template-page'
     | 'message-page'
@@ -123,6 +124,7 @@ const chromeDefaults: Record<ChromeKey, Component> = {
   footer: lazy(() => import('~/components/Chrome/Footer.vue')),
   mobile_nav: lazy(() => import('~/components/MobileBottomNav.vue')),
   checkout_header: lazy(() => import('~/components/Chrome/CheckoutHeader.vue')),
+  checkout_frame: lazy(() => import('~/components/Chrome/CheckoutFrame.vue')),
   account_shell: lazy(() => import('~/components/Chrome/AccountShell.vue')),
   auth_frame: lazy(() => import('~/components/Chrome/AuthFrame.vue')),
   cookie_consent: lazy(() => import('~/components/Chrome/CookieConsent.vue')),
@@ -154,6 +156,7 @@ const pageDefaults: Record<PageKey, Component> = {
   'cart-page': lazy(() => import('~/components/Storefront/CartPage.vue')),
   'cart': lazy(() => import('~/components/Storefront/Cart.vue')),
   'checkout': lazy(() => import('~/components/Storefront/Checkout.vue')),
+  'confirmation-page': lazy(() => import('~/components/Storefront/ConfirmationPage.vue')),
   'checkout-success': lazy(() => import('~/components/Storefront/CheckoutSuccess.vue')),
   'template-page': lazy(() => import('~/components/Storefront/TemplatePage.vue')),
   'message-page': lazy(() => import('~/components/Storefront/MessagePage.vue')),
@@ -240,6 +243,7 @@ const variants: Record<string, Component> = {
   'chrome:footer@webside': lazy(() => import('~/components/variants/webside/Chrome/Footer.vue')),
   'chrome:mobile_nav@webside': lazy(() => import('~/components/variants/webside/MobileBottomNav.vue')),
   'chrome:checkout_header@webside': lazy(() => import('~/components/variants/webside/Chrome/CheckoutHeader.vue')),
+  'chrome:checkout_frame@webside': lazy(() => import('~/components/variants/webside/Chrome/CheckoutFrame.vue')),
   'chrome:account_shell@webside': lazy(() => import('~/components/variants/webside/Chrome/AccountShell.vue')),
   'chrome:auth_frame@webside': lazy(() => import('~/components/variants/webside/Chrome/AuthFrame.vue')),
   // Likewise the shopping assistant: the shared `Chat/*` widget.

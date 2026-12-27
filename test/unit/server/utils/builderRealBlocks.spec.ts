@@ -68,15 +68,17 @@ describe('the real blocks', () => {
   })
 
   it('tell Django which pages open with their anchor: what a visitor came to read, before what a store adds', () => {
-    expect(buildDesignCatalogue(definitions, 'default').templatesAnchorFirst).toEqual(['account', 'account-page', 'blog-post', 'cart', 'content-page', 'message', 'not-found', 'product', 'sign-in', 'sign-up'])
-    expect(buildDesignCatalogue(definitions, 'webside').templatesAnchorFirst).toEqual(['account', 'account-page', 'blog-post', 'cart', 'content-page', 'message', 'not-found', 'product', 'sign-in', 'sign-up'])
+    expect(buildDesignCatalogue(definitions, 'default').templatesAnchorFirst).toEqual(['account', 'account-page', 'blog-post', 'cart', 'checkout', 'checkout-success', 'content-page', 'message', 'not-found', 'product', 'sign-in', 'sign-up'])
+    expect(buildDesignCatalogue(definitions, 'webside').templatesAnchorFirst).toEqual(['account', 'account-page', 'blog-post', 'cart', 'checkout', 'checkout-success', 'content-page', 'message', 'not-found', 'product', 'sign-in', 'sign-up'])
   })
 
-  it('tell Django the only sections a message, the cart, the account and the sign-in take: none that asks for an address or loads another site, and on the cart alone the products suggested with it', () => {
+  it('tell Django the only sections a message, the cart, the checkout, the account and the sign-in take: none that asks for an address or loads another site, and on the cart alone the products suggested with it', () => {
     const words = ['cta_banner', 'divider', 'faq', 'media_text', 'rich_text', 'spacer', 'store_assurances', 'trust_badges']
     const accepts = {
       'account': words,
       'account-page': words,
+      'checkout': words,
+      'checkout-success': words,
       'sign-in': words,
       'sign-up': words,
       'cart': ['cta_banner', 'divider', 'faq', 'media_text', 'product_suggestions', 'rich_text', 'spacer', 'store_assurances', 'trust_badges'],
