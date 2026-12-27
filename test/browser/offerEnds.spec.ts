@@ -21,8 +21,11 @@ const SECOND = 1000
 /** Within the five minutes the storefront's server may keep an answer for, so that it keeps none of these. */
 const ENDS_AT = Date.now() + 4 * 60 * SECOND
 
+// No `endsAt`: a row only words it ("ends today"), by the shop's day, and the
+// browser's clock here runs a minute ahead of the server's. At the shop's
+// midnight the two would name different days.
 const code = (id: number, name: string, price: number, validUntil: string | null) => makeProductPromotion({
-  id, code: name, minQuantity: null, standing: 'PRICE', price, endsAt: name === 'ENDS' ? validUntil : null, validUntil,
+  id, code: name, minQuantity: null, standing: 'PRICE', price, endsAt: null, validUntil,
 })
 const before = (moment: string) => [code(1, 'STAYS', 46.8, moment), code(2, 'ENDS', 49.4, moment)]
 const AFTER = [code(1, 'STAYS', 48.7, null)]
