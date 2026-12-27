@@ -32,7 +32,8 @@ function slowWrites() {
   const landings: Array<() => void> = []
   api.routes({
     '/api/cart': () => cartWith(serverQuantity),
-    '/api/cart/items/1': (_url: string, options: any) => new Promise((resolve) => {
+    '/api/cart/items/1': (_url: string, options: any) => new Promise((resolve, reject) => {
+      options.signal.addEventListener('abort', () => reject(options.signal.reason))
       landings.push(() => {
         serverQuantity = options.body.quantity
         resolve(cartWith(serverQuantity))
@@ -133,6 +134,20 @@ describe('Quantity/Selector', () => {
     expect(putsTo()).toHaveLength(1)
     expect(spinbutton().attributes('aria-valuenow')).toBe('3')
     expect(button('Αύξηση').attributes('disabled')).toBeUndefined()
+  })
+
+  it('says nothing and sends nothing more when the cart was let go during a write', async () => {
+    const logged = vi.spyOn(log, 'error')
+    slowWrites()
+    const { input } = await mountStepper()
+    await input.setValue(3)
+    await flushPromises()
+    await input.setValue(4)
+
+    await useCartStore().cleanCartState()
+    await flushPromises()
+
+    expect([putsTo().length, toast.add.mock.calls, logged.mock.calls]).toEqual([1, [], []])
   })
 
   it('sends a value typed during a write once it lands, the newest only', async () => {

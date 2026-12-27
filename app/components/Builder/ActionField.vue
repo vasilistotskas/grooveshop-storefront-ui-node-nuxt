@@ -44,11 +44,16 @@ watch(() => stored.value?.kind, (kind) => {
   mode.value = kind ?? 'link'
 })
 
-/** What the store can do, and what is stored though it no longer can. */
+const place = computed(() => selected.value ? parseBuilderNodeRef(selected.value) : undefined)
+/** Whether a button of the page being edited may do it (the checkout keeps its cart still). */
+const pageTakes = (kind: BuilderActionKind) => pageTakesAction(place.value && parseBuilderDocumentKey(place.value.documentKey).name, kind)
+const refused = computed(() => mode.value !== 'link' && !pageTakes(mode.value))
+
+/** What the store can do on this page, and what is stored though it cannot. */
 const modes = computed(() => [
   ...props.linkLabel !== undefined ? [{ label: t('mode.link'), value: 'link' as const }] : [],
   ...KINDS
-    .filter(kind => kind === stored.value?.kind || actionAvailable(kind, feature => storeFeatureOn(tenantStore.config, feature)))
+    .filter(kind => kind === stored.value?.kind || (pageTakes(kind) && actionAvailable(kind, feature => storeFeatureOn(tenantStore.config, feature))))
     .map(kind => ({ label: t(`mode.${kind}`), value: kind })),
 ])
 
@@ -57,7 +62,7 @@ const target = computed(() => stored.value?.kind === mode.value && typeof stored
 
 /** The windows of the page being edited that this button may open, each by its title: not the one it stands in, which is open already. Two of one title are told apart by their number. */
 const windows = computed(() => {
-  const ref = selected.value ? parseBuilderNodeRef(selected.value) : undefined
+  const ref = place.value
   const draft = ref && store.opened[ref.documentKey]?.copy.draft
   if (!draft) return []
   const openable = openableWindows(draft)
@@ -146,7 +151,13 @@ function setProduct(ref: BuilderRecordRef | undefined): void {
       @update="setProduct"
     />
     <p
-      v-if="mode === 'openWindow' && windowNote"
+      v-if="refused"
+      class="text-xs text-muted"
+    >
+      {{ t('refused') }}
+    </p>
+    <p
+      v-else-if="mode === 'openWindow' && windowNote"
       class="text-xs text-muted"
     >
       {{ windowNote }}
@@ -177,6 +188,7 @@ el:
   windowEmpty: Αυτό το παράθυρο δεν έχει ακόμη τίτλο ή περιεχόμενο και το κουμπί δεν εμφανίζεται στη σελίδα.
   untilProduct: Το κουμπί αλλάζει μόλις διαλέξετε προϊόν.
   untilOffer: Το κουμπί αλλάζει μόλις διαλέξετε προσφορά.
+  refused: Σε αυτή τη σελίδα το καλάθι μένει όπως είναι, για να μη γίνει η παραγγελία δύο φορές, και το κουμπί δεν εμφανίζεται. Διαλέξτε κάτι άλλο.
 en:
   mode:
     link: Opens a link
@@ -193,4 +205,5 @@ en:
   windowEmpty: This window has no title or nothing in it yet, and the button does not show on the page.
   untilProduct: The button changes once you pick a product.
   untilOffer: The button changes once you pick an offer.
+  refused: On this page the cart stays as it is, so that an order is never placed twice, and the button does not show. Pick something else.
 </i18n>

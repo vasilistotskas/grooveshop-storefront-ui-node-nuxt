@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { apiErrorBodyOf, apiFieldErrorsOf, describeApiErrorWith, wasRefused } from '~/utils/apiError'
+import { apiErrorBodyOf, apiFieldErrorsOf, describeApiErrorWith, isAborted, wasRefused } from '~/utils/apiError'
 
 const MESSAGES: Record<string, string> = {
   'error.default': 'Σφάλμα',
@@ -255,5 +255,16 @@ describe('describeApiErrorWith', () => {
 
   it('titles with the generic error headline when the action gives none', () => {
     expect(describe_(forwarded(400, { detail: 'No.' })).title).toBe('Σφάλμα')
+  })
+})
+
+describe('isAborted', () => {
+  it('is yes for a call we ended, as ofetch and as the browser reject it, and no for any other', async () => {
+    const { createFetch } = await import('ofetch')
+    const rejectedWith = (reason: unknown) => createFetch({ fetch: () => Promise.reject(reason) })('/api/x', { retry: 0 }).catch((error: unknown) => error)
+
+    const ended = AbortSignal.abort().reason as unknown
+    expect([isAborted(await rejectedWith(ended)), isAborted(ended)]).toEqual([true, true])
+    expect([isAborted(await rejectedWith(new TypeError('fetch failed'))), isAborted(forwarded(503, {})), isAborted(null)]).toEqual([false, false, false])
   })
 })

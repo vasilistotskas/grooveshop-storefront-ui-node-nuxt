@@ -175,6 +175,22 @@ describe.each(trees(CouponInput, WebsideCouponInput))('$tree Checkout/CouponInpu
       expect(apply().attributes()).not.toHaveProperty('disabled')
     })
 
+    it('says nothing of a code whose cart was let go before it was answered', async () => {
+      const { promise, resolve } = Promise.withResolvers<unknown>()
+      const wrapper = await mount()
+      api.routes({ '/api/cart/coupon': () => promise, '/api/cart/clear-session': {} })
+      await submitCode(wrapper, 'SAVE10')
+      const before = text(wrapper)
+
+      await useCartStore().cleanCartState()
+      resolve(makeCart({ items: [] }))
+      await flushPromises()
+
+      expect(useCartStore().cart).toBeNull()
+      expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+      expect(before).not.toContain('δεν')
+    })
+
     it('refuses a code shorter than three characters without asking Django', async () => {
       const wrapper = await mount()
 

@@ -252,3 +252,10 @@ export function describeApiError(error: unknown, options: DescribeApiErrorOption
   const { t, te } = useNuxtApp().$i18n
   return describeApiErrorWith(error, { t: (key, params) => t(key, params ?? {}), te: key => te(key) }, options)
 }
+
+/** Whether a call was ended by us (`AbortController.abort()`), so there is nothing to tell. ofetch rejects with an error of its own, the browser's as its `cause`. */
+export function isAborted(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false
+  const { name, cause } = error as { name?: unknown, cause?: unknown }
+  return name === 'AbortError' || isAborted(cause)
+}

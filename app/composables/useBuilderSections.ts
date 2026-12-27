@@ -25,14 +25,8 @@
  * `within` is how long, in milliseconds, a page that has a look of its own
  * without its document waits for it, on the server as in the browser: past it
  * the read has failed, and the page stays as it is without.
- *
- * `browserWithin` is for a page that is somebody's own (the
- * checkout): its sections stand below its working part, which nothing of the
- * store may hold up. The server does not ask for them; the browser does, once
- * the page is there, and goes on without them when they have not come in that
- * many milliseconds, so that none pushes in under a visitor who is reading.
  */
-export async function useBuilderSections(pageKey: string, { hold = true, within, browserWithin }: { hold?: boolean, within?: number, browserWithin?: number } = {}) {
+export async function useBuilderSections(pageKey: string, { hold = true, within }: { hold?: boolean, within?: number } = {}) {
   // The page's props are resolved per language by Django, so the language
   // has to travel with the request AND be part of the payload key, or /en
   // reuses the Greek copy cached under a language-less key. `useI18n()`, not
@@ -53,7 +47,6 @@ export async function useBuilderSections(pageKey: string, { hold = true, within,
         return answer
       },
       ...(within !== undefined && { timeout: within }),
-      ...(browserWithin !== undefined && { server: false, timeout: browserWithin }),
     },
   )
   // On the editor's preview, and on a share link, the page is the one being edited (or shared), once the
@@ -72,7 +65,7 @@ export async function useBuilderSections(pageKey: string, { hold = true, within,
   providePageSections(() => sections.value)
   const trail = providePageTrail(() => page.value, pageKey)
 
-  const { data, status, error } = hold && browserWithin === undefined ? await request : request
+  const { data, status, error } = hold ? await request : request
   if (event && (error.value || data.value?.page?.readFailed)) markDegradedRender(event)
 
   return { page, sections, trail, status, error }

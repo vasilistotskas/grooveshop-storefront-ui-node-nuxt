@@ -5,15 +5,16 @@
  * no site footer, and these are what a shopper looks for before paying.
  * With no site footer it links the withdrawal function itself, which is on
  * every page, and the cookie settings, which the banner says are at the
- * bottom of every page.
+ * bottom of every page, and says who sells, in the small print of the site
+ * footer (N. 4919/2022 art. 22 §3-4 wants it on the e-shop, "σε εμφανές σημείο").
  *
  * Terms and privacy are seeded for every store, so they are always
  * linked, like the site footer does; the return policy only when the
- * store has published one. The phone is the merchant's published
+ * store has published one. The phone and the email are the merchant's published
  * contact (`useMerchantIdentity`).
  *
- * Rendered by the default checkout body rather than `layouts/checkout`,
- * which the webside checkout shares.
+ * Drawn by the default design's frame of the checkout
+ * (`Chrome/CheckoutFrame.vue`), below the sections a store adds.
  */
 const { t } = useStoreI18n('components/Checkout/LegalFooter')
 const localePath = useLocalePath()
@@ -30,6 +31,7 @@ const links = computed(() => [
 ])
 
 const phone = computed(() => identity.value?.phone?.trim() || null)
+const email = computed(() => identity.value?.email?.trim() || null)
 </script>
 
 <template>
@@ -69,7 +71,21 @@ const phone = computed(() => identity.value?.phone?.trim() || null)
             {{ t('help', { phone }) }}
           </ULink>
         </li>
+        <li v-if="email">
+          <ULink
+            :to="`mailto:${email}`"
+            class="hover:text-highlighted"
+          >
+            {{ email }}
+          </ULink>
+        </li>
       </ul>
+      <MerchantIdentity
+        class="
+          pb-5 text-center text-xs text-muted
+          *:[strong]:justify-center
+        "
+      />
     </UContainer>
   </footer>
 </template>

@@ -170,7 +170,10 @@
   },
   {
     "slug": "checkout",
-    "servedOn": []
+    "servedOn": [
+      "default",
+      "webside"
+    ]
   },
   {
     "slug": "account",

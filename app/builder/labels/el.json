@@ -401,6 +401,12 @@
     "cart_main": {
       "label": "Καλάθι"
     },
+    "checkout_main": {
+      "label": "Ολοκλήρωση αγοράς"
+    },
+    "order_confirmation": {
+      "label": "Επιβεβαίωση παραγγελίας"
+    },
     "message_result": {
       "label": "Μήνυμα"
     },
@@ -1328,6 +1334,8 @@
     "content-page": "Σελίδα κειμένου",
     "message": "Σελίδα μηνύματος",
     "cart": "Καλάθι",
+    "checkout": "Ολοκλήρωση αγοράς",
+    "checkout-success": "Επιβεβαίωση παραγγελίας",
     "account": "Επισκόπηση λογαριασμού",
     "account-page": "Σελίδες λογαριασμού",
     "sign-in": "Σελίδες σύνδεσης",

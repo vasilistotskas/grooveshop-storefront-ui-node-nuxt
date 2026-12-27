@@ -12,8 +12,8 @@ import type { Design } from './store'
 import type { Storefront } from './storefront'
 
 /**
- * The templates whose pages stand in a frame (`Storefront/FramedPage.vue`: the
- * account, the sign-in), as stores saved them, by the first word of the store's
+ * The templates whose pages are drawn as they are (`Storefront/FramedPage.vue`: the
+ * checkout, its confirmation, the account, the sign-in), as stores saved them, by the first word of the store's
  * host (`wordOf`), and what is asked of those pages whichever frame it is.
  */
 export const WORDS = { below: 'Κάτω από τη σελίδα', last: 'Τελευταία ενότητα', banner: 'Ένα πανό' } as const
@@ -26,6 +26,9 @@ const long = text('<p>Κείμενο του καταστήματος.</p>'.repea
 /** One of every section a private page takes, with all it can hold. */
 const everySection = (word?: string) => Object.fromEntries(PRIVATE_PAGE_SECTIONS.flatMap(type => Object.entries(documentOf(type, 'page', word === undefined ? {} : { word, parts: { avatar: { text: 'ΑΒ' } } }, type).sections)))
 const everything = everySection()
+/** Bands whose every button, their own, those beside it and those among the extras, does something with a product instead of leading somewhere. */
+const acting = Object.assign({}, ...(['addToCart', 'addToFavourites'] as const).flatMap(kind => (['cta_banner', 'media_text'] as const).map(type =>
+  documentOf(type, 'page', { parts: { button: { to: undefined, action: { kind, product: 2 } } } }, `${type}_${kind}`).sections))) as Record<string, BuilderNode>
 
 /** What a store saved, by its word: a page's sections, or the status of an answer without them. */
 const pagesOf = (anchor: (version?: number) => BuilderNode) => new Map<string, Record<string, BuilderNode> | number>(Object.entries({
@@ -39,6 +42,7 @@ const pagesOf = (anchor: (version?: number) => BuilderNode) => new Map<string, R
   slow: { page: anchor(), below },
   wide: { page: anchor(), wide: text(WIDE), ...everySection(LONG_WORD), last },
   everything: { page: anchor(), ...everything, last },
+  acting: { page: anchor(), ...acting, last },
 }))
 export const FRAMED_SAVED = Object.keys(savedWith(() => text(''))) as Saved[]
 
@@ -57,8 +61,8 @@ export function framedStore(templates: readonly FramedPageType[], rest: FakeDjan
   return { upstream, letGo }
 }
 
-/** The room the server keeps for the sections. */
-export const PLACE = /<div class="h-lvh overflow-clip"[^>]*><span><\/span><\/div>/
+/** The room the server keeps for the sections; a page it does not draw has them wait for it. */
+export const PLACE = /<div class="h-lvh overflow-clip"[^>]*>(?:<span><\/span>|<!---->)<\/div>/
 
 /** The server's HTML of `path` for who has `cookie`, at the store `word`, and its main part. */
 export async function framedHtml(storefront: Storefront, design: Design, path: string, cookie: string | undefined, word?: string) {

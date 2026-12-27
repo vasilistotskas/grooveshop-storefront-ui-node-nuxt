@@ -381,6 +381,20 @@ describe.each(trees(ButtonProductAddToCart, WebsideButtonProductAddToCart))('$tr
     })
   })
 
+  it('tells nothing of an add whose cart was let go before it was answered', async () => {
+    const { promise, resolve } = Promise.withResolvers<unknown>()
+    const wrapper = await mount({ product: makeProduct() })
+    api.routes({ '/api/cart': makeCart({ items: [] }), '/api/cart/items': () => promise, '/api/cart/clear-session': {} })
+    await click(wrapper)
+    expect(toast.toasts.value).toHaveLength(1)
+
+    await useCartStore().cleanCartState()
+    resolve(makeCart({ items: [{ product: { id: 1 } }] }))
+    await flushPromises()
+
+    expect([toast.toasts.value, useCartStore().cart, useCartDrawer().open.value]).toEqual([[], null, false])
+  })
+
   it('shows progress while the request is in flight', async () => {
     // `loading-auto` keeps the button busy for the life of the click
     // promise; without it a slow request looks exactly like a dead button.

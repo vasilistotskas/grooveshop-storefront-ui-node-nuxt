@@ -1,7 +1,7 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { mount } from '@vue/test-utils'
-import { defineComponent, h } from 'vue'
+import { defineComponent, effectScope, h } from 'vue'
 import { navigationTargetOf } from '~/utils/clientErrors'
 import { refuseSessionStorage } from '~~/test/helpers/sessionStorage'
 
@@ -209,6 +209,35 @@ describe('chunk-reload plugin', () => {
     await useNuxtApp().callHook('app:manifest:update', undefined)
 
     expect(reload).toHaveBeenCalledExactlyOnceWith()
+  })
+
+  describe('a page with something under way on it, which nobody typed in', () => {
+    const scope = effectScope()
+    const underWay = ref(true)
+    beforeEach(() => {
+      underWay.value = true
+      scope.run(() => usePageHold().holdWhile(() => underWay.value))
+    })
+    afterAll(() => scope.stop())
+
+    it('stays, offline or not, and says that a part is missing', async () => {
+      const offline = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+      await failed()
+      offline.mockReturnValue(true)
+      window.dispatchEvent(new Event('online'))
+      expect([reload.mock.calls, useLostPart().value]).toEqual([[], true])
+    })
+
+    it('loads again for what is lost once that ended', async () => {
+      underWay.value = false
+      await failed()
+      expect(reload).toHaveBeenCalledExactlyOnceWith(AS_IT_IS)
+    })
+
+    it('stays when a newer build is out', async () => {
+      await useNuxtApp().callHook('app:manifest:update', undefined)
+      expect(reload).not.toHaveBeenCalled()
+    })
   })
 
   describe('a page somebody has typed in', () => {
