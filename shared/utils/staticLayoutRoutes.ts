@@ -1,3 +1,5 @@
+import { BUILDER_PRIVATE_ROUTE } from '../constants/builderEditor'
+
 /** A template one static route renders, at that route. */
 export interface StaticLayoutRoute {
   /** The route that renders the page type's layout. */
@@ -120,6 +122,16 @@ const RECORD_LISTS: Readonly<Record<Exclude<LayoutRecordKind, 'contentPage'>, `/
   blogAuthor: '/blog',
 }
 
+/** The template of a page that is somebody's own (`PRIVATE_PAGES`): its working part first, whatever the store saved, and only the sections of the short list. */
+const privatePage = <Key extends string, Anchor extends string>(key: Key, anchor: Anchor) => ({
+  preview: `${BUILDER_PRIVATE_ROUTE}/${key}`,
+  requiresLayout: false,
+  anchor,
+  anchorFirst: true,
+  anchorLeads: true,
+  accepts: PRIVATE_PAGE_SECTIONS,
+} as const)
+
 /**
  * The builder pages the storefront's own routes render (the templates), by
  * page type: a STATIC route and the route that renders it, the pages of
@@ -178,68 +190,22 @@ export const STATIC_LAYOUT_ROUTES = {
   // The page of whoever holds the cart: the same short list, and the products
   // suggested with it.
   'cart': {
-    preview: '/_builder/template/cart',
-    requiresLayout: false,
-    anchor: 'cart_main',
-    anchorFirst: true,
-    anchorLeads: true,
+    ...privatePage('cart', 'cart_main'),
     accepts: [...PRIVATE_PAGE_SECTIONS, 'product_suggestions'],
     standard: ['cart_main', 'product_suggestions'],
   },
   // The checkout, inside the frame its design has for it, and the page after an
   // order; what the law asks beside an order is the checkout's own.
-  'checkout': {
-    preview: '/_builder/template/checkout',
-    requiresLayout: false,
-    anchor: 'checkout_main',
-    anchorFirst: true,
-    anchorLeads: true,
-    accepts: PRIVATE_PAGE_SECTIONS,
-  },
-  'checkout-success': {
-    preview: '/_builder/template/checkout-success',
-    requiresLayout: false,
-    anchor: 'order_confirmation',
-    anchorFirst: true,
-    anchorLeads: true,
-    accepts: PRIVATE_PAGE_SECTIONS,
-  },
+  'checkout': privatePage('checkout', 'checkout_main'),
+  'checkout-success': privatePage('checkout-success', 'order_confirmation'),
   // The pages of the customer's account, inside its frame: the overview, and the
   // one template of all the others, each of which is drawn as it is.
-  'account': {
-    preview: '/_builder/template/account',
-    requiresLayout: false,
-    anchor: 'account_overview',
-    anchorFirst: true,
-    anchorLeads: true,
-    accepts: PRIVATE_PAGE_SECTIONS,
-  },
-  'account-page': {
-    preview: '/_builder/template/account-page',
-    requiresLayout: false,
-    anchor: 'account_page',
-    anchorFirst: true,
-    anchorLeads: true,
-    accepts: PRIVATE_PAGE_SECTIONS,
-  },
+  'account': privatePage('account', 'account_overview'),
+  'account-page': privatePage('account-page', 'account_page'),
   // The pages a customer signs in on, and those that make an account, inside
   // the frame their design has for them; the form is the page's own.
-  'sign-in': {
-    preview: '/_builder/template/sign-in',
-    requiresLayout: false,
-    anchor: 'auth_form',
-    anchorFirst: true,
-    anchorLeads: true,
-    accepts: PRIVATE_PAGE_SECTIONS,
-  },
-  'sign-up': {
-    preview: '/_builder/template/sign-up',
-    requiresLayout: false,
-    anchor: 'auth_form',
-    anchorFirst: true,
-    anchorLeads: true,
-    accepts: PRIVATE_PAGE_SECTIONS,
-  },
+  'sign-in': privatePage('sign-in', 'auth_form'),
+  'sign-up': privatePage('sign-up', 'auth_form'),
   'not-found': { preview: '/not-found', requiresLayout: false, anchor: 'not_found', anchorFirst: true },
   'contact': { path: '/contact', requiresLayout: false, anchor: 'contact_form' },
   'feedback': { path: '/feedback', requiresLayout: false, anchor: 'feedback_form', noindex: true },

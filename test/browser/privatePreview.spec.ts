@@ -125,6 +125,8 @@ describe.each(DESIGNS)('a private page\'s preview in the design %s, opened by a 
       const live = await page.content()
       expect(live).toContain(SAMPLE[key][language])
       expect(THEIRS.filter(word => live.includes(word))).toEqual([])
+      // On the screen, not only in what the page was sent.
+      expect(await page.locator('#main-content').innerHTML()).toMatch(/δείγμα|sample|type="password"/i)
 
       // A picture, opened by itself too: nothing on it can be pressed or sent.
       await pressEverything(page)

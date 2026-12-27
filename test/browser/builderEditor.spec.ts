@@ -242,8 +242,10 @@ describe.concurrent.each(DESIGNS)('the cart in the editor, in the design %s', (d
   }, 60000)
 })
 
-describe.concurrent.each(DESIGNS)('the account and the sign-in in the editor, in the design %s', (design) => {
+describe.concurrent.each(DESIGNS)('the checkout, the account and the sign-in in the editor, in the design %s', (design) => {
   it.each([
+    ['checkout', 'Ολοκλήρωση αγοράς', undefined],
+    ['checkout-success', 'Επιβεβαίωση παραγγελίας', undefined],
     ['account', 'Επισκόπηση λογαριασμού', undefined],
     ['account-page', 'Σελίδα λογαριασμού', 'Εδώ φαίνονται οι παραγγελίες.'],
     ['sign-in', 'Φόρμα σύνδεσης ή εγγραφής', 'Εδώ φαίνεται η σύνδεση.'],
@@ -254,7 +256,9 @@ describe.concurrent.each(DESIGNS)('the account and the sign-in in the editor, in
     const preview = page.frameLocator('iframe').locator('main')
     const main = PAGE_ANCHORS[name]
     const marked = preview.locator(`[data-builder-node="${main}"]`)
-    await marked.locator('h1').waitFor({ state: 'attached' })
+    // What each page is: its title, and on webside's checkout, which has none, its form.
+    const working = marked.locator('h1, form').first()
+    await working.waitFor({ state: 'attached' })
     expect(await page.locator('iframe').getAttribute('src')).toBe(`/_builder/template/${name}?builder-canvas`)
     expect(await page.getByText(/Εδώ φαίν[^.]+\./).allInnerTexts().then(texts => texts.map(text => text.split('.')[0] + '.'))).toEqual(shown ? [shown] : [])
     expect(await page.getByRole('treeitem', { name: anchor }).first().textContent()).toContain('μένει πάντα πρώτη')
@@ -269,7 +273,7 @@ describe.concurrent.each(DESIGNS)('the account and the sign-in in the editor, in
     await library.getByRole('option', { name: /^Κείμενο/ }).first().click()
     await vi.waitFor(() => expect([saved.revision, saved.saves.map(order => [order[0], order.length])]).toEqual([1, [[main, 2]]]), { timeout: 15000 })
     await vi.waitFor(async () => expect(await preview.locator('[data-builder-node]').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-builder-node')))).toEqual(saved.saves[0]), { timeout: 15000 })
-    await marked.locator('h1').waitFor()
+    await working.waitFor({ state: 'attached' })
     await visitor.close()
   }, 60000)
 })
