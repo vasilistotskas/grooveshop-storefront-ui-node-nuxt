@@ -3,9 +3,10 @@
  * A brand page: a route whose whole body is its published builder page
  * (`about`, `vision`, `what-is-microlearning`, `why-microlearning`).
  *
- * One component for the four routes, because they differed only in the
- * page type they asked for. A store that has not built one gets a 404,
- * not an empty page.
+ * One component for the four routes, because they differ only in the
+ * page type they ask for, and for every design, whose frame
+ * (`page_frame`) draws the trail, the title and the sections. A store that
+ * has not built one gets a 404, not an empty page.
  */
 const props = defineProps<{
   pageType: string
@@ -13,8 +14,12 @@ const props = defineProps<{
 
 const { t, te } = useStoreI18n('components/Storefront/BrandPage')
 
+const tenantStore = useTenantStore()
+const frame = computed(() => resolveChrome('page_frame', tenantStore.schemaName))
+// On a navigation in the browser the frame's file is asked for together with the page's sections, not after them.
+if (import.meta.client) preloadComponent(frame.value)
+
 const { page, sections, seoTitle, error } = await useBuilderPage(props.pageType)
-provideHeadingSections(() => sections.value)
 
 /**
  * The page's own heading and document title.
@@ -52,31 +57,11 @@ if (error.value || !page.value) {
 </script>
 
 <template>
-  <!-- PageWrapper is THE content frame (width + gutters) for every
-       page; sections are width-agnostic and simply fill it. -->
-  <PageWrapper>
-    <PageTrail>
-      <PageBreadcrumb class="mb-5" />
-    </PageTrail>
-    <PageTitle
-      v-if="showTitle"
-      :text="pageTitle"
-      class="mb-4"
-    />
-    <div
-      class="
-        grid gap-6
-        md:gap-10
-      "
-    >
-      <PageSectionRenderer
-        v-for="(section, position) in sections"
-        :key="section.id"
-        :section="section"
-        :position="position"
-      />
-    </div>
-  </PageWrapper>
+  <component
+    :is="frame"
+    :sections="sections"
+    :heading="showTitle ? pageTitle : undefined"
+  />
 </template>
 
 <i18n lang="yaml">

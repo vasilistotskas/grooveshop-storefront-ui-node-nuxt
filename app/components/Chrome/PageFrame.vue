@@ -1,6 +1,10 @@
 <script lang="ts" setup>
 /** The frame of a page made of sections: the breadcrumb, then the page's sections as full-width bands. */
-defineProps<{ sections: BuilderSection[] }>()
+defineProps<{
+  sections: BuilderSection[]
+  /** The page's h1, for a page whose sections draw none and whose body has it to say. */
+  heading?: string
+}>()
 
 defineSlots<{
   /** The page's own breadcrumb (a product's), in place of the route's. */
@@ -29,6 +33,12 @@ defineSlots<{
           <PageBreadcrumb />
         </PageTrail>
       </template>
+      <UContainer v-if="heading">
+        <PageTitle
+          :text="heading"
+          class="mb-4"
+        />
+      </UContainer>
     </template>
   </PageSectionsShell>
 </template>
