@@ -263,6 +263,7 @@ describe.each(trees(ButtonProductAddToFavourite, WebsideButtonProductAddToFavour
     }) })
     const { wrapper } = await mountFromStore()
     const settled = clickHeart(wrapper)
+    await vi.waitFor(() => expect(api.callsTo('/api/products/favourites')).toHaveLength(1))
 
     useUserStore().clearAccountState()
     answer()

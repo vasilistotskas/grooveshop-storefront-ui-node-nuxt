@@ -88,7 +88,7 @@ export function useBlogPostLike(options: {
   const { blogPostId, t } = options
   const toast = useToast()
   const { notify } = useApiError()
-  const { loggedIn } = useUserSession()
+  const signedIn = useSignedIn()
   const { blogPostLiked, addLikedPost, removeLikedPost, accountSession } = useUserStore()
 
   const offered = useStoreFeature('customerAccounts')
@@ -123,13 +123,10 @@ export function useBlogPostLike(options: {
 
   const { open: signInOpen, ask: askToSignIn } = useSignInThen(() => exclusively(() => setPostLike(true)))
 
-  const toggle = async () => {
-    if (!loggedIn.value) {
-      askToSignIn()
-      return
-    }
-    await exclusively(() => setPostLike(!liked.value))
-  }
+  const toggle = () => exclusively(async () => {
+    if (await signedIn()) await setPostLike(!liked.value)
+    else askToSignIn()
+  })
 
   return { offered, liked, toggle, signInOpen }
 }
@@ -148,7 +145,7 @@ export function useBlogCommentLike(options: {
 }) {
   const { blogCommentId, t } = options
   const { notify } = useApiError()
-  const { loggedIn } = useUserSession()
+  const signedIn = useSignedIn()
   const { blogCommentLiked, addLikedComment, removeLikedComment, accountSession } = useUserStore()
 
   const liked = computed(() => blogCommentLiked(blogCommentId.value))
@@ -171,14 +168,10 @@ export function useBlogCommentLike(options: {
 
   const { open: signInOpen, ask: askToSignIn } = useSignInThen(() => exclusively(() => setCommentLike(true)))
 
-  const toggle = async () => {
-    if (!loggedIn.value) {
-      askToSignIn()
-      return
-    }
-
-    await exclusively(() => setCommentLike(!liked.value))
-  }
+  const toggle = () => exclusively(async () => {
+    if (await signedIn()) await setCommentLike(!liked.value)
+    else askToSignIn()
+  })
 
   return { liked, toggle, signInOpen }
 }

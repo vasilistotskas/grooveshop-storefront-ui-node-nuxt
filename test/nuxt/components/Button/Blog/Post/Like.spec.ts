@@ -25,14 +25,17 @@ mockNuxtImport('useRequestApi', () => () => api)
 const { toastAdd } = vi.hoisted(() => ({ toastAdd: vi.fn() }))
 // One session every caller shares (the button and the sign-in dialog read the
 // same one), so a test can sign the reader in while the dialog is open.
-const { loggedIn } = await vi.hoisted(async () => ({ loggedIn: (await import('vue')).ref(false) }))
+const { loggedIn, ready } = await vi.hoisted(async () => {
+  const { ref } = await import('vue')
+  return { loggedIn: ref(false), ready: ref(true) }
+})
 mockNuxtImport('useToast', () => () => ({ add: toastAdd }))
 // The full surface: the app's auth plugin reads it at boot.
 mockNuxtImport('useUserSession', () => () => ({
   loggedIn,
   user: ref({ id: 7 }),
   session: ref({}),
-  ready: ref(true),
+  ready,
   fetch: () => Promise.resolve(),
   clear: () => Promise.resolve(),
 }))
@@ -73,6 +76,7 @@ function held() {
 describe.each(trees(ButtonBlogPostLike, WebsideButtonBlogPostLike))('$tree Button/Blog/Post/Like', ({ C, tree }) => {
   beforeEach(() => {
     loggedIn.value = true
+    ready.value = true
     useUserStore().blogLikedPosts = []
     setTenant()
   })
@@ -83,6 +87,23 @@ describe.each(trees(ButtonBlogPostLike, WebsideButtonBlogPostLike))('$tree Butto
     await flushPromises()
     return settled
   }
+
+  it('waits for the session before it decides who tapped, and likes once for two taps', async () => {
+    api.routes({ [LIKES]: { likesCount: 11, userHasLiked: true } })
+    loggedIn.value = false
+    ready.value = false
+    const wrapper = await mount()
+
+    const taps = [click(wrapper), click(wrapper)]
+    await flushPromises()
+    expect(wrapper.find('[data-test="login-modal"]').exists()).toBe(false)
+
+    loggedIn.value = true
+    ready.value = true
+    await Promise.all(taps)
+    expect(api.callsTo(LIKES).map(({ options }) => options.method)).toEqual(['PUT'])
+    expect(wrapper.find('[data-test="login-modal"]').exists()).toBe(false)
+  })
 
   it('sends PUT to like an unliked post and applies the server count and state', async () => {
     api.routes({ [LIKES]: { likesCount: 11, userHasLiked: true } })
@@ -148,6 +169,7 @@ describe.each(trees(ButtonBlogPostLike, WebsideButtonBlogPostLike))('$tree Butto
     api.routes({ [LIKES]: likes.handler })
     const wrapper = await mount()
     const settled = click(wrapper)
+    await vi.waitFor(() => expect(api.callsTo(LIKES)).toHaveLength(1))
 
     // What the auth plugin's sign-out does.
     useUserStore().clearAccountState()

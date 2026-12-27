@@ -24,6 +24,7 @@ export function useBlogCommentCard(options: {
   const { notify } = useApiError()
   const { locale } = useI18n({ useScope: 'global' })
   const { user, loggedIn } = useUserSession()
+  const signedIn = useSignedIn()
   const { loadLikedComments } = useUserStore()
 
   // The person, not the generated handle — see ``displayUserName``. A
@@ -162,7 +163,7 @@ export function useBlogCommentCard(options: {
   const { open: signInOpen, ask: askToSignIn } = useSignInThen(openReplyForm)
 
   const onReplyButtonClick = async () => {
-    if (!loggedIn.value) {
+    if (!await signedIn()) {
       askToSignIn()
       return
     }
