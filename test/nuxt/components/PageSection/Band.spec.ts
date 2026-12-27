@@ -235,8 +235,8 @@ describe('PageSection/Band in its bold look', () => {
     const framed = await mountSuspended(Band, { route: false, props: { look: 'bold', heading: 'Χ' } })
     const open = await mountOpen({ look: 'bold', heading: 'Χ' })
 
-    expect(framed.get('section').classes()).toEqual(expect.arrayContaining(['border-y', 'py-12']))
-    expect(open.get('section').classes()).not.toContain('border-y')
+    expect(framed.get('section').classes()).toEqual(expect.arrayContaining(['band-ruled', 'py-12']))
+    expect(open.get('section').classes()).not.toContain('band-ruled')
     expect(open.get('section').classes()).toEqual(expect.arrayContaining(['pt-11', 'lg:pt-22']))
   })
 })

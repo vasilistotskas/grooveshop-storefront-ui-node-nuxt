@@ -1136,7 +1136,7 @@ exports[`webside design render > product card, sold out 1`] = `
 `;
 
 exports[`webside design render > section blog_categories 1`] = `
-"<section class="w-full border-y border-default bg-default py-8
+"<section class="w-full band-ruled bg-default py-8
         lg:py-14">
   <div class="w-full max-w-(--ui-container) mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-5 lg:gap-7">
     <!--v-if-->
@@ -1158,7 +1158,7 @@ exports[`webside design render > section blog_categories 1`] = `
 `;
 
 exports[`webside design render > section blog_posts_list 1`] = `
-"<section class="w-full border-y border-default bg-default py-12
+"<section class="w-full band-ruled bg-default py-12
         lg:py-22">
   <div class="w-full max-w-(--ui-container) mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-5 lg:gap-7">
     <div class="flex justify-between gap-4 flex-col items-start
@@ -1207,7 +1207,7 @@ exports[`webside design render > section hero_carousel 1`] = `
 `;
 
 exports[`webside design render > section products_grid 1`] = `
-"<section class="w-full border-y border-default bg-default py-12
+"<section class="w-full band-ruled bg-default py-12
         lg:py-22">
   <div class="w-full max-w-(--ui-container) mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-5 lg:gap-7">
     <div class="flex justify-between gap-4 flex-col items-start
@@ -1257,7 +1257,7 @@ exports[`webside design render > section products_grid 1`] = `
 `;
 
 exports[`webside design render > section products_slider 1`] = `
-"<section class="w-full border-y border-default bg-default py-12
+"<section class="w-full band-ruled bg-default py-12
         lg:py-22">
   <div class="w-full max-w-(--ui-container) mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-5 lg:gap-7">
     <div class="flex justify-between gap-4 flex-col items-start

@@ -10,7 +10,7 @@
  *
  * `surface` alternates the warm ground (`muted`) and the white raised
  * band (`default`), which carries a hairline above and below as the
- * design draws it; `inverted` is the ink band (the offers). The ground
+ * design draws it, one between two of them (`band-ruled`, `main.css`); `inverted` is the ink band (the offers). The ground
  * and the white are one step apart in both colour modes on purpose
  * (`app/assets/css/main.css`). The other grounds are `bandGroundClass`'s:
  * on `primary` the muted text would not read, so the heading row's lines take
@@ -143,7 +143,7 @@ const lineColour = computed(() => props.surface === 'primary' ? 'text-highlighte
       'w-full',
       colorSchemeClass(colorScheme),
       surface === 'muted' && BAND_MUTED,
-      surface === 'default' && 'border-y border-default bg-default',
+      surface === 'default' && 'band-ruled bg-default',
       surface === 'inverted' && 'bg-inverted text-inverted',
       (surface === 'soft' || surface === 'primary' || surface === 'ink') && bandGroundClass(surface),
       padding === 'md' && `
