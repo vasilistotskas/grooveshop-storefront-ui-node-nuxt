@@ -15,6 +15,7 @@ export interface OrderParcel {
   number: string | null
   /** The courier's page about it. */
   url: string | null
+  /** Its label, which Django gives to the signed-in owner of the order alone. */
   labelUrl: string | null
   state: { label: string, color: BadgeProps['color'], icon: string } | null
   lastUpdate: string | null
@@ -74,17 +75,23 @@ export function useOrderParcel(order: MaybeRefOrGetter<OrderDetail | null | unde
       : []),
   ]
 
-  /** The courier the parcel goes with, by its code (staff write one of ours in any case) or as staff wrote it. */
-  const courierOf = ({ trackingDetails, shipmentProviderCode }: OrderDetail) =>
-    (trackingDetails?.trackingNumber ? trackingDetails.shippingCarrier : shipmentProviderCode) ?? ''
+  /**
+   * The courier the parcel goes with: beside a number as it was written on the order
+   * (staff write one of ours in any case), before that the order's own carrier.
+   */
+  const courierOf = ({ trackingDetails, shipmentProviderCode }: OrderDetail) => {
+    if (!trackingDetails?.trackingNumber) return { written: '', code: shipmentProviderCode ?? '' }
+    const written = trackingDetails.shippingCarrier ?? ''
+    return { written, code: written.toLowerCase() }
+  }
 
-  /** The courier's name; empty while the order names none. */
+  /** The courier's name: one we know, or what staff wrote. A code we have no name for (the store's own delivery) is none. */
   const carrier = computed(() => {
     const value = toValue(order)
     if (!value) return ''
-    const courier = courierOf(value)
-    const name = `tracking.${courier.toLowerCase()}.name`
-    return courier && $i18n.te(name) ? $i18n.t(name) : courier
+    const { written, code } = courierOf(value)
+    const name = `tracking.${code}.name`
+    return $i18n.te(name) ? $i18n.t(name) : written
   })
 
   /** `null` while there is nothing to say of a parcel. */
@@ -92,7 +99,7 @@ export function useOrderParcel(order: MaybeRefOrGetter<OrderDetail | null | unde
     const value = toValue(order)
     if (!value) return null
     const number = value.trackingDetails?.trackingNumber || null
-    const code = courierOf(value).toLowerCase()
+    const { code } = courierOf(value)
     const shipments = shipmentsOf(value)
     const followed = shipments.find(shipment => !shipment.canceled && (number ? shipment.number === number : shipment.code === code))
     const point = shipments.find(shipment => shipment.code === code)?.point ?? null
@@ -101,7 +108,8 @@ export function useOrderParcel(order: MaybeRefOrGetter<OrderDetail | null | unde
       carrier: carrier.value,
       number,
       url: value.trackingDetails?.trackingUrl ?? null,
-      labelUrl: followed?.hasLabel ? `/api/orders/${value.id}/shipment-label` : null,
+      // Django gives the label of the order's own carrier, whichever shipment the number is of.
+      labelUrl: followed?.hasLabel && followed.code === value.shipmentProviderCode ? `/api/orders/${value.id}/shipment-label` : null,
       state: followed?.state ?? null,
       lastUpdate: followed?.lastUpdate ?? null,
       point,

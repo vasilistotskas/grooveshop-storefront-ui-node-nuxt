@@ -1077,6 +1077,7 @@ async function handleReorder() {
         :parcel="parcel"
         :estimate="estimatedDeliveryOf(order)"
         with-timeline
+        with-label
       />
     </UCard>
 

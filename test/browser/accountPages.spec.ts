@@ -149,6 +149,22 @@ describe.concurrent.each(DESIGNS)('the account in the design %s', (design) => {
     await visitor.close()
   }, 30000)
 
+  it.each(Object.keys(VIEWPORTS) as Viewport[])('ends all it says of an order\'s parcel at one line, the pickup point too, on a %s', async (viewport) => {
+    const { visitor, at } = await shopperOf(design, undefined, viewport)
+    const page = await openLive(visitor, at(ORDER))
+    const point = page.locator('dl > div').filter({ hasText: 'Σημείο παραλαβής' })
+    // Where the words themselves end, line by line, against the end of the row.
+    const ends = await point.locator('xpath=..').locator('dd').evaluateAll(values => values.flatMap((value) => {
+      const words = document.createRange()
+      words.selectNodeContents(value)
+      const end = value.parentElement!.getBoundingClientRect().right
+      return [...words.getClientRects()].filter(line => line.width > 0).map(line => Math.round(end - line.right))
+    }))
+    expect(ends.length).toBeGreaterThanOrEqual(3)
+    expect(ends.filter(gap => gap > 1)).toEqual([])
+    await visitor.close()
+  }, 30000)
+
   it('waits no longer for a section that does not come than the others can be asked to, and has it when it does', async () => {
     const { visitor, at } = await shopperOf(design, 'faulty')
     const { arrives } = await holdBack(visitor, 'components/PageSection/CtaBanner.vue')

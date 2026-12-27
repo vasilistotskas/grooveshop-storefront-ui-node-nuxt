@@ -374,7 +374,7 @@
     "boxnow": {
       "name": "BOX NOW",
       "state": {
-        "pending_creation": "Σε αναμονή δημιουργίας",
+        "pending_creation": "Δεν έχει σταλεί ακόμη",
         "new": "Καταχωρήθηκε",
         "in_depot": "Σε αποθήκη BOX NOW",
         "final_destination": "Στο locker, έτοιμο για παραλαβή",
@@ -391,7 +391,7 @@
     "acs": {
       "name": "ACS",
       "state": {
-        "pending_creation": "Σε αναμονή δημιουργίας voucher",
+        "pending_creation": "Δεν έχει σταλεί ακόμη",
         "new": "Καταχωρήθηκε",
         "in_transit": "Σε μεταφορά",
         "at_destination": "Στο κατάστημα προορισμού",

@@ -5,7 +5,8 @@
  * component for every design; the page draws the frame around it.
  *
  * A page whose own timeline tells the scans and the estimated delivery leaves
- * `withTimeline` and `estimate` out.
+ * `withTimeline` and `estimate` out. The label is for the order's page in the
+ * account: Django refuses it to a guest, whose page is the confirmation.
  */
 defineProps<{
   parcel: OrderParcel
@@ -13,6 +14,8 @@ defineProps<{
   estimate?: string | null
   /** The courier's scans, and when the last one came, are told here. */
   withTimeline?: boolean
+  /** The courier's label can be downloaded here. */
+  withLabel?: boolean
 }>()
 
 const { t, locale } = useStoreI18n('components/Order/Parcel')
@@ -44,7 +47,11 @@ const { t, locale } = useStoreI18n('components/Order/Parcel')
         <dt class="text-toned">
           {{ t('number') }}
         </dt>
-        <dd class="min-w-0 font-mono font-semibold text-highlighted">
+        <dd
+          class="
+            ms-auto min-w-0 text-end font-mono font-semibold text-highlighted
+          "
+        >
           {{ parcel.number }}
         </dd>
       </div>
@@ -55,7 +62,7 @@ const { t, locale } = useStoreI18n('components/Order/Parcel')
         <dt class="text-toned">
           {{ t('point') }}
         </dt>
-        <dd class="min-w-0">
+        <dd class="ms-auto min-w-0 text-end">
           <span class="block font-semibold text-highlighted">{{ parcel.point.name }}</span>
           <span class="block text-toned">{{ parcel.point.address }}</span>
         </dd>
@@ -67,7 +74,7 @@ const { t, locale } = useStoreI18n('components/Order/Parcel')
         <dt class="text-toned">
           {{ t(parcel.point ? 'estimated_pickup' : 'estimated_delivery') }}
         </dt>
-        <dd>
+        <dd class="ms-auto text-end">
           <ShopTime
             :datetime="estimate"
             :locale="locale"
@@ -84,7 +91,7 @@ const { t, locale } = useStoreI18n('components/Order/Parcel')
         <dt class="text-toned">
           {{ t('last_update') }}
         </dt>
-        <dd>
+        <dd class="ms-auto text-end">
           <ShopTime
             :datetime="parcel.lastUpdate"
             :locale="locale"
@@ -96,7 +103,7 @@ const { t, locale } = useStoreI18n('components/Order/Parcel')
     </dl>
 
     <div
-      v-if="parcel.url || parcel.labelUrl"
+      v-if="parcel.url || (withLabel && parcel.labelUrl)"
       class="flex flex-wrap gap-2"
     >
       <UButton
@@ -113,7 +120,7 @@ const { t, locale } = useStoreI18n('components/Order/Parcel')
         :ui="{ label: 'whitespace-normal' }"
       />
       <UButton
-        v-if="parcel.labelUrl"
+        v-if="withLabel && parcel.labelUrl"
         :label="t('label')"
         :to="parcel.labelUrl"
         target="_blank"

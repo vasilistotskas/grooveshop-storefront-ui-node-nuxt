@@ -771,13 +771,29 @@ describe.each([
       expect(['Speedex', 'BOX NOW', 'Χάθηκε'].filter(word => text.includes(word))).toEqual(['Speedex'])
     })
 
-    it.runIf(tree === 'webside')('is followed on that courier\'s page, by its number', async () => {
+    it('is followed on that courier\'s page, by its number', async () => {
       serveOrders(order({ status: 'SHIPPED', ...SENT }))
 
       const wrapper = await mount()
 
       expect(wrapper.text()).toContain('9990001112')
-      expect(wrapper.findAll('a').map(link => link.attributes('href')).filter(href => href?.startsWith('https://tracking.test'))).toEqual(['https://tracking.test/9990001112'])
+      expect(wrapper.findAll('a').filter(link => link.text() === 'Παρακολούθηση στο Speedex').map(link => link.attributes('href'))).toEqual(['https://tracking.test/9990001112'])
+    })
+
+    it('has no label here: Django gives it to the signed-in owner alone, and a guest reads this page', async () => {
+      const trackingDetails = { trackingNumber: '9812447102', shippingCarrier: 'boxnow', hasTracking: true, trackingUrl: 'https://tracking.test/9812447102' }
+      serveOrders(order({ status: 'SHIPPED', shipmentProviderCode: 'boxnow', boxnowShipment: makeBoxNowShipment({ parcelId: '9812447102', labelUrl: '/label.pdf' }), trackingDetails }))
+
+      const wrapper = await mount()
+
+      expect(wrapper.text()).toContain('9812447102')
+      expect(wrapper.html()).not.toContain('shipment-label')
+    })
+
+    it('goes with nobody by name when the store delivers it itself', async () => {
+      serveOrders(order({ status: 'PROCESSING', shipmentProviderCode: 'flat_rate' }))
+
+      expect((await mount()).html()).not.toContain('flat_rate')
     })
 
     it('has no number to show before it is sent', async () => {

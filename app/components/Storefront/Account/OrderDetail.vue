@@ -386,7 +386,10 @@ const CARD = 'rounded-[1.25rem] bg-default p-6 ring ring-default'
             v-if="parcel"
             class="rounded-[0.875rem] bg-elevated p-4"
           >
-            <OrderParcel :parcel="parcel" />
+            <OrderParcel
+              :parcel="parcel"
+              with-label
+            />
           </div>
         </div>
       </div>

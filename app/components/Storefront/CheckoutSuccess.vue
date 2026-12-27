@@ -287,6 +287,11 @@ async function openInvoice() {
                 </template>
               </template>
             </UTimeline>
+            <OrderParcel
+              v-if="parcel?.number"
+              :parcel="parcel"
+              class="mt-4 rounded-[0.875rem] bg-elevated p-4"
+            />
           </section>
 
           <section aria-labelledby="success-summary">

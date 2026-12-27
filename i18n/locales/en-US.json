@@ -374,7 +374,7 @@
     "boxnow": {
       "name": "BOX NOW",
       "state": {
-        "pending_creation": "Awaiting creation",
+        "pending_creation": "Not sent yet",
         "new": "Registered",
         "in_depot": "At a BOX NOW depot",
         "final_destination": "In the locker, ready for collection",
@@ -391,7 +391,7 @@
     "acs": {
       "name": "ACS",
       "state": {
-        "pending_creation": "Awaiting voucher creation",
+        "pending_creation": "Not sent yet",
         "new": "Registered",
         "in_transit": "In transit",
         "at_destination": "At the destination branch",

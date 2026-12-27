@@ -52,6 +52,12 @@ describe('useOrderParcel', () => {
       { carrier: 'ACS', parcel: { number: B, url: acsPage(B), labelUrl: null, state: null, point: POINT, scans: [] } }],
     ['a courier of neither kind, and no shipment', { shipmentProviderCode: null, trackingDetails: tracked(B, 'Γενική', null) },
       { carrier: 'Γενική', parcel: { number: B, url: null, labelUrl: null, state: null, point: null, scans: [] } }],
+    // The provider's code is ours and no courier's name: a store that delivers itself has one on every order.
+    ['the store\'s own delivery', { shipmentProviderCode: 'flat_rate', trackingDetails: NOTHING }, { carrier: '', parcel: null }],
+    ['the store\'s own delivery, sent with a courier', { shipmentProviderCode: 'flat_rate', trackingDetails: tracked(B, 'Speedex', null) },
+      { carrier: 'Speedex', parcel: { number: B, url: null, labelUrl: null, state: null, point: null, scans: [] } }],
+    ['a number beside no courier', { trackingDetails: tracked(B, '', null) },
+      { carrier: '', parcel: { number: B, url: null, labelUrl: null, state: null, point: null, scans: [] } }],
     ['nothing of a parcel', { shipmentProviderCode: null }, { carrier: '', parcel: null }],
   ])('%s', (_case, order, { carrier, parcel }) => {
     expect(parcelOf(order)).toEqual({ carrier, parcel: parcel && { ...parcel, state: parcel.state && t(parcel.state) } })
@@ -74,10 +80,10 @@ describe('useOrderParcel', () => {
     })
   })
 
-  // Row 18 of `replaced-parcel.md`: the second parcel has a shipment of its own.
+  // Row 18 of `replaced-parcel.md`: the second parcel has a shipment of its own. The label Django gives is the first one's.
   it('of two shipments, tells the one the order\'s number is of', () => {
     const order = { trackingDetails: tracked(B, 'acs', acsPage(B)), boxnowShipment, acsShipment: shipmentOfA({ voucherNo: B }) }
 
-    expect(parcelOf({ shipmentProviderCode: 'boxnow', ...order }).parcel).toEqual({ number: B, url: acsPage(B), labelUrl: LABEL, state: t(ON_ITS_WAY), point: POINT, scans: ['acs-5'] })
+    expect(parcelOf({ shipmentProviderCode: 'boxnow', ...order }).parcel).toEqual({ number: B, url: acsPage(B), labelUrl: null, state: t(ON_ITS_WAY), point: POINT, scans: ['acs-5'] })
   })
 })
