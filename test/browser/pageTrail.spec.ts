@@ -27,16 +27,23 @@ import type { Storefront } from './storefront'
 const TEXT: BuilderNode = { type: 'rich_text@1', settings: { content: '<p>Κείμενο του καταστήματος</p>' } }
 const START = 'Εδώ αρχίζει η ενότητα'
 const placed = section([node('text', { content: `<p>${START}</p>` }), node('page_trail')]).section!
-/** What each store saved, by the first word of its host, around the page's working part. */
-const PAGES = new Map<string, (anchor: Record<string, BuilderNode>) => { settings?: Record<string, unknown>, sections: Record<string, BuilderNode> }>([
-  ['plain', anchor => ({ sections: { ...anchor, text: TEXT } })],
-  ['hides', anchor => ({ settings: { hideTrail: true }, sections: { ...anchor, text: TEXT } })],
-  ['over', anchor => ({ sections: { placed, ...anchor, text: TEXT } })],
-  ['under', anchor => ({ sections: { ...anchor, text: TEXT, placed } })],
+type Sections = Record<string, BuilderNode>
+interface SavedPage { settings?: Record<string, unknown>, before?: Sections, after: Sections }
+/** What each store saved, by the first word of its host, before and after the page's working part. */
+const PAGES: ReadonlyMap<string, SavedPage> = new Map<string, SavedPage>([
+  ['plain', { after: { text: TEXT } }],
+  ['hides', { settings: { hideTrail: true }, after: { text: TEXT } }],
+  ['over', { before: { placed }, after: { text: TEXT } }],
+  ['under', { after: { text: TEXT, placed } }],
   // Two, which Django and the editor refuse: a document of before the rule, or written around it.
-  ['twice', anchor => ({ sections: { placed, ...anchor, again: section([node('page_trail')], {}, 'again').again! } })],
-  ['window', anchor => ({ sections: { ...anchor, hold: section([opening('modal', 'Πού είμαι', { title: 'Πού είμαι' }, [node('page_trail')]), node('text', { content: '<p>Πιο κάτω</p>' })], {}, 'hold').hold! } })],
+  ['twice', { before: { placed }, after: { again: section([node('page_trail')], {}, 'again').again! } }],
+  ['window', { after: { hold: section([opening('modal', 'Πού είμαι', { title: 'Πού είμαι' }, [node('page_trail')]), node('text', { content: '<p>Πιο κάτω</p>' })], {}, 'hold').hold! } }],
 ])
+/** The answer of Django for the page `key` as the store saved it around `middle`, its working part. */
+const answerOf = (key: string, { settings = {}, before, after }: SavedPage, middle: Sections) => {
+  const sections = { ...before, ...middle, ...after }
+  return { ...RELEASE, groups: {}, page: { key, version: 1, settings, sections, order: Object.keys(sections) } }
+}
 
 /** The band inside an article has no page, and the frame of the sign-in draws its page as it is, webside's own trail included (`signInPages.spec.ts`). */
 const NOT_HERE: ReadonlySet<StaticLayoutPageType> = new Set<StaticLayoutPageType>(['blog-post-middle', 'sign-in', 'sign-up'])
@@ -48,15 +55,13 @@ const upstream: FakeDjangoHandler = (req, res, url) => {
   const template = url.pathname.match(/\/builder\/published\/([\w-]+)$/)?.[1] as StaticLayoutPageType | undefined
   const page = PAGES.get(wordOf(req))
   if (page && url.pathname.endsWith(`/builder/published/${OWN}`)) {
-    const { settings = {}, sections } = page({ title: { type: 'rich_text@1', settings: { title: 'Η ιστορία μας' } } })
-    return sendJson(res, { ...RELEASE, groups: {}, page: { key: `page:${OWN}`, version: 1, settings, sections, order: Object.keys(sections) } })
+    return sendJson(res, answerOf(`page:${OWN}`, page, { title: { type: 'rich_text@1', settings: { title: 'Η ιστορία μας' } } }))
   }
   // The band inside the article holds one too, beside the page's own.
   if (page && template === 'blog-post-middle' && wordOf(req) === 'over') return sendSavedPage(res, template, { inside: placed })
   if (!page || !template || !Object.hasOwn(STATIC_LAYOUT_ROUTES, template) || template === 'blog-post-middle') return accountStoreUpstream(req, res, url)
   const route = STATIC_LAYOUT_ROUTES[template]
-  const { settings = {}, sections } = page('anchor' in route ? { anchor: { type: `${route.anchor}@1`, settings: {} } } : {})
-  sendJson(res, { ...RELEASE, groups: {}, page: { key: `template:${template}`, version: 1, settings, sections, order: Object.keys(sections) } })
+  sendJson(res, answerOf(`template:${template}`, page, 'anchor' in route ? { anchor: { type: `${route.anchor}@1`, settings: {} } } : {}))
 }
 
 /** An address of each page that has something to show; the band inside an article has none. */
