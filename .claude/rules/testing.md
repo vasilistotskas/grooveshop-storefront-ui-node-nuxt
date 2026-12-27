@@ -280,7 +280,7 @@ footer, light and dark, desktop and phone.
 
 `test/browser/failedChunk.spec.ts` drops each script the app starts from, and a
 section's, twice, in every design: the page the server drew stays, at its
-address (`startup-guard.client.ts`, `chunk-reload.client.ts`,
+address (`startup-guard.client.ts`, `chunk-reload.client.ts`, which never loads a page again that somebody has typed in while it works,
 `useChunkFailureBoundary`). It finds the scripts through the build's manifest
 (`chunkOf`), never by a file name.
 

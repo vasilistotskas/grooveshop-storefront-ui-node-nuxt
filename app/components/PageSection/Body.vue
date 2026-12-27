@@ -11,6 +11,7 @@ import type { Component } from 'vue'
  */
 defineProps<{ component: Component, section: BuilderSection }>()
 
+if (import.meta.client) onErrorCaptured(error => noteSectionError(error))
 useChunkFailureBoundary()
 
 if (import.meta.client) {

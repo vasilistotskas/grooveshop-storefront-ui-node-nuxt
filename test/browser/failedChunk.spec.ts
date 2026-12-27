@@ -1,6 +1,6 @@
 import type { BrowserContext, Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { DESIGNS, sectionPath } from './store'
+import { DESIGNS, browserStoreUpstream, sectionPath, sendSavedPage } from './store'
 import type { Design } from './store'
 import { chunkOf, isComponentChunk, startStorefront } from './storefront'
 import type { Storefront } from './storefront'
@@ -23,7 +23,14 @@ const SECTION = 'components/PageSection/MediaText.vue'
 let storefront: Storefront
 
 beforeAll(async () => {
-  storefront = await startStorefront()
+  // Two pages with a form, and a section of the store below it.
+  storefront = await startStorefront({
+    upstream: (req, res, url) => {
+      const form = ({ 'contact': 'contact_form@1', 'sign-in': 'auth_form@1' } as Record<string, string>)[url.pathname.split('/builder/published/')[1] ?? '']
+      if (!form) return browserStoreUpstream(req, res, url)
+      sendSavedPage(res, url.pathname.split('/').at(-1)!, { form: { type: form, settings: {} }, media: { type: 'media_text@1', settings: { title: 'Το κατάστημά μας' } } })
+    },
+  })
 })
 
 afterAll(async () => {
@@ -118,6 +125,45 @@ describe.concurrent.each(DESIGNS)('%s', (design) => {
       expect(await seen(page), script).toEqual(drawn)
       await page.close()
     }
+    await visitor.close()
+  })
+
+  it.each([
+    ['is being typed in before it is live', true],
+    ['is live and typed in', false],
+  ])('keeps what was typed when the script of a section of the store is lost while the page %s', async (_, early) => {
+    const visitor = await storefront.browser.newContext({ locale: 'el-GR' })
+    const { promise: go, resolve: start } = Promise.withResolvers<true>()
+    const { promise: lose, resolve: lost } = Promise.withResolvers<true>()
+    await visitor.route('**/_nuxt/*.js', async (route) => {
+      await go
+      await route.fallback()
+    })
+    // The page's own section waits for its script; one below a private page comes once the page is live.
+    const path = early ? '/contact' : '/account/login'
+    await visitor.route(`**${chunkOf(SECTION)}`, async (route) => {
+      await lose
+      await route.abort()
+    })
+    const page = await visitor.newPage()
+    let loads = 0
+    page.on('domcontentloaded', () => loads++)
+    await page.goto(storefront.url(design, path), { waitUntil: 'commit' })
+    if (!early) {
+      start(true)
+      await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
+    }
+    const field = page.locator('main form').first().locator('input[type=email]').first()
+    await field.pressSequentially('shopper@example.com')
+    const failed = page.waitForEvent('requestfailed', request => request.url().endsWith(chunkOf(SECTION)))
+    const reported = page.waitForRequest(request => request.url().endsWith('/api/_evlog/ingest') && Boolean(request.postData()?.includes('chunk')))
+    start(true)
+    lost(true)
+    await failed
+    await reported
+    await vi.waitFor(async () => expect(await hydrated(page)).toBe(true), { timeout: 10_000 })
+    await page.evaluate(() => new Promise(resolve => requestIdleCallback(resolve)))
+    expect([loads, await field.inputValue()]).toEqual([1, 'shopper@example.com'])
     await visitor.close()
   })
 

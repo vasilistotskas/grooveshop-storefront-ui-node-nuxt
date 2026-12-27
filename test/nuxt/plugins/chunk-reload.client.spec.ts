@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { navigationTargetOf } from '~/utils/clientErrors'
 
@@ -83,5 +83,51 @@ describe('chunk-reload plugin', () => {
     await useNuxtApp().callHook('app:manifest:update', undefined)
 
     expect(reload).toHaveBeenCalledExactlyOnceWith()
+  })
+
+  describe('a page somebody has typed in', () => {
+    const type = () => {
+      const field = document.body.appendChild(document.createElement('input'))
+      field.dispatchEvent(new Event('input', { bubbles: true }))
+      field.remove()
+    }
+    beforeEach(() => {
+      type()
+    })
+    afterEach(() => {
+      useNuxtApp().isHydrating = false
+    })
+
+    it('is not loaded again while it works, for a script or for a newer build', async () => {
+      await failed()
+      await useNuxtApp().callHook('app:manifest:update', undefined)
+
+      expect(reload).not.toHaveBeenCalled()
+    })
+
+    it('still loads the page they go on to, and is one they typed in no more there', async () => {
+      const to = at('/products')
+      navigationTargetOf(useNuxtApp()).start(to)
+      await failed()
+      navigationTargetOf(useNuxtApp()).settle(to)
+      expect(reload).toHaveBeenCalledExactlyOnceWith({ path: '/products', ttl: FIVE_MINUTES })
+
+      window.history.replaceState(null, '', '/products')
+      await failed()
+      expect(reload).toHaveBeenCalledTimes(2)
+    })
+
+    it('is loaded again when it cannot start without the script, and not when that is a section\'s', async () => {
+      useNuxtApp().isHydrating = true
+      const error = new Error('Failed to fetch dynamically imported module')
+      const of = useNuxtApp().callHook('app:chunkError', { error })
+      // Vue tells of the section that waited for it in the same turn.
+      noteSectionError(error)
+      await of
+      expect(reload).not.toHaveBeenCalled()
+
+      await failed()
+      expect(reload).toHaveBeenCalledExactlyOnceWith({ ttl: FIVE_MINUTES })
+    })
   })
 })

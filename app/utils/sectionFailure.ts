@@ -27,3 +27,21 @@ const UNDRAWN_PLACES: ReadonlySet<string> = new Set(
 export function leavesUndrawn(place: string): boolean {
   return UNDRAWN_PLACES.has(place)
 }
+
+/** What a section of the page, or a part inside it, failed with. */
+const sectionErrors = new WeakSet<object>()
+
+/** Notes an error that rose from inside a section (`PageSection/Body.vue`). */
+export function noteSectionError(error: unknown): void {
+  if (typeof error === 'object' && error !== null) sectionErrors.add(error)
+}
+
+/**
+ * Whether a script that could not be downloaded (`error`) was a section's. The
+ * browser tells of the script first and Vue of whoever waited for it after, in
+ * the same turn: so it is asked once that is over.
+ */
+export async function lostBySection(error: unknown): Promise<boolean> {
+  await new Promise(resolve => setTimeout(resolve))
+  return typeof error === 'object' && error !== null && sectionErrors.has(error)
+}
