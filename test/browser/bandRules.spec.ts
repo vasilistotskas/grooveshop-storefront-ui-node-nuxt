@@ -21,9 +21,11 @@ const PAGE: BuilderDocument = {
     nothing: { type: 'recently_viewed@2', settings: {} },
     third: text('Τρίτη'),
     unruled: { type: 'stats_strip@2', settings: {}, blocks: { stat: { type: 'stat@1', settings: { value: '24', label: 'ώρες' } } }, blockOrder: ['stat'] },
+    fourth: text('Τέταρτη'),
+    room: { type: 'spacer@1', settings: { height: 'md' } },
     last: text('Τελευταία'),
   },
-  order: ['first', 'second', 'nothing', 'third', 'unruled', 'last'],
+  order: ['first', 'second', 'nothing', 'third', 'unruled', 'fourth', 'room', 'last'],
 }
 
 let storefront: Storefront
@@ -42,10 +44,10 @@ const rules = (main: Locator) => main.locator('section:has(> div > .article)').e
 }))
 /** Waits as long as a page may take to settle: the server holds a place for what only a browser knows, such as what was looked at. */
 const SETTLES = { timeout: 15000, interval: 100 }
-const ONE_BETWEEN = ['Πρώτη 1px 1px', 'Δεύτερη 0px 1px', 'Τρίτη 0px 1px', 'Τελευταία 1px 1px']
+const ONE_BETWEEN = ['Πρώτη 1px 1px', 'Δεύτερη 0px 1px', 'Τρίτη 0px 1px', 'Τέταρτη 1px 1px', 'Τελευταία 1px 1px']
 
 describe.each(DESIGNS)('the sections of a page in the design %s', (design) => {
-  it('have one rule between two neighbours, and one on each side of a section without its own', async () => {
+  it('have one rule between two neighbours, and one on each side of a section without its own or of a spacer', async () => {
     const page = await storefront.browser.newPage({ locale: 'el-GR', viewport: { width: 1280, height: 900 } })
     await page.goto(storefront.url(design, '/about'))
 
