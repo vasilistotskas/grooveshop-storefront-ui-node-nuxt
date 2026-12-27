@@ -17,7 +17,8 @@ type AnswerMoment = string | null | undefined
  *   clock that ticks past it.
  * - Then the answer is asked for again. The refetch reaches Django: the app's
  *   fetcher keeps the browser's cache out (`bypassBrowserCache`), and the route
- *   keeps no answer past its moment (`defineCachedRoute`'s `validUntil`).
+ *   keeps no answer past its moment (`defineCachedRoute`'s `validUntil`). For a
+ *   page kept past it, once that page has hydrated.
  * - A shopper's clock a little ahead of the server's asks before the moment and
  *   gets the same answer: it is asked for once more, after a pause, and then
  *   never in a loop.
@@ -26,6 +27,7 @@ type AnswerMoment = string | null | undefined
  * be called after one, and is disposed with the component.
  */
 export function useAnswerExpiry() {
+  const nuxtApp = useNuxtApp()
   const mounted = useMounted()
   const inPageScope = useSetupScope()
 
@@ -62,6 +64,9 @@ export function useAnswerExpiry() {
           left = true
           clearTimeout(retry)
         })
+        // While a page hydrates, Nuxt answers a refresh from that page's own payload.
+        if (nuxtApp.isHydrating) await new Promise<void>(resolve => onNuxtReady(resolve))
+        if (left) return
         await refresh()
         if (!left && moments().some(hasPassed)) retry = setTimeout(() => void refresh(), RETRY_MS)
       })

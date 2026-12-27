@@ -86,6 +86,51 @@ describe('useAnswerExpiry', () => {
     expect(refresh).toHaveBeenCalledTimes(2)
   })
 
+  // While a page hydrates, Nuxt answers a refresh from the page's own payload (`useAsyncData`).
+  it('hides at once what a kept page said, and asks only once that page has hydrated', async () => {
+    const nuxtApp = useNuxtApp()
+    nuxtApp.isHydrating = true
+    try {
+      answer.value = [inSeconds(-1)]
+      refetched = [inSeconds(60)]
+      const { passed } = await open()
+      await nextTick()
+      expect(passed()).toEqual([true])
+      expect(refresh).not.toHaveBeenCalled()
+
+      nuxtApp.isHydrating = false
+      await nuxtApp.callHook('app:suspense:resolve')
+      await vi.waitFor(() => expect(refresh).toHaveBeenCalledOnce())
+      expect(passed()).toEqual([false])
+    }
+    finally {
+      nuxtApp.isHydrating = false
+    }
+  })
+
+  it('does not ask for a page left before it hydrated', async () => {
+    const nuxtApp = useNuxtApp()
+    nuxtApp.isHydrating = true
+    try {
+      answer.value = [inSeconds(-1)]
+      const { wrapper } = await open()
+      await nextTick()
+
+      wrapper.unmount()
+      nuxtApp.isHydrating = false
+      await nuxtApp.callHook('app:suspense:resolve')
+      const ready = Promise.withResolvers<true>()
+      onNuxtReady(() => ready.resolve(true))
+      await vi.advanceTimersByTimeAsync(1_000)
+      await ready.promise
+
+      expect(refresh).not.toHaveBeenCalled()
+    }
+    finally {
+      nuxtApp.isHydrating = false
+    }
+  })
+
   it('lets go of a moment the answer no longer states', async () => {
     answer.value = [inSeconds(1)]
     await open()
