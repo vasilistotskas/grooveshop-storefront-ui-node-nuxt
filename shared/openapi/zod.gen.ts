@@ -7075,6 +7075,10 @@ export const zProductPromotion = z.object({
   eligibleProductCount: z.int().readonly(),
   eligibleCategories: z.array(zPromotionCategoryRef).readonly(),
   relation: zRelationEnum,
+  price: z.number().gt(-1000000000).lt(1000000000).readonly().nullable(),
+  priorPrice: z.number().gt(-1000000000).lt(1000000000).readonly().nullable(),
+  announcedDiscountPercent: z.int().readonly().nullable(),
+  pricePerUnit: zPricePerUnit.nullable(),
 })
 
 /**
@@ -9852,6 +9856,17 @@ export const zProductImageDetailWritable = z.object({
     }).optional(),
   }),
 })
+
+/**
+ * A public offer, plus why it is relevant to one product.
+ *
+ * Everything the ``/offers`` card renders, so the storefront has ONE
+ * offer shape and one headline/conditions formatter across the offers
+ * page, the product panel and the checkout picker — plus ``relation``,
+ * which the product panel needs to phrase the claim ("this product is
+ * 20% off" vs "buy two and this one is your gift").
+ */
+export const zProductPromotionWritable = z.record(z.string(), z.unknown())
 
 /**
  * The product page's own payload.

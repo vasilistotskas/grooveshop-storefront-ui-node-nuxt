@@ -86217,9 +86217,47 @@
                         ],
                         "description": "Why this offer is shown on the product: PRODUCT (the promotion names it), REWARD (the shopper receives it), CATEGORY (its category is targeted), ORDER (store-wide).\n\n* `PRODUCT` - Στοχεύει αυτό το προϊόν\n* `REWARD` - Αυτό το προϊόν είναι η ανταμοιβή\n* `CATEGORY` - Στοχεύει την κατηγορία αυτού του προϊόντος\n* `ORDER` - Ισχύει για ολόκληρη την παραγγελία",
                         "readOnly": true
+                    },
+                    "price": {
+                        "type": "number",
+                        "format": "double",
+                        "maximum": 1000000000,
+                        "minimum": -1000000000,
+                        "exclusiveMaximum": true,
+                        "exclusiveMinimum": true,
+                        "readOnly": true,
+                        "nullable": true,
+                        "description": "Τι πληρώνει ένας καταναλωτής για ένα τεμάχιο μόνο του στο καλάθι με αυτή την προσφορά, με ΦΠΑ. Null όταν η προσφορά δεν είναι τιμή ενός τεμαχίου: έχει όρο που δεν καλύπτει το τεμάχιο, μια άλλη προσφορά αξίζει περισσότερο ή το προϊόν δεν μπορεί να αγοραστεί τώρα. Μια εφαρμογή που δείχνει στον πελάτη τιμή χονδρικής παραλείπει αυτή την τιμή και τα τρία πεδία που τη συνοδεύουν: η απάντηση είναι ίδια για όλους."
+                    },
+                    "priorPrice": {
+                        "type": "number",
+                        "format": "double",
+                        "maximum": 1000000000,
+                        "minimum": -1000000000,
+                        "exclusiveMaximum": true,
+                        "exclusiveMinimum": true,
+                        "readOnly": true,
+                        "nullable": true,
+                        "description": "Η χαμηλότερη τιμή που μπορούσαν να πληρώσουν όλοι στις 30 ημέρες πώλησης πριν ξεκινήσει η προσφορά (Οδηγία 98/6/ΕΚ, άρθρο 6α), για να εμφανιστεί διαγραμμένη δίπλα στο ``price``. Null όταν δεν επιτρέπεται να ανακοινωθεί μείωση: η γραμμή δεν λέει τότε ούτε ποσοστό ούτε ποσό έκπτωσης."
+                    },
+                    "announcedDiscountPercent": {
+                        "type": "integer",
+                        "readOnly": true,
+                        "nullable": true,
+                        "description": "Ακέραιο ποσοστό ανάμεσα στο ``priorPrice`` και το ``price``, στρογγυλεμένο προς τα κάτω. Null όποτε είναι null το ``priorPrice``."
+                    },
+                    "pricePerUnit": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PricePerUnit"
+                            }
+                        ],
+                        "readOnly": true,
+                        "nullable": true
                     }
                 },
                 "required": [
+                    "announcedDiscountPercent",
                     "benefitType",
                     "benefitValue",
                     "buyQuantity",
@@ -86238,6 +86276,9 @@
                     "minQuantity",
                     "minSubtotal",
                     "name",
+                    "price",
+                    "pricePerUnit",
+                    "priorPrice",
                     "relation",
                     "rewardProducts",
                     "stackable",

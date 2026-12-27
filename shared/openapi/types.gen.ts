@@ -9791,6 +9791,19 @@ export type ProductPromotion = {
      * * `ORDER` - Ισχύει για ολόκληρη την παραγγελία
      */
   relation: RelationEnum
+  /**
+     * Τι πληρώνει ένας καταναλωτής για ένα τεμάχιο μόνο του στο καλάθι με αυτή την προσφορά, με ΦΠΑ. Null όταν η προσφορά δεν είναι τιμή ενός τεμαχίου: έχει όρο που δεν καλύπτει το τεμάχιο, μια άλλη προσφορά αξίζει περισσότερο ή το προϊόν δεν μπορεί να αγοραστεί τώρα. Μια εφαρμογή που δείχνει στον πελάτη τιμή χονδρικής παραλείπει αυτή την τιμή και τα τρία πεδία που τη συνοδεύουν: η απάντηση είναι ίδια για όλους.
+     */
+  readonly price: number | null
+  /**
+     * Η χαμηλότερη τιμή που μπορούσαν να πληρώσουν όλοι στις 30 ημέρες πώλησης πριν ξεκινήσει η προσφορά (Οδηγία 98/6/ΕΚ, άρθρο 6α), για να εμφανιστεί διαγραμμένη δίπλα στο ``price``. Null όταν δεν επιτρέπεται να ανακοινωθεί μείωση: η γραμμή δεν λέει τότε ούτε ποσοστό ούτε ποσό έκπτωσης.
+     */
+  readonly priorPrice: number | null
+  /**
+     * Ακέραιο ποσοστό ανάμεσα στο ``priorPrice`` και το ``price``, στρογγυλεμένο προς τα κάτω. Null όποτε είναι null το ``priorPrice``.
+     */
+  readonly announcedDiscountPercent: number | null
+  pricePerUnit: PricePerUnit | null
 }
 
 /**
@@ -15774,6 +15787,19 @@ export type ProductImageDetailWritable = {
       altText?: string
     }
   }
+}
+
+/**
+ * A public offer, plus why it is relevant to one product.
+ *
+ * Everything the ``/offers`` card renders, so the storefront has ONE
+ * offer shape and one headline/conditions formatter across the offers
+ * page, the product panel and the checkout picker — plus ``relation``,
+ * which the product panel needs to phrase the claim ("this product is
+ * 20% off" vs "buy two and this one is your gift").
+ */
+export type ProductPromotionWritable = {
+  [key: string]: unknown
 }
 
 /**
