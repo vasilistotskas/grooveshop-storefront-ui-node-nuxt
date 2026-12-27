@@ -207,7 +207,6 @@ describe('Cart Store', () => {
 
   it.each([
     ['fewer are left', 'insufficient_stock', { stock: 1 }, 'short'],
-    // Django answers a change of quantity so from the release with grooveshop-django-api#1466 on; until then it takes it.
     ['it is not sold any more', 'product_unavailable', { active: false }, 'not_sold'],
   ])('reads the cart again when Django refuses a quantity, so that the line says why: %s', async (_why, code, product, problem) => {
     store.cart = twoLineCart()
