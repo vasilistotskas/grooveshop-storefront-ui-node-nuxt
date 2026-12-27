@@ -12243,7 +12243,7 @@ paths:
   /api/v1/cart/claim:
     post:
       operationId: claimCart
-      description: 'Για σύνδεσμο που ανοίγει το καλάθι ενός επισκέπτη: της υπενθύμισης αγοράς ή αυτόν που δίνει ο βοηθός αγορών. Στείλτε το καλάθι του συνδέσμου στο σώμα και το καλάθι του πελάτη, όταν έχει, στο X-Cart-Id όπως πάντα. Ο πελάτης που έχει προϊόντα κρατά το δικό του καλάθι: τα προϊόντα του συνδέσμου προστίθενται σε αυτό, όπως στη σύνδεση, και το καλάθι του συνδέσμου παύει να υπάρχει. Ένα προϊόν που έχουν και τα δύο καλάθια αθροίζεται και, όσο υπάρχει απόθεμα, φτάνει το πολύ το απόθεμα και τα τεμάχια των απλήρωτων παραγγελιών του πελάτη από αυτό το καλάθι· ένα που έχει μόνο το καλάθι του συνδέσμου μεταφέρεται ως έχει. Το κουπόνι του συνδέσμου μεταφέρεται όταν το καλάθι του πελάτη δεν έχει κάποιο που μπορεί να χρησιμοποιηθεί, και μόνο αν μπορεί αυτό. Ο επισκέπτης χωρίς προϊόντα συνεχίζει με το καλάθι του συνδέσμου. Ένας σύνδεσμος που το καλάθι του δεν υπάρχει πια (έγινε παραγγελία ή έχει ήδη προστεθεί) δεν προσθέτει τίποτα και επιστρέφει το καλάθι του πελάτη όσο έχει προϊόντα, αλλιώς 404 (``cart_not_found``).'
+      description: 'Για σύνδεσμο που ανοίγει το καλάθι ενός επισκέπτη: της υπενθύμισης αγοράς ή αυτόν που δίνει ο βοηθός αγορών. Στείλτε το καλάθι του συνδέσμου στο σώμα και το καλάθι του πελάτη, όταν έχει, στο X-Cart-Id όπως πάντα. Ο πελάτης που έχει προϊόντα κρατά το δικό του καλάθι: τα προϊόντα του συνδέσμου προστίθενται σε αυτό, όπως στη σύνδεση, και το καλάθι του συνδέσμου παύει να υπάρχει. Ένα προϊόν που έχουν και τα δύο καλάθια αθροίζεται και, όσο υπάρχει απόθεμα, φτάνει το πολύ το απόθεμα και τα τεμάχια των απλήρωτων παραγγελιών του πελάτη από αυτό το καλάθι· ένα που έχει μόνο το καλάθι του συνδέσμου μεταφέρεται ως έχει όσο το καλάθι του πελάτη έχει χώρο για άλλο προϊόν, αλλιώς μένει έξω (το λέει το ``mergeWarning`` του καλαθιού). Το κουπόνι του συνδέσμου μεταφέρεται όταν το καλάθι του πελάτη δεν έχει κάποιο που μπορεί να χρησιμοποιηθεί, και μόνο αν μπορεί αυτό. Ο επισκέπτης χωρίς προϊόντα συνεχίζει με το καλάθι του συνδέσμου. Ένας σύνδεσμος που το καλάθι του δεν υπάρχει πια (έγινε παραγγελία ή έχει ήδη προστεθεί) δεν προσθέτει τίποτα και επιστρέφει το καλάθι του πελάτη όσο έχει προϊόντα, αλλιώς 404 (``cart_not_found``).'
       summary: Ανάληψη του καλαθιού επισκέπτη που ορίζει ένας σύνδεσμος
       parameters:
         - in: header
@@ -12915,7 +12915,7 @@ paths:
           description: ''
     post:
       operationId: createCartItem
-      description: Δημιουργία νέου είδους καλαθιού. Απαιτεί ταυτοποίηση. Για επισκέπτες, συμπεριλάβετε την κεφαλίδα X-Cart-Id για διατήρηση της συνεδρίας καλαθιού.
+      description: 'Προσθέτει ένα προϊόν στο καλάθι, ή περισσότερα τεμάχια ενός που ήδη περιέχει. Για επισκέπτες, συμπεριλάβετε την κεφαλίδα X-Cart-Id για διατήρηση της συνεδρίας καλαθιού. Ένα καλάθι χωράει περιορισμένο αριθμό διαφορετικών προϊόντων: ένα νέο πέρα από αυτόν απορρίπτεται με 400 (``cart_line_limit``, το ``limit`` λέει πόσα). Περισσότερα τεμάχια ενός προϊόντος που υπάρχει ήδη δεν απορρίπτονται.'
       summary: Δημιουργία αντικειμένου καλαθιού
       parameters:
         - in: header
@@ -12962,6 +12962,7 @@ paths:
                 anyOf:
                   - $ref: '#/components/schemas/ApiValidationError'
                   - $ref: '#/components/schemas/ApiError'
+                  - $ref: '#/components/schemas/CartLineLimitError'
           description: ''
         '401':
           content:
@@ -20146,7 +20147,7 @@ paths:
   /api/v1/order/{id}/reorder:
     post:
       operationId: reorderOrder
-      description: Αντιγραφή κάθε είδους από προηγούμενη παραγγελία πίσω στο ενεργό καλάθι του συνδεδεμένου χρήστη. Τα είδη των οποίων τα προϊόντα είναι ανενεργά ή εξαντλημένα επιστρέφονται στο skipped_items· οι ποσότητες περιορίζονται στο τρέχον απόθεμα.
+      description: Αντιγραφή κάθε είδους από προηγούμενη παραγγελία πίσω στο ενεργό καλάθι του συνδεδεμένου χρήστη. Τα είδη των οποίων τα προϊόντα είναι ανενεργά ή εξαντλημένα επιστρέφονται στο skipped_items· οι ποσότητες περιορίζονται στο τρέχον απόθεμα. Όταν το καλάθι δεν έχει χώρο για κάποιο νέο προϊόν της παραγγελίας (``cart_line_limit``), δεν προστίθεται τίποτα.
       summary: Επανάληψη παραγγελίας των ειδών από προηγούμενη παραγγελία
       parameters:
         - in: path
@@ -20177,6 +20178,7 @@ paths:
                 anyOf:
                   - $ref: '#/components/schemas/ApiValidationError'
                   - $ref: '#/components/schemas/ApiError'
+                  - $ref: '#/components/schemas/CartLineLimitError'
           description: ''
         '401':
           content:
@@ -39442,6 +39444,18 @@ components:
                 subtitle:
                   type: string
           additionalProperties: false
+        translatedLocales:
+          type: array
+          items:
+            type: string
+          description: |-
+            The languages the post is written in: its body shows something
+            (``has_visible_content``), sorted.
+
+            A translation row is no evidence of an article (a title with an
+            emptied body is still a row), so the storefront's sitemap and
+            hreflang read this instead of fetching every post's detail.
+          readOnly: true
         author:
           type: integer
         category:
@@ -39529,6 +39543,7 @@ components:
         - slug
         - tags
         - tagsCount
+        - translatedLocales
         - translations
         - updatedAt
         - uuid
@@ -39721,6 +39736,18 @@ components:
                 body:
                   type: string
           additionalProperties: false
+        translatedLocales:
+          type: array
+          items:
+            type: string
+          description: |-
+            The languages the post is written in: its body shows something
+            (``has_visible_content``), sorted.
+
+            A translation row is no evidence of an article (a title with an
+            emptied body is still a row), so the storefront's sitemap and
+            hreflang read this instead of fetching every post's detail.
+          readOnly: true
         author:
           allOf:
             - $ref: '#/components/schemas/BlogAuthorDetail'
@@ -39843,6 +39870,7 @@ components:
         - slug
         - tags
         - tagsCount
+        - translatedLocales
         - translations
         - updatedAt
         - userHasLiked
@@ -41863,6 +41891,11 @@ components:
           items:
             $ref: '#/components/schemas/CartItem'
           readOnly: true
+        mergeWarning:
+          type: string
+          nullable: true
+          readOnly: true
+          description: Λέγεται μία φορά, αφού ένα άλλο καλάθι προστέθηκε σε αυτό (στη σύνδεση ή από σύνδεσμο) και δεν χώρεσαν όλα του τα προϊόντα, από την πρώτη απάντηση που δείχνει στον πελάτη το καλάθι· ανάγνωση με token καλαθιού δεν μετράει. Το μήνυμα που θα δει ο πελάτης, στη γλώσσα του αιτήματος. Null σε κάθε άλλη απάντηση, και στην επόμενη.
         totalPrice:
           type: number
           format: double
@@ -42135,6 +42168,7 @@ components:
         - id
         - items
         - lastActivity
+        - mergeWarning
         - payableTotal
         - promotionDiscount
         - promotionFreeShipping
@@ -42171,7 +42205,7 @@ components:
           description: Το καλάθι με το οποίο συνεχίζει ο πελάτης, το δικό του ή του συνδέσμου, όπως το επιστρέφει η λήψη καλαθιού. Κρατήστε το uuid του για το X-Cart-Id.
         merged:
           type: boolean
-          description: 'Αν αυτό το αίτημα πρόσθεσε προϊόντα του συνδέσμου σε καλάθι του πελάτη που είχε ήδη προϊόντα: ένα νέο προϊόν ή περισσότερα τεμάχια κάποιου. False όταν το απόθεμα δεν άφηνε χώρο για περισσότερα.'
+          description: 'Αν αυτό το αίτημα πρόσθεσε προϊόντα του συνδέσμου σε καλάθι του πελάτη που είχε ήδη προϊόντα: ένα νέο προϊόν ή περισσότερα τεμάχια κάποιου. False όταν ούτε το απόθεμα ούτε το πλήθος των διαφορετικών προϊόντων που χωράει ένα καλάθι άφηναν χώρο για περισσότερα· το ``mergeWarning`` του καλαθιού λέει πότε έμειναν προϊόντα έξω.'
       required:
         - cart
         - merged
@@ -42551,6 +42585,28 @@ components:
           format: uuid
           nullable: true
           title: Εμφάνιση σύστασης
+    CartLineLimitError:
+      type: object
+      description: |-
+        The 400 body of adding a new product to a full cart
+        (``cart.limits.CartLineLimit``), alone or with "order again".
+
+        The same actions also refuse with a plain error and a field-error map;
+        the schema hook adds both variants.
+      properties:
+        detail:
+          type: string
+          description: Το μήνυμα που θα εμφανιστεί, στη γλώσσα του αιτήματος.
+        code:
+          type: string
+          description: 'Σταθερός κωδικός σφάλματος: ``cart_line_limit``.'
+        limit:
+          type: integer
+          description: Πόσα διαφορετικά προϊόντα χωράει ένα καλάθι.
+      required:
+        - code
+        - detail
+        - limit
     CartQuote:
       type: object
       description: |-
@@ -44303,9 +44359,9 @@ components:
         path:
           type: string
           minLength: 1
-          description: Η διαδρομή της σελίδας, χωρίς τις παραμέτρους της.
           maxLength: 500
           pattern: ^/(?!/)[^?#\s\x00-\x08\x0e-\x1f\x7f]*$
+          description: Η διαδρομή της σελίδας, χωρίς τις παραμέτρους της.
         values:
           type: object
           additionalProperties:

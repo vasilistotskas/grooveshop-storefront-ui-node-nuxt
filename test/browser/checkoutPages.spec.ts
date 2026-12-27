@@ -43,6 +43,8 @@ describe.concurrent.each(DESIGNS)('the checkout in the design %s', (design) => {
     expect(saved!.main.replace(PLACE, '<!---->')).toBe(own!.main)
     const after = saved!.main.slice(saved!.main.search(PLACE))
     expect([after.includes('href="/withdrawal"'), after.includes('<form')]).toEqual([path === CHECKOUT, false])
+    // The browser draws the confirmation, its heading with it.
+    expect(saved!.body.match(/<h1[\s>]/g)?.length).toBe(path === CHECKOUT ? 1 : undefined)
   }, 30000)
 
   it.each(Object.keys(VIEWPORTS) as Viewport[])('has the store\'s sections with nothing moving when they come, on a %s', async (viewport) => {

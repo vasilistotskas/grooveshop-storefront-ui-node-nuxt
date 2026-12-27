@@ -7,6 +7,7 @@ import { CLIENT_CHUNK_BUDGET_BYTES, ROUTE_BOOT_CHUNK_NAME, SHARED_CHUNK_MAX_MODU
 import nuxtUiElements from './shared/builder/nuxt-ui/elements.json' with { type: 'json' }
 import { BUILDER_ICONS, builderIconBundleName } from './shared/builder/icons.ts'
 import { NEWS_SITEMAP_CACHE_SECONDS, NEWS_SITEMAP_PATH, RSS_FEED_PATHS } from './shared/constants/feeds.ts'
+import { CART_NOTICE_COOKIE } from './shared/constants/cartNotice.ts'
 import { MARKETING_OPT_OUT_COOKIE } from './shared/constants/marketingOptOut.ts'
 import { PAYMENT_LANGUAGE_COOKIE } from './shared/constants/paymentLanguage.ts'
 import { REFERRAL_COOKIE } from './shared/constants/referral.ts'
@@ -79,7 +80,8 @@ export default defineNuxtConfig({
       // line: the same payload the transport sends (`serializeClientError`).
       pretty: false,
       sampling: {
-        rates: { info: 10, warn: 50, debug: 0, error: 100 },
+        // Every warning: an alert may live on one line a day (`sitemap-near-limit`).
+        rates: { info: 10, warn: 100, debug: 0, error: 100 },
         keep: [
           { status: 400 },
           { duration: 1000 },
@@ -842,7 +844,9 @@ export default defineNuxtConfig({
           // `PAYMENT_LANGUAGE_COOKIE`: the language a shopper left for Viva's
           // payment page in, so the page they come back to is in it. It holds
           // nothing else, for a day at most.
-          targetCookieIds: ['i18n_redirected', 'ncc_c', 'ncc_e', 'ncc_s', REFERRAL_COOKIE, MARKETING_OPT_OUT_COOKIE, PAYMENT_LANGUAGE_COOKIE],
+          // `CART_NOTICE_COOKIE`: that products did not fit in the shopper's
+          // cart, on its way to the page that says it and drops the cookie.
+          targetCookieIds: ['i18n_redirected', 'ncc_c', 'ncc_e', 'ncc_s', REFERRAL_COOKIE, MARKETING_OPT_OUT_COOKIE, PAYMENT_LANGUAGE_COOKIE, CART_NOTICE_COOKIE],
         },
         {
           id: 'functionality_storage',
@@ -1323,8 +1327,10 @@ export default defineNuxtConfig({
   sitemap: {
     // Single-sitemap mode (a plain <urlset> at /sitemap.xml). ``true``
     // produced a /sitemap_index.xml + per-locale /__sitemap__/el-GR.xml
-    // split — pointless at ~110 URLs / one locale (chunking matters
-    // near the 1k-per-sitemap default), and it broke nuxt-ai-ready's
+    // split, for every store at once (a build-time setting) and to no
+    // purpose below 50,000 addresses or 50 MB, which
+    // ``server/plugins/sitemap-limits.ts`` tells of in time (splitting a
+    // larger store's: #967), and it broke nuxt-ai-ready's
     // sitemap discovery: @nuxtjs/sitemap v8 moved the ``sitemaps`` map
     // out of runtimeConfig into a virtual module, so nuxt-ai-ready
     // falls back to probing /sitemap.xml, which in index mode is a 307

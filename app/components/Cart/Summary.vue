@@ -16,7 +16,7 @@
 const { t, n } = useStoreI18n('components/Cart/Summary')
 const localePath = useLocalePath()
 const cartStore = useCartStore()
-const { cart, hasStockIssues } = storeToRefs(cartStore)
+const { cart, hasProblems } = storeToRefs(cartStore)
 // The delivery row: free, from what it costs at the cheapest, or the next step's.
 const { from: shippingFrom, free: deliveryFree } = useCartShippingFrom()
 const deliveryText = computed(() => {
@@ -157,13 +157,13 @@ const vatRate = computed(() => {
          which is paired with a dark foreground in app.config. -->
     <UButton
       :to="localePath('checkout')"
-      :disabled="hasStockIssues"
-      :color="hasStockIssues ? 'warning' : 'secondary'"
+      :disabled="hasProblems"
+      :color="hasProblems ? 'warning' : 'secondary'"
       icon="i-lucide-lock"
       size="xl"
       block
     >
-      {{ hasStockIssues ? t('fix_stock_issues_first') : t('checkout') }}
+      {{ hasProblems ? t('fix_stock_issues_first') : t('checkout') }}
     </UButton>
 
     <CheckoutDeliveryAndPayment />

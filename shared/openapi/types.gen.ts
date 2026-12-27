@@ -1382,6 +1382,15 @@ export type BlogPost = {
       subtitle?: string
     }
   }
+  /**
+     * The languages the post is written in: its body shows something
+     * (``has_visible_content``), sorted.
+     *
+     * A translation row is no evidence of an article (a title with an
+     * emptied body is still a row), so the storefront's sitemap and
+     * hreflang read this instead of fetching every post's detail.
+     */
+  readonly translatedLocales: Array<string>
   author: number
   category: number
   tags: Array<number>
@@ -1525,6 +1534,15 @@ export type BlogPostDetail = {
       body?: string
     }
   }
+  /**
+     * The languages the post is written in: its body shows something
+     * (``has_visible_content``), sorted.
+     *
+     * A translation row is no evidence of an article (a title with an
+     * emptied body is still a row), so the storefront's sitemap and
+     * hreflang read this instead of fetching every post's detail.
+     */
+  readonly translatedLocales: Array<string>
   author: BlogAuthorDetail
   category: BlogPostCategory
   readonly tags: Array<BlogTagDetail>
@@ -2903,6 +2921,10 @@ export type Cart = {
   user?: number | null
   readonly uuid: string
   readonly items: Array<CartItem>
+  /**
+     * Λέγεται μία φορά, αφού ένα άλλο καλάθι προστέθηκε σε αυτό (στη σύνδεση ή από σύνδεσμο) και δεν χώρεσαν όλα του τα προϊόντα, από την πρώτη απάντηση που δείχνει στον πελάτη το καλάθι· ανάγνωση με token καλαθιού δεν μετράει. Το μήνυμα που θα δει ο πελάτης, στη γλώσσα του αιτήματος. Null σε κάθε άλλη απάντηση, και στην επόμενη.
+     */
+  readonly mergeWarning: string | null
   readonly totalPrice: number
   readonly totalDiscountValue: number
   /**
@@ -3101,7 +3123,7 @@ export type CartClaim = {
      */
   cart: Cart
   /**
-     * Αν αυτό το αίτημα πρόσθεσε προϊόντα του συνδέσμου σε καλάθι του πελάτη που είχε ήδη προϊόντα: ένα νέο προϊόν ή περισσότερα τεμάχια κάποιου. False όταν το απόθεμα δεν άφηνε χώρο για περισσότερα.
+     * Αν αυτό το αίτημα πρόσθεσε προϊόντα του συνδέσμου σε καλάθι του πελάτη που είχε ήδη προϊόντα: ένα νέο προϊόν ή περισσότερα τεμάχια κάποιου. False όταν ούτε το απόθεμα ούτε το πλήθος των διαφορετικών προϊόντων που χωράει ένα καλάθι άφηναν χώρο για περισσότερα· το ``mergeWarning`` του καλαθιού λέει πότε έμειναν προϊόντα έξω.
      */
   merged: boolean
 }
@@ -3271,6 +3293,28 @@ export type CartItemUpdateRequest = {
      * Εμφάνιση σύστασης
      */
   recommendationImpressionId?: string | null
+}
+
+/**
+ * The 400 body of adding a new product to a full cart
+ * (``cart.limits.CartLineLimit``), alone or with "order again".
+ *
+ * The same actions also refuse with a plain error and a field-error map;
+ * the schema hook adds both variants.
+ */
+export type CartLineLimitError = {
+  /**
+     * Το μήνυμα που θα εμφανιστεί, στη γλώσσα του αιτήματος.
+     */
+  detail: string
+  /**
+     * Σταθερός κωδικός σφάλματος: ``cart_line_limit``.
+     */
+  code: string
+  /**
+     * Πόσα διαφορετικά προϊόντα χωράει ένα καλάθι.
+     */
+  limit: number
 }
 
 /**
@@ -13696,7 +13740,7 @@ export type CartClaimWritable = {
      */
   cart: CartWritable
   /**
-     * Αν αυτό το αίτημα πρόσθεσε προϊόντα του συνδέσμου σε καλάθι του πελάτη που είχε ήδη προϊόντα: ένα νέο προϊόν ή περισσότερα τεμάχια κάποιου. False όταν το απόθεμα δεν άφηνε χώρο για περισσότερα.
+     * Αν αυτό το αίτημα πρόσθεσε προϊόντα του συνδέσμου σε καλάθι του πελάτη που είχε ήδη προϊόντα: ένα νέο προϊόν ή περισσότερα τεμάχια κάποιου. False όταν ούτε το απόθεμα ούτε το πλήθος των διαφορετικών προϊόντων που χωράει ένα καλάθι άφηναν χώρο για περισσότερα· το ``mergeWarning`` του καλαθιού λέει πότε έμειναν προϊόντα έξω.
      */
   merged: boolean
 }
@@ -22568,7 +22612,7 @@ export type CreateCartItemData = {
 }
 
 export type CreateCartItemErrors = {
-  400: ApiValidationError | ApiError
+  400: ApiValidationError | ApiError | CartLineLimitError
   401: ErrorResponse
   403: ErrorResponse
   404: ErrorResponse
@@ -25830,7 +25874,7 @@ export type ReorderOrderData = {
 }
 
 export type ReorderOrderErrors = {
-  400: ApiValidationError | ApiError
+  400: ApiValidationError | ApiError | CartLineLimitError
   401: ErrorResponse
   403: ErrorResponse
   404: ErrorResponse

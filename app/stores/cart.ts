@@ -2,7 +2,6 @@ export const useCartStore = defineStore('cart', () => {
   const nuxtApp = useNuxtApp()
   const { $i18n } = nuxtApp
   const { loggedIn } = useUserSession()
-  const t = $i18n.t.bind($i18n)
   // Capture the pixel + GA4 proxies at store-setup time so the
   // action body doesn't call ``useScriptMetaPixel`` /
   // ``useScriptTikTokPixel`` / ``useScriptGoogleAnalytics`` from
@@ -22,6 +21,7 @@ export const useCartStore = defineStore('cart', () => {
   const tenant = useTenant()
   const cartOn = () => storeFeatureOn(tenant.value, 'cart')
   const orderAttribution = useOrderAttribution()
+  const { tell } = useCartNotice()
   const cart = ref<Cart | null>(null)
   const inFlight = reactive(new Set<string>())
   const pending = computed(() => inFlight.size > 0)
@@ -55,56 +55,19 @@ export const useCartStore = defineStore('cart', () => {
   const getOfferNearMisses = computed(() =>
     cart.value?.promotionNearMiss?.filter(miss => !miss.freeShipping) ?? [])
 
-  // Django's `stock` is a PositiveIntegerField defaulting to 0 and always
-  // serialised; the contract marks it optional, so a missing figure is that
-  // default. Every stock rule reads it through here, so the line a message
-  // calls sold out is the line the checks flag.
-  const getAvailableStock = (cartItem: CartItem) => cartItem.product.stock ?? 0
+  /** The lines the checkout would refuse, each with what is wrong with it. */
+  const problemLines = computed(() => getCartItems.value.flatMap((item) => {
+    const problem = cartLineProblem(item)
+    return problem ? [{ item, problem }] : []
+  }))
 
-  const hasStockIssue = (cartItem: CartItem) =>
-    (cartItem.quantity ?? 0) > getAvailableStock(cartItem)
-
-  const getItemsWithStockIssues = computed(() => cart.value?.items?.filter(hasStockIssue) ?? [])
-
-  const getOutOfStockItems = computed(() =>
-    cart.value?.items?.filter(item => getAvailableStock(item) === 0) ?? [],
-  )
-
-  const hasStockIssues = computed(() => {
-    return getItemsWithStockIssues.value.length > 0 || getOutOfStockItems.value.length > 0
-  })
+  const hasProblems = computed(() => problemLines.value.length > 0)
 
   const getCartItemById = (id: number) =>
     cart.value?.items?.find(item => item.id === id) ?? null
 
   const getCartItemByProductId = (id: number) =>
     cart.value?.items?.find(item => item.product.id === id) ?? null
-
-  const getStockStatusMessage = (cartItem: CartItem) => {
-    const available = getAvailableStock(cartItem)
-    if (available === 0) {
-      return {
-        type: 'out_of_stock' as const,
-        message: t('out_of_stock'),
-        severity: 'error' as const,
-      }
-    }
-
-    if (hasStockIssue(cartItem)) {
-      return {
-        type: 'limited_stock' as const,
-        message: t('limited_stock', {
-          stock: available,
-          quantity: cartItem.quantity,
-        }),
-        severity: 'warning' as const,
-        available,
-        requested: cartItem.quantity,
-      }
-    }
-
-    return null
-  }
 
   /**
    * Fan out add_to_cart / remove_from_cart analytics for a signed
@@ -237,6 +200,7 @@ export const useCartStore = defineStore('cart', () => {
 
   /** Take the cart a change answered with. */
   function takeCart(changed: Cart | null) {
+    tell(changed)
     cart.value = changed
     cartChanged()
   }
@@ -252,6 +216,8 @@ export const useCartStore = defineStore('cart', () => {
     for (;;) {
       const askedAt = ++clock
       const read = await $api<RetrieveCartResponse | null>('/api/cart', { method: 'GET', headers }) ?? null
+      // Before the answer may be dropped: what it tells once does not come again (`useCartNotice`).
+      tell(read)
       if (askedAt > heldAsOf) {
         heldAsOf = askedAt
         lastRead = read
@@ -402,6 +368,9 @@ export const useCartStore = defineStore('cart', () => {
     catch (err) {
       log.error({ action: 'cart:updateItem', error: err })
       error.value = serializeError(err)
+      // Django judged the product as it is now, which the line on the page may
+      // not show yet: switched off, or fewer left.
+      if (wasRefused(err)) await refreshCart()
       throw err
     }
   }
@@ -474,6 +443,22 @@ export const useCartStore = defineStore('cart', () => {
       error.value = serializeError(err)
       throw err
     }
+  }
+
+  async function forgetCart() {
+    // Gone from the page at once: what is added meanwhile is a new line, never a
+    // change of one the next cart does not hold.
+    takeCart(null)
+    error.value = null
+    if (!cartOn()) return
+    try {
+      await $api('/api/cart/clear-session', { method: 'POST' })
+    }
+    catch (err) {
+      log.error({ action: 'cart:clearSession', error: err })
+    }
+    // A read sent before the session forgot it answers with it.
+    takeCart(null)
   }
 
   /** Where a cart load ran, for the logs: the page, and whether it hydrated cached markup. */
@@ -549,25 +534,17 @@ export const useCartStore = defineStore('cart', () => {
     }
   }
 
-  async function cleanCartState() {
-    if (!cartOn()) {
-      takeCart(null)
-      inFlight.clear()
-      error.value = null
-      return
-    }
-    try {
-      await $api('/api/cart/clear-session', { method: 'POST' })
-      takeCart(null)
-      inFlight.clear()
-      error.value = null
-    }
-    catch (err) {
-      log.error({ action: 'cart:clearSession', error: err })
-      takeCart(null)
-      inFlight.clear()
-      error.value = null
-    }
+  /**
+   * Let the cart go: an order was made of it, or its shopper signed out. It
+   * waits for nothing asked of the old cart, which no longer counts, and what is
+   * asked from now on waits for it: a product added while the session forgets the
+   * old cart (a button on the order's confirmation) starts the next one, and is
+   * not taken away with it.
+   */
+  function cleanCartState() {
+    inFlight.clear()
+    changes = Promise.resolve()
+    return serialized(() => forgetCart())
   }
 
   return {
@@ -584,12 +561,8 @@ export const useCartStore = defineStore('cart', () => {
     getOfferNearMisses,
     getCartItemById,
     getCartItemByProductId,
-    getItemsWithStockIssues,
-    getOutOfStockItems,
-    hasStockIssues,
-    hasStockIssue,
-    getAvailableStock,
-    getStockStatusMessage,
+    problemLines,
+    hasProblems,
     setupCart,
     refreshCart,
     changeCart,

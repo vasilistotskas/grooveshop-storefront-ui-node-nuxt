@@ -191,6 +191,7 @@ overrides:
   glob@>=9.0.0 <14.0.6: '>=14.0.6 <15'
 
 patchedDependencies:
+  '@vue/runtime-core@3.5.48': 92b14c9f61be863e66d84c9d3fb09c5f017a58ee4d4de3ab6060d78ec1d065cc
   reka-ui@2.11.0: 47927a0147f19a2de223f8129885d9b95d8c9880b5825324a7e47b23046bfff8
 
 importers:
@@ -12783,7 +12784,7 @@ snapshots:
     dependencies:
       '@vue/shared': 3.5.48
 
-  '@vue/runtime-core@3.5.48':
+  '@vue/runtime-core@3.5.48(patch_hash=92b14c9f61be863e66d84c9d3fb09c5f017a58ee4d4de3ab6060d78ec1d065cc)':
     dependencies:
       '@vue/reactivity': 3.5.48
       '@vue/shared': 3.5.48
@@ -12791,7 +12792,7 @@ snapshots:
   '@vue/runtime-dom@3.5.48':
     dependencies:
       '@vue/reactivity': 3.5.48
-      '@vue/runtime-core': 3.5.48
+      '@vue/runtime-core': 3.5.48(patch_hash=92b14c9f61be863e66d84c9d3fb09c5f017a58ee4d4de3ab6060d78ec1d065cc)
       '@vue/shared': 3.5.48
       csstype: 3.2.4
 

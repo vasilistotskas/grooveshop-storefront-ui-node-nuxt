@@ -2,11 +2,9 @@
 /**
  * What the default design draws around the checkout: its measure, the store's
  * sections below the page (`Storefront/FramedPage`) and, last on the page
- * whatever the store adds, the line with the withdrawal and the cookie settings.
+ * whatever the store adds, the line with the withdrawal, the cookie settings and who sells.
  */
-defineSlots<{
-  default(props: object): any
-}>()
+defineSlots<{ default: (props: object) => unknown }>()
 </script>
 
 <template>

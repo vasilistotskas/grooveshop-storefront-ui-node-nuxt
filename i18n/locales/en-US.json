@@ -37,7 +37,12 @@
     "rejected": "The request was not accepted.",
     "details": "Details",
     "code_label": "Code",
-    "request_id_label": "Request ID"
+    "request_id_label": "Request ID",
+    "part_lost": {
+      "title": "Part of the page did not load",
+      "description": "If something on the page does not respond, it has to load again. Anything typed and not sent will be lost.",
+      "reload": "Load again"
+    }
   },
   "chat": {
     "error": {
@@ -81,7 +86,8 @@
   "reviews": "Reviews",
   "help": "Help",
   "cart": {
-    "title": "Basket"
+    "title": "Basket",
+    "left_out": "Some products were left out because they did not fit in your cart."
   },
   "cancel": "Cancel",
   "error_occurred": "An error occurred",
@@ -93,8 +99,6 @@
   "entry": "Entry",
   "loading": "Loading...",
   "message": "Message",
-  "out_of_stock": "Out of Stock",
-  "limited_stock": "Only {stock} items available (you have {quantity} in your basket)",
   "comments": {
     "label": "Comments",
     "count": "No comments | 1 comment | {count} comments"

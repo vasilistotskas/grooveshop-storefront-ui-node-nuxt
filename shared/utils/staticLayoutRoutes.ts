@@ -95,6 +95,12 @@ export interface OutletLayoutTemplate {
   readonly anchorLeads?: true
   /** The only sections it takes besides its anchor, by block type, as the catalogue tells Django (`templateAccepts`). */
   readonly accepts?: readonly string[]
+  /**
+   * What no button of the store's sections does on this page, whichever section,
+   * form or window it stands in (`BuilderActionKind`): the server leaves such a
+   * button out (`pageDocumentOf`) and the editor does not offer it.
+   */
+  readonly refusesActions?: readonly string[]
   /** As `RecordLayoutTemplate.standard`. */
   readonly standard?: readonly string[]
 }
@@ -184,8 +190,12 @@ export const STATIC_LAYOUT_ROUTES = {
     standard: ['cart_main', 'product_suggestions'],
   },
   // The checkout, inside the frame its design has for it, and the page after an
-  // order; what the law asks beside an order is the checkout's own.
-  'checkout': privatePage('checkout', 'checkout_main'),
+  // order; what the law asks beside an order is the checkout's own. The cart
+  // stands still while an order is made of it: another line, or the account's
+  // lines that a sign-in brings to a guest's favourite, is another order to Django,
+  // so a second try would no longer be answered with the first (`orderFingerprint`).
+  // After the order a new cart is a new purchase, and the confirmation refuses nothing.
+  'checkout': { ...privatePage('checkout', 'checkout_main'), refusesActions: ['addToCart', 'addToFavourites'] },
   'checkout-success': privatePage('checkout-success', 'order_confirmation'),
   // The pages of the customer's account, inside its frame: the overview, and the
   // one template of all the others, each of which is drawn as it is.
@@ -254,6 +264,13 @@ export function layoutAccepts(pageType: string): readonly string[] | undefined {
   if (!isStaticLayoutPageType(pageType)) return undefined
   const route: LayoutTemplate = STATIC_LAYOUT_ROUTES[pageType]
   return 'accepts' in route ? route.accepts : undefined
+}
+
+/** What no button of the store does on a page type (`OutletLayoutTemplate.refusesActions`). */
+export function layoutRefusesActions(pageType: string): readonly string[] {
+  if (!isStaticLayoutPageType(pageType)) return []
+  const route: LayoutTemplate = STATIC_LAYOUT_ROUTES[pageType]
+  return ('refusesActions' in route ? route.refusesActions : undefined) ?? []
 }
 
 /** Whether a section is a page's working part, by its block type. */

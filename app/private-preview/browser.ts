@@ -23,6 +23,7 @@ export function openPrivatePreview(nuxtApp: NuxtApp, key: PrivatePageKey): void 
   }
   const samples = privateSamples(key, localeFromPath(pathname), privatePreviewState(`${pathname}${search}`))
   // The order confirmation reads from the tab which order it is for; the guard has given the page a storage of its own.
+  // Not `placed`: an order just placed would be reported as a purchase, and its cart let go.
   if (key === 'checkout-success') writeCheckoutArrival({ orderUuid: samples.order.uuid })
   window.fetch = privatePreviewFetch({
     origin,

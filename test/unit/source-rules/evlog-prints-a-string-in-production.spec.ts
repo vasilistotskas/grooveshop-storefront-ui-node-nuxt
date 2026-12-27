@@ -38,4 +38,12 @@ describe('evlog in production', () => {
     expect(pretty?.value.type).toBe('BooleanLiteral')
     expect(pretty?.value.value).toBe(false)
   })
+
+  it('drops no warning and no error: an alert may live on one line a day', () => {
+    const at = (node: AstNode | undefined, name: string): AstNode | undefined =>
+      node?.properties.find((property: AstNode) => property.type === 'ObjectProperty' && property.key.name === name)?.value
+    const rates = at(at(productionEvlog(), 'sampling'), 'rates')
+
+    expect([at(rates, 'warn')?.value, at(rates, 'error')?.value]).toEqual([100, 100])
+  })
 })

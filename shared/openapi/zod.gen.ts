@@ -995,6 +995,19 @@ export const zCartItemUpdateRequest = z.object({
 })
 
 /**
+ * The 400 body of adding a new product to a full cart
+ * (``cart.limits.CartLineLimit``), alone or with "order again".
+ *
+ * The same actions also refuse with a plain error and a field-error map;
+ * the schema hook adds both variants.
+ */
+export const zCartLineLimitError = z.object({
+  detail: z.string(),
+  code: z.string(),
+  limit: z.int(),
+})
+
+/**
  * The cheapest delivery of the cart as it is.
  */
 export const zCartShippingEstimate = z.object({
@@ -2300,6 +2313,7 @@ export const zBlogPost = z.object({
       subtitle: z.string().optional(),
     }).optional(),
   }),
+  translatedLocales: z.array(z.string()).readonly(),
   author: z.int(),
   category: z.int(),
   tags: z.array(z.int()),
@@ -4820,6 +4834,7 @@ export const zCart = z.object({
   user: z.int().nullish(),
   uuid: z.uuid().readonly(),
   items: z.array(zCartItem).readonly(),
+  mergeWarning: z.string().readonly().nullable(),
   totalPrice: z.number().gt(-1000000000).lt(1000000000).readonly(),
   totalDiscountValue: z.number().gt(-1000000000).lt(1000000000).readonly(),
   totalVatValue: z.number().readonly(),
@@ -7699,6 +7714,7 @@ export const zBlogPostDetail = z.object({
       body: z.string().optional(),
     }).optional(),
   }),
+  translatedLocales: z.array(z.string()).readonly(),
   author: zBlogAuthorDetail,
   category: zBlogPostCategory,
   tags: z.array(zBlogTagDetail).readonly(),

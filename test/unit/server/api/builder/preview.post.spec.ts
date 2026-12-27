@@ -135,6 +135,15 @@ describe('POST /api/builder/preview', () => {
     expect(response.headers.get('cache-control')).toBe('private, no-store')
   })
 
+  // Django would be asked for the product: this store's answers none, and the test fails on it.
+  it('leaves a button that adds to the cart nothing to add on the checkout, as its page does', async () => {
+    const page = { key: 'template:checkout', version: 0, sections: { band: { type: 'cta_banner@5', settings: { title: 'Πάρε κι αυτό' }, blocks: { 'band-primaryButton': { type: 'button@1', settings: { label: 'Στο καλάθι', action: { kind: 'addToCart', product: 5 } } } }, blockOrder: ['band-primaryButton'] } }, order: ['band'] }
+    const { body } = await post({ documents: { 'template:checkout': COPY } }, { resolve: () => ({ ...RESOLVED, page }) })
+
+    expect(body.pages['template:checkout'].sections[0].props.primaryButton).toEqual({ nodeId: 'band-primaryButton', label: 'Στο καλάθι', action: { kind: 'addToCart' } })
+    expect(body.pages['template:checkout']).not.toHaveProperty('readFailed')
+  })
+
   it('hides a link to a page the store has not published, as publishing would', async () => {
     const { body } = await post(HOME_AND_HEADER, { pages: [] })
 

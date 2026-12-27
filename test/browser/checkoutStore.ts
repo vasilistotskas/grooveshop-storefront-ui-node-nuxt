@@ -2,7 +2,7 @@ import type { BrowserContext, BrowserContextOptions, Page } from 'playwright-cor
 import type { OrderDetail } from '../../shared/openapi/types.gen'
 import { CHECKOUT_STEP, CHECKOUT_STEP_FORM_ID } from '../../app/utils/checkoutOrder'
 import { makeBusinessProfile } from '../fixtures/business'
-import { makeCart } from '../fixtures/cart'
+import { makeCart, makeCartItem } from '../fixtures/cart'
 import { makeCartQuote, unpricedQuote } from '../fixtures/checkoutQuote'
 import { makeContentPage } from '../fixtures/contentPage'
 import { makeOrder, makeOrderItem } from '../fixtures/order'
@@ -58,6 +58,12 @@ export const checkoutStoreUpstream: FakeDjangoHandler = async (req, res, url) =>
     case 'POST /cart/quote': {
       const { payWayId } = await bodyOf(req)
       return sendJson(res, payWayId ? makeCartQuote() : unpricedQuote({ shipping: { price: 3, waivedBy: null } }))
+    }
+    // Into a cart of its own: the one ordered is let go.
+    case 'POST /cart/item': {
+      const line = await bodyOf(req)
+      const item = { quantity: Number(line.quantity), product: { id: Number(line.product) } }
+      return sendJson(res, { ...makeCartItem(item), cart: makeCart({ uuid: fixtureUuid(2, 22), items: [item] }) }, 201)
     }
     case 'POST /cart/reserve-stock':
       return sendJson(res, { reservationIds: [1, 2], message: 'Reserved.' })

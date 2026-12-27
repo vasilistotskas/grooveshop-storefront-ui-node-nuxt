@@ -6,10 +6,10 @@ const route = useRoute()
 const toast = useToast()
 
 const cartStore = useCartStore()
-const { hasStockIssues, cart } = storeToRefs(cartStore)
+const { hasProblems, cart } = storeToRefs(cartStore)
 
 watchEffect(() => {
-  if (hasStockIssues.value) {
+  if (hasProblems.value) {
     navigateTo(localePath('cart'))
   }
 })
@@ -244,6 +244,11 @@ useSeoMeta({
       lg:flex-row
     "
   >
+    <!-- Not drawn: the steps are what the eye reads. -->
+    <WebsidePageTitle
+      :text="t('title')"
+      class="sr-only"
+    />
     <!-- Main Content -->
     <div
       ref="main"
@@ -294,66 +299,68 @@ useSeoMeta({
       />
 
       <NuxtErrorBoundary @error="onBoundaryError">
-        <!-- Online Payment View (Stripe or Viva Wallet) -->
-        <WebsideCheckoutOnlinePaymentView
-          v-if="awaitsOnlinePayment && createdOrder"
-          :created-order="createdOrder"
-          :selected-pay-way="selectedPayWay!"
-          :is-stripe-payment="isStripePayment"
-          :is-viva-wallet-payment="isVivaWalletPayment"
-          @payment-error="onPaymentError"
-          @back-to-form="backToForm"
-        />
+        <ChunkFailureBoundary>
+          <!-- Online Payment View (Stripe or Viva Wallet) -->
+          <WebsideCheckoutOnlinePaymentView
+            v-if="awaitsOnlinePayment && createdOrder"
+            :created-order="createdOrder"
+            :selected-pay-way="selectedPayWay!"
+            :is-stripe-payment="isStripePayment"
+            :is-viva-wallet-payment="isVivaWalletPayment"
+            @payment-error="onPaymentError"
+            @back-to-form="backToForm"
+          />
 
-        <!-- Step 0: Personal Info -->
-        <WebsideCheckoutStepPersonalInfo
-          v-else-if="currentStep === 0"
-          v-model:form-state="formState"
-          :schema="step1Schema"
-          :country-options="countryOptions"
-          :server-errors="stepErrors[CHECKOUT_STEP.details]"
-          :saved-addresses="savedAddresses"
-          :selected-saved-address-id="selectedSavedAddressId"
-          :mode="addressEntryMode"
-          @next="() => nextStep(CHECKOUT_STEP.details)"
-          @select-saved-address="selectSavedAddress"
-          @use-new-address="useNewAddress"
-          @edit-address="editSelectedAddress"
-        />
+          <!-- Step 0: Personal Info -->
+          <WebsideCheckoutStepPersonalInfo
+            v-else-if="currentStep === 0"
+            v-model:form-state="formState"
+            :schema="step1Schema"
+            :country-options="countryOptions"
+            :server-errors="stepErrors[CHECKOUT_STEP.details]"
+            :saved-addresses="savedAddresses"
+            :selected-saved-address-id="selectedSavedAddressId"
+            :mode="addressEntryMode"
+            @next="() => nextStep(CHECKOUT_STEP.details)"
+            @select-saved-address="selectSavedAddress"
+            @use-new-address="useNewAddress"
+            @edit-address="editSelectedAddress"
+          />
 
-        <!-- Step 1: Delivery: the method, the point or the address -->
-        <WebsideCheckoutStepShipping
-          v-else-if="currentStep === 1"
-          v-model:form-state="formState"
-          :schema="step2Schema"
-          :api-options="shippingOptions"
-          :quoted-options="quote?.shippingOptions ?? null"
-          :quote-pending="quotePending"
-          :options-error="shippingOptionsError"
-          :over-weight="shippingOverWeight"
-          :region-options="regionOptions"
-          :retry-regions="retryRegions"
-          :postcode-example="postcodeExample"
-          :selected-country="selectedCountry"
-          :acs-enabled="acsEnabled"
-          :b2b-invoicing-enabled="b2bInvoicingEnabled"
-          :mode="addressEntryMode"
-          :selected-saved-address-id="selectedSavedAddressId"
-          :server-errors="stepErrors[CHECKOUT_STEP.delivery]"
-          @next="() => nextStep(CHECKOUT_STEP.delivery)"
-          @back="prevStep"
-          @retry-options="retryShippingOptions"
-        />
+          <!-- Step 1: Delivery: the method, the point or the address -->
+          <WebsideCheckoutStepShipping
+            v-else-if="currentStep === 1"
+            v-model:form-state="formState"
+            :schema="step2Schema"
+            :api-options="shippingOptions"
+            :quoted-options="quote?.shippingOptions ?? null"
+            :quote-pending="quotePending"
+            :options-error="shippingOptionsError"
+            :over-weight="shippingOverWeight"
+            :region-options="regionOptions"
+            :retry-regions="retryRegions"
+            :postcode-example="postcodeExample"
+            :selected-country="selectedCountry"
+            :acs-enabled="acsEnabled"
+            :b2b-invoicing-enabled="b2bInvoicingEnabled"
+            :mode="addressEntryMode"
+            :selected-saved-address-id="selectedSavedAddressId"
+            :server-errors="stepErrors[CHECKOUT_STEP.delivery]"
+            @next="() => nextStep(CHECKOUT_STEP.delivery)"
+            @back="prevStep"
+            @retry-options="retryShippingOptions"
+          />
 
-        <!-- Step 2: Payment -->
-        <WebsideCheckoutStepPayment
-          v-else-if="currentStep === 2"
-          v-model:form-state="formState"
-          :schema="step3Schema"
-          :pay-way-options="quotedPayWayOptions"
-          @submit="onSubmit"
-          @back="prevStep"
-        />
+          <!-- Step 2: Payment -->
+          <WebsideCheckoutStepPayment
+            v-else-if="currentStep === 2"
+            v-model:form-state="formState"
+            :schema="step3Schema"
+            :pay-way-options="quotedPayWayOptions"
+            @submit="onSubmit"
+            @back="prevStep"
+          />
+        </ChunkFailureBoundary>
 
         <template #error="{ error, clearError }">
           <UAlert

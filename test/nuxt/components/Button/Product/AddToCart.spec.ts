@@ -6,7 +6,7 @@ import ButtonProductAddToCart from '~/components/Button/Product/AddToCart.vue'
 import WebsideButtonProductAddToCart from '~/components/variants/webside/Button/Product/AddToCart.vue'
 import { useCartStore } from '~/stores/cart'
 import type { Product } from '~~/shared/openapi/types.gen'
-import { makeCart } from '~~/test/fixtures/cart'
+import { CART_FULL, makeCart } from '~~/test/fixtures/cart'
 import type { CartItemOverrides } from '~~/test/fixtures/cart'
 import { makeProduct } from '~~/test/fixtures/product'
 import { trees } from '~~/test/helpers/trees'
@@ -355,6 +355,14 @@ describe.each(trees(ButtonProductAddToCart, WebsideButtonProductAddToCart))('$tr
       progress: true,
       ui: undefined,
     })
+  })
+
+  it('says that the cart is full, in Django\'s words', async () => {
+    api.routes({ '/api/cart': makeCart({ items: [] }), '/api/cart/items': failWith(400, CART_FULL) })
+
+    await click(await mount({ product: makeProduct() }))
+
+    expect(addToast()).toMatchObject({ title: 'Δεν προστέθηκε στο καλάθι', description: CART_FULL.detail, color: 'error' })
   })
 
   it('tells the shopper when the add failed for any other reason', async () => {

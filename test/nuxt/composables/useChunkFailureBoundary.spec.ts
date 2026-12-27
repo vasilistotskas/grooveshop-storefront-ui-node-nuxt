@@ -66,26 +66,10 @@ describe('useChunkFailureBoundary', () => {
     container.innerHTML = await renderToString(createSSRApp(page(() => Promise.resolve(Section))))
     document.body.append(container)
 
-    // Vue's hydration waits on the loader with `load().then(...)` and no
-    // catch, so the failure is also an unhandled rejection; in the browser
-    // `plugins/error-reporting.client.ts` reports it at `warn`. Held here
-    // for this test only, and asserted.
-    const runnerListeners = process.rawListeners('unhandledRejection')
-    const unhandled = vi.fn()
-    process.removeAllListeners('unhandledRejection')
-    process.on('unhandledRejection', unhandled)
     const app = createSSRApp(page(() => Promise.reject(chunkFailure())))
-    try {
-      app.mount(container)
-      await flushPromises()
-      await vi.waitFor(() => expect(unhandled).toHaveBeenCalledOnce())
-    }
-    finally {
-      process.removeAllListeners('unhandledRejection')
-      for (const listener of runnerListeners) process.on('unhandledRejection', listener as NodeJS.UnhandledRejectionListener)
-    }
+    app.mount(container)
+    await flushPromises()
 
-    expect(String(unhandled.mock.calls[0]![0])).toBe(String(chunkFailure()))
     expect(reachedNuxt).not.toHaveBeenCalled()
     expect(container.querySelector('main')?.textContent).toBe('beforethe section the server renderedafter')
     app.unmount()
