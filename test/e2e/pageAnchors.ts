@@ -20,7 +20,7 @@ const SCHEMAS = { default: 'test', webside: 'webside', fyteia: 'ekfyseosfyteias'
 type Design = keyof typeof SCHEMAS
 const DESIGNS = Object.keys(SCHEMAS) as Design[]
 // The pages with an address of their own whose working part is a form; the others are drawn in `test/browser/productPage.spec.ts`, `listingPages.spec.ts`, `blogPages.spec.ts` and `signInPages.spec.ts`.
-const PAGES = (Object.entries(PAGE_ANCHORS) as [AnchoredPageType, string][]).filter(([page, anchor]) => anchor.endsWith('_form') && staticLayoutPath(page))
+const PAGES = Object.entries(PAGE_ANCHORS).filter(([page, anchor]) => anchor.endsWith('_form') && staticLayoutPath(page as AnchoredPageType))
 
 const STORE_TEXT = 'Ενότητα του καταστήματος'
 const text = { type: 'rich_text@1', settings: { content: `<p>${STORE_TEXT}</p>` } }
