@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import ts from 'typescript'
 import { parse } from 'vue/compiler-sfc'
@@ -27,7 +27,7 @@ export interface NuxtUiPropFacts {
   values?: (string | number)[]
   /** For `object` and `list`: the Nuxt UI type it holds (`ButtonProps`, `TabsItem`), when it has a name. */
   of?: string
-  /** What it is when left out: what the component declares, else what its docs say. */
+  /** What it is when left out: what the component declares, else its theme default, else what its docs say. */
   default?: string
   deprecated?: boolean
 }
@@ -83,7 +83,8 @@ export function readNuxtUi(root: string): NuxtUiComponentFacts[] {
       const symbol = checker.getSymbolAtLocation(statement.moduleSpecifier)
       if (!symbol) throw new Error(`cannot read ${file.folder}/${file.name}.vue`)
       const component = readComponent(checker, symbol, file)
-      return { ...component, props: withDeclared(component.props, declaredProps(join(runtime, 'components', file.folder, `${file.name}.vue`))) }
+      const themed = withThemeDefaults(component.props, readThemeDefaults(resolve(root, '.nuxt/ui', file.folder, `${kebab(file.name)}.ts`)))
+      return { ...component, props: withDeclared(themed, declaredProps(join(runtime, 'components', file.folder, `${file.name}.vue`))) }
     })
   }
   finally {
@@ -164,6 +165,52 @@ function declaredProps(path: string): Map<string, DeclaredProp> {
     visit(source)
   }
   return declared
+}
+
+const kebab = (name: string) => name.replaceAll(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
+
+/** The `defaultVariants` of a component's generated theme file (`.nuxt/ui/<component>.ts`), by prop name. */
+export function readThemeDefaults(path: string): Map<string, string> {
+  const defaults = new Map<string, string>()
+  if (!existsSync(path)) return defaults
+  const source = ts.createSourceFile(path, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
+  const unwrap = (node: ts.Expression): ts.Expression =>
+    ts.isAsExpression(node) || ts.isParenthesizedExpression(node) ? unwrap(node.expression) : node
+  const literal = (node: ts.Expression): string | undefined => {
+    const value = unwrap(node)
+    if (ts.isStringLiteral(value) || ts.isNoSubstitutionTemplateLiteral(value)) return value.text
+    if (ts.isNumericLiteral(value)) return value.text
+    if (ts.isPrefixUnaryExpression(value) && value.operator === ts.SyntaxKind.MinusToken && ts.isNumericLiteral(value.operand)) return `-${value.operand.text}`
+    if (value.kind === ts.SyntaxKind.TrueKeyword) return 'true'
+    if (value.kind === ts.SyntaxKind.FalseKeyword) return 'false'
+    return undefined
+  }
+  const visit = (node: ts.Node): void => {
+    if (ts.isPropertyAssignment(node) && ts.isObjectLiteralExpression(node.initializer)) {
+      const key = ts.isStringLiteral(node.name) ? node.name.text : node.name.getText(source)
+      if (key === 'defaultVariants') {
+        for (const entry of node.initializer.properties) {
+          if (!ts.isPropertyAssignment(entry)) continue
+          const prop = ts.isStringLiteral(entry.name) ? entry.name.text : entry.name.getText(source)
+          const value = literal(entry.initializer)
+          if (value !== undefined) defaults.set(prop, value)
+        }
+        return
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(source)
+  return defaults
+}
+
+function withThemeDefaults(typed: Record<string, NuxtUiPropFacts>, defaults: ReadonlyMap<string, string>): Record<string, NuxtUiPropFacts> {
+  if (defaults.size === 0) return typed
+  const props = { ...typed }
+  for (const [name, fallback] of defaults) {
+    if (Object.hasOwn(props, name)) props[name] = { ...props[name]!, default: fallback }
+  }
+  return props
 }
 
 const DECLARED_SHAPES: Readonly<Record<string, NuxtUiShape>> = { String: 'string', Number: 'number', Boolean: 'boolean', Array: 'list', Object: 'object', Function: 'function' }

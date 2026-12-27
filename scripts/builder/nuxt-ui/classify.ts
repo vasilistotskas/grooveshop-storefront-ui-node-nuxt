@@ -499,7 +499,7 @@ export const CHOICES: Readonly<Record<string, readonly string[]>> = {
 }
 
 /** Items a component takes only as a program's objects (a table's column definitions), with the settings the builder gives them. */
-export const OWN_ITEMS: Readonly<Record<string, readonly { prop: string, type: string, settings: Readonly<Record<string, PropDecision>> }[]>> = {
+export const OWN_ITEMS: Readonly<Record<string, readonly { prop: string, type: string, component?: string, settings: Readonly<Record<string, PropDecision>> }[]>> = {
   Table: [
     { prop: 'columns', type: 'table_column', settings: { label: text(SHORT_TEXT), align: { as: 'choice' } } },
     { prop: 'data', type: 'table_row', settings: { cells: { as: 'group', of: 'cells' } } },
@@ -508,7 +508,7 @@ export const OWN_ITEMS: Readonly<Record<string, readonly { prop: string, type: s
     { prop: 'categories', type: 'chart_series', settings: { label: text(SHORT_TEXT), color: { as: 'choice' } } },
     { prop: 'data', type: 'chart_point', settings: { label: text(SHORT_TEXT), values: { as: 'group', of: 'values' } } },
   ],
-  PricingPlans: [{ prop: 'plans', type: 'pricing_plan', settings: PLAN }],
+  PricingPlans: [{ prop: 'plans', type: 'pricing_plan', component: 'PricingPlan', settings: PLAN }],
   PageLogos: [{ prop: 'items', type: 'page_logo', settings: { src: { as: 'media' }, alt: text(SHORT_TEXT), icon: { as: 'icon' } } }],
 }
 
@@ -541,6 +541,9 @@ export function staleDecisions(components: readonly NuxtUiComponentFacts[]): str
     if (Object.values(OWN_ITEMS).flat().some(({ type, settings }) => type === owner && settings[name])) return true
     return owner === '*' ? propNames.has(name) : (byName.get(owner)?.props ?? items.get(owner))?.[name] !== undefined
   })
-  for (const [component, own] of Object.entries(OWN_ITEMS)) report(`${component}.`, own.map(({ prop }) => prop), name => byName.get(component)?.props[name] !== undefined)
+  for (const [component, own] of Object.entries(OWN_ITEMS)) {
+    report(`${component}.`, own.map(({ prop }) => prop), name => byName.get(component)?.props[name] !== undefined)
+    report(`${component} item `, own.flatMap(({ component: item }) => item ? [item] : []), name => byName.has(name))
+  }
   return stale
 }

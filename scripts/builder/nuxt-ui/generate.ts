@@ -20,7 +20,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import process from 'node:process'
-import type { UiElementData, UiItemData, UiSettingData } from '../../../shared/builder/nuxt-ui/data.ts'
+import type { UiDrawnValue, UiElementData, UiItemData, UiSettingData } from '../../../shared/builder/nuxt-ui/data.ts'
 import { CHOICES, OWN_ITEMS } from './classify.ts'
 import type { PropDecision } from './classify.ts'
 import { GROUPS, OFFERED, VALUE_ORDER } from './offered.ts'
@@ -64,10 +64,29 @@ const settingsOf = (entries: readonly (readonly [name: string, setting: UiSettin
   Object.fromEntries(entries.filter((entry): entry is readonly [string, UiSettingData] => entry[1] !== undefined)
     .toSorted(([a], [b]) => a < b ? -1 : 1))
 
-/** What each of `settings` is drawn with when it is left out, for those the component says it of. */
-const drawnOf = (props: readonly ClassifiedProp[], settings: Readonly<Record<string, UiSettingData>>) =>
-  Object.fromEntries(props.flatMap(({ name, facts }) => Object.hasOwn(settings, name) && facts.default !== undefined ? [[name, facts.default] as const] : [])
-    .toSorted(([a], [b]) => a < b ? -1 : 1))
+/** A default as the package writes it, in the setting's own type, or nothing where the package writes no value of that kind (`null` for a number). */
+function typedDefault(setting: UiSettingData, raw: string): UiDrawnValue | undefined {
+  const [kind] = setting
+  if (kind === 'boolean' || kind === 'newTab' || kind === 'paidLink') {
+    if (raw === 'true') return true
+    if (raw === 'false') return false
+    return undefined
+  }
+  if (kind === 'number' || kind === 'decimal') {
+    if (raw === 'null' || raw === 'undefined') return undefined
+    const value = Number(raw)
+    return Number.isFinite(value) ? value : undefined
+  }
+  return raw
+}
+
+/** What each of `settings` is drawn with when it is left out, for those the component says it of, in the setting's own type. */
+const drawnOf = (props: readonly ClassifiedProp[], settings: Readonly<Record<string, UiSettingData>>): Record<string, UiDrawnValue> =>
+  Object.fromEntries(props.flatMap(({ name, facts }) => {
+    if (!Object.hasOwn(settings, name) || facts.default === undefined) return []
+    const value = typedDefault(settings[name]!, facts.default)
+    return value === undefined ? [] : [[name, value] as const]
+  }).toSorted(([a], [b]) => a < b ? -1 : 1))
 
 /** The kinds of setting that give an element something to show. */
 const SHOWS = new Set(['text', 'icon', 'media', 'group'])
@@ -77,9 +96,17 @@ const settingOfProp = (where: string, { decision, facts, values }: ClassifiedPro
   settingOf(where, decision, offersDefaults ? values : values?.filter(value => value !== facts.default))
 
 /** The items of a component's list by the type of their block: the ones its table names (`TabsItem`), else the platform's own (`OWN_ITEMS`). */
-function itemsOf({ facts, props }: ClassifiedComponent, offered: OfferedComponent): Record<string, UiItemData> {
-  const own = (OWN_ITEMS[facts.name] ?? []).map(({ prop, type, settings }) => ({ prop, type, settings: settingsOf(Object.entries(settings)
-    .map(([setting, decision]) => [setting, settingOf(`${type}.${setting}`, decision, CHOICES[`${type}.${setting}`])] as const)), drawn: {} }))
+function itemsOf({ facts, props }: ClassifiedComponent, offered: OfferedComponent, byName: ReadonlyMap<string, ClassifiedComponent>): Record<string, UiItemData> {
+  const own = (OWN_ITEMS[facts.name] ?? []).map(({ prop, type, component, settings: decisions }) => {
+    const source = component ? byName.get(component)?.props.filter(({ item }) => !item) ?? [] : []
+    const byProp = new Map(source.map(entry => [entry.name, entry]))
+    const settings = settingsOf(Object.entries(decisions)
+      .map(([setting, decision]) => {
+        const values = CHOICES[`${type}.${setting}`]?.filter(value => value !== byProp.get(setting)?.facts.default)
+        return [setting, settingOf(`${type}.${setting}`, decision, values)] as const
+      }))
+    return { prop, type, settings, drawn: drawnOf(source, settings) }
+  })
   const named = props.filter(({ name, item, decision, facts: { of } }) => !item && decision.as === 'items' && of && facts.items[of] && !own.some(({ prop }) => prop === name))
     .map(({ name: prop, facts: { of } }) => {
       const held = props.filter(({ item }) => item === of)
@@ -114,7 +141,7 @@ export function elementsOf(classified: readonly ClassifiedComponent[]): NuxtUiEl
       ...Object.entries(offered.own ?? {}).map(([own, { decision, values }]) => [own, settingOf(`${name}.${own}`, decision, values)] as const),
       ...props.filter(({ item }) => !item).map(prop => [prop.name, settingOfProp(`${name}.${prop.name}`, prop, offered.offersDefaults)] as const),
     ])
-    const items = itemsOf(component, offered)
+    const items = itemsOf(component, offered, byName)
     const taking = slots.filter(({ decision }) => decision.as === 'elements').map(slot => slot.name)
     const main = offered.main ?? (taking.includes('default') ? 'default' : undefined)
     if (offered.main && !taking.includes(offered.main)) throw new Error(`${name}: its slot ${offered.main} takes no elements`)
@@ -148,7 +175,12 @@ export function elementsOf(classified: readonly ClassifiedComponent[]): NuxtUiEl
       ...(listed && { items }),
     }]
   }))
-  return { groups, elements }
+  const noDefaultKnown = Object.entries(elements).flatMap(([type, element]) => [
+    ...Object.entries(element.settings).filter(([name, [kind]]) => kind === 'choice' && element.drawn[name] === undefined).map(([name]) => `${type}/${name}`),
+    ...Object.entries(element.items ?? {}).flatMap(([itemType, item]) =>
+      Object.entries(item.settings).filter(([name, [kind]]) => kind === 'choice' && item.drawn[name] === undefined).map(([name]) => `${itemType}/${name}`)),
+  ]).toSorted()
+  return { groups, elements, noDefaultKnown }
 }
 
 /** A value as this repository writes one in a file. */

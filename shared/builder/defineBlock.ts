@@ -1,4 +1,4 @@
-import type { ZodObject } from 'zod'
+import type { ZodObject, ZodType } from 'zod'
 
 import {
   ACTION_SCHEMA_MARKER,
@@ -15,14 +15,19 @@ import { linkPointers } from './linkPointers'
 import { BUILDER_ICON_FORMAT } from './icons'
 import { markedPointers } from './markedPointers'
 import { parsePointer } from './pointers'
+import { formatVersionedType, upgradeNode } from './upgrade'
 import { UPGRADE_STEPS } from './upgradeSteps'
 
-/** Whether a schema has a setting at a path (`cells.c1`), through what may be left out. */
-function holdsSetting(schema: unknown, [name, ...rest]: readonly string[]): boolean {
-  if (name === undefined) return true
+/** The schema of a setting at a path (`['cells', 'c1']`), through what may be left out. */
+function schemaAt(schema: unknown, [name, ...rest]: readonly string[]): ZodType | undefined {
+  if (name === undefined) return schema as ZodType
   const { shape, unwrap } = schema as { shape?: Record<string, unknown>, unwrap?: () => unknown }
-  return shape ? Object.hasOwn(shape, name) && holdsSetting(shape[name], rest) : !!unwrap && holdsSetting(unwrap.call(schema), [name, ...rest])
+  if (shape) return Object.hasOwn(shape, name) ? schemaAt(shape[name], rest) : undefined
+  return unwrap ? schemaAt(unwrap.call(schema), [name, ...rest]) : undefined
 }
+
+/** Whether a schema has a setting at a path (`cells.c1`), through what may be left out. */
+const holdsSetting = (schema: unknown, path: readonly string[]): boolean => schemaAt(schema, path) !== undefined
 
 /**
  * Declares a section or block of the page builder: its settings schema and
@@ -86,14 +91,64 @@ export function defineBlock<Schema extends ZodObject>(config: BlockConfig<Schema
   if (upgradeFrom.length > 0 && upgradeFrom.at(-1) !== config.version - 1) {
     fail(`upgrade must end with ${config.version - 1}, the step to version ${config.version}`)
   }
+  const shown = (value: string | number | boolean | null) => value === null ? 'with no default' : JSON.stringify(value)
   for (const step of Object.values(config.upgrade ?? {}).flat() as (UpgradeStep | UndecidedStep)[]) {
     if (step.do === 'decide') {
-      fail('between' in step
-        ? `${step.at} is gone, and ${step.between.join(' or ')} is new: say in its upgrade whether one took its place ({ "do": "rename" }, or "map" for a value) or not ({ "do": "drop" }, or null)`
-        : `${step.at} left out was drawn ${step.was ?? 'with no default'}, and is drawn ${step.is ?? 'with no default'} now: keep the look of the pages of before ({ "do": "set" } with what it was) or delete the step to take the new one`)
+      if ('between' in step) {
+        fail(`${step.at} is gone, and ${step.between.join(' or ')} is new: say in its upgrade whether one took its place ({ "do": "rename" }, or "map" for a value) or not ({ "do": "drop" }, or null)`)
+      }
+      else {
+        const field = step.was === null ? undefined : schemaAt(config.schema, parsePointer(step.at))
+        const accepted = field !== undefined && field.safeParse(step.was).success
+        fail(accepted
+          ? `${step.at} left out was drawn ${shown(step.was)}, and is drawn ${shown(step.is)} now: keep the look of the pages of before ({ "do": "set", "at": ${JSON.stringify(step.at)}, "value": ${JSON.stringify(step.was)} }) or delete the step to take the new one`
+          : step.was === null
+            ? `${step.at} left out was drawn with no default, and is drawn ${shown(step.is)} now: set a value ({ "do": "set", "at": ${JSON.stringify(step.at)}, "value": ... }) or delete the step to take the new one`
+            : `${step.at} left out was drawn ${shown(step.was)}, and is drawn ${shown(step.is)} now, and the block does not accept ${shown(step.was)} at ${step.at}: set an accepted value ({ "do": "set", "at": ${JSON.stringify(step.at)}, "value": ... }) or delete the step to take the new one`)
+      }
     }
     else if (!UPGRADE_STEPS.includes(step.do)) fail(`"${(step as UpgradeStep).do}" is no upgrade step`)
     else if (step.do === 'part' && !BUILDER_STATIC_SLOT_PATTERN.test(step.slot)) fail(`an upgrade makes a part in "${step.slot}", which is no slot`)
+  }
+
+  const checkUpgraded = (upgraded: Record<string, unknown>, from: number) => {
+    if (config.schema.safeParse({}).success) {
+      const parsed = config.schema.safeParse(upgraded)
+      if (!parsed.success) {
+        const issue = parsed.error.issues[0]!
+        fail(`upgrade from version ${from} makes settings the schema refuses (${issue.path.join('.') || 'settings'}): ${issue.message}`)
+      }
+      return
+    }
+    for (const [key, value] of Object.entries(upgraded)) {
+      const field = config.schema.shape[key]
+      if (!field) fail(`upgrade from version ${from} writes "${key}", which is not a setting of the schema`)
+      const parsed = field.safeParse(value)
+      if (!parsed.success) {
+        const issue = parsed.error.issues[0]!
+        fail(`upgrade from version ${from} makes settings the schema refuses (${[key, ...issue.path].join('.')}): ${issue.message}`)
+      }
+    }
+  }
+  const atPointer = (pointer: SettingsPointer, value: unknown): Record<string, unknown> =>
+    parsePointer(pointer).reduceRight<unknown>((inner, key) => ({ [key]: inner }), value) as Record<string, unknown>
+
+  for (const from of upgradeFrom) {
+    checkUpgraded(upgradeNode({ type: formatVersionedType(config.type, from), settings: {} }, config, 'node').settings, from)
+    for (const step of config.upgrade![from]!) {
+      if (step.do === 'map') {
+        for (const [oldValue, nextValue] of Object.entries(step.values)) {
+          if (nextValue === null) continue
+          checkUpgraded(upgradeNode({ type: formatVersionedType(config.type, from), settings: atPointer(step.at, oldValue) }, config, 'node').settings, from)
+        }
+      }
+      else if (step.do === 'mark') {
+        const settings = from + 1 < config.version
+          ? upgradeNode({ type: formatVersionedType(config.type, from + 1), settings: { icon: step.icon } }, config, 'node').settings
+          : { icon: step.icon }
+        checkUpgraded(settings, from)
+      }
+    }
   }
 
   const settings = new Set(Object.keys(config.schema.shape))

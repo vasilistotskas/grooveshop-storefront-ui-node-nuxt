@@ -118,7 +118,7 @@ export type UpgradeStep
  * is left out (`null`: the component says of none). `defineBlock` refuses
  * either, so nothing builds until it is a step or is deleted.
  */
-export type UndecidedStep = { do: 'decide', at: string } & ({ between: readonly string[] } | { was: string | null, is: string | null })
+export type UndecidedStep = { do: 'decide', at: string } & ({ between: readonly string[] } | { was: string | number | boolean | null, is: string | number | boolean | null })
 
 export interface BlockLimits {
   /** Most children one node of this type holds. */
