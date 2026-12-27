@@ -49,6 +49,7 @@ definePageMeta({
         return navigateTo(localePath('cart'))
       }
     },
+    'cart-without-problems',
   ],
 })
 

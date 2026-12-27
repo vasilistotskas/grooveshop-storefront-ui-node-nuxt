@@ -1156,6 +1156,18 @@ describe('useCheckoutSubmit', () => {
       )
     })
 
+    it('asks for the cart again when its stock could not be held, so that the cart says which line', async () => {
+      const failedItems = [{ productId: 1, productName: 'Shirt', available: 0, requested: 1 }]
+      m.reserveStock.mockRejectedValue(Object.assign(new Error('Insufficient stock'), { code: 'insufficient_stock', failedItems }))
+      api.routes({ '/api/cart': makeCart({ items: [{ id: 1, availableQuantity: 0 }] }) })
+      const { onSubmit } = setup(COD)
+      expect(useCartStore().hasProblems).toBe(false)
+
+      await onSubmit()
+
+      await vi.waitFor(() => expect(useCartStore().hasProblems).toBe(true))
+    })
+
     it('reports any other reservation failure', async () => {
       m.reserveStock.mockRejectedValue(new Error('503'))
       const { onSubmit, stockError } = setup(COD)

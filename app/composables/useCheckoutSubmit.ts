@@ -904,6 +904,8 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
               failedItems: e.failedItems as FailedStockItem[],
             }
             trackCheckoutFailure(e.code)
+            // As after a refused order: the cart, read again, says which line.
+            void reloadCartAndQuote()
 
             // Scroll to top to show the error alert
             if (import.meta.client) {

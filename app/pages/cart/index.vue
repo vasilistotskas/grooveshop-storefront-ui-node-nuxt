@@ -8,6 +8,7 @@ definePageMeta({
   layout: 'default',
   middleware: ['cart-enabled'],
 })
+useFreshCart()
 const tenantStore = useTenantStore()
 const body = computed(() => resolvePage('cart-page', tenantStore.schemaName))
 </script>

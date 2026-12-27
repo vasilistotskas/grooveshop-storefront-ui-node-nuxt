@@ -78,6 +78,7 @@ function spyStores() {
     setupAuthenticators: vi.spyOn(auth, 'setupAuthenticators').mockResolvedValue(undefined as never),
     setupAccount: vi.spyOn(user, 'setupAccount').mockResolvedValue(undefined as never),
     setupCart: vi.spyOn(cart, 'setupCart').mockResolvedValue(undefined as never),
+    refreshCart: vi.spyOn(cart, 'refreshCart').mockResolvedValue(true),
     cleanCartState: vi.spyOn(cart, 'cleanCartState').mockResolvedValue(undefined as never),
     setupNotifications: vi.spyOn(notifications, 'setupNotifications').mockResolvedValue(undefined as never),
   }
@@ -93,6 +94,7 @@ describe('setup plugin', () => {
   beforeEach(() => {
     clearNuxtData()
     session.loggedIn = ref(false)
+    useCartStore().loaded = false
     stores = spyStores()
   })
 
@@ -111,6 +113,27 @@ describe('setup plugin', () => {
       // The server redirected already (`saved-language.global.ts`): switching
       // here, before hydration, would redraw the page it sent.
       expect(syncFromUser).not.toHaveBeenCalled()
+    })
+
+    // Another answer than the page was drawn from, in the store while it
+    // hydrates, leaves the checkout's button as the server drew it.
+    it('takes the cart the server read as it came, and reads it again once the page has hydrated', async () => {
+      const nuxtApp = useNuxtApp()
+      nuxtApp.isHydrating = true
+      useCartStore().loaded = true
+      try {
+        await run(FRESH)
+        await new Promise<void>(resolve => requestIdleCallback(() => resolve()))
+        expect(stores.setupCart).not.toHaveBeenCalled()
+        expect(stores.refreshCart).not.toHaveBeenCalled()
+
+        await nuxtApp.callHook('app:suspense:resolve')
+        await vi.waitFor(() => expect(stores.refreshCart).toHaveBeenCalledTimes(1))
+        expect(stores.setupCart).not.toHaveBeenCalled()
+      }
+      finally {
+        nuxtApp.isHydrating = false
+      }
     })
 
     // A page that is never idle would otherwise never get them.
