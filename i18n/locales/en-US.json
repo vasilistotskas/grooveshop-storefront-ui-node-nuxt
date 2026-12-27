@@ -41,6 +41,7 @@
     "part_lost": {
       "title": "Part of the page did not load",
       "description": "If something on the page does not respond, it has to load again. Anything typed and not sent will be lost.",
+      "under_way": "Something is under way on this page, and it goes on as it should. The page only has to load again once that is done.",
       "reload": "Load again"
     }
   },

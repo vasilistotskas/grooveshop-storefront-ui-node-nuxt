@@ -662,9 +662,13 @@ describe('editing the structure of a page', () => {
 
   it('moves the selected section from its toolbar, and saves the page against its revision', async () => {
     const wrapper = await open(HERO)
+    const { held } = usePageHold()
 
     await button(wrapper, 'Μετακίνηση κάτω').trigger('click')
+    // Nothing was typed: only the hold keeps the page from being loaded again under it.
+    expect(held.value).toBe(true)
     await saveNow()
+    await vi.waitFor(() => expect(held.value).toBe(false))
 
     expect(pageRows(wrapper)[0]).toBe('Πλέγμα προϊόντων')
     const [call] = api.callsTo(DRAFT_URL)

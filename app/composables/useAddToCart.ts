@@ -24,7 +24,6 @@ export function useAddToCart(options: {
 }) {
   const { t, productId, quantity, name, onAdded } = options
   const cartStore = useCartStore()
-  const { error } = storeToRefs(cartStore)
   const toast = useToast()
   const { notify } = useApiError()
   const loadingIcon = useAppConfig().ui.icons.loading
@@ -51,14 +50,14 @@ export function useAddToCart(options: {
         })
       }
     }
-    catch {
+    catch (error) {
       // A swallowed failure is worse than an error: the shopper clicks
       // Buy, the cart badge does not move, and nothing at all says why.
       // Measured on staging — an add that never reached the API produced
       // no toast, no console error and no cart change. The store's own
       // messages are surfaced here; this is the fallback for everything
       // else, including a network that simply was not there.
-      notify(CART_ADD_TOAST_ID, error.value, {
+      notify(CART_ADD_TOAST_ID, error, {
         title: t('toast.failed_title'),
         fallback: t('toast.failed_description'),
       })

@@ -10,7 +10,7 @@
  *
  * Terms and privacy are seeded for every store, so they are always
  * linked, like the site footer does; the return policy only when the
- * store has published one. The phone is the merchant's published
+ * store has published one. The phone and the email are the merchant's published
  * contact (`useMerchantIdentity`).
  *
  * Drawn by the default design's frame of the checkout
@@ -31,6 +31,7 @@ const links = computed(() => [
 ])
 
 const phone = computed(() => identity.value?.phone?.trim() || null)
+const email = computed(() => identity.value?.email?.trim() || null)
 </script>
 
 <template>
@@ -68,6 +69,14 @@ const phone = computed(() => identity.value?.phone?.trim() || null)
             class="hover:text-highlighted"
           >
             {{ t('help', { phone }) }}
+          </ULink>
+        </li>
+        <li v-if="email">
+          <ULink
+            :to="`mailto:${email}`"
+            class="hover:text-highlighted"
+          >
+            {{ email }}
           </ULink>
         </li>
       </ul>

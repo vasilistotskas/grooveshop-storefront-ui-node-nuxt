@@ -339,7 +339,8 @@ describe('useCheckoutSubmit', () => {
       expect(awaitsOnlinePayment.value).toBe(false)
 
       expect(orderBodies()).toHaveLength(1)
-      // Once: `cleanCartState()` clears the server-side cart itself.
+      // Once: the confirmation finds it done (`letOrderedCartGo`).
+      await letOrderedCartGo('order-free')
       expect(api.callsTo('/api/cart/clear-session')).toEqual([{ url: '/api/cart/clear-session', options: { method: 'POST' } }])
       expect(cart.cart).toBeNull()
       expect(m.sessionFetch).toHaveBeenCalled()
@@ -2233,6 +2234,33 @@ describe('useCheckoutSubmit', () => {
       await onSubmit()
 
       expect(orderKeys()).toEqual(['0000-idem-key', '0000-idem-key'])
+    })
+
+    // Loaded again, the page would lose the key, and the order with it.
+    it('keeps the page from being loaded again while the order is on its way, unanswered or to be paid, and no longer', async () => {
+      const { held } = usePageHold()
+      const [first, second] = [Promise.withResolvers<unknown>(), Promise.withResolvers<unknown>()]
+      api.routes({ '/api/orders': inSequence(() => first.promise, () => second.promise, orderRejected(400, { detail: 'invalid', code: 'invalid_order_data' }), orderCreated()) })
+      const { onSubmit, backToForm } = setup(STRIPE)
+      expect(held.value).toBe(false)
+
+      const sending = onSubmit()
+      expect(held.value).toBe(true)
+      first.reject(new TypeError('fetch failed'))
+      await sending
+      expect(held.value).toBe(true)
+
+      const again = onSubmit()
+      second.reject(new TypeError('fetch failed'))
+      await again
+      expect(held.value).toBe(true)
+      await onSubmit()
+      expect(held.value).toBe(false)
+
+      await onSubmit()
+      expect(held.value).toBe(true)
+      await backToForm()
+      expect(held.value).toBe(false)
     })
 
     it('is kept, and the order told as still being placed, when we stopped waiting for the answer', async () => {

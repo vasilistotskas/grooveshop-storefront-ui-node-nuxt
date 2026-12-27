@@ -84,7 +84,7 @@ export function useAcsAddressValidation() {
       resolved.value = response
     }
     catch (error) {
-      if ((error as { name?: string })?.name === 'AbortError') return
+      if (isAborted(error)) return
       // Failures are intentionally silent (UX guidance above).
       resolved.value = null
       errorMessage.value

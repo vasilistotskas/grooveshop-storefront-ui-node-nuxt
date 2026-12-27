@@ -545,7 +545,9 @@ export function setupClarityConsent() {
  * new document reads it. A withdrawal made in another tab reaches this one the
  * same way: the plugin's state is derived from the consent cookies, so
  * ``cookiesEnabledIds`` drops the id here too, and a hidden tab reloads at once
- * (``afterNextPaint`` waits for no frame there). So does one that is no decision
+ * (``afterNextPaint`` waits for no frame there). A page with something under way
+ * (``usePageHold``: an order being placed) is loaded again as soon as that ends;
+ * our own events stop at once all the same, since each asks for the consent. So does one that is no decision
  * any more (the marker removed or stale, or a service the decision never
  * covered): the ids are then ``undefined``, which is the loss this watches for.
  */
@@ -553,11 +555,13 @@ export function setupConsentWithdrawal() {
   if (import.meta.server) return
   const { cookiesEnabledIds, moduleOptions } = useCookieControl()
   const optional = moduleOptions.cookies.optional.map(cookie => cookie.id)
+  const { held } = usePageHold()
 
   watch(cookiesEnabledIds, async (current, previous) => {
     const withdrawn = optional.some(id => previous?.includes(id) && !current?.includes(id))
     if (!withdrawn) return
     await afterNextPaint()
+    await until(held).toBe(false)
     window.location.reload()
   })
 }

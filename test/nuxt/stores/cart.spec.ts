@@ -626,7 +626,7 @@ describe('Cart Store', () => {
       await store.createCartItem({ product: 1, quantity: 2 })
 
       expect(api.mock.calls).toEqual([
-        ['/api/cart/items', { method: 'POST', headers: {}, body: { product: 1, quantity: 2 } }],
+        ['/api/cart/items', { method: 'POST', signal: expect.any(AbortSignal), headers: {}, body: { product: 1, quantity: 2 } }],
       ])
       expect(store.cart).toEqual(cart)
       expect(store.error).toBeNull()
@@ -700,7 +700,7 @@ describe('Cart Store', () => {
       await store.updateCartItem(1, { quantity: 5 })
 
       expect(api.mock.calls).toEqual([
-        ['/api/cart/items/1', { method: 'PUT', headers: {}, body: { quantity: 5 } }],
+        ['/api/cart/items/1', { method: 'PUT', signal: expect.any(AbortSignal), headers: {}, body: { quantity: 5 } }],
       ])
       expect(store.cart).toEqual(updated)
     })
@@ -737,7 +737,7 @@ describe('Cart Store', () => {
       await store.deleteCartItem(1)
 
       expect(api.callsTo('/api/cart/items/1')).toEqual([
-        { url: '/api/cart/items/1', options: { method: 'DELETE', headers: {} } },
+        { url: '/api/cart/items/1', options: { method: 'DELETE', signal: expect.any(AbortSignal), headers: {} } },
       ])
       expect(store.getCartItems).toEqual([])
       expect(store.error).toBeNull()
@@ -763,7 +763,7 @@ describe('Cart Store', () => {
       await store.clearCart()
 
       expect(api.callsTo('/api/cart')).toEqual([
-        { url: '/api/cart', options: { method: 'DELETE', headers: {} } },
+        { url: '/api/cart', options: { method: 'DELETE', signal: expect.any(AbortSignal), headers: {} } },
       ])
       expect(store.cart).toBeNull()
       expect(store.error).toBeNull()
@@ -825,14 +825,63 @@ describe('Cart Store', () => {
       expect([store.cart, store.pending]).toEqual([next, false])
     })
 
-    it('waits for no change of the old cart that is still unanswered', async () => {
-      api.routes({ '/api/cart/items': () => new Promise(() => {}), '/api/cart/clear-session': {} })
-      void store.createCartItem({ product: 1, quantity: 1 })
-      await flushPromises()
+    describe('ends what was asked of the old one', () => {
+      const lines = (...products: number[]) => makeCart({ items: products.map(id => ({ id, product: { id } })) })
+      /** How each change ended: what it rejected with, if it did. */
+      const outcomeOf = (change: Promise<unknown>) => change.then(() => 'done', error => isAborted(error) ? 'aborted' : error)
+      const CHANGES: [string, string, () => Promise<unknown>][] = [
+        ['an add', '/api/cart/items', () => store.createCartItem({ product: 1, quantity: 1 })],
+        ['a quantity', '/api/cart/items/*', () => store.updateCartItem(1, { quantity: 3 })],
+        ['a removal', '/api/cart/items/*', () => store.deleteCartItem(1)],
+        ['an emptying', '/api/cart', () => store.clearCart()],
+        ['a coupon', '/api/cart/coupon', () => store.changeCart(signal => api('/api/cart/coupon', { method: 'POST', signal }))],
+        ['the assistant\'s cart', '/api/cart/claim', () => store.claimCart('cart-uuid')],
+      ]
 
-      await store.cleanCartState()
+      it.each(CHANGES)('%s still on its way: its call is aborted, and an answer that comes all the same is not taken', async (_name, route, change) => {
+        const old = deferred<unknown>()
+        store.cart = twoLineCart()
+        api.routes({ [route]: () => old.promise, '/api/cart/clear-session': {} })
+        const outcome = outcomeOf(change())
+        await flushPromises()
+        const { signal } = api.callsTo(route)[0]!.options as { signal: AbortSignal }
 
-      expect([store.cart, store.pending]).toEqual([null, false])
+        await store.cleanCartState()
+        expect([signal.aborted, store.cart, store.pending]).toEqual([true, null, false])
+
+        old.resolve(lines(7, 1))
+        // The assistant's own call has nobody who waits for how it ends.
+        expect(await outcome).toBe(route === '/api/cart/claim' ? 'done' : 'aborted')
+        expect([store.cart, store.error]).toEqual([null, null])
+      })
+
+      it('and holds what the shopper adds to the next one, whatever answers after it', async () => {
+        const old = deferred<unknown>()
+        const answers = [() => old.promise, () => lines(2)]
+        api.routes({ '/api/cart/items': () => answers.shift()!(), '/api/cart/clear-session': {} })
+        const first = outcomeOf(store.createCartItem({ product: 1, quantity: 1 }))
+        await flushPromises()
+        await store.cleanCartState()
+
+        await store.createCartItem({ product: 2, quantity: 1 })
+        old.resolve(lines(7, 1))
+
+        expect(await first).toBe('aborted')
+        expect([api.callsTo('/api/cart/items').length, store.getCartProductIds]).toEqual([2, [2]])
+      })
+
+      it('and sends nothing that was still in the queue', async () => {
+        const old = deferred<unknown>()
+        api.routes({ '/api/cart/items': () => old.promise, '/api/cart/clear-session': {} })
+        const asked = [1, 3].map(product => outcomeOf(store.createCartItem({ product, quantity: 1 })))
+        await flushPromises()
+
+        await store.cleanCartState()
+        old.resolve(lines(7, 1))
+
+        expect(await Promise.all(asked)).toEqual(['aborted', 'aborted'])
+        expect([api.callsTo('/api/cart/items').length, store.cart]).toEqual([1, null])
+      })
     })
 
     it('does not take back the old cart from a read the session answered before it let go', async () => {

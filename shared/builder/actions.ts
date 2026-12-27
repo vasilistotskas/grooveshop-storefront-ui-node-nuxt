@@ -13,9 +13,11 @@ const isActionKind = (kind: unknown): kind is BuilderActionKind => typeof kind =
 export const actionAvailable = (kind: BuilderActionKind, featureOn: (feature: StoreFeatureName) => boolean): boolean =>
   BUILDER_ACTION_FEATURES[kind].every(featureOn)
 
-/** Whether a button of the page `name` may do it: any page but a template that refuses it (`refusesActions`). */
-export const pageTakesAction = (name: string | undefined, kind: BuilderActionKind): boolean =>
-  name === undefined || !layoutRefusesActions(name).includes(kind)
+/** Whether a button of the page `name` may do it: any page but a template that refuses it (`refusesActions`, where a word that is no action does not compile). */
+export function pageTakesAction(name: string | undefined, kind: BuilderActionKind): boolean {
+  const refused: readonly BuilderActionKind[] = name === undefined ? [] : layoutRefusesActions(name)
+  return !refused.includes(kind)
+}
 
 /** `settings` with the action at `segments` left without what it acts on, unless it is `offered`. */
 function withoutTarget(settings: Record<string, unknown>, segments: readonly string[], offered: (kind: BuilderActionKind) => boolean): Record<string, unknown> {

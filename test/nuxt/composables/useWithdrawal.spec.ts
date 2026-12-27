@@ -66,6 +66,22 @@ describe('useWithdrawal', () => {
     expect(flow.statement.value).toEqual(makeWithdrawal())
   })
 
+  it('keeps the page from being loaded again from the send until Django answered it', async () => {
+    const { held } = usePageHold()
+    api.routes({ [LOOKUP]: makeWithdrawalEligibility(), [SEND]: failWith(504) })
+    const flow = await guestAtConfirmation()
+    expect(held.value).toBe(false)
+
+    const sending = flow.confirm()
+    expect(held.value).toBe(true)
+    await sending
+    expect(held.value).toBe(true)
+
+    api.routes({ [SEND]: makeWithdrawal() })
+    await flow.confirm()
+    expect([flow.step.value, held.value]).toEqual(['done', false])
+  })
+
   it('sends an owner\'s statement with no email', async () => {
     const flow = useWithdrawal({ orderId: 3, email: 'owner@example.com', eligibility: makeWithdrawalEligibility() })
     flow.review(DETAILS)

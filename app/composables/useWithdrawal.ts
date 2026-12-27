@@ -94,6 +94,9 @@ export function useWithdrawal(owner?: WithdrawalOwner) {
   const keys = useState<Record<string, string>>('withdrawal-keys', () => ({}))
   let said: string | null = null
   const pending = ref(false)
+  /** Sent, and not answered yet. Its key is in this page alone: loaded again, it would be recorded a second time. */
+  const unanswered = ref(false)
+  usePageHold().holdWhile(() => unanswered.value)
   const error = shallowRef<DescribedApiError | null>(null)
 
   function fail(action: string, cause: unknown): DescribedApiError {
@@ -136,6 +139,7 @@ export function useWithdrawal(owner?: WithdrawalOwner) {
     if (spent) keys.value = Object.fromEntries(Object.entries(keys.value).filter(([written]) => written !== spent))
     key.value = null
     said = null
+    unanswered.value = false
   }
 
   function back() {
@@ -148,6 +152,7 @@ export function useWithdrawal(owner?: WithdrawalOwner) {
     const written = details.value
     if (pending.value || step.value !== 'confirm' || !target || !written || !key.value) return
     pending.value = true
+    unanswered.value = true
     error.value = null
     try {
       statement.value = await sendStatement(target, written, key.value)
