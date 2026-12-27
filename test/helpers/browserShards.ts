@@ -48,6 +48,7 @@ export const SECONDS: Readonly<Record<string, number>> = {
   'header': 35,
   'goneLinks': 34,
   'pageTrail': 28,
+  'earlyPress': 28,
   'footer': 27,
   'pricePerUnit': 24,
   'reviewAnswer': 22,
@@ -69,6 +70,7 @@ export const SECONDS: Readonly<Record<string, number>> = {
   'ownReviews': 7,
   'checkoutOffer': 7,
   'relatedPosts': 6,
+  'languageSwitch': 5,
   'pageDescriptions': 3,
   'ssrCaches': 3,
 }
