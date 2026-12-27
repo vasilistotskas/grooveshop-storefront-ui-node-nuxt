@@ -19,7 +19,7 @@ const STOCK_ERROR = {
 }
 
 describe.each(trees(CheckoutStockErrorAlert, WebsideCheckoutStockErrorAlert))('$tree Checkout/StockErrorAlert', ({ C }) => {
-  const mount = () => mountSuspended(C, { route: false, props: { stockError: STOCK_ERROR } })
+  const mount = (canRetry = true) => mountSuspended(C, { route: false, props: { stockError: STOCK_ERROR, canRetry } })
 
   it('lists each short line with what was asked for, what exists and the shortfall', async () => {
     const wrapper = await mount()
@@ -48,6 +48,15 @@ describe.each(trees(CheckoutStockErrorAlert, WebsideCheckoutStockErrorAlert))('$
 
     expect(wrapper.emitted('retry')).toHaveLength(1)
     expect(wrapper.emitted('dismiss')).toBeUndefined()
+  })
+
+  it('says that it waits while no order can be sent, keeps the focus and asks for nothing', async () => {
+    const wrapper = await mount(false)
+    const retry = wrapper.findAll('button').find(b => b.text() === 'Δοκιμή Ξανά')!
+
+    expect([retry.attributes('aria-disabled'), retry.attributes('disabled')]).toEqual(['true', undefined])
+    await retry.trigger('click')
+    expect(wrapper.emitted('retry')).toBeUndefined()
   })
 
   it('reports its dismissal', async () => {

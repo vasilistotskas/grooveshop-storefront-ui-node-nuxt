@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import type { Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { OLD_TEXT, editedPage, editorStoreUpstream } from './editorStore'
+import { LOOKS_ONLY, OLD_TEXT, editedPage, editorStoreUpstream } from './editorStore'
 import { DESIGNS, SCHEMA, faults } from './store'
 import { PRODUCTS } from './productStore'
 import { pageTakesTrail } from '../../shared/builder/trail'
@@ -380,5 +380,76 @@ describe.concurrent.each(DESIGNS)('the contact page in the editor, in the design
     await visitor.close()
     // Each page is saved by the test that opens it: the one only looked at was never created.
     expect(editedPage(design, 'feedback').revision).toBe(0)
+  })
+})
+
+describe.each([
+  { language: 'Greek', locale: 'el-GR', path: '/_builder', words: { viewOnly: 'Μόνο προβολή', undo: 'Αναίρεση', redo: 'Επανάληψη', publish: 'Δημοσίευση', retry: 'Δοκιμάστε ξανά', more: 'Περισσότερα', newPage: 'Νέα σελίδα', share: 'Κοινή προεπισκόπηση', history: 'Ιστορικό εκδόσεων', assistant: 'Βοηθός', outline: 'Δομή σελίδας', add: 'Προσθήκη ενότητας: Αυτή η σελίδα' } },
+  { language: 'English', locale: 'en-GB', path: '/en/_builder', words: { viewOnly: 'View only', undo: 'Undo', redo: 'Redo', publish: 'Publish', retry: 'Try again', more: 'More', newPage: 'New page', share: 'Share a preview', history: 'Version history', assistant: 'Assistant', outline: 'Page outline', add: 'Add a section to This page' } },
+])('the editor\'s bar on a phone, in $language', ({ locale, path, words }) => {
+  /** The controls of the bar, and those of them that are not whole on the screen, or lie under another. */
+  const controls = (page: Page) => page.getByRole('banner').first().evaluate((bar) => {
+    const all = [...bar.querySelectorAll<HTMLElement>('a, button')].filter(control => control.checkVisibility())
+    const name = (control: HTMLElement) => control.getAttribute('aria-label') ?? control.textContent!.trim()
+    return {
+      names: all.map(name),
+      height: (bar as HTMLElement).offsetHeight,
+      unreachable: all.filter((control) => {
+        const { left, right, top, width, height } = control.getBoundingClientRect()
+        const seen = [left + 4, right - 4].every(x => control.contains(document.elementFromPoint(x, top + height / 2)))
+        return left < 0 || right > window.innerWidth || width < 24 || !seen
+      }).map(name),
+    }
+  })
+
+  const openOnPhone = async (width: number, ticket: string) => {
+    const visitor = await storefront.browser.newContext({ locale, viewport: { width, height: 740 }, reducedMotion: 'reduce', hasTouch: true })
+    const page = await visitor.newPage()
+    page.setDefaultTimeout(15000)
+    editedPage('default', 'contact')
+    await page.goto(storefront.url('default', `${path}?ticket=${ticket}&doc=template:contact`))
+    return { visitor, page }
+  }
+
+  it('has every control on the screen at 320 px for staff who may only look', async () => {
+    const { visitor, page } = await openOnPhone(320, LOOKS_ONLY)
+    await page.getByRole('button', { name: words.viewOnly }).waitFor()
+
+    const { names, unreachable } = await controls(page)
+    expect([names.includes(words.undo), names.includes(words.more), unreachable]).toEqual([false, true, []])
+    await visitor.close()
+  })
+
+  it.each([320, 390])('has every control on the screen at %i px, a failed save\'s too, and the rest behind one button', async (width) => {
+    const { visitor, page } = await openOnPhone(width, 'once')
+    await page.getByRole('button', { name: words.publish, exact: true }).and(page.locator(':enabled')).waitFor()
+
+    const first = await controls(page)
+    expect(first.names).toEqual(expect.arrayContaining([words.undo, words.redo, words.publish, words.more]))
+    expect(first.unreachable).toEqual([])
+
+    // What is behind the button opens, and gives the focus back to the button as it closes.
+    const more = page.getByRole('button', { name: words.more, exact: true })
+    for (const entry of [words.newPage, words.share, words.history, words.assistant]) {
+      await more.focus()
+      await page.keyboard.press('Enter')
+      await page.getByRole('menuitem', { name: entry }).press('Enter')
+      await page.getByRole('dialog').waitFor()
+      await page.keyboard.press('Escape')
+      await page.getByRole('dialog').waitFor({ state: 'detached' })
+      await expect.poll(() => more.evaluate(button => button === document.activeElement), { message: entry }).toBe(true)
+    }
+
+    // The bar at its fullest: a change to undo, and a save to try again.
+    await page.route('**/api/builder/documents/*/draft', route => route.fulfill({ status: 403, json: { detail: 'No.' } }))
+    await page.getByRole('button', { name: words.outline, exact: true }).click()
+    await page.getByRole('dialog').getByRole('button', { name: words.add }).click()
+    await page.getByRole('dialog').getByRole('option').first().click()
+    await page.getByRole('button', { name: words.retry }).waitFor()
+    await page.keyboard.press('Escape')
+    const failed = await controls(page)
+    expect(failed.names).toEqual(expect.arrayContaining([words.undo, words.redo, words.retry, words.publish, words.more]))
+    expect([failed.unreachable, failed.height]).toEqual([[], first.height])
+    await visitor.close()
   })
 })

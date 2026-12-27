@@ -1,7 +1,7 @@
 /**
  * How the checkout page moves forward, in every design: a native `submit` of
  * the active step's form, whoever asks for it (the page's button, Enter in a
- * field, the stepper, the failure alert's retry). The step's form validates
+ * field, the stepper, the retry of the failure and the stock alert). The step's form validates
  * and says what follows (its `@submit` and `@error`), so no way forward goes
  * round its rules.
  *

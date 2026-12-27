@@ -1397,21 +1397,22 @@ describe('useCheckoutSubmit', () => {
       expect(api.callsTo('/api/cart')).toEqual([])
     })
 
-    // A click that lands while the page showed no total (the delivery
-    // step's quote prices no pay way; the button waits for one, so only a
-    // race gets here) accepted nothing: the total is shown, not ordered at.
-    it('orders nothing at a total the page had not shown, and shows it to confirm', async () => {
-      q.shown = unpricedQuote()
+    // The order button says that it waits and is never off, so a press or Enter
+    // in a field arrives here.
+    it.each([
+      ['the page shows no total to accept', () => { q.shown = unpricedQuote() }],
+      ['the total is being asked for', () => { q.pending = true }],
+    ])('does nothing while %s, not even hold stock', async (_case, given) => {
+      given()
       api.routes({ '/api/orders': orderCreated() })
-      const { onSubmit } = setup(COD)
+      const { onSubmit, orderHeld, submitError } = setup(COD)
+      expect(orderHeld.value).toBe(true)
 
       await onSubmit()
 
+      expect(m.reserveStock).not.toHaveBeenCalled()
       expect(api.callsTo('/api/orders')).toEqual([])
-      expect(lastFailure()).toMatchObject({
-        title: t('form.submit.error.total_confirm'),
-        description: useNuxtApp().$i18n.t('form.submit.error.total_confirm_description', { total: money(63) }),
-      })
+      expect(submitError.value).toBeNull()
     })
 
     // The outcome of a request that got no answer is unknown: Django may
@@ -2580,23 +2581,19 @@ describe('useCheckoutSubmit', () => {
       expect(api.callsTo('/api/orders')).toHaveLength(6)
     })
 
-    it('lets a manual submit in the retry window supersede the timer instead of double-submitting', async () => {
+    it('leaves the order to the automatic retry when it is pressed again meanwhile, and is free after it', async () => {
       rejectFirst(1)
-      const { onSubmit, isSubmitting } = setup(STRIPE)
+      const { onSubmit, isSubmitting, orderHeld } = setup(STRIPE)
 
       await onSubmit()
-      expect(isSubmitting.value).toBe(true)
-
-      // Cancelling the timer without dropping the guard it held was the
-      // deadlock back through the manual-click door.
       await onSubmit()
+      expect(api.callsTo('/api/orders')).toHaveLength(1)
+      expect([isSubmitting.value, orderHeld.value]).toEqual([true, true])
+
+      await vi.runAllTimersAsync()
+      await vi.waitFor(() => expect(isSubmitting.value).toBe(false))
       expect(api.callsTo('/api/orders')).toHaveLength(2)
-      expect(isSubmitting.value).toBe(false)
-
-      // The cancelled timer never fires a third, zombie submit.
       expect(vi.getTimerCount()).toBe(0)
-      await vi.advanceTimersByTimeAsync(1000)
-      expect(api.callsTo('/api/orders')).toHaveLength(2)
     })
 
     it('drops the pending retry when the shopper leaves the checkout', async () => {

@@ -6,10 +6,12 @@ const localePath = useLocalePath()
 const store = useBuilderEditorStore()
 const share = useBuilderShareStore()
 const { documentKey } = useBuilderEditorView()
-const { documentLabel } = useBuilderLabels()
+const { documentLabel, windowLabel } = useBuilderLabels()
 const { copy, copied } = useCopy({ copiedFor: 2000 })
 
-const open = ref(false)
+/** Opened from the bar's menu, as on a phone: it draws no button of its own. */
+const { inMenu } = defineProps<{ inMenu?: boolean }>()
+const open = defineModel<boolean>('open', { default: false })
 /** The search page is shared searching for a word of the newest product, as the canvas shows it. */
 const { record: newestProduct, status: newestProductStatus } = useBuilderPreviewRecord(() => open.value && builderDocumentAnswersSearch(documentKey.value ?? '') ? 'product' : undefined)
 const note = ref('')
@@ -66,18 +68,23 @@ async function revoke(link: PreviewLink): Promise<void> {
 <template>
   <UModal
     v-model:open="open"
-    :title="t('title')"
+    :title="windowLabel('share')"
     :description="t('description')"
     :ui="{ content: 'sm:max-w-xl' }"
   >
-    <UTooltip :text="t('title')">
-      <UButton
-        icon="i-lucide-share-2"
-        color="neutral"
-        variant="ghost"
-        :aria-label="t('title')"
-      />
-    </UTooltip>
+    <template
+      v-if="!inMenu"
+      #default
+    >
+      <UTooltip :text="windowLabel('share')">
+        <UButton
+          icon="i-lucide-share-2"
+          color="neutral"
+          variant="ghost"
+          :aria-label="windowLabel('share')"
+        />
+      </UTooltip>
+    </template>
 
     <template #body>
       <form
@@ -212,7 +219,6 @@ async function revoke(link: PreviewLink): Promise<void> {
 
 <i18n lang="yaml">
 el:
-  title: Κοινή προεπισκόπηση
   description: Δημιουργήστε σύνδεσμο που δείχνει τις αποθηκευμένες αλλαγές σας σε κάποιον χωρίς λογαριασμό, πριν τη δημοσίευση.
   note:
     label: Σημείωση
@@ -242,7 +248,6 @@ el:
   error: Οι σύνδεσμοι δεν φορτώθηκαν
   retry: Δοκιμάστε ξανά
 en:
-  title: Share a preview
   description: Make a link that shows your saved changes to someone without an account, before you publish.
   note:
     label: Note

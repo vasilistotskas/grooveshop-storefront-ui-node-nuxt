@@ -62,18 +62,22 @@ const status = computed(() => STATUS[autosave.overall])
         :class="[status.tone, autosave.overall === 'saving' ? `
           animate-spin
           motion-reduce:animate-none
-        ` : '']"
+        ` : '', autosave.overall === 'failed' && 'max-sm:hidden']"
       />
       <span class="max-md:sr-only">{{ t(`status.${autosave.overall}`) }}</span>
     </span>
+    <!-- On a phone it stands for the status too, whose icon leaves it the room. -->
     <UButton
       v-if="autosave.overall === 'failed'"
-      color="neutral"
+      color="error"
       variant="outline"
       size="sm"
-      :label="t('retry')"
+      icon="i-lucide-rotate-cw"
+      :aria-label="t('retry')"
       @click="autosave.retry"
-    />
+    >
+      <span class="max-sm:hidden">{{ t('retry') }}</span>
+    </UButton>
   </div>
 </template>
 
