@@ -1,3 +1,9 @@
+## [3.448.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.448.1...v3.448.2) (2026-12-27)
+
+### Bug Fixes
+
+* **checkout:** the keyboard's place in the online payment view, the page editor's bar on a phone, and small finds ([#979](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/979)) ([599b4b1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/599b4b16b7481e7ccf976e94317eabc70a4e54a8)), closes [#947](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/947) [#950](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/950), references [#947](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/947) [#950](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/950) [#990](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/990) [vasilistotskas/grooveshop-docs#352](https://github.com/vasilistotskas/grooveshop-docs/issues/352)
+
 ## [3.448.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.448.0...v3.448.1) (2026-12-27)
 
 ### Bug Fixes
