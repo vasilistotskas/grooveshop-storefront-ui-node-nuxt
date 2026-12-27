@@ -20,13 +20,19 @@ mockNuxtImport('useUserSession', () => () => ({
   user: ref(null),
   session: ref({}),
   ready,
+  error: ref(null),
   fetch: vi.fn(() => Promise.resolve()),
   clear: vi.fn(() => Promise.resolve()),
 }))
 mockNuxtImport('navigateTo', () => navigateToMock)
 
 const at = (path: string) => useRouter().resolve(path) as unknown as RouteLocationNormalized
-const run = (path: string) => guest(at(path), at('/'))
+/** Heads for `path`, as the middleware before this one notes it, and asks the guard. */
+const run = (path: string) => {
+  const to = at(path)
+  navigationTargetOf(useNuxtApp()).start(to)
+  return guest(to, at('/'))
+}
 /** Where the guard sent the shopper. */
 const sentTo = () => navigateToMock.mock.calls.map(([target]) => useRouter().resolve(target).fullPath)
 
@@ -42,13 +48,17 @@ describe('guest middleware', () => {
     // A page of the account asked for the sign-in.
     ['/account/login?next=/account/orders?page=2', '/account/orders?page=2'],
     ['/account/login?next=/en/account/orders', '/en/account/orders'],
-    // Any other is the page whose sign-in link they pressed.
+    // A place of a page: what invited them stands there.
+    ['/account/login?next=/blog%23comments', '/blog#comments'],
+    ['/account/signup?next=/loyalty-program%23main-content', '/loyalty-program#main-content'],
+    // Any other is the page whose account link they pressed.
     ['/account/login?next=/blog', '/account'],
     ['/account/login?next=/', '/account'],
     // No way back to a form, off the store or nowhere.
     ['/account/login?next=/account/signup', '/account'],
     ['/account/login?next=//evil.example/account', '/account'],
     ['/account/login?next=/no-such-page/at-all', '/account'],
+    ['/account/login?next=/no-such-page/at-all%23place', '/account'],
   ])('sends a signed-in shopper from %s to %s', async (path, target) => {
     loggedIn.value = true
 
@@ -67,6 +77,18 @@ describe('guest middleware', () => {
     ready.value = true
     await passed
     expect(sentTo()).toEqual(['/account'])
+  })
+
+  it('moves nobody who has gone on to another page while it waited', async () => {
+    ready.value = false
+    const passed = run('/account/login?next=/blog')
+    navigationTargetOf(useNuxtApp()).start(at('/products'))
+    loggedIn.value = true
+    ready.value = true
+
+    // Nothing, never `false`: that would rewind a step back through the history.
+    await expect(passed).resolves.toBeUndefined()
+    expect(navigateToMock).not.toHaveBeenCalled()
   })
 
   it('lets a guest through', async () => {

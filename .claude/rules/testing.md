@@ -172,7 +172,7 @@ of hand-building a payload in a second spec.
 - **Router mocks need the full surface** (`beforeResolve`, `onError`,
   `isReady`, `resolve`, …) or app initialisation breaks.
 - **So does a `useUserSession` mock** — `loggedIn`, `user`, `session`,
-  `ready`, `fetch`, `clear`. The auth plugin reads it while the app boots,
+  `ready`, `error`, `fetch`, `clear`. The auth plugin reads it while the app boots,
   and a partial one stops the boot before i18n installs: every mount then
   fails with vue-i18n's misleading "Need to install with `app.use`".
 - **A real navigation loads the page component.** vue-router resolves a

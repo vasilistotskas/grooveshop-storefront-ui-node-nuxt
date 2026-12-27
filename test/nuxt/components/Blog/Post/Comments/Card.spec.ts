@@ -31,6 +31,7 @@ mockNuxtImport('useUserSession', () => () => ({
   user: ref({ id: 7 }),
   session: ref({}),
   ready,
+  error: ref(null),
   fetch: () => Promise.resolve(),
   clear: () => Promise.resolve(),
 }))
@@ -207,11 +208,13 @@ describe.each(trees(BlogPostCommentsCard, WebsideBlogPostCommentsCard))('$tree B
     expect(wrapper.find('[data-test="send-reply"]').exists()).toBe(true)
   })
 
-  it('waits for the session before it decides who taps reply', async () => {
+  it('waits for the session before it decides who taps reply, and opens it once for two taps', async () => {
     loggedIn.value = false
     ready.value = false
     const wrapper = await mount()
-    await wrapper.findAll('button').find(b => b.attributes('aria-label') === 'Απάντηση')!.trigger('click')
+    const reply = wrapper.findAll('button').find(b => b.attributes('aria-label') === 'Απάντηση')!
+    await reply.trigger('click')
+    await reply.trigger('click')
     await flushPromises()
     expect(wrapper.find('[data-test="login-modal"]').exists()).toBe(false)
 

@@ -162,7 +162,8 @@ export function useBlogCommentCard(options: {
 
   const { open: signInOpen, ask: askToSignIn } = useSignInThen(openReplyForm)
 
-  const onReplyButtonClick = async () => {
+  const exclusively = oneAtATime()
+  const onReplyButtonClick = () => exclusively(async () => {
     if (!await signedIn()) {
       askToSignIn()
       return
@@ -172,7 +173,7 @@ export function useBlogCommentCard(options: {
       return
     }
     await openReplyForm()
-  }
+  })
 
   const onShowMoreRepliesButtonClick = async () => {
     showReplies.value = !showReplies.value

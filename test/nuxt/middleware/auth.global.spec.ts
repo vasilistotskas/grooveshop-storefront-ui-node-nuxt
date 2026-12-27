@@ -25,6 +25,7 @@ mockNuxtImport('useUserSession', () => () => ({
   user: ref(null),
   session: ref({}),
   ready,
+  error: ref(null),
   fetch: vi.fn(() => Promise.resolve()),
   clear: vi.fn(() => Promise.resolve()),
 }))
@@ -36,6 +37,8 @@ function route(path: string): RouteLocationNormalized {
 
 async function run(path: string) {
   const to = route(path)
+  // As the middleware before this one notes it.
+  navigationTargetOf(useNuxtApp()).start(to)
   return await authMiddleware(to, to)
 }
 
@@ -110,6 +113,16 @@ describe('auth.global middleware', () => {
     ready.value = true
     await passed
     expect(navigateToMock).toHaveBeenCalledTimes(redirects)
+  })
+
+  it('sends nobody to sign in who has gone on to another page while it waited', async () => {
+    ready.value = false
+    const passed = run('/account/orders')
+    navigationTargetOf(useNuxtApp()).start(route('/products'))
+    ready.value = true
+
+    await expect(passed).resolves.toBeUndefined()
+    expect(navigateToMock).not.toHaveBeenCalled()
   })
 
   it('opens a public page without waiting for the session', async () => {

@@ -44,25 +44,6 @@ async function sendLike(options: {
 }
 
 /**
- * One like action at a time per button. A run asked for while one is going
- * (a double tap, or a tap while the sign-in's own like is on its way) is
- * dropped: the one going does what the shopper asked.
- */
-function oneAtATime() {
-  let running = false
-  return async (work: () => Promise<void>) => {
-    if (running) return
-    running = true
-    try {
-      await work()
-    }
-    finally {
-      running = false
-    }
-  }
-}
-
-/**
  * The like button of a blog post. Shared by every drawing of it
  * (`Button/Blog/Post/Like.vue` and the tenants' own), each passing its
  * own `t` so the words stay in its own messages.

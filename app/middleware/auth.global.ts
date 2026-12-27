@@ -3,7 +3,7 @@ import type { RouteLocationNormalized } from 'vue-router'
 export default defineNuxtRouteMiddleware(
   async (to, _from) => {
     const nuxtApp = useNuxtApp()
-    const signedIn = useSignedIn()
+    const signedIn = useSignedInAt(to)
     const localePath = useLocalePath()
     // A store without customer accounts has no sign-in page to send a guest
     // to: an account page answers 404 itself (`customer-accounts-enabled`).
@@ -15,7 +15,7 @@ export default defineNuxtRouteMiddleware(
     ) => {
       const routeName = nuxtApp.$routeBaseName(to)
       if (!routeName) return
-      if (!customerAccounts.value || !isRouteProtected(String(routeName)) || await signedIn()) return
+      if (!customerAccounts.value || !isRouteProtected(String(routeName)) || await signedIn() !== false) return
       return nuxtApp.runWithContext(() =>
         // The page's path, its query only where the page marks it view
         // state (`returnTarget`): a query can hold a token.
