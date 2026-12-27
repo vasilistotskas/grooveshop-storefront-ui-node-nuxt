@@ -111,9 +111,9 @@ const bodyParts = computed(() => emphasisParts(props.body ?? '', props.emphasis)
         :alt="alt"
         class="rounded-xl"
         :class="[
-          whole ? 'mx-auto h-auto max-w-full' : ['w-full bg-elevated object-cover', imageBelow ? `
-            aspect-video h-auto
-          ` : `
+          whole ? 'mx-auto h-auto max-w-full' : [`
+            w-full bg-elevated object-cover
+          `, imageBelow ? 'aspect-video h-auto' : `
             h-64
             md:h-96
           `],
