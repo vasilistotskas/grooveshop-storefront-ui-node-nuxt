@@ -3,7 +3,7 @@
  * A band of elements a merchant composed (`free_section`), under the heading
  * row every band has (`PageSection/Band`). With nothing to draw, neither a
  * heading nor an element, it is no band; on the editor's preview it says so in
- * its place.
+ * its place. The page's trail alone is no band either: it takes a trail's room.
  */
 const props = defineProps<{
   eyebrow?: string
@@ -28,8 +28,17 @@ const PLACED = { center: 'mx-auto', end: 'ms-auto' } as const
 </script>
 
 <template>
+  <UContainer
+    v-if="shown && elements && isTrailAlone(props)"
+    class="py-6"
+  >
+    <PageSectionElements
+      :elements="elements"
+      :align="align"
+    />
+  </UContainer>
   <PageSectionBand
-    v-if="shown"
+    v-else-if="shown"
     :eyebrow="eyebrow"
     :heading="heading"
     :subheading="subheading"

@@ -4,7 +4,7 @@ import { defineBlock } from '~~/shared/builder/defineBlock'
 import { builderDocumentRootsFor, themeContrastRulesFor } from '~~/shared/builder/documentRoots'
 import { themeActionShadesFor, themeDefaultsFor } from '~~/shared/theme/defaults'
 import { builderField } from '~~/shared/builder/fields'
-import { builderBlocks, builderCatalogueDocument, buildBlockCatalogue, buildDesignCatalogue } from '~~/server/utils/builderCatalogue'
+import { builderBlocks, builderCatalogueDocument, buildBlockCatalogue } from '~~/server/utils/builderCatalogue'
 import { fixtureBlocks, promoBanner, promoItem } from '~~/test/fixtures/builder/blocks'
 import { builderIconSets } from '~~/server/utils/builderIcons'
 import { BUILDER_PAGE_HEADING_MAX_LENGTH } from '~~/shared/constants/builder'
@@ -149,7 +149,7 @@ describe('buildBlockCatalogue', () => {
       const { reservedSegments } = buildBlockCatalogue([])
 
       expect(reservedSegments).toEqual(reservedSegments.toSorted())
-      expect(reservedSegments).toEqual(expect.arrayContaining(['cart', 'api', 'mcp', 'el', 'en', 'home', 'blog-post', 'blog-post-middle', 'what-is-microlearning']))
+      expect(reservedSegments).toEqual(expect.arrayContaining(['cart', 'api', 'mcp', 'el', 'en', 'home', 'blog-post', 'blog-post-middle', 'about']))
     })
 
     it('changes when the reserved segments do', () => {
@@ -231,7 +231,7 @@ describe('buildBlockCatalogue', () => {
 
   describe('templates', () => {
     it('lists the page types of the static routes, sorted: a layout of one is a template, any other a custom page', () => {
-      expect(buildBlockCatalogue([]).templates).toEqual(['about', 'account', 'account-page', 'blog', 'blog-author', 'blog-categories', 'blog-category', 'blog-post', 'blog-post-middle', 'cart', 'checkout', 'checkout-success', 'contact', 'content-page', 'feedback', 'gift-cards', 'home', 'loyalty-program', 'message', 'not-found', 'offers', 'product', 'products', 'products-category', 'search', 'sign-in', 'sign-up', 'vision', 'what-is-microlearning', 'why-microlearning', 'withdrawal'])
+      expect(buildBlockCatalogue([]).templates).toEqual(['about', 'account', 'account-page', 'blog', 'blog-author', 'blog-categories', 'blog-category', 'blog-post', 'blog-post-middle', 'cart', 'checkout', 'checkout-success', 'contact', 'content-page', 'feedback', 'gift-cards', 'home', 'loyalty-program', 'message', 'not-found', 'offers', 'product', 'products', 'products-category', 'search', 'sign-in', 'sign-up', 'vision', 'withdrawal'])
     })
 
     it('names the templates no route renders by itself, so that no link offers them', () => {
@@ -259,20 +259,8 @@ describe('buildBlockCatalogue', () => {
         'products': { path: '/products', features: ['catalogue'], indexed: true },
         'search': { path: '/search', features: ['catalogue'], indexed: false },
         'vision': { path: '/vision', features: [], indexed: true },
-        'what-is-microlearning': { path: '/what-is-microlearning', features: [], indexed: true },
-        'why-microlearning': { path: '/why-microlearning', features: [], indexed: true },
         'withdrawal': { path: '/withdrawal', features: [], indexed: false },
       })
-    })
-
-    it('scopes templateRoutes to the design', () => {
-      const defaultRoutes = buildDesignCatalogue([], 'default').templateRoutes
-      const websideRoutes = buildDesignCatalogue([], 'webside').templateRoutes
-
-      expect(defaultRoutes).not.toHaveProperty('what-is-microlearning')
-      expect(defaultRoutes).not.toHaveProperty('why-microlearning')
-      expect(websideRoutes['what-is-microlearning']).toEqual({ path: '/what-is-microlearning', features: [], indexed: true })
-      expect(websideRoutes['why-microlearning']).toEqual({ path: '/why-microlearning', features: [], indexed: true })
     })
 
     it('is a top-level field, and the template kind keeps only its root settings; it is part of the hash', () => {

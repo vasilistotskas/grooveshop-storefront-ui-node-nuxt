@@ -9,7 +9,6 @@ sections and a few store pages use the Page components for their content.
 
 | Component | Used in |
 |---|---|
-| `UPageSection`, `UPageHero` | webside's `PageSection/*` content sections (`AboutContent`, `VisionContent`, `WhyMicrolearning`, `WhatIsMicrolearning`) |
 | `UPageGrid` | `PageSection/ProductsGrid.vue`, `StoreAssurances.vue`, `BlogCategoryTiles.vue`, `Product/Suggestions.vue`, webside's `Storefront/Offers.vue` |
 | `UPageCard` | `PageSection/FeaturesGrid.vue`, `BlogCategoryTiles.vue`, webside's auth and account cards |
 | `UPageFeature` | `PageSection/FeaturesGrid.vue`, `StoreAssurances.vue` |

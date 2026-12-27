@@ -18,8 +18,6 @@ exports[`webside > a new page from visit > undecided contrast 1`] = `"desktop li
 
 exports[`webside > a text of the store > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
-exports[`webside > about_content > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
-
 exports[`webside > blog_categories > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 3, phone dark 3"`;
 
 exports[`webside > blog_posts_carousel > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
@@ -191,11 +189,5 @@ exports[`webside > the terms > undecided contrast 1`] = `"desktop light 0, deskt
 exports[`webside > trust_badges > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
 exports[`webside > trust_badges_moving > undecided contrast 1`] = `"desktop light 3, desktop dark 3, phone light 2, phone dark 2"`;
-
-exports[`webside > vision_content > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
-
-exports[`webside > what_is_microlearning > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
-
-exports[`webside > why_microlearning > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
 exports[`webside > withdrawal_form > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;

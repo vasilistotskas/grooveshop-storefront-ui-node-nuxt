@@ -10,7 +10,8 @@ export type BuilderHistoryStatus = 'idle' | 'loading' | 'ready' | 'error'
  * - `conflict`: someone else saved the document since this editor opened it;
  *   the editor's conflict dialog (`Builder/ConflictDialog`) is open on it;
  * - `unreadable`: the version is in a format this editor cannot open (for
- *   the theme, settings it cannot read), so it is not put back: Django would
+ *   the theme, settings it cannot read) or holds a block the builder no longer
+ *   has, so it is not put back: Django would
  *   take it, and the editor could neither edit, draw nor publish it;
  * - `failed`: Django could not be asked, or refused.
  */
@@ -36,8 +37,13 @@ export const useBuilderHistoryStore = defineStore('builderHistory', () => {
   const pages = ref(0)
   const loadingMore = ref(false)
   const hasMore = computed(() => page.value < pages.value)
-  /** The versions of this document found to be in a format this editor cannot open: not offered to put back. */
-  const unreadable = shallowRef<ReadonlySet<number>>(new Set())
+  /** The versions of this document found, when they were read, to be in a format this editor cannot open. */
+  const unopened = shallowRef<ReadonlySet<number>>(new Set())
+  /** Those this editor cannot open, so not offered to put back: them, and every one that holds a block the builder no longer has, which the list says itself. */
+  const unreadable = computed<ReadonlySet<number>>(() => new Set([
+    ...unopened.value,
+    ...versions.value.filter(({ blockTypes }) => blockTypes.some(type => !builderEditorBlocks.has(parseVersionedType(type)?.type ?? type))).map(({ number }) => number),
+  ]))
 
   const versionsUrl = (key: string) => `/api/builder/documents/${encodeURIComponent(key)}/versions`
 
@@ -48,7 +54,7 @@ export const useBuilderHistoryStore = defineStore('builderHistory', () => {
       versions.value = []
       page.value = 0
       pages.value = 0
-      unreadable.value = new Set()
+      unopened.value = new Set()
       loadingMore.value = false
     }
     // A page nobody has saved has no history to ask Django for.
@@ -101,11 +107,12 @@ export const useBuilderHistoryStore = defineStore('builderHistory', () => {
    * cannot be asked: the caller says so.
    */
   async function read(key: string, number: number): Promise<BuilderWorkingCopy | undefined> {
+    if (documentKey.value === key && unreadable.value.has(number)) return undefined
     const version = await $api<VersionDetail>(`${versionsUrl(key)}/${number}`)
     const copy = readBuilderWorkingCopy(key, version.data, version.i18n)
     const readable = copy && (key !== BUILDER_THEME_DOCUMENT || zThemeSettings.safeParse(copy.draft.settings).success)
     if (readable) return copy
-    if (documentKey.value === key) unreadable.value = new Set([...unreadable.value, number])
+    if (documentKey.value === key) unopened.value = new Set([...unopened.value, number])
     return undefined
   }
 

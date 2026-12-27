@@ -92,15 +92,6 @@ describe('builderUnsavedPages', () => {
   it('leaves out a page the store does not serve', () => {
     expect(builderUnsavedPages(['template:home'], storeWithFeatures(['feedback', 'catalogue', 'cart', 'blog', 'promotions', 'loyalty', 'giftCards', 'customerAccounts']))).toEqual(['template:content-page', 'template:message', 'template:not-found', 'template:contact', 'template:withdrawal', 'template:about', 'template:vision'])
   })
-
-  it('includes a design\'s own templates only for that design', () => {
-    const webside = { ...storeWithFeatures(['feedback', 'catalogue', 'cart', 'blog', 'promotions', 'loyalty', 'giftCards', 'customerAccounts']), schemaName: 'webside' }
-    const ekfyseos = { ...storeWithFeatures(['feedback', 'catalogue', 'cart', 'blog', 'promotions', 'loyalty', 'giftCards', 'customerAccounts']), schemaName: 'ekfyseosfyteias' }
-
-    expect(builderUnsavedPages(['template:home'], webside)).toEqual(['template:content-page', 'template:message', 'template:not-found', 'template:contact', 'template:withdrawal', 'template:about', 'template:vision', 'template:what-is-microlearning', 'template:why-microlearning'])
-    expect(builderUnsavedPages(['template:home'], ekfyseos)).toEqual(['template:content-page', 'template:message', 'template:not-found', 'template:contact', 'template:withdrawal', 'template:about', 'template:vision'])
-    expect(builderUnsavedPages(['template:home'], null)).not.toContain('template:what-is-microlearning')
-  })
 })
 
 describe('the footer', () => {

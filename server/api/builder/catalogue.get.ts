@@ -9,11 +9,10 @@ import { defineEventHandler, getRequestHeader, getValidatedQuery, setResponseSta
  * deployed storefront.
  *
  * `?schema=<schema>` names the store's design (its tenant schema, as the
- * texts catalogue's does) and answers the catalogue of what that design
- * draws: a block or a page type that exists for other designs only
- * (`designs`) is left out, so Django, which asks per store, refuses it on
- * save and the editor never offers it. Without a schema it is the whole
- * build's catalogue, for tooling. The hash is that view's own.
+ * texts catalogue's does): the blocks and page types are the same for every
+ * store, the theme's contrast rules and the standard documents its design's.
+ * Without a schema it is the whole build's catalogue, for tooling. The hash is
+ * that view's own.
  *
  * Public and tenant-free, like `/api/texts/catalogue`: no `tenantCacheKey`
  * and no Nitro cache, because the catalogue is a constant of the server

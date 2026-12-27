@@ -32,6 +32,22 @@ beforeEach(() => {
 })
 
 describe('PageSection/FreeSection', () => {
+  it('draws the page\'s trail alone in the room of a trail, and as a band beside anything else', async () => {
+    const trail: ElementItem = { type: 'page_trail', part: { nodeId: 't', placed: true } }
+    const Page = (elements: ElementItem[]) => defineComponent({
+      setup() {
+        providePageTrail(() => null, 'our-story').crumbs.value = () => h('nav', 'Αρχική')
+        return () => h(FreeSection, { elements })
+      },
+    })
+    surface.current = null
+    const alone = await mountSuspended(Page([trail]), { route: false })
+    const beside = await mountSuspended(Page([trail, badge('Νέο')]), { route: false })
+    await vi.waitFor(() => expect([alone, beside].map(wrapper => wrapper.find('nav').exists())).toEqual([true, true]))
+
+    expect([alone, beside].map(wrapper => wrapper.find('.band-ruled').exists())).toEqual([false, true])
+  })
+
   it('puts small elements in a row at their own width, and gives a wide one a row of its own', async () => {
     const wrapper = await mountSection([button('Πρώτο'), button('Δεύτερο'), { type: 'card', part: { nodeId: 'c', title: 'Κάρτα' } }])
     await vi.waitFor(() => expect(wrapper.text()).toContain('Κάρτα'))

@@ -35,8 +35,6 @@ const SHARE_BODIES = {
   'withdrawal': 'template-page',
   'about': 'brand-page',
   'vision': 'brand-page',
-  'what-is-microlearning': 'brand-page',
-  'why-microlearning': 'brand-page',
 } as const satisfies Record<SharedPageType, PageKey>
 
 /** The props a body takes for the record it draws. */

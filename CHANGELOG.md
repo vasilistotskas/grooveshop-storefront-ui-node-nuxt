@@ -1,3 +1,9 @@
+# [3.448.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.447.0...v3.448.0) (2026-12-27)
+
+### Features
+
+* **builder:** webside's own content blocks go, and a page the store made can draw a trail ([#983](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/983)) ([d19ef32](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/d19ef32a21a14b145488dd7e03ff41fa22b97cb7)), references [#600](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/600) [#974](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/974)
+
 # [3.447.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.446.2...v3.447.0) (2026-12-27)
 
 ### Features

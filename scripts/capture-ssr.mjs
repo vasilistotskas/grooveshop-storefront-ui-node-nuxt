@@ -63,8 +63,6 @@ const DEFAULT_ROUTES = [
   '/feedback',
   '/about',
   '/vision',
-  '/what-is-microlearning',
-  '/why-microlearning',
   '/privacy-policy',
   '/terms-of-use',
   '/cookies-policy',

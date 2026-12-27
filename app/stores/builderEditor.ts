@@ -125,7 +125,7 @@ export const useBuilderEditorStore = defineStore('builderEditor', () => {
     const { kind, name } = parseBuilderDocumentKey(key)
     const known = kind === 'group'
       ? name !== undefined && isBuilderEditorGroup(name)
-      : kind === 'template' && staticLayoutPageTypesFor(tenant.schemaName).includes(name as StaticLayoutPageType)
+      : kind === 'template' && name !== undefined && isStaticLayoutPageType(name)
     if (!known) return undefined
     const copy = (kind === 'group' && isAnchoredGroup(name)
       ? builderStandardGroup(name, builderEditorBlocks, tenant.schemaName, await storeWords())

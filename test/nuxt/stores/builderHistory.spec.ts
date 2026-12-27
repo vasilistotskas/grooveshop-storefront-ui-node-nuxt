@@ -230,6 +230,7 @@ describe('the theme', () => {
 
   async function openWithTheme(extra: Record<string, unknown> = {}) {
     api.routes({
+      [`${THEME_URL}/versions`]: { count: 2, totalPages: 1, results: [version(3), version(2)] },
       '/api/builder/documents': [makeBuilderDocumentRow({ key: HOME }), makeBuilderDocumentRow({ key: BUILDER_THEME_DOCUMENT })],
       [url]: envelope(3, DRAFT, false),
       [THEME_URL]: themeEnvelope(5, themeDraft('#111111'), false),
@@ -293,6 +294,18 @@ describe('the theme', () => {
     expect(api.callsTo(`${THEME_URL}/checkpoint`)).toHaveLength(0)
     expect(accentOf(editor.theme?.copy)).toBe('#111111')
     expect(history.unreadable.has(3)).toBe(true)
+  })
+
+  it('offers neither to open nor to put back a version with a section the builder no longer has, as its list says, and asks for nothing', async () => {
+    await openEditor(false)
+    api.routes({ [`${url}/versions`]: { count: 2, totalPages: 1, results: [{ ...version(3), blockTypes: ['hero_banner@5', 'gone_section@1'] }, { ...version(2), blockTypes: ['products_grid@1'] }] } })
+    const history = useBuilderHistoryStore()
+    await history.load(HOME)
+
+    expect([...history.unreadable]).toEqual([3])
+    expect(await history.read(HOME, 3)).toBeUndefined()
+    expect(await history.restore(HOME, 3, 'x')).toBe('unreadable')
+    expect(api.callsTo(`${url}/versions/3`)).toHaveLength(0)
   })
 
   it('leaves the theme the editor holds as it is when the restored one cannot be opened', async () => {

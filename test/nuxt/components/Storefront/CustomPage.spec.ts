@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { defineComponent, h, onErrorCaptured, ref } from 'vue'
+import type { VNodeChild } from 'vue'
 import CustomPage from '~/components/Storefront/CustomPage.vue'
 import WebsideCustomPage from '~/components/variants/webside/Storefront/CustomPage.vue'
 import { setTenant } from '~~/test/helpers/tenant'
@@ -20,6 +21,7 @@ const { route, builderPage } = vi.hoisted(() => ({
     seoTitle: '',
     error: null as null | { status: number },
     slugs: [] as string[],
+    crumbs: { value: undefined as (() => VNodeChild) | undefined },
   },
 }))
 
@@ -39,6 +41,7 @@ mockNuxtImport('useBuilderPage', () => (slug: string) => {
     page: ref(builderPage.page),
     sections: ref(builderPage.page?.sections ?? []),
     seoTitle: ref(builderPage.seoTitle),
+    trail: { atTop: ref(true), crumbs: builderPage.crumbs },
     status: ref(builderPage.error ? 'error' : 'success'),
     error: ref(builderPage.error),
   }
@@ -107,11 +110,27 @@ describe.each([
       expect(await headings()).toEqual(['Κατάστημα'])
     })
 
-    it.each([['hero_banner', { heading: 'Μπες' }], ['about_content', {}]])('is left to a %s', async (componentType, props) => {
+    it('is left to a hero', async () => {
       builderPage.seoTitle = 'Τίτλος'
 
-      expect(await headings(band, section(componentType, props))).toEqual([])
+      expect(await headings(band, section('hero_banner', { heading: 'Μπες' }))).toEqual([])
     })
+  })
+
+  it.each([
+    ['the heading its reader sees', 'Τίτλος για την αναζήτηση', 'Η ιστορία μας', 'Η ιστορία μας'],
+    ['the title the store gave it, with no heading on it', 'Τίτλος για την αναζήτηση', '', 'Τίτλος για την αναζήτηση'],
+    ['the store\'s name, without a word of its own', '', '', 'Κατάστημα'],
+  ])('is called in its trail by %s', async (_what, seoTitle, heading, name) => {
+    setTenant({ storeName: 'Κατάστημα' })
+    Object.assign(builderPage, { seoTitle, page: { sections: [{ id: 'a', componentType: 'rich_text', props: { title: heading }, embeddedVideos: [] }] } })
+    const wrapper = await mountSuspended(Component, { route: false, global: { stubs: { PageSectionRenderer: true, WebsidePageBandRun: true } } })
+    const trail = await mountSuspended(defineComponent({ setup: () => () => builderPage.crumbs.value!() }), { route: false })
+
+    expect(wrapper.find('nav').exists()).toBe(false)
+    expect(trail.findAll('li').map(crumb => crumb.text()).filter(Boolean)).toEqual(['Αρχική', name])
+    trail.unmount()
+    wrapper.unmount()
   })
 
   it.each([[500], [502], [503], [504]])('answers 503 when the upstream fails with %s', async (status) => {
