@@ -12988,6 +12988,81 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+    put:
+      operationId: replaceCartItems
+      description: 'Κάνει τη λίστα τα προϊόντα του καλαθιού ή δεν αλλάζει τίποτα. Ένα προϊόν του καλαθιού που δεν είναι στη λίστα αφαιρείται, ένα που είναι και στα δύο κρατά τη γραμμή του (το id και την τιμή με την οποία προστέθηκε) και παίρνει την ποσότητα της λίστας, και μια άδεια λίστα αδειάζει το καλάθι. Απαντά με το καλάθι, όπως το ``GET /cart``. Αν έστω μία γραμμή δεν γίνει δεκτή, δεν γράφεται καμία γραμμή και το 400 ονομάζει κάθε γραμμή που δεν έγινε δεκτή: το ``fields.items`` έχει, κάτω από τη θέση της γραμμής στη λίστα (από το ``0``), το ``product`` ή το ``quantity`` της με τον κωδικό που έχει μια προσθήκη ή μια αλλαγή ποσότητας: ``product_unavailable``, ``does_not_exist``, ``insufficient_stock``, ``quantity_not_positive``, ``quantity_too_large``· και ``duplicate_product`` για προϊόν που υπάρχει ήδη στη λίστα. Λίστα μεγαλύτερη από όσο επιτρέπεται να είναι ένα καλάθι δεν γίνεται δεκτή, με ``cart_line_limit`` (το ``limit`` λέει πόσα). Μετρά ως μία αλλαγή του καλαθιού. Για επισκέπτες, συμπεριλάβετε την κεφαλίδα X-Cart-Id για διατήρηση της συνεδρίας καλαθιού.'
+      summary: Ορισμός ολόκληρης της λίστας του καλαθιού
+      parameters:
+        - in: header
+          name: X-Cart-Id
+          schema:
+            type: string
+            format: uuid
+          description: Guest cart UUID. Used to identify and maintain guest cart sessions.
+        - in: header
+          name: X-Cart-Token
+          schema:
+            type: string
+          description: 'Cart token from ``POST /api/v1/cart/agent-token``: acts on the signed-in shopper''s own cart, for the shopping assistant. When sent, ``X-Cart-Id`` is ignored. An unknown, expired or revoked token is refused with 401, never answered with another cart; an endpoint that does not accept it refuses it with 403.'
+      tags:
+        - Cart Items
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CartListRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CartListRequest'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CartListRequest'
+        required: true
+      security:
+        - tokenAuth: []
+        - staffTokenAuth: []
+        - cookieAuth: []
+        - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ApiValidationError'
+                  - $ref: '#/components/schemas/ApiError'
+                  - $ref: '#/components/schemas/CartLineLimitError'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/v1/cart/item/{id}:
     get:
       operationId: retrieveCartItem
@@ -19653,46 +19728,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
-    delete:
-      operationId: destroyOrder
-      description: Διαγραφή Παραγγελία. Απαιτεί ταυτοποίηση.
-      summary: Διαγραφή Παραγγελία
-      parameters:
-        - in: path
-          name: id
-          schema:
-            oneOf:
-              - type: string
-                pattern: ^-?\d+$
-              - type: integer
-          required: true
-      tags:
-        - Orders
-      security:
-        - tokenAuth: []
-        - staffTokenAuth: []
-        - cookieAuth: []
-      responses:
-        '204':
-          description: No response body
-        '401':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-          description: ''
-        '403':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-          description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-          description: ''
   /api/v1/order/{id}/add_tracking:
     post:
       operationId: addOrderTracking
@@ -20416,7 +20451,7 @@ paths:
   /api/v1/order/{id}/update_status:
     post:
       operationId: updateOrderStatus
-      description: 'Ενημέρωση της κατάστασης υπάρχουσας παραγγελίας. Η κατάσταση CANCELED απορρίπτεται: η ακύρωση παραγγελίας γίνεται μέσω της ενέργειας ακύρωσης.'
+      description: 'Ενημέρωση της κατάστασης μιας υπάρχουσας παραγγελίας. Η CANCELED δεν γίνεται δεκτή: ακυρώστε την παραγγελία με την ενέργεια ακύρωσης. 409 refund_outstanding: επιστρέψτε πρώτα την πληρωμή της. 409 voucher_request_waiting: το voucher courier της παραγγελίας δεν έχει έρθει ακόμη, και δεν ζητείται κανένα αφού αποσταλεί· περιμένετέ το ή στείλτε dropVoucherRequest.'
       summary: Ενημέρωση κατάστασης παραγγελίας
       parameters:
         - in: path
@@ -20473,6 +20508,12 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
         '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
           content:
             application/json:
               schema:
@@ -37420,7 +37461,7 @@ components:
           readOnly: true
           nullable: true
           title: Αριθμός voucher
-          description: 10ψήφιο voucher ACS (Voucher_No από το ACS_Create_Voucher).
+          description: 10ψήφιο voucher ACS (Voucher_No από το ACS_Create_Voucher)· null πριν εκδοθεί και αφού ακυρωθεί.
         shipmentState:
           allOf:
             - $ref: '#/components/schemas/ShipmentStateEnum'
@@ -37508,8 +37549,8 @@ components:
         labelUrl:
           type: string
           nullable: true
-          description: Σχετικό URL για λήψη του PDF voucher μέσω του proxy Django.
           readOnly: true
+          description: Σχετικό URL για λήψη του PDF voucher μέσω του proxy Django· null πριν εκδοθεί voucher και αφού ακυρωθεί.
         cancelRequestedAt:
           type: string
           format: date-time
@@ -40989,7 +41030,8 @@ components:
         - ``events`` — last 20 ``BoxNowParcelEvent`` records ordered by
           ``event_time`` descending
         - ``label_url`` — relative URL for downloading the parcel label PDF
-          via the Django proxy route; ``None`` when ``parcel_id`` is blank
+          via the Django proxy route; ``None`` before there is a parcel and
+          once it is canceled
 
         Imports of ``BoxNowLockerSerializer`` and
         ``BoxNowParcelEventSerializer`` are deferred to method bodies to
@@ -41013,7 +41055,7 @@ components:
           readOnly: true
           nullable: true
           title: ID δέματος
-          description: 10ψήφιος αριθμός BoxNow voucher
+          description: 10ψήφιος αριθμός BoxNow voucher· null πριν εκδοθεί και αφού ακυρωθεί.
         lockerExternalId:
           type: string
           readOnly: true
@@ -41069,8 +41111,8 @@ components:
         labelUrl:
           type: string
           nullable: true
-          description: Σχετικό URL για λήψη του PDF ετικέτας δέματος μέσω του endpoint proxy Django
           readOnly: true
+          description: Σχετικό URL για λήψη του PDF ετικέτας δέματος μέσω του endpoint proxy Django· null πριν υπάρξει δέμα και αφού ακυρωθεί.
         weightGrams:
           type: integer
           readOnly: true
@@ -41919,19 +41961,11 @@ components:
           description: ΦΠΑ που περιέχεται στο total_price αφού αφαιρεθεί το promotion_discount. Μια έκπτωση τιμής μειώνει τη φορολογητέα βάση, οπότε αυτό είναι το ποσό που θα φέρει το τιμολόγιο. Οι πόντοι Loyalty εξαργυρώνονται στην παραγγελία και δεν αντικατοπτρίζονται εδώ.
         totalItems:
           type: integer
-          description: |-
-            Return the total quantity of all items in the cart.
-
-            Uses annotated value if available (from optimized queryset),
-            otherwise calculates from items.
+          description: The units of all lines.
           readOnly: true
         totalItemsUnique:
           type: integer
-          description: |-
-            Return the number of unique items in the cart.
-
-            Uses annotated value if available (from optimized queryset),
-            otherwise queries the database.
+          description: The number of lines, each a product of its own.
           readOnly: true
         totalWeightGrams:
           type: integer
@@ -42300,6 +42334,14 @@ components:
           maximum: 2147483647
           minimum: 0
           title: Ποσότητα
+        isPurchasable:
+          type: boolean
+          readOnly: true
+          description: Αν το κατάστημα πουλά ακόμα το προϊόν. Η ολοκλήρωση αγοράς δεν δέχεται καλάθι με προϊόν που δεν πωλείται.
+        availableQuantity:
+          type: integer
+          readOnly: true
+          description: Πόσα τεμάχια του προϊόντος μπορεί να έχει αυτό το καλάθι. Η ολοκλήρωση αγοράς δεν δέχεται γραμμή που ζητά περισσότερα. Δεν μετρούν τα τεμάχια που δεσμεύουν άλλα καλάθια. Όσα κρατά μια δική του απλήρωτη παραγγελία μετρούν όταν τα χρειάζεται η γραμμή. Μηδέν για προϊόν που δεν πωλείται.
         weightInfo:
           type: object
           properties:
@@ -42394,12 +42436,14 @@ components:
           format: uuid
           readOnly: true
       required:
+        - availableQuantity
         - cartId
         - createdAt
         - discountPercent
         - discountValue
         - finalPrice
         - id
+        - isPurchasable
         - price
         - priceSavePercent
         - product
@@ -42441,6 +42485,11 @@ components:
         ``cart`` is the same body as ``GET /cart``, read from the cart the
         request resolved (``context["cart"]``) after the write.
       properties:
+        cart:
+          allOf:
+            - $ref: '#/components/schemas/Cart'
+          readOnly: true
+          description: Το ενημερωμένο καλάθι, όπως το επιστρέφει η λήψη καλαθιού
         id:
           type: integer
           readOnly: true
@@ -42456,6 +42505,14 @@ components:
           maximum: 2147483647
           minimum: 0
           title: Ποσότητα
+        isPurchasable:
+          type: boolean
+          readOnly: true
+          description: Αν το κατάστημα πουλά ακόμα το προϊόν. Η ολοκλήρωση αγοράς δεν δέχεται καλάθι με προϊόν που δεν πωλείται.
+        availableQuantity:
+          type: integer
+          readOnly: true
+          description: Πόσα τεμάχια του προϊόντος μπορεί να έχει αυτό το καλάθι. Η ολοκλήρωση αγοράς δεν δέχεται γραμμή που ζητά περισσότερα. Δεν μετρούν τα τεμάχια που δεσμεύουν άλλα καλάθια. Όσα κρατά μια δική του απλήρωτη παραγγελία μετρούν όταν τα χρειάζεται η γραμμή. Μηδέν για προϊόν που δεν πωλείται.
         weightInfo:
           type: object
           properties:
@@ -42549,12 +42606,8 @@ components:
           type: string
           format: uuid
           readOnly: true
-        cart:
-          allOf:
-            - $ref: '#/components/schemas/Cart'
-          readOnly: true
-          description: Το ενημερωμένο καλάθι, όπως το επιστρέφει η λήψη καλαθιού
       required:
+        - availableQuantity
         - cart
         - cartId
         - createdAt
@@ -42562,6 +42615,7 @@ components:
         - discountValue
         - finalPrice
         - id
+        - isPurchasable
         - price
         - priceSavePercent
         - product
@@ -42589,7 +42643,8 @@ components:
       type: object
       description: |-
         The 400 body of adding a new product to a full cart
-        (``cart.limits.CartLineLimit``), alone or with "order again".
+        (``cart.limits.CartLineLimit``), alone or with "order again", or of a
+        whole list longer than a cart may be.
 
         The same actions also refuse with a plain error and a field-error map;
         the schema hook adds both variants.
@@ -42607,6 +42662,40 @@ components:
         - code
         - detail
         - limit
+    CartListLineRequest:
+      type: object
+      description: |-
+        One line of the list. What the store refuses of it is judged for the
+        whole list at once (``CartLines.replace``), so that one answer names every
+        refused line.
+      properties:
+        product:
+          type: integer
+          maximum: 9223372036854776000
+          minimum: 1
+          format: int64
+          description: Το id του προϊόντος. Κάθε προϊόν υπάρχει στη λίστα μία φορά.
+        quantity:
+          type: integer
+          description: Πόσα τεμάχιά του θα έχει το καλάθι.
+      required:
+        - product
+        - quantity
+    CartListRequest:
+      type: object
+      description: The whole list of a cart (``PUT /cart/item``).
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartListLineRequest'
+          description: 'Όλα τα προϊόντα που θα έχει το καλάθι: όποιο έχει και δεν είναι εδώ αφαιρείται. Μια άδεια λίστα αδειάζει το καλάθι.'
+        attribution:
+          allOf:
+            - $ref: '#/components/schemas/OrderAttributionInputRequest'
+          writeOnly: true
+      required:
+        - items
     CartQuote:
       type: object
       description: |-
@@ -47111,8 +47200,9 @@ components:
           readOnly: true
         trackingNumber:
           type: string
-          title: Αριθμός Παρακολούθησης
           maxLength: 255
+          readOnly: true
+          description: The number the customer can follow the parcel by; empty before there is one, and when it is of a voucher that was canceled.
         shippingCarrier:
           type: string
           title: Εταιρεία μεταφοράς
@@ -47235,6 +47325,7 @@ components:
         - totalPriceExtra
         - totalPriceItems
         - trackingDetails
+        - trackingNumber
         - updatedAt
         - uuid
         - zipcode
@@ -58901,6 +58992,10 @@ components:
       properties:
         status:
           $ref: '#/components/schemas/OrderStatus'
+        dropVoucherRequest:
+          type: boolean
+          default: false
+          description: 'Αποστολή της παραγγελίας παρότι το voucher courier της δεν έχει έρθει ακόμη: μετά δεν ζητείται κανένα για αυτήν.'
       required:
         - status
     UserAddress:

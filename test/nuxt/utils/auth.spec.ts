@@ -3,6 +3,8 @@ import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import type { FetchResponse } from 'ofetch'
 import {
   SYNTHETIC_EXPIRED_SESSION,
+  endRejectedSession,
+  moveShopperTo,
   navigateToPendingFlow,
   onAllAuthResponse,
   onAllAuthResponseError,
@@ -20,7 +22,11 @@ import { setTenant } from '~~/test/helpers/tenant'
  * listeners run, because what these helpers own is WHICH payload reaches
  * the pipeline — what the listeners do with it is the auth plugin's.
  */
-const { navigateToMock } = vi.hoisted(() => ({ navigateToMock: vi.fn() }))
+const { navigateToMock, session } = await vi.hoisted(async () => {
+  const { ref } = await import('vue')
+  return { navigateToMock: vi.fn(), session: { loggedIn: ref(false) } }
+})
+mockNuxtImport('useUserSession', original => () => ({ ...original(), loggedIn: session.loggedIn }))
 mockNuxtImport('navigateTo', () => navigateToMock)
 
 const response = (status: number, data: unknown) =>
@@ -54,6 +60,67 @@ describe('onAllAuthResponse', () => {
     await onAllAuthResponse(res)
 
     expect(callHook).not.toHaveBeenCalledWith('auth:change', expect.anything())
+  })
+})
+
+describe('moveShopperTo', () => {
+  // As the checkout's guard waits for the cart, and finds the sign-in ended.
+  it('moves the shopper though a page\'s guard is waiting', async () => {
+    const router = useRouter()
+    const asked = Promise.withResolvers<true>()
+    const gone = Promise.withResolvers<undefined>()
+    const remove = router.beforeEach((to) => {
+      if (to.path !== '/contact') return
+      asked.resolve(true)
+      return gone.promise
+    })
+    const nuxtApp = useNuxtApp()
+    try {
+      const entering = router.push('/contact')
+      await asked.promise
+      nuxtApp._processingMiddleware = true
+
+      await moveShopperTo('/search?query=x')
+      gone.resolve(undefined)
+      await entering
+
+      expect(router.currentRoute.value.fullPath).toBe('/search?query=x')
+      expect(navigateToMock).not.toHaveBeenCalled()
+    }
+    finally {
+      delete nuxtApp._processingMiddleware
+      remove()
+    }
+  })
+})
+
+describe('endRejectedSession', () => {
+  const refused = (status: number) => Object.assign(new Error('refused'), { status })
+  const endings = () => callHook.mock.calls.filter(([name]: unknown[]) => name === 'auth:change')
+
+  beforeEach(() => {
+    session.loggedIn.value = true
+  })
+
+  it('ends the sign-in once, however many calls find out that Django takes it no more', async () => {
+    await expect(Promise.all([endRejectedSession(refused(401)), endRejectedSession(refused(401))])).resolves.toEqual([true, true])
+    expect(endings()).toEqual([['auth:change', { detail: SYNTHETIC_EXPIRED_SESSION }]])
+
+    // A later sign-in may end the same way.
+    await endRejectedSession(refused(401))
+    expect(endings()).toHaveLength(2)
+  })
+
+  it.each([
+    ['a 403: Django knows the shopper', true, refused(403)],
+    ['a 502', true, refused(502)],
+    ['no answer', true, new TypeError('Failed to fetch')],
+    ['a guest', false, refused(401)],
+  ])('leaves the session as it is for %s', async (_case, loggedIn, error) => {
+    session.loggedIn.value = loggedIn
+
+    await expect(endRejectedSession(error)).resolves.toBe(false)
+    expect(endings()).toEqual([])
   })
 })
 

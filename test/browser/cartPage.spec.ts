@@ -1,7 +1,9 @@
-import type { BrowserContext } from 'playwright-core'
+import type { BrowserContext, Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { BROWSER_ACCEPT, requestAs } from '../helpers/e2e'
-import { CART_PAGES, CART_STATES, WORDS, cartCookie, cartStoreUpstream, holdCart, letGo } from './cartStore'
+import { signIn } from './accountStore'
+import { atRest } from './atRest'
+import { BROWSER_ACCEPT, requestAs, sendJson } from '../helpers/e2e'
+import { CARTS, CART_PAGES, CART_STATES, WORDS, cartCookie, cartStoreUpstream, holdCart, letGo } from './cartStore'
 import type { CartState } from './cartStore'
 import { STORE_TEXT } from './listingStore'
 import { VIEWPORTS, among, drawn, faultsOnceChanged, goInside, live, mainOf, openDrawn, openLive, placeLetGo, shiftsOf, watchedVisitor, wordsOf } from './sectionsBelow'
@@ -18,8 +20,15 @@ import type { Storefront } from './storefront'
  * sees moves when they come.
  */
 let storefront: Storefront
+/** The stores whose Django has ended the shopper's sign-in: their token ran out, or the password was changed elsewhere. */
+const signInsEnded = new Set<string>()
 beforeAll(async () => {
-  storefront = await startStorefront({ upstream: cartStoreUpstream })
+  storefront = await startStorefront({ upstream: (req, res, url) => {
+    if (url.pathname === '/api/v1/cart' && req.headers.authorization && signInsEnded.has(String(req.headers['x-forwarded-host']))) {
+      return sendJson(res, { detail: 'Invalid token.' }, 401)
+    }
+    cartStoreUpstream(req, res, url)
+  } })
 })
 afterAll(async () => {
   await storefront?.stop()
@@ -35,6 +44,37 @@ async function visitorOf(design: Design, word: string | undefined, state: CartSt
 
 /** The summary's button; the phone's bar has one of its own. */
 const CHECKOUT = 'a[href="/checkout"]:not([data-dock] a)'
+const NONE_NOW = 'Δεν είναι διαθέσιμο αυτή τη στιγμή'
+
+/** Answers the browser's own reads of the cart, apart from what the server is told, and counts them. */
+async function browserReads(visitor: BrowserContext, state: CartState) {
+  const reads = { state, answered: 0 }
+  await visitor.route('**/api/cart', async (route) => {
+    await route.fulfill({ json: CARTS[reads.state] })
+    reads.answered++
+  })
+  return reads
+}
+
+/** The navigation a test began and left on its way. */
+interface Entering { entering: Promise<unknown> }
+
+/** The checkout opened, and stays. */
+async function inTheCheckout(page: Page) {
+  await page.waitForURL(url => url.pathname === '/checkout')
+  await page.locator('#main-content input[autocomplete="email"]').waitFor()
+  await atRest(page)
+  expect(new URL(page.url()).pathname).toBe('/checkout')
+}
+
+/** Opens the page and waits for the cart it reads once it is live: what a test then puts in the store stays. */
+async function openRead(visitor: BrowserContext, address: string) {
+  const read = visitor.waitForEvent('response', answer => new URL(answer.url()).pathname === '/api/cart')
+  const page = await openLive(visitor, address)
+  await (await read).finished()
+  await drawn(page)
+  return page
+}
 
 const FAULTS = faultsOnceChanged('app.$pinia.state.value.cart.cart.items.length < 2')
 
@@ -61,16 +101,16 @@ describe.concurrent.each(DESIGNS)('the cart in the design %s', (design) => {
     letGo(design, `slow-${state}`)
   }, 30000)
 
-  it.each(['desktop', 'phone'] as const)('says of a product that was switched off that it is not sold, offers no more of it, and names it beside the sold-out one, on a %s', async (viewport) => {
-    const { visitor, address } = await visitorOf(design, undefined, 'switchedOff', viewport)
+  it.each(['desktop', 'phone'] as const)('says of a product that was deleted that it is not sold, offers no more of it, and names it beside the one with none left, on a %s', async (viewport) => {
+    const { visitor, address } = await visitorOf(design, undefined, 'notSold', viewport)
     const page = await openLive(visitor, address)
     const main = page.locator('#main-content')
     expect(await main.getByText('Δεν πωλείται πια', { exact: true }).count()).toBe(1)
     expect(await main.getByText('Δεν πωλείται πια: Προϊόν 1', { exact: true }).isVisible()).toBe(true)
-    expect(await main.getByText('Εξαντλήθηκε: Προϊόν 2', { exact: true }).isVisible()).toBe(true)
-    // The other two lines keep their button.
+    expect(await main.getByText(`${NONE_NOW}: Προϊόν 2`, { exact: true }).isVisible()).toBe(true)
+    // Nothing but its removal helps a line that can have none.
     const stepper = (name: string) => main.getByRole('group').filter({ has: page.getByRole('spinbutton', { name: `Ποσότητα: ${name}` }) })
-    expect(await Promise.all(['Προϊόν 1', 'Προϊόν 2', 'Προϊόν 3'].map(name => stepper(name).getByRole('button', { name: 'Αύξηση' }).count()))).toEqual([0, 1, 1])
+    expect(await Promise.all(['Προϊόν 1', 'Προϊόν 2', 'Προϊόν 3'].map(name => stepper(name).getByRole('button', { name: 'Αύξηση' }).isEnabled()))).toEqual([false, false, true])
     expect(await page.locator('a[href="/checkout"]').count()).toBe(0)
     // The summary beside the lines leads to nothing either: the checkout itself comes back here.
     await page.goto(address.replace('/cart', '/checkout'))
@@ -78,8 +118,168 @@ describe.concurrent.each(DESIGNS)('the cart in the design %s', (design) => {
     await visitor.close()
   }, 30000)
 
+  it('takes a shopper whose own unpaid order holds the last units to the checkout, and leaves them there', async () => {
+    const { visitor, address } = await visitorOf(design, undefined, 'ownOrder')
+    const page = await openLive(visitor, address)
+    expect(await page.locator('#main-content').getByText(/Δεν είναι διαθέσιμο|Διόρθωσε/).count()).toBe(0)
+
+    await page.locator(CHECKOUT).click()
+
+    await inTheCheckout(page)
+    await visitor.close()
+  }, 30000)
+
+  // Units another cart holds come back by themselves, within minutes.
+  it('finds on the next visit that a hold has ended, and takes the cart to the checkout, with no page loaded again', async () => {
+    const { visitor, address } = await visitorOf(design, undefined, 'held')
+    const reads = await browserReads(visitor, 'held')
+    const page = await openLive(visitor, address)
+    await page.locator('#main-content').getByText(NONE_NOW, { exact: true }).waitFor()
+    expect(await page.locator(CHECKOUT).count()).toBe(0)
+    await vi.waitFor(() => expect(reads.answered).toBe(1))
+
+    await goInside(page, '/contact')
+    await page.waitForURL(url => url.pathname === '/contact')
+    reads.state = 'freed'
+    await goInside(page, '/cart')
+
+    await page.locator(CHECKOUT).waitFor()
+    expect(await page.locator('#main-content').getByText(NONE_NOW).count()).toBe(0)
+    await page.locator(CHECKOUT).click()
+    await inTheCheckout(page)
+    await visitor.close()
+  }, 30000)
+
+  it('has the checkout look again before it sends anyone back: it opens once the hold has ended, and not before', async () => {
+    const { visitor, address } = await visitorOf(design, undefined, 'held')
+    const reads = await browserReads(visitor, 'held')
+    const page = await openLive(visitor, address.replace('/cart', '/contact'))
+    await vi.waitFor(() => expect(reads.answered).toBe(1))
+    await goInside(page, '/checkout')
+    await page.waitForURL(url => url.pathname === '/cart')
+    await page.locator('#main-content').getByText(NONE_NOW, { exact: true }).waitFor()
+    await atRest(page)
+    // The checkout's look, which serves the cart page too.
+    expect(reads.answered).toBe(2)
+
+    reads.state = 'freed'
+    await goInside(page, '/checkout')
+
+    await inTheCheckout(page)
+    await visitor.close()
+  }, 30000)
+
+  it('has the cart page try again when the checkout could not read the cart that it turned back', async () => {
+    const { visitor, address } = await visitorOf(design, 'fails-once', 'held')
+    const page = await openRead(visitor, address.replace('/cart', '/contact'))
+    // The units are free again, which only the read after the lost one says.
+    let reads = 0
+    await visitor.route('**/api/cart', route => reads++ === 0 ? route.fulfill({ status: 403, json: {} }) : route.fulfill({ json: CARTS.freed }))
+
+    await goInside(page, '/checkout')
+
+    await page.locator(CHECKOUT).waitFor()
+    await atRest(page)
+    expect([reads, new URL(page.url()).pathname]).toEqual([2, '/cart'])
+    await visitor.close()
+  }, 30000)
+
+  it('leaves a shopper on the page they chose while the checkout was still looking at their cart', async () => {
+    const { visitor, address } = await visitorOf(design, undefined, 'held')
+    const page = await openRead(visitor, address.replace('/cart', '/contact'))
+    const { promise, resolve } = Promise.withResolvers<true>()
+    await visitor.route('**/api/cart', async (route) => {
+      await promise
+      await route.fulfill({ json: CARTS.held })
+    })
+    const asked = page.waitForRequest('**/api/cart')
+    await page.evaluate(() => {
+      (window as unknown as Entering).entering = window.useNuxtApp!().$router.push('/checkout')
+    })
+    await asked
+    await goInside(page, '/blog')
+    await page.waitForURL(url => url.pathname === '/blog')
+
+    resolve(true)
+    // The way they gave up on has ended, wherever it led.
+    await page.evaluate(async () => {
+      await (window as unknown as Entering).entering
+    })
+    await atRest(page)
+    expect(new URL(page.url()).pathname).toBe('/blog')
+    await visitor.close()
+  }, 30000)
+
+  it('has nobody fill in a checkout for a cart that was emptied meanwhile', async () => {
+    const { visitor, address } = await visitorOf(design, undefined, 'full')
+    const reads = await browserReads(visitor, 'full')
+    const page = await openRead(visitor, address)
+    reads.state = 'empty'
+
+    await page.locator(CHECKOUT).click()
+
+    await page.locator('#main-content').getByText('Το καλάθι σου είναι άδειο').first().waitFor()
+    await atRest(page)
+    expect(new URL(page.url()).pathname).toBe('/cart')
+    await visitor.close()
+  }, 30000)
+
+  // The cart is still theirs in Django: what they are told is that they are signed out, never that it is empty.
+  it.each([
+    ['on the way to the checkout', 'ended-checkout', (page: Page) => page.locator(CHECKOUT).click()],
+    ['as the cart is opened again', 'ended-cart', async (page: Page) => {
+      await goInside(page, '/contact')
+      await page.waitForURL(url => url.pathname === '/contact')
+      await goInside(page, '/cart')
+    }],
+  ] as const)('says that the sign-in ended to a shopper whose token Django takes no more, and signs them out, %s', async (_, word, look) => {
+    const { visitor, address } = await visitorOf(design, word, 'full')
+    await signIn(visitor, address)
+    const page = await openRead(visitor, address)
+    signInsEnded.add(new URL(address).hostname)
+
+    await look(page)
+
+    await page.getByText('Η συνεδρία έληξε', { exact: true }).filter({ visible: true }).first().waitFor()
+    await page.waitForURL(url => url.pathname === '/')
+    await atRest(page)
+    // The checkout's message would still stand there.
+    expect(await page.getByText('Το καλάθι σου είναι άδειο').count()).toBe(0)
+    expect(await page.evaluate(() => (window.useNuxtApp!().payload.state['$snuxt-session'] as { user?: unknown } | undefined)?.user ?? null)).toBeNull()
+    await visitor.close()
+  }, 30000)
+
+  // The provider's page loads the checkout anew, so it is the server that turns them back.
+  it.each(['held', 'empty'] as const)('says that the payment was canceled to a shopper who comes back with a cart the checkout does not take: %s', async (state) => {
+    const { visitor, address } = await visitorOf(design, undefined, state)
+    const page = await openLive(visitor, address.replace('/cart', '/checkout?canceled=true'))
+    await page.getByText('Η πληρωμή ακυρώθηκε', { exact: true }).first().waitFor()
+    await atRest(page)
+    expect(new URL(page.url()).href).toBe(address)
+    await visitor.close()
+  }, 30000)
+
+  // The browser's first read comes seconds after the server's.
+  it.each([['held', 'freed'], ['freed', 'held']] as const)('has buttons that say and do the same when the server found the cart %s and the browser finds it %s', async (server, browser) => {
+    const { visitor, address } = await visitorOf(design, undefined, server)
+    await browserReads(visitor, browser)
+    const page = await openRead(visitor, address)
+    const main = page.locator('#main-content')
+    const open = browser === 'freed'
+    // Never the phone's bar: it is drawn in the browser alone.
+    const summary = main.locator('a, button').filter({ hasText: /Διόρθωσε τα προβλήματα|Ολοκλήρωση παραγγελίας/i }).filter({ visible: true }).first()
+    await main.getByText(NONE_NOW, { exact: true }).waitFor({ state: open ? 'detached' : 'attached' })
+    const found = {
+      asksForAChange: (await summary.innerText()).includes('Διόρθωσε τα προβλήματα'),
+      leadsOn: await summary.getAttribute('href') === '/checkout' && await summary.getAttribute('aria-disabled') !== 'true',
+      canChange: await main.getByRole('group').getByRole('button', { name: 'Αύξηση' }).isEnabled(),
+    }
+    expect(found).toEqual({ asksForAChange: !open, leadsOn: open, canChange: open })
+    await visitor.close()
+  }, 30000)
+
   it('leaves the total its room in the phone\'s bar, whose button has more words when the cart needs a change', async () => {
-    const { visitor, address } = await visitorOf(design, undefined, 'switchedOff', 'phone')
+    const { visitor, address } = await visitorOf(design, undefined, 'notSold', 'phone')
     const page = await openLive(visitor, address)
     await page.setViewportSize({ width: 320, height: 700 })
     await drawn(page)
@@ -156,8 +356,10 @@ describe.concurrent.each(DESIGNS)('the cart in the design %s', (design) => {
     const page = await visitor.newPage()
     page.setDefaultTimeout(15000)
     const reported = page.waitForResponse(answer => answer.url().endsWith('/api/_evlog/ingest') && Boolean(answer.request().postData()?.includes('a fault in a section')))
+    const read = page.waitForResponse(answer => new URL(answer.url()).pathname === '/api/cart')
     await page.goto(address)
     await live(page)
+    await (await read).finished()
     await page.getByText(WORDS.last).waitFor({ state: 'attached' })
     await page.evaluate(() => {
       const { cart } = window.useNuxtApp!().$pinia.state.value as { cart: { cart: { items: unknown[] } } }
@@ -238,7 +440,7 @@ describe.concurrent.each(DESIGNS)('the cart in the design %s', (design) => {
   it('has its lines, its empty state and its bar when the scripts of the store\'s elements never come and the cart is emptied', async () => {
     const { visitor, address } = await visitorOf(design, 'long', 'full', 'phone')
     await holdBack(visitor, SCRIPTS[0][1])
-    const page = await openLive(visitor, address)
+    const page = await openRead(visitor, address)
     await page.evaluate(() => {
       const { cart } = window.useNuxtApp!().$pinia.state.value as { cart: { cart: { items: unknown[] } } }
       cart.cart.items = []

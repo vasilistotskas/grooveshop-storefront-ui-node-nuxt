@@ -124,8 +124,8 @@ describe('a button that adds to the cart', () => {
     expect(button.classes()).not.toContain('bg-primary')
   })
 
-  it('stops once the cart holds all there is, and starts as the server drew it: without the cart', async () => {
-    useCartStore().cart = makeCart({ items: [{ id: 9, quantity: 4, product: { id: 5, stock: 4 } }] })
+  it('stops once the cart holds all it can have, and starts as the server drew it: without the cart', async () => {
+    useCartStore().cart = makeCart({ items: [{ id: 9, quantity: 4, availableQuantity: 4, product: { id: 5 } }] })
     const drawn: [string, unknown][] = []
     await mountSuspended(AddToCart, {
       props: { action: { kind: 'addToCart', product }, label: 'Πάρε το' },

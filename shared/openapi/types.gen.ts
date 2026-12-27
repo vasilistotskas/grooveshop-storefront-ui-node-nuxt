@@ -130,7 +130,7 @@ export type AcsShipmentDetail = {
   /**
      * Αριθμός voucher
      *
-     * 10ψήφιο voucher ACS (Voucher_No από το ACS_Create_Voucher).
+     * 10ψήφιο voucher ACS (Voucher_No από το ACS_Create_Voucher)· null πριν εκδοθεί και αφού ακυρωθεί.
      */
   readonly voucherNo: string | null
   /**
@@ -208,7 +208,7 @@ export type AcsShipmentDetail = {
      */
   readonly events: Array<AcsTrackingEvent>
   /**
-     * Σχετικό URL για λήψη του PDF voucher μέσω του proxy Django.
+     * Σχετικό URL για λήψη του PDF voucher μέσω του proxy Django· null πριν εκδοθεί voucher και αφού ακυρωθεί.
      */
   readonly labelUrl: string | null
   /**
@@ -2367,7 +2367,8 @@ export type BoxNowParcelState = 'pending_creation' | 'new' | 'in_depot' | 'final
  * - ``events`` — last 20 ``BoxNowParcelEvent`` records ordered by
  * ``event_time`` descending
  * - ``label_url`` — relative URL for downloading the parcel label PDF
- * via the Django proxy route; ``None`` when ``parcel_id`` is blank
+ * via the Django proxy route; ``None`` before there is a parcel and
+ * once it is canceled
  *
  * Imports of ``BoxNowLockerSerializer`` and
  * ``BoxNowParcelEventSerializer`` are deferred to method bodies to
@@ -2385,7 +2386,7 @@ export type BoxNowShipmentDetail = {
   /**
      * ID δέματος
      *
-     * 10ψήφιος αριθμός BoxNow voucher
+     * 10ψήφιος αριθμός BoxNow voucher· null πριν εκδοθεί και αφού ακυρωθεί.
      */
   readonly parcelId: string | null
   /**
@@ -2431,7 +2432,7 @@ export type BoxNowShipmentDetail = {
      */
   readonly events: Array<BoxNowParcelEvent>
   /**
-     * Σχετικό URL για λήψη του PDF ετικέτας δέματος μέσω του endpoint proxy Django
+     * Σχετικό URL για λήψη του PDF ετικέτας δέματος μέσω του endpoint proxy Django· null πριν υπάρξει δέμα και αφού ακυρωθεί.
      */
   readonly labelUrl: string | null
   /**
@@ -2932,17 +2933,11 @@ export type Cart = {
      */
   readonly totalVatValue: number
   /**
-     * Return the total quantity of all items in the cart.
-     *
-     * Uses annotated value if available (from optimized queryset),
-     * otherwise calculates from items.
+     * The units of all lines.
      */
   readonly totalItems: number
   /**
-     * Return the number of unique items in the cart.
-     *
-     * Uses annotated value if available (from optimized queryset),
-     * otherwise queries the database.
+     * The number of lines, each a product of its own.
      */
   readonly totalItemsUnique: number
   /**
@@ -3193,6 +3188,14 @@ export type CartItem = {
      */
   quantity?: number
   /**
+     * Αν το κατάστημα πουλά ακόμα το προϊόν. Η ολοκλήρωση αγοράς δεν δέχεται καλάθι με προϊόν που δεν πωλείται.
+     */
+  readonly isPurchasable: boolean
+  /**
+     * Πόσα τεμάχια του προϊόντος μπορεί να έχει αυτό το καλάθι. Η ολοκλήρωση αγοράς δεν δέχεται γραμμή που ζητά περισσότερα. Δεν μετρούν τα τεμάχια που δεσμεύουν άλλα καλάθια. Όσα κρατά μια δική του απλήρωτη παραγγελία μετρούν όταν τα χρειάζεται η γραμμή. Μηδέν για προϊόν που δεν πωλείται.
+     */
+  readonly availableQuantity: number
+  /**
      * Πληροφορίες βάρους για υπολογισμούς αποστολής
      */
   readonly weightInfo: {
@@ -3244,6 +3247,10 @@ export type CartItemCreateRequest = {
  * request resolved (``context["cart"]``) after the write.
  */
 export type CartItemMutationResponse = {
+  /**
+     * Το ενημερωμένο καλάθι, όπως το επιστρέφει η λήψη καλαθιού
+     */
+  cart: Cart
   readonly id: number
   readonly cartId: string
   product: Product
@@ -3251,6 +3258,14 @@ export type CartItemMutationResponse = {
      * Ποσότητα
      */
   quantity?: number
+  /**
+     * Αν το κατάστημα πουλά ακόμα το προϊόν. Η ολοκλήρωση αγοράς δεν δέχεται καλάθι με προϊόν που δεν πωλείται.
+     */
+  readonly isPurchasable: boolean
+  /**
+     * Πόσα τεμάχια του προϊόντος μπορεί να έχει αυτό το καλάθι. Η ολοκλήρωση αγοράς δεν δέχεται γραμμή που ζητά περισσότερα. Δεν μετρούν τα τεμάχια που δεσμεύουν άλλα καλάθια. Όσα κρατά μια δική του απλήρωτη παραγγελία μετρούν όταν τα χρειάζεται η γραμμή. Μηδέν για προϊόν που δεν πωλείται.
+     */
+  readonly availableQuantity: number
   /**
      * Πληροφορίες βάρους για υπολογισμούς αποστολής
      */
@@ -3278,10 +3293,6 @@ export type CartItemMutationResponse = {
      */
   readonly updatedAt: string
   readonly uuid: string
-  /**
-     * Το ενημερωμένο καλάθι, όπως το επιστρέφει η λήψη καλαθιού
-     */
-  cart: Cart
 }
 
 export type CartItemUpdateRequest = {
@@ -3297,7 +3308,8 @@ export type CartItemUpdateRequest = {
 
 /**
  * The 400 body of adding a new product to a full cart
- * (``cart.limits.CartLineLimit``), alone or with "order again".
+ * (``cart.limits.CartLineLimit``), alone or with "order again", or of a
+ * whole list longer than a cart may be.
  *
  * The same actions also refuse with a plain error and a field-error map;
  * the schema hook adds both variants.
@@ -3315,6 +3327,32 @@ export type CartLineLimitError = {
      * Πόσα διαφορετικά προϊόντα χωράει ένα καλάθι.
      */
   limit: number
+}
+
+/**
+ * One line of the list. What the store refuses of it is judged for the
+ * whole list at once (``CartLines.replace``), so that one answer names every
+ * refused line.
+ */
+export type CartListLineRequest = {
+  /**
+     * Το id του προϊόντος. Κάθε προϊόν υπάρχει στη λίστα μία φορά.
+     */
+  product: number
+  /**
+     * Πόσα τεμάχιά του θα έχει το καλάθι.
+     */
+  quantity: number
+}
+
+/**
+ * The whole list of a cart (``PUT /cart/item``).
+ */
+export type CartListRequest = {
+  /**
+     * Όλα τα προϊόντα που θα έχει το καλάθι: όποιο έχει και δεν είναι εδώ αφαιρείται. Μια άδεια λίστα αδειάζει το καλάθι.
+     */
+  items: Array<CartListLineRequest>
 }
 
 /**
@@ -6264,9 +6302,9 @@ export type OrderDetail = {
      */
   readonly appliedCouponCodes: Array<string>
   /**
-     * Αριθμός Παρακολούθησης
+     * The number the customer can follow the parcel by; empty before there is one, and when it is of a voucher that was canceled.
      */
-  trackingNumber?: string
+  readonly trackingNumber: string
   /**
      * Εταιρεία μεταφοράς
      */
@@ -12533,6 +12571,10 @@ export type TypeEnum = 'apm' | 'any_apm' | 'warehouse' | 'depot'
 
 export type UpdateStatusRequest = {
   status: OrderStatus
+  /**
+     * Αποστολή της παραγγελίας παρότι το voucher courier της δεν έχει έρθει ακόμη: μετά δεν ζητείται κανένα για αυτήν.
+     */
+  dropVoucherRequest?: boolean
 }
 
 export type UserAddress = {
@@ -13785,6 +13827,17 @@ export type CartItemMutationResponseWritable = {
 }
 
 /**
+ * The whole list of a cart (``PUT /cart/item``).
+ */
+export type CartListRequestWritable = {
+  /**
+     * Όλα τα προϊόντα που θα έχει το καλάθι: όποιο έχει και δεν είναι εδώ αφαιρείται. Μια άδεια λίστα αδειάζει το καλάθι.
+     */
+  items: Array<CartListLineRequest>
+  attribution?: OrderAttributionInputRequest
+}
+
+/**
  * The body of ``POST /cart/quote``: the quote, and what each
  * delivery and pay way on offer would cost this cart, and the product
  * the checkout offers to add.
@@ -14709,10 +14762,6 @@ export type OrderDetailWritable = {
      * Πύλη πληρωμής
      */
   paymentMethod?: string
-  /**
-     * Αριθμός Παρακολούθησης
-     */
-  trackingNumber?: string
   /**
      * Εταιρεία μεταφοράς
      */
@@ -22627,6 +22676,39 @@ export type CreateCartItemResponses = {
 
 export type CreateCartItemResponse = CreateCartItemResponses[keyof CreateCartItemResponses]
 
+export type ReplaceCartItemsData = {
+  body: CartListRequestWritable
+  headers?: {
+    /**
+         * Guest cart UUID. Used to identify and maintain guest cart sessions.
+         */
+    'X-Cart-Id'?: string
+    /**
+         * Cart token from ``POST /api/v1/cart/agent-token``: acts on the signed-in shopper's own cart, for the shopping assistant. When sent, ``X-Cart-Id`` is ignored. An unknown, expired or revoked token is refused with 401, never answered with another cart; an endpoint that does not accept it refuses it with 403.
+         */
+    'X-Cart-Token'?: string
+  }
+  path?: never
+  query?: never
+  url: '/api/v1/cart/item'
+}
+
+export type ReplaceCartItemsErrors = {
+  400: ApiValidationError | ApiError | CartLineLimitError
+  401: ErrorResponse
+  403: ErrorResponse
+  404: ErrorResponse
+  500: ErrorResponse
+}
+
+export type ReplaceCartItemsError = ReplaceCartItemsErrors[keyof ReplaceCartItemsErrors]
+
+export type ReplaceCartItemsResponses = {
+  200: Cart
+}
+
+export type ReplaceCartItemsResponse = ReplaceCartItemsResponses[keyof ReplaceCartItemsResponses]
+
 export type DestroyCartItemData = {
   body?: never
   headers?: {
@@ -25567,32 +25649,6 @@ export type RestockOrderItemResponses = {
 
 export type RestockOrderItemResponse = RestockOrderItemResponses[keyof RestockOrderItemResponses]
 
-export type DestroyOrderData = {
-  body?: never
-  path: {
-    id: string | number
-  }
-  query?: never
-  url: '/api/v1/order/{id}'
-}
-
-export type DestroyOrderErrors = {
-  401: ErrorResponse
-  403: ErrorResponse
-  404: ErrorResponse
-}
-
-export type DestroyOrderError = DestroyOrderErrors[keyof DestroyOrderErrors]
-
-export type DestroyOrderResponses = {
-  /**
-     * No response body
-     */
-  204: void
-}
-
-export type DestroyOrderResponse = DestroyOrderResponses[keyof DestroyOrderResponses]
-
 export type RetrieveOrderData = {
   body?: never
   path: {
@@ -25991,6 +26047,7 @@ export type UpdateOrderStatusErrors = {
   401: ErrorResponse
   403: ErrorResponse
   404: ErrorResponse
+  409: ErrorResponse
   500: ErrorResponse
 }
 

@@ -197,10 +197,9 @@ const formattedTotal = computed(() => {
           "
         >
           <QuantitySelector
-            :max="cartItem.product.stock"
+            :max="cartItem.availableQuantity"
             :cart-item-id="cartItem.id"
             :label="t('quantity_named', { name: alt })"
-            :no-more="notSold"
           />
         </div>
 

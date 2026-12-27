@@ -58,7 +58,7 @@ describe('Quantity/Selector', () => {
     })
   })
 
-  async function mountStepper(props: { noMore?: boolean } = {}) {
+  async function mountStepper(props: { max?: number } = {}) {
     const wrapper = await mountSuspended(QuantitySelector, { route: false, props: { max: 5, cartItemId: 1, label: 'Ποσότητα: Φορτιστής', ...props } })
     const input = wrapper.findComponent({ name: 'UInputNumber' })
     const spinbutton = () => wrapper.find('[role="spinbutton"]')
@@ -84,18 +84,21 @@ describe('Quantity/Selector', () => {
     expect(spinbutton().attributes('aria-valuemax')).toBe('5')
   })
 
-  it('offers no more of a product that is not sold any more, and still less of it', async () => {
-    const { button, tap, input, spinbutton } = await mountStepper({ noMore: true })
+  // No number of it passes the checkout: only its removal helps.
+  it('is closed on a line that can have none, and still says how many it asks for', async () => {
+    const { button, spinbutton } = await mountStepper({ max: 0 })
 
-    expect(button('Αύξηση').exists()).toBe(false)
-    expect(spinbutton().attributes('aria-valuemax')).toBe('2')
-    // Nor by typing.
-    await input.setValue(3)
-    await flushPromises()
+    expect([button('Μείωση'), button('Αύξηση'), spinbutton()].map(part => part.attributes('disabled'))).toEqual(['', '', ''])
+    expect(spinbutton().attributes('aria-valuenow')).toBe('2')
     expect(putsTo()).toEqual([])
+  })
+
+  it('goes down to what the line can have when that is less than it asks for', async () => {
+    const { button, tap } = await mountStepper({ max: 1 })
 
     await tap(button('Μείωση'))
     await flushPromises()
+
     expect(putsTo().map(({ options }) => options.body)).toEqual([{ quantity: 1 }])
   })
 

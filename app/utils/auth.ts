@@ -16,7 +16,7 @@ export const callAuthChangeHook = async (
 }
 
 // Synthetic 410 response — for surfacing a server-driven session expiry
-// (e.g. WebSocket ticket 401/403, cross-tab logout) through the canonical
+// (e.g. a call Django refuses the token of, cross-tab logout) through the canonical
 // auth:change pipeline so all stores clear and navigation happens. Calling
 // useUserSession().clear() in isolation leaves Pinia stores stale and
 // skips the LOGOUT_REDIRECT_URL navigation.
@@ -25,6 +25,41 @@ export const SYNTHETIC_EXPIRED_SESSION: AllAuthResponseError = Object.freeze({
   data: { flows: [] },
   meta: { is_authenticated: false },
 }) as unknown as AllAuthResponseError
+
+/**
+ * Takes the shopper to `url` for something that happened, whoever found it out.
+ * In the browser that is the router's own push: while a page's guard waits
+ * (the checkout's reads the cart), Nuxt's `navigateTo` navigates nowhere, it only
+ * gives the guard an address to return.
+ */
+export function moveShopperTo(url: string) {
+  return import.meta.server ? navigateTo(url) : useRouter().push(url)
+}
+
+/** The sign-in being ended here, for whoever else finds it ended meanwhile. */
+let ending: Promise<void> | undefined
+
+/**
+ * For whoever asked something of Django as the signed-in shopper and got
+ * `error`: when it says that Django takes their token no more (a 401: it ran out,
+ * or their password was changed elsewhere), the sign-in ends in this browser
+ * too, once however many calls find out, and the shopper is told
+ * (`auth:change`). Says whether it did.
+ *
+ * Not for a 403, which Django gives to a shopper it knows, nor for a guest. On
+ * the server the page goes on, and the browser finds out once it is live.
+ */
+export async function endRejectedSession(error: unknown): Promise<boolean> {
+  if (import.meta.server || statusOf(error) !== 401) return false
+  if (!ending) {
+    if (!useUserSession().loggedIn.value) return false
+    ending = callAuthChangeHook(SYNTHETIC_EXPIRED_SESSION).finally(() => {
+      ending = undefined
+    })
+  }
+  await ending
+  return true
+}
 
 export const onAllAuthResponse = async (
   response: FetchResponse<AllAuthResponse>,
