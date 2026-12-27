@@ -29,15 +29,22 @@ const ORDER = makeOrder({ id: 4812 })
 const REFUSAL = 'Ο πάροχος δεν απαντά.'
 /** How often a payment page was asked for, by store. */
 const asked = new Map<string, number>()
+/** What Django refuses with a 409, by store and call: in turn, each once its `until` is over. Then it answers as ever. */
+const refusals = new Map<string, { body: unknown, until?: Promise<true> }[]>()
 
 const listed = <T>(results: T[]) => ({ count: results.length, links: { next: null, previous: null }, totalPages: 1, pageSize: 100, pageTotalResults: results.length, page: 1, results })
 /** A checkout legal text with the version an order names it by. */
 const legalText = (slug: string) => makeContentPage({ slug, contentHashes: { el: 'a'.repeat(64) } })
 
-const upstream: FakeDjangoHandler = (req, res, url) => {
+const upstream: FakeDjangoHandler = async (req, res, url) => {
   const call = `${req.method} ${url.pathname.replace('/api/v1', '')}`
+  const store = String(req.headers['x-forwarded-host'])
+  const refusal = refusals.get(`${store} ${call}`)?.shift()
+  if (refusal) {
+    await refusal.until
+    return sendJson(res, refusal.body, 409)
+  }
   if (call === `POST /order/${ORDER.id}/create_checkout_session`) {
-    const store = String(req.headers['x-forwarded-host'])
     asked.set(store, (asked.get(store) ?? 0) + 1)
     return sendJson(res, { detail: REFUSAL }, 400)
   }
@@ -110,6 +117,13 @@ const focused = (page: Page) => page.evaluate(() => {
   return element === body ? undefined : element!.textContent!.trim()
 })
 
+/** Each time the page sends `path`, from now on. */
+function sentTo(page: Page, path: string): string[] {
+  const sent: string[] = []
+  page.on('request', request => request.method() === 'POST' && new URL(request.url()).pathname === path && sent.push(request.url()))
+  return sent
+}
+
 describe.each(DESIGNS)('%s: the online payment view', (design) => {
   it.each(PROVIDERS)('keeps the keyboard with the shopper as it opens, as $provider is tried again, and on the way back', async ({ payWay }) => {
     const page = await atPayment(design, payWay.id)
@@ -146,13 +160,10 @@ describe.each(DESIGNS)('%s: the online payment view', (design) => {
 
   it('leaves the keyboard on the order button while the order is answered and when its total changed, and sends one order however often it is pressed', async () => {
     const page = await atPayment(design, PROVIDERS[0].payWay.id)
-    const sent: string[] = []
-    page.on('request', request => request.method() === 'POST' && new URL(request.url()).pathname === '/api/orders' && sent.push(request.url()))
-    const { promise: answered, resolve: answer } = Promise.withResolvers<true>()
-    await page.route('**/api/orders', async (route) => {
-      await answered
-      await route.fulfill({ status: 409, json: { detail: 'Changed.', code: 'total_changed', error: { type: 'invalid_order_data', quote: makeCheckoutQuote({ amountDue: 71.4, expectedTotal: { amount: 7140, currency: 'EUR' } }) } } })
-    }, { times: 1 })
+    const sent = sentTo(page, '/api/orders')
+    const { promise: until, resolve: answer } = Promise.withResolvers<true>()
+    const quote = makeCheckoutQuote({ amountDue: 71.4, expectedTotal: { amount: 7140, currency: 'EUR' } })
+    refusals.set(`${hostOf(design)} POST /order`, [{ body: { detail: 'Changed.', code: 'total_changed', error: { type: 'invalid_order_data', quote } }, until }])
     const pay = forward(page, 'payment')
     const holdsFocus = () => pay.evaluate(button => button === document.activeElement)
 
@@ -177,13 +188,10 @@ describe.each(DESIGNS)('%s: the online payment view', (design) => {
 
   it('sends the order again from the alert of what is out of stock, which stays with the keyboard while it is asked', async () => {
     const page = await atPayment(design, PROVIDERS[0].payWay.id)
-    const { promise: answered, resolve: answer } = Promise.withResolvers<true>()
-    const answers = [async () => {}, () => answered]
-    let asked = 0
-    await page.route('**/api/cart/reserve-stock', async (route) => {
-      await answers[asked++]!()
-      await route.fulfill({ status: 409, json: { code: 'insufficient_stock', failedItems: [{ productId: 1, productName: 'Καφετιέρα', available: 1, requested: 2 + asked }] } })
-    }, { times: 2 })
+    const sent = sentTo(page, '/api/cart/reserve-stock')
+    const { promise: until, resolve: answer } = Promise.withResolvers<true>()
+    const short = (requested: number) => ({ code: 'insufficient_stock', failedItems: [{ productId: 1, productName: 'Καφετιέρα', available: 1, requested }] })
+    refusals.set(`${hostOf(design)} POST /cart/reserve-stock`, [{ body: short(3) }, { body: short(4), until }])
     await forward(page, 'payment').press('Enter')
     const retry = page.getByRole('button', { name: 'Δοκιμή Ξανά' })
     const holdsFocus = () => retry.evaluate(button => button === document.activeElement)
@@ -192,7 +200,7 @@ describe.each(DESIGNS)('%s: the online payment view', (design) => {
     expect(await page.evaluate(() => window.scrollY)).toBe(0)
 
     await retry.press('Enter')
-    await expect.poll(() => asked).toBe(2)
+    await expect.poll(() => sent.length).toBe(2)
     expect([await holdsFocus(), await retry.getAttribute('aria-disabled')]).toEqual([true, 'true'])
     // The key goes to whatever has the focus.
     await page.keyboard.press('Enter')
@@ -201,7 +209,7 @@ describe.each(DESIGNS)('%s: the online payment view', (design) => {
     answer(true)
     await page.getByText('Ζητήθηκαν: 4').waitFor()
     await expect.poll(() => retry.getAttribute('aria-disabled')).toBe('false')
-    expect([await holdsFocus(), asked]).toEqual([true, 2])
+    expect([await holdsFocus(), sent.length]).toEqual([true, 2])
 
     // Held this time: the order is placed, and its payment view opens.
     await page.keyboard.press('Enter')

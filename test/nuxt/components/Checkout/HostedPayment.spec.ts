@@ -3,8 +3,10 @@ import { flushPromises } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import HostedPayment from '~/components/Checkout/HostedPayment.vue'
+import source from '~/components/Checkout/HostedPayment.vue?raw'
 import { makeOrder } from '~~/test/fixtures/order'
 import { failWith } from '~~/test/helpers/api'
+import { componentTexts } from '~~/test/helpers/componentTexts'
 
 /**
  * The page of Stripe or of Viva: once mounted, the component asks Django for
@@ -28,6 +30,8 @@ let location: { origin: string, href: string }
 
 const SESSION = '/api/orders/5/create-checkout-session'
 
+const texts = componentTexts(source, 'HostedPayment.vue')
+
 const PROVIDERS = [
   { provider: 'stripe', name: 'Stripe' },
   { provider: 'viva_wallet', name: 'Viva Wallet' },
@@ -43,7 +47,7 @@ describe.each(PROVIDERS)('Checkout/HostedPayment at $name', ({ provider, name })
   const mount = (props: Record<string, unknown> = {}) =>
     mountSuspended(HostedPayment, { route: false, props: { order: ORDER, provider, ...props } })
 
-  const retry = (wrapper: VueWrapper) => wrapper.findAll('button').find(b => b.text() === 'Επανάληψη')
+  const retry = (wrapper: VueWrapper) => wrapper.findAll('button').find(b => b.text() === texts.t('retry'))
 
   const said = (wrapper: VueWrapper) => wrapper.get('[role="status"]').text()
 
@@ -89,7 +93,7 @@ describe.each(PROVIDERS)('Checkout/HostedPayment at $name', ({ provider, name })
     {
       case: 'fails without a detail',
       answer: failWith(502),
-      message: 'Αποτυχία δημιουργίας συνεδρίας πληρωμής',
+      message: texts.t('checkout_session_error'),
     },
   ])('stays, reports and offers a retry when the server $case', async ({ answer, message }) => {
     api.routes({ [SESSION]: answer })
@@ -138,7 +142,7 @@ describe.each(PROVIDERS)('Checkout/HostedPayment at $name', ({ provider, name })
     api.routes({ [SESSION]: failWith(502) })
     const wrapper = await mount()
     await flushPromises()
-    expect(said(wrapper)).toBe('Η σελίδα πληρωμής δεν άνοιξε.')
+    expect(said(wrapper)).toBe(texts.t('not_opened'))
 
     let answer!: () => void
     const answered = new Promise<void>((resolve) => {
@@ -154,13 +158,13 @@ describe.each(PROVIDERS)('Checkout/HostedPayment at $name', ({ provider, name })
 
     expect(retry(wrapper)!.element).toBe(button.element)
     expect([button.attributes('aria-disabled'), button.attributes('disabled')]).toEqual(['true', undefined])
-    expect(said(wrapper)).toBe('Μεταφορά στην σελίδα πληρωμής')
+    expect(said(wrapper)).toBe(texts.t('redirecting_to_checkout'))
 
     answer()
     await flushPromises()
     expect(api.callsTo(SESSION)).toHaveLength(2)
     expect(button.attributes('aria-disabled')).toBe('false')
-    expect(said(wrapper)).toBe('Η σελίδα πληρωμής δεν άνοιξε.')
+    expect(said(wrapper)).toBe(texts.t('not_opened'))
     expect(wrapper.emitted('error')).toHaveLength(2)
   })
 })
