@@ -28,7 +28,6 @@ const searchServing = useGatedRoute('/search')
 // without a tab bar), the theme the burger menu's.
 const tabBarCart = useTabBarCart()
 const savedPostsServing = useGatedRoute('/account/favourites/posts')
-const { signIn } = useAuthLinks()
 const localePath = useLocalePath()
 const { t } = useStoreI18n('components/variants/webside/Builder/Navbar')
 
@@ -131,7 +130,7 @@ onMounted(() => {
               <UButton
                 v-if="savedPostsServing && !hideFavourites"
                 :aria-label="t('favourites')"
-                :to="loggedIn ? localePath('account-favourites-posts') : localePath(signIn)"
+                :to="localePath('account-favourites-posts')"
                 class="
                   min-h-11 min-w-11 justify-center p-0
                   hover:bg-transparent

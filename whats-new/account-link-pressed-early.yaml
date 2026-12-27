@@ -1,0 +1,10 @@
+kind: fixed
+area: customers
+audience: admin
+feature: customer_accounts
+el:
+  title: Ο συνδεδεμένος πελάτης φτάνει πάντα στον λογαριασμό του
+  body: Όποιος πατούσε τον λογαριασμό ή τα αγαπημένα του πριν φορτώσει όλη η σελίδα, συχνά σε κινητό, έβλεπε τη σύνδεση ή την αρχική σελίδα, αν και ήταν συνδεδεμένος. Τώρα ανοίγει αυτό που πάτησε. Το ίδιο ισχύει για έναν σύνδεσμο προς τη σύνδεση στο μενού σας.
+en:
+  title: A signed-in customer always reaches their account
+  body: Someone who pressed their account or favourites before the page had fully loaded, often on a phone, saw the sign-in or the home page although they were signed in. What they pressed opens now. The same goes for a link to the sign-in page in your menu.

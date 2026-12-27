@@ -1,3 +1,9 @@
+## [3.441.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.441.0...v3.441.1) (2026-12-27)
+
+### Bug Fixes
+
+* **auth:** a signed-in shopper who presses the account link early reaches their account ([#968](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/968)) ([d5b7a45](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/d5b7a45a4c9e858e2fc87dff048c0028d49f5770)), closes [#965](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/965)
+
 # [3.441.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.440.1...v3.441.0) (2026-12-27)
 
 ### Features

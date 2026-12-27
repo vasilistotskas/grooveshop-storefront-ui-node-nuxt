@@ -19,7 +19,8 @@ import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
  *   prefix of every path, so a link's own prefix match would light Home
  *   everywhere;
  * - the cart carries its item count, and only while there is one;
- * - signed out, Saved and Account lead to sign-in with a way back.
+ * - signed out, Account leads to sign-in with a way back; Saved leads to the
+ *   favourites whoever presses it, and their guard sends a guest to sign in.
  */
 const { route, loggedIn, user } = vi.hoisted(() => ({
   route: { name: 'index___el', path: '/', fullPath: '/', query: {} as Record<string, string>, params: {}, hash: '', matched: [], meta: {} },
@@ -178,7 +179,7 @@ describe('useBottomNavItems', () => {
     const saved = list.find(item => item.label === t('saved'))!
     const account = list.find(item => item.label === t('account'))!
 
-    expect(nextOf(saved.to)).toBe('/search?q=gan')
+    expect(saved.to).toBe('/account/favourites/products')
     expect(nextOf(account.to)).toBe('/search?q=gan')
   })
 
