@@ -1,9 +1,7 @@
 <script lang="ts" setup>
 defineProps<{
-  createdOrder: OrderDetail
-  selectedPayWay: PayWay
-  isStripePayment: boolean
-  isVivaWalletPayment: boolean
+  order: OrderDetail
+  provider: PaymentProviderEnum
 }>()
 
 const emit = defineEmits<{
@@ -61,7 +59,7 @@ const onRedirecting = () => {
           {{ t('order_number') }}
         </dt>
         <dd class="font-mono font-semibold text-highlighted">
-          #{{ createdOrder?.id }}
+          #{{ order.id }}
         </dd>
       </div>
       <div class="flex justify-between gap-3">
@@ -69,30 +67,18 @@ const onRedirecting = () => {
           {{ t('total_amount') }}
         </dt>
         <dd class="font-mono font-semibold text-highlighted">
-          {{ createdOrder?.pricingBreakdown?.grandTotal }}
-          {{ createdOrder?.pricingBreakdown?.currency }}
+          {{ order.pricingBreakdown?.grandTotal }}
+          {{ order.pricingBreakdown?.currency }}
         </dd>
       </div>
     </dl>
 
-    <!-- Viva Wallet Hosted Checkout -->
-    <VivaWalletCheckout
-      v-if="isVivaWalletPayment"
-      :order="createdOrder"
-      :pay-way="selectedPayWay"
+    <CheckoutHostedPayment
+      :order="order"
+      :provider="provider"
       @error="(failure: DescribedApiError) => emit('payment-error', failure)"
       @redirecting="onRedirecting"
     />
-
-    <!-- Stripe Hosted Checkout -->
-    <ClientOnly v-else-if="isStripePayment">
-      <StripeCheckout
-        :order="createdOrder"
-        :pay-way="selectedPayWay"
-        @error="(failure: DescribedApiError) => emit('payment-error', failure)"
-        @redirecting="onRedirecting"
-      />
-    </ClientOnly>
   </section>
 </template>
 

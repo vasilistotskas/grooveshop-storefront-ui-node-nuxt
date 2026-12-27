@@ -25,7 +25,7 @@ describe.each(STEPPERS)('useCheckoutPlace with $stepper stepper', ({ draw }) => 
     const wrapper = await mountSuspended(defineComponent({
       setup() {
         useCheckoutPlace(step, paying)
-        return () => h('div', { ref: 'checkout' }, [draw(step.value)])
+        return () => h('div', { ref: 'stepper' }, [draw(step.value)])
       },
     }), { route: false, attachTo: document.body })
     return { wrapper, step, paying }

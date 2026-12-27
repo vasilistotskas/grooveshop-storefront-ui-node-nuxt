@@ -2,6 +2,7 @@ import type { Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { CHECKOUT_STEP, CHECKOUT_STEP_FORM_ID } from '../../app/utils/checkoutOrder'
 import { makeCart } from '../fixtures/cart'
+import { makeCheckoutQuote } from '../fixtures/checkoutQuote'
 import { makeContentPage } from '../fixtures/contentPage'
 import { makeOrder } from '../fixtures/order'
 import { makePayWay } from '../fixtures/payWay'
@@ -14,10 +15,11 @@ import { startStorefront } from './storefront'
 import type { Storefront } from './storefront'
 
 /**
- * The view that takes the payment step's place once an order waits to be paid
- * online, driven by the keyboard, against a provider that cannot open its
- * page: the control that was pressed leaves with what it stood in, and only a
- * browser then drops the focus to the page's top.
+ * Paying online, driven by the keyboard: the order button while Django answers
+ * and refuses, and the view that takes the payment step's place once the order
+ * waits to be paid, against a provider that cannot open its page. Only a browser
+ * drops the focus to the page's top when the control that has it is off, or
+ * leaves with what it stood in.
  */
 const PROVIDERS = [
   { provider: 'Viva', payWay: makePayWay({ id: 11, key: 'VIVA_WALLET', providerCode: 'viva_wallet', settlement: 'online' }) },
@@ -64,8 +66,8 @@ afterAll(async () => {
 /** The button of a step, whichever design draws it. */
 const forward = (page: Page, step: keyof typeof CHECKOUT_STEP) => page.locator(`button[form="${CHECKOUT_STEP_FORM_ID[CHECKOUT_STEP[step]]}"]:visible`)
 
-/** A guest at the payment step of the checkout on a phone, with a pay way chosen. */
-async function atPayment(design: Design, payWay: number): Promise<Page> {
+/** The checkout of a guest with a cart, on a phone. */
+async function openCheckout(design: Design, query = ''): Promise<Page> {
   const visitor = await storefront.browser.newContext({ locale: 'el-GR', timezoneId: 'Europe/Athens', reducedMotion: 'reduce', viewport: { width: 390, height: 844 } })
   visitor.on('weberror', error => faults.add(`browser: ${error.error()}`))
   // Saves data, so no page fetches the pages it links to.
@@ -75,9 +77,15 @@ async function atPayment(design: Design, payWay: number): Promise<Page> {
   await visitor.addCookies([{ name: 'cart-id', value: makeCart().uuid, domain: hostOf(design), path: '/' }])
   const page = await visitor.newPage()
   page.setDefaultTimeout(15000)
-  const response = await page.goto(storefront.url(design, '/checkout'))
+  const response = await page.goto(storefront.url(design, `/checkout${query}`))
   expect(response!.status(), [...faults].join('\n')).toBe(200)
   await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
+  return page
+}
+
+/** Their checkout at the payment step, with a pay way chosen. */
+async function atPayment(design: Design, payWay: number): Promise<Page> {
+  const page = await openCheckout(design)
   await page.locator('input[autocomplete="email"]').fill('shopper@example.com')
   await page.locator('input[type="tel"]').fill('6912345678')
   await page.locator('input[autocomplete="given-name"]').fill('Νίκος')
@@ -110,9 +118,13 @@ describe.each(DESIGNS)('%s: the online payment view', (design) => {
     await atRest(page)
     expect(await page.evaluate(() => window.scrollY)).toBe(0)
 
+    // One live region from the first try to the last: a screen reader hears a retry that fails as well.
+    const said = page.getByRole('status').filter({ hasText: 'Η σελίδα πληρωμής δεν άνοιξε.' })
+    const region = await said.elementHandle()
     await page.getByRole('button', { name: 'Επανάληψη' }).press('Enter')
     await expect.poll(() => asked.get(hostOf(design))).toBe(before + 2)
-    await page.getByText(REFUSAL).first().waitFor()
+    await said.waitFor({ state: 'attached' })
+    expect(await said.evaluate((now, first) => now === first, region)).toBe(true)
     expect(await focused(page)).toBe('Επανάληψη')
 
     await page.locator('#main-content').getByRole('button', { name: 'Επιστροφή' }).press('Enter')
@@ -120,10 +132,52 @@ describe.each(DESIGNS)('%s: the online payment view', (design) => {
     expect(await page.evaluate(() => document.activeElement?.closest('[aria-current]')?.textContent)).toContain('Πληρωμή')
     await page.context().close()
   })
+
+  it('leaves the keyboard on the order button while the order is answered and when its total changed, and sends one order however often it is pressed', async () => {
+    const page = await atPayment(design, PROVIDERS[0].payWay.id)
+    const sent: string[] = []
+    page.on('request', request => request.method() === 'POST' && new URL(request.url()).pathname === '/api/orders' && sent.push(request.url()))
+    const { promise: answered, resolve: answer } = Promise.withResolvers<true>()
+    await page.route('**/api/orders', async (route) => {
+      await answered
+      await route.fulfill({ status: 409, json: { detail: 'Changed.', code: 'total_changed', error: { type: 'invalid_order_data', quote: makeCheckoutQuote({ amountDue: 71.4, expectedTotal: { amount: 7140, currency: 'EUR' } }) } } })
+    }, { times: 1 })
+    const pay = forward(page, 'payment')
+    const holdsFocus = () => pay.evaluate(button => button === document.activeElement)
+
+    await pay.press('Enter')
+    await expect.poll(() => sent.length).toBe(1)
+    expect([await holdsFocus(), await pay.getAttribute('aria-disabled')]).toEqual([true, 'true'])
+    // By the keys themselves: Playwright's own press waits for a button that says it is off.
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Space')
+
+    answer(true)
+    await page.getByRole('alert').filter({ hasText: '71,40' }).waitFor()
+    await expect.poll(() => pay.getAttribute('aria-disabled')).toBe('false')
+    expect([await holdsFocus(), sent.length]).toEqual([true, 1])
+
+    // The total on the page now is the one the next press accepts.
+    await page.keyboard.press('Enter')
+    await page.getByText(REFUSAL).first().waitFor()
+    expect(sent).toHaveLength(2)
+    await page.context().close()
+  })
+
+  it.each([
+    ['canceled=true', 'Η πληρωμή ακυρώθηκε'],
+    ['error=declined', 'Σφάλμα πληρωμής'],
+  ])('says what became of the payment to a shopper who comes back with ?%s, on the first step', async (query, words) => {
+    const page = await openCheckout(design, `?${query}`)
+
+    await page.getByText(words).first().waitFor()
+    await page.locator('input[autocomplete="email"]').waitFor()
+    await page.context().close()
+  })
 })
 
 it('finds nothing wrong on the way', () => {
   // The refusals the test asks for are logged as every refused payment page is.
-  const refused = (fault: string) => /"(?:vivaWallet|stripe):checkoutSession"/.test(fault) && fault.includes(': 400')
+  const refused = (fault: string) => fault.includes('"checkout:paymentPage"') && fault.includes(': 400')
   expect([...faults].filter(fault => !refused(fault))).toEqual([])
 })

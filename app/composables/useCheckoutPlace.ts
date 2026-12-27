@@ -9,14 +9,14 @@
  * phone the button is under the summary, and the page would stay at its end.
  * Not `scrollIntoView`: the sticky header covers what it brings to the edge.
  *
- * The page puts the `ref` on an element that holds its stepper.
+ * The page puts the `ref` on a box around its stepper alone.
  */
 export function useCheckoutPlace(currentStep: Ref<number>, awaitsOnlinePayment: Ref<boolean>) {
-  const checkout = useTemplateRef<HTMLElement>('checkout')
+  const stepper = useTemplateRef<HTMLElement>('stepper')
 
   watch([currentStep, awaitsOnlinePayment], ([, paying]) => {
     if (!paying) {
-      const step = checkout.value!.querySelector<HTMLElement>('[aria-current]')!
+      const step = stepper.value!.querySelector<HTMLElement>('[aria-current]')!
       // The open step is a button in one stepper and plain words in the other.
       focusPlace(step.querySelector('button') ?? step)
     }

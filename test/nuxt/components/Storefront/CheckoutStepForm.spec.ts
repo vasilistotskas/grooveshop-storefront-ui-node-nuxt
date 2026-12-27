@@ -303,7 +303,10 @@ describe.each(trees(Checkout, WebsideCheckout))('$tree checkout page, moving for
     await flushPromises()
     payment.requestSubmit()
     await flushPromises()
-    expect(cta(wrapper).attributes('disabled')).toBeDefined()
+    // Off, it would drop the focus and stop the presses by itself: the submit does.
+    expect([cta(wrapper).attributes('aria-disabled'), cta(wrapper).attributes('disabled')]).toEqual(['true', undefined])
+    cta(wrapper).element.click()
+    await flushPromises()
     answer()
     await flushPromises()
 

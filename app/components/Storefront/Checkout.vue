@@ -80,14 +80,14 @@ const {
   addOffer,
   createdOrder,
   isSubmitting,
+  orderHeld,
   loyaltyDiscount,
   giftCards,
   stockError,
   submitError,
   retryWait,
   legalTextsChanged,
-  isStripePayment,
-  isVivaWalletPayment,
+  paymentProvider,
   isOnlinePayment,
   awaitsOnlinePayment,
   onSubmit,
@@ -131,8 +131,12 @@ const { submitButton, submitStep, onStepSelect } = useCheckoutStepForm(currentSt
 // An order is only placed at a total the shopper sees: on the payment
 // step the button waits for one, and says why while there is none (the
 // quote is refused, or never answered).
-const quoteAccepted = computed(() => Boolean(quote.value?.expectedTotal))
-const quoteMissing = computed(() => currentStep.value === 2 && !quotePending.value && !quoteAccepted.value)
+const quoteMissing = computed(() => currentStep.value === 2 && !quotePending.value && !quote.value?.expectedTotal)
+// The button never loses the focus over it: `aria-disabled`, and the submit
+// does nothing meanwhile (`orderHeld`).
+const ctaHeld = computed(() => currentStep.value === 2 && orderHeld.value)
+const ctaBusy = computed(() => ctaHeld.value && (isSubmitting.value || quotePending.value))
+const loadingIcon = useAppConfig().ui.icons.loading
 
 // "Pay …" names the quote's amount due, the summary's total and the one
 // the order is placed at.
@@ -172,10 +176,7 @@ useSeoMeta({
 </script>
 
 <template>
-  <div
-    ref="checkout"
-    class="flex flex-1 flex-col"
-  >
+  <div class="flex flex-1 flex-col">
     <UContainer
       class="
         flex w-full flex-1 flex-col gap-6 py-6
@@ -191,11 +192,13 @@ useSeoMeta({
 
       <!-- Clicks go through `onStepSelect`: backward jumps are free, a
            forward one submits the active step first. -->
-      <CheckoutProgressSteps
-        :current="currentStep"
-        :payment-chosen="Boolean(formState.payWay)"
-        @select="onStepSelect"
-      />
+      <div ref="stepper">
+        <CheckoutProgressSteps
+          :current="currentStep"
+          :payment-chosen="Boolean(formState.payWay)"
+          @select="onStepSelect"
+        />
+      </div>
 
       <div
         class="
@@ -209,7 +212,7 @@ useSeoMeta({
           <CheckoutSubmitError
             :error="submitError"
             :retry-wait="retryWait"
-            :can-retry="currentStep === 2 && Boolean(formState.payWay) && quoteAccepted && !quotePending && !isSubmitting"
+            :can-retry="currentStep === 2 && !orderHeld"
             @retry="submitStep"
           />
 
@@ -227,11 +230,9 @@ useSeoMeta({
           <NuxtErrorBoundary @error="onBoundaryError">
             <!-- Stripe or Viva Wallet, once the order exists. -->
             <CheckoutOnlinePaymentView
-              v-if="awaitsOnlinePayment && createdOrder"
-              :created-order="createdOrder"
-              :selected-pay-way="selectedPayWay!"
-              :is-stripe-payment="isStripePayment"
-              :is-viva-wallet-payment="isVivaWalletPayment"
+              v-if="awaitsOnlinePayment && createdOrder && paymentProvider"
+              :order="createdOrder"
+              :provider="paymentProvider"
               @payment-error="onPaymentError"
               @back-to-form="backToForm"
             />
@@ -334,11 +335,11 @@ useSeoMeta({
               <UButton
                 v-bind="submitButton"
                 :label="ctaLabel"
-                :icon="currentStep === 2 ? 'i-lucide-lock' : undefined"
+                :icon="ctaBusy ? loadingIcon : currentStep === 2 ? 'i-lucide-lock' : undefined"
                 :trailing-icon="currentStep === 2 ? undefined : 'i-lucide-arrow-right'"
                 :color="currentStep === 2 ? 'secondary' : 'neutral'"
-                :loading="isSubmitting || (currentStep === 2 && quotePending)"
-                :disabled="currentStep === 2 && (!formState.payWay || !quoteAccepted || retryWait > 0)"
+                :aria-disabled="ctaHeld"
+                :aria-busy="ctaBusy"
                 :aria-describedby="currentStep === 2 && retryWait > 0 ? 'checkout-cta-wait' : undefined"
                 size="xl"
                 data-testid="checkout-cta"
@@ -346,6 +347,7 @@ useSeoMeta({
                   ms-auto
                   max-sm:flex-1 max-sm:justify-center
                 "
+                :ui="{ leadingIcon: ctaBusy && 'animate-spin' }"
               />
             </div>
           </div>

@@ -79,13 +79,13 @@ const {
   addOffer,
   createdOrder,
   isSubmitting,
+  orderHeld,
   giftCards,
   stockError,
   submitError,
   retryWait,
   legalTextsChanged,
-  isStripePayment,
-  isVivaWalletPayment,
+  paymentProvider,
   isOnlinePayment,
   awaitsOnlinePayment,
   onSubmit,
@@ -178,17 +178,19 @@ const sidebarCtaLabel = computed(() =>
     ? paymentOrderCtaLabel(isOnlinePayment.value, quote.value?.amountDue, t, n)
     : t('continue'),
 )
-const sidebarCtaIcon = computed(() =>
-  currentStep.value === 2 ? undefined : 'i-heroicons-arrow-right',
-)
 // An order is only placed at a total the shopper sees: on the payment
 // step Place order waits for one, and says why while there is none (the
 // quote is refused, or never answered).
-const quoteAccepted = computed(() => Boolean(quote.value?.expectedTotal))
-const quoteMissing = computed(() => currentStep.value === 2 && !quotePending.value && !quoteAccepted.value)
-const sidebarCtaDisabled = computed(() =>
-  currentStep.value === 2 && (!formState.payWay || !quoteAccepted.value || retryWait.value > 0),
-)
+const quoteMissing = computed(() => currentStep.value === 2 && !quotePending.value && !quote.value?.expectedTotal)
+// The button never loses the focus over it: `aria-disabled`, and the submit
+// does nothing meanwhile (`orderHeld`).
+const sidebarCtaHeld = computed(() => currentStep.value === 2 && orderHeld.value)
+const sidebarCtaBusy = computed(() => sidebarCtaHeld.value && (isSubmitting.value || quotePending.value))
+const loadingIcon = useAppConfig().ui.icons.loading
+const sidebarCtaIcon = computed(() => {
+  if (sidebarCtaBusy.value) return loadingIcon
+  return currentStep.value === 2 ? undefined : 'i-heroicons-arrow-right'
+})
 // Hide the sidebar CTA while the online-payment view owns the main
 // column — that view ships its own Pay / Back controls.
 const showSidebarCta = computed(() => !awaitsOnlinePayment.value)
@@ -228,10 +230,7 @@ useSeoMeta({
       "
     >
       <!-- Main Content -->
-      <div
-        ref="checkout"
-        class="flex-1"
-      >
+      <div class="flex-1">
         <OrderAwaitingPaymentReminder class="mb-6" />
 
         <!-- Stock Error Alert -->
@@ -239,7 +238,7 @@ useSeoMeta({
           class="mb-6"
           :error="submitError"
           :retry-wait="retryWait"
-          :can-retry="currentStep === 2 && !sidebarCtaDisabled && !quotePending && !isSubmitting"
+          :can-retry="currentStep === 2 && !orderHeld"
           @retry="submitStep"
         />
 
@@ -257,17 +256,21 @@ useSeoMeta({
              is required: Reka's linear mode silently swallows clicks
              on future steps in ``mousedown.left`` before our handler
              runs, so we keep all the gating server-side. -->
-        <Steps
-          :model-value="currentStep"
-          :linear="false"
-          :items="[
-            { title: t('steps.details'), icon: 'i-heroicons-user-circle' },
-            { title: t('steps.delivery'), icon: 'i-heroicons-truck' },
-            { title: t('steps.payment'), icon: 'i-heroicons-credit-card' },
-          ]"
+        <div
+          ref="stepper"
           class="mb-6"
-          @update:model-value="onStepSelect"
-        />
+        >
+          <Steps
+            :model-value="currentStep"
+            :linear="false"
+            :items="[
+              { title: t('steps.details'), icon: 'i-heroicons-user-circle' },
+              { title: t('steps.delivery'), icon: 'i-heroicons-truck' },
+              { title: t('steps.payment'), icon: 'i-heroicons-credit-card' },
+            ]"
+            @update:model-value="onStepSelect"
+          />
+        </div>
 
         <!-- Every order passes the first step: the store's delivery limits
              and pay ways are stated above its form. -->
@@ -279,11 +282,9 @@ useSeoMeta({
         <NuxtErrorBoundary @error="onBoundaryError">
           <!-- Online Payment View (Stripe or Viva Wallet) -->
           <WebsideCheckoutOnlinePaymentView
-            v-if="awaitsOnlinePayment && createdOrder"
-            :created-order="createdOrder"
-            :selected-pay-way="selectedPayWay!"
-            :is-stripe-payment="isStripePayment"
-            :is-viva-wallet-payment="isVivaWalletPayment"
+            v-if="awaitsOnlinePayment && createdOrder && paymentProvider"
+            :order="createdOrder"
+            :provider="paymentProvider"
             @payment-error="onPaymentError"
             @back-to-form="backToForm"
           />
@@ -440,11 +441,11 @@ useSeoMeta({
                 block
                 trailing
                 :icon="sidebarCtaIcon"
-                :loading="isSubmitting || (currentStep === 2 && quotePending)"
-                :disabled="sidebarCtaDisabled"
+                :aria-disabled="sidebarCtaHeld"
+                :aria-busy="sidebarCtaBusy"
                 :aria-describedby="currentStep === 2 && retryWait > 0 ? 'checkout-cta-wait' : undefined"
                 data-testid="checkout-sidebar-cta"
-                :ui="{ trailingIcon: 'ms-0' }"
+                :ui="{ trailingIcon: ['ms-0', sidebarCtaBusy && 'animate-spin'] }"
               >
                 {{ sidebarCtaLabel }}
               </UButton>
