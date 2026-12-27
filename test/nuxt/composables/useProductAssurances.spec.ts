@@ -168,6 +168,7 @@ describe('useProductAssurances', () => {
       text: 'Εκτιμώμενη παράδοση έως Πέμ 17/12',
       estimate: undefined,
       note: 'Μεταφορικά από 1,99\u00A0€ · δωρεάν άνω των 39,90\u00A0€',
+      room: { standing: 'Μεταφορικά από 1,99\u00A0€ · δωρεάν άνω των 39,90\u00A0€', cart: 'Σου λείπουν 39,90\u00A0€ για δωρεάν μεταφορικά' },
     })
   })
 
@@ -306,14 +307,14 @@ describe('useProductAssurances', () => {
     })
   })
 
-  it('keeps the estimate when the cart\'s own notice states the shipping', async () => {
+  it('keeps the estimate beside the cart\'s own distance', async () => {
     useCartStore().cart = makeCart({ freeShippingProgress: makeFreeShippingProgress() })
     data.estimate = estimateOf({ estimatedDelivery: '2026-12-17', estimatedDeliveryValidUntil: '2026-12-14T14:00:00+02:00' })
 
     const delivery = (await load()).rows.value[0]!
 
     expect(delivery.estimate).toBe('Εκτιμώμενη παράδοση έως Πέμ 17/12')
-    expect(delivery.note).toBeUndefined()
+    expect(delivery.note).toBe('Σου λείπουν 30,01\u00A0€ για δωρεάν μεταφορικά')
   })
 
   it('marks the payment row with the store\'s active pay ways, each once, by name', async () => {
@@ -396,16 +397,39 @@ describe('useProductAssurances', () => {
     }
   })
 
-  // The cart's own distance ("add 12 € more") is the more useful line, and
-  // the product page's notice draws it, so the row does not state the
-  // store-wide threshold beside it.
-  it('leaves shipping to the notice of the cart itself once the cart has a route to free shipping', async () => {
+  // The page is cached and the cart arrives in the browser: the line stays,
+  // and says the more useful thing.
+  it.each([
+    ['an amount to go', makeFreeShippingProgress({ remainingAmount: 12 }), 'Σου λείπουν 12,00\u00A0€ για δωρεάν μεταφορικά'],
+    ['one item to go', makeFreeShippingProgress({ source: 'promotion', remainingAmount: null, remainingQuantity: 1 }), 'Σου λείπει 1 τεμάχιο για δωρεάν μεταφορικά'],
+    ['items to go', makeFreeShippingProgress({ source: 'promotion', remainingAmount: null, remainingQuantity: 3 }), 'Σου λείπουν 3 τεμάχια για δωρεάν μεταφορικά'],
+    ['free shipping', makeFreeShippingProgress({ free: true, remainingAmount: null }), 'Τα μεταφορικά σου είναι δωρεάν'],
+  ])('changes only the words of the line when the cart that arrives has %s', async (_what, freeShippingProgress, words) => {
+    const assurances = await load()
+    const before = assurances.rows.value[0]!
+    expect(before.note).toBe('Μεταφορικά από 1,99\u00A0€ · δωρεάν άνω των 39,90\u00A0€')
+
+    useCartStore().cart = makeCart({ freeShippingProgress })
+
+    expect(assurances.rows.value[0]).toEqual({ ...before, note: words })
+    expect(before.room).toEqual({ standing: before.note, cart: 'Σου λείπουν 39,90\u00A0€ για δωρεάν μεταφορικά' })
+    expect(assurances.coversFreeShipping.value).toBe(true)
+  })
+
+  it('says the same to an empty cart as to no cart', async () => {
+    useCartStore().cart = makeCart({ items: [], freeShippingProgress: makeFreeShippingProgress({ remainingAmount: 50, progress: 0 }) })
+
+    expect((await load()).rows.value[0]!.note).toBe('Μεταφορικά από 1,99\u00A0€ · δωρεάν άνω των 39,90\u00A0€')
+  })
+
+  it('goes on saying a product ships free by itself, whatever the cart is short of', async () => {
+    data.estimate = estimateOf({ price: 0, free: true })
     useCartStore().cart = makeCart({ freeShippingProgress: makeFreeShippingProgress() })
 
-    const assurances = await load()
+    const delivery = (await load()).rows.value[0]!
 
-    expect(assurances.rows.value[0]!.note).toBeUndefined()
-    expect(assurances.coversFreeShipping.value).toBe(false)
+    expect(delivery.note).toBe('Δωρεάν μεταφορικά')
+    expect(delivery.room).toBeUndefined()
   })
 
   it('keeps the product\'s shipping for a cart with no route to free shipping', async () => {
@@ -469,14 +493,15 @@ describe('useProductAssurances', () => {
     expect(assurances.coversFreeShipping.value).toBe(false)
   })
 
-  it('hides the delivery row without delivery days once the cart has a route to free shipping', async () => {
+  it('keeps the row that states shipping alone once the cart has a route to free shipping', async () => {
     data.policy = [makeShippingPolicyRow({ countryCode: 'GR', deliveryDaysMin: null, deliveryDaysMax: null })]
     useCartStore().cart = makeCart({ freeShippingProgress: makeFreeShippingProgress() })
 
     const assurances = await load()
 
-    expect(assurances.rows.value.map(row => row.kind)).toEqual(['payment', 'returns'])
-    expect(assurances.coversFreeShipping.value).toBe(false)
+    expect(assurances.rows.value.map(row => row.kind)).toEqual(['delivery', 'payment', 'returns'])
+    expect(assurances.rows.value[0]!.text).toBe('Σου λείπουν 30,01\u00A0€ για δωρεάν μεταφορικά')
+    expect(assurances.coversFreeShipping.value).toBe(true)
   })
 
   it('hides the payment row when no pay way is active', async () => {

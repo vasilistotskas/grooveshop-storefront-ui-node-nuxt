@@ -379,7 +379,7 @@ describe.each(trees(SettingsForm, WebsideSettingsForm))('$tree Account/SettingsF
     it('reports a rejected save once and settles, leaving the form usable', async () => {
       api.routes({ [ACCOUNT]: failWith(400) })
       const wrapper = await mountForm()
-      const onSubmit = wrapper.findComponent({ name: 'UForm' }).props('onSubmit')
+      const onSubmit = wrapper.findComponent({ name: 'Form' }).props('onSubmit')
 
       // UForm rethrows whatever its submit handler throws, into Vue's
       // error handler: the handler itself must not reject.

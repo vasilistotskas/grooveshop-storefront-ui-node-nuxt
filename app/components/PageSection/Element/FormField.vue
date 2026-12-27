@@ -8,6 +8,10 @@
  * and take what is typed before the page is live. A question with its answers
  * in sight is a `fieldset` whose `legend` is the question.
  *
+ * Every control comes with the form's own script, none with one of its own
+ * (`Lazy…`): that one could arrive after the form is live and its button on, and
+ * what was typed or picked meanwhile would show in the field and not be sent.
+ *
  * A control is drawn with an empty `name` where Reka UI would add a hidden
  * native one beside it, unlabelled: the form is sent from its values.
  */
@@ -18,8 +22,6 @@ const props = defineProps<{
   closed: boolean
   /** The shop's day, once the page is live: it is cached for longer than a day may last. */
   today?: string
-  /** What is wrong with it is told while it is typed. */
-  eager: boolean
 }>()
 const value = defineModel<StoreFormValue>()
 
@@ -78,7 +80,6 @@ const picked = computed({ get: () => text.value, set: next => text.value = next 
     :label="named ? label : undefined"
     :description="named ? description : undefined"
     :required="false"
-    :eager-validation="eager"
     :ui="{ label: 'wrap-anywhere', description: 'whitespace-pre-line' }"
     v-bind="mark(part)"
   >
@@ -130,7 +131,7 @@ const picked = computed({ get: () => text.value, set: next => text.value = next 
       class="w-full"
     />
     <!-- What is typed stays as typed and is told what is wrong with it: the field would put the nearest number it takes in its place. -->
-    <LazyUInputNumber
+    <UInputNumber
       v-else-if="type === 'input_number'"
       v-model="number"
       :min="(part.min as number | undefined)"
@@ -144,7 +145,7 @@ const picked = computed({ get: () => text.value, set: next => text.value = next 
       :ui="NUMBER"
       class="w-full"
     />
-    <LazyUSelect
+    <USelect
       v-else-if="type === 'select'"
       v-model="picked"
       name=""
@@ -155,7 +156,7 @@ const picked = computed({ get: () => text.value, set: next => text.value = next 
       :ui="SELECT"
       class="w-full"
     />
-    <LazyUInputRating
+    <UInputRating
       v-else-if="type === 'input_rating'"
       v-model="stars"
       name=""
@@ -168,7 +169,7 @@ const picked = computed({ get: () => text.value, set: next => text.value = next 
       :ui="{ root: 'max-w-full flex-wrap' }"
     />
     <template v-else-if="type === 'radio_group'">
-      <LazyURadioGroup
+      <URadioGroup
         v-model="text"
         name=""
         :items="options"
@@ -186,7 +187,7 @@ const picked = computed({ get: () => text.value, set: next => text.value = next 
         <template #label="{ item }">
           <span v-bind="mark({ nodeId: (item as typeof options[number]).value })">{{ (item as typeof options[number]).label }}</span>
         </template>
-      </LazyURadioGroup>
+      </URadioGroup>
       <UButton
         v-if="!required && text"
         color="neutral"
@@ -199,7 +200,7 @@ const picked = computed({ get: () => text.value, set: next => text.value = next 
         @click="() => { text = undefined }"
       />
     </template>
-    <LazyUCheckboxGroup
+    <UCheckboxGroup
       v-else-if="type === 'checkbox_group'"
       v-model="several"
       name=""
@@ -218,7 +219,7 @@ const picked = computed({ get: () => text.value, set: next => text.value = next 
       <template #label="{ item }">
         <span v-bind="mark({ nodeId: (item as typeof options[number]).value })">{{ (item as typeof options[number]).label }}</span>
       </template>
-    </LazyUCheckboxGroup>
+    </UCheckboxGroup>
     <UCheckbox
       v-else-if="type === 'checkbox'"
       v-model="ticked"

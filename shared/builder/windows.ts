@@ -1,11 +1,13 @@
+import { BUILDER_ACTION_TARGETS } from '../constants/builder'
 import { BUILDER_WINDOW_TYPES } from '../constants/builderWindows'
-import type { BlockDefinition, BuilderDocument, BuilderNode } from '../types/builder'
+import type { BlockDefinition, BuilderActionKind, BuilderDocument, BuilderNode } from '../types/builder'
 import { hasVisibleContent } from '../utils/translations'
 import type { UiElementData } from './nuxt-ui/data'
 import elements from './nuxt-ui/elements.json'
 import { parsePointer } from './pointers'
 import { TRIGGER_SLOT, staticChildId } from './staticParts'
 import { parseVersionedType } from './upgrade'
+import { windowsWithContent } from './windowContent'
 
 const WINDOWS: ReadonlySet<string> = new Set(BUILDER_WINDOW_TYPES)
 const typeOf = (node: BuilderNode) => parseVersionedType(node.type)?.type ?? ''
@@ -25,7 +27,6 @@ const NEEDS = Object.fromEntries(Object.entries(elements.elements as unknown as 
   .flatMap(([type, element]) => [[type, element.needs], ...Object.entries(element.items ?? {}).map(([item, { needs }]) => [item, needs])])) as Readonly<Record<string, UiElementData['needs'] | undefined>>
 /** What the platform's own elements are drawn from, but prose and a form (`says`). The store fills the last five, so only the page knows whether there is something: a menu, posts, a second language. The page's trail is none: it never stands in a window (`withPlacedTrail`). */
 const OWN_NEEDS: Readonly<Record<string, UiElementData['needs']>> = {
-  button: ['label', 'action'],
   image: ['image', 'mobileImage'],
   blog_posts: 'always',
   language_select: 'always',
@@ -40,31 +41,49 @@ const asks = (node: BuilderNode): boolean => {
   return element?.field === true && given(node.settings.label) && (!element.items || shown(node).some(([, option]) => given(option.settings.label)))
 }
 
-/** Whether an element says something, or anything in it does. Where the page knows better (a picture for a phone alone), it is the page that decides (`useElementDraws`): never stricter than it. */
-const says = (node: BuilderNode): boolean => {
-  if (typeOf(node) === 'text') return hasVisibleContent(node.settings.content as string | undefined)
-  // Its button and its small texts alone draw no form.
-  if (typeOf(node) === 'form') return shown(node).some(([, child]) => asks(child))
-  const needs = OWN_NEEDS[typeOf(node)] ?? NEEDS[typeOf(node)] ?? []
-  return needs === 'always' || needs.some(name => given(node.settings[name])) || shown(node).some(([, child]) => says(child))
+/** A draft holds record ids, a rendered page the result of reading them. */
+function buttonSays({ label, to, action }: BuilderNode['settings'], opens: (id: string) => boolean): boolean {
+  if (!isRecord(action)) return given(label) && given(to)
+  if (action.kind === 'openWindow') return typeof action.window === 'string' && opens(action.window)
+  const target = action[BUILDER_ACTION_TARGETS[action.kind as BuilderActionKind]]
+  if (action.kind === 'copyCode' && isRecord(target)) return target.status === 'ok' && isRecord(target.value) && given(target.value.code)
+  return given(target)
 }
 
-/** Whether the window `id` has a name, and anything under it beside its own button: a line of text, or something in it or in its foot that says something. */
-export const windowOpens = (id: string, node: BuilderNode): boolean => given(node.settings.title)
-  && (given(node.settings.description) || shown(node).some(([childId, child]) => childId !== staticChildId(id, TRIGGER_SLOT) && says(child)))
+/** The page decides what this device shows. Here a button alone counts only if it leads somewhere. */
+function says(id: string, node: BuilderNode, opens: (id: string) => boolean): boolean {
+  const type = typeOf(node)
+  if (type === 'text') return hasVisibleContent(node.settings.content as string | undefined)
+  if (type === 'button') return buttonSays(node.settings, opens)
+  // Its button and its small texts alone draw no form.
+  if (type === 'form') return shown(node).some(([, child]) => asks(child))
+  if (WINDOWS.has(type)) {
+    const trigger = node.blocks?.[staticChildId(id, TRIGGER_SLOT)]
+    return !!trigger && !trigger.disabled && opens(id)
+  }
+  const needs = OWN_NEEDS[type] ?? NEEDS[type] ?? []
+  return needs === 'always' || needs.some(name => given(node.settings[name])) || shown(node).some(([childId, child]) => says(childId, child, opens))
+}
 
-/** The ids of the windows a visitor of the page can open: neither hidden nor in something hidden, with something to show. */
-function windowsOf(document: BuilderDocument): Set<string> {
-  const found = new Set<string>()
-  const walk = (id: string, node: BuilderNode) => {
-    if (WINDOWS.has(typeOf(node)) && windowOpens(id, node)) found.add(id)
-    for (const [childId, child] of shown(node)) walk(childId, child)
+/** The visible windows with something to show (`windowsWithContent`), for the form, the server and so the shop. A button that opens the window it stands in leads nowhere. */
+export function openableWindows(document: BuilderDocument): Set<string> {
+  const windows = new Map<string, { node: BuilderNode, inside: readonly string[] }>()
+  const walk = (id: string, node: BuilderNode, around: readonly string[]) => {
+    const window = WINDOWS.has(typeOf(node))
+    const inside = window ? [...around, id] : around
+    if (window && given(node.settings.title)) windows.set(id, { node, inside })
+    for (const [childId, child] of shown(node)) walk(childId, child, inside)
   }
   for (const id of document.order) {
     const section = document.sections[id]
-    if (section && !section.disabled) walk(id, section)
+    if (section && !section.disabled) walk(id, section, [])
   }
-  return found
+  return windowsWithContent(windows.keys(), (id, opens) => {
+    const { node, inside } = windows.get(id)!
+    const trigger = staticChildId(id, TRIGGER_SLOT)
+    return given(node.settings.description)
+      || shown(node).some(([key, child]) => key !== trigger && says(key, child, target => !inside.includes(target) && opens(target)))
+  })
 }
 
 /** `settings` with the action at `segments` changed by `change`, which is given its settings. */
@@ -96,7 +115,7 @@ export function withWindowTargets(node: BuilderNode, registry: ReadonlyMap<strin
  * button draws nothing (`readyButtonAction`), and the editor's preview says why.
  */
 export function withoutLostWindows(document: BuilderDocument, registry: ReadonlyMap<string, BlockDefinition>): BuilderDocument {
-  const there = windowsOf(document)
+  const there = openableWindows(document)
   const walk = (id: string, node: BuilderNode, around: readonly string[]): BuilderNode => {
     const own = withWindowTargets(node, registry, target => there.has(target) && !around.includes(target) ? target : undefined)
     const inside = WINDOWS.has(typeOf(node)) ? [...around, id] : around

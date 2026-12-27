@@ -341,7 +341,7 @@ const productAccordionItems = computed<AccordionItem[]>(() => [
 
           <!-- Loyalty Points Badge (logged in) / Guest CTA -->
           <WebsideLoyaltyPointsBadge
-            v-if="loggedIn && product?.id"
+            v-if="loggedIn && product && product.potentialPoints > 0"
             :product-id="product.id"
           />
           <WebsideProductGuestLoyaltyCTA

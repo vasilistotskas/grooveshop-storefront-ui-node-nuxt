@@ -46,7 +46,6 @@ const { user } = useUserSession()
 
 const localePath = useLocalePath()
 const { productUrl } = useUrls()
-const cartStore = useCartStore()
 
 const selectorQuantity = ref(1)
 
@@ -400,12 +399,14 @@ const productAccordionItems = computed<AccordionItem[]>(() => [
             :group="extras"
           />
 
-          <!-- The cart is per visitor and this page is cached. A visitor
-               without a cart is 0 € into the threshold. The assurances box
-               states the same threshold, so it stands in for this notice. -->
-          <ClientOnly>
-            <ShippingFreeShippingNotice v-if="cartEnabled && cartStore.loaded && !assurances.coversFreeShipping.value" />
-          </ClientOnly>
+          <!-- The cart is per visitor and this page is cached: the server
+               says what a visitor without a cart has to go, and the cart's
+               own distance takes its place. The assurances box says both in
+               its shipping line, so it stands in for this notice. -->
+          <ShippingFreeShippingNotice
+            v-if="cartEnabled && !assurances.coversFreeShipping.value"
+            keep-room
+          />
 
           <!-- Promotions that apply to THIS product, resolved by Django
                against the same rules the cart engine uses. BELOW the buy

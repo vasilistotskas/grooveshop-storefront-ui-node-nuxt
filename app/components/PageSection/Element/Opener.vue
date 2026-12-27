@@ -22,10 +22,9 @@ const props = defineProps<{ type: string, part: UiPart }>()
 const { t } = useStoreI18n('components/PageSection/Element/Opener')
 const { $i18n: { t: shared } } = useNuxtApp()
 const mark = useBuilderMark()
-const draws = useElementDraws()
 const read = useButtonElement()
 const linkTo = useLinkTo()
-const { isOpened } = usePageWindows()
+const { draws, isOpened } = usePageWindows()
 const { icons } = useAppConfig().ui
 const route = useRoute()
 const onCanvas = useBuilderSurface() === 'canvas'

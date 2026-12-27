@@ -13,7 +13,9 @@ import { formBusInjectionKey, formErrorsInjectionKey, formInputsInjectionKey } f
  * split from the line on every change (`splitStreetNumber`).
  *
  * A line whose number cannot be told apart leaves it blank, and the form's own
- * rule refuses it under `numberName`. That error is this field's: it asks for
+ * rule refuses it under `numberName`. That is this field's to say, and sooner
+ * than the form says what is wrong (`UForm`: at the press of its button): once
+ * the line is left, so that a number it finds itself needs no second press. It asks for
  * the number, in an input of its own when the line holds a digit (filled in
  * when the line can mean only one: `houseNumberIn`), and offers to say that the
  * street has none (`NO_STREET_NUMBER`), which keeps the line as it is.
@@ -50,6 +52,7 @@ const { t } = useStoreI18n('components/Form/StreetInput')
 const formBus = inject(formBusInjectionKey, undefined)
 const formErrors = inject(formErrorsInjectionKey, null)
 const formInputs = inject(formInputsInjectionKey, undefined)
+const { pressing, afterPress } = useAfterPress()
 
 /** The line as the shopper sees it. */
 const line = ref('')
@@ -91,7 +94,9 @@ const errorOf = (name: string) => formErrors?.value.find(error => error.name ===
 
 /** The street is there and its number is not: what the form refuses is ours to ask. */
 const numberMissing = computed(() => /\p{L}/u.test(street.value) && !streetNumber.value.trim())
-const asksForNumber = computed(() => numberMissing.value && Boolean(errorOf(props.numberName)))
+/** The shopper has been done with the line once: from then on a missing number is asked for. */
+const left = ref(false)
+const asksForNumber = computed(() => numberMissing.value && (left.value || Boolean(errorOf(props.numberName))))
 const asking = computed(() => asked.value || asksForNumber.value)
 const holdsDigit = computed(() => /\d/.test(line.value))
 // The number carries what follows it where there is no second line, so its limit is about that text.
@@ -189,12 +194,18 @@ function onInput(event: Event) {
 /** The shopper is done with the line: a number found in it settles the question. */
 function onChange() {
   typing = false
-  if (asked.value) moveRest()
-  else setAnswer('')
-  if (asksForNumber.value) offerGuess()
-  if (!moved) return
-  if (isSameAddress(line.value, moved.from)) remember({ ...moved, from: written })
-  else putRest(null)
+  // A question that came or went now would move what is being pressed away
+  // from under the press (`useAfterPress`).
+  afterPress(() => {
+    if (asked.value) moveRest()
+    else setAnswer('')
+    if (asksForNumber.value) offerGuess()
+    if (moved) {
+      if (isSameAddress(line.value, moved.from)) remember({ ...moved, from: written })
+      else putRest(null)
+    }
+    left.value = true
+  })
 }
 
 function answerWith(value: string) {
@@ -229,7 +240,12 @@ function onNumberInput(value: string) {
   formBus?.emit({ type: 'change', name: props.name })
 }
 
+/** The shopper is done with the number: its input may go, once the press that left it is let go of. */
 function onNumberChange() {
+  afterPress(settleNumber)
+}
+
+function settleNumber() {
   if (!settled) return moveRest()
   let number = answered.value
   // Emptied: the old number is still the one a new one takes the place of.
@@ -293,25 +309,14 @@ function putRest(next: MovedRest | null) {
 // appears in. The number's input takes it back, unless the shopper has since
 // done anything else: pressed somewhere, typed, or had the line filled.
 let leftFor: Element | null = null
-// A press moves the focus before it is let go of. A release or a key ends it,
-// not a timer: a busy page runs the input waiting for it first.
-let pressing = false
-useEventListener('mousedown', () => {
+useEventListener(['mousedown', 'keydown'], () => {
   leftFor = null
-  pressing = true
-}, { capture: true })
-useEventListener('mouseup', () => {
-  pressing = false
-}, { capture: true })
-useEventListener('keydown', () => {
-  leftFor = null
-  pressing = false
 }, { capture: true })
 
 /** Remembers where the focus went when it left the line for a control after it. */
 function onBlur(event: FocusEvent) {
   const to = event.relatedTarget
-  leftFor = !pressing
+  leftFor = !pressing.value
     && to instanceof Element
     && (event.target as Element).compareDocumentPosition(to) & Node.DOCUMENT_POSITION_FOLLOWING
     ? to

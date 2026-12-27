@@ -40,6 +40,11 @@ describe('withoutLostWindows', () => {
     ['that is hidden', { w: node('modal', { title: 'Μεγέθη' }, { t: words }, { disabled: true }) }],
     ['in a hidden section', { w: node('modal', { title: 'Μεγέθη' }, { t: words }) }, { disabled: true }],
     ['in a hidden card', { c: node('card', {}, { w: node('modal', { title: 'Μεγέθη' }, { t: words }) }, { disabled: true }) }],
+    ['with only a label', { w: node('modal', { title: 'Μεγέθη' }, { b: node('button', { label: 'Αγορές' }) }) }],
+    ['with a lost action', { w: node('modal', { title: 'Μεγέθη' }, { b: node('button', { action: { kind: 'addToCart', product: { status: 'missing' } } }) }) }],
+    ['with only a button for an empty panel', { w: node('modal', { title: 'Μεγέθη' }, { b: opener('v') }), v: node('slideover', { title: 'Υλικά' }) }],
+    ['with only a cycle of buttons', { w: node('modal', { title: 'Μεγέθη' }, { b: opener('v') }), v: node('slideover', { title: 'Υλικά' }, { c: opener('w') }) }],
+    ['with only an empty nested window', { w: node('modal', { title: 'Μεγέθη' }, { v: node('slideover', { title: 'Υλικά' }, { 'v-trigger': node('button', { label: 'Δείτε' }) }) }) }],
     ['with no title', { w: node('modal', { title: ' ' }, { t: words }) }],
     ['with nothing in it but its own button', { w: node('modal', { title: 'Μεγέθη' }, { [staticChildId('w', 'trigger')]: node('button', { label: 'Δείτε περισσότερα' }), [staticChildId('w', 'footer')]: node('element_slot') }) }],
     ['with a text nobody has written', { w: node('modal', { title: 'Μεγέθη' }, { t: node('text'), u: node('text', { content: '<p> </p>' }), c: node('card', {}, { t2: node('text') }) }) }],
@@ -50,6 +55,12 @@ describe('withoutLostWindows', () => {
   ])('leaves a button without a window %s, and leaves its action, so it falls back to no link', (_, second, extra) => {
     const { sections } = withoutLostWindows(page({ go: opener() }, second, extra), registry)
     expect(sections.a!.blocks!.go!.settings).toEqual({ label: 'Μεγέθη', action: { kind: 'openWindow' } })
+  })
+
+  it('keeps every button of a long chain of windows whose last has something, two to each window', () => {
+    const windows = Object.fromEntries(Array.from({ length: 24 }, (_, at) => [`w${at}`, node('modal', { title: 'Μεγέθη' }, at === 23 ? { t: words } : { [`a${at}`]: opener(`w${at + 1}`), [`b${at}`]: opener(`w${at + 1}`) })]))
+    const document = page({ go: opener('w0') }, windows)
+    expect(withoutLostWindows(document, registry)).toEqual(document)
   })
 
   it('leaves a button in a window without that same window, but with another', () => {
