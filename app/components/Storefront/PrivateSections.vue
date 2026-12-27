@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 /**
- * The store's sections of a page that is somebody's own (the cart, the
- * checkout, the account, the sign-in), below its working part, which nothing
- * here can hold up or take away:
+ * The store's sections of a private page that is no template yet (the checkout,
+ * the sign-in), below its working part, which nothing here can hold up or take
+ * away:
  *
  * - the browser draws them, after the page is there, so a section that never
  *   finishes leaves the page and the sections around it as they are;

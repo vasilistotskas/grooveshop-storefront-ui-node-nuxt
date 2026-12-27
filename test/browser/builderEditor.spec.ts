@@ -242,6 +242,36 @@ describe.concurrent.each(DESIGNS)('the cart in the editor, in the design %s', (d
   }, 60000)
 })
 
+describe.concurrent.each(DESIGNS)('the account in the editor, in the design %s', (design) => {
+  it.each([
+    ['account', 'Επισκόπηση λογαριασμού', false],
+    ['account-page', 'Σελίδα λογαριασμού', true],
+  ] as const)('opens "%s" on sample data with its page first, takes a section below it, and says which page it shows', async (name, anchor, oneOfMany) => {
+    const saved = editedPage(design, name)
+    const { visitor, page } = await openEditor(design, name, undefined)
+    const preview = page.frameLocator('iframe').locator('main')
+    const main = PAGE_ANCHORS[name]
+    const marked = preview.locator(`[data-builder-node="${main}"]`)
+    await marked.locator('h1').waitFor({ state: 'attached' })
+    expect(await page.locator('iframe').getAttribute('src')).toBe(`/_builder/template/${name}?builder-canvas`)
+    expect(await page.getByText('Οι άλλες σελίδες του λογαριασμού δεν έχουν δική τους προεπισκόπηση').count()).toBe(oneOfMany ? 1 : 0)
+    expect(await page.getByRole('treeitem', { name: anchor }).first().textContent()).toContain('μένει πάντα πρώτη')
+    expect(await page.getByRole('button', { name: SHARE }).count()).toBe(0)
+    expect(saved.revision).toBe(0)
+
+    await page.getByRole('button', { name: 'Προσθήκη ενότητας: Αυτή η σελίδα' }).click()
+    const library = page.getByRole('dialog')
+    await library.getByRole('option', { name: /^Κείμενο/ }).first().waitFor()
+    // What asks for an address, and what loads another site, is not offered here.
+    expect(await library.getByRole('option', { name: /^Εγγραφή στο newsletter|^Newsletter/ }).count()).toBe(0)
+    await library.getByRole('option', { name: /^Κείμενο/ }).first().click()
+    await vi.waitFor(() => expect([saved.revision, saved.saves.map(order => [order[0], order.length])]).toEqual([1, [[main, 2]]]), { timeout: 15000 })
+    await vi.waitFor(async () => expect(await preview.locator('[data-builder-node]').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-builder-node')))).toEqual(saved.saves[0]), { timeout: 15000 })
+    await marked.locator('h1').waitFor()
+    await visitor.close()
+  }, 60000)
+})
+
 describe.concurrent.each(DESIGNS)('the contact page in the editor, in the design %s', (design) => {
   it('opens an old page with its form, which moves, is published, and comes back from a new start by undo', async () => {
     const saved = editedPage(design, 'contact')
