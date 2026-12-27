@@ -4,41 +4,22 @@
  * (`useCheckoutForm`'s `deliveryUnavailable`): for instance when its only
  * courier has no credentials yet. Replaces the step form so the shopper
  * never faces an empty country picker, and surfaces the store's contact
- * details (`useMerchantIdentity`) alongside links to the contact page and
+ * details (`useContactMethods`) alongside links to the contact page and
  * back to the cart. Shared across every design.
  */
 const { t } = useStoreI18n('components/Checkout/NoDelivery')
 const localePath = useLocalePath()
-const { identity } = useMerchantIdentity()
-
-const phone = computed(() => identity.value?.phone?.trim() || null)
-const email = computed(() => identity.value?.email?.trim() || null)
+const { phone, email } = useContactMethods()
 </script>
 
 <template>
-  <section
-    aria-labelledby="checkout-no-delivery-title"
+  <CheckoutNotice
+    icon="i-lucide-truck"
+    :title="t('title')"
+    :lead="t('lead')"
+    heading="h2"
     data-testid="checkout-no-delivery"
-    class="
-      mx-auto flex max-w-xl flex-col items-start gap-4 rounded-[1.25rem]
-      bg-default p-6 ring ring-default
-      sm:p-8
-    "
   >
-    <UIcon
-      name="i-lucide-truck"
-      class="size-8 text-highlighted"
-    />
-    <h2
-      id="checkout-no-delivery-title"
-      class="text-2xl font-bold text-balance text-highlighted"
-    >
-      {{ t('title') }}
-    </h2>
-    <p class="text-toned">
-      {{ t('lead') }}
-    </p>
-
     <ul
       v-if="phone || email"
       class="flex flex-col gap-1.5 text-sm text-highlighted"
@@ -90,7 +71,7 @@ const email = computed(() => identity.value?.email?.trim() || null)
         size="lg"
       />
     </div>
-  </section>
+  </CheckoutNotice>
 </template>
 
 <i18n lang="yaml">

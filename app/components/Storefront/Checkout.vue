@@ -90,7 +90,7 @@ const quotedPayWayOptions = useQuotedPayWayOptions(payWayOptions, quote)
 // the checkout page. The eventID is stashed inside useCheckoutSubmit
 // so the order POST body forwards it to Django for server-side dedup.
 onMounted(() => {
-  fireInitiateCheckout()
+  if (!deliveryUnavailable.value) fireInitiateCheckout()
 })
 
 // The button, the stepper and the retry all submit the active step's form.
@@ -153,7 +153,13 @@ useSeoMeta({
     class="sr-only"
   />
 
-  <CheckoutNoDelivery v-if="deliveryUnavailable" />
+  <div
+    v-if="deliveryUnavailable"
+    class="flex flex-col gap-6"
+  >
+    <OrderAwaitingPaymentReminder />
+    <CheckoutNoDelivery />
+  </div>
 
   <template v-else>
     <!-- Clicks go through `onStepSelect`: backward jumps are free, a

@@ -22,7 +22,7 @@ import { makeShippingPolicyRow } from '~~/test/fixtures/shippingPolicy'
  * The checkout composables are replaced by the state the page reads:
  * what happens inside a step is each step component's own suite.
  */
-const { state, submit, prevStep } = vi.hoisted(() => ({
+const { state, submit, prevStep, fireInitiateCheckout } = vi.hoisted(() => ({
   state: {
     step: 0,
     payWay: null as number | null,
@@ -39,6 +39,7 @@ const { state, submit, prevStep } = vi.hoisted(() => ({
   },
   submit: vi.fn(() => Promise.resolve()),
   prevStep: vi.fn(),
+  fireInitiateCheckout: vi.fn(),
 }))
 
 // The order's newsletter box (`useNewsletterOptIn` has its own spec): the
@@ -138,7 +139,7 @@ mockNuxtImport('useCheckoutSubmit', () => (options: { onOrderCreated: (order: Or
     onLoyaltyCleared: vi.fn(),
     onGiftCardApplied: vi.fn(),
     onGiftCardRemoved: vi.fn(),
-    fireInitiateCheckout: vi.fn(),
+    fireInitiateCheckout,
     legalTextsChanged: ref(state.legalTextsChanged),
   }
 })
@@ -536,16 +537,6 @@ describe.each([
     const second = await mountOnStep(1)
     expect(second.find('[data-testid="delivery-and-payment"]').exists()).toBe(false)
   })
-
-  it('shows the no-delivery notice instead of the form when the store delivers nowhere', async () => {
-    state.deliveryUnavailable = true
-    const wrapper = await mountOnStep(0)
-
-    expect(wrapper.find('[data-testid="checkout-no-delivery"]').exists()).toBe(true)
-    expect(wrapper.find('[data-step]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="checkout-cta"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="checkout-sidebar-cta"]').exists()).toBe(false)
-  })
 })
 
 describe('Checkout stepper headers (webside)', () => {
@@ -822,5 +813,31 @@ describe('Points cap (webside)', () => {
     await flushPromises()
 
     expect(wrapper.get('[data-max-discount]').attributes('data-max-discount')).toBe('80')
+  })
+})
+
+describe.each([['default', Checkout], ['webside', WebsideCheckout]] as const)('A store that delivers nowhere (%s)', (_design, component) => {
+  const mount = () => mountSuspended(component, {
+    route: false,
+    global: { stubs: { OrderAwaitingPaymentReminder: true, CheckoutSidebar: true } },
+  })
+
+  it('says so in place of the steps, under the order that still waits for its payment', async () => {
+    state.deliveryUnavailable = true
+    const wrapper = await mount()
+
+    const notice = wrapper.get('[data-testid="checkout-no-delivery"]')
+    const reminder = wrapper.get('order-awaiting-payment-reminder-stub')
+    expect(reminder.element.compareDocumentPosition(notice.element)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(wrapper.find('form').exists()).toBe(false)
+    expect(wrapper.find('button[form]').exists()).toBe(false)
+  })
+
+  it.each([[true, 0], [false, 1]])('counts a checkout as started only where one can be (delivers nowhere: %s)', async (deliveryUnavailable, times) => {
+    fireInitiateCheckout.mockClear()
+    state.deliveryUnavailable = deliveryUnavailable
+    await mount()
+
+    expect(fireInitiateCheckout).toHaveBeenCalledTimes(times)
   })
 })

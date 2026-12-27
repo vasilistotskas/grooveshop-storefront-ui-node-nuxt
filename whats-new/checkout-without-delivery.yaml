@@ -1,0 +1,10 @@
+kind: fixed
+area: sales
+audience: staff
+feature: cart
+el:
+  title: Το κατάστημα που δεν στέλνει πουθενά το λέει
+  body: Όταν δεν υπάρχει ενεργός τρόπος αποστολής, η ολοκλήρωση αγοράς λέει ότι δεν γίνονται αποστολές και δείχνει το τηλέφωνο και το email σας, στη θέση μιας άδειας λίστας χωρών.
+en:
+  title: A store that delivers nowhere says so
+  body: When no delivery method is active, the checkout says that there are no deliveries and shows your phone and email, in place of an empty list of countries.
