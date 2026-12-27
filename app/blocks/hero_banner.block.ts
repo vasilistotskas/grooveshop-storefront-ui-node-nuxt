@@ -9,23 +9,27 @@ import * as z from 'zod'
  */
 export default defineBlock({
   type: 'hero_banner',
-  purpose: `The top of a page: a large picture with an eyebrow, a heading, a subheading, up to two buttons and an optional proof row of figures, left or centre aligned on a light or dark theme; or the picture in a dashed ring beside the copy, the copy on a card over the picture's lower edge, or large type alone. Use it as the first section of a home or landing page.`,
+  purpose: `The top of a page: a large picture with an eyebrow, a heading, a subheading, up to two buttons and an optional proof row of figures, left or centre aligned on a light or dark theme; or the whole picture beside the copy, on either side; or the picture in a dashed ring beside the copy, the copy on a card over the picture's lower edge, or large type alone. Use it as the first section of a home or landing page, or, with the picture beside it, of a page that opens with a few paragraphs.`,
   version: 5,
   kinds: ['section'],
   schema: z.object({
     heading: builderField.text(200).optional(),
-    subheading: builderField.text(500).optional(),
+    /** Its line breaks are kept in the `split` layout, whose copy may run to a few paragraphs. */
+    subheading: builderField.text(1500).optional(),
     eyebrow: builderField.text(100).optional(),
     overlayOpacity: builderField.number(0, 1).optional(),
     decor: z.enum(['orbs', 'gradient']).optional(),
     align: z.enum(['left']).optional(),
     theme: z.enum(['light', 'dark']).optional(),
     /**
+     * `split`: the whole picture beside the copy, on the page's own ground;
      * `ring`: the picture in a dashed ring beside the copy, on a tint of the
      * store's primary colour; `card`: the copy on a card over the picture's
      * lower edge; `type`: the copy alone. Left out, the copy over the picture.
      */
-    layout: z.enum(['ring', 'card', 'type']).optional(),
+    layout: z.enum(['split', 'ring', 'card', 'type']).optional(),
+    /** The side of the `split` layout's picture where there is room for two; under the copy on a phone. Left out, on the right. */
+    imagePosition: z.enum(['left']).optional(),
     /** One letter drawn huge and faint behind the copy of the `ring` layout. */
     backdropLetter: builderField.text(2).optional(),
   }),

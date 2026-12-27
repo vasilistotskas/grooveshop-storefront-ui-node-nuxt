@@ -63,6 +63,8 @@ const props = withDefaults(defineProps<{
   headingSize?: 'md' | 'lg'
   /** Where the heading row stands, over content that stands there too: left out, at the edge the text is read from. */
   align?: 'center' | 'end'
+  /** `narrow`: the heading row and what is under it in a column in the middle of the page, for prose (WCAG 1.4.8: 80 characters a line). */
+  width?: 'narrow'
   /** Drop the container for a band that runs edge to edge. */
   bleed?: boolean
   /** The section's look: `PageSection/BandBold` or `PageSection/BandMagazine`. */
@@ -160,6 +162,7 @@ const lineColour = computed(() => props.surface === 'primary' ? 'text-highlighte
         flex flex-col gap-5
         lg:gap-7
       "
+      :class="width === 'narrow' && 'max-w-3xl'"
     >
       <slot name="header">
         <div

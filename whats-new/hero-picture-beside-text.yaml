@@ -1,0 +1,11 @@
+kind: new
+area: content
+audience: staff
+feature: null
+requires: []
+el:
+  title: Εικόνα δίπλα στο κείμενο, στην αρχή της σελίδας
+  body: Το Κεντρικό banner έχει μια νέα διάταξη, «Εικόνα δίπλα στο κείμενο». Δείχνει ολόκληρη την εικόνα, δεξιά ή αριστερά, και χωρά μερικές παραγράφους. Το Κείμενο μπορεί να μπει σε μια στενή στήλη στη μέση της σελίδας, για να διαβάζεται πιο εύκολα.
+en:
+  title: A picture beside the text at the top of a page
+  body: The Hero banner has a new layout, "Picture beside the text". It shows the whole picture, on the right or the left, and has room for a few paragraphs. A Text section can sit in a narrow column in the middle of the page, so it is easier to read.

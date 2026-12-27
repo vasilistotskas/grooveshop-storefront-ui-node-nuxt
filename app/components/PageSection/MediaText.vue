@@ -4,7 +4,8 @@
  * (`imageBelow`), the argument then centred above it.
  *
  * The picture is cropped to the section's shape, unless `imageFit: 'whole'`
- * keeps all of it: a crop cuts the words off a diagram.
+ * keeps all of it, on the section's own ground: a crop cuts the words off a
+ * diagram, and one is often a drawing on nothing, which a box behind it frames.
  *
  * `emphasis` is a SUBSTRING of `body` set in the emphasis weight rather
  * than an HTML prop: the body renders as text, so one bold phrase can
@@ -108,9 +109,9 @@ const bodyParts = computed(() => emphasisParts(props.body ?? '', props.emphasis)
         v-bind="{ ...picture?.mark, ...(pictureBox(shown, whole, imageBelow) ?? { width: 720, height: 540, fit: 'cover' }) }"
         :src="shown.path"
         :alt="alt"
-        class="rounded-xl bg-elevated"
+        class="rounded-xl"
         :class="[
-          whole ? 'mx-auto h-auto max-w-full' : ['w-full object-cover', imageBelow ? `
+          whole ? 'mx-auto h-auto max-w-full' : ['w-full bg-elevated object-cover', imageBelow ? `
             aspect-video h-auto
           ` : `
             h-64
