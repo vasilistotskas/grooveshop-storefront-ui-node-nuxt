@@ -1,3 +1,9 @@
+# [3.446.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.445.1...v3.446.0) (2026-12-27)
+
+### Features
+
+* **seo:** a post's languages come from the list, and a sitemap too large for one file is known before it matters ([#980](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/980)) ([371b146](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/371b146df919fba26caf52ca03c3668f8f536c6a)), closes [#967](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/967) [vasilistotskas/grooveshop-django-api#1462](https://github.com/vasilistotskas/grooveshop-django-api/issues/1462)
+
 ## [3.445.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.445.0...v3.445.1) (2026-12-27)
 
 ### Bug Fixes
