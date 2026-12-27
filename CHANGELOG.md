@@ -1,3 +1,9 @@
+# [3.442.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.441.2...v3.442.0) (2026-12-27)
+
+### Features
+
+* **builder:** checked upgrades, one shape and size for form fields, share links as documents of their own ([#971](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/971)) ([244f4cc](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/244f4cc3e6d73b3a398948c3e38a5801521e84b6)), closes [#944](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/944) [#949](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/949) [#925](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/925) [#935](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/935) [#970](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/970)
+
 ## [3.441.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.441.1...v3.441.2) (2026-12-27)
 
 ### Bug Fixes
