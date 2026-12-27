@@ -144,13 +144,17 @@ it('waits for no document: the page is there while it is read', async () => {
   await vi.waitFor(() => expect(words(wrapper)).toEqual(['the page', 'late']))
 })
 
-it('takes no section that asks the store for something under an address that holds a key', async () => {
-  api.routes({ '/api/builder/pages/sign-in': answer([text('first'), makeBuilderSection({ id: 'promises', componentType: 'store_assurances' }), text('last')]), '/api/pay-way': [] })
-  goTo('account-password-reset-key-key')
-  route.fullPath = '/account/password/reset/key/9-a-key'
-  const keyed = await mountSuspended(defineComponent({ setup: () => () => h('main', [h(AuthPage, null, { default: () => h(Page) })]) }), { route: false })
-  await vi.waitFor(() => expect(keyed.findAll('p').map(node => node.text())).toEqual(['the page', 'first', 'last']))
-  expect(keyed.findComponent({ name: 'StoreAssurances' }).exists()).toBe(false)
+it.each([
+  ['under an address that holds a key', '/account/password/reset/key/9-a-key', []],
+  ['when the page to go on to holds one', '/account/login?next=/cart/recover/9-a-key', []],
+  ['but on any other', '/account/login?next=/cart', ['/api/pay-way']],
+])('asks the store for nothing on a section\'s behalf %s', async (_, address, asked) => {
+  api.routes({ '/api/builder/pages/sign-in': answer([text('first'), makeBuilderSection({ id: 'promises', componentType: 'store_assurances' }), text('last')]), '/api/pay-way': [], '/api/shipping/*': [], '/api/settings/*': {} })
+  goTo('account-login')
+  route.fullPath = address
+  const wrapper = await mountSuspended(defineComponent({ setup: () => () => h('main', [h(AuthPage, null, { default: () => h(Page) })]) }), { route: false })
+  await vi.waitFor(() => expect(wrapper.findAll('p').map(node => node.text())).toEqual(['the page', 'first', 'last']))
+  expect(api.callsTo('/api/pay-way').map(({ url }) => url)).toEqual(asked)
   route.fullPath = '/account'
 })
 
