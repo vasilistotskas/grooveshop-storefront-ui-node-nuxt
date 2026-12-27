@@ -1,6 +1,6 @@
 import type { DataRecords } from '~~/shared/types/builderData'
 
-/** A button's `action` setting as its section receives it: the record it acts on resolved, or why there is none. A store with a feature off gets the kind alone (`withoutDisabledActions`). */
+/** A button's `action` setting as its section receives it: the record it acts on resolved, or why there is none. A store with a feature off gets the kind alone (`withoutRefusedActions`). */
 export type ButtonElementAction
   = | { kind: 'addToCart' | 'addToFavourites', product?: ResolvedRef<ProductCard> }
     | { kind: 'copyCode', promotion?: ResolvedRef<DataRecords['promotion']> }

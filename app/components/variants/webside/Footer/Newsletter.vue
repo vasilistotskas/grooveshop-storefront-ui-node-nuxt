@@ -100,7 +100,7 @@ async function onSubmit(event: FormSubmitEvent<Parameters<typeof subscribe>[0]>)
       <UFormField
         name="email"
         :label="t('email_label')"
-        :ui="{ label: 'sr-only' }"
+        :ui="HIDDEN_LABEL_FIELD_UI"
       >
         <div class="flex gap-2">
           <UInput

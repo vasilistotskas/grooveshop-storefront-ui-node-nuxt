@@ -48,6 +48,7 @@ watch(libraryError, (failure) => {
 const current = ref<Asset>()
 const alt = ref<Record<string, string>>({})
 const busy = ref(false)
+usePageHold().holdWhile(() => busy.value)
 const confirmingDelete = ref(false)
 
 watch(current, (asset) => {

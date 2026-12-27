@@ -48,7 +48,6 @@ async function remove() {
     await deleteCartItem(props.cartItem.id)
   }
   catch (error) {
-    log.error({ action: 'cart:deleteItem', error })
     notify(CART_REMOVE_TOAST_ID, error, { title: t('toast.delete_failed') })
     return
   }
@@ -75,7 +74,6 @@ async function remove() {
               await createCartItem({ product: snapshot.productId, quantity: snapshot.quantity })
             }
             catch (error) {
-              log.error({ action: 'cart:undoRemove', error })
               notify('ItemCard:2', error, { title: t('toast.undo_failed') })
             }
           },

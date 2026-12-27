@@ -73,6 +73,23 @@ describe('useGiftCardPurchase, the legal texts', () => {
     expect(step.value).toBe('payment')
   })
 
+  it('keeps the page from being loaded again from the press until the payment ends, and not after a refusal', async () => {
+    const { held } = usePageHold()
+    const { promise, reject } = Promise.withResolvers<unknown>()
+    routes({ [PURCHASE]: () => promise })
+    const { startPurchase } = await mount()
+    expect(held.value).toBe(false)
+    const refused = startPurchase()
+    expect(held.value).toBe(true)
+    reject(new Error('refused'))
+    await refused
+    expect(held.value).toBe(false)
+
+    routes()
+    await startPurchase()
+    expect(held.value).toBe(true)
+  })
+
   it('links a text Django says changed, and sends its new version on the next press', async () => {
     routes({ [PURCHASE]: refusedAsChanged })
     const { startPurchase, step, purchaseError, legalTextsChanged } = await mount()

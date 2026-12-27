@@ -6,6 +6,10 @@ const tenantStore = useTenantStore()
 const checkoutHeader = computed(() =>
   resolveChrome('checkout_header', tenantStore.schemaName),
 )
+// So does what stands around the page: its measure, the store's sections below it and its last line.
+const checkoutFrame = computed(() =>
+  resolveChrome('checkout_frame', tenantStore.schemaName),
+)
 </script>
 
 <template>
@@ -22,7 +26,9 @@ const checkoutHeader = computed(() =>
         data-clarity-mask="true"
         class="flex w-full flex-1 flex-col"
       >
-        <slot />
+        <component :is="checkoutFrame">
+          <slot />
+        </component>
       </section>
     </UMain>
   </div>

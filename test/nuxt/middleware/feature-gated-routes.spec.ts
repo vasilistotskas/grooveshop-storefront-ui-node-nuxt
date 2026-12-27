@@ -15,6 +15,8 @@ import loyaltyEnabled from '~/middleware/loyalty-enabled'
 import newsletterEnabled from '~/middleware/newsletter-enabled'
 import promotionsEnabled from '~/middleware/promotions-enabled'
 import { FEATURE_GATED_ROUTES, blockedFeaturePaths, featureRouteAllowed, isFeaturePathBlocked } from '~~/shared/utils/gatedRoutes'
+import privatePreview from '~/middleware/0.private-preview.global'
+import { privatePreviewOf } from '~~/shared/utils/privatePreview'
 import { validTenantConfig } from '~~/test/fixtures/tenantConfig'
 import { setTenant } from '~~/test/helpers/tenant'
 
@@ -33,6 +35,8 @@ import { setTenant } from '~~/test/helpers/tenant'
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
 mockNuxtImport('$api', () => api)
 mockNuxtImport('$fetch', () => api)
+// A preview that is there is a document of its own, which a link loads.
+mockNuxtImport('navigateTo', () => vi.fn())
 
 /** Every feature gate a page can name (`app/middleware/*-enabled.ts`). */
 const MIDDLEWARE: Record<string, RouteMiddleware> = {
@@ -58,11 +62,13 @@ const featuresWith = (on: boolean) =>
 
 function middlewaresOf(path: string): RouteMiddleware[] {
   const names = [useRouter().resolve(path).meta.middleware ?? []].flat().filter(isFeatureGate)
-  return names.map((name) => {
+  const gates = names.map((name) => {
     const middleware = typeof name === 'string' ? MIDDLEWARE[name] : undefined
     if (!middleware) throw new Error(`${path}: no middleware in this spec for ${String(name)}`)
     return middleware
   })
+  // The private pages' previews pass one of their own, whatever their page names.
+  return privatePreviewOf(path) ? [privatePreview, ...gates] : gates
 }
 
 /**
@@ -159,6 +165,15 @@ describe('the pages that need the cart', () => {
 
     expect(first).toBe('cart-enabled')
     await expect(Promise.resolve().then(() => cartEnabled(to, to))).rejects.toMatchObject({ status: 404 })
+  })
+})
+
+describe('the order confirmation', () => {
+  it('is there on a store that has closed its cart since, for whoever ordered, and its preview is not', async () => {
+    setTenant({ features: { ...featuresWith(true), cart: false } })
+
+    expect(await outcome('/checkout/success')).toBe('served')
+    expect(await outcome('/_builder/template/checkout-success')).toBe(404)
   })
 })
 

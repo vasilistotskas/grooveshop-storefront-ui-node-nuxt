@@ -237,283 +237,264 @@ useSeoMeta({
 </script>
 
 <template>
-  <WebsidePageWrapper class="max-w-6xl">
+  <div
+    class="
+      flex flex-col gap-8 pt-2
+      md:pt-4
+      lg:flex-row
+    "
+  >
+    <!-- Not drawn: the steps are what the eye reads. -->
+    <WebsidePageTitle
+      :text="t('title')"
+      class="sr-only"
+    />
+    <!-- Main Content -->
+    <div
+      ref="main"
+      class="flex-1"
+    >
+      <OrderAwaitingPaymentReminder class="mb-6" />
+
+      <!-- Stock Error Alert -->
+      <CheckoutSubmitError
+        class="mb-6"
+        :error="submitError"
+        :retry-wait="retryWait"
+        :can-retry="currentStep === 2 && !sidebarCtaDisabled && !quotePending && !isSubmitting"
+        @retry="submitStep"
+      />
+
+      <WebsideCheckoutStockErrorAlert
+        v-if="stockError?.show"
+        :stock-error="stockError"
+        @dismiss="stockError = null"
+        @retry="handleStockRetry"
+      />
+
+      <!-- Stepper. Header clicks go through ``onStepSelect`` so
+           the per-step Zod schema gates forward jumps the same way
+           the sidebar "Συνέχεια" / "Ολοκλήρωση Παραγγελίας" CTA
+           does, while backward jumps are free. ``:linear="false"``
+           is required: Reka's linear mode silently swallows clicks
+           on future steps in ``mousedown.left`` before our handler
+           runs, so we keep all the gating server-side. -->
+      <Steps
+        :model-value="currentStep"
+        :linear="false"
+        :items="[
+          { title: t('steps.details'), icon: 'i-heroicons-user-circle' },
+          { title: t('steps.delivery'), icon: 'i-heroicons-truck' },
+          { title: t('steps.payment'), icon: 'i-heroicons-credit-card' },
+        ]"
+        class="mb-6"
+        @update:model-value="onStepSelect"
+      />
+
+      <!-- Every order passes the first step: the store's delivery limits
+           and pay ways are stated above its form. -->
+      <CheckoutDeliveryAndPayment
+        v-if="currentStep === 0 && !awaitsOnlinePayment"
+        class="mb-6"
+      />
+
+      <NuxtErrorBoundary @error="onBoundaryError">
+        <ChunkFailureBoundary>
+          <!-- Online Payment View (Stripe or Viva Wallet) -->
+          <WebsideCheckoutOnlinePaymentView
+            v-if="awaitsOnlinePayment && createdOrder"
+            :created-order="createdOrder"
+            :selected-pay-way="selectedPayWay!"
+            :is-stripe-payment="isStripePayment"
+            :is-viva-wallet-payment="isVivaWalletPayment"
+            @payment-error="onPaymentError"
+            @back-to-form="backToForm"
+          />
+
+          <!-- Step 0: Personal Info -->
+          <WebsideCheckoutStepPersonalInfo
+            v-else-if="currentStep === 0"
+            v-model:form-state="formState"
+            :schema="step1Schema"
+            :country-options="countryOptions"
+            :server-errors="stepErrors[CHECKOUT_STEP.details]"
+            :saved-addresses="savedAddresses"
+            :selected-saved-address-id="selectedSavedAddressId"
+            :mode="addressEntryMode"
+            @next="() => nextStep(CHECKOUT_STEP.details)"
+            @select-saved-address="selectSavedAddress"
+            @use-new-address="useNewAddress"
+            @edit-address="editSelectedAddress"
+          />
+
+          <!-- Step 1: Delivery: the method, the point or the address -->
+          <WebsideCheckoutStepShipping
+            v-else-if="currentStep === 1"
+            v-model:form-state="formState"
+            :schema="step2Schema"
+            :api-options="shippingOptions"
+            :quoted-options="quote?.shippingOptions ?? null"
+            :quote-pending="quotePending"
+            :options-error="shippingOptionsError"
+            :over-weight="shippingOverWeight"
+            :region-options="regionOptions"
+            :retry-regions="retryRegions"
+            :postcode-example="postcodeExample"
+            :selected-country="selectedCountry"
+            :acs-enabled="acsEnabled"
+            :b2b-invoicing-enabled="b2bInvoicingEnabled"
+            :mode="addressEntryMode"
+            :selected-saved-address-id="selectedSavedAddressId"
+            :server-errors="stepErrors[CHECKOUT_STEP.delivery]"
+            @next="() => nextStep(CHECKOUT_STEP.delivery)"
+            @back="prevStep"
+            @retry-options="retryShippingOptions"
+          />
+
+          <!-- Step 2: Payment -->
+          <WebsideCheckoutStepPayment
+            v-else-if="currentStep === 2"
+            v-model:form-state="formState"
+            :schema="step3Schema"
+            :pay-way-options="quotedPayWayOptions"
+            @submit="onSubmit"
+            @back="prevStep"
+          />
+        </ChunkFailureBoundary>
+
+        <template #error="{ error, clearError }">
+          <UAlert
+            :title="t('payment_error_title')"
+            :description="t('payment_error_description')"
+            color="error"
+            variant="subtle"
+            icon="i-heroicons-exclamation-triangle"
+            class="mb-4"
+            :actions="[
+              {
+                label: t('retry'),
+                color: 'neutral',
+                variant: 'outline',
+                onClick: () => handleBoundaryRetry(error, clearError),
+              },
+            ]"
+          />
+        </template>
+      </NuxtErrorBoundary>
+    </div>
+
+    <!-- Sidebar -->
     <div
       class="
-        flex flex-col gap-8 pt-2
-        md:pt-4
-        lg:flex-row
+        w-full
+        lg:w-[400px]
       "
     >
-      <!-- Main Content -->
-      <div
-        ref="main"
-        class="flex-1"
-      >
-        <OrderAwaitingPaymentReminder class="mb-6" />
+      <div class="lg:sticky lg:top-4">
+        <WebsideCheckoutSidebar
+          :quote="quote"
+          :quoted-for="quotedFor"
+          :quote-refusal="quoteRefusal"
+          :include-shipping="currentStep >= 1"
+          :shipping-country="formState.country"
+          :shipping-summary="shippingSummary"
+          @retry-quote="retryQuote"
+        >
+          <template #items>
+            <WebsideCheckoutItems />
+          </template>
 
-        <!-- Stock Error Alert -->
-        <CheckoutSubmitError
-          class="mb-6"
-          :error="submitError"
-          :retry-wait="retryWait"
-          :can-retry="currentStep === 2 && !sidebarCtaDisabled && !quotePending && !isSubmitting"
-          @retry="submitStep"
-        />
-
-        <WebsideCheckoutStockErrorAlert
-          v-if="stockError?.show"
-          :stock-error="stockError"
-          @dismiss="stockError = null"
-          @retry="handleStockRetry"
-        />
-
-        <!-- Stepper. Header clicks go through ``onStepSelect`` so
-             the per-step Zod schema gates forward jumps the same way
-             the sidebar "Συνέχεια" / "Ολοκλήρωση Παραγγελίας" CTA
-             does, while backward jumps are free. ``:linear="false"``
-             is required: Reka's linear mode silently swallows clicks
-             on future steps in ``mousedown.left`` before our handler
-             runs, so we keep all the gating server-side. -->
-        <Steps
-          :model-value="currentStep"
-          :linear="false"
-          :items="[
-            { title: t('steps.details'), icon: 'i-heroicons-user-circle' },
-            { title: t('steps.delivery'), icon: 'i-heroicons-truck' },
-            { title: t('steps.payment'), icon: 'i-heroicons-credit-card' },
-          ]"
-          class="mb-6"
-          @update:model-value="onStepSelect"
-        />
-
-        <!-- Every order passes the first step: the store's delivery limits
-             and pay ways are stated above its form. -->
-        <CheckoutDeliveryAndPayment
-          v-if="currentStep === 0 && !awaitsOnlinePayment"
-          class="mb-6"
-        />
-
-        <NuxtErrorBoundary @error="onBoundaryError">
-          <ChunkFailureBoundary>
-            <!-- Online Payment View (Stripe or Viva Wallet) -->
-            <WebsideCheckoutOnlinePaymentView
-              v-if="awaitsOnlinePayment && createdOrder"
-              :created-order="createdOrder"
-              :selected-pay-way="selectedPayWay!"
-              :is-stripe-payment="isStripePayment"
-              :is-viva-wallet-payment="isVivaWalletPayment"
-              @payment-error="onPaymentError"
-              @back-to-form="backToForm"
-            />
-
-            <!-- Step 0: Personal Info -->
-            <WebsideCheckoutStepPersonalInfo
-              v-else-if="currentStep === 0"
-              v-model:form-state="formState"
-              :schema="step1Schema"
-              :country-options="countryOptions"
-              :server-errors="stepErrors[CHECKOUT_STEP.details]"
-              :saved-addresses="savedAddresses"
-              :selected-saved-address-id="selectedSavedAddressId"
-              :mode="addressEntryMode"
-              @next="() => nextStep(CHECKOUT_STEP.details)"
-              @select-saved-address="selectSavedAddress"
-              @use-new-address="useNewAddress"
-              @edit-address="editSelectedAddress"
-            />
-
-            <!-- Step 1: Delivery: the method, the point or the address -->
-            <WebsideCheckoutStepShipping
-              v-else-if="currentStep === 1"
-              v-model:form-state="formState"
-              :schema="step2Schema"
-              :api-options="shippingOptions"
-              :quoted-options="quote?.shippingOptions ?? null"
-              :quote-pending="quotePending"
-              :options-error="shippingOptionsError"
-              :over-weight="shippingOverWeight"
-              :region-options="regionOptions"
-              :retry-regions="retryRegions"
-              :postcode-example="postcodeExample"
-              :selected-country="selectedCountry"
-              :acs-enabled="acsEnabled"
-              :b2b-invoicing-enabled="b2bInvoicingEnabled"
-              :mode="addressEntryMode"
-              :selected-saved-address-id="selectedSavedAddressId"
-              :server-errors="stepErrors[CHECKOUT_STEP.delivery]"
-              @next="() => nextStep(CHECKOUT_STEP.delivery)"
-              @back="prevStep"
-              @retry-options="retryShippingOptions"
-            />
-
-            <!-- Step 2: Payment -->
-            <WebsideCheckoutStepPayment
-              v-else-if="currentStep === 2"
-              v-model:form-state="formState"
-              :schema="step3Schema"
-              :pay-way-options="quotedPayWayOptions"
-              @submit="onSubmit"
-              @back="prevStep"
-            />
-          </ChunkFailureBoundary>
-
-          <template #error="{ error, clearError }">
-            <UAlert
-              :title="t('payment_error_title')"
-              :description="t('payment_error_description')"
-              color="error"
-              variant="subtle"
-              icon="i-heroicons-exclamation-triangle"
-              class="mb-4"
-              :actions="[
-                {
-                  label: t('retry'),
-                  color: 'neutral',
-                  variant: 'outline',
-                  onClick: () => handleBoundaryRetry(error, clearError),
-                },
-              ]"
+          <template #offer>
+            <CheckoutOffer
+              :offer="offer"
+              :currency="quote?.currency"
+              :busy="offerBusy"
+              :add="addOffer"
             />
           </template>
-        </NuxtErrorBoundary>
-      </div>
 
-      <!-- Sidebar -->
-      <div
-        class="
-          w-full
-          lg:w-[400px]
-        "
-      >
-        <div class="lg:sticky lg:top-4">
-          <WebsideCheckoutSidebar
-            :quote="quote"
-            :quoted-for="quotedFor"
-            :quote-refusal="quoteRefusal"
-            :include-shipping="currentStep >= 1"
-            :shipping-country="formState.country"
-            :shipping-summary="shippingSummary"
-            @retry-quote="retryQuote"
-          >
-            <template #items>
-              <WebsideCheckoutItems />
-            </template>
+          <template #coupon>
+            <WebsideCheckoutCouponInput />
+          </template>
 
-            <template #offer>
-              <CheckoutOffer
-                :offer="offer"
-                :currency="quote?.currency"
-                :busy="offerBusy"
-                :add="addOffer"
-              />
-            </template>
+          <template #gift-card>
+            <WebsideCheckoutGiftCardInput
+              :applied-cards="giftCards"
+              @applied="onGiftCardApplied"
+              @removed="onGiftCardRemoved"
+            />
+          </template>
 
-            <template #coupon>
-              <WebsideCheckoutCouponInput />
-            </template>
+          <template #loyalty>
+            <!-- Loyalty Points Redemption (logged in) -->
+            <LoyaltyRedemption
+              v-if="loggedIn"
+              :currency="cart?.currency ?? 'EUR'"
+              :max-discount-amount="quote?.freeThresholdValue ?? null"
+              @redeemed="onLoyaltyRedeemed"
+              @cleared="onLoyaltyCleared"
+            />
+            <!-- Guest CTA to sign up and earn points -->
+            <WebsideCheckoutGuestLoyaltyCTA v-else />
+          </template>
 
-            <template #gift-card>
-              <WebsideCheckoutGiftCardInput
-                :applied-cards="giftCards"
-                @applied="onGiftCardApplied"
-                @removed="onGiftCardRemoved"
-              />
-            </template>
+          <template #points-earned>
+            <!-- Loyalty Points Earned Preview -->
+            <WebsideCheckoutPointsEarned />
+          </template>
 
-            <template #loyalty>
-              <!-- Loyalty Points Redemption (logged in) -->
-              <LoyaltyRedemption
-                v-if="loggedIn"
-                :currency="cart?.currency ?? 'EUR'"
-                :max-discount-amount="quote?.freeThresholdValue ?? null"
-                @redeemed="onLoyaltyRedeemed"
-                @cleared="onLoyaltyCleared"
-              />
-              <!-- Guest CTA to sign up and earn points -->
-              <WebsideCheckoutGuestLoyaltyCTA v-else />
-            </template>
-
-            <template #points-earned>
-              <!-- Loyalty Points Earned Preview -->
-              <WebsideCheckoutPointsEarned />
-            </template>
-
-            <template #button>
-              <CheckoutConsentOptIn
-                v-if="showSidebarCta && currentStep === 2 && newsletter.available.value"
-                v-model="newsletter.wants.value"
-                name="newsletter"
-                :consent="newsletter.consent.value"
-              />
-              <LegalGuaranteeReminder v-if="showSidebarCta && currentStep === 2" />
-              <WebsideCheckoutTermsNotice
-                v-if="showSidebarCta && currentStep === 2"
-                purchase="order"
-                :changed="legalTextsChanged"
-              />
-              <UButton
-                v-if="showSidebarCta"
-                v-bind="submitButton"
-                size="lg"
-                color="success"
-                block
-                trailing
-                :icon="sidebarCtaIcon"
-                :loading="isSubmitting || (currentStep === 2 && quotePending)"
-                :disabled="sidebarCtaDisabled"
-                :aria-describedby="currentStep === 2 && retryWait > 0 ? 'checkout-cta-wait' : undefined"
-                data-testid="checkout-sidebar-cta"
-                :ui="{ trailingIcon: 'ms-0' }"
-              >
-                {{ sidebarCtaLabel }}
-              </UButton>
-              <!-- Place order waits for the earlier order's payment. No live
-                   region: the alert says the wait once, this counts it. -->
-              <p
-                v-if="showSidebarCta && currentStep === 2 && retryWait > 0"
-                id="checkout-cta-wait"
-                data-testid="checkout-cta-wait"
-                class="text-sm text-warning tabular-nums"
-              >
-                {{ t('form.submit.error.payment_in_progress_wait', { time: formatCountdown(retryWait) }) }}
-              </p>
-              <!-- Why Place order waits; a refusal is said beside the
-                   total above. -->
-              <p
-                v-if="showSidebarCta && quoteMissing && !quoteRefusal"
-                role="status"
-                data-testid="checkout-sidebar-cta-reason"
-                class="text-sm text-warning"
-              >
-                {{ t('form.submit.error.quote_unavailable_cta') }}
-              </p>
-            </template>
-          </WebsideCheckoutSidebar>
-        </div>
+          <template #button>
+            <CheckoutConsentOptIn
+              v-if="showSidebarCta && currentStep === 2 && newsletter.available.value"
+              v-model="newsletter.wants.value"
+              name="newsletter"
+              :consent="newsletter.consent.value"
+            />
+            <LegalGuaranteeReminder v-if="showSidebarCta && currentStep === 2" />
+            <WebsideCheckoutTermsNotice
+              v-if="showSidebarCta && currentStep === 2"
+              purchase="order"
+              :changed="legalTextsChanged"
+            />
+            <UButton
+              v-if="showSidebarCta"
+              v-bind="submitButton"
+              size="lg"
+              color="success"
+              block
+              trailing
+              :icon="sidebarCtaIcon"
+              :loading="isSubmitting || (currentStep === 2 && quotePending)"
+              :disabled="sidebarCtaDisabled"
+              :aria-describedby="currentStep === 2 && retryWait > 0 ? 'checkout-cta-wait' : undefined"
+              data-testid="checkout-sidebar-cta"
+              :ui="{ trailingIcon: 'ms-0' }"
+            >
+              {{ sidebarCtaLabel }}
+            </UButton>
+            <!-- Place order waits for the earlier order's payment. No live
+                 region: the alert says the wait once, this counts it. -->
+            <p
+              v-if="showSidebarCta && currentStep === 2 && retryWait > 0"
+              id="checkout-cta-wait"
+              data-testid="checkout-cta-wait"
+              class="text-sm text-warning tabular-nums"
+            >
+              {{ t('form.submit.error.payment_in_progress_wait', { time: formatCountdown(retryWait) }) }}
+            </p>
+            <!-- Why Place order waits; a refusal is said beside the
+                 total above. -->
+            <p
+              v-if="showSidebarCta && quoteMissing && !quoteRefusal"
+              role="status"
+              data-testid="checkout-sidebar-cta-reason"
+              class="text-sm text-warning"
+            >
+              {{ t('form.submit.error.quote_unavailable_cta') }}
+            </p>
+          </template>
+        </WebsideCheckoutSidebar>
       </div>
     </div>
-
-    <!-- The checkout has no site footer; the withdrawal function's link and
-         the cookie settings (the banner says they are at the bottom of every
-         page) are on it. A new tab for the withdrawal, so the checkout keeps
-         what was typed. -->
-    <div class="mt-8 flex flex-wrap items-center justify-center gap-x-6">
-      <WithdrawalLink
-        target="_blank"
-        class="
-          flex min-h-11 items-center text-sm text-muted underline
-          underline-offset-4
-          hover:text-default
-        "
-      />
-      <CookieSettingsButton
-        class="
-          flex min-h-11 items-center text-sm text-muted underline
-          underline-offset-4
-          hover:text-default
-        "
-      />
-    </div>
-  </WebsidePageWrapper>
+  </div>
 </template>

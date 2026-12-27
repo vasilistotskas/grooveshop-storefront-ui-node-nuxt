@@ -88,8 +88,9 @@ export function useCouponInput(options: {
     try {
       const code = formState.code.trim()
       // Django answers with the updated cart: no reload.
-      await cartStore.changeCart(() => $api('/api/cart/coupon', {
+      await cartStore.changeCart(signal => $api('/api/cart/coupon', {
         method: 'POST',
+        signal,
         body: { code },
       }))
       formState.code = ''
@@ -103,6 +104,7 @@ export function useCouponInput(options: {
       })
     }
     catch (error) {
+      if (isAborted(error)) return
       const described = describeApiError(error, { fallback: rejectionMessage(null) })
       couponError.value = described.code ? rejectionMessage(described.code) : described.description
     }
@@ -114,10 +116,11 @@ export function useCouponInput(options: {
   const removeCoupon = async () => {
     submitting.value = true
     try {
-      await cartStore.changeCart(() => $api('/api/cart/coupon', { method: 'DELETE' }))
+      await cartStore.changeCart(signal => $api('/api/cart/coupon', { method: 'DELETE', signal }))
       couponError.value = null
     }
     catch (error) {
+      if (isAborted(error)) return
       log.error({ action: 'checkout:removeCoupon', error, requestId: requestIdOf(error) })
       notify('coupon:remove', error, { title: t('remove_failed') })
     }

@@ -99,7 +99,6 @@ const onClearCart = async () => {
     isConfirmingClear.value = false
   }
   catch (error) {
-    log.error({ action: 'cart:clearPage', error })
     notify('Cart:1', error, { title: t('clear.error_title') })
   }
   finally {

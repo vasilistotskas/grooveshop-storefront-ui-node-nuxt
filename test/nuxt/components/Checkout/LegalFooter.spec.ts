@@ -7,7 +7,7 @@ import { setTenant } from '~~/test/helpers/tenant'
 /**
  * The checkout's foot: terms, privacy (every store is seeded them) and the
  * withdrawal function always, the return policy only when the store
- * published one, the merchant's phone when it has one, and the cookie
+ * published one, the merchant's phone and email when it has them, and the cookie
  * settings when the store sets an optional service (the banner says the choice
  * can be withdrawn from the bottom of every page, and this page has no site
  * footer).
@@ -15,7 +15,7 @@ import { setTenant } from '~~/test/helpers/tenant'
 const NO_SERVICE = { gaTrackingId: '', googleAdsConversionId: '', metaPixelId: '', tiktokPixelId: '', openaiPixelId: '', clarityProjectId: '' }
 
 const { state } = vi.hoisted(() => ({
-  state: { slugs: [] as string[], phone: '' },
+  state: { slugs: [] as string[], phone: '', email: '' },
 }))
 
 mockNuxtImport('useFooterContentPages', () => () => ({
@@ -23,7 +23,7 @@ mockNuxtImport('useFooterContentPages', () => () => ({
   published: computed(() => new Set(state.slugs)),
 }))
 mockNuxtImport('useMerchantIdentity', () => () => ({
-  identity: computed(() => ({ phone: state.phone })),
+  identity: computed(() => ({ phone: state.phone, email: state.email })),
 }))
 
 const mount = () => mountSuspended(LegalFooter, { route: false })
@@ -34,6 +34,7 @@ describe('Checkout/LegalFooter', () => {
   beforeEach(() => {
     state.slugs = []
     state.phone = ''
+    state.email = ''
     setTenant({ ...NO_SERVICE, metaPixelId: '123456789' })
     useCookieControl().isModalActive.value = false
   })
@@ -62,6 +63,14 @@ describe('Checkout/LegalFooter', () => {
     const wrapper = await mount()
 
     expect(links(wrapper)).toContainEqual({ text: 'Βοήθεια: +30 2310 000000', href: 'tel:+302310000000' })
+  })
+
+  it('offers the merchant\'s email as a link to write to', async () => {
+    state.email = 'store@example.com'
+
+    const wrapper = await mount()
+
+    expect(links(wrapper)).toContainEqual({ text: 'store@example.com', href: 'mailto:store@example.com' })
   })
 
   it('opens the cookie preferences from a button on the foot', async () => {

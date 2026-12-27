@@ -72,7 +72,7 @@ export async function startStorefront({ preload, upstream = browserStoreUpstream
       const [, port] = line.match(/^Listening on http:\/\/127\.0\.0\.1:(\d+)/) ?? []
       if (port) listening.resolve(Number(port))
       // evlog writes one JSON line an event: an answer of the fake Django the storefront refuses is an error here.
-      if (line.includes('"level":"error"')) faults.add(`storefront: ${line.slice(0, 600)}`)
+      if (line.includes('"level":"error"')) faults.add(`storefront: ${line}`)
     })
   }
 

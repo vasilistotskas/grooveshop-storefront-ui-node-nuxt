@@ -66,7 +66,8 @@ async function save(value: number) {
     await updateCartItem(props.cartItemId, { quantity: value })
   }
   catch (err) {
-    log.error({ action: 'cart:updateQuantity', error: err })
+    // The line went with its cart: nothing is left to ask for it.
+    if (isAborted(err)) pending = null
     notify('cart:quantity', err, { title: t('error.default') })
   }
   finally {

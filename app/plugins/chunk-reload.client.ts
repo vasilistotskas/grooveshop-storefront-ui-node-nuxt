@@ -35,6 +35,10 @@ const LOADED_AGAIN_FOR_MS = 5 * 60 * 1000
  * whose form is what was lost, loads again. A newer build comes with the next page
  * they open, since Nuxt tells of it once.
  *
+ * A page that says something is under way on it stays too, typed in or not
+ * (`usePageHold`): an order on its way would be placed without its shopper ever
+ * seeing its confirmation, and one not answered yet would be placed twice.
+ *
  * Whoever keeps a page without one of its parts is told so (`useLostPartNotice`),
  * for as long as the part is missing from the page they are on. That takes an app
  * that runs: one that could not start a second time leaves the server's page, whose
@@ -52,6 +56,7 @@ export default defineNuxtPlugin({
   setup(nuxtApp) {
     const navigation = navigationTargetOf(nuxtApp)
     const typedHere = watchTyping()
+    const { held } = usePageHold()
     const lost = useLostPart()
     let app: 'starting' | 'live' | 'failed' = 'starting'
     /** The parts whose script was lost: what the server drew of one answers to nothing. */
@@ -89,7 +94,7 @@ export default defineNuxtPlugin({
       const typed = [...typedHere()]
       if (typed.length > 0 && app === 'starting') return
       undecided = false
-      const isOfUse = typed.length > 0 && app === 'live' && !parts.some(part => typed.some(field => isInPart(part.$el, field)))
+      const isOfUse = held.value || (typed.length > 0 && app === 'live' && !parts.some(part => typed.some(field => isInPart(part.$el, field))))
       if (isOfUse || !loadAgainOnce(LOADED_AGAIN_FOR_MS)) lost.value = true
     }
 
@@ -130,7 +135,7 @@ export default defineNuxtPlugin({
     nuxtApp.hook('page:finish', leave)
 
     nuxtApp.hook('app:manifest:update', () => {
-      if (typedHere().size === 0) return reloadNuxtApp()
+      if (typedHere().size === 0 && !held.value) return reloadNuxtApp()
       useRouter().beforeResolve((to, from) => {
         if (to.path !== from.path) reloadNuxtApp({ path: to.fullPath })
       })

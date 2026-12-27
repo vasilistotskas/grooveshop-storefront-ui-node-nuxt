@@ -721,7 +721,7 @@ describe.each([
 
   describe('cart cleanup', () => {
     it('clears the local cart once per order, not on every reopening of the URL', async () => {
-      const cleanCartState = vi.spyOn(useCartStore(), 'cleanCartState').mockResolvedValue(undefined)
+      const cleanCartState = vi.spyOn(useCartStore(), 'cleanCartState').mockResolvedValue(true)
       route.query = { placed: '1' }
       serveOrders(order({ isCollectedOnDelivery: true }))
 
@@ -736,7 +736,7 @@ describe.each([
     })
 
     it('leaves the cart alone on a direct revisit', async () => {
-      const cleanCartState = vi.spyOn(useCartStore(), 'cleanCartState').mockResolvedValue(undefined)
+      const cleanCartState = vi.spyOn(useCartStore(), 'cleanCartState').mockResolvedValue(true)
       serveOrders(order())
 
       await mount()
@@ -876,7 +876,7 @@ describe.each([
     // bought is spent. Cleared now, while it is still the guest's cart; after
     // the sign-in the cart is the account's, which the one-shot then spares.
     it('clears the cart of the checkout that placed it, before the sign-in', async () => {
-      const cleanCartState = vi.spyOn(useCartStore(), 'cleanCartState').mockResolvedValue(undefined)
+      const cleanCartState = vi.spyOn(useCartStore(), 'cleanCartState').mockResolvedValue(true)
       route.query = { placed: '1' }
       serveOrders(failWith(403, CLAIMED))
 

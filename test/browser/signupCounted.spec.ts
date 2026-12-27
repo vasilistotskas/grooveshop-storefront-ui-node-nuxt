@@ -4,6 +4,7 @@ import { makePendingFlowResponse, makeSessionResponse } from '../fixtures/allaut
 import { sendJson } from '../helpers/e2e'
 import type { FakeDjangoHandler } from '../helpers/e2e'
 import { accountStoreUpstream } from './accountStore'
+import { ALLOWS_ADS, ALLOWS_NOTHING, PIXELS, decide, heardBy } from './pixels'
 import { DESIGNS, hostOf } from './store'
 import type { Design } from './store'
 import { startStorefront } from './storefront'
@@ -16,15 +17,6 @@ import type { Storefront } from './storefront'
  * phone does by itself, or the code entered in another tab, changes nothing.
  */
 const AUTH = '/_allauth/app/v1/auth'
-const PIXELS = { metaPixelId: '1234567890', tiktokPixelId: 'TIKTOK123' }
-/** The categories of the banner of this build, as `test/e2e/signupConsent.ts` names them, and the services of the store. */
-const DECISION = {
-  ncc_c: ['n', 'functionality_storage', 'ad_storage', 'ad_user_data', 'ad_personalization', 'analytics_storage', 'personalization_storage'].join(''),
-  ncc_s: 'Meta~TikTok',
-}
-const ALLOWS_ADS = 'n~ad_storage'
-const WITHDRAWN = 'n'
-
 /** What Django reported to Meta, by the store, and what each sign-up request said of advertising. */
 const reported = new Map<string, string[]>()
 const said = new Map<string, Record<string, unknown>[]>()
@@ -66,37 +58,14 @@ afterAll(async () => {
   await storefront?.stop()
 })
 
-/** The vendors' scripts, as far as a queued call reaching them: each tells `received` and nothing leaves this machine. */
-const META = `{
-  const take = (...call) => window.received('Meta', JSON.stringify(call))
-  const queued = window.fbq.queue.splice(0)
-  window.fbq.callMethod = take
-  for (const call of queued) take(...call)
-}`
-const TIKTOK = `{
-  const take = call => window.received('TikTok', JSON.stringify([...call]))
-  const queued = window.ttq.splice(0)
-  window.ttq.push = take
-  for (const call of queued) take(call)
-}`
-
 /** A visitor of a store of its own, who allows advertising, and the sign-ups the pixels of all their tabs were told of. */
 async function visitorOf(design: Design, store: string) {
   const visitor = await storefront.browser.newContext()
   const domain = `${store}.${hostOf(design)}`
-  const decide = (enabled: string) => visitor.addCookies(Object.entries({ ...DECISION, ncc_e: enabled, _fbp: 'fb.1.1700000000.123' })
-    .map(([name, value]) => ({ name, value, domain, path: '/' })))
-  await decide(ALLOWS_ADS)
-  const signups: unknown[] = []
-  const loaded = new Set<string>()
-  await visitor.exposeFunction('received', (vendor: string, call: string) => {
-    const [command, name, , options] = JSON.parse(call) as [string, string, unknown, { eventID?: string }?]
-    loaded.add(vendor)
-    if (command === 'track' && name === 'CompleteRegistration') signups.push(vendor === 'Meta' ? [vendor, options?.eventID] : [vendor])
-  })
-  await visitor.route('https://connect.facebook.net/**', route => route.fulfill({ contentType: 'text/javascript', body: META }))
-  await visitor.route('https://analytics.tiktok.com/**', route => route.fulfill({ contentType: 'text/javascript', body: TIKTOK }))
-  return { visitor, domain, decide, signups, loaded }
+  await visitor.addCookies([{ name: '_fbp', value: 'fb.1.1700000000.123', domain, path: '/' }])
+  await decide(visitor, design, store, ALLOWS_ADS)
+  const { events: signups, loaded } = await heardBy(visitor, ['CompleteRegistration'])
+  return { visitor, domain, signups, loaded }
 }
 
 const hydrated = (page: Page) => page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
@@ -156,10 +125,10 @@ it('counts it once when the code is entered in another tab', async () => {
 }, 60_000)
 
 it('tells nobody of a sign-up whose visitor no longer allows advertising at the code', async () => {
-  const { visitor, domain, decide, signups, loaded } = await visitorOf('default', 'withdrawn')
+  const { visitor, domain, signups, loaded } = await visitorOf('default', 'withdrawn')
   const page = await sendForm(visitor, 'default', 'withdrawn')
 
-  await decide(WITHDRAWN)
+  await decide(visitor, 'default', 'withdrawn', ALLOWS_NOTHING)
   await page.reload()
   loaded.clear()
   await enterCode(page)

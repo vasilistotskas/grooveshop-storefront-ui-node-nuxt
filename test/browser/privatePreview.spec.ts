@@ -28,6 +28,7 @@ const THEIRS = ['shopper@example.com', 'user9@example.com', 'user9', 'Προϊό
 const SAMPLE: Record<PrivatePageKey, Record<keyof typeof LANGUAGES, string>> = {
   'cart': { el: 'Κεραμική κούπα (δείγμα)', en: 'Ceramic mug (sample)' },
   'checkout': { el: 'Κεραμική κούπα (δείγμα)', en: 'Ceramic mug (sample)' },
+  'checkout-success': { el: 'Κεραμική κούπα (δείγμα)', en: 'Ceramic mug (sample)' },
   'account': { el: 'sample@example.com', en: 'sample@example.com' },
   'account-page': { el: 'sample@example.com', en: 'sample@example.com' },
   // Nobody is signed in: the form is there to be filled.
@@ -124,6 +125,8 @@ describe.each(DESIGNS)('a private page\'s preview in the design %s, opened by a 
       const live = await page.content()
       expect(live).toContain(SAMPLE[key][language])
       expect(THEIRS.filter(word => live.includes(word))).toEqual([])
+      // On the screen, not only in what the page was sent.
+      expect(await page.locator('#main-content').innerHTML()).toMatch(/δείγμα|sample|type="password"/i)
 
       // A picture, opened by itself too: nothing on it can be pressed or sent.
       await pressEverything(page)

@@ -16,7 +16,7 @@ interface PrivatePage {
 export type PrivatePageState = 'full' | 'empty' | 'sold-out'
 
 /**
- * The private pages of a store (the cart, the checkout, the account, the
+ * The private pages of a store (the cart, the checkout, the order confirmation, the account, the
  * sign-in) as the page editor shows them: at an address of their own,
  * `/_builder/template/<key>`, on sample data, with no visitor behind them.
  *
@@ -46,6 +46,7 @@ export type PrivatePageState = 'full' | 'empty' | 'sold-out'
 export const PRIVATE_PAGES = {
   'cart': { address: '/cart', visitor: 'guest', states: ['full', 'empty', 'sold-out'] },
   'checkout': { address: '/checkout', visitor: 'guest' },
+  'checkout-success': { address: '/checkout/success', visitor: 'guest' },
   'account': { address: '/account', visitor: 'customer' },
   // The orders stand for every page of the account but the overview.
   'account-page': { address: '/account/orders', visitor: 'customer', oneOfMany: true },

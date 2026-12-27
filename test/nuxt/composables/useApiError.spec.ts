@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 
-const toast = vi.hoisted(() => ({ add: vi.fn(), update: vi.fn() }))
+const toast = vi.hoisted(() => ({ add: vi.fn(), update: vi.fn(), remove: vi.fn() }))
 mockNuxtImport('useToast', () => () => toast)
 
 const failure = (body: Record<string, unknown>, headers: Record<string, string> = {}) =>
@@ -24,6 +24,14 @@ describe('useApiError().notify', () => {
       color: 'error',
     }))
     expect(described.code).toBe('cart_empty')
+  })
+
+  it('tells nothing of a call we ended ourselves, and takes the toast of its wait away', () => {
+    const { notify } = useApiError()
+
+    notify('cart:add', AbortSignal.abort().reason, { title: 'Δεν προστέθηκε' })
+
+    expect([toast.add.mock.calls, toast.remove.mock.calls]).toEqual([[], [['cart:add']]])
   })
 
   it('uses the same id for a repeated failure, so Nuxt UI merges instead of stacking', () => {

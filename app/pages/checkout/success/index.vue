@@ -3,21 +3,16 @@ defineRouteRules({
   robots: false,
 })
 definePageMeta({
+  // Where the page editor previews it, on sample data (`PRIVATE_PAGES`).
+  alias: '/_builder/template/checkout-success',
   layout: 'default',
 })
 const tenantStore = useTenantStore()
-const body = computed(() => resolvePage('checkout-success', tenantStore.schemaName))
+const body = computed(() => resolvePage('confirmation-page', tenantStore.schemaName))
 </script>
 
 <template>
-  <!-- In the browser only: the order is in this tab's storage, which a server
-       render cannot read (`app/utils/checkoutArrival.ts`). -->
-  <ClientOnly>
-    <component
-      :is="body"
-    />
-    <template #fallback>
-      <div class="min-h-[60vh]" />
-    </template>
-  </ClientOnly>
+  <component
+    :is="body"
+  />
 </template>
