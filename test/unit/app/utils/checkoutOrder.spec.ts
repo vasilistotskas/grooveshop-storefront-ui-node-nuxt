@@ -10,8 +10,8 @@ import { zOrderCreateFromCartRequestWritable } from '~~/shared/openapi/zod.gen'
 
 /** Echoes the key and its params, so a text names the translation it came from. */
 const t = (key: string, params?: Record<string, unknown>) => params ? `${key} ${JSON.stringify(params)}` : key
-/** The same with the labels two of the order's fields have; the others have none. */
-const LABELS: Record<string, string> = { 'form.zipcode': 'Ταχυδρομικός Κώδικας', 'form.street_number': 'Αριθμός Οδού' }
+/** The same with the labels three of the form's fields have; the others have none. */
+const LABELS: Record<string, string> = { 'form.country': 'Χώρα', 'form.zipcode': 'Ταχυδρομικός Κώδικας', 'form.street_number': 'Αριθμός Οδού' }
 const labelled = (key: string, params?: Record<string, unknown>) => LABELS[key] ?? t(key, params)
 /** Formats like the page would, so a text shows which amount it names. */
 const n = (value: number, format: string) => `${format}:${value.toFixed(2)}`
@@ -236,7 +236,7 @@ describe('classifyOrderError', () => {
     expect(info.title).toBe('form.submit.error.invalid_order_data')
     expect(info.description).toBe([
       'Ταχυδρομικός Κώδικας: Enter a valid postcode.',
-      'Select a valid country.',
+      'Χώρα: Select a valid country.',
       'Unknown.',
     ].join('\n'))
     expect(info.stepErrors).toEqual({

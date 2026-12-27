@@ -200,11 +200,15 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
     }
   }
   const submitError = ref<CheckoutFailure | null>(null)
-  /** Says why the order was not placed: the alert is at the top of the page, a phone's order button at its end. */
+  /** The alerts are at the top of the page, a phone's order button at its end. The page of a shopper who left meanwhile stays where they are. */
+  const bringAlertIntoView = () => {
+    if (!checkoutLeft) goToPageTop()
+  }
+  /** Says why the order was not placed. */
   const showFailure = (failure: CheckoutFailure) => {
     submitError.value = failure
     trackCheckoutFailure(failure.code)
-    goToPageTop()
+    bringAlertIntoView()
   }
   const failCheckout = (failure: { title: string, description?: string, code?: string, requestId?: string, paymentInProgress?: CheckoutFailure['paymentInProgress'] }) => {
     showFailure({
@@ -910,8 +914,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
             // As after a refused order: the cart, read again, says which line.
             void reloadCartAndQuote()
 
-            // The alert is at the top of the page.
-            goToPageTop()
+            bringAlertIntoView()
             return
           }
 
