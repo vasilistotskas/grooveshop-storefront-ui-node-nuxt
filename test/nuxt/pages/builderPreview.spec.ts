@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
-import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { defineComponent, h } from 'vue'
-import SharePreviewPage from '~/pages/_builder-preview/[token].vue'
 import pageSource from '~/pages/_builder-preview/[token].vue?raw'
 import { failWith } from '~~/test/helpers/api'
 import { componentTexts } from '~~/test/helpers/componentTexts'
+import { openShareLink } from '~~/test/helpers/shareLink'
 
 /**
  * A share link opened: the page of the link is drawn by the body the store
@@ -16,6 +16,8 @@ import { componentTexts } from '~~/test/helpers/componentTexts'
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
 mockNuxtImport('$api', () => api)
 mockNuxtImport('$fetch', () => api)
+// A test has one document, which the link is opened in (`openShareLink`).
+vi.mock('~/middleware/0.share-preview.global', () => ({ default: () => {} }))
 
 const resolved = vi.hoisted(() => ({ keys: [] as string[] }))
 mockNuxtImport('resolvePage', () => (key: string) => {
@@ -29,7 +31,7 @@ mockNuxtImport('resolvePage', () => (key: string) => {
 const TOKEN = 'share-token-for-tests-0000'
 const PREVIEW = { pages: { 'page:about': { sections: [] } }, navigation: {} }
 
-const mount = (query: string) => mountSuspended(SharePreviewPage, { route: `/_builder/preview/${TOKEN}${query}` })
+const mount = (query: string) => openShareLink(`/_builder/preview/${TOKEN}${query}`)
 
 beforeEach(() => {
   resolved.keys = []
@@ -47,6 +49,19 @@ describe('a share link opened', () => {
     expect(call.options.query).toEqual({ page: 'about' })
     expect(wrapper.text()).toContain('Κοινή προεπισκόπηση')
     expect(useBuilderCanvasPreview().value).toEqual(PREVIEW)
+  })
+
+  it.each([
+    ['drawn', PREVIEW],
+    ['refused', failWith(404, { code: 'preview_link_expired' })],
+    ['not answered', failWith(503)],
+  ])('asks for a link once, %s', async (_case, answer) => {
+    api.routes({ [`/api/builder/shared/${TOKEN}`]: answer })
+
+    await mount('?page=about')
+    await flushPromises()
+
+    expect(api.callsTo(`/api/builder/shared/${TOKEN}`)).toHaveLength(1)
   })
 
   it.each([
@@ -205,7 +220,7 @@ describe('a share link opened', () => {
   it.each(['..%2F..%2Fcart', 'a%2Fb', '..%2Fx'])('keeps the token %s inside /api/builder/shared/ when it asks for the link', async (encoded) => {
     api.routes({ '/api/builder/shared/*': PREVIEW })
 
-    await mountSuspended(SharePreviewPage, { route: `/_builder/preview/${encoded}?page=home` })
+    await openShareLink(`/_builder/preview/${encoded}?page=home`)
     await flushPromises()
 
     const requested = api.mock.calls.map(([request]) => String(request).split('?')[0]!)

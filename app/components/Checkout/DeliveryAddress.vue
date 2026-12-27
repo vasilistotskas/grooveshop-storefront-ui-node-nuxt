@@ -60,7 +60,6 @@ const canOfferSave = computed(() => loggedIn.value && props.mode !== 'saved')
       number-name="streetNumber"
       address-line2-name="addressLine2"
       required
-      size="lg"
     />
 
     <UFormField
@@ -69,7 +68,6 @@ const canOfferSave = computed(() => loggedIn.value && props.mode !== 'saved')
     >
       <UInput
         v-model="formState.addressLine2"
-        size="lg"
         autocomplete="address-line2"
         :placeholder="t('form.address_line_2_placeholder')"
         maxlength="255"
@@ -101,7 +99,6 @@ const canOfferSave = computed(() => loggedIn.value && props.mode !== 'saved')
       >
         <UInput
           v-model="formState.zipcode"
-          size="lg"
           autocomplete="postal-code"
           inputmode="numeric"
           :placeholder="postcodeExample ? t('form.zipcode_placeholder', { example: postcodeExample }) : undefined"
@@ -116,7 +113,6 @@ const canOfferSave = computed(() => loggedIn.value && props.mode !== 'saved')
       >
         <UInput
           v-model="formState.city"
-          size="lg"
           autocomplete="address-level2"
           class="w-full"
         />
@@ -133,7 +129,6 @@ const canOfferSave = computed(() => loggedIn.value && props.mode !== 'saved')
           :label="t('form.region')"
           :items="regionOptions"
           :retry="retryRegions"
-          size="lg"
           class="w-full"
           :disabled="!regionOptions.length"
         />
@@ -160,7 +155,6 @@ const canOfferSave = computed(() => loggedIn.value && props.mode !== 'saved')
       >
         <UInput
           v-model="formState.addressTitle"
-          size="lg"
           :placeholder="t('save_address.title_placeholder')"
           leading-icon="i-lucide-bookmark"
           class="w-full"

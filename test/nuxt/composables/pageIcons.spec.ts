@@ -29,8 +29,8 @@ describe('an icon the app does not hold', () => {
       const { headerItems } = useNavigation()
       await vi.waitFor(() => expect(headerItems.value).not.toBeNull())
     }],
-    ['a share link\'s page', 'donut', () => useBuilderSharePreview('link', 'shared', 'el')],
-    ['a share link\'s menu', 'pizza', () => useBuilderSharePreview('link', 'shared', 'el')],
+    ['a share link\'s page', 'donut', () => loadBuilderSharePreview('link', 'shared', 'el')],
+    ['a share link\'s menu', 'pizza', () => loadBuilderSharePreview('link', 'shared', 'el')],
   ])('is drawn from what %s brought', async (_what, name, read) => {
     await mountSuspended(defineComponent({
       async setup() {

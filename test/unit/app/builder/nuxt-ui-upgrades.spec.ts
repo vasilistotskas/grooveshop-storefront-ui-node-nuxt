@@ -122,7 +122,7 @@ describe('the steps the generator writes by itself', () => {
   })
 
   it.each<[string, string, Change, unknown[]]>([
-    ['a switch', 'decorative', ({ props }) => ({ props: { ...props, decorative: { ...props.decorative!, default: 'false' } } }), [{ do: 'decide', at: '/decorative', was: null, is: 'false' }]],
+    ['a switch going from no default to true', 'decorative', ({ props }) => ({ props: { ...props, decorative: { ...props.decorative!, default: 'true' } } }), [{ do: 'decide', at: '/decorative', was: false, is: true }]],
     ['a property renamed to one drawn otherwise', 'position', ({ props }) => ({ props: { ...without(props, 'position'), place: { ...props.position!, default: 'start' } } }), [
       { do: 'decide', at: '/position', between: ['/place'] },
       { do: 'decide', at: '/place', was: 'center', is: 'start' },
@@ -132,12 +132,38 @@ describe('the steps the generator writes by itself', () => {
     expect(addedTo('separator', updated({ Separator: change }))).toEqual([steps])
   })
 
+  it('take no default and false as the same for a switch', () => {
+    // Separator.decorative has no default; Alert.close has default false.
+    expect(addedTo('separator', updated({ Separator: ({ props }) => ({ props: { ...props, decorative: { ...props.decorative!, default: 'false' } } }) }))).toEqual([])
+    expect(addedTo('alert', updated({ Alert: ({ props }) => ({ props: { ...props, close: { ...props.close!, default: undefined } } }) }))).toEqual([])
+    // Accordion.collapsible has default true: losing it means it is drawn false now.
+    expect(addedTo('accordion', updated({ Accordion: ({ props }) => ({ props: { ...props, collapsible: { ...props.collapsible!, default: undefined } } }) }))).toEqual([[
+      { do: 'decide', at: '/collapsible', was: true, is: false },
+    ]])
+  })
+
+  it('record a numeric default as a number, not text, and refuse a text `set` at build', async () => {
+    const update = updated({ ChatShimmer: ({ props }) => ({ props: { ...props, duration: { ...props.duration!, default: '4' } } }) })
+    const written = generated(update)
+    const from = Object.keys(saved.upgrades.chat_shimmer ?? {}).length + 1
+
+    expect(written.upgrades.chat_shimmer![from]).toEqual([{ do: 'decide', at: '/duration', was: 2, is: 4 }])
+    await expect(blocksOf(written)).rejects.toThrow('defineBlock(chat_shimmer): /duration left out was drawn 2, and is drawn 4 now: keep the look of the pages of before ({ "do": "set", "at": "/duration", "value": 2 })')
+
+    written.upgrades.chat_shimmer![from] = [{ do: 'set', at: '/duration', value: '2' }]
+    await expect(blocksOf(written)).rejects.toThrow(/upgrade from version \d+ makes settings the schema refuses \(duration: /)
+
+    written.upgrades.chat_shimmer![from] = [{ do: 'set', at: '/duration', value: 2 }]
+    const shimmer = (await blocksOf(written)).get('chat_shimmer')!
+    expect(upgradeNode({ type: `chat_shimmer@${from}`, settings: {} }, shimmer, 'node').settings).toEqual({ duration: 2 })
+  })
+
   it('build nothing on a changed default until it is said, and keep the look once it is', async () => {
     const update = updated({ Timeline: ({ props }) => ({ props: { ...props, size: { ...props.size!, default: 'xs' } } }) })
     const written = generated(update)
     const from = Object.keys(saved.upgrades.timeline ?? {}).length + 1
 
-    await expect(blocksOf(written)).rejects.toThrow('defineBlock(timeline): /size left out was drawn md, and is drawn xs now')
+    await expect(blocksOf(written)).rejects.toThrow('defineBlock(timeline): /size left out was drawn "md", and is drawn "xs" now')
 
     written.upgrades.timeline![from] = [{ do: 'set', at: '/size', value: 'md' }, written.upgrades.timeline![from]![1]!]
     const timeline = (await blocksOf(written)).get('timeline')!
@@ -147,6 +173,22 @@ describe('the steps the generator writes by itself', () => {
     // Stored as the value that is the default now: left out, it is drawn as it was.
     expect(settingsOf({ size: 'xs' })).toEqual({})
     expect(settingsOf({ size: 'lg' })).toEqual({ size: 'lg' })
+  })
+
+  it('notice when a choice with no default known gains one, or when PricingPlan changes its default', () => {
+    expect(saved.elements.noDefaultKnown).toContain('dropdown_menu_item/color')
+    expect(saved.elements.noDefaultKnown).toContain('popover/side')
+    expect(saved.elements.noDefaultKnown).toContain('popover/align')
+    const gained = updated({ DropdownMenu: ({ items }) => ({ items: { ...items, DropdownMenuItem: { ...items.DropdownMenuItem!, color: { ...items.DropdownMenuItem!.color!, default: 'neutral' } } } }) })
+    expect(addedTo('dropdown_menu_item', gained)).toEqual([[
+      { do: 'decide', at: '/color', was: null, is: 'neutral' },
+      { do: 'map', at: '/color', values: { neutral: null } },
+    ]])
+    expect(generated(gained).elements.noDefaultKnown).not.toContain('dropdown_menu_item/color')
+    expect(addedTo('pricing_plan', updated({ PricingPlan: ({ props }) => ({ props: { ...props, variant: { ...props.variant!, default: 'subtle' } } }) }))).toEqual([[
+      { do: 'decide', at: '/variant', was: 'outline', is: 'subtle' },
+      { do: 'map', at: '/variant', values: { subtle: null } },
+    ]])
   })
 
   it('stand beside the ones there are, as the version after them', () => {

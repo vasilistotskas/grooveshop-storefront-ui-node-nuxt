@@ -1,3 +1,6 @@
+/** What a component draws for a setting left out, in the setting's own type. */
+export type UiDrawnValue = string | number | boolean
+
 /** A setting as `elements.json` writes it: its kind, then what the kind needs. */
 export type UiSettingData
   = | ['text', max: number]
@@ -13,7 +16,7 @@ export interface UiItemData {
   purpose: string
   settings: Record<string, UiSettingData>
   /** As an element's. */
-  drawn: Record<string, string>
+  drawn: Record<string, UiDrawnValue>
   /** As an element's. */
   needs: string[] | 'always'
   requires?: string[]
@@ -35,8 +38,8 @@ export interface UiElementData {
   folder?: string
   purpose: string
   settings: Record<string, UiSettingData>
-  /** What the component draws for each of its settings left out, where it says, as its file writes it. A change of it is a step of an upgrade. */
-  drawn: Record<string, string>
+  /** What the component draws for each of its settings left out, where it says, in the setting's own type. A change of it is a step of an upgrade. */
+  drawn: Record<string, UiDrawnValue>
   /** The parts of the component a style can be set on (its theme's slots). */
   parts: string[]
   /** The settings without which it draws nothing, or `always`. */

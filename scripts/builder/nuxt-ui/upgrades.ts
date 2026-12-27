@@ -12,12 +12,17 @@
  * It stops on a loss no step can mend: decide the part back in, or write the
  * step it needs, here and in Django.
  */
-import type { UiElementData, UiItemData, UiSettingData } from '../../../shared/builder/nuxt-ui/data.ts'
+import type { UiDrawnValue, UiElementData, UiItemData, UiSettingData } from '../../../shared/builder/nuxt-ui/data.ts'
 import type { SettingsPointer, UndecidedStep, UpgradeStep } from '../../../shared/types/builder.ts'
 
 export interface NuxtUiElements {
   groups: Record<string, Record<string, UiSettingData>>
   elements: Record<string, UiElementData>
+  /**
+   * The choices whose default is in no file of the package (`<type>/<setting>`): a change of one writes no step. Most are
+   * the platform's own (`offered.ts`); where a box opens (`side`, `align`) is stated with `content`, a line of `table.txt`.
+   */
+  noDefaultKnown?: string[]
 }
 
 type WrittenStep = UpgradeStep | UndecidedStep
@@ -50,9 +55,13 @@ export function upgradesOf(before: NuxtUiElements, after: NuxtUiElements, known:
     ? { do: 'decide', at, between: came }
     : { do: 'drop', at: at as SettingsPointer }
 
-  /** What a node without the setting at `at` draws, where that is not what it drew. */
-  const redrawn = (at: string, was: string | undefined, is: string | undefined): WrittenStep[] =>
-    was === is ? [] : [{ do: 'decide', at, was: was ?? null, is: is ?? null }]
+  /** What a node without the setting at `at` draws, where that is not what it drew. For a switch, no default and `false` are the same. */
+  const redrawn = (at: string, setting: UiSettingData, was: UiDrawnValue | undefined, is: UiDrawnValue | undefined): WrittenStep[] => {
+    const isSwitch = kindOf(setting) === 'boolean'
+    const prev = isSwitch ? (was ?? false) : (was ?? null)
+    const next = isSwitch ? (is ?? false) : (is ?? null)
+    return prev === next ? [] : [{ do: 'decide', at, was: prev, is: next }]
+  }
 
   const settingSteps = (type: string, was: Settings, is: Settings, wasDrawn: Drawn = {}, isDrawn: Drawn = {}, under = ''): WrittenStep[] => {
     const names = Object.keys(is).filter(name => !Object.hasOwn(was, name))
@@ -63,7 +72,7 @@ export function upgradesOf(before: NuxtUiElements, after: NuxtUiElements, known:
         const came = names.filter(other => kindOf(is[other]!) === kindOf(setting))
         problems.push(...came.flatMap(other => narrower(setting, is[other]!) ? [`${type}${at} may be ${under}/${other} now, which ${narrower(setting, is[other]!)}`] : []))
         // Whichever took its place may be drawn another way than it was.
-        return [gone(at, came.map(other => `${under}/${other}`)), ...came.flatMap(other => redrawn(`${under}/${other}`, wasDrawn[name], isDrawn[other]))]
+        return [gone(at, came.map(other => `${under}/${other}`)), ...came.flatMap(other => redrawn(`${under}/${other}`, setting, wasDrawn[name], isDrawn[other]))]
       }
       if (setting[0] === 'group' && now[0] === 'group') return settingSteps(type, before.groups[setting[1]]!, after.groups[now[1]]!, {}, {}, at)
       // Before the steps of its values: a `set` in its place gives the nodes that have none what they drew.
@@ -75,7 +84,7 @@ export function upgradesOf(before: NuxtUiElements, after: NuxtUiElements, known:
         // Drawn without the setting now, or with nothing new it could be called: its component's default.
         const mended = lost.filter(value => came.length === 0 || value === isDrawn[name])
         return [
-          ...redrawn(at, wasDrawn[name], isDrawn[name]),
+          ...redrawn(at, setting, wasDrawn[name], isDrawn[name]),
           ...(mended.length > 0 ? [{ do: 'map' as const, at: at as SettingsPointer, values: Object.fromEntries(mended.map(value => [value, null])) }] : []),
           ...missing(lost, mended).map(value => ({ do: 'decide' as const, at: `${at}/${value}`, between: came })),
         ]
@@ -83,7 +92,7 @@ export function upgradesOf(before: NuxtUiElements, after: NuxtUiElements, known:
       if (narrower(setting, now)) problems.push(`${type}${at} ${narrower(setting, now)}`)
       const numbers = [setting[0], now[0]].every(kind => kind === 'number' || kind === 'decimal')
       if (!numbers && kindOf(setting) !== kindOf(now)) return [gone(at, [])]
-      return redrawn(at, wasDrawn[name], isDrawn[name])
+      return redrawn(at, now, wasDrawn[name], isDrawn[name])
     })
   }
 

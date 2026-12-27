@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { readNuxtUi } from '~~/scripts/builder/nuxt-ui/read'
+import { readNuxtUi, readThemeDefaults } from '~~/scripts/builder/nuxt-ui/read'
 import type { NuxtUiComponentFacts, NuxtUiPropFacts } from '~~/scripts/builder/nuxt-ui/read'
 import { readSaved, writtenFiles } from '~~/scripts/builder/nuxt-ui/generate'
 import { classify, tableOf } from '~~/scripts/builder/nuxt-ui/table'
@@ -47,6 +47,13 @@ describe('what is read of the package', () => {
     expect(['id', 'role', 'metadata', 'parts'].map(name => [name, props[name]?.is, props[name]?.required])).toEqual([
       ['id', 'string', true], ['role', 'string', true], ['metadata', 'any', false], ['parts', 'list', true],
     ])
+  })
+
+  it('reads a component\'s theme defaultVariants when its props carry no JSDoc default', () => {
+    const defaults = readThemeDefaults('.nuxt/ui/input-number.ts')
+    expect(Object.fromEntries(defaults)).toEqual({ size: 'md', color: 'primary', variant: 'outline' })
+    const { props } = installed.find(({ name }) => name === 'InputNumber')!
+    expect(props.variant?.default).toBe('outline')
   })
 })
 

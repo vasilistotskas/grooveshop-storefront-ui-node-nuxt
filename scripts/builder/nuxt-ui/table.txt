@@ -319,7 +319,7 @@ Checkbox: field
   variant (choice, default list): out: one look for every field of a form: the design's
   size (choice, default md): out: one look for every field of a form: the design's
   indicator (choice, default start): out: one look for every field of a form: the design's
-  highlight (boolean): out: one look for every field of a form: the design's
+  highlight (boolean, default false): out: one look for every field of a form: the design's
   icon (icon, any, default appConfig.ui.icons.check): out: a field shows its words and what is typed
   indeterminateIcon (icon, any, default appConfig.ui.icons.minus): out: a field shows its words and what is typed
   class (any): look
@@ -360,7 +360,7 @@ CheckboxGroup: field
   loop (boolean, default false): out: the same in every form, so its fields work alike
   color (choice, default primary): out: one look for every field of a form: the design's
   icon (icon, any, default appConfig.ui.icons.check): out: a field shows its words and what is typed
-  highlight (boolean): out: one look for every field of a form: the design's
+  highlight (boolean, default false): out: one look for every field of a form: the design's
   indicator (choice, default start): out: one look for every field of a form: the design's
   CheckboxGroupItem.label (string): text, up to 200
   CheckboxGroupItem.description (string): text, up to 2000
@@ -460,7 +460,7 @@ DropdownMenu: container
   DropdownMenuItem.label (string): text, up to 200
   DropdownMenuItem.description (string): text, up to 2000
   DropdownMenuItem.icon (icon, any): icon
-  DropdownMenuItem.color (choice): choice of error, info, neutral, primary, secondary, success, warning
+  DropdownMenuItem.color (choice, no default known): choice of error, info, neutral, primary, secondary, success, warning
   DropdownMenuItem.avatar (AvatarProps): group of settings (avatar)
   DropdownMenuItem.content (object): out: a program's options for the panel that opens: the merchant sets `side` and `align`, the platform's own (`offered.ts`)
   DropdownMenuItem.kbds (list of KbdProps or list of string): out: names a key that would do nothing
@@ -714,9 +714,9 @@ InputMenu: out (one or several of a list, as `select`, `radio_group` and `checkb
 InputNumber: field
   as (any, default div): out: the renderer chooses the tag, so headings keep their order
   placeholder (string): out: the same in every form, so its fields work alike
-  color (choice): out: one look for every field of a form: the design's
-  variant (choice): out: one look for every field of a form: the design's
-  size (choice): out: one look for every field of a form: the design's
+  color (choice, default primary): out: one look for every field of a form: the design's
+  variant (choice, default outline): out: one look for every field of a form: the design's
+  size (choice, default md): out: one look for every field of a form: the design's
   highlight (boolean): out: one look for every field of a form: the design's
   fixed (boolean): out: keeps an iPhone from zooming in: the design's, on every field
   orientation (choice, default horizontal): out: one look for every field of a form: the design's
@@ -1151,7 +1151,7 @@ RadioGroup: field
   size (choice, default md): out: one look for every field of a form: the design's
   variant (choice, default list): out: one look for every field of a form: the design's
   color (choice, default primary): out: one look for every field of a form: the design's
-  highlight (boolean): out: one look for every field of a form: the design's
+  highlight (boolean, default false): out: one look for every field of a form: the design's
   orientation (choice, default vertical): out: one look for every field of a form: the design's
   indicator (choice, default start): out: one look for every field of a form: the design's
   class (any): look

@@ -5,7 +5,6 @@ defineSlots<{
   footer(props: object): any
 }>()
 
-const { t } = useI18n()
 const tenantStore = useTenantStore()
 
 // On the editor's preview the chrome marks the nodes of the store's menus, so
@@ -83,16 +82,7 @@ const footerClass = computed(() =>
 
 <template>
   <div class="relative">
-    <a
-      href="#main-content"
-      class="
-        sr-only z-50 rounded-md bg-secondary px-4 py-2 text-sm font-medium
-        text-(--ui-on-secondary)
-        focus:not-sr-only focus:fixed focus:top-2 focus:left-2
-      "
-    >
-      {{ t('a11y.skip_to_content') }}
-    </a>
+    <ChromeSkipLink />
     <!-- The EU co-funding strip is legally the first thing on a page, so it
          sits before the header slot and stays whatever a page puts there.
          After the skip link, which has to remain the first focusable

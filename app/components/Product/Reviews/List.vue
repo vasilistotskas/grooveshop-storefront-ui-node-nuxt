@@ -117,7 +117,7 @@ watch(() => props.firstPage, restart)
       :aria-label="t('sort.label')"
       size="lg"
       class="
-        min-h-11 w-full self-end
+        h-11 w-full self-end
         sm:w-56
       "
     />

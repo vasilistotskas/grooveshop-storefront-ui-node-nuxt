@@ -341,7 +341,6 @@ useSeoMeta({
                 size="lg"
                 @click="prevStep"
               />
-              <span v-else />
               <UButton
                 v-bind="submitButton"
                 :label="ctaLabel"
@@ -353,7 +352,10 @@ useSeoMeta({
                 :aria-describedby="currentStep === 2 && retryWait > 0 ? 'checkout-cta-wait' : undefined"
                 size="xl"
                 data-testid="checkout-cta"
-                class="max-sm:flex-1 max-sm:justify-center"
+                class="
+                  ms-auto
+                  max-sm:flex-1 max-sm:justify-center
+                "
               />
             </div>
           </div>

@@ -137,7 +137,6 @@ const { changing, saving: changeSaving, newEmail, schema: emailSchema, onChange:
           v-model="newEmail"
           type="email"
           autocomplete="email"
-          size="xl"
           class="w-full"
         />
       </UFormField>

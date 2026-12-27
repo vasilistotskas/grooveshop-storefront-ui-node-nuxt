@@ -1,3 +1,83 @@
+/** Focus is the line turning accent, two pixels wide, rather than an outline floating off a field. */
+const FOCUSED = 'focus-visible:outline-0 focus-visible:ring-2'
+/** The same for a field whose focus is on a part inside it (a day, a tag). */
+const FOCUSED_WITHIN = 'has-focus-visible:outline-0 has-focus-visible:ring-2'
+
+/**
+ * What a field has at each size: as tall as a button of that size, which often
+ * stands beside it. `line` is the height of one line, `least` that of a field
+ * that may wrap, `rows` the room over and under the rows of a long text, which
+ * with one row is as tall as a line. An icon has its own width and a gap after
+ * the inset (`afterIcon`), and a number's buttons are as wide as they are tall.
+ */
+const FIELD_SIZES = {
+  sm: {
+    line: 'h-9', least: 'min-h-9', rows: 'py-2.5', rowsIcon: 'inset-y-2.5', inset: 'px-3', gap: 'gap-1.5', start: 'ps-3', end: 'pe-3',
+    afterIcon: 'ps-8.5', beforeIcon: 'pe-8.5', afterButton: 'ps-9', beforeButton: 'pe-9', text: 'md:text-sm/4',
+  },
+  md: {
+    line: 'h-11', least: 'min-h-11', rows: 'py-3', rowsIcon: 'inset-y-3', inset: 'px-3.5', gap: 'gap-2', start: 'ps-3.5', end: 'pe-3.5',
+    afterIcon: 'ps-10', beforeIcon: 'pe-10', afterButton: 'ps-11', beforeButton: 'pe-11', text: 'md:text-[0.9375rem]',
+  },
+  lg: {
+    line: 'h-13', least: 'min-h-13', rows: 'py-4', rowsIcon: 'inset-y-4', inset: 'px-4', gap: 'gap-2', start: 'ps-4', end: 'pe-4',
+    afterIcon: 'ps-11', beforeIcon: 'pe-11', afterButton: 'ps-13', beforeButton: 'pe-13', text: 'md:text-base/5',
+  },
+  xl: {
+    line: 'h-14', least: 'min-h-14', rows: 'py-4', rowsIcon: 'inset-y-4', inset: 'px-4', gap: 'gap-2', start: 'ps-4', end: 'pe-4',
+    afterIcon: 'ps-12', beforeIcon: 'pe-12', afterButton: 'ps-14', beforeButton: 'pe-14', text: 'md:text-base',
+  },
+} as const
+type FieldSize = keyof typeof FIELD_SIZES
+type FieldParts = (typeof FIELD_SIZES)[FieldSize]
+
+const eachSize = <T>(of: (parts: FieldParts) => T) =>
+  Object.fromEntries(Object.entries(FIELD_SIZES).map(([size, parts]) => [size, of(parts)])) as Record<FieldSize, T>
+const forSizes = <T extends object>(of: (parts: FieldParts) => readonly T[]) =>
+  (Object.keys(FIELD_SIZES) as FieldSize[]).flatMap(size => of(FIELD_SIZES[size]).map(variant => ({ size, ...variant })))
+
+/**
+ * A field a visitor fills in: every kind has the same height, corners,
+ * line, text and focus, since they stand beside each other in a form.
+ */
+const field = <T>(size: Record<FieldSize, T>, focused: string = FOCUSED) => ({
+  slots: {
+    base: 'rounded-sm',
+  },
+  variants: {
+    size,
+    variant: {
+      outline: 'ring-default',
+    },
+  },
+  compoundVariants: [
+    { color: 'secondary' as const, variant: ['outline' as const, 'subtle' as const], class: focused },
+    // From `md` up. Phones keep Nuxt UI's 16px: anything smaller makes iOS
+    // zoom into the field on focus.
+    ...forSizes(({ text }) => [{ fixed: false, class: text }]),
+  ],
+  defaultVariants: {
+    color: 'secondary' as const,
+  },
+})
+
+/** A field with room for an icon, or a list's arrow, at either end. */
+const withIcons = <T>(size: Record<FieldSize, T>, focused?: string) => {
+  const theme = field(size, focused)
+  return {
+    ...theme,
+    compoundVariants: [
+      ...theme.compoundVariants,
+      ...forSizes(({ afterIcon }) => [{ leading: true, class: afterIcon }]),
+      ...forSizes(({ beforeIcon }) => [{ trailing: true, class: beforeIcon }]),
+    ],
+  }
+}
+
+const LINE = eachSize(({ line, inset, gap, start, end }) => ({ base: `${line} ${inset} ${gap}`, leading: start, trailing: end }))
+const INPUT = withIcons(LINE)
+const NUMBER = field(eachSize(({ line, inset, gap }) => `${line} ${inset} ${gap}`))
+
 /**
  * Groove Volt's component theme: the shapes and sizes of its design
  * system, in `app.config.ts`'s `ui` shape.
@@ -143,28 +223,23 @@ export const VOLT_UI = {
   },
 
   input: {
-    slots: {
-      base: 'rounded-sm',
-    },
-    variants: {
-      size: {
-        md: { base: 'h-11 px-3.5 gap-2', leading: 'ps-3.5', trailing: 'pe-3.5' },
-      },
-      variant: {
-        outline: 'ring-default',
-      },
-    },
+    ...INPUT,
+    // Text before the line (a phone's dial code) is as large as the line's own.
+    compoundVariants: [...INPUT.compoundVariants, ...forSizes(({ text }) => [{ fixed: false, class: { leading: text } }])],
+  },
+  select: withIcons(LINE),
+  selectMenu: withIcons(LINE),
+  // The gap between a date's parts is Nuxt UI's own.
+  inputDate: withIcons(eachSize(({ line, inset, start, end }) => ({ base: `${line} ${inset}`, leading: start, trailing: end })), FOCUSED_WITHIN),
+  inputMenu: withIcons(eachSize(({ least, inset, gap, start, end }) => ({ base: `${least} ${inset} ${gap}`, leading: start, trailing: end })), `${FOCUSED} ${FOCUSED_WITHIN}`),
+  textarea: withIcons(eachSize(({ rows, rowsIcon, inset, gap, start, end }) => ({ base: `${rows} ${inset} ${gap}`, leading: `${start} ${rowsIcon}`, trailing: `${end} ${rowsIcon}` }))),
+  inputNumber: {
+    ...NUMBER,
     compoundVariants: [
-      // Focus is the line turning accent, two pixels wide, rather than
-      // an outline floating off a field.
-      { color: 'secondary', variant: ['outline', 'subtle'], class: 'focus-visible:outline-0 focus-visible:ring-2' },
-      // 15px from `md` up. Phones keep Nuxt UI's 16px: anything smaller
-      // makes iOS zoom into the field on focus.
-      { fixed: false, size: 'md', class: 'md:text-[0.9375rem]' },
+      ...NUMBER.compoundVariants,
+      ...forSizes(({ afterButton }) => [{ decrement: true, class: afterButton }]),
+      ...forSizes(({ beforeButton }) => [{ increment: true, class: beforeButton }]),
     ],
-    defaultVariants: {
-      color: 'secondary',
-    },
   },
 
   // A code is six boxes the board draws 48×56 with a 12px radius, the
