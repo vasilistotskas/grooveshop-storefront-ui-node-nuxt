@@ -1,5 +1,8 @@
 <script lang="ts" setup>
-import type { EditorProps, EditorToolbarItem } from '@nuxt/ui'
+import type { EditorCustomHandlers, EditorProps, EditorToolbarItem } from '@nuxt/ui'
+import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
+
+type TiptapEditor = Parameters<EditorCustomHandlers[string]['canExecute']>[0]
 
 const props = defineProps<{
   /** The HTML the setting holds. */
@@ -27,30 +30,169 @@ const STARTER_KIT: EditorProps['starterKit'] = {
   heading: { levels: [...BUILDER_RICH_TEXT_HEADING_LEVELS] },
   codeBlock: false,
   code: false,
+  trailingNode: false,
   link: { openOnClick: false, autolink: true, HTMLAttributes: { target: null, rel: null } },
 }
+
+// Django's sanitiser keeps `colspan` and `rowspan` on `td`/`th`, and `scope`
+// on `th`, and strips `colwidth`. Column resizing is off because it writes
+// inline widths, and `renderHTML` omits TipTap's default `<colgroup>` and
+// `min-width` style so stored HTML stays clean.
+const NO_COLWIDTH = { default: null, parseHTML: () => null, renderHTML: () => ({}) }
+
+const BuilderTable = Table.extend({
+  renderHTML({ HTMLAttributes }) {
+    return ['table', HTMLAttributes, ['tbody', 0]]
+  },
+  addKeyboardShortcuts() {
+    return {
+      ...this.parent?.(),
+      // Move cell by cell with Tab, and from the last cell let focus leave the
+      // field instead of appending rows forever (WCAG 2.1.2).
+      Tab: () => this.editor.commands.goToNextCell(),
+      Escape: () => {
+        if (!this.editor.isActive('table')) return false
+        const root = this.editor.view.dom.closest('[data-slot="root"]')
+        const target = root?.querySelector<HTMLElement>('[role="toolbar"] button:not(:disabled)')
+        if (target) target.focus()
+        else this.editor.commands.blur()
+        return true
+      },
+    }
+  },
+}).configure({
+  resizable: false,
+})
+
+const BuilderTableCell = TableCell.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      colwidth: NO_COLWIDTH,
+    }
+  },
+})
+
+const BuilderTableHeader = TableHeader.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      colwidth: NO_COLWIDTH,
+      scope: {
+        default: null,
+        parseHTML: element => element.getAttribute('scope'),
+        renderHTML: attributes => (attributes.scope ? { scope: attributes.scope } : {}),
+      },
+    }
+  },
+})
+
+const EXTENSIONS = [BuilderTable, TableRow, BuilderTableHeader, BuilderTableCell]
+
+function hasHeaderRow(editor: TiptapEditor): boolean {
+  const { $from } = editor.state.selection
+  for (let depth = $from.depth; depth > 0; depth--) {
+    const node = $from.node(depth)
+    if (node.type.name === 'table') {
+      const firstRow = node.firstChild
+      return Boolean(firstRow && firstRow.childCount > 0 && firstRow.firstChild?.type.name === 'tableHeader')
+    }
+  }
+  return false
+}
+
+const TABLE_HANDLERS = {
+  insertTable: {
+    canExecute: (editor: TiptapEditor) => !editor.isActive('table') && editor.can().insertTable({ rows: 3, cols: 3, withHeaderRow: true }),
+    execute: (editor: TiptapEditor) => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }),
+    isActive: () => false,
+  },
+  addRowBefore: {
+    canExecute: (editor: TiptapEditor) => editor.can().addRowBefore(),
+    execute: (editor: TiptapEditor) => editor.chain().focus().addRowBefore(),
+    isActive: () => false,
+  },
+  addRowAfter: {
+    canExecute: (editor: TiptapEditor) => editor.can().addRowAfter(),
+    execute: (editor: TiptapEditor) => editor.chain().focus().addRowAfter(),
+    isActive: () => false,
+  },
+  deleteRow: {
+    canExecute: (editor: TiptapEditor) => editor.can().deleteRow(),
+    execute: (editor: TiptapEditor) => editor.chain().focus().deleteRow(),
+    isActive: () => false,
+  },
+  addColumnBefore: {
+    canExecute: (editor: TiptapEditor) => editor.can().addColumnBefore(),
+    execute: (editor: TiptapEditor) => editor.chain().focus().addColumnBefore(),
+    isActive: () => false,
+  },
+  addColumnAfter: {
+    canExecute: (editor: TiptapEditor) => editor.can().addColumnAfter(),
+    execute: (editor: TiptapEditor) => editor.chain().focus().addColumnAfter(),
+    isActive: () => false,
+  },
+  deleteColumn: {
+    canExecute: (editor: TiptapEditor) => editor.can().deleteColumn(),
+    execute: (editor: TiptapEditor) => editor.chain().focus().deleteColumn(),
+    isActive: () => false,
+  },
+  toggleHeaderRow: {
+    canExecute: (editor: TiptapEditor) => editor.can().toggleHeaderRow(),
+    execute: (editor: TiptapEditor) => editor.chain().focus().toggleHeaderRow(),
+    isActive: (editor: TiptapEditor) => hasHeaderRow(editor),
+  },
+  deleteTable: {
+    canExecute: (editor: TiptapEditor) => editor.can().deleteTable(),
+    execute: (editor: TiptapEditor) => editor.chain().focus().deleteTable(),
+    isActive: () => false,
+  },
+} satisfies EditorCustomHandlers
 
 /** A bordered field like the form's inputs, spaced for a narrow pane, scrolling past a screenful of text. */
 const EDITOR_UI = {
   root: 'rounded-md ring ring-accented ring-inset',
   content: 'max-h-96 overflow-y-auto',
-  base: 'px-3 py-2 *:my-3 sm:px-3',
+  base: [
+    'px-3 py-2 *:my-3 sm:px-3',
+    '[&_.tableWrapper]:my-3 [&_.tableWrapper]:overflow-x-auto',
+    '[&_table]:w-full [&_table]:border-collapse',
+    '[&_:is(th,td)]:border [&_:is(th,td)]:border-default [&_:is(th,td)]:px-2.5 [&_:is(th,td)]:py-1.5 [&_:is(th,td)]:align-top [&_:is(th,td)]:text-sm',
+    '[&_th]:bg-elevated [&_th]:text-start [&_th]:font-semibold',
+    '[&_:is(th,td)_p]:my-0',
+    '[&_.selectedCell]:bg-primary/15',
+  ].join(' '),
 }
 
 const editorRef = useTemplateRef('editorRef')
 const html = computed(() => props.value)
 
+function isFieldEmpty(): boolean {
+  const editor = editorRef.value?.editor
+  if (!editor) return true
+  if (!editor.isEmpty) return false
+  let hasTable = false
+  editor.state.doc.descendants((node) => {
+    if (node.type.name === 'table') {
+      hasTable = true
+      return false
+    }
+  })
+  return !hasTable
+}
+
 /**
  * An emptied editor still writes an empty paragraph; whether anything is
  * left is the editor's own document's answer (TipTap's `isEmpty`: no text
- * and no divider), so an emptied field takes the setting out.
+ * and no divider, plus any table even while its cells are still blank), so
+ * an emptied field takes the setting out.
  */
 function update(next: unknown): void {
   const value = typeof next === 'string' ? next : ''
-  emit('update', editorRef.value?.editor?.isEmpty ? undefined : value)
+  emit('update', isFieldEmpty() ? undefined : value)
 }
 
-const items = computed<EditorToolbarItem[][]>(() => [
+const items = computed<EditorToolbarItem<typeof TABLE_HANDLERS>[][]>(() => [
   [
     { 'kind': 'mark', 'mark': 'bold', 'icon': 'i-lucide-bold', 'aria-label': t('bold'), 'tooltip': { text: t('bold') } },
     { 'kind': 'mark', 'mark': 'italic', 'icon': 'i-lucide-italic', 'aria-label': t('italic'), 'tooltip': { text: t('italic') } },
@@ -72,6 +214,31 @@ const items = computed<EditorToolbarItem[][]>(() => [
     { 'kind': 'orderedList', 'icon': 'i-lucide-list-ordered', 'aria-label': t('orderedList'), 'tooltip': { text: t('orderedList') } },
     { 'kind': 'blockquote', 'icon': 'i-lucide-text-quote', 'aria-label': t('blockquote'), 'tooltip': { text: t('blockquote') } },
     { 'kind': 'horizontalRule', 'icon': 'i-lucide-separator-horizontal', 'aria-label': t('horizontalRule'), 'tooltip': { text: t('horizontalRule') } },
+    {
+      'icon': 'i-lucide-table',
+      'aria-label': t('table'),
+      'tooltip': { text: t('table') },
+      'content': { align: 'start' },
+      'items': [
+        [
+          { kind: 'insertTable', icon: 'i-lucide-table', label: t('tableInsert') },
+        ],
+        [
+          { kind: 'addRowBefore', icon: 'i-lucide-rows-2-plus-top', label: t('tableAddRowBefore') },
+          { kind: 'addRowAfter', icon: 'i-lucide-rows-2-plus-bottom', label: t('tableAddRowAfter') },
+          { kind: 'deleteRow', icon: 'i-lucide-rows-2', label: t('tableDeleteRow') },
+        ],
+        [
+          { kind: 'addColumnBefore', icon: 'i-lucide-columns-2-plus-left', label: t('tableAddColumnBefore') },
+          { kind: 'addColumnAfter', icon: 'i-lucide-columns-2-plus-right', label: t('tableAddColumnAfter') },
+          { kind: 'deleteColumn', icon: 'i-lucide-columns-2', label: t('tableDeleteColumn') },
+        ],
+        [
+          { kind: 'toggleHeaderRow', icon: 'i-lucide-table-2', label: t('tableHeaderRow') },
+          { kind: 'deleteTable', icon: 'i-lucide-trash', color: 'error', label: t('tableDelete') },
+        ],
+      ],
+    },
   ],
   [{ slot: 'link' as const }],
 ])
@@ -117,6 +284,8 @@ function removeLink(): void {
     :model-value="html"
     content-type="html"
     :starter-kit="STARTER_KIT"
+    :extensions="EXTENSIONS"
+    :handlers="TABLE_HANDLERS"
     :image="false"
     :mention="false"
     :editable="!disabled"
@@ -198,6 +367,16 @@ el:
   orderedList: Αριθμημένη λίστα
   blockquote: Παράθεση
   horizontalRule: Διαχωριστική γραμμή
+  table: Πίνακας
+  tableInsert: Εισαγωγή πίνακα
+  tableAddRowBefore: Προσθήκη γραμμής πάνω
+  tableAddRowAfter: Προσθήκη γραμμής κάτω
+  tableDeleteRow: Διαγραφή γραμμής
+  tableAddColumnBefore: Προσθήκη στήλης αριστερά
+  tableAddColumnAfter: Προσθήκη στήλης δεξιά
+  tableDeleteColumn: Διαγραφή στήλης
+  tableHeaderRow: Γραμμή επικεφαλίδας
+  tableDelete: Διαγραφή πίνακα
   link: Σύνδεσμος
   linkHref: Διεύθυνση συνδέσμου
   linkInvalid: Μια διεύθυνση https:// ή μια διαδρομή του καταστήματος που αρχίζει με /.
@@ -216,6 +395,16 @@ en:
   orderedList: Numbered list
   blockquote: Quote
   horizontalRule: Divider
+  table: Table
+  tableInsert: Insert table
+  tableAddRowBefore: Add row above
+  tableAddRowAfter: Add row below
+  tableDeleteRow: Delete row
+  tableAddColumnBefore: Add column before
+  tableAddColumnAfter: Add column after
+  tableDeleteColumn: Delete column
+  tableHeaderRow: Header row
+  tableDelete: Delete table
   link: Link
   linkHref: Link address
   linkInvalid: An https:// address, or a store path that starts with /.

@@ -43,7 +43,7 @@ describe('BuilderRichTextField', () => {
     const { wrapper } = await mount('<p>Κείμενο</p>')
 
     const offered = wrapper.findAll('button[aria-label]').map(button => button.attributes('aria-label'))
-    expect(offered).toEqual(['Έντονα', 'Πλάγια', 'Υπογράμμιση', 'Διακριτή διαγραφή', 'Μορφή κειμένου', 'Λίστα με κουκκίδες', 'Αριθμημένη λίστα', 'Παράθεση', 'Διαχωριστική γραμμή', 'Σύνδεσμος'])
+    expect(offered).toEqual(['Έντονα', 'Πλάγια', 'Υπογράμμιση', 'Διακριτή διαγραφή', 'Μορφή κειμένου', 'Λίστα με κουκκίδες', 'Αριθμημένη λίστα', 'Παράθεση', 'Διαχωριστική γραμμή', 'Πίνακας', 'Σύνδεσμος'])
   })
 
   it('writes what is typed as HTML, and an emptied field as no text', async () => {
@@ -96,5 +96,94 @@ describe('BuilderRichTextField', () => {
 
     expect(area(wrapper).attributes('contenteditable')).toBe('false')
     expect(wrapper.find('button[aria-label="Έντονα"]').exists()).toBe(false)
+  })
+
+  it('inserts a table with a header row and no inline styles or colgroup, and edits rows, columns, header and removal', async () => {
+    const { wrapper, updates, editor } = await mount('')
+
+    const pickTableAction = async (label: string) => {
+      await wrapper.get('button[aria-label="Πίνακας"]').trigger('click')
+      await flushPromises()
+      const item = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(el => el.textContent?.trim() === label)
+      expect(item, `table menu item "${label}"`).toBeDefined()
+      item!.click()
+      await flushPromises()
+    }
+
+    await pickTableAction('Εισαγωγή πίνακα')
+    const inserted = updates.at(-1)!
+    expect(inserted).toContain('<table><tbody><tr><th><p></p></th><th><p></p></th><th><p></p></th></tr>')
+    expect(inserted).not.toMatch(/colgroup|colwidth|style=/)
+
+    const rowCount = () => area(wrapper).findAll('tr').length
+    const colCount = () => area(wrapper).find('tr').findAll('th, td').length
+    expect([rowCount(), colCount()]).toEqual([3, 3])
+    expect(area(wrapper).findAll('th')).toHaveLength(3)
+
+    // Move into a body cell so adding/removing rows and toggling the header row work from anywhere in the table.
+    editor().commands.goToNextCell()
+    editor().commands.goToNextCell()
+    editor().commands.goToNextCell()
+
+    await pickTableAction('Προσθήκη γραμμής κάτω')
+    expect(rowCount()).toBe(4)
+    await pickTableAction('Προσθήκη γραμμής πάνω')
+    expect(rowCount()).toBe(5)
+    await pickTableAction('Διαγραφή γραμμής')
+    expect(rowCount()).toBe(4)
+
+    await pickTableAction('Προσθήκη στήλης δεξιά')
+    expect(colCount()).toBe(4)
+    await pickTableAction('Προσθήκη στήλης αριστερά')
+    expect(colCount()).toBe(5)
+    await pickTableAction('Διαγραφή στήλης')
+    expect(colCount()).toBe(4)
+
+    // Header row off, then back on (from a body cell).
+    expect(area(wrapper).findAll('th')).toHaveLength(4)
+    await pickTableAction('Γραμμή επικεφαλίδας')
+    expect(area(wrapper).findAll('th')).toHaveLength(0)
+    await pickTableAction('Γραμμή επικεφαλίδας')
+    expect(area(wrapper).findAll('th')).toHaveLength(4)
+
+    // Deleting the only table leaves the field empty (`undefined`).
+    await pickTableAction('Διαγραφή πίνακα')
+    expect(area(wrapper).find('table').exists()).toBe(false)
+    expect(editor().isEmpty).toBe(true)
+    expect(updates.at(-1)).toBeUndefined()
+  })
+
+  it('keeps a pasted table from Word or a web page and drops styles, colgroup and colwidth', async () => {
+    const { updates, editor } = await mount('')
+    const pasted = [
+      '<table class="MsoTableGrid" border="1" width="600" style="width:450pt;mso-border-alt:solid windowtext .5pt">',
+      '<colgroup><col width="200"><col width="400"></colgroup>',
+      '<thead><tr><th width="200" scope="col" style="font-family:Arial">Μέγεθος</th><th width="400" colwidth="400">Μήκος</th></tr></thead>',
+      '<tbody><tr><td width="200" class="MsoNormal" data-extra="1">S</td><td colspan="1">40</td></tr>',
+      '<tr><td colspan="2">Σημείωση</td></tr></tbody></table>',
+    ].join('')
+
+    editor().commands.insertContent(pasted)
+    await flushPromises()
+
+    expect(updates.at(-1)).toBe(
+      '<table><tbody>'
+      + '<tr><th scope="col"><p>Μέγεθος</p></th><th><p>Μήκος</p></th></tr>'
+      + '<tr><td><p>S</p></td><td><p>40</p></td></tr>'
+      + '<tr><td colspan="2"><p>Σημείωση</p></td></tr>'
+      + '</tbody></table>',
+    )
+  })
+
+  it('round-trips stored table HTML unchanged', async () => {
+    const stored = '<table><tbody>'
+      + '<tr><th scope="col"><p>Μέγεθος</p></th><th scope="col"><p>Μήκος</p></th></tr>'
+      + '<tr><td rowspan="2"><p>S</p></td><td><p>40</p></td></tr>'
+      + '<tr><td><p>42</p></td></tr>'
+      + '</tbody></table>'
+
+    const { editor } = await mount(stored)
+
+    expect(editor().getHTML()).toBe(stored)
   })
 })
