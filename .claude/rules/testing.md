@@ -287,14 +287,16 @@ footer, light and dark, desktop and phone.
 section's, twice, in every design: the page the server drew stays, at its
 address (`startup-guard.client.ts`, `chunk-reload.client.ts`,
 `useChunkFailureBoundary`). It finds the scripts through the build's manifest
-(`chunkOf`), never by a file name.
+(`chunkOf`), never by a file name. A link whose page lost a script, its layout's or
+its body's, opens that page as a document each time, also in a browser that keeps nothing.
 
 `test/browser/typedText.spec.ts` does the same to a page somebody has typed in, in
 every design: what they typed stays once the page and its form are live, whichever
 script is missing, and they are told that a part did not load
 (`useLostPartNotice`). A page that could not start, or whose form is what was lost,
 loads again, once the connection is back if it was gone, and never in a browser that cannot
-note that it did (`loadAgainOnce`). A test of a lost script holds a second one back until the first has
+note that it did (`loadAgainOnce`). The notice ends with the page it was about, and the next page
+is never an empty one because the layout or the frame it would stand in is what was lost. A test of a lost script holds a second one back until the first has
 failed: on a fast line everything is live before the loss is told, and a wrong rule passes.
 
 ## The late-answer check

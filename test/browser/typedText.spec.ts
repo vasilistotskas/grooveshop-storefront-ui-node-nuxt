@@ -6,7 +6,7 @@ import { acsHomeDeliveryOption, boxNowLockerOption } from '../fixtures/shippingO
 import { sendJson } from '../helpers/e2e'
 import { DESIGNS, browserStoreUpstream, hostOf, sendSavedPage } from './store'
 import type { Design } from './store'
-import { chunkOf, holdBack, isComponentChunk, startStorefront } from './storefront'
+import { chunkOf, holdBack, isComponentChunk, keepNothing, startStorefront } from './storefront'
 import type { Storefront } from './storefront'
 
 /**
@@ -189,9 +189,7 @@ describe.concurrent.each(DESIGNS)('what is typed in the design %s', (design) => 
 
   it('stays, and the page is not loaded again and again, in a browser that keeps nothing', async () => {
     const visitor = await visitorOf()
-    await visitor.addInitScript(() => Object.defineProperty(window, 'sessionStorage', { get: () => {
-      throw new DOMException('refused', 'SecurityError')
-    } }))
+    await keepNothing(visitor)
     await lose(visitor, chunkOf(FORM))
     const { page, loads, go } = await typedEarly(visitor, design)
     go()
@@ -210,6 +208,40 @@ describe.concurrent.each(DESIGNS)('what is typed in the design %s', (design) => 
     await page.evaluate(() => void window.useNuxtApp!().$router.push('/blog'))
     await notice(page).waitFor({ state: 'detached' })
     expect([loads(), new URL(page.url()).pathname, await page.getByText('Το κατάστημά μας').count()]).toEqual([1, '/blog', 0])
+    await visitor.close()
+  })
+
+  // webside's sign-in stands in the layout every page comes with, and has a frame in it.
+  const aroundSignIn = design === 'webside' ? 'components/variants/webside/Chrome/AuthFrame.vue' : 'layouts/auth-split.vue'
+
+  it('is told of no more on the next page when what was lost is around the page, and leaves after the next one is there', async () => {
+    const visitor = await visitorOf()
+    await lose(visitor, chunkOf(aroundSignIn))
+    const { page, loads } = await counted(visitor)
+    await page.goto(storefront.url(design, '/account/login'))
+    await notice(page).waitFor()
+    expect(loads()).toBe(2)
+    await page.evaluate(() => void window.useNuxtApp!().$router.push('/blog'))
+    // A frame in a layout that stays would hold no other page: that one is opened as a document.
+    const opened = design === 'webside' ? 3 : 2
+    await vi.waitFor(() => expect(loads()).toBe(opened), { timeout: 10_000 })
+    await live(page)
+    await notice(page).waitFor({ state: 'detached' })
+    expect([loads(), new URL(page.url()).pathname, await page.locator('h1').count()]).toEqual([opened, '/blog', 1])
+    await visitor.close()
+  })
+
+  it('is no reason for an empty page: a link to one that stands in what was lost opens it as a document', async () => {
+    const visitor = await visitorOf()
+    await lose(visitor, chunkOf(aroundSignIn), { times: 2 })
+    const { page, loads } = await counted(visitor)
+    await page.goto(storefront.url(design, '/account/login'))
+    await notice(page).waitFor()
+    expect(loads()).toBe(2)
+    await page.evaluate(() => void window.useNuxtApp!().$router.push('/account/signup'))
+    await vi.waitFor(() => expect(loads()).toBe(3), { timeout: 10_000 })
+    await live(page)
+    expect([new URL(page.url()).pathname, await page.locator('main form').count(), await notice(page).count()]).toEqual(['/account/signup', 1, 0])
     await visitor.close()
   })
 

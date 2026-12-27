@@ -20,6 +20,12 @@ const LOADED_AGAIN_FOR_MS = 5 * 60 * 1000
  * loads again and, when the script fails a second time, the one the start-up
  * guard keeps.
  *
+ * A page a link leads to is opened as a document whenever a script of it is lost
+ * on the way there, as a plain link would, offline or not and however often: the
+ * visitor asked for it, and what loads is a page that decides for itself, so
+ * nothing loads without end. So is the next page when the part it would stand in, a
+ * layout or a frame, is what the page they leave had lost: nothing would draw it.
+ *
  * A page somebody has typed in stays as long as what they typed is of use
  * (#969): it went live, and the part they typed in with it, whichever script is
  * missing. While it still starts, that is waited for. One that could not start, or
@@ -33,8 +39,7 @@ const LOADED_AGAIN_FOR_MS = 5 * 60 * 1000
  *
  * A browser that is offline keeps the page it shows: loading it again would
  * put the browser's own error page in its place. What becomes of it is decided
- * once the connection is back. A navigation still goes to its page, as a plain
- * link would.
+ * once the connection is back, if they are still on it.
  *
  * Ordered with the guard, before every plugin that downloads a script.
  */
@@ -48,15 +53,31 @@ export default defineNuxtPlugin({
     let app: 'starting' | 'live' | 'failed' = 'starting'
     /** The parts whose script was lost: what the server drew of one answers to nothing. */
     let parts: ComponentPublicInstance[] = []
+    /** The page that lost a script last. */
+    let lostAt: string | undefined
     let undecided = false
-    let toldAt: string | undefined
 
-    function tell() {
-      lost.value = true
-      toldAt = window.location.pathname
+    /** The address in the browser, as a route's `fullPath` has it. */
+    function address(): string {
+      const { pathname, search, hash } = window.location
+      return pathname + search + hash
     }
-    function loadAgain(path?: string) {
-      if (!loadAgainOnce(LOADED_AGAIN_FOR_MS, path)) tell()
+    /** Opens the page at `path` as a document. At its address already, a `path` with a fragment would only scroll. */
+    function openPage(path: string) {
+      reloadNuxtApp({ path: path === address() ? undefined : path, force: true })
+    }
+
+    /**
+     * The page a link is taking the visitor to, until it stands. The address is that
+     * page's before its own scripts are asked for; the route the app shows
+     * (`useRoute()`) follows once they are there.
+     */
+    function onItsWay(): string | undefined {
+      const heading = navigation.fullPath()
+      if (heading !== undefined) return heading === address() ? undefined : heading
+      if (app !== 'live') return
+      const { fullPath } = useRouter().currentRoute.value
+      return fullPath === useRoute().fullPath ? undefined : fullPath
     }
 
     /** What becomes of a page that lost a script, asked whenever something it waits for has come. */
@@ -65,23 +86,37 @@ export default defineNuxtPlugin({
       const typed = [...typedHere()]
       if (typed.length > 0 && app === 'starting') return
       undecided = false
-      if (typed.length === 0 || app === 'failed' || parts.some(part => typed.some(field => isInPart(part.$el, field)))) loadAgain()
-      else tell()
+      const isOfUse = typed.length > 0 && app === 'live' && !parts.some(part => typed.some(field => isInPart(part.$el, field)))
+      if (isOfUse || !loadAgainOnce(LOADED_AGAIN_FOR_MS)) lost.value = true
+    }
+
+    /** Ends what is told, or not decided yet, of a page they have left. A part of the header went along with them. */
+    function leave() {
+      parts = parts.filter(part => part.$el?.isConnected)
+      if (lostAt === window.location.pathname || parts.length > 0) return
+      undecided = false
+      lost.value = false
     }
 
     nuxtApp.hook('page:part-lost', (part) => {
       parts.push(part)
+      // The last page's layout is still there when the next page is (`page:finish`).
+      onUnmounted(leave, part.$)
     })
     nuxtApp.hook('app:chunkError', () => {
-      const heading = navigation.fullPath()
-      const { pathname, search, hash } = window.location
-      if (heading !== undefined && heading !== pathname + search + hash) return loadAgain(heading)
+      const path = onItsWay()
+      if (path !== undefined) return openPage(path)
+      lostAt = window.location.pathname
       undecided = true
       decide()
     })
     nuxtApp.hooks.hookOnce('app:suspense:resolve', () => {
       app = 'live'
       decide()
+      useRouter().beforeResolve((to, from) => {
+        const stays = to.path !== from.path && to.meta.layout === from.meta.layout
+        if (stays && parts.some(part => part.$.slots.default && part.$el?.isConnected)) openPage(to.fullPath)
+      })
     })
     nuxtApp.hook('app:error', (error) => {
       if (!(error instanceof StartupFailedError)) return
@@ -89,12 +124,7 @@ export default defineNuxtPlugin({
       decide()
     })
     useEventListener(window, 'online', decide)
-
-    // The next page is told of only what it misses itself: a part of the header went along, one of the last page did not.
-    nuxtApp.hook('page:finish', () => {
-      parts = parts.filter(part => part.$el?.isConnected)
-      if (toldAt !== window.location.pathname && parts.length === 0) lost.value = false
-    })
+    nuxtApp.hook('page:finish', leave)
 
     nuxtApp.hook('app:manifest:update', () => {
       if (typedHere().size === 0) return reloadNuxtApp()
