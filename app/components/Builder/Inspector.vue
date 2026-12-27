@@ -207,7 +207,7 @@ const translating = computed(() => locale.value === DEFAULT_LOCALE ? undefined :
       variant="subtle"
       icon="i-lucide-lock"
       :title="t(selection.group ? 'locked.titleGroup' : 'locked.title')"
-      :description="t(selection.group ? `locked.${selection.group}` : 'locked.description')"
+      :description="t(selection.group ? `locked.${selection.group}` : selection.staysFirst ? 'locked.staysFirst' : 'locked.description')"
     />
     <BuilderSettingsForm
       :key="`${selection.documentKey}/${selection.nodeId}`"
@@ -231,6 +231,7 @@ el:
   locked:
     title: Η σελίδα τη χρειάζεται
     description: Αυτή η ενότητα είναι ο σκοπός της σελίδας, γι' αυτό είναι πάντα εκεί, μία φορά. Μπορείτε μόνο να τη μετακινήσετε. Βάλτε άλλες ενότητες πάνω ή κάτω από αυτήν.
+    staysFirst: Αυτή η ενότητα είναι ο σκοπός της σελίδας, γι' αυτό είναι πάντα εκεί, μία φορά και πρώτη. Βάλτε άλλες ενότητες κάτω από αυτήν.
     titleGroup: Κάθε σελίδα τη χρειάζεται
     header: Το λογότυπο και το μενού, και όπου τα έχει το κατάστημα η αναζήτηση, ο λογαριασμός και το καλάθι, είναι πάντα εδώ, αλλιώς ο πελάτης δεν βρίσκει τον δρόμο του. Βάλτε άλλες ενότητες πάνω ή κάτω από αυτήν.
     footer: Τα στοιχεία της επιχείρησης, οι όροι, η υπαναχώρηση και οι ρυθμίσεις cookies είναι πάντα εδώ, όπως ζητά ο νόμος. Τα υπόλοιπα τα βγάζετε από εδώ κάτω.
@@ -257,6 +258,7 @@ en:
   locked:
     title: The page needs it
     description: This section is what the page is for, so it is always there, once. You can only move it. Add other sections above or below it.
+    staysFirst: This section is what the page is for, so it is always there, once and first. Add other sections below it.
     titleGroup: Every page needs it
     header: The logo and the menu, and where the store has them the search, the account and the cart, are always here, or customers could not find their way. Add other sections above or below it.
     footer: The business details, the terms, withdrawal and the cookie settings are always here, as the law asks. You can leave out the rest below.

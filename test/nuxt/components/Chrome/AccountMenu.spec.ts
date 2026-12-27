@@ -40,7 +40,6 @@ mockNuxtImport('useAccountNavigation', () => () => ({
     to: PATHS[key],
     active: false,
   }))),
-  onOverview: computed(() => false),
 }))
 mockNuxtImport('useSignOut', () => () => ({ signOut, signingOut: ref(false) }))
 mockNuxtImport('useUserSession', () => () => {

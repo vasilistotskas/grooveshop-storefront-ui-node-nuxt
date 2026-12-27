@@ -67,5 +67,5 @@ it('have a cart in each state it is shown in, with a quote of the same lines', (
 
 it('seat a customer on the account alone, and a guest on every other page', () => {
   const seated = (Object.keys(PRIVATE_PAGES) as PrivatePageKey[]).filter(key => privateSamples(key, 'el', 'full').session.user)
-  expect(seated).toEqual(['account'])
+  expect(seated).toEqual(['account', 'account-page'])
 })

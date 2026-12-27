@@ -107,6 +107,9 @@ export const componentRegistry: Record<string, Component> = {
   'content_text': eagerSection(() => import('~/components/Storefront/SavedPage.vue').then(file => file.PageDrawing)),
   // The cart is drawn by its page too, above the sections (`Storefront/SavedCart.vue`).
   'cart_main': eagerSection(() => import('~/components/Storefront/SavedPage.vue').then(file => file.PageDrawing)),
+  // The account's pages are drawn by its frame (`Storefront/AccountPage.vue`).
+  'account_overview': eagerSection(() => import('~/components/Storefront/SavedPage.vue').then(file => file.PageDrawing)),
+  'account_page': eagerSection(() => import('~/components/Storefront/SavedPage.vue').then(file => file.PageDrawing)),
   'message_result': eagerSection(() => import('~/components/Storefront/SavedPage.vue').then(file => file.PageDrawing)),
   'not_found': eagerSection(() => import('~/components/Storefront/SavedPage.vue').then(file => file.PageDrawing)),
   'product_main': eagerSection(() => import('~/components/Storefront/Product/Main.vue')),

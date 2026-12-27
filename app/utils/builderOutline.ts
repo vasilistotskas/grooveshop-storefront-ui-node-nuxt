@@ -18,6 +18,8 @@ export interface BuilderOutlineNode {
   slot?: string
   /** Its page's working part (`builderDocumentAnchor`): moved like any section, never hidden, copied or removed. */
   anchor?: true
+  /** That part where it always stays first (`builderAnchorRule`), so it is not moved either. */
+  staysFirst?: true
   children: BuilderOutlineNode[]
 }
 
@@ -128,7 +130,8 @@ export function builderOutline(
 ): BuilderOutlineNode[] {
   return document.order.map((id) => {
     const node = outlineNode(documentKey, id, document.sections[id]!, blocks, design)
-    return builderAnchorRule(documentKey, document, id).anchor ? { ...node, anchor: true } : node
+    const { anchor, staysFirst } = builderAnchorRule(documentKey, document, id)
+    return { ...node, ...(anchor && { anchor }), ...(staysFirst && { staysFirst }) }
   })
 }
 

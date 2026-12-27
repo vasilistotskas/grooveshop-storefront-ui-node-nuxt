@@ -110,8 +110,12 @@ export function useAccountNavigation() {
     }
   }))
 
-  /** The overview itself is on screen (a phone shows the tiles there). */
-  const onOverview = computed(() => routeName.value === 'account')
+  return { items }
+}
 
-  return { items, onOverview }
+/** Whether the account's overview is on screen: a phone shows the account's pages there, and its sections are a template of their own. */
+export function useOnAccountOverview(): ComputedRef<boolean> {
+  const { $routeBaseName } = useNuxtApp()
+  const route = useRoute()
+  return computed(() => $routeBaseName(route) === 'account')
 }

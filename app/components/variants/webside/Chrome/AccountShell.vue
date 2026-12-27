@@ -80,7 +80,9 @@ const { user } = useUserSession()
                  viewport — a horizontal scrollbar on every
                  account page holding a wide table. -->
             <div class="flex w-full min-w-0 flex-col">
-              <slot />
+              <StorefrontAccountPage>
+                <slot />
+              </StorefrontAccountPage>
             </div>
           </div>
         </div>

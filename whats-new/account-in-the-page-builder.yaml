@@ -1,0 +1,11 @@
+kind: new
+area: content
+audience: staff
+feature: customer_accounts
+requires: []
+el:
+  title: Ο λογαριασμός του πελάτη στον επεξεργαστή σελίδων
+  body: Βάλτε δικές σας ενότητες, όπως ερωτήσεις ή τρόπους επικοινωνίας, κάτω από την επισκόπηση του λογαριασμού και κάτω από κάθε άλλη σελίδα του. Στον επεξεργαστή βλέπετε την επισκόπηση και τις παραγγελίες με δεδομένα δείγματος. Οι σελίδες του πελάτη μένουν όπως είναι.
+en:
+  title: Add to the customer account in the page editor
+  body: Add your own sections, such as questions or ways to reach you, below the account overview and below every other account page. In the editor you see the overview and the orders on sample data. The customer's own pages stay as they are.
