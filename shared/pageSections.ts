@@ -169,6 +169,16 @@ export function sectionsProvideHours(
 }
 
 /**
+ * Whether a section of elements holds the page's trail and nothing else: it is
+ * the trail in the place the store gave it, not a band of its own, and takes the
+ * room a trail has at the top of a page (`PageSection/FreeSection.vue`).
+ */
+export function isTrailAlone(props: unknown): boolean {
+  const { elements, eyebrow, heading, subheading, surface } = (props ?? {}) as { elements?: readonly { type: string }[], [text: string]: unknown }
+  return elements?.length === 1 && elements[0]!.type === 'page_trail' && !eyebrow && !heading && !subheading && !surface
+}
+
+/**
  * Whether a section draws its own full-width band in a look that lays it edge
  * to edge, its own container inside: the magazine look (`look: 'magazine'`)
  * of any section, the bold look (`look: 'bold'`) of the
@@ -180,13 +190,16 @@ export function sectionsProvideHours(
  * and these in the look they always had, stays framed as before. The parts of
  * the product page carry the page's own measure (webside's `Product/Band`),
  * the lists of products and of posts, the author, the offers, the gift cards,
- * the loyalty programme, a text, a message and the 404 their container, and the search page opens with a band of
+ * the loyalty programme, a text, a message and the 404 their container, as the
+ * trail alone does (`isTrailAlone`), and the search page opens with a band of
  * its own, the field in it.
  */
 export function sectionDrawsBand(section: SectionLike): boolean {
   const props = (section.props ?? {}) as { look?: unknown, layout?: unknown }
   if (props.look === 'magazine') return true
   switch (section.componentType) {
+    case 'free_section':
+      return isTrailAlone(props)
     case 'hero_banner':
       return props.layout !== undefined
     case 'hero_showcase':
