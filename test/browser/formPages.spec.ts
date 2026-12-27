@@ -238,4 +238,20 @@ describe.concurrent.each(VOLT_DESIGNS)('in the Volt design %s: form fields match
       await visitor.close()
     }
   })
+
+  it('stand over a button as wide as they are on a phone\'s first step of the checkout', async () => {
+    const visitor = await storefront.browser.newContext({ locale: 'el-GR', viewport: { width: 390, height: 900 } })
+    try {
+      await visitor.addCookies([{ name: 'cart-id', value: makeCart().uuid, domain: hostOf(design), path: '/' }])
+      const page = await visitor.newPage()
+      await page.goto(storefront.url(design, '/checkout'), { waitUntil: 'load' })
+      await live(page)
+      const { x, width } = (await page.getByTestId('checkout-cta').boundingBox())!
+      const row = (await page.getByTestId('checkout-cta').locator('..').boundingBox())!
+      expect({ x, width }).toEqual({ x: row.x, width: row.width })
+    }
+    finally {
+      await visitor.close()
+    }
+  })
 })
