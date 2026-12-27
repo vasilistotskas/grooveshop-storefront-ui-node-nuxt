@@ -1284,6 +1284,44 @@ describe('useCheckoutSubmit', () => {
       await submitting
     })
 
+    // A phone's order button is far below the reason; the page of a shopper who left is another.
+    it.each([
+      ['the order', '/api/orders', 'stays', true],
+      ['the order', '/api/orders', 'left', false],
+      ['the stock', 'stock', 'stays', true],
+      ['the stock', 'stock', 'left', false],
+    ])('takes a refusal of %s (%s) to the top of the page only while the shopper %s', async (_what, refused, shopper, moved) => {
+      const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+      let answer!: () => void
+      const answered = new Promise<void>((resolve) => {
+        answer = resolve
+      })
+      if (refused === 'stock') {
+        m.reserveStock.mockImplementationOnce(async () => {
+          await answered
+          throw Object.assign(new Error('409'), { code: 'insufficient_stock', failedItems: [{ productId: 1, productName: 'Mug', available: 0, requested: 1 }] })
+        })
+      }
+      else {
+        const refusal = orderRejected(400, { detail: 'No.' })
+        api.routes({ '/api/orders': async (...args: Parameters<typeof refusal>) => {
+          await answered
+          return refusal(...args)
+        } })
+      }
+      const { onSubmit } = setup(COD)
+
+      const submitting = onSubmit()
+      await vi.waitFor(() => expect(refused === 'stock' ? m.reserveStock.mock.calls : api.callsTo(refused)).toHaveLength(1))
+      scrollTo.mockClear()
+      if (shopper === 'left') checkoutPage.unmount()
+      answer()
+      await submitting
+
+      expect(scrollTo.mock.calls).toEqual(moved ? [[{ top: 0, behavior: 'instant' }]] : [])
+      scrollTo.mockRestore()
+    })
+
     it('keeps the holds of a placed order when the shopper leaves', async () => {
       api.routes({ '/api/orders': orderCreated() })
       const { onSubmit } = setup(COD)

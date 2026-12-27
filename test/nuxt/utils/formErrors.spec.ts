@@ -71,6 +71,28 @@ describe('scrollToFirstFormError', () => {
     expect(phone.scrollIntoView).not.toHaveBeenCalled()
   })
 
+  it('picks the field that comes first on the page, not first in the schema', () => {
+    // Default checkout draws email before firstName while the Zod schema
+    // declares firstName before email; webside draws firstName first.
+    const email = makeField('checkout-email')
+    const firstName = makeField('checkout-first-name')
+
+    scrollToFirstFormError({
+      errors: [
+        { id: 'checkout-first-name', name: 'firstName', message: 'Required' },
+        { id: 'checkout-email', name: 'email', message: 'Required' },
+      ],
+    } as never)
+
+    expect(email.scrollIntoView).toHaveBeenCalledWith({
+      behavior: 'smooth',
+      block: 'center',
+    })
+    expect(email.focus).toHaveBeenCalledWith({ preventScroll: true })
+    expect(firstName.scrollIntoView).not.toHaveBeenCalled()
+    expect(firstName.focus).not.toHaveBeenCalled()
+  })
+
   it('jumps without animation when the reader asked for reduced motion', () => {
     setReducedMotion(true)
     const email = makeField('checkout-email')

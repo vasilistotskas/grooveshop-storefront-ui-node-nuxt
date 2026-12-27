@@ -23,9 +23,12 @@ function controlOf(field: HTMLElement): HTMLElement {
  *
  * Only an error on a field that is on screen can be scrolled to: Nuxt UI
  * gives an error no id when its input is not rendered, and such an error
- * shows nowhere. The first error that has an element wins; a form that
- * hides fields must open them before calling this (checkout's saved
- * address does, `Checkout/StepPersonalInfo.vue`).
+ * shows nowhere. Among those on screen, the one that comes first on the
+ * page wins — not the first key in the schema, because designs lay out
+ * the same fields in different orders (default checkout draws email
+ * before first name; webside draws first name first). A form that hides
+ * fields must open them before calling this (checkout's saved address
+ * does, `Checkout/StepPersonalInfo.vue`).
  *
  * Honours `prefers-reduced-motion`: an animated jump is exactly what
  * that setting exists to prevent.
@@ -33,11 +36,18 @@ function controlOf(field: HTMLElement): HTMLElement {
 export function scrollToFirstFormError(event: Pick<FormErrorEvent, 'errors'>): void {
   if (!import.meta.client) return
 
-  const firstError = event?.errors?.find(error => error.id && document.getElementById(error.id))
-  if (!firstError?.id) return
+  let first: { id: string, element: HTMLElement } | undefined
+  for (const error of event?.errors ?? []) {
+    if (!error.id) continue
+    const element = document.getElementById(error.id)
+    if (!element) continue
+    if (!first || (first.element.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_PRECEDING)) {
+      first = { id: error.id, element }
+    }
+  }
+  if (!first) return
 
-  const element = document.getElementById(firstError.id)
-  if (!element) return
+  const { id, element } = first
 
   const prefersReducedMotion
     = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
@@ -58,7 +68,7 @@ export function scrollToFirstFormError(event: Pick<FormErrorEvent, 'errors'>): v
   // hidden tab while timers still do — and the re-assert is the half
   // that actually lands.
   const focusField = () => {
-    const field = document.getElementById(firstError.id!)
+    const field = document.getElementById(id)
     if (field) controlOf(field).focus({ preventScroll: true })
   }
   focusField()

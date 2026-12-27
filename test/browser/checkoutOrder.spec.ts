@@ -89,6 +89,7 @@ async function order(page: Page, sections: readonly string[], atPayment: () => P
   await expectLawful(page, 'payment', sections)
   await throughPayment(page)
   await confirmed(page)
+  await vi.waitFor(async () => expect(await page.title()).toContain('Η παραγγελία καταχωρήθηκε'))
 }
 
 /** The store whose document is late. */
@@ -352,6 +353,34 @@ describe.concurrent.each(DESIGNS)('an order in the design %s', (design) => {
     await throughPayment(page)
     await confirmed(page)
     expect(orders).toHaveLength(2)
+    await visitor.close()
+  }, 60000)
+
+  it('focuses the first invalid field as the page shows it when step 1 is submitted empty', async () => {
+    const { visitor, at } = await buyerOf(storefront, design, 'short')
+    const page = await openLive(visitor, at(CHECKOUT))
+    await buttonOf(page, 'details').click()
+    const expected = design === 'webside'
+      ? 'input[autocomplete="given-name"]'
+      : 'input[autocomplete="email"]'
+    await vi.waitFor(async () => expect(await page.evaluate(
+      selector => document.activeElement === document.querySelector(selector),
+      expected,
+    )).toBe(true), { timeout: 5000 })
+    await visitor.close()
+  }, 60000)
+
+  it('says the store takes no deliveries now with its contact when no shippable country exists', async () => {
+    const { visitor, at } = await buyerOf(storefront, design, 'no-delivery')
+    const page = await openLive(visitor, at(CHECKOUT))
+    const notice = page.getByTestId('checkout-no-delivery')
+    await notice.waitFor()
+    await expect(notice.getByText('Δεν πραγματοποιούνται αποστολές αυτή τη στιγμή').isVisible()).resolves.toBe(true)
+    await expect(notice.getByRole('link', { name: '2310000000' }).isVisible()).resolves.toBe(true)
+    await expect(notice.getByRole('link', { name: 'store@example.com' }).isVisible()).resolves.toBe(true)
+    await expect(notice.getByRole('link', { name: 'Επικοινωνία' }).isVisible()).resolves.toBe(true)
+    expect(await page.locator('input[type="tel"]').count()).toBe(0)
+    expect(await page.getByText('+290').count()).toBe(0)
     await visitor.close()
   }, 60000)
 })

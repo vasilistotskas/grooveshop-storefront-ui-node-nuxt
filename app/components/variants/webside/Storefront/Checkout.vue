@@ -12,6 +12,7 @@ const {
   selectedCountry,
   payWays,
   countryOptions,
+  deliveryUnavailable,
   postcodeExample,
   regionOptions,
   retryRegions,
@@ -87,7 +88,7 @@ const quotedPayWayOptions = useQuotedPayWayOptions(payWayOptions, quote)
 // the checkout page. The eventID is stashed inside useCheckoutSubmit
 // so the order POST body forwards it to Django for server-side dedup.
 onMounted(() => {
-  fireInitiateCheckout()
+  if (!deliveryUnavailable.value) fireInitiateCheckout()
 })
 
 // Summary of the selected shipping method, surfaced on the payment
@@ -190,18 +191,26 @@ useSeoMeta({
 </script>
 
 <template>
+  <!-- Not drawn: the steps are what the eye reads. -->
+  <WebsidePageTitle
+    :text="t('title')"
+    class="sr-only"
+  />
   <div
+    v-if="deliveryUnavailable"
+    class="my-6 flex flex-col gap-6"
+  >
+    <OrderAwaitingPaymentReminder />
+    <CheckoutNoDelivery />
+  </div>
+  <div
+    v-else
     class="
       flex flex-col gap-8 pt-2
       md:pt-4
       lg:flex-row
     "
   >
-    <!-- Not drawn: the steps are what the eye reads. -->
-    <WebsidePageTitle
-      :text="t('title')"
-      class="sr-only"
-    />
     <!-- Main Content -->
     <div class="flex-1">
       <OrderAwaitingPaymentReminder class="mb-6" />
