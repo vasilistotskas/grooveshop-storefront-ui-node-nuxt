@@ -24,6 +24,8 @@ export interface PrivateSamples {
   suggestions: RecommendationResponse
   loyalty: LoyaltySummary
   orders: Order[]
+  /** The order whose confirmation is shown. */
+  order: OrderDetail
 }
 
 const WHEN = '2026-01-15T10:00:00Z'
@@ -332,6 +334,38 @@ export function sampleOrder(locale: string, { status = 'PROCESSING', number = 1 
   }
 }
 
+/** The sample order as its confirmation has it on a later visit: a guest's, to be paid on delivery, whose arrival from the checkout is over (`openPrivatePreview`). */
+export function sampleOrderDetail(locale: string): OrderDetail {
+  const { paymentId: _paymentId, paymentMethod: _paymentMethod, ...order } = sampleOrder(locale, { status: 'PENDING' })
+  return {
+    ...order,
+    user: null,
+    orderTimeline: [],
+    pricingBreakdown: { itemsSubtotal: order.totalPriceItems, shippingCost: order.shippingPrice, grandTotal: order.amountDue },
+    analyticsPurchase: null,
+    trackingDetails: null,
+    hasInvoice: false,
+    hasSpecimenReceipt: false,
+    boxnowShipment: null,
+    acsShipment: null,
+    shipment: null,
+    shipmentProviderCode: null,
+    loyaltyPointsToEarn: 0,
+    cancellation: null,
+    appliedCouponCodes: [],
+    customerFullName: `${order.firstName} ${order.lastName}`,
+    isCompleted: false,
+    isCanceled: false,
+    metaEventIds: {},
+    currency: 'EUR',
+    isFirstOrder: true,
+    paymentHoldExpiresAt: null,
+    paymentDecidedBy: null,
+    paymentAwaitsReview: false,
+    agentCheckout: null,
+  }
+}
+
 /** The samples a private page draws, in the page's language and in the state it is asked for, for the visitor it is drawn for (`PRIVATE_PAGES`). */
 export function privateSamples(key: PrivatePageKey, locale: string, state: PrivatePageState): PrivateSamples {
   const lines = LINES[state]()
@@ -378,5 +412,6 @@ export function privateSamples(key: PrivatePageKey, locale: string, state: Priva
       payWays: [],
     }],
     orders,
+    order: sampleOrderDetail(locale),
   }
 }

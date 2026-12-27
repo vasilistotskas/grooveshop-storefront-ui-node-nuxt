@@ -18,6 +18,7 @@ const SAMPLES: Readonly<Record<string, (samples: PrivateSamples) => unknown>> = 
   'GET /api/user/account/*': ({ customer }) => customer,
   'GET /api/user/account/summary': ({ summary }) => summary,
   'GET /api/orders/my-orders': ({ orders }) => page(orders),
+  'GET /api/orders/uuid/*': ({ order }) => order,
   'GET /api/cart': ({ cart }) => cart,
   'POST /api/cart/quote': ({ quote }) => quote,
   'GET /api/cart/coupons': () => [],
@@ -52,6 +53,7 @@ const page = <T>(results: readonly T[]) => ({
 export const STORE_READS: readonly string[] = [
   '/api/_allauth/app/v1/config',
   '/api/blog/categories',
+  '/api/blog/posts',
   '/api/builder/navigation',
   '/api/builder/pages/*',
   '/api/content-pages',

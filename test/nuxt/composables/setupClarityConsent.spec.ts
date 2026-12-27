@@ -26,15 +26,20 @@ mockNuxtImport('useScriptTriggerConsent', () => triggerConsentMock)
 mockNuxtImport('useCookieControl', () => () => ({
   isConsentGiven: consent.given,
   cookiesEnabledIds: consent.enabled,
+  moduleOptions: { cookies: { necessary: [], optional: [{ id: 'ad_storage' }, { id: 'analytics_storage' }] } },
 }))
 mockNuxtImport('afterNextPaint', () => () => paint.held ?? Promise.resolve())
 
-const { setupClarityConsent: setup } = await import('~/composables/setups')
+const { setupClarityConsent: setup, setupConsentWithdrawal } = await import('~/composables/setups')
 
 // In a scope of its own, as in a component: a watcher left running by one
 // test would call Clarity during the next.
 let scope: EffectScope
-const setupClarityConsent = () => scope.run(setup)
+/** As `app.vue` calls them: a withdrawal holds the recording. */
+const setupClarityConsent = () => scope.run(() => {
+  setup()
+  setupConsentWithdrawal()
+})
 
 const answer = async (...categories: string[]) => {
   consent.given.value = true
@@ -52,6 +57,7 @@ afterEach(() => scope.stop())
 beforeEach(() => {
   scope = effectScope()
   paint.held = null
+  vi.spyOn(window.location, 'reload').mockReturnValue(undefined)
   consent.given.value = false
   consent.enabled.value = []
   setTenant({ clarityProjectId: 'z8z79wsqeu' })
@@ -91,7 +97,7 @@ describe('setupClarityConsent', () => {
   it('loads only once the visitor answers the banner and allows analytics', async () => {
     consent.enabled.value = ['analytics_storage']
 
-    setupClarityConsent()
+    scope.run(setup)
     await flushPromises()
 
     expect(triggerGate().value).toBe(false)
@@ -129,14 +135,35 @@ describe('setupClarityConsent', () => {
     })
   })
 
-  it('erases Clarity\'s cookies and stops it when analytics consent is withdrawn', async () => {
+  // Told of the withdrawal itself, Clarity would start again without cookies.
+  it('stops Clarity and erases its cookies when analytics consent is withdrawn, without waiting for the paint', async () => {
+    document.cookie = '_clck=visitor; Path=/'
+    setupClarityConsent()
+    await answer('analytics_storage')
+    clarity.mockClear()
+    paint.held = new Promise(() => {})
+
+    await answer()
+
+    expect(clarity.mock.calls).toEqual([['stop']])
+    // happy-dom drops an expired cookie a millisecond late.
+    await vi.waitFor(() => expect(document.cookie).not.toContain('_clck'))
+  })
+
+  it('records nothing more of a page that something under way keeps from being loaded again', async () => {
+    const underWay = ref(true)
+    scope.run(() => usePageHold().holdWhile(() => underWay.value))
     setupClarityConsent()
     await answer('analytics_storage')
     clarity.mockClear()
 
     await answer()
+    expect([clarity.mock.calls, vi.mocked(window.location.reload).mock.calls]).toEqual([[['stop']], []])
 
-    expect(clarity).toHaveBeenCalledExactlyOnceWith('consent', false)
+    underWay.value = false
+    await flushPromises()
+    expect(clarity.mock.calls).toEqual([['stop']])
+    expect(window.location.reload).toHaveBeenCalledOnce()
   })
 
   it('sends nothing to a visitor who refused from the start', async () => {
@@ -147,17 +174,6 @@ describe('setupClarityConsent', () => {
     expect(clarity).not.toHaveBeenCalled()
   })
 
-  it('erases without waiting for the paint the reload follows', async () => {
-    setupClarityConsent()
-    await answer('analytics_storage')
-    clarity.mockClear()
-    paint.held = new Promise(() => {})
-
-    await answer()
-
-    expect(clarity).toHaveBeenCalledExactlyOnceWith('consent', false)
-  })
-
   it('waits for the next paint before it tells Clarity of a consent', async () => {
     setupClarityConsent()
     paint.held = new Promise(() => {})
@@ -165,20 +181,6 @@ describe('setupClarityConsent', () => {
     await answer('analytics_storage')
 
     expect(clarity).not.toHaveBeenCalled()
-  })
-
-  it('takes consent again after it was withdrawn', async () => {
-    setupClarityConsent()
-    await answer('analytics_storage')
-    await answer()
-    clarity.mockClear()
-
-    await answer('analytics_storage')
-
-    expect(clarity).toHaveBeenCalledExactlyOnceWith('consentv2', {
-      ad_Storage: 'denied',
-      analytics_Storage: 'granted',
-    })
   })
 })
 
@@ -274,7 +276,11 @@ describe('setupClarityConsent, on a page that is not to be recorded', () => {
   })
 
   it('starts for a visitor who allows analytics after leaving it', async () => {
+    scope.stop()
+    scope = effectScope()
     await answer()
+    setupClarityConsent()
+    await nextTick()
     clarity.mockClear()
     part().stop()
     await nextTick()

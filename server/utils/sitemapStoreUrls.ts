@@ -11,10 +11,40 @@ import type { RequestEvent } from 'nuxt/server'
  * failed is known there (`complete: false`). As an HTTP source it was
  * lost inside @nuxtjs/sitemap, which builds the sitemap without a failed
  * source's URLs and answers 200, and the `/sitemap.xml` route rule then
- * kept that sitemap for a day.
+ * kept that sitemap for `SITEMAP_SWR_TTL` (12 hours, and in Redis for
+ * `CACHE_STORAGE_TTL_SECONDS`, 24 hours).
  */
 
 const SITEMAP_CACHE_AGE = 60 * 60
+
+/** The most of a description that captions a product's picture: the sitemap stays lean. */
+const CAPTION_CHARACTERS = 160
+
+/**
+ * The languages a post is listed in, by this sitemap and the news sitemap: a
+ * text in it, as Django says and the post's own canonical is decided, and the
+ * title a search engine shows.
+ */
+export function listedPostLocales(post: { translatedLocales: readonly string[], translations: BlogPost['translations'] }): string[] {
+  const titled = translatedLocales(post.translations, 'title')
+  return post.translatedLocales.filter(locale => titled.includes(locale))
+}
+
+/** What the sitemap says of a record's page: where it is, when it changed and the languages it is listed in. */
+const listed = (
+  { id, slug, updatedAt }: { id: number, slug: string, updatedAt: string },
+  locales: string[],
+) => ({ id, slug, updatedAt, locales })
+
+/** The picture of a product and what each language says of it. */
+const listedImage = ({ mainImagePath, translations }: ProductCard) => ({
+  path: mainImagePath,
+  texts: Object.fromEntries(Object.entries(translations).map(([locale, translation]) => [locale, {
+    title: translation?.name,
+    // The description's readable text; the module XML-escapes it.
+    caption: htmlToPlainText(translation?.description ?? '').slice(0, CAPTION_CHARACTERS),
+  }])),
+})
 
 // Hoisted to module scope so ``defineCachedFunction`` registers each
 // fetcher exactly once — calling ``createCachedFetcher`` inside the
@@ -23,41 +53,57 @@ const SITEMAP_CACHE_AGE = 60 * 60
 // Callers pass the request host and locale for per-tenant,
 // per-language cache scoping.
 //
-// Stale-serving (`swr: true`): the sitemap is rebuilt once a day
-// (`/sitemap.xml`'s route rule), and a rebuild during a Django outage
-// would otherwise drop the store's pages from it for that day. Freshness
+// Stale-serving (`swr: true`): `/sitemap.xml`'s route rule keeps the
+// sitemap fresh for `SITEMAP_SWR_TTL` (12 hours) while Redis holds the
+// entry for `CACHE_STORAGE_TTL_SECONDS` (24 hours), and a rebuild during
+// a Django outage would otherwise drop the store's pages from it. Freshness
 // comes from Django's purge: its `sitemap_seo` surface removes these
 // entries when a post, product, category or content page changes or goes
 // live.
-const cachedBlogPosts = createCachedFetcher<BlogPost>(
+//
+// Of a record only what its entry says is kept (`keep`).
+const cachedBlogPosts = createCachedFetcher(
   'sitemap:blog-posts',
   SITEMAP_CACHE_AGE,
-  { swr: true },
+  {
+    swr: true,
+    keep: (post: BlogPost) => {
+      const locales = listedPostLocales(post)
+      // With no title where its text is, it is listed where the text is: that is the address its page calls canonical.
+      return listed(post, locales.length ? locales : [...post.translatedLocales])
+    },
+  },
 )
-const cachedBlogCategories = createCachedFetcher<BlogCategory>(
+const cachedBlogCategories = createCachedFetcher(
   'sitemap:blog-categories',
   SITEMAP_CACHE_AGE,
-  { swr: true },
+  { swr: true, keep: (category: BlogCategory) => listed(category, translatedLocales(category.translations, 'name')) },
 )
-const cachedProducts = createCachedFetcher<ProductCard>(
+export const cachedSitemapProducts = createCachedFetcher(
   'sitemap:products',
   SITEMAP_CACHE_AGE,
-  { swr: true },
+  {
+    swr: true,
+    keep: (product: ProductCard) => ({
+      ...listed(product, translatedLocales(product.translations, 'name')),
+      image: product.mainImagePath ? listedImage(product) : undefined,
+    }),
+  },
 )
-const cachedProductCategories = createCachedFetcher<ProductCategory>(
+const cachedProductCategories = createCachedFetcher(
   'sitemap:product-categories',
   SITEMAP_CACHE_AGE,
-  { swr: true },
+  { swr: true, keep: (category: ProductCategory) => listed(category, translatedLocales(category.translations, 'name')) },
 )
 // Published ContentPages — the merchant's own policy pages. These were
 // the one indexable surface the sitemap never listed: static routes come
 // from the build-time route manifest and dynamic ones from the fetchers
 // above, and `/info/<slug>` is neither, so a merchant could publish a
 // returns policy and Google would never be told it exists.
-const cachedContentPages = createCachedFetcher<ContentPage>(
+const cachedContentPages = createCachedFetcher(
   'sitemap:content-pages',
   SITEMAP_CACHE_AGE,
-  { swr: true },
+  { swr: true, keep: ({ slug, updatedAt, translatedLocales }: ContentPage) => ({ slug, updatedAt, locales: translatedLocales }) },
 )
 
 export interface StoreSitemapUrls {
@@ -130,14 +176,13 @@ export async function storeSitemapUrls(event: RequestEvent): Promise<StoreSitema
     publishedPages,
   ] = await Promise.all([
     blogEnabled
-      ? settled(cachedBlogPosts(host, locale, `${apiBaseUrl}/blog/post?languageCode=${locale}`)
-          .then(posts => blogPostsWithLocales(host, posts, served)))
+      ? settled(cachedBlogPosts(host, locale, `${apiBaseUrl}/blog/post?languageCode=${locale}`))
       : Promise.resolve([]),
     blogEnabled
       ? settled(cachedBlogCategories(host, locale, `${apiBaseUrl}/blog/category?languageCode=${locale}`))
       : Promise.resolve([]),
     catalogueEnabled
-      ? settled(cachedProducts(host, locale, `${apiBaseUrl}/product?languageCode=${locale}`))
+      ? settled(cachedSitemapProducts(host, locale, `${apiBaseUrl}/product?languageCode=${locale}`))
       : Promise.resolve([]),
     catalogueEnabled
       ? settled(cachedProductCategories(host, locale, `${apiBaseUrl}/product/category?languageCode=${locale}`))
@@ -182,7 +227,7 @@ export async function storeSitemapUrls(event: RequestEvent): Promise<StoreSitema
     // Blog categories — omitted when blog is disabled for this tenant
     ...allBlogCategories.flatMap(category => entriesOf(
       blogCategoryPath(category.id, category.slug),
-      translatedLocales(category.translations, 'name'),
+      category.locales,
       () => ({
         changefreq: 'weekly',
         priority: 0.5,
@@ -190,9 +235,9 @@ export async function storeSitemapUrls(event: RequestEvent): Promise<StoreSitema
       }),
     )),
     // Blog posts — omitted when blog is disabled for this tenant
-    ...allPosts.flatMap(({ post, locales }) => entriesOf(
+    ...allPosts.flatMap(post => entriesOf(
       blogPostPath(post.id, post.slug),
-      locales,
+      post.locales,
       () => ({
         changefreq: 'daily',
         priority: 0.8,
@@ -202,7 +247,7 @@ export async function storeSitemapUrls(event: RequestEvent): Promise<StoreSitema
     // Product categories (lower priority than products)
     ...allProductCategories.flatMap(category => entriesOf(
       categoryPath(category.id, category.slug),
-      translatedLocales(category.translations, 'name'),
+      category.locales,
       () => ({
         changefreq: 'weekly',
         priority: 0.6,
@@ -224,7 +269,7 @@ export async function storeSitemapUrls(event: RequestEvent): Promise<StoreSitema
       .filter(page => !LEGAL_ROUTE_BY_SLUG.has(page.slug))
       .flatMap(page => entriesOf(
         contentPagePath(page.slug),
-        page.translatedLocales,
+        page.locales,
         () => ({
           changefreq: 'monthly',
           priority: 0.4,
@@ -249,22 +294,20 @@ export async function storeSitemapUrls(event: RequestEvent): Promise<StoreSitema
     // Products (highest priority for e-commerce)
     ...allProducts.flatMap(product => entriesOf(
       productPath(product.id, product.slug),
-      translatedLocales(product.translations, 'name'),
+      product.locales,
       entryLocale => ({
         changefreq: 'daily',
         priority: 0.9,
         lastmod: new Date(product.updatedAt),
-        images: product.mainImagePath
+        images: product.image
           ? [{
-              loc: buildMediaStreamImageUrl(mediaStreamBase, product.mainImagePath, SEARCH_IMAGE_VARIANT),
+              loc: buildMediaStreamImageUrl(mediaStreamBase, product.image.path, SEARCH_IMAGE_VARIANT),
               // The entry's own language; any other's name for a product
               // written in none the store serves, so the field is never empty.
-              title: product.translations?.[entryLocale]?.name
-                || Object.values(product.translations ?? {}).find(t => t?.name)?.name
+              title: product.image.texts[entryLocale]?.title
+                || Object.values(product.image.texts).find(({ title }) => title)?.title
                 || undefined,
-              // The description's readable text as the caption, cut at 160
-              // characters to keep the sitemap lean; the module XML-escapes it.
-              caption: htmlToPlainText(product.translations?.[entryLocale]?.description ?? '').slice(0, 160) || undefined,
+              caption: product.image.texts[entryLocale]?.caption || undefined,
             }]
           : undefined,
       }),

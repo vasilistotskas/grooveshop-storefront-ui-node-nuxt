@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import handler from '~~/server/routes/news-sitemap.xml'
 import { NEWS_SITEMAP_MAX_ENTRIES } from '~~/server/utils/newsSitemap'
 import { SITEMAP_RETRY_AFTER_SECONDS } from '~~/server/utils/sitemapIncomplete'
-import type { BlogPostDetail } from '~~/shared/openapi/types.gen'
-import { makeBlogPost, makeBlogPostDetail } from '~~/test/fixtures/blog'
+import type { BlogPost } from '~~/shared/openapi/types.gen'
+import { makeBlogPost } from '~~/test/fixtures/blog'
 import { validTenantConfig } from '~~/test/fixtures/tenantConfig'
 import type { BackendRequest } from '~~/test/helpers/nitro'
 import { backend, callRoute, jsonResponse, log } from '~~/test/helpers/nitro'
@@ -22,17 +22,15 @@ const NOW = new Date('2026-12-22T12:00:00Z')
 const hoursAgo = (hours: number): string => new Date(NOW.getTime() - hours * 60 * 60 * 1000).toISOString()
 
 /** A post in Greek, published `hours` ago (a negative number: scheduled). */
-const article = (id: number, hours = 1, overrides: Partial<BlogPostDetail> = {}) =>
-  makeBlogPostDetail({ id, publishedAt: hoursAgo(hours), ...overrides })
+const article = (id: number, hours = 1, overrides: Partial<BlogPost> = {}) =>
+  makeBlogPost({ id, publishedAt: hoursAgo(hours), ...overrides })
 
-/** Django's public blog API over `posts`: the list filters, orders and pages as asked, and carries no body. */
-function serve(posts: BlogPostDetail[]) {
+/** Django's public list of `posts`, filtered, ordered and paged as asked. */
+function serve(posts: BlogPost[]) {
   backend.reply(({ path, query }: BackendRequest) => {
-    const detail = posts.find(post => path === `${API}/blog/post/${post.id}`)
-    if (detail) return detail
     if (path !== `${API}/blog/post`) return jsonResponse({ detail: 'Not found.' }, 404)
 
-    const time = (post: BlogPostDetail) => new Date(post.publishedAt!).getTime()
+    const time = (post: BlogPost) => new Date(post.publishedAt!).getTime()
     const listed = posts
       .filter(post => !query.publishedAfter || time(post) >= new Date(query.publishedAfter).getTime())
       .filter(post => query.currentlyPublished !== 'true' || time(post) <= NOW.getTime())
@@ -42,7 +40,7 @@ function serve(posts: BlogPostDetail[]) {
     return {
       count: listed.length,
       links: { next: page * size < listed.length ? `https://${HOST}/api/v1/blog/post?page=${page + 1}` : null, previous: null },
-      results: listed.slice((page - 1) * size, page * size).map(({ id, slug, publishedAt }) => makeBlogPost({ id, slug, publishedAt })),
+      results: listed.slice((page - 1) * size, page * size),
     }
   })
 }
@@ -114,11 +112,11 @@ describe('GET /news-sitemap.xml', () => {
   })
 
   describe('languages', () => {
-    const both = { el: { title: 'Νέα', body: '<p>Κείμενο</p>' }, en: { title: 'News', body: '<p>Text</p>' } }
+    const both = { translations: { el: { title: 'Νέα' }, en: { title: 'News' } }, translatedLocales: ['el', 'en'] }
     const entries = (xml: string) => all(xml, 'loc').map((loc, i) => [loc, all(xml, 'news:language')[i], all(xml, 'news:title')[i]])
 
     it('has one entry per language the store serves and the article is written in', async () => {
-      serve([article(1, 1, { translations: both }), article(2, 2)])
+      serve([article(1, 1, both), article(2, 2)])
 
       const { body } = await request({ availableLocales: ['el', 'en'] })
 
@@ -130,7 +128,7 @@ describe('GET /news-sitemap.xml', () => {
     })
 
     it('leaves out a language the store does not serve', async () => {
-      serve([article(1, 1, { translations: both })])
+      serve([article(1, 1, both)])
 
       const { body } = await request({ availableLocales: ['el'] })
 
@@ -139,10 +137,10 @@ describe('GET /news-sitemap.xml', () => {
 
     // Its page renders the Greek article and names the Greek address canonical.
     it.each([
-      ['no body', { title: 'News', body: '<p>&nbsp;</p>' }],
-      ['no title', { title: '', body: '<p>Text</p>' }],
-    ])('leaves out a translation with %s', async (_label, en) => {
-      serve([article(1, 1, { translations: { ...both, en } })])
+      ['no text', { ...both, translatedLocales: ['el'] }],
+      ['no title', { ...both, translations: { ...both.translations, en: { title: '' } } }],
+    ])('leaves out a translation with %s', async (_label, overrides) => {
+      serve([article(1, 1, overrides)])
 
       const { body } = await request({ availableLocales: ['el', 'en'] })
 
@@ -151,7 +149,7 @@ describe('GET /news-sitemap.xml', () => {
   })
 
   it('escapes the names and titles it writes, and drops what XML cannot hold', async () => {
-    serve([article(1, 1, { translations: { el: { title: 'A & B\x0B <"new">', body: '<p>Κείμενο</p>' } } })])
+    serve([article(1, 1, { translations: { el: { title: 'A & B\x0B <"new">' } } })])
 
     const { body } = await request({ storeName: 'Fish & Co' })
 
@@ -168,14 +166,14 @@ describe('GET /news-sitemap.xml', () => {
   })
 
   it('stops at the most entries Google accepts, and at the reads they need', async () => {
-    const translations = { el: { title: 'Νέα', body: '<p>Κείμενο</p>' }, en: { title: 'News', body: '<p>Text</p>' } }
+    const both = { translations: { el: { title: 'Νέα' }, en: { title: 'News' } }, translatedLocales: ['el', 'en'] }
     // One in Greek alone, so the most is reached in the middle of a page.
-    serve(Array.from({ length: 700 }, (_, i) => i === 0 ? article(1) : article(i + 1, 1, { translations })))
+    serve(Array.from({ length: 700 }, (_, i) => i === 0 ? article(1) : article(i + 1, 1, both)))
 
     const { body } = await request({ availableLocales: ['el', 'en'] })
 
     expect(all(body, 'loc')).toHaveLength(NEWS_SITEMAP_MAX_ENTRIES)
-    expect(backend.requests.filter(({ path }) => path === `${API}/blog/post`).map(({ query }) => query.page)).toEqual(['1', '2', '3', '4', '5', '6'])
+    expect(backend.requests.map(({ query }) => query.page)).toEqual(['1', '2', '3', '4', '5', '6'])
   })
 
   it('is written for the store of the Host, at its primary domain', async () => {
@@ -184,7 +182,7 @@ describe('GET /news-sitemap.xml', () => {
     const { body } = await request({ primaryDomain: 'www.news.test' }, { 'x-forwarded-host': 'evil.example' })
 
     expect(all(body, 'loc')).toEqual(['https://www.news.test/blog/post/1/post-1'])
-    expect(backend.requests.map(({ headers }) => headers.get('x-forwarded-host'))).toEqual([HOST, HOST])
+    expect(backend.requests.map(({ headers }) => headers.get('x-forwarded-host'))).toEqual([HOST])
   })
 
   it('is a 404 that asks Django for nothing while the store has it off', async () => {
@@ -197,14 +195,10 @@ describe('GET /news-sitemap.xml', () => {
   })
 
   it.each([
-    ['the list', `${API}/blog/post`, jsonResponse({ detail: 'down' }, 503)],
-    ['an article', `${API}/blog/post/1`, jsonResponse({ detail: 'down' }, 503)],
-    ['the list, whose answer is not a list', `${API}/blog/post`, jsonResponse({})],
-  ])('answers 503 with a Retry-After, never a shorter list, when a read of %s fails', async (_label, failing, reply) => {
-    backend.reply(({ path }: BackendRequest) => {
-      if (path === failing) return reply
-      return path === `${API}/blog/post` ? { count: 1, results: [makeBlogPost({ id: 1 })] } : article(1)
-    })
+    ['fails', jsonResponse({ detail: 'down' }, 503)],
+    ['answers with no list', jsonResponse({})],
+  ])('answers 503 with a Retry-After, never an empty list, when the read of the posts %s', async (_label, reply) => {
+    backend.reply(reply)
 
     const response = await request()
 

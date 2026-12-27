@@ -18,7 +18,7 @@ import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { mount } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
 import { setActivePinia, createPinia, getActivePinia, piniaSymbol } from 'pinia'
-import { computed, defineComponent, nextTick, reactive } from 'vue'
+import { computed, defineComponent, effectScope, nextTick, reactive } from 'vue'
 import { useCartStore } from '~/stores/cart'
 import { zCreateUserAddressBody } from '~~/shared/openapi/zod.gen'
 import { makeBoxNowPickedLocker } from '~~/test/fixtures/boxnow'
@@ -83,7 +83,7 @@ mockNuxtImport('useCheckout', () => () => ({
   reserveStock: m.reserveStock,
   releaseReservations: m.releaseReservations,
 }))
-mockNuxtImport('useCookieControl', () => () => ({ cookiesEnabledIds: m.consent, isConsentGiven: m.isConsentGiven }))
+mockNuxtImport('useCookieControl', () => () => ({ cookiesEnabledIds: m.consent, isConsentGiven: m.isConsentGiven, moduleOptions: { cookies: { optional: [{ id: 'ad_storage' }] } } }))
 mockNuxtImport('useMetaPixel', () => () => m.meta)
 mockNuxtImport('useTikTokPixel', () => () => m.tiktok)
 mockNuxtImport('useOpenAIPixel', () => () => m.openai)
@@ -339,7 +339,8 @@ describe('useCheckoutSubmit', () => {
       expect(awaitsOnlinePayment.value).toBe(false)
 
       expect(orderBodies()).toHaveLength(1)
-      // Once: `cleanCartState()` clears the server-side cart itself.
+      // Once: the confirmation finds it done (`letOrderedCartGo`).
+      await letOrderedCartGo('order-free')
       expect(api.callsTo('/api/cart/clear-session')).toEqual([{ url: '/api/cart/clear-session', options: { method: 'POST' } }])
       expect(cart.cart).toBeNull()
       expect(m.sessionFetch).toHaveBeenCalled()
@@ -2236,6 +2237,33 @@ describe('useCheckoutSubmit', () => {
       expect(orderKeys()).toEqual(['0000-idem-key', '0000-idem-key'])
     })
 
+    // Loaded again, the page would lose the key, and the order with it.
+    it('keeps the page from being loaded again while the order is on its way, unanswered or to be paid, and no longer', async () => {
+      const { held } = usePageHold()
+      const [first, second] = [Promise.withResolvers<unknown>(), Promise.withResolvers<unknown>()]
+      api.routes({ '/api/orders': inSequence(() => first.promise, () => second.promise, orderRejected(400, { detail: 'invalid', code: 'invalid_order_data' }), orderCreated()) })
+      const { onSubmit, backToForm } = setup(STRIPE)
+      expect(held.value).toBe(false)
+
+      const sending = onSubmit()
+      expect(held.value).toBe(true)
+      first.reject(new TypeError('fetch failed'))
+      await sending
+      expect(held.value).toBe(true)
+
+      const again = onSubmit()
+      second.reject(new TypeError('fetch failed'))
+      await again
+      expect(held.value).toBe(true)
+      await onSubmit()
+      expect(held.value).toBe(false)
+
+      await onSubmit()
+      expect(held.value).toBe(true)
+      await backToForm()
+      expect(held.value).toBe(false)
+    })
+
     it('is kept, and the order told as still being placed, when we stopped waiting for the answer', async () => {
       api.routes({ '/api/orders': inSequence(orderRejected(504, { status: 504 }), orderCreated()) })
       const { onSubmit } = setup(COD)
@@ -2360,6 +2388,26 @@ describe('useCheckoutSubmit', () => {
       expect(api.callsTo('/api/orders').map(call => call.options.headers['Idempotency-Key']))
         .toEqual(['0000-idem-key', '1111-idem-key'])
       expect(lastToast().title).toBe(t('order_created_payment_required'))
+    })
+
+    // The retry lets go of the page and holds it again in one step.
+    it('is not cut off by the page a consent taken back loads again, which waits for the order', async () => {
+      rejectFirst(1)
+      const reload = vi.spyOn(window.location, 'reload').mockReturnValue(undefined)
+      m.consent.value = ['ad_storage']
+      const scope = effectScope()
+      scope.run(setupConsentWithdrawal)
+      const { onSubmit, createdOrder } = setup(COD)
+
+      const sending = onSubmit()
+      m.consent.value = []
+      await sending
+      await vi.advanceTimersByTimeAsync(500)
+      await vi.waitFor(() => expect(createdOrder.value).not.toBeNull())
+
+      expect(api.callsTo('/api/orders')).toHaveLength(2)
+      expect(reload).not.toHaveBeenCalled()
+      scope.stop()
     })
 
     // The retry has no click of its own: it may only order at the total

@@ -73,8 +73,9 @@ export async function useCouponPicker(options: {
   async function applyCoupon(row: CartCoupon) {
     submitting.value = row.code
     try {
-      await cartStore.changeCart(() => $api('/api/cart/coupon', {
+      await cartStore.changeCart(signal => $api('/api/cart/coupon', {
         method: 'POST',
+        signal,
         body: { code: row.code },
       }))
       // The cart now carries the code, which re-judges the list (its `watch`).

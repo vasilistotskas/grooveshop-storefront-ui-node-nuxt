@@ -1,0 +1,11 @@
+kind: new
+area: content
+audience: staff
+feature: cart
+requires: []
+el:
+  title: Η ολοκλήρωση αγοράς και η επιβεβαίωση παραγγελίας στον επεξεργαστή σελίδων
+  body: Βάλτε δικές σας ενότητες κάτω από την ολοκλήρωση αγοράς και την επιβεβαίωση, όπως απαντήσεις για την παράδοση. Τα βήματα, το κουμπί και όσα ζητά ο νόμος μένουν πάντα πρώτα. Στο τέλος της ολοκλήρωσης αγοράς φαίνονται πλέον και τα στοιχεία της επιχείρησής σας.
+en:
+  title: Add to the checkout and the order confirmation in the page editor
+  body: Add your own sections below the checkout and the confirmation, such as answers about delivery. The steps, the button and everything the law asks for always stay first. The end of the checkout now also shows your business details.

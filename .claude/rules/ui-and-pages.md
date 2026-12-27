@@ -80,9 +80,10 @@ body and pass the constant that told them apart as a prop (`Legal.vue` takes
 `route`, `BrandPage.vue` and `TemplatePage.vue` take `pageType`; those two are one
 body for every design too, drawn in its `page_frame`, which also draws the h1 the
 brand page hands it, `heading`, where no section has one). Chrome resolves the same way:
-`resolveChrome('navbar' | 'footer' | 'mobile_nav' | 'checkout_header' | 'account_shell' | 'auth_frame' | 'page_frame', schema)`
+`resolveChrome('navbar' | 'footer' | 'mobile_nav' | 'checkout_header' | 'checkout_frame' | 'account_shell' | 'auth_frame' | 'page_frame', schema)`
 in the layouts (`account_shell` is the signed-in account pages' frame: banner +
-sidebar; `auth_frame` is what `layouts/default.vue` draws around the sign-in,
+sidebar; `checkout_frame` is what `layouts/checkout.vue` draws around the checkout,
+its last line included; `auth_frame` is what `layouts/default.vue` draws around the sign-in,
 sign-up and re-authentication pages of a store that keeps the default layout:
 nothing on the platform, whose Volt sign-in frame is the `auth-split` layout,
 and webside's `AUTH_PANEL` photo beside the page). The header and the footer are placed by
@@ -214,7 +215,7 @@ and no purge, and have no search-engine copy.
 `InfoTemplates.spec.ts` and `test/browser/infoPages.spec.ts` hold them all.
 
 **The private pages are previewed on sample data** (`PRIVATE_PAGES`,
-`shared/utils/privatePreview.ts`: the cart, the checkout, the account, the sign-in), at
+`shared/utils/privatePreview.ts`: the cart, the checkout, the order confirmation, the account, the sign-in), at
 `/_builder/template/<key>`, never at their own address. That address is an `alias` of the
 real page file, so the preview is that page: shell, layout, middleware and route name. Nobody
 is behind it, by three rules, each with tests in `test/browser/privatePreview.spec.ts` that
@@ -232,16 +233,16 @@ fail without it:
    sign-in's configuration is the one exception, safe because rules 1 and 2 send no cookie.
 
 The address is a document of its own: a link to it inside the store's app loads it anew
-(`app/middleware/0.private-preview.global.ts`), and an encoded spelling is redirected to the
+(`app/middleware/0.private-preview.global.ts`, which has no preview of a page the store's features take away), and an encoded spelling is redirected to the
 plain one (`server/middleware/4.private-preview-address.ts`).
 
 A new private page is a key in `PRIVATE_PAGES`, the `alias` on its page file and the lines the
 table lacks. The editor asks for the drafts' preview itself and sends the frame the answer
 (`preview` command), since the frame holds no session. Never build the address with
-`localePath`: it knows the page by its name and answers the page's own. The store's sections
-stand below the working part (`Storefront/PrivateSections.vue`): the short list
-`PRIVATE_PAGE_SECTIONS` alone, drawn in the browser, with a second for their document to
-arrive. Until a private page is a template (the checkout is the only one that is not), only the preview draws them.
+`localePath`: it knows the page by its name and answers the page's own. Its template takes the short
+list `PRIVATE_PAGE_SECTIONS` alone (`privatePage` in `staticLayoutRoutes.ts`), below the working part.
+A page the browser alone draws from the tab's storage gets there what it reads (`openPrivatePreview`: the
+confirmation's order).
 `PRIVATE_PAGES`' `oneOfMany` marks a template that draws other pages too (`account-page`, shown as
 the orders; `sign-in` and `sign-up`, shown as their first page): the editor says that those have no preview of their own. `states` are what the editor can show a page in (`?state=`,
 `privatePreviewState`); each one is a set of lines in `app/private-preview/samples.ts`. A
@@ -277,6 +278,33 @@ publish of its template purges the preview's cached render, the only one there i
   when it is mounted (Django weighs the suggestions by it), and seen is one rule for Django and GA4:
   half of the list, or half the screen (`useListVisibility`).
 - `test/browser/cartPage.spec.ts` holds all of it in every design.
+
+**The checkout and the order confirmation are two more** (`template:checkout`, `template:checkout-success`), both on
+`Storefront/FramedPage.vue`: the page is drawn as it is and knows nothing of the sections below it. Beyond the cart's rules:
+
+- **What the law asks is the checkout's own**, so no document reaches it: where the store delivers and how it is paid on the
+  first step, the lines, the total and the delivery beside the button, the button's words, the terms, the guarantee, the
+  consents and the refusal of marketing. A new line of that kind goes in the page (`Storefront/Checkout.vue`, each design's),
+  never in a section, and in `LAW` of the test below.
+- **No button of a section changes the cart there** (`refusesActions` of the template, `STATIC_LAYOUT_ROUTES`). A cart that
+  changes while an order's outcome is unknown gets a new idempotency key, so the next try would place a second order, and one
+  that changes while the order is on its way is emptied by its confirmation. That is `addToCart`, and `addToFavourites` too:
+  it signs a guest in, which merges the account's cart. The server leaves such a button without its target
+  (`pageDocumentOf`, `server/utils/builderPage.ts`: published page, preview and share link) wherever it stands, and the
+  editor's `Builder/ActionField.vue` does not offer it. Never guard it in the action's component. The confirmation refuses
+  nothing: the order is placed and a new cart is a new purchase, which starts once the ordered cart is let go
+  (`letOrderedCartGo`, once per order: at the checkout, else at the confirmation). `cleanCartState` ends every read and change
+  asked of the old cart, so a new one goes through `serialized` in the store and gives its call the `signal`; what is
+  asked for meanwhile waits.
+- **The page's last line is its frame's** (`Chrome/CheckoutFrame.vue`, each design's), after the sections: the withdrawal,
+  the cookie settings and the seller's identity (`MerchantIdentity`, each design's), since the page has no site footer.
+- **The browser alone draws the confirmation** (`Storefront/ConfirmationPage.vue`): the order is in the tab's storage. The
+  server keeps the sections' place, and they come once the order is on the screen (`awaited`), never above it. They are bands
+  as wide as the page (`bands`, `Storefront/SectionBands.vue`), as on the cart; the checkout's stand in its column.
+- The address a payment comes back to holds the order's key (`isPrivateUrl`) and draws nothing: it forwards to
+  `/checkout/success`, which holds none, reports the purchase and has the sections.
+- `test/browser/checkoutOrder.spec.ts` places an order through every step for each way a store can have saved the page and
+  each way a section fails, in every design; `checkoutPages.spec.ts` holds the rest.
 
 **The account's pages are two templates**: `template:account`, the overview, and `template:account-page`, which every
 other page the account's frame holds shares. Both are outlets, and the sections belong to the frame, never to a page:
@@ -524,7 +552,7 @@ Components in `app/components/` organized by domain:
 - **Form** — the shared fields: `PhoneInput`, `StreetInput`, and `Picker` (`FormPicker`), a `USelectMenu` for one value of a short list. A `USelectMenu` is a button, so its label is its whole name: use `FormPicker`, whose name holds the field and the value (WCAG 2.5.3)
 - **DynamicForm** — Multi-step form system
 - **Loyalty** — PointsBadge, RewardsCard (the account overview's), Summary, TierSystem, ProgressHero, Transactions, Redemption
-- **Order** — Progress (the five-step strip), StatusBadge, Thumbs — the account's order rows and order page (`app/utils/orderStatus.ts` holds the flow and the status tints)
+- **Order** — Progress (the five-step strip), StatusBadge, Thumbs, Parcel ("The parcel of an order", below) — the account's order rows and order page (`app/utils/orderStatus.ts` holds the flow and the status tints)
 - **Product** — the product page's parts (Images/ImageModal gallery and zoom, VariantSelector, Offers, NotifyMe alerts dialog, Review sheet, Suggestions grid), Favourites, CardSkeleton, `Safety` (the manufacturer, the responsible person in the Union and the warnings, EU 2023/988 art. 19: one component for every design, mounted below the description and always open, never in a tab or accordion, only when `productSafety` is set; its warnings are rich text, so it takes the product's `embeddedVideos`, and its labels are locked texts). **Reviews is one implementation for every store, webside included** (below): `Reviews/Section` (id `reviews`: summary, write button, list, the sheet), `Reviews/Overview`, `Reviews/List` (sort, show all, load more), `Reviews/Item`, `Reviews/Answer` (the store's answer), `Reviews/Text` (a text with its "Read more"), `Reviews/Stars`, `Reviews/StatusBadge`, `Product/Rating` (the "4.3 · 12" quote on cards and beside the title) and `Review.vue` (the write/edit sheet: `UDrawer` below `sm`, `UModal` from it up, chosen by `useDevice`)
 - **Products** — the listing (Header, CategoryChips, Browse, List, Toolbar, Sidebar, Pagination, Filters: CategoryTree, AttributeValues, PriceRange, ActiveFilters) and the Rail of product cards
 - **Search** — Input, Modal, GuideCard
@@ -555,7 +583,7 @@ YouTube's developer policies bind every page with one of its players. `sanitizeR
 
 - **`@nuxtjs/seo`** suite: sitemap (the store's URLs added in-process by `server/plugins/sitemap-store-urls.ts`, an incomplete one answered 503, excludes account/cart/checkout routes, cached per host in Redis by the `/sitemap.xml` route rule, purged by Django; the Google News sitemap beside it is ours, `server/routes/news-sitemap.xml.ts`), OG Image disabled, Schema.org (minified), link checker (non-production). The module's canonical redirect is off (`seo.redirectToCanonicalSiteUrl: false`); `server/middleware/5.tenant-canonical.ts` enforces each tenant's canonical host
 - **Route rules**: Immutable caching for `/_nuxt/**`, static assets, images, CSS/JS. CORS (`Access-Control-Allow-Origin: *`) only on `/_nuxt/**`. Custom headers for manifest, favicons. `/_ipx/` is excluded from prerender.
-- **Experimental features**: `typedPages`, `asyncContext`, `inlineRouteRules`, `nitroAutoImports` (kept until evlog's `log` works without it), `emitRouteChunkError: 'manual'` (`app/plugins/chunk-reload.client.ts` loads the page again, at the address the visitor is on; Nuxt's own plugin took a failed start to `/`, nuxt 4.7. A page somebody has typed in stays while it and its form are live, and tells what is missing: `useLostPartNotice`. Whatever loads a page again by itself does it through `loadAgainOnce`, never `reloadNuxtApp` with a `ttl`, which loads without end in a browser that refuses `sessionStorage`. A link is no such case: the page it leads to is opened as a document whenever a script of it is lost, or the layout or frame it would stand in was).
+- **Experimental features**: `typedPages`, `asyncContext`, `inlineRouteRules`, `nitroAutoImports` (kept until evlog's `log` works without it), `emitRouteChunkError: 'manual'` (`app/plugins/chunk-reload.client.ts` loads the page again, at the address the visitor is on; Nuxt's own plugin took a failed start to `/`, nuxt 4.7. A page somebody has typed in stays while it and its form are live, and tells what is missing: `useLostPartNotice`. So does a page that says something is under way on it, whoever typed or not: `usePageHold().holdWhile(() => …)`, called by what would be lost or done twice if the page were loaded again (the checkout from the press until the order is answered and paid, a gift card's payment, a withdrawal or a store's form being sent, the editor's unsaved work and its uploads), and asked by all that loads a page by itself, a newer build and a consent taken back among it. Whatever loads a page again by itself does it through `loadAgainOnce`, never `reloadNuxtApp` with a `ttl`, which loads without end in a browser that refuses `sessionStorage`. A link is no such case: the page it leads to is opened as a document whenever a script of it is lost, or the layout or frame it would stand in was).
 - **Build-time version injection**: `runtimeConfig.public.version` is set from `packageJson.version` (imported from `package.json`) in `nuxt.config.ts`, exposing the `package.json` version to client and server at runtime.
 - **Nitro**: gzip + brotli compression, minification, async context. Nothing is prerendered at build: the brand pages in `PRERENDERED_ROUTES` are SSR'd per store and cached with `swr`.
 - **Resource hints**: one `preconnect` to the tenant's media origin, rendered at runtime by `setupPageHeader`, with no `crossorigin` (images load no-cors and only reuse a socket opened in the same mode). None for the static origin, which the browser never fetches from, none in the build-time head and no Google hints.
@@ -611,6 +639,10 @@ Before an order, the shopper is reminded of the two-year legal guarantee with th
 
 The picture is the Commission's own colour SVG, byte for byte (`app/assets/legal-guarantee/`, a build asset so its address changes with its bytes; `app/utils/legalGuarantee.ts`): never edit, recolour, crop or draw it again (Annex I: none of its elements can be edited). The line's icon is a plain shield, not the notice's artwork. The text under the picture is the notice's own words, which a phone needs (an A4 page is too small to read there); `test/unit/app/utils/legalGuarantee.spec.ts` holds the files' hashes and the words together, so a new file from the Commission brings its words with it. The `GARAN` durability label (art. 6(1)(la)) is not shown: no product field says a producer gives more than two years free.
 
+## The parcel of an order (`useOrderParcel`, `Order/Parcel`)
+
+One reading and one component for every design, on the order's page and the confirmation. The number and the link are `trackingDetails`' alone, where Django names the parcel that travels: never `voucherNo` or `parcelId`, and never a courier's address written here. The shipment of ACS or BOX NOW speaks only of its own parcel, which staff may have replaced with another: its state, scans and label show while the order follows it (its number is the order's, or there is no number and the order has not left, `awaitsDispatch`), its station or locker while that courier has the parcel. A canceled voucher has no state, scans or label. The label is the order's own carrier's (`shipmentProviderCode`), and Django gives it to the signed-in owner alone: the order's page in the account asks for it (`withLabel`), the confirmation, which a guest reads, does not. A courier is named by its `tracking.<code>.name` or as staff wrote it beside the number; a provider's code (`flat_rate`) is never printed. A new courier with shipments of its own gets its line in `shipmentsOf` and its `tracking.<code>` texts.
+
 ## An earlier order that may already be paid (`payment_in_progress`)
 
 Django answers an order with a 409 `payment_in_progress` and a `Retry-After` when an earlier unpaid order of the same cart was paid, may still be, or could not be closed. `server/api/orders/index.post.ts` passes the header on, `classifyOrderError` gives it its own words, and `useCheckoutSubmit` holds every submit for that time (`retryWait`, from `retryAfterSeconds`: seconds or an HTTP date, between 5 seconds and 2 minutes; counted to a moment on the clock by `useWaitCountdown`, at least a second per tick, so neither a page that slept nor a clock set back makes the wait longer). `Checkout/SubmitError.vue` (the checkout's failure alert in every design) counts it down on its retry button, below the alert because an alert is read out whole whenever it changes, and tells a screen reader when it starts and ends; the order button waits as long and says so under it. The answer names no order; the link is to the one this browser's checkout placed, only once Django confirms that it still waits to be paid (`readUnpaidOrder`, the reminder's own check), else there is none.
@@ -619,7 +651,7 @@ Django answers an order with a 409 `payment_in_progress` and a `Retry-After` whe
 
 Whenever the checkout shows something else, the focus moves with it, in every design (`useCheckoutPlace`): to the open step of the stepper after a step, forward or back, and after the online payment view; to the heading of that view as it opens (`Checkout/OnlinePaymentView`). The control that was pressed may have left with what it stood in. A control that stays while its press is answered (the order button, the payment's retry) is `aria-disabled`, never `disabled` or `loading`, which drop the focus. The browser then lets a press and Enter in a field through, so what refuses them is the action itself: `orderHeld` of `useCheckoutSubmit` is the one rule of when no order can be sent, which the button shows and `onSubmit` obeys.
 
-Every way forward is ONE native `submit` of the form of the step on screen, in every design: the page's button (`type="submit"` with the step's `form` id, `CHECKOUT_STEP_FORM_ID`), Enter in a field (the browser presses that button), the stepper's forward jump and the failure alert's retry (`requestSubmit()`). The step's `UForm` validates and its `@submit` / `@error` say what follows, so a rule about leaving a step goes there (the delivery step's missing pickup point and stale method: `useCheckoutShippingStep`), never in the button's click. Never call `UForm`'s own `submit()` for it: that fires no `submit` event, and Facebook's and Instagram's in-app browsers save what a shopper typed only on that event (#766). The button is a plain `type="button"` until the page has hydrated, or a tap before that would post the shopper's details to the page and reload it. A region the delivery step accepted and a later read of the list no longer holds (its retry) sends the shopper back to that step with the reason, and no order goes without one (`useCheckoutSubmit`). One order however often the payment form is submitted is `useCheckoutSubmit`'s `orderHeld`, not the button. The details step keeps what was typed or filled before it hydrated (`useKeepTypedBeforeHydration`), as every form the server draws does: a new form with text fields calls it too, before its first `await` (`useKeepTypedInAuthForm` for a `UAuthForm`, which holds its own values), or `test/unit/source-rules/typed-text-survives-hydration.spec.ts` names why it need not. It keeps named text, pin and number fields only, so a control it cannot keep (the settings' date field) takes no input until the page is live (`readonly` until `onHydrated`).
+Every way forward is ONE native `submit` of the form of the step on screen, in every design: the page's button (`type="submit"` with the step's `form` id, `CHECKOUT_STEP_FORM_ID`), Enter in a field (the browser presses that button), the stepper's forward jump and the retry of the failure and the stock alert (`requestSubmit()`). The step's `UForm` validates and its `@submit` / `@error` say what follows, so a rule about leaving a step goes there (the delivery step's missing pickup point and stale method: `useCheckoutShippingStep`), never in the button's click. Never call `UForm`'s own `submit()` for it: that fires no `submit` event, and Facebook's and Instagram's in-app browsers save what a shopper typed only on that event (#766). The button is a plain `type="button"` until the page has hydrated, or a tap before that would post the shopper's details to the page and reload it. A region the delivery step accepted and a later read of the list no longer holds (its retry) sends the shopper back to that step with the reason, and no order goes without one (`useCheckoutSubmit`). One order however often the payment form is submitted is `useCheckoutSubmit`'s `orderHeld`, not the button. The details step keeps what was typed or filled before it hydrated (`useKeepTypedBeforeHydration`), as every form the server draws does: a new form with text fields calls it too, before its first `await` (`useKeepTypedInAuthForm` for a `UAuthForm`, which holds its own values), or `test/unit/source-rules/typed-text-survives-hydration.spec.ts` names why it need not. It keeps named text, pin and number fields only, so a control it cannot keep (the settings' date field) takes no input until the page is live (`readonly` until `onHydrated`).
 
 ## Delivery limits and pay ways (`Checkout/DeliveryAndPayment`)
 

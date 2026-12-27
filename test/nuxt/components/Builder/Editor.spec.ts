@@ -257,7 +257,7 @@ describe('the page editor', () => {
     const options = [...document.querySelectorAll('[role="option"]')].map(option => option.textContent?.trim())
 
     // Every template of the design is there though the store has saved none of them.
-    expect(options).toEqual(['Σχετικά με εμάς', 'Επισκόπηση λογαριασμού', 'Σελίδες λογαριασμού', 'Καλάθι', 'Επικοινωνία', 'Σελίδα κειμένου', 'Feedback', 'Αρχική σελίδα', 'Σελίδα μηνύματος', 'Η σελίδα δεν βρέθηκε', 'Σελίδα προϊόντος', 'Προϊόντα', 'Σελίδα κατηγορίας', 'Αναζήτηση', 'Σελίδες σύνδεσης', 'Σελίδες εγγραφής', 'Όραμα', 'Υπαναχώρηση', '/summer-sale'])
+    expect(options).toEqual(['Σχετικά με εμάς', 'Επισκόπηση λογαριασμού', 'Σελίδες λογαριασμού', 'Καλάθι', 'Ολοκλήρωση αγοράς', 'Επιβεβαίωση παραγγελίας', 'Επικοινωνία', 'Σελίδα κειμένου', 'Feedback', 'Αρχική σελίδα', 'Σελίδα μηνύματος', 'Η σελίδα δεν βρέθηκε', 'Σελίδα προϊόντος', 'Προϊόντα', 'Σελίδα κατηγορίας', 'Αναζήτηση', 'Σελίδες σύνδεσης', 'Σελίδες εγγραφής', 'Όραμα', 'Υπαναχώρηση', '/summer-sale'])
   })
 
   it('offers a link to send of a page, and of none that is somebody\'s own', async () => {
@@ -662,9 +662,13 @@ describe('editing the structure of a page', () => {
 
   it('moves the selected section from its toolbar, and saves the page against its revision', async () => {
     const wrapper = await open(HERO)
+    const { held } = usePageHold()
 
     await button(wrapper, 'Μετακίνηση κάτω').trigger('click')
+    // Nothing was typed: only the hold keeps the page from being loaded again under it.
+    expect(held.value).toBe(true)
     await saveNow()
+    await vi.waitFor(() => expect(held.value).toBe(false))
 
     expect(pageRows(wrapper)[0]).toBe('Πλέγμα προϊόντων')
     const [call] = api.callsTo(DRAFT_URL)

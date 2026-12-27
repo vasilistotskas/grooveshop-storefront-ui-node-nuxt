@@ -8,7 +8,7 @@ import WebsideCheckout from '~/components/variants/webside/Storefront/Checkout.v
 import { useCartStore } from '~/stores/cart'
 import { makeCart } from '~~/test/fixtures/cart'
 import { makeCartQuote, unpricedQuote } from '~~/test/fixtures/checkoutQuote'
-import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
+import { setTenantFeatures } from '~~/test/helpers/tenant'
 import { makeOrder } from '~~/test/fixtures/order'
 import { makeShippingPolicyRow } from '~~/test/fixtures/shippingPolicy'
 
@@ -101,6 +101,8 @@ mockNuxtImport('useCheckoutForm', () => () => {
 
 // A real ref, created per mount so each test starts on its own step.
 let step = ref(0)
+// The lines a stock hold was refused for.
+const stockError = ref<{ show: boolean, failedItems: FailedStockItem[] } | null>(null)
 // What the page handed the checkout to run once the order exists.
 let onOrderCreated: (order: OrderDetail) => Promise<void>
 mockNuxtImport('useCheckoutSubmit', () => (options: { onOrderCreated: (order: OrderDetail) => Promise<void> }) => {
@@ -120,7 +122,7 @@ mockNuxtImport('useCheckoutSubmit', () => (options: { onOrderCreated: (order: Or
     retryWait: ref(0),
     loyaltyDiscount: ref(state.redemption),
     giftCards: ref([]),
-    stockError: ref(null),
+    stockError,
     orderHeld: ref(state.submitting || state.quotePending || !state.quote?.expectedTotal),
     paymentProvider: ref(state.online ? 'viva_wallet' : null),
     isOnlinePayment: ref(state.online),
@@ -194,6 +196,7 @@ const shownStep = (wrapper: VueWrapper) => wrapper.find('[data-step]').attribute
 beforeEach(() => {
   newsletter.available = true
   Object.assign(state, { step: 0, payWay: null, online: false, orderCreated: false, submitting: false, loggedIn: false, redemption: null, quote: makeCartQuote(), quotePending: false, quoteRefusal: null, legalTextsChanged: [] })
+  stockError.value = null
 })
 
 describe('Checkout page (default)', () => {
@@ -384,6 +387,18 @@ describe('Checkout page (default)', () => {
       const wrapper = await mountOnStep(2, { payWay: null, quote: unpricedQuote() })
 
       expectHeld(cta(wrapper))
+    })
+
+    it.each([
+      ['submits the payment step\'s form, and leaves the alert to it', {}, 1],
+      ['submits nothing while no order can be sent', { quotePending: true }, 0],
+    ])('the stock alert\'s retry %s', async (_, overrides, submits) => {
+      stockError.value = { show: true, failedItems: [{ productId: 1, productName: 'Φορτιστής', available: 0, requested: 1 }] }
+      const wrapper = await mountOnStep(2, overrides)
+
+      await wrapper.findAll('button').find(button => button.text() === 'Δοκιμή Ξανά')!.trigger('click')
+
+      expect([submit.mock.calls.length, stockError.value?.show]).toEqual([submits, true])
     })
 
     it('gives way to the online payment once the order exists', async () => {
@@ -696,34 +711,6 @@ describe('Place order (webside)', () => {
     expect(alert.findAll('a').map(link => [link.text(), link.attributes('href')])).toEqual([['Όροι χρήσης', '/terms-of-use']])
   })
 
-  // This checkout draws no site footer, and the function is on every page.
-  it('links the withdrawal function at the foot of the page', async () => {
-    const wrapper = await mountOnStep(2)
-
-    const link = wrapper.findAll('a').find(a => a.text() === t('withdrawal.entry'))
-    expect(link?.attributes('href')).toBe('/withdrawal')
-  })
-
-  // The banner says the choice can be withdrawn from the bottom of every
-  // page, and this checkout draws no site footer.
-  it('offers the cookie settings at the foot of the page for a store with an optional service', async () => {
-    setTenant({ metaPixelId: '123456789' })
-    useCookieControl().isModalActive.value = false
-    const wrapper = await mountOnStep(2)
-
-    const button = wrapper.findAll('button').find(b => b.text() === 'Ρυθμίσεις cookies')!
-    await button.trigger('click')
-
-    expect(useCookieControl().isModalActive.value).toBe(true)
-  })
-
-  it('offers no cookie settings for a store with no optional service', async () => {
-    setTenant({ metaPixelId: '', gaTrackingId: '', googleAdsConversionId: '', tiktokPixelId: '', openaiPixelId: '', clarityProjectId: '' })
-    const wrapper = await mountOnStep(2)
-
-    expect(wrapper.findAll('button').some(b => b.text() === 'Ρυθμίσεις cookies')).toBe(false)
-  })
-
   it('says buy now when payment happens off-line', async () => {
     const wrapper = await mountOnStep(2, { online: false })
 
@@ -774,6 +761,18 @@ describe('Place order (webside)', () => {
     const wrapper = await mountOnStep(2, { submitting: true })
 
     expectHeld(cta(wrapper))
+  })
+
+  it.each([
+    ['submits the payment step\'s form, and leaves the alert to it', {}, 1],
+    ['submits nothing while no order can be sent', { quotePending: true }, 0],
+  ])('the stock alert\'s retry %s', async (_, overrides, submits) => {
+    stockError.value = { show: true, failedItems: [{ productId: 1, productName: 'Φορτιστής', available: 0, requested: 1 }] }
+    const wrapper = await mountOnStep(2, overrides)
+
+    await wrapper.findAll('button').find(button => button.text() === 'Δοκιμή Ξανά')!.trigger('click')
+
+    expect([submit.mock.calls.length, stockError.value?.show]).toEqual([submits, true])
   })
 })
 

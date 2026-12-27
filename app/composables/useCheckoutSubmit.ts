@@ -26,7 +26,6 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
   const toast = useToast()
 
   const cartStore = useCartStore()
-  const { cleanCartState } = cartStore
   const { cart } = storeToRefs(cartStore)
   const tenantStore = useTenantStore()
   const checkoutReminder = useCheckoutReminderStore()
@@ -80,6 +79,9 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
   // (it caches a 4xx under the key too, so a repeat would replay the
   // rejection).
   const orderAttempt = ref<{ key: string, fingerprint: string } | null>(null)
+  // Loaded again, the page would forget the attempt's key and the order it
+  // waits to be paid, and the next press would place a second one.
+  usePageHold().holdWhile(() => isSubmitting.value || orderAttempt.value !== null || createdOrder.value !== null)
   // Django's field errors by step, each handed to that step's ``UForm``
   // (``setErrors``) when a rejected order sends the shopper back there.
   const stepErrors = ref<StepFieldErrors>({})
@@ -710,7 +712,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
       if (isOrderPaid(order)) {
         retryCount.value = 0
         // No "order created" toast here — see the offline flow below.
-        await cleanCartState()
+        await letOrderedCartGo(order.uuid)
         await fetch()
         if (order.uuid) {
           writeCheckoutArrival({ orderUuid: order.uuid, placed: true })
@@ -765,7 +767,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
       // (`order.user_id is None` skips it) but still lands on the
       // success page, which states the outcome in full.
       // Clear the cart, server-side and local, once the order is confirmed.
-      await cleanCartState()
+      await letOrderedCartGo(order.uuid)
       await fetch()
       if (!order.uuid) {
         log.error({ action: 'checkout:offlinePayment', error: 'No order UUID' })

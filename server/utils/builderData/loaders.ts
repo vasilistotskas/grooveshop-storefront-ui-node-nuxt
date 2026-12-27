@@ -140,7 +140,7 @@ async function readByIds<Item>(
 export const RECORD_LOADERS: { [Kind in DataRecordKind]: (context: LoaderContext, ids: readonly number[]) => Promise<DataRecords[Kind][]> } = {
   // The casts: the generated types say `Array` where the schemas' output is readonly.
   product: ({ tenantHost, locale, builderEpoch }, ids) => readByIds(query => readProducts(tenantHost, locale, builderEpoch, query) as Promise<ListProductResponse>, ids),
-  blogPost: ({ tenantHost, locale, builderEpoch }, ids) => readByIds(query => readBlogPosts(tenantHost, locale, builderEpoch, query), ids),
+  blogPost: ({ tenantHost, locale, builderEpoch }, ids) => readByIds(query => readBlogPosts(tenantHost, locale, builderEpoch, query) as Promise<ListBlogPostResponse>, ids),
   category: ({ tenantHost, locale, builderEpoch }, ids) => readByIds(query => readCategories(tenantHost, locale, builderEpoch, query) as Promise<ListProductCategoryResponse>, ids),
   blogCategory: ({ tenantHost, locale, builderEpoch }, ids) => readByIds(query => readBlogCategories(tenantHost, locale, builderEpoch, query), ids),
   media: (context, ids) => readByIds(
@@ -166,7 +166,7 @@ const answerOf = <Item>({ results, count }: { results: Item[], count: number }):
  */
 export const QUERY_LOADERS: { [Source in DataSource]: (context: LoaderContext, descriptor: unknown) => Promise<QueryAnswer<DataItems[Source]>> } = {
   product: async ({ tenantHost, locale, builderEpoch }, descriptor) => answerOf(await readProducts(tenantHost, locale, builderEpoch, productQuery(descriptor)) as ListProductResponse),
-  blogPost: async ({ tenantHost, locale, builderEpoch }, descriptor) => answerOf(await readBlogPosts(tenantHost, locale, builderEpoch, blogPostQuery(descriptor))),
+  blogPost: async ({ tenantHost, locale, builderEpoch }, descriptor) => answerOf(await readBlogPosts(tenantHost, locale, builderEpoch, blogPostQuery(descriptor)) as ListBlogPostResponse),
   category: async ({ tenantHost, locale, builderEpoch }, descriptor) => {
     const query = categoryQuery(descriptor)
     const answer = answerOf(await readCategories(tenantHost, locale, builderEpoch, query) as ListProductCategoryResponse)

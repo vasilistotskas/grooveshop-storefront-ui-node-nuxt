@@ -4,6 +4,7 @@ import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { defineComponent, h, reactive } from 'vue'
 import AccountPage from '~/components/Storefront/AccountPage.vue'
 import AuthPage from '~/components/Storefront/AuthPage.vue'
+import ConfirmationPage from '~/components/Storefront/ConfirmationPage.vue'
 import '~/components/PageSection/RichText.vue'
 import '~/components/PageSection/HeroBanner.vue'
 import '~/components/PageSection/MediaText.vue'
@@ -35,6 +36,18 @@ vi.mock('~/components/PageSection/CtaBanner.vue', async () => {
     throw new Error('a fault in a section')
   } }) }
 })
+
+// Each design's confirmation, once its order has come.
+const confirmation = vi.hoisted(() => ({ draw: Promise.withResolvers<undefined>() }))
+const orderBody = vi.hoisted(() => async () => {
+  const { defineComponent, h } = await import('vue')
+  return { __esModule: true, default: defineComponent({ setup: async () => {
+    await confirmation.draw.promise
+    return () => h('p', 'the order')
+  } }) }
+})
+vi.mock('~/components/Storefront/CheckoutSuccess.vue', orderBody)
+vi.mock('~/components/variants/webside/Storefront/CheckoutSuccess.vue', orderBody)
 
 const OVERVIEW = '/api/builder/pages/account'
 const OTHERS = '/api/builder/pages/account-page'
@@ -188,4 +201,37 @@ it('is marked on the editor\'s canvas as the section that stands for it, and now
   await vi.waitFor(() => expect(marked()).toBe('the-anchor'))
   goTo('account-orders')
   await vi.waitFor(() => expect(marked()).toBe('the-page'))
+})
+
+describe.each(['test', 'webside', 'ekfyseosfyteias'])('the order confirmation in the design of %s', (schemaName) => {
+  const CONFIRMATION = '/api/builder/pages/checkout-success'
+  beforeEach(() => {
+    setTenant({ schemaName })
+    confirmation.draw = Promise.withResolvers<undefined>()
+  })
+  const mountConfirmation = async () => {
+    const wrapper = await mountSuspended(defineComponent({ setup: () => () => h('main', [h(ConfirmationPage)]) }), { route: false })
+    await flushPromises()
+    return wrapper
+  }
+
+  it('comes before the store\'s sections, which wait for it in their place', async () => {
+    api.routes({ [CONFIRMATION]: answer([text('first'), makeBuilderSection({ id: 'order', componentType: 'order_confirmation' }), text('last')]) })
+    const wrapper = await mountConfirmation()
+    await vi.waitFor(() => expect(wrapper.find('.h-lvh').exists()).toBe(true))
+    expect(words(wrapper)).toEqual([])
+
+    confirmation.draw.resolve(undefined)
+    await vi.waitFor(() => expect(words(wrapper)).toEqual(['the order', 'first', 'last']))
+    // As on the cart, bands of the page's own width, without a second breadcrumb.
+    expect(wrapper.find('nav').exists()).toBe(false)
+  })
+
+  it('keeps no place on a store that saved no such page', async () => {
+    api.routes({ [CONFIRMATION]: NOT_SAVED })
+    const wrapper = await mountConfirmation()
+    confirmation.draw.resolve(undefined)
+    await vi.waitFor(() => expect(words(wrapper)).toEqual(['the order']))
+    expect(wrapper.get('main').element.children).toHaveLength(1)
+  })
 })

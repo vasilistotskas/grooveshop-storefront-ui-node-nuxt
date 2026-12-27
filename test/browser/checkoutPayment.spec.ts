@@ -164,6 +164,39 @@ describe.each(DESIGNS)('%s: the online payment view', (design) => {
     await page.context().close()
   })
 
+  it('sends the order again from the alert of what is out of stock, which stays with the keyboard while it is asked', async () => {
+    const page = await atPayment(design, PROVIDERS[0].payWay.id)
+    const { promise: answered, resolve: answer } = Promise.withResolvers<true>()
+    const answers = [async () => {}, () => answered]
+    let asked = 0
+    await page.route('**/api/cart/reserve-stock', async (route) => {
+      await answers[asked++]!()
+      await route.fulfill({ status: 409, json: { code: 'insufficient_stock', failedItems: [{ productId: 1, productName: 'Καφετιέρα', available: 1, requested: 2 + asked }] } })
+    }, { times: 2 })
+    await forward(page, 'payment').press('Enter')
+    const retry = page.getByRole('button', { name: 'Δοκιμή Ξανά' })
+    const holdsFocus = () => retry.evaluate(button => button === document.activeElement)
+    await expect.poll(() => retry.getAttribute('aria-disabled')).toBe('false')
+
+    await retry.press('Enter')
+    await expect.poll(() => asked).toBe(2)
+    expect([await holdsFocus(), await retry.getAttribute('aria-disabled')]).toEqual([true, 'true'])
+    // By the key itself: Playwright's own press waits for a button that says it is off.
+    await page.keyboard.press('Enter')
+
+    // Still short, and by how much now.
+    answer(true)
+    await page.getByText('Ζητήθηκαν: 4').waitFor()
+    await expect.poll(() => retry.getAttribute('aria-disabled')).toBe('false')
+    expect([await holdsFocus(), asked]).toEqual([true, 2])
+
+    // Held this time: the order is placed, and its payment view opens.
+    await page.keyboard.press('Enter')
+    await page.getByText(REFUSAL).first().waitFor()
+    expect(await retry.count()).toBe(0)
+    await page.context().close()
+  })
+
   it.each([
     ['canceled=true', 'Η πληρωμή ακυρώθηκε'],
     ['error=declined', 'Σφάλμα πληρωμής'],
@@ -177,7 +210,7 @@ describe.each(DESIGNS)('%s: the online payment view', (design) => {
 })
 
 it('finds nothing wrong on the way', () => {
-  // The refusals the test asks for are logged as every refused payment page is.
-  const refused = (fault: string) => fault.includes('"checkout:paymentPage"') && fault.includes(': 400')
+  // The refusals the tests ask for are logged as every refused payment page and stock hold is.
+  const refused = (fault: string) => (fault.includes('"checkout:paymentPage"') && fault.includes(': 400')) || (fault.includes('"checkout:reserveStock"') && fault.includes(': 409'))
   expect([...faults].filter(fault => !refused(fault))).toEqual([])
 })

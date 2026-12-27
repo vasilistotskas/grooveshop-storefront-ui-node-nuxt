@@ -11,7 +11,7 @@ import { CART_NOTICE_COOKIE } from './shared/constants/cartNotice.ts'
 import { MARKETING_OPT_OUT_COOKIE } from './shared/constants/marketingOptOut.ts'
 import { PAYMENT_LANGUAGE_COOKIE } from './shared/constants/paymentLanguage.ts'
 import { REFERRAL_COOKIE } from './shared/constants/referral.ts'
-import { CACHED_PAGE_VARIES, CUSTOM_PAGE_ROUTES, PRERENDERED_ROUTES, SWR_ROUTE_PATTERN_RULES, SWR_ROUTE_RULES, withLocalePrefixes } from './shared/constants/prerender.ts'
+import { CACHE_STORAGE_TTL_SECONDS, CACHED_PAGE_VARIES, CUSTOM_PAGE_ROUTES, PRERENDERED_ROUTES, PRERENDERED_SWR_TTL, SITEMAP_SWR_TTL, SWR_ROUTE_PATTERN_RULES, SWR_ROUTE_RULES, withLocalePrefixes } from './shared/constants/prerender.ts'
 import { FONT_FAMILY_NAMES, FONT_STYLES, FONT_WEIGHTS } from './shared/theme/constants.ts'
 import { STATIC_LAYOUT_ROUTES, staticLayoutAddress } from './shared/utils/staticLayoutRoutes.ts'
 import type { StaticLayoutPageType } from './shared/utils/staticLayoutRoutes.ts'
@@ -80,7 +80,8 @@ export default defineNuxtConfig({
       // line: the same payload the transport sends (`serializeClientError`).
       pretty: false,
       sampling: {
-        rates: { info: 10, warn: 50, debug: 0, error: 100 },
+        // Every warning: an alert may live on one line a day (`sitemap-near-limit`).
+        rates: { info: 10, warn: 100, debug: 0, error: 100 },
         keep: [
           { status: 400 },
           { duration: 1000 },
@@ -205,7 +206,7 @@ export default defineNuxtConfig({
     redis: {
       host: process.env.NUXT_REDIS_HOST,
       port: Number(process.env.NUXT_REDIS_PORT || 6379),
-      ttl: Number(process.env.NUXT_REDIS_TTL || 3600),
+      ttl: Number(process.env.NUXT_REDIS_TTL || CACHE_STORAGE_TTL_SECONDS),
       password: process.env.NUXT_REDIS_PASSWORD,
       // DB 0 = Django, DB 2 = media-stream, DB 3 = Nuxt (default)
       db: parseInt(process.env.NUXT_REDIS_DB ?? '3', 10),
@@ -259,8 +260,10 @@ export default defineNuxtConfig({
     '/sitemap_index.xml': { redirect: { to: '/sitemap.xml', statusCode: 301 } },
     // One sitemap per store, shared by every pod and purgeable per store:
     // see `sitemap.cacheMaxAgeSeconds` below for why the module's own
-    // cache is off.
-    '/sitemap.xml': { swr: 60 * 60 * 24, cache: { varies: ['host', 'x-tenant-epoch'] } },
+    // cache is off. Fresh for `SITEMAP_SWR_TTL` (12 h), shorter than the
+    // storage TTL (`CACHE_STORAGE_TTL_SECONDS`, 24 h), so the last good
+    // sitemap stays in Redis to be served stale if a rebuild fails.
+    '/sitemap.xml': { swr: SITEMAP_SWR_TTL, cache: { varies: ['host', 'x-tenant-epoch'] } },
     // The news sitemap, kept the same way but never served stale: an article
     // leaves it two days after it was published, with no purge to say so.
     [NEWS_SITEMAP_PATH]: { cache: { maxAge: NEWS_SITEMAP_CACHE_SECONDS, swr: false, varies: ['host', 'x-tenant-epoch'] } },
@@ -381,7 +384,7 @@ export default defineNuxtConfig({
     // 2026-08-28).
     ...Object.fromEntries(
       PRERENDERED_ROUTES.flatMap(withLocalePrefixes).map(route => [route, {
-        swr: 3600,
+        swr: PRERENDERED_SWR_TTL,
         cache: { varies: CACHED_PAGE_VARIES },
       }]),
     ),
@@ -1326,8 +1329,10 @@ export default defineNuxtConfig({
   sitemap: {
     // Single-sitemap mode (a plain <urlset> at /sitemap.xml). ``true``
     // produced a /sitemap_index.xml + per-locale /__sitemap__/el-GR.xml
-    // split — pointless at ~110 URLs / one locale (chunking matters
-    // near the 1k-per-sitemap default), and it broke nuxt-ai-ready's
+    // split, for every store at once (a build-time setting) and to no
+    // purpose below 50,000 addresses or 50 MB, which
+    // ``server/plugins/sitemap-limits.ts`` tells of in time (splitting a
+    // larger store's: #967), and it broke nuxt-ai-ready's
     // sitemap discovery: @nuxtjs/sitemap v8 moved the ``sitemaps`` map
     // out of runtimeConfig into a virtual module, so nuxt-ai-ready
     // falls back to probing /sitemap.xml, which in index mode is a 307

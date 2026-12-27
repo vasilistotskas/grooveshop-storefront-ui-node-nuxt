@@ -67965,6 +67965,14 @@
                         },
                         "additionalProperties": false
                     },
+                    "translatedLocales": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "The languages the post is written in: its body shows something\n(``has_visible_content``), sorted.\n\nA translation row is no evidence of an article (a title with an\nemptied body is still a row), so the storefront's sitemap and\nhreflang read this instead of fetching every post's detail.",
+                        "readOnly": true
+                    },
                     "author": {
                         "type": "integer"
                     },
@@ -68077,6 +68085,7 @@
                     "slug",
                     "tags",
                     "tagsCount",
+                    "translatedLocales",
                     "translations",
                     "updatedAt",
                     "uuid",
@@ -68324,6 +68333,14 @@
                         },
                         "additionalProperties": false
                     },
+                    "translatedLocales": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "The languages the post is written in: its body shows something\n(``has_visible_content``), sorted.\n\nA translation row is no evidence of an article (a title with an\nemptied body is still a row), so the storefront's sitemap and\nhreflang read this instead of fetching every post's detail.",
+                        "readOnly": true
+                    },
                     "author": {
                         "allOf": [
                             {
@@ -68488,6 +68505,7 @@
                     "slug",
                     "tags",
                     "tagsCount",
+                    "translatedLocales",
                     "translations",
                     "updatedAt",
                     "userHasLiked",

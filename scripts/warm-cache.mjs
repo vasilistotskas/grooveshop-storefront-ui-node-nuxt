@@ -185,9 +185,13 @@ export function localeOf(pathname, prefixes) {
   return prefixes.find(prefix => pathname === prefix || pathname.startsWith(`${prefix}/`)) ?? ''
 }
 
-/** A default-locale page's twin under the locale prefix `prefix`. */
-export function localeTwin(pathname, prefix) {
-  return pathname === '/' ? prefix : `${prefix}${pathname}`
+/**
+ * The page at `pathname`, which is under the locale prefix `locale` (`''`
+ * for the default locale), under the prefix `twin` instead.
+ */
+export function localeTwin(pathname, locale, twin) {
+  const page = pathname.slice(locale.length)
+  return page === '/' || page === '' ? twin || '/' : `${twin}${page}`
 }
 
 /**
@@ -492,9 +496,8 @@ export function withLocaleTwins(canonical, prefixes) {
     const hostPrefixes = prefixes.get(host) ?? []
     const locale = localeOf(pathname, hostPrefixes)
     pages.set(pageKey({ host, pathname }), { host, pathname, locale })
-    if (locale) continue
-    for (const prefix of hostPrefixes) {
-      const twin = { host, pathname: localeTwin(pathname, prefix), locale: prefix }
+    for (const prefix of ['', ...hostPrefixes]) {
+      const twin = { host, pathname: localeTwin(pathname, locale, prefix), locale: prefix }
       if (!pages.has(pageKey(twin))) pages.set(pageKey(twin), twin)
     }
   }

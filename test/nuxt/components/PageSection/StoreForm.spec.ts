@@ -147,6 +147,21 @@ describe('what a visitor is told', () => {
     expect(lookOf(wrapper.find('form [data-slot="title"]').element.closest('[data-slot="root"]')!.className.split(/\s+/))).toEqual(lookOf(free.find('[data-slot="root"]').classes()))
   })
 
+  it('keeps the page from being loaded again while it is on its way', async () => {
+    const { held } = usePageHold()
+    const { promise, resolve } = Promise.withResolvers<unknown>()
+    api.routes({ [URL]: () => promise })
+    const wrapper = await form({ elements: [field('radio_group', 'topic', { items: items('Στέγη') })] })
+    await vi.waitFor(() => expect(wrapper.findAll('[role="radio"]')).toHaveLength(1))
+    await wrapper.find('[role="radio"]').trigger('click')
+    expect(held.value).toBe(false)
+    await press(wrapper)
+    expect([sent().length, held.value]).toEqual([1, true])
+    resolve({})
+    await flushPromises()
+    expect(held.value).toBe(false)
+  })
+
   it('an answer can be taken back before it is sent', async () => {
     const wrapper = await form({ elements: [field('radio_group', 'topic', { items: items('Στέγη') })] })
     await vi.waitFor(() => expect(wrapper.findAll('[role="radio"]')).toHaveLength(1))

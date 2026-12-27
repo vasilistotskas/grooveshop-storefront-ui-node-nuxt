@@ -401,6 +401,12 @@
     "cart_main": {
       "label": "Cart"
     },
+    "checkout_main": {
+      "label": "Checkout"
+    },
+    "order_confirmation": {
+      "label": "Order confirmation"
+    },
     "message_result": {
       "label": "Message"
     },
@@ -1333,6 +1339,8 @@
     "content-page": "Text page",
     "message": "Message page",
     "cart": "Cart",
+    "checkout": "Checkout",
+    "checkout-success": "Order confirmation",
     "account": "Account overview",
     "account-page": "Account pages",
     "sign-in": "Sign-in pages",

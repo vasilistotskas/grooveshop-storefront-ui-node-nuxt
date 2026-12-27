@@ -84,7 +84,11 @@ export async function publishedContentLocalesForHost(
   apiBaseUrl: string,
 ): Promise<ReadonlyMap<string, ReadonlySet<string>> | null> {
   try {
-    const pages = await readEveryRecord<Pick<ContentPage, 'slug' | 'translatedLocales'>>({ tenantHost: host }, `${apiBaseUrl}/content-page`)
+    const pages = await readEveryRecord(
+      { tenantHost: host },
+      `${apiBaseUrl}/content-page`,
+      ({ slug, translatedLocales }: ContentPage) => ({ slug, translatedLocales }),
+    )
     // Written locales only (Django names them: a list carries no body, and
     // a key with an empty body is no document), and no entry for a page
     // written in none: it 404s, so its route must not be listed.
