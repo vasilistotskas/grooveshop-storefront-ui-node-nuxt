@@ -1,38 +1,6 @@
 {
-  "hash": "b3773f88c59c1981",
+  "hash": "65433049eddd9bca",
   "blocks": [
-    {
-      "type": "about_content",
-      "version": 1,
-      "purpose": "The about page of webside's own design: a two-column hero with a headline, the store name and the store's logo or a fixed illustration, and links, in the design's fixed copy. Use it only as the body of webside's about page.",
-      "accepts": [
-        1
-      ],
-      "schema": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "type": "object",
-        "properties": {},
-        "additionalProperties": false
-      },
-      "translatable": [],
-      "refs": {},
-      "linkRefs": [],
-      "limits": {},
-      "children": {
-        "allowed": []
-      },
-      "kinds": [
-        "section"
-      ],
-      "designs": [
-        "webside"
-      ],
-      "presets": [
-        {
-          "id": "default"
-        }
-      ]
-    },
     {
       "type": "accordion",
       "version": 1,
@@ -7669,7 +7637,7 @@
     {
       "type": "page_trail",
       "version": 1,
-      "purpose": "The trail of the page it stands in: links from the home page to where the page is, made by the store, so there is nothing to type. A page already has it at its top, so add this only to move it; a page holds one at most. Put it where it always shows: in a window, a popover, a tab, an accordion, a stepper or a carousel it draws nothing, and the trail stays at the top. It also draws nothing where a page has no trail: on the home page, a page the store made, a message, the 404, the section inside an article and, in the design of webside, the offers, the gift cards and a product category; nor in the header or the footer. To leave the trail out altogether, the merchant turns on the switch in the settings of the page in the editor; no tool does it.",
+      "purpose": "The trail of the page it stands in: links from the home page to where the page is, made by the store, so there is nothing to type. A page of the storefront already has it at its top, so there add this only to move it; a page holds one at most. Put it where it always shows: in a window, a popover, a tab, an accordion, a stepper or a carousel it draws nothing, and the trail stays at the top. A page the store made has a trail only where this stands: home, then the page. It draws nothing where a page has none: on the home page, a message, the 404, the section inside an article and, in the design of webside, the offers, the gift cards and a product category; nor in the header or the footer. To leave the trail out altogether, the merchant turns on the switch in the settings of the page in the editor; no tool does it.",
       "accepts": [
         1
       ],
@@ -11548,102 +11516,6 @@
       ]
     },
     {
-      "type": "vision_content",
-      "version": 1,
-      "purpose": "The vision page of webside's own design: a two-column hero with the store's mission in the design's fixed Greek copy. Use it only as the body of webside's vision page.",
-      "accepts": [
-        1
-      ],
-      "schema": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "type": "object",
-        "properties": {},
-        "additionalProperties": false
-      },
-      "translatable": [],
-      "refs": {},
-      "linkRefs": [],
-      "limits": {},
-      "children": {
-        "allowed": []
-      },
-      "kinds": [
-        "section"
-      ],
-      "designs": [
-        "webside"
-      ],
-      "presets": [
-        {
-          "id": "default"
-        }
-      ]
-    },
-    {
-      "type": "what_is_microlearning",
-      "version": 1,
-      "purpose": "A hero of webside's own design that explains what microlearning is, in the design's fixed copy with links. Use it only on webside's microlearning page.",
-      "accepts": [
-        1
-      ],
-      "schema": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "type": "object",
-        "properties": {},
-        "additionalProperties": false
-      },
-      "translatable": [],
-      "refs": {},
-      "linkRefs": [],
-      "limits": {},
-      "children": {
-        "allowed": []
-      },
-      "kinds": [
-        "section"
-      ],
-      "designs": [
-        "webside"
-      ],
-      "presets": [
-        {
-          "id": "default"
-        }
-      ]
-    },
-    {
-      "type": "why_microlearning",
-      "version": 1,
-      "purpose": "A hero of webside's own design that explains why microlearning works, in the design's fixed copy with links, mirrored from the what-is section. Use it only on webside's microlearning page.",
-      "accepts": [
-        1
-      ],
-      "schema": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "type": "object",
-        "properties": {},
-        "additionalProperties": false
-      },
-      "translatable": [],
-      "refs": {},
-      "linkRefs": [],
-      "limits": {},
-      "children": {
-        "allowed": []
-      },
-      "kinds": [
-        "section"
-      ],
-      "designs": [
-        "webside"
-      ],
-      "presets": [
-        {
-          "id": "default"
-        }
-      ]
-    },
-    {
       "type": "withdrawal_form",
       "version": 1,
       "purpose": "The working part of the withdrawal page: the page heading and the form a shopper withdraws from an order or a gift card purchase with, which the law asks every store to offer. The page always draws it once; other sections go above or below it.",
@@ -13050,8 +12922,6 @@
     "sign-in",
     "sign-up",
     "vision",
-    "what-is-microlearning",
-    "why-microlearning",
     "withdrawal"
   ],
   "templatesWithoutAddress": [
@@ -13147,16 +13017,6 @@
     },
     "vision": {
       "path": "/vision",
-      "features": [],
-      "indexed": true
-    },
-    "what-is-microlearning": {
-      "path": "/what-is-microlearning",
-      "features": [],
-      "indexed": true
-    },
-    "why-microlearning": {
-      "path": "/why-microlearning",
       "features": [],
       "indexed": true
     },
@@ -13659,8 +13519,6 @@
     "sign-up",
     "terms-of-use",
     "vision",
-    "what-is-microlearning",
-    "why-microlearning",
     "withdrawal"
   ],
   "pageSlugPattern": "^[a-z0-9-]+$",

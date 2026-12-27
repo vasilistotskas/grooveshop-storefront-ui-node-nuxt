@@ -4,6 +4,8 @@ import {
   HEADING_SECTION_TYPES,
   anchorHeading,
   headingSection,
+  isTrailAlone,
+  sectionDrawsBand,
   sectionRuns,
   sectionsHeadingText,
   sectionsProvideHours,
@@ -22,17 +24,19 @@ import { htmlToPlainText } from '~~/shared/utils/html'
 describe('pageSections', () => {
   it('knows the section types that own a page heading', () => {
     expect([...HEADING_SECTION_TYPES].sort()).toEqual([
-      'about_content',
       'hero_banner',
       'hero_showcase',
-      'vision_content',
-      'what_is_microlearning',
-      'why_microlearning',
     ])
   })
 
-  it.each(['about_content', 'vision_content', 'what_is_microlearning', 'why_microlearning'])('counts %s, whose hero has its own copy and no settings', (componentType) => {
-    expect(sectionsProvideHeading([{ componentType, props: {} }])).toBe(true)
+  it('takes a section that holds the page\'s trail alone for the trail in its place, and any other for a section', () => {
+    const trail = [{ type: 'page_trail' }]
+    const drawn = (props: object) => [isTrailAlone(props), sectionDrawsBand({ componentType: 'free_section', props })]
+
+    expect(drawn({ elements: trail })).toEqual([true, true])
+    for (const props of [{ elements: trail, heading: 'Πού είμαι' }, { elements: trail, surface: 'muted' }, { elements: [...trail, { type: 'text' }] }, { elements: [{ type: 'text' }] }, {}]) {
+      expect(drawn(props)).toEqual([false, false])
+    }
   })
 
   it('calls a page by the heading that is its h1, else by the first any section draws', () => {

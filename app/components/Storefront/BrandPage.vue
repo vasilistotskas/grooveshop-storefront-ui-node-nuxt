@@ -1,9 +1,9 @@
 <script lang="ts" setup>
 /**
  * A brand page: a route whose whole body is its published builder page
- * (`about`, `vision`, `what-is-microlearning`, `why-microlearning`).
+ * (`about`, `vision`).
  *
- * One component for the four routes, because they differ only in the
+ * One component for both routes, because they differ only in the
  * page type they ask for, and for every design, whose frame
  * (`page_frame`) draws the trail, the title and the sections. A store that
  * has not built one gets a 404, not an empty page.

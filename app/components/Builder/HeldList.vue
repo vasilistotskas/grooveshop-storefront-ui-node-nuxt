@@ -29,7 +29,7 @@ const fixed = computed(() => held.value.filter(({ fixed }) => fixed))
 
 /** What may be added here now, by the library's own rule. */
 const offers = computed(() => copy.value
-  ? builderLibraryOffers(copy.value, props.documentKey, { parentId: props.nodeId }, builderEditorBlocks, feature => storeFeatureOn(tenantStore.config, feature), tenantStore.schemaName)
+  ? builderLibraryOffers(copy.value, props.documentKey, { parentId: props.nodeId }, builderEditorBlocks, feature => storeFeatureOn(tenantStore.config, feature))
   : [])
 const full = computed(() => offers.value.every(({ refusal }) => refusal !== undefined))
 /** The one type a list of items takes: added at once, with nothing to choose. */
