@@ -248,9 +248,12 @@ describe('localeOf and localeTwin', () => {
     expect(localeOf('/energy', ['/en'])).toBe('')
   })
 
-  it('places a default-locale page under a prefix, the home page as the bare prefix', () => {
-    expect(localeTwin('/', '/en')).toBe('/en')
-    expect(localeTwin('/products/1/a', '/en')).toBe('/en/products/1/a')
+  it('places a page under another locale, the home page as the bare prefix or the bare path', () => {
+    expect(localeTwin('/', '', '/en')).toBe('/en')
+    expect(localeTwin('/products/1/a', '', '/en')).toBe('/en/products/1/a')
+    expect(localeTwin('/en', '/en', '')).toBe('/')
+    expect(localeTwin('/en/products/1/a', '/en', '')).toBe('/products/1/a')
+    expect(localeTwin('/en/products/1/a', '/en', '/de')).toBe('/de/products/1/a')
   })
 })
 
@@ -914,10 +917,11 @@ describe('warmBuild', () => {
 describe('withLocaleTwins', () => {
   const canonical = (...pathnames: string[]) => new Map(pathnames.map(pathname => [`a.test${pathname}`, { host: 'a.test', pathname }]))
 
-  it('adds each page\'s twin in every other locale of its host, and none to a page already in one', () => {
+  it('adds each page\'s twin in every other locale of its host, a page written in a second language alone included', () => {
     const pages = withLocaleTwins(canonical('/', '/products/1', '/en/about'), new Map([['a.test', ['/en']]]))
 
-    expect([...pages.keys()].sort()).toEqual(['a.test/', 'a.test/en', 'a.test/en/about', 'a.test/en/products/1', 'a.test/products/1'])
+    expect([...pages.keys()].sort()).toEqual(['a.test/', 'a.test/about', 'a.test/en', 'a.test/en/about', 'a.test/en/products/1', 'a.test/products/1'])
+    expect(pages.get('a.test/about')).toEqual({ host: 'a.test', pathname: '/about', locale: '' })
     expect(pages.get('a.test/en/products/1')).toEqual({ host: 'a.test', pathname: '/en/products/1', locale: '/en' })
     expect(pages.get('a.test/products/1')?.locale).toBe('')
   })

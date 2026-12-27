@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { describe, expect, it } from 'vitest'
-import { makeBlogPost, makeBlogPostDetail } from '../fixtures/blog'
+import { makeBlogPost } from '../fixtures/blog'
 import { validTenantConfig } from '../fixtures/tenantConfig'
 import { requestWithHost, sendJson } from '../helpers/e2e'
 import type { HostResponse } from '../helpers/e2e'
@@ -42,10 +42,6 @@ export function newsSitemapUpstream(req: IncomingMessage, res: ServerResponse, u
     listReads++
     if (blogDown) sendJson(res, { detail: 'upstream down' }, 503)
     else sendJson(res, { count: 1, results: [makeBlogPost({ id: 5, publishedAt: PUBLISHED_AT })] })
-    return true
-  }
-  if (url.pathname.endsWith('/blog/post/5')) {
-    sendJson(res, makeBlogPostDetail({ id: 5, publishedAt: PUBLISHED_AT }))
     return true
   }
   return false

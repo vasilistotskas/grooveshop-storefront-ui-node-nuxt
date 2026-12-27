@@ -30,7 +30,6 @@ const xmlText = (text: string): string => escapeHtmlAttribute(text.replace(NOT_X
  */
 export async function newsSitemapXml(event: RequestEvent, tenant: TenantConfig): Promise<string> {
   const backendFetch = useBackendFetch(event)
-  const postsUrl = `${useRuntimeConfig().apiBaseUrl}/blog/post`
   const publishedAfter = new Date(Date.now() - NEWS_WINDOW_MS).toISOString()
   const siteUrl = `https://${tenant.primaryDomain || requestTenantHost(event)}`
   const publication = xmlText(storeSiteName(tenant))
@@ -39,7 +38,7 @@ export async function newsSitemapXml(event: RequestEvent, tenant: TenantConfig):
   const entries: string[] = []
   for (let page = 1, more = true; more && entries.length < NEWS_SITEMAP_MAX_ENTRIES; page++) {
     const { results, links } = await parseDataAs(
-      backendFetch(postsUrl, {
+      backendFetch(`${useRuntimeConfig().apiBaseUrl}/blog/post`, {
         method: 'GET',
         query: { publishedAfter, currentlyPublished: true, ordering: '-publishedAt', pageSize: DATA_MAX_PAGE_SIZE, page },
       }),
@@ -47,14 +46,9 @@ export async function newsSitemapXml(event: RequestEvent, tenant: TenantConfig):
     )
     more = Boolean(links?.next)
 
-    // A list carries no body, and a translation without one is no article:
-    // its page names the other language's address as canonical.
-    const posts = await Promise.all(results.map(({ id }) =>
-      parseDataAs(backendFetch(`${postsUrl}/${id}`, { method: 'GET' }), zRetrieveBlogPostResponse),
-    ))
-
-    for (const post of posts) {
-      for (const locale of blogPostLocales(post, served)) {
+    for (const post of results) {
+      const listed = listedPostLocales(post)
+      for (const locale of served.filter(code => listed.includes(code))) {
         entries.push(`  <url>
     <loc>${xmlText(siteUrl + localizedPath(locale, blogPostPath(post.id, post.slug)))}</loc>
     <news:news>

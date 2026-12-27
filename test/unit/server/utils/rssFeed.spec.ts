@@ -3,9 +3,11 @@ import {
   cachedRssBlogCategory,
   cachedRssBlogPosts,
   cachedRssProductCategory,
+  cachedRssProducts,
   generateRssFeed,
 } from '~~/server/utils/rssFeed'
-import { cacheOptionsOf } from '~~/test/helpers/nitro'
+import { makeProductCard } from '~~/test/fixtures/product'
+import { backend, cacheOptionsOf } from '~~/test/helpers/nitro'
 
 /**
  * The feed's cached reads. Their options are the contract with Django's
@@ -37,9 +39,27 @@ describe('server/utils/rssFeed cached reads', () => {
     ['rss:blog-category', cachedRssBlogCategory],
     ['rss:blog-posts', cachedRssBlogPosts],
     ['rss:product-category', cachedRssProductCategory],
+    ['rss:products', cachedRssProducts],
     ['rss:feed', generateRssFeed],
   ])('%s expires instead of serving stale, under a name Django purges', (name, cached) => {
     expect(cacheOptionsOf(cached)).toMatchObject({ name, swr: false, maxAge: 300 })
+  })
+
+  it('keeps of a product what its item says, in the feed\'s language or the one it has', async () => {
+    const translations = { el: { name: 'Καρέκλα', description: '<p>Ξύλινη</p>' }, en: { name: 'Chair', description: '<p>Wooden</p>' } }
+    const product = makeProductCard({ id: 1, translations, finalPrice: 100, effectivePrice: 80, priorPrice: 100, announcedDiscountPercent: 20 })
+    backend.reply({ results: [product, makeProductCard({ id: 2, translations: { el: translations.el } })], links: { next: null } })
+
+    const kept = await cachedRssProducts('shop.test', 'en', 'http://backend.test/api/v1/product')
+
+    expect(kept.map(({ translation }) => translation)).toEqual([translations.en, translations.el])
+    const { id, uuid, slug, active, category, createdAt, updatedAt, mainImagePath, stock, reviewCount, reviewAverage } = product
+    expect(kept[0]).toEqual({
+      id, uuid, slug, active, category, createdAt, updatedAt, mainImagePath, stock, reviewCount, reviewAverage,
+      price: 80,
+      announcement: { percent: 20, priorPrice: 100 },
+      translation: translations.en,
+    })
   })
 
   it.each([

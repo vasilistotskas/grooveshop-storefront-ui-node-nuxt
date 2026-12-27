@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { describe, expect, it } from 'vitest'
-import { makeBlogPost, makeBlogPostDetail } from '../fixtures/blog'
+import { makeBlogPost } from '../fixtures/blog'
 import { requestWithHost, sendJson } from '../helpers/e2e'
 
 /**
@@ -22,10 +22,9 @@ const HOST = 'sitemap-outage.localhost'
 /** A store whose own lookup fails, as while a new pod starts during an outage. */
 const UNKNOWN_HOST = 'robots-outage.localhost'
 const BOTH = { el: { title: 'Μετά τη διακοπή', subtitle: '' }, en: { title: 'After the outage', subtitle: '' } }
-const POST = makeBlogPost({ id: 41, slug: 'after-the-outage', updatedAt: '2026-11-01T08:00:00Z', translations: BOTH })
+const POST = makeBlogPost({ id: 41, slug: 'after-the-outage', updatedAt: '2026-11-01T08:00:00Z', translations: BOTH, translatedLocales: ['el', 'en'] })
 /** Titled in English too, without a text in it. */
-const GREEK_POST = makeBlogPost({ id: 42, slug: 'in-greek', updatedAt: '2026-11-01T08:00:00Z', translations: BOTH })
-const written = (body: string) => ({ el: { ...BOTH.el, body: '<p>Κείμενο</p>' }, en: { ...BOTH.en, body } })
+const GREEK_POST = makeBlogPost({ id: 42, slug: 'in-greek', updatedAt: '2026-11-01T08:00:00Z', translations: BOTH, translatedLocales: ['el'] })
 
 /** Whether HOST's blog post list fails, as during a Django outage. */
 let postsDown = true
@@ -40,11 +39,6 @@ export function sitemapOutageUpstream(req: IncomingMessage, res: ServerResponse,
   if (url.pathname.endsWith('/blog/post')) {
     if (postsDown) sendJson(res, { detail: 'upstream down' }, 503)
     else sendJson(res, { count: 2, links: { next: null, previous: null }, results: [POST, GREEK_POST] })
-    return true
-  }
-  for (const [{ id, slug, updatedAt }, body] of [[POST, '<p>Text</p>'], [GREEK_POST, '']] as const) {
-    if (!url.pathname.endsWith(`/blog/post/${id}`)) continue
-    sendJson(res, makeBlogPostDetail({ id, slug, updatedAt, translations: written(body) }))
     return true
   }
   return false
