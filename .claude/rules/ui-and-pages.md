@@ -293,7 +293,7 @@ publish of its template purges the preview's cached render, the only one there i
   (`pageDocumentOf`, `server/utils/builderPage.ts`: published page, preview and share link) wherever it stands, and the
   editor's `Builder/ActionField.vue` does not offer it. Never guard it in the action's component. The confirmation refuses
   nothing: the order is placed and a new cart is a new purchase, which starts once the ordered cart is let go
-  (`cleanCartState` takes its turn among the store's cart changes).
+  (`cleanCartState`: a cart change asked for meanwhile waits for it).
 - **The page's last line is its frame's** (`Chrome/CheckoutFrame.vue`, each design's), after the sections: the withdrawal,
   the cookie settings and the seller's identity (`MerchantIdentity`, each design's), since the page has no site footer.
 - **The browser alone draws the confirmation** (`Storefront/ConfirmationPage.vue`): the order is in the tab's storage. The

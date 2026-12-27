@@ -825,6 +825,16 @@ describe('Cart Store', () => {
       expect([store.cart, store.pending]).toEqual([next, false])
     })
 
+    it('waits for no change of the old cart that is still unanswered', async () => {
+      api.routes({ '/api/cart/items': () => new Promise(() => {}), '/api/cart/clear-session': {} })
+      void store.createCartItem({ product: 1, quantity: 1 })
+      await flushPromises()
+
+      await store.cleanCartState()
+
+      expect([store.cart, store.pending]).toEqual([null, false])
+    })
+
     it('does not take back the old cart from a read the session answered before it let go', async () => {
       const cleared = deferred<unknown>()
       store.cart = twoLineCart()

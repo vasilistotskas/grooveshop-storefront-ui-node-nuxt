@@ -535,12 +535,17 @@ export const useCartStore = defineStore('cart', () => {
   }
 
   /**
-   * Let the cart go: an order was made of it, or its shopper signed out. In its
-   * turn among the changes: a product added while the session forgets the old
-   * cart (a button on the order's confirmation) starts the next one, and is not
-   * taken away with it.
+   * Let the cart go: an order was made of it, or its shopper signed out. It
+   * waits for nothing asked of the old cart, which no longer counts, and what is
+   * asked from now on waits for it: a product added while the session forgets the
+   * old cart (a button on the order's confirmation) starts the next one, and is
+   * not taken away with it.
    */
-  const cleanCartState = () => serialized(() => forgetCart())
+  function cleanCartState() {
+    inFlight.clear()
+    changes = Promise.resolve()
+    return serialized(() => forgetCart())
+  }
 
   return {
     cart,
