@@ -63,12 +63,14 @@ describe('useSignOut', () => {
     expect(navigateToMock).not.toHaveBeenCalled()
   })
 
-  it.each([401, 410])('takes allauth\'s %i as the sign-out succeeding', async (status) => {
+  // Another end being told at that moment takes the answer in, and the auth plugin never reads the flag.
+  it.each([401, 410])('takes allauth\'s %i as the sign-out succeeding, and leaves no later end untold', async (status) => {
     deleteSession.mockRejectedValue(Object.assign(new Error('Unauthorized'), { status }))
 
     await useSignOut().signOut()
 
     expect(toastAdd).not.toHaveBeenCalled()
+    expect(useState('auth:userInitiatedLogout').value).toBe(false)
   })
 
   it('puts the explicit flag back and says so when the sign-out failed', async () => {

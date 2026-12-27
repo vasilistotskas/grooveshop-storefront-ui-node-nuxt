@@ -12,7 +12,7 @@ const zShipmentLabelPath = z.object({
 
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
-  const headers = await getAllAuthHeaders(event)
+  const accessToken = await requireAllAuthAccessToken(event)
   try {
     const params = await parseRouterParams(event, zShipmentLabelPath)
 
@@ -26,7 +26,7 @@ export default defineEventHandler(async (event) => {
       `${config.apiBaseUrl}/order/${params.id}/shipment_label`,
       {
         method: 'GET',
-        headers,
+        headers: createHeaders(event, null, accessToken),
         responseType: 'arrayBuffer',
         timeout: COURIER_READ_LIMIT_MS,
       },

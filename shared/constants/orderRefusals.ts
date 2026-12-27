@@ -7,3 +7,10 @@
  * try again, never to choose another point (`classifyOrderError`).
  */
 export const PICKUP_POINT_CHECK_UNAVAILABLE = 'pickup_point_check_unavailable'
+
+/**
+ * The `code` of the 409 Django answers while a request with the same
+ * idempotency key is still being processed (`core/middleware/idempotency.py`).
+ * Not part of the OpenAPI contract: the middleware answers before any view.
+ */
+export const IDEMPOTENCY_IN_FLIGHT = 'idempotency_in_flight'

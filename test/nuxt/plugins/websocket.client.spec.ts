@@ -5,6 +5,7 @@ import { effectScope, nextTick, ref } from 'vue'
 import type { Ref } from 'vue'
 import type { UseWebSocketOptions } from '@vueuse/core'
 import websocketPlugin from '~/plugins/websocket.client'
+import { SYNTHETIC_EXPIRED_SESSION } from '~/utils/auth'
 import { setTenant } from '~~/test/helpers/tenant'
 import { failWith } from '~~/test/helpers/api'
 
@@ -409,6 +410,21 @@ describe('websocket plugin, the other tabs', () => {
     await flushPromises()
 
     expect(channel.post).toHaveBeenCalledWith({ type: 'login' })
+  })
+
+  it.each([
+    ['ends the sign-in here too', true, [[SYNTHETIC_EXPIRED_SESSION]]],
+    // A guest's tab, or one that has found the end itself and told of it.
+    ['is no news to a tab where nobody is signed in', false, []],
+  ])('a sign-out in another tab %s', async (_what, signedIn, told) => {
+    session.loggedIn = ref(signedIn)
+    await install()
+
+    channel.data!.value = { type: 'logout' }
+    await nextTick()
+    await flushPromises()
+
+    expect(callAuthChangeHookMock.mock.calls).toEqual(told)
   })
 
   it('says nothing of a session the tab opened with', async () => {

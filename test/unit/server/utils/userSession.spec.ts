@@ -2,10 +2,10 @@ import type { RequestEvent } from 'nuxt/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { processAllAuthSession } from '~~/server/utils/auth'
 import { NOTE_LIMIT_MS } from '~~/server/utils/noteInTime'
-import { endUserSession, requestBeganAt, writeUserSession } from '~~/server/utils/userSession'
+import { endUserSession, requestBeganAt, sessionJudgedIn, whileSessionMayChange, writeUserSession } from '~~/server/utils/userSession'
 import { makeSessionResponse } from '~~/test/fixtures/allauth'
 import { makeUserDetails } from '~~/test/fixtures/user'
-import { backend, createRequestEvent, testSession, useStorage } from '~~/test/helpers/nitro'
+import { backend, createRequestEvent, log, testSession, useStorage } from '~~/test/helpers/nitro'
 
 /**
  * The browser keeps the session of the answer that comes last. `testSession`
@@ -291,10 +291,47 @@ describe.each([
     expect(testSession.data).toEqual({})
   })
 
+  it('a change of the session is still made, and answers as it does', async () => {
+    expect(await inTime(whileSessionMayChange(sent('POST').event, async () => 'changed'))).toBe('changed')
+  })
+
+  it('a refused token is taken at its word: nothing says that it was replaced', async () => {
+    expect(await inTime(sessionJudgedIn(sent().event))).toBeNull()
+  })
+
   it('an answer that starts nothing leaves the session as it is: it may be a late one', async () => {
     const { event } = sent()
 
     expect(await inTime(keepUser(event))).toBe(false)
     expect(sessionCookies(event)).toEqual([])
+  })
+})
+
+describe('a note of a change of the session', () => {
+  beforeEach(() => testSession.set(ANNA))
+
+  // The change is made all the same. A lost first note is made up for at its end, and a lost second leaves the first.
+  it.each([
+    ['before it', 1, [false, true]],
+    ['at its end', 2, [true, true]],
+  ])('that is not written %s stops nothing', async (_when, failing, noted) => {
+    const storage = useStorage()
+    const write = storage.setItem.bind(storage)
+    let writes = 0
+    vi.spyOn(storage, 'setItem').mockImplementation(async (...note) => {
+      if (++writes === failing) throw new Error('redis is down')
+      return write(...note)
+    })
+    const seen: boolean[] = []
+    const look = async () => seen.push(await sessionJudgedIn(sent().event) !== null)
+
+    const answer = await whileSessionMayChange(sent('POST').event, async () => {
+      await look()
+      return 'changed'
+    })
+    await look()
+
+    expect([answer, seen, writes]).toEqual(['changed', noted, 2])
+    expect(log.error.mock.calls).toEqual([[expect.objectContaining({ action: 'session:change-unwritten' })]])
   })
 })

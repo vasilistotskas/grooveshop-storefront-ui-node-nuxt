@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import handler from '~~/server/api/orders/index.post'
-import { makeOrder } from '~~/test/fixtures/order'
+import { ORDER_REQUEST, makeOrder } from '~~/test/fixtures/order'
 import { backend, callRoute, jsonResponse, serveStore } from '~~/test/helpers/nitro'
 import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 
@@ -15,26 +15,6 @@ import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 const route = '/api/orders'
 const CART_UUID = '6f1c1d8e-2a4b-4c3d-9e8f-0a1b2c3d4e5f'
 
-const orderBody = {
-  payWayId: 1,
-  firstName: 'Maria',
-  lastName: 'Papadopoulou',
-  email: 'maria@example.com',
-  street: 'Egnatias',
-  streetNumber: '12',
-  city: 'Thessaloniki',
-  zipcode: '546 22',
-  countryId: 'GR',
-  phone: '+306900000000',
-  termsAccepted: true,
-  expectedTotal: { amount: 6300, currency: 'EUR' },
-  expectedCartDigest: 'digest-of-the-cart',
-  legalDocuments: [
-    { slug: 'terms', contentHash: 'a'.repeat(64) },
-    { slug: 'privacy', contentHash: 'b'.repeat(64) },
-  ],
-}
-
 /** The order Django creates: a first order, paid on delivery. */
 const createdOrder = makeOrder({ id: 7, isFirstOrder: true })
 
@@ -42,7 +22,7 @@ function placeOrder(options: { body?: Record<string, unknown>, headers?: Record<
   return callRoute(handler, {
     route,
     method: 'POST',
-    body: options.body ?? orderBody,
+    body: options.body ?? ORDER_REQUEST,
     headers: options.headers,
     remoteAddress: options.remoteAddress,
   })
@@ -81,7 +61,7 @@ describe('POST /api/orders', () => {
   it('hands Django the buyer\'s refusal of marketing email', async () => {
     backend.reply(createdOrder)
 
-    await placeOrder({ body: { ...orderBody, marketingOptOut: true } })
+    await placeOrder({ body: { ...ORDER_REQUEST, marketingOptOut: true } })
 
     expect(backend.lastRequest.body.marketingOptOut).toBe(true)
   })
@@ -104,7 +84,7 @@ describe('POST /api/orders', () => {
     backend.reply(createdOrder)
 
     await placeOrder({
-      body: { ...orderBody, meta: { event_ids: { purchase: 'evt-1' }, consent: true } },
+      body: { ...ORDER_REQUEST, meta: { event_ids: { purchase: 'evt-1' }, consent: true } },
       headers: {
         'cookie': '_fbp=fb.1.1700000000.123; theme=dark; _fbc=fb.1.1700000000.IwAR%3Dclick',
         'user-agent': 'Mozilla/5.0 (Android)',
@@ -162,7 +142,7 @@ describe('POST /api/orders', () => {
     backend.reply(createdOrder)
 
     await placeOrder({
-      body: { ...orderBody, meta: { client_ip_address: '6.6.6.6', client_user_agent: 'forged' } },
+      body: { ...ORDER_REQUEST, meta: { client_ip_address: '6.6.6.6', client_user_agent: 'forged' } },
       headers: { 'user-agent': 'Real UA', 'cf-connecting-ip': '198.51.100.4' },
     })
 
@@ -209,7 +189,7 @@ describe('POST /api/orders', () => {
       adPersonalization: true,
     }
 
-    const response = await placeOrder({ body: { ...orderBody, ga4, googleAds } })
+    const response = await placeOrder({ body: { ...ORDER_REQUEST, ga4, googleAds } })
 
     expect(response.status).toBe(200)
     expect(backend.lastRequest.body.ga4).toEqual(ga4)
@@ -220,7 +200,7 @@ describe('POST /api/orders', () => {
     ['malformed ga4 clientId', { ga4: { clientId: 'GA1.1.123.456', adUserData: true, adPersonalization: true } }],
     ['malformed googleAds gclid', { googleAds: { gclid: 'bad.click/id', adUserData: true, adPersonalization: true } }],
   ])('rejects %s without calling the backend', async (_label, extra) => {
-    const response = await placeOrder({ body: { ...orderBody, ...extra } })
+    const response = await placeOrder({ body: { ...ORDER_REQUEST, ...extra } })
 
     expect(response.status).toBe(400)
     expect(backend.requests).toEqual([])
@@ -254,7 +234,7 @@ describe('POST /api/orders', () => {
   })
 
   it('rejects a body the order schema refuses without calling the backend', async () => {
-    const response = await placeOrder({ body: { ...orderBody, email: 'not-an-email' } })
+    const response = await placeOrder({ body: { ...ORDER_REQUEST, email: 'not-an-email' } })
 
     expect(response.status).toBe(400)
     expect(backend.requests).toEqual([])
@@ -263,7 +243,7 @@ describe('POST /api/orders', () => {
   // Django creates an order only at a total the shopper was shown; the
   // route refuses one without it, before a request is spent on it.
   it('rejects an order without the expected total without calling the backend', async () => {
-    const { expectedTotal: _total, ...withoutTotal } = orderBody
+    const { expectedTotal: _total, ...withoutTotal } = ORDER_REQUEST
     const response = await placeOrder({ body: withoutTotal })
 
     expect(response.status).toBe(400)
@@ -273,7 +253,7 @@ describe('POST /api/orders', () => {
   // Django refuses an order without the terms consent; so does the route,
   // before a request is spent on it.
   it('rejects an order without the terms consent without calling the backend', async () => {
-    const { termsAccepted: _consent, ...withoutConsent } = orderBody
+    const { termsAccepted: _consent, ...withoutConsent } = ORDER_REQUEST
     const response = await placeOrder({ body: withoutConsent })
 
     expect(response.status).toBe(400)
@@ -298,13 +278,13 @@ describe('POST /api/orders', () => {
 
     await placeOrder()
 
-    expect(backend.lastRequest.body.legalDocuments).toEqual(orderBody.legalDocuments)
+    expect(backend.lastRequest.body.legalDocuments).toEqual(ORDER_REQUEST.legalDocuments)
   })
 
   it('throws a 5xx without forwarding Django\'s body', async () => {
     backend.reply(jsonResponse({ detail: 'stripe.error.APIConnectionError at /internal' }, 500))
 
-    const response = await placeOrder({ body: { ...orderBody } })
+    const response = await placeOrder({ body: { ...ORDER_REQUEST } })
 
     expect(response.status).toBe(500)
     expect(JSON.stringify(response.body)).not.toContain('stripe.error')

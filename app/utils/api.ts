@@ -51,13 +51,24 @@ export function bypassBrowserCache({ request, options }: FetchContext): void {
 const GATEWAY_TIMEOUT = 504
 
 /**
+ * How often a read is asked again while the server cannot judge its session: every
+ * second of a change under way, which takes Django a few at most, and once it can
+ * say whether the sign-in has ended, ten seconds after the change.
+ */
+const SESSION_REPLACED_REPEATS = 5
+
+/**
  * The `onRequest` hook for a call to the storefront's own `/api` that fails
- * with a 5xx.
+ * with a 5xx, or because the session it was sent with was replaced.
  *
  * - While the server renders, the page goes on without what it asked for, so
  *   no cache may keep it (`markDegradedRender`), whichever read it was.
  * - A 504 says Django let the time run out (`server/utils/djangoLimits.ts`):
  *   ofetch would ask the same again, and the visitor would wait twice.
+ * - `SESSION_REPLACED`: the browser asks a read (`isReadCall`) again when the
+ *   answer's `Retry-After` says, with the session it has by then; a change is
+ *   never sent twice. The server that renders a page has the old session to the
+ *   end, so it asks no more.
  */
 export function onFailedCall(nuxtApp: NuxtApp) {
   const event = nuxtApp.ssrContext?.event
@@ -65,7 +76,12 @@ export function onFailedCall(nuxtApp: NuxtApp) {
     if (typeof request !== 'string' || !request.startsWith('/api/')) return
     options.onResponseError = [
       ({ response, options }) => {
-        if (response.status === GATEWAY_TIMEOUT) options.retry = false
+        if (response.status === GATEWAY_TIMEOUT || (event && response.status === SESSION_REPLACED)) options.retry = false
+        else if (response.status === SESSION_REPLACED) {
+          options.retryDelay = Number(response.headers.get('Retry-After')) * 1_000
+          // ofetch counts the tries down here, so the second finds a number.
+          if (isReadCall(request, options.method)) options.retry ??= SESSION_REPLACED_REPEATS
+        }
         if (event && response.status >= 500) markDegradedRender(event)
       },
       ...[options.onResponseError ?? []].flat(),

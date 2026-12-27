@@ -120,3 +120,17 @@ export const ARTICLE_IMAGE_SIZES = [
   { width: 1200, height: 900 },
   { width: 1200, height: 1200 },
 ] as const
+
+/**
+ * The answer to a request whose session was replaced while it was out (425 Too
+ * Early): Django refused the token of before, and the browser has, or is about
+ * to get, the one of now. Never a 401, which says that the sign-in has ended. A
+ * read is asked again when `Retry-After` says (`onFailedCall`).
+ */
+export const SESSION_REPLACED = 425
+
+/**
+ * The answer of a route that could not read Django's (`parseDataAs`): Django has
+ * answered, so a change may well be made. Django gives none of its own.
+ */
+export const UNREADABLE_ANSWER = 422

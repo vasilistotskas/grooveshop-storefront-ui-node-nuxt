@@ -218,3 +218,24 @@ export function makeOrderItem(overrides: Partial<OrderItemDetail> = {}): OrderIt
     ...overrides,
   }
 }
+
+/** What the checkout sends for a guest's order with home delivery (`POST /api/orders`). */
+export const ORDER_REQUEST = {
+  payWayId: 1,
+  firstName: 'Maria',
+  lastName: 'Papadopoulou',
+  email: 'maria@example.com',
+  street: 'Egnatias',
+  streetNumber: '12',
+  city: 'Thessaloniki',
+  zipcode: '546 22',
+  countryId: 'GR',
+  phone: '+306900000000',
+  termsAccepted: true,
+  expectedTotal: { amount: 6300, currency: 'EUR' },
+  expectedCartDigest: 'digest-of-the-cart',
+  legalDocuments: [
+    { slug: 'terms', contentHash: 'a'.repeat(64) },
+    { slug: 'privacy', contentHash: 'b'.repeat(64) },
+  ],
+}

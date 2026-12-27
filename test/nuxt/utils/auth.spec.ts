@@ -3,6 +3,7 @@ import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import type { FetchResponse } from 'ofetch'
 import {
   SYNTHETIC_EXPIRED_SESSION,
+  callAuthChangeHook,
   endRejectedSession,
   moveShopperTo,
   navigateToPendingFlow,
@@ -35,6 +36,7 @@ const response = (status: number, data: unknown) =>
 let callHook: ReturnType<typeof vi.spyOn>
 
 beforeEach(async () => {
+  session.loggedIn.value = false
   // A store with customer accounts: every page under /account names its gate (`customer-accounts-enabled`).
   setTenant()
   callHook = vi.spyOn(useNuxtApp(), 'callHook').mockResolvedValue(undefined as never)
@@ -121,6 +123,93 @@ describe('endRejectedSession', () => {
 
     await expect(endRejectedSession(error)).resolves.toBe(false)
     expect(endings()).toEqual([])
+  })
+})
+
+/** Every way the app hears that nobody is signed in goes through one gate, so the shopper is told once. */
+describe('a sign-in that ends', () => {
+  const told = () => callHook.mock.calls.filter(([name]: unknown[]) => name === 'auth:change')
+  const GONE = { status: 410, meta: { is_authenticated: false }, data: { flows: [] } }
+  const NOBODY = { status: 401, meta: { is_authenticated: false }, data: { flows: [{ id: 'login' }] } }
+  const answers = {
+    'allauth\'s 410': () => onAllAuthResponseError(response(410, { status: 410, data: GONE })),
+    'a 410 that lost its payload': () => onAllAuthResponseError(response(410, { status: 410 })),
+    'the answer to a sign-out': () => onAllAuthResponseError(response(401, { status: 401, data: NOBODY }), { explicit: true }),
+    'a refused token': () => endRejectedSession(Object.assign(new Error('refused'), { status: 401 })),
+    'another tab\'s sign-out': () => callAuthChangeHook(SYNTHETIC_EXPIRED_SESSION),
+  }
+
+  beforeEach(() => {
+    session.loggedIn.value = true
+  })
+
+  it.each(Object.entries(answers))('is told once when %s comes first and the others while it ends', async (_first, first) => {
+    const ended = Promise.withResolvers<undefined>()
+    callHook.mockReturnValue(ended.promise as never)
+
+    const calls = [first, ...Object.values(answers)].map(answer => answer())
+    ended.resolve(undefined)
+    await Promise.all(calls)
+
+    expect(told()).toHaveLength(1)
+
+    // A later one, of the next sign-in, is told again.
+    await first()
+    expect(told()).toHaveLength(2)
+  })
+
+  /** Another shopper's session takes the tab (`app/plugins/auth.ts` moves the turn as the first is cleared and as the next comes). */
+  function nextSignIn() {
+    useState(SHOPPER_TURN_STATE, () => 0).value += 2
+  }
+
+  it('is told of each sign-in, though the page still moves for the one before', async () => {
+    const [first, second] = [Promise.withResolvers<undefined>(), Promise.withResolvers<undefined>()]
+    callHook.mockReturnValueOnce(first.promise as never).mockReturnValueOnce(second.promise as never)
+    const [gone, refused] = [answers['allauth\'s 410'], answers['a refused token']]
+
+    const anna = gone()
+    nextSignIn()
+    const basil = [refused(), gone()]
+    expect(told()).toHaveLength(2)
+
+    // The end of the first clears nothing of the second, which is still told once.
+    first.resolve(undefined)
+    await anna
+    basil.push(refused())
+    second.resolve(undefined)
+    await Promise.all(basil)
+    expect(told()).toHaveLength(2)
+  })
+
+  it('is waited for by a refusal that comes once the shopper is out', async () => {
+    const ended = Promise.withResolvers<undefined>()
+    callHook.mockReturnValueOnce(ended.promise as never)
+    const ending = answers['allauth\'s 410']()
+    session.loggedIn.value = false
+    useState(SHOPPER_TURN_STATE, () => 0).value++
+
+    const late = answers['a refused token']()
+    ended.resolve(undefined)
+
+    await expect(late).resolves.toBe(true)
+    await ending
+    expect(told()).toHaveLength(1)
+  })
+
+  it.each([
+    ['a step of a sign-in under way', { ...NOBODY, data: { flows: [{ id: 'mfa_authenticate', is_pending: true }] } }],
+    ['a confirmation asked for', { status: 401, meta: { is_authenticated: true }, data: { flows: [{ id: 'reauthenticate' }] } }],
+  ])('holds back nothing else: %s', async (_what, answer) => {
+    const ended = Promise.withResolvers<undefined>()
+    callHook.mockReturnValueOnce(ended.promise as never)
+
+    const ending = answers['allauth\'s 410']()
+    await onAllAuthResponseError(response(401, { status: 401, data: answer }))
+
+    expect(told().at(-1)).toEqual(['auth:change', { detail: answer }])
+    ended.resolve(undefined)
+    await ending
   })
 })
 

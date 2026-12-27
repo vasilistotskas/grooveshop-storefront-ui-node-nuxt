@@ -7,7 +7,7 @@ const zGuestQuery = z.object({
 
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
-  const headers = await getAllAuthHeaders(event)
+  const accessToken = await getAllAuthAccessToken(event)
   try {
     const params = await parseRouterParams(
       event,
@@ -22,7 +22,7 @@ export default defineEventHandler(async (event) => {
     const response = await useBackendFetch(event)(url.toString(), {
       method: 'POST',
       body,
-      headers,
+      headers: createHeaders(event, null, accessToken),
     })
     const session = await parseDataAs(response, zCreateOrderCheckoutSessionResponse)
     rememberPaymentLanguage(event, session.provider)
