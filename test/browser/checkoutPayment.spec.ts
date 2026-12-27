@@ -175,8 +175,12 @@ describe.each(DESIGNS)('%s: the online payment view', (design) => {
     await page.keyboard.press('Space')
 
     answer(true)
-    await page.getByRole('alert').filter({ hasText: '71,40' }).waitFor()
+    const reason = page.getByRole('alert').filter({ hasText: '71,40' })
+    await reason.waitFor()
     await expect.poll(() => pay.getAttribute('aria-disabled')).toBe('false')
+    // On the screen of a phone, whose order button is far below it.
+    const { y, height } = (await reason.boundingBox())!
+    expect(y >= 0 && y + height <= page.viewportSize()!.height, `the reason stands at ${y}`).toBe(true)
     expect([await holdsFocus(), sent.length]).toEqual([true, 1])
 
     // The total on the page now is the one the next press accepts.

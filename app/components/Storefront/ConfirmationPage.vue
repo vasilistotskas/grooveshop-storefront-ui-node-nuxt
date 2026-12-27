@@ -9,6 +9,11 @@
  * keeps the sections' place, and they come once the order is on the screen,
  * never above it.
  */
+const { t } = useStoreI18n('components/Storefront/ConfirmationPage')
+// The order-confirmation page sets its document title once here, for every
+// design, so no design's body can leave the tab at the store name alone.
+useHead({ title: () => t('title') })
+
 const tenantStore = useTenantStore()
 const body = computed(() => resolvePage('checkout-success', tenantStore.schemaName))
 const drawn = ref(false)
@@ -31,3 +36,10 @@ const drawn = ref(false)
     </ClientOnly>
   </StorefrontFramedPage>
 </template>
+
+<i18n lang="yaml">
+el:
+  title: Η παραγγελία καταχωρήθηκε
+en:
+  title: Your order is in
+</i18n>

@@ -502,7 +502,9 @@ export function classifyOrderError(errorData: any, t: Translate, n: FormatNumber
     errorTitle = t(pickupPointRefused ? 'form.submit.error.pickup_point_refused' : 'form.submit.error.invalid_order_data')
     // A refused pickup point leads, in its own words; every other field
     // Django refused follows, so the alert never hides one.
+    // The labels go by the form's own names (`country`, not `countryId`).
     const otherErrors = fieldErrors.filter(error => !isPickupRefusal(error))
+      .map(error => ({ ...error, name: ORDER_FIELD_STEPS[error.name]?.name ?? error.name }))
     errorDescription = [
       ...fieldErrors.filter(isPickupRefusal).map(error => error.message),
       ...(otherErrors.length ? [formatFieldErrors(otherErrors, t)] : []),

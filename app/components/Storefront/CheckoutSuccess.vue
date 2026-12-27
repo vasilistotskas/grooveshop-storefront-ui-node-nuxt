@@ -11,11 +11,6 @@
  * webside tree keeps its own copy of this page.
  */
 const { t, n, locale } = useStoreI18n('components/Storefront/CheckoutSuccess')
-
-// The order-confirmation page shipped with the document title left at
-// the store name, twice — on the one page a customer is most likely to
-// keep open in a tab, or come back to from history.
-useHead({ title: () => t('title') })
 const { loggedIn } = useUserSession()
 const toast = useToast()
 const localePath = useLocalePath()
@@ -459,7 +454,6 @@ async function openInvoice() {
 
 <i18n lang="yaml">
 el:
-  title: Η παραγγελία καταχωρήθηκε
   heading: Ευχαριστούμε, {name}. Η παραγγελία σου καταχωρήθηκε.
   heading_anonymous: Ευχαριστούμε. Η παραγγελία σου καταχωρήθηκε.
   lead: "Παραγγελία {number} · στείλαμε την επιβεβαίωση της παραγγελίας στο {email}."
@@ -511,7 +505,6 @@ el:
     title: Μέχρι να φτάσει
     lead: Άρθρα από το blog μας.
 en:
-  title: Your order is in
   heading: Thank you, {name}. Your order is in.
   heading_anonymous: Thank you. Your order is in.
   lead: "Order {number} · we emailed the order confirmation to {email}."

@@ -388,7 +388,9 @@ describe.each(trees(StepPersonalInfo, WebsideStepPersonalInfo))('$tree Checkout/
 
       await submitForm(page)
 
-      await vi.waitFor(() => expect(scrolled).toEqual([controlOf(page, t('form.last_name'))]))
+      // Default draws Contact (phone) above Recipient (last name); webside draws Personal Info (last name) first.
+      const firstField = tree === 'default' ? 'form.phone' : 'form.last_name'
+      await vi.waitFor(() => expect(scrolled).toEqual([controlOf(page, t(firstField))]))
       expect(step.emitted('edit-address')).toHaveLength(1)
       expect(step.emitted('next')).toBeUndefined()
       expect(page.text()).toContain(NAME_MISSING)
