@@ -65,6 +65,7 @@ export const SECONDS: Readonly<Record<string, number>> = {
   'buttonActions': 16,
   'sectionButtons': 16,
   'cartNotice': 14,
+  'richTextTables': 13,
   'listingBack': 12,
   'checkoutStreetNumber': 12,
   'icons': 12,

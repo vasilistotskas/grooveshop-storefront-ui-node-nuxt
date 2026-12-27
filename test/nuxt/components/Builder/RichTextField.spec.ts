@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { defineComponent, h } from 'vue'
@@ -59,6 +59,29 @@ describe('BuilderRichTextField', () => {
     expect(updates).toEqual(['<p>Κείμενο νέο</p>', undefined, undefined])
   })
 
+  it('keeps the setting while there is no editor to say whether the field is empty', async () => {
+    const { wrapper, updates } = await mount('<p>Κείμενο</p>')
+    const field = wrapper.findComponent(UEditor)
+    const exposed = field.vm.$.exposed as { editor: ShallowRef<TiptapEditor | undefined> }
+    const instance = exposed.editor.value
+
+    exposed.editor.value = undefined
+    field.vm.$emit('update:modelValue', '<p>Νέο</p>')
+    exposed.editor.value = instance
+
+    expect(updates).toEqual(['<p>Νέο</p>'])
+  })
+
+  it('continues below a list at the end of the text, not inside it', async () => {
+    const { updates, editor } = await mount('<ul><li><p>β</p></li></ul>')
+
+    editor().chain().focus('end').run()
+    editor().chain().focus('end').insertContent('ΝΕΟ').run()
+    await flushPromises()
+
+    expect(updates.at(-1)).toBe('<ul><li><p>β</p></li></ul><p>ΝΕΟ</p>')
+  })
+
   it('keeps a field that holds only a divider: it shows something, though it has no text', async () => {
     const { updates, editor } = await mount('<p>Κείμενο</p>')
 
@@ -104,7 +127,7 @@ describe('BuilderRichTextField', () => {
     const pickTableAction = async (label: string) => {
       await wrapper.get('button[aria-label="Πίνακας"]').trigger('click')
       await flushPromises()
-      const item = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(el => el.textContent?.trim() === label)
+      const item = [...document.querySelectorAll<HTMLElement>('[role^="menuitem"]')].find(el => el.textContent?.trim() === label)
       expect(item, `table menu item "${label}"`).toBeDefined()
       item!.click()
       await flushPromises()
@@ -175,7 +198,32 @@ describe('BuilderRichTextField', () => {
     )
   })
 
-  it('round-trips stored table HTML unchanged', async () => {
+  it('says the header row is on only while the whole first row is a header', async () => {
+    const { wrapper, editor } = await mount('<table><tbody><tr><th><p>α</p></th><td><p>β</p></td></tr><tr><th><p>γ</p></th><td><p>δ</p></td></tr></tbody></table>')
+
+    const headerRow = async () => {
+      await wrapper.get('button[aria-label="Πίνακας"]').trigger('click')
+      await flushPromises()
+      return [...document.querySelectorAll<HTMLElement>('[role="menuitemcheckbox"]')].find(el => el.textContent?.trim() === 'Γραμμή επικεφαλίδας')!
+    }
+
+    const headerColumnOnly = await headerRow()
+    expect(headerColumnOnly.getAttribute('aria-checked')).toBe('false')
+    headerColumnOnly.click()
+    await flushPromises()
+
+    expect(editor().getHTML()).toBe('<table><tbody><tr><th><p>α</p></th><th><p>β</p></th></tr><tr><th><p>γ</p></th><td><p>δ</p></td></tr></tbody></table>')
+    const wholeRow = await headerRow()
+    await vi.waitFor(() => expect(wholeRow.getAttribute('aria-checked')).toBe('true'))
+  })
+
+  it('shows a stored caption as a line above its table, never as a row of it', async () => {
+    const { editor } = await mount('<table><caption>Μεγέθη σε <strong>cm</strong></caption><tbody><tr><th><p>S</p></th></tr></tbody></table>')
+
+    expect(editor().getHTML()).toBe('<p>Μεγέθη σε <strong>cm</strong></p><table><tbody><tr><th><p>S</p></th></tr></tbody></table>')
+  })
+
+  it('round-trips stored table HTML unchanged, with no line added below a last table', async () => {
     const stored = '<table><tbody>'
       + '<tr><th scope="col"><p>Μέγεθος</p></th><th scope="col"><p>Μήκος</p></th></tr>'
       + '<tr><td rowspan="2"><p>S</p></td><td><p>40</p></td></tr>'
@@ -183,6 +231,7 @@ describe('BuilderRichTextField', () => {
       + '</tbody></table>'
 
     const { editor } = await mount(stored)
+    editor().commands.focus('end')
 
     expect(editor().getHTML()).toBe(stored)
   })

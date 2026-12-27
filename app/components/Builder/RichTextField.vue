@@ -30,7 +30,9 @@ const STARTER_KIT: EditorProps['starterKit'] = {
   heading: { levels: [...BUILDER_RICH_TEXT_HEADING_LEVELS] },
   codeBlock: false,
   code: false,
-  trailingNode: false,
+  // No line added below a last table, so a stored table stays as it is (TipTap's
+  // gap cursor writes below it); a list, quote or heading still gets one.
+  trailingNode: { notAfter: ['table'] },
   link: { openOnClick: false, autolink: true, HTMLAttributes: { target: null, rel: null } },
 }
 
@@ -94,8 +96,8 @@ function hasHeaderRow(editor: TiptapEditor): boolean {
   for (let depth = $from.depth; depth > 0; depth--) {
     const node = $from.node(depth)
     if (node.type.name === 'table') {
-      const firstRow = node.firstChild
-      return Boolean(firstRow && firstRow.childCount > 0 && firstRow.firstChild?.type.name === 'tableHeader')
+      // Every cell, as TipTap's toggle reads it: a header column alone is no header row.
+      return node.firstChild?.children.every(cell => cell.type.name === 'tableHeader') ?? false
     }
   }
   return false
@@ -137,11 +139,6 @@ const TABLE_HANDLERS = {
     execute: (editor: TiptapEditor) => editor.chain().focus().deleteColumn(),
     isActive: () => false,
   },
-  toggleHeaderRow: {
-    canExecute: (editor: TiptapEditor) => editor.can().toggleHeaderRow(),
-    execute: (editor: TiptapEditor) => editor.chain().focus().toggleHeaderRow(),
-    isActive: (editor: TiptapEditor) => hasHeaderRow(editor),
-  },
   deleteTable: {
     canExecute: (editor: TiptapEditor) => editor.can().deleteTable(),
     execute: (editor: TiptapEditor) => editor.chain().focus().deleteTable(),
@@ -153,24 +150,32 @@ const TABLE_HANDLERS = {
 const EDITOR_UI = {
   root: 'rounded-md ring ring-accented ring-inset',
   content: 'max-h-96 overflow-y-auto',
-  base: [
-    'px-3 py-2 *:my-3 sm:px-3',
-    '[&_.tableWrapper]:my-3 [&_.tableWrapper]:overflow-x-auto',
-    '[&_table]:w-full [&_table]:border-collapse',
-    '[&_:is(th,td)]:border [&_:is(th,td)]:border-default [&_:is(th,td)]:px-2.5 [&_:is(th,td)]:py-1.5 [&_:is(th,td)]:align-top [&_:is(th,td)]:text-sm',
-    '[&_th]:bg-elevated [&_th]:text-start [&_th]:font-semibold',
-    '[&_:is(th,td)_p]:my-0',
-    '[&_.selectedCell]:bg-primary/15',
-  ].join(' '),
+  base: 'px-3 py-2 *:my-3 sm:px-3',
+}
+
+/**
+ * The stored HTML as the editor reads it. The store keeps a table's
+ * `<caption>`, which the editor's table has no place for and would read as a
+ * first row of cells: it becomes a line above its table.
+ */
+function withCaptionsAbove(stored: string): string {
+  if (!stored.includes('<caption')) return stored
+  const { body } = new DOMParser().parseFromString(stored, 'text/html')
+  for (const caption of body.querySelectorAll('table > caption')) {
+    const line = body.ownerDocument.createElement('div')
+    line.append(...caption.childNodes)
+    caption.parentElement!.before(line)
+    caption.remove()
+  }
+  return body.innerHTML
 }
 
 const editorRef = useTemplateRef('editorRef')
-const html = computed(() => props.value)
+const html = computed(() => withCaptionsAbove(props.value))
 
 function isFieldEmpty(): boolean {
   const editor = editorRef.value?.editor
-  if (!editor) return true
-  if (!editor.isEmpty) return false
+  if (!editor?.isEmpty) return false
   let hasTable = false
   editor.state.doc.descendants((node) => {
     if (node.type.name === 'table') {
@@ -192,56 +197,66 @@ function update(next: unknown): void {
   emit('update', isFieldEmpty() ? undefined : value)
 }
 
-const items = computed<EditorToolbarItem<typeof TABLE_HANDLERS>[][]>(() => [
-  [
-    { 'kind': 'mark', 'mark': 'bold', 'icon': 'i-lucide-bold', 'aria-label': t('bold'), 'tooltip': { text: t('bold') } },
-    { 'kind': 'mark', 'mark': 'italic', 'icon': 'i-lucide-italic', 'aria-label': t('italic'), 'tooltip': { text: t('italic') } },
-    { 'kind': 'mark', 'mark': 'underline', 'icon': 'i-lucide-underline', 'aria-label': t('underline'), 'tooltip': { text: t('underline') } },
-    { 'kind': 'mark', 'mark': 'strike', 'icon': 'i-lucide-strikethrough', 'aria-label': t('strike'), 'tooltip': { text: t('strike') } },
-  ],
-  [
-    {
-      'icon': 'i-lucide-heading',
-      'aria-label': t('heading'),
-      'tooltip': { text: t('heading') },
-      'content': { align: 'start' },
-      'items': [
-        { kind: 'paragraph', icon: 'i-lucide-pilcrow', label: t('paragraph') },
-        ...BUILDER_RICH_TEXT_HEADING_LEVELS.map(level => ({ kind: 'heading' as const, level, icon: `i-lucide-heading-${level}`, label: t('headingLevel', { level }) })),
-      ],
-    },
-    { 'kind': 'bulletList', 'icon': 'i-lucide-list', 'aria-label': t('bulletList'), 'tooltip': { text: t('bulletList') } },
-    { 'kind': 'orderedList', 'icon': 'i-lucide-list-ordered', 'aria-label': t('orderedList'), 'tooltip': { text: t('orderedList') } },
-    { 'kind': 'blockquote', 'icon': 'i-lucide-text-quote', 'aria-label': t('blockquote'), 'tooltip': { text: t('blockquote') } },
-    { 'kind': 'horizontalRule', 'icon': 'i-lucide-separator-horizontal', 'aria-label': t('horizontalRule'), 'tooltip': { text: t('horizontalRule') } },
-    {
-      'icon': 'i-lucide-table',
-      'aria-label': t('table'),
-      'tooltip': { text: t('table') },
-      'content': { align: 'start' },
-      'items': [
-        [
-          { kind: 'insertTable', icon: 'i-lucide-table', label: t('tableInsert') },
+const items = computed<EditorToolbarItem<typeof TABLE_HANDLERS>[][]>(() => {
+  const editor = editorRef.value?.editor
+  return [
+    [
+      { 'kind': 'mark', 'mark': 'bold', 'icon': 'i-lucide-bold', 'aria-label': t('bold'), 'tooltip': { text: t('bold') } },
+      { 'kind': 'mark', 'mark': 'italic', 'icon': 'i-lucide-italic', 'aria-label': t('italic'), 'tooltip': { text: t('italic') } },
+      { 'kind': 'mark', 'mark': 'underline', 'icon': 'i-lucide-underline', 'aria-label': t('underline'), 'tooltip': { text: t('underline') } },
+      { 'kind': 'mark', 'mark': 'strike', 'icon': 'i-lucide-strikethrough', 'aria-label': t('strike'), 'tooltip': { text: t('strike') } },
+    ],
+    [
+      {
+        'icon': 'i-lucide-heading',
+        'aria-label': t('heading'),
+        'tooltip': { text: t('heading') },
+        'content': { align: 'start' },
+        'items': [
+          { kind: 'paragraph', icon: 'i-lucide-pilcrow', label: t('paragraph') },
+          ...BUILDER_RICH_TEXT_HEADING_LEVELS.map(level => ({ kind: 'heading' as const, level, icon: `i-lucide-heading-${level}`, label: t('headingLevel', { level }) })),
         ],
-        [
-          { kind: 'addRowBefore', icon: 'i-lucide-rows-2-plus-top', label: t('tableAddRowBefore') },
-          { kind: 'addRowAfter', icon: 'i-lucide-rows-2-plus-bottom', label: t('tableAddRowAfter') },
-          { kind: 'deleteRow', icon: 'i-lucide-rows-2', label: t('tableDeleteRow') },
+      },
+      { 'kind': 'bulletList', 'icon': 'i-lucide-list', 'aria-label': t('bulletList'), 'tooltip': { text: t('bulletList') } },
+      { 'kind': 'orderedList', 'icon': 'i-lucide-list-ordered', 'aria-label': t('orderedList'), 'tooltip': { text: t('orderedList') } },
+      { 'kind': 'blockquote', 'icon': 'i-lucide-text-quote', 'aria-label': t('blockquote'), 'tooltip': { text: t('blockquote') } },
+      { 'kind': 'horizontalRule', 'icon': 'i-lucide-separator-horizontal', 'aria-label': t('horizontalRule'), 'tooltip': { text: t('horizontalRule') } },
+      {
+        'icon': 'i-lucide-table',
+        'aria-label': t('table'),
+        'tooltip': { text: t('table') },
+        'content': { align: 'start' },
+        'items': [
+          [
+            { kind: 'insertTable', icon: 'i-lucide-table', label: t('tableInsert') },
+          ],
+          [
+            { kind: 'addRowBefore', icon: 'i-lucide-rows-2-plus-top', label: t('tableAddRowBefore') },
+            { kind: 'addRowAfter', icon: 'i-lucide-rows-2-plus-bottom', label: t('tableAddRowAfter') },
+            { kind: 'deleteRow', icon: 'i-lucide-rows-2', label: t('tableDeleteRow') },
+          ],
+          [
+            { kind: 'addColumnBefore', icon: 'i-lucide-columns-2-plus-left', label: t('tableAddColumnBefore') },
+            { kind: 'addColumnAfter', icon: 'i-lucide-columns-2-plus-right', label: t('tableAddColumnAfter') },
+            { kind: 'deleteColumn', icon: 'i-lucide-columns-2', label: t('tableDeleteColumn') },
+          ],
+          [
+            {
+              type: 'checkbox',
+              icon: 'i-lucide-table-2',
+              label: t('tableHeaderRow'),
+              checked: editor ? hasHeaderRow(editor) : false,
+              disabled: !editor?.can().toggleHeaderRow(),
+              onUpdateChecked: () => { editor?.chain().focus().toggleHeaderRow().run() },
+            },
+            { kind: 'deleteTable', icon: 'i-lucide-trash', color: 'error', label: t('tableDelete') },
+          ],
         ],
-        [
-          { kind: 'addColumnBefore', icon: 'i-lucide-columns-2-plus-left', label: t('tableAddColumnBefore') },
-          { kind: 'addColumnAfter', icon: 'i-lucide-columns-2-plus-right', label: t('tableAddColumnAfter') },
-          { kind: 'deleteColumn', icon: 'i-lucide-columns-2', label: t('tableDeleteColumn') },
-        ],
-        [
-          { kind: 'toggleHeaderRow', icon: 'i-lucide-table-2', label: t('tableHeaderRow') },
-          { kind: 'deleteTable', icon: 'i-lucide-trash', color: 'error', label: t('tableDelete') },
-        ],
-      ],
-    },
-  ],
-  [{ slot: 'link' as const }],
-])
+      },
+    ],
+    [{ slot: 'link' as const }],
+  ]
+})
 
 // The link of the selection: an address the staff member types, applied to
 // the selected words (or the link the cursor is in), or taken off them.
@@ -352,6 +367,48 @@ function removeLink(): void {
     </UEditorToolbar>
   </UEditor>
 </template>
+
+<style scoped>
+/* The editor's table, and TipTap's caret below a last one. Here and not as
+   classes in `ui`: the editor's chunk alone carries them, no page of the shop. */
+:deep(.tableWrapper) {
+  overflow-x: auto;
+}
+
+:deep(table) {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+:deep(th),
+:deep(td) {
+  border: 1px solid var(--ui-border);
+  padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 2.5);
+  vertical-align: top;
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+}
+
+:deep(th) {
+  background-color: var(--ui-bg-elevated);
+  text-align: start;
+  font-weight: var(--font-weight-semibold);
+}
+
+:deep(th p),
+:deep(td p) {
+  margin-block: 0;
+}
+
+:deep(.selectedCell) {
+  background-color: color-mix(in oklab, var(--ui-primary) 15%, transparent);
+}
+
+/* TipTap draws this line black, which a dark editor does not show. */
+:deep(.ProseMirror-gapcursor)::after {
+  border-top-color: var(--ui-border-inverted);
+}
+</style>
 
 <i18n lang="yaml">
 el:
