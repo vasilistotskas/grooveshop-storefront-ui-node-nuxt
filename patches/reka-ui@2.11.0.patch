@@ -52,8 +52,13 @@ Local fixes to reka-ui 2.11.0's built files. Drop each once upstream ships it.
    focus out of the editor and the next key was lost. Upstream source (v2.11.0,
    the same in v2.13.1, 2026-12-27):
    packages/core/src/FocusScope/FocusScope.vue, the `cleanupFn` that
-   dispatches `AUTOFOCUS_ON_UNMOUNT` whatever `props.present` is.
-   Patched: nothing is dispatched for a scope that is not present.
+   dispatches `AUTOFOCUS_ON_UNMOUNT` whatever `props.present` is. The v3 branch
+   does the same (ef88513e2, 2026-12-26) in packages/core/src/FocusScope/
+   useFocusScope.ts. No upstream issue or pull request names it (searched
+   2026-12-27), so a move to v3 keeps this part.
+   Patched: nothing is dispatched for a scope that is not present. It is not in
+   the stack of scopes either: the watcher of `present` took it out, or it was
+   never put in.
    `test/nuxt/components/DialogKeptClosed.spec.ts` checks it.
 
 diff --git a/dist/Checkbox/CheckboxRoot.cjs b/dist/Checkbox/CheckboxRoot.cjs
@@ -138,14 +143,11 @@ diff --git a/dist/FocusScope/FocusScope.cjs b/dist/FocusScope/FocusScope.cjs
 index 1eff6095346428996d87bcb2288bad1ac2db230b..8e3d9a8056ae9893ba900ab2d5cc5ea0c57a4151 100644
 --- a/dist/FocusScope/FocusScope.cjs
 +++ b/dist/FocusScope/FocusScope.cjs
-@@ -119,6 +119,10 @@ var FocusScope_vue_vue_type_script_setup_true_lang_default = /* @__PURE__ */ (0,
+@@ -119,6 +119,7 @@ var FocusScope_vue_vue_type_script_setup_true_lang_default = /* @__PURE__ */ (0,
  			const hasFocusedCandidate = container.contains(previouslyFocusedElement);
  			if (!hasFocusedCandidate && props.present !== false) dispatchMountAutoFocus(container, previouslyFocusedElement);
  			cleanupFn(() => {
-+				if (props.present === false) {
-+					focusScopesStack.remove(focusScope);
-+					return;
-+				}
++				if (props.present === false) return;
  				const unmountEvent = new CustomEvent(require_FocusScope_utils.AUTOFOCUS_ON_UNMOUNT, require_FocusScope_utils.EVENT_OPTIONS);
  				const unmountEventHandler = (ev) => {
  					emits("unmountAutoFocus", ev);
@@ -153,14 +155,11 @@ diff --git a/dist/FocusScope/FocusScope.js b/dist/FocusScope/FocusScope.js
 index d2a8488ad2ce9d3c544cafa853fe4ae7159d0abf..ad0f245c5ba1d1d078bb53264e1e26c716bb3a92 100644
 --- a/dist/FocusScope/FocusScope.js
 +++ b/dist/FocusScope/FocusScope.js
-@@ -118,6 +118,10 @@ var FocusScope_vue_vue_type_script_setup_true_lang_default = /* @__PURE__ */ def
+@@ -118,6 +118,7 @@ var FocusScope_vue_vue_type_script_setup_true_lang_default = /* @__PURE__ */ def
  			const hasFocusedCandidate = container.contains(previouslyFocusedElement);
  			if (!hasFocusedCandidate && props.present !== false) dispatchMountAutoFocus(container, previouslyFocusedElement);
  			cleanupFn(() => {
-+				if (props.present === false) {
-+					focusScopesStack.remove(focusScope);
-+					return;
-+				}
++				if (props.present === false) return;
  				const unmountEvent = new CustomEvent(AUTOFOCUS_ON_UNMOUNT, EVENT_OPTIONS);
  				const unmountEventHandler = (ev) => {
  					emits("unmountAutoFocus", ev);
