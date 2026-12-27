@@ -48,6 +48,9 @@ async function browserReads(visitor: BrowserContext, state: CartState) {
   return reads
 }
 
+/** The navigation a test began and left on its way. */
+interface Entering { entering: Promise<unknown> }
+
 /** The checkout opened, and stays. */
 async function inTheCheckout(page: Page) {
   await page.waitForURL(url => url.pathname === '/checkout')
@@ -167,14 +170,18 @@ describe.concurrent.each(DESIGNS)('the cart in the design %s', (design) => {
       await route.fulfill({ json: CARTS.held })
     })
     const asked = page.waitForRequest('**/api/cart')
-    await goInside(page, '/checkout')
+    await page.evaluate(() => {
+      (window as unknown as Entering).entering = window.useNuxtApp!().$router.push('/checkout')
+    })
     await asked
     await goInside(page, '/blog')
     await page.waitForURL(url => url.pathname === '/blog')
 
-    const answered = page.waitForResponse('**/api/cart')
     resolve(true)
-    await (await answered).finished()
+    // The way they gave up on has ended, wherever it led.
+    await page.evaluate(async () => {
+      await (window as unknown as Entering).entering
+    })
     await atRest(page)
     expect(new URL(page.url()).pathname).toBe('/blog')
     await visitor.close()
