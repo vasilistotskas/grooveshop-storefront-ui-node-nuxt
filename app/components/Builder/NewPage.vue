@@ -23,7 +23,9 @@ const { pageDesignLabel, pageDesignDescription } = useBuilderLabels()
 const { isMobile } = useDevice()
 const { notify } = useApiError()
 
-const open = ref(false)
+/** Opened from the bar's menu, as on a phone: it draws no button of its own. */
+const { inMenu } = defineProps<{ inMenu?: boolean }>()
+const open = defineModel<boolean>('open', { default: false })
 const creating = ref(false)
 /** No design: the page starts empty. */
 const EMPTY = 'empty'
@@ -103,15 +105,20 @@ async function create(event: FormSubmitEvent<typeof state>): Promise<void> {
     :fullscreen="isMobile"
     :ui="{ content: 'sm:max-w-3xl' }"
   >
-    <UTooltip :text="t('title')">
-      <UButton
-        icon="i-lucide-file-plus"
-        color="neutral"
-        variant="ghost"
-        class="shrink-0"
-        :aria-label="t('title')"
-      />
-    </UTooltip>
+    <template
+      v-if="!inMenu"
+      #default
+    >
+      <UTooltip :text="t('title')">
+        <UButton
+          icon="i-lucide-file-plus"
+          color="neutral"
+          variant="ghost"
+          class="shrink-0"
+          :aria-label="t('title')"
+        />
+      </UTooltip>
+    </template>
 
     <template #body>
       <UForm

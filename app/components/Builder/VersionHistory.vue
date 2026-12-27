@@ -31,7 +31,9 @@ const ICONS = {
   restore: 'i-lucide-history',
 } as const satisfies Record<BuilderHistoryRow['kind'], string>
 
-const open = ref(false)
+/** Opened from the bar's menu, as on a phone: it draws no button of its own. */
+const { inMenu } = defineProps<{ inMenu?: boolean }>()
+const open = defineModel<boolean>('open', { default: false })
 
 const rows = computed(() => builderHistoryRows(store.opened[historyKey.value]?.meta, history.versions))
 const days = computed(() => groupBuilderHistoryByDay(rows.value))
@@ -153,14 +155,19 @@ const panelUi = { body: 'p-0 sm:p-0' }
     :description="t('description', { document: documentLabel(historyKey) })"
     :ui="panelUi"
   >
-    <UTooltip :text="t('title')">
-      <UButton
-        icon="i-lucide-history"
-        color="neutral"
-        variant="ghost"
-        :aria-label="t('title')"
-      />
-    </UTooltip>
+    <template
+      v-if="!inMenu"
+      #default
+    >
+      <UTooltip :text="t('title')">
+        <UButton
+          icon="i-lucide-history"
+          color="neutral"
+          variant="ghost"
+          :aria-label="t('title')"
+        />
+      </UTooltip>
+    </template>
 
     <template #body>
       <div

@@ -9,7 +9,9 @@ const { documentKey } = useBuilderEditorView()
 const { documentLabel } = useBuilderLabels()
 const { copy, copied } = useCopy({ copiedFor: 2000 })
 
-const open = ref(false)
+/** Opened from the bar's menu, as on a phone: it draws no button of its own. */
+const { inMenu } = defineProps<{ inMenu?: boolean }>()
+const open = defineModel<boolean>('open', { default: false })
 /** The search page is shared searching for a word of the newest product, as the canvas shows it. */
 const { record: newestProduct, status: newestProductStatus } = useBuilderPreviewRecord(() => open.value && builderDocumentAnswersSearch(documentKey.value ?? '') ? 'product' : undefined)
 const note = ref('')
@@ -70,14 +72,19 @@ async function revoke(link: PreviewLink): Promise<void> {
     :description="t('description')"
     :ui="{ content: 'sm:max-w-xl' }"
   >
-    <UTooltip :text="t('title')">
-      <UButton
-        icon="i-lucide-share-2"
-        color="neutral"
-        variant="ghost"
-        :aria-label="t('title')"
-      />
-    </UTooltip>
+    <template
+      v-if="!inMenu"
+      #default
+    >
+      <UTooltip :text="t('title')">
+        <UButton
+          icon="i-lucide-share-2"
+          color="neutral"
+          variant="ghost"
+          :aria-label="t('title')"
+        />
+      </UTooltip>
+    </template>
 
     <template #body>
       <form

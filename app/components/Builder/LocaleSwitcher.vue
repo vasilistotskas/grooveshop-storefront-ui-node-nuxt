@@ -7,7 +7,7 @@ import { DEFAULT_LOCALE } from '~~/i18n/locales'
  * the store serves, written as its translation. It changes the preview and
  * the settings form together (`useBuilderEditorView().locale`). Each
  * language other than the draft's says how many settings of this page still
- * need translating into it.
+ * need translating into it. On a phone the bar has room for its code alone.
  */
 const { t } = useStoreI18n('components/Builder/LocaleSwitcher')
 const tenantStore = useTenantStore()
@@ -47,6 +47,15 @@ function choose(next: unknown): void {
     class="w-auto"
     @update:model-value="choose"
   >
+    <template #default>
+      <span class="max-sm:hidden">{{ items.find(({ value }) => value === locale)?.label }}</span>
+      <span
+        class="
+          uppercase
+          sm:hidden
+        "
+      >{{ locale }}</span>
+    </template>
     <template #item-trailing="{ item }">
       <UBadge
         v-if="item.missing > 0"

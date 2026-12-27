@@ -20,6 +20,9 @@ import type { Design } from './store'
 export const OLD_TEXT = 'Καλέστε μας όποτε θέλετε'
 const OLD_PAGE: BuilderDocument = { sections: { text: { type: 'rich_text@1', settings: { content: `<p>${OLD_TEXT}</p>` } } }, order: ['text'] }
 
+/** The ticket of a staff member who may look at the pages and change none. */
+export const LOOKS_ONLY = 'looks-only'
+
 const WHEN = '2026-12-24T10:00:00+02:00'
 
 /** The section groups of each store, which nobody has saved. */
@@ -110,7 +113,6 @@ async function answer(req: IncomingMessage, res: ServerResponse, url: URL): Prom
   const groups = GROUPS.map(group => editedGroup(design, group))
   const edited = [...staticLayoutPageTypesFor(design).map(name => editedPage(design, name)), ...groups]
   const answers: Record<string, () => unknown> = {
-    'POST /builder/staff-session': () => ({ token: 'staff-token', expiresAt: new Date(Date.now() + 3_600_000).toISOString(), staff: { id: 7, name: 'Μαρία', role: 'admin' } }),
     'GET /builder/documents': () => listed(edited.filter(page => page.revision > 0).map(row)),
     'POST /builder/presence': () => ({ documents: {} }),
     // Sent as an editor closes, which may be before another design's test looks at what went unanswered.
@@ -125,6 +127,11 @@ async function answer(req: IncomingMessage, res: ServerResponse, url: URL): Prom
   }
   if (answers[call]) {
     sendJson(res, answers[call]())
+    return true
+  }
+  if (call === 'POST /builder/staff-session') {
+    const { ticket } = await bodyOf<{ ticket: string }>(req)
+    sendJson(res, { token: 'staff-token', expiresAt: new Date(Date.now() + 3_600_000).toISOString(), staff: { id: 7, name: 'Μαρία', role: ticket === LOOKS_ONLY ? 'staff' : 'admin' } })
     return true
   }
   if (call === 'POST /builder/preview/resolve') {
