@@ -244,6 +244,11 @@ useSeoMeta({
       lg:flex-row
     "
   >
+    <!-- Not drawn: the steps are what the eye reads. -->
+    <WebsidePageTitle
+      :text="t('title')"
+      class="sr-only"
+    />
     <!-- Main Content -->
     <div
       ref="main"

@@ -286,8 +286,16 @@ publish of its template purges the preview's cached render, the only one there i
   first step, the lines, the total and the delivery beside the button, the button's words, the terms, the guarantee, the
   consents and the refusal of marketing. A new line of that kind goes in the page (`Storefront/Checkout.vue`, each design's),
   never in a section, and in `LAW` of the test below.
-- **The page's last line is its frame's** (`Chrome/CheckoutFrame.vue`, each design's), after the sections: the withdrawal and
-  the cookie settings, since the page has no site footer and the banner says they are at the bottom of every page.
+- **No button of a section changes the cart there** (`refusesActions` of the template, `STATIC_LAYOUT_ROUTES`). A cart that
+  changes while an order's outcome is unknown gets a new idempotency key, so the next try would place a second order, and one
+  that changes while the order is on its way is emptied by its confirmation. That is `addToCart`, and `addToFavourites` too:
+  it signs a guest in, which merges the account's cart. The server leaves such a button without its target
+  (`pageDocumentOf`, `server/utils/builderPage.ts`: published page, preview and share link) wherever it stands, and the
+  editor's `Builder/ActionField.vue` does not offer it. Never guard it in the action's component. The confirmation refuses
+  nothing: the order is placed and a new cart is a new purchase, which starts once the ordered cart is let go
+  (`cleanCartState` takes its turn among the store's cart changes).
+- **The page's last line is its frame's** (`Chrome/CheckoutFrame.vue`, each design's), after the sections: the withdrawal,
+  the cookie settings and the seller's identity (`MerchantIdentity`, each design's), since the page has no site footer.
 - **The browser alone draws the confirmation** (`Storefront/ConfirmationPage.vue`): the order is in the tab's storage. The
   server keeps the sections' place, and they come once the order is on the screen (`awaited`), never above it. They are bands
   as wide as the page (`bands`, `Storefront/SectionBands.vue`), as on the cart; the checkout's stand in its column.

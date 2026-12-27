@@ -333,7 +333,7 @@ export function sampleOrder(locale: string, { status = 'PROCESSING', number = 1 
   }
 }
 
-/** The sample order as its confirmation has it: just placed by a guest, to be paid on delivery. */
+/** The sample order as its confirmation has it on a later visit: a guest's, to be paid on delivery, whose arrival from the checkout is over (`openPrivatePreview`). */
 export function sampleOrderDetail(locale: string): OrderDetail {
   const { paymentId: _paymentId, paymentMethod: _paymentMethod, ...order } = sampleOrder(locale, { status: 'PENDING' })
   return {

@@ -789,6 +789,40 @@ describe('Cart Store', () => {
       expect(store.pending).toBe(false)
       expect(store.error).toBeNull()
     })
+
+    // A button of the store on the order's confirmation, pressed as it arrives.
+    it('starts the next cart with a product added meanwhile, once the session let the old one go', async () => {
+      const cleared = deferred<unknown>()
+      const next = makeCart({ items: [{ id: 9, product: { id: 1 } }] })
+      store.cart = twoLineCart()
+      api.routes({ '/api/cart/clear-session': () => cleared.promise, '/api/cart/items': next })
+
+      const cleaning = store.cleanCartState()
+      await flushPromises()
+      expect([store.cart, store.pending]).toEqual([null, true])
+      const adding = store.createCartItem({ product: 1, quantity: 1 })
+      await flushPromises()
+      expect(api.callsTo('/api/cart/items')).toHaveLength(0)
+
+      cleared.resolve({})
+      await Promise.all([cleaning, adding])
+      expect(api.callsTo('/api/cart/items')).toHaveLength(1)
+      expect([store.cart, store.pending]).toEqual([next, false])
+    })
+
+    it('does not take back the old cart from a read the session answered before it let go', async () => {
+      const cleared = deferred<unknown>()
+      store.cart = twoLineCart()
+      api.routes({ '/api/cart/clear-session': () => cleared.promise, '/api/cart': twoLineCart() })
+
+      const cleaning = store.cleanCartState()
+      await flushPromises()
+      await store.refreshCart()
+      cleared.resolve({})
+      await cleaning
+
+      expect(store.cart).toBeNull()
+    })
   })
 
   describe('analytics', () => {

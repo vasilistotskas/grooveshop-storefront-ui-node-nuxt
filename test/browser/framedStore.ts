@@ -26,6 +26,9 @@ const long = text('<p>Κείμενο του καταστήματος.</p>'.repea
 /** One of every section a private page takes, with all it can hold. */
 const everySection = (word?: string) => Object.fromEntries(PRIVATE_PAGE_SECTIONS.flatMap(type => Object.entries(documentOf(type, 'page', word === undefined ? {} : { word, parts: { avatar: { text: 'ΑΒ' } } }, type).sections)))
 const everything = everySection()
+/** Bands whose every button, their own, those beside it and those among the extras, does something with a product instead of leading somewhere. */
+const acting = Object.assign({}, ...(['addToCart', 'addToFavourites'] as const).flatMap(kind => (['cta_banner', 'media_text'] as const).map(type =>
+  documentOf(type, 'page', { parts: { button: { to: undefined, action: { kind, product: 2 } } } }, `${type}_${kind}`).sections))) as Record<string, BuilderNode>
 
 /** What a store saved, by its word: a page's sections, or the status of an answer without them. */
 const pagesOf = (anchor: (version?: number) => BuilderNode) => new Map<string, Record<string, BuilderNode> | number>(Object.entries({
@@ -39,6 +42,7 @@ const pagesOf = (anchor: (version?: number) => BuilderNode) => new Map<string, R
   slow: { page: anchor(), below },
   wide: { page: anchor(), wide: text(WIDE), ...everySection(LONG_WORD), last },
   everything: { page: anchor(), ...everything, last },
+  acting: { page: anchor(), ...acting, last },
 }))
 export const FRAMED_SAVED = Object.keys(savedWith(() => text(''))) as Saved[]
 

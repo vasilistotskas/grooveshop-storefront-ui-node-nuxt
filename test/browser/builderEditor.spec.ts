@@ -256,8 +256,8 @@ describe.concurrent.each(DESIGNS)('the checkout, the account and the sign-in in 
     const preview = page.frameLocator('iframe').locator('main')
     const main = PAGE_ANCHORS[name]
     const marked = preview.locator(`[data-builder-node="${main}"]`)
-    // What each page is: its title, and on webside's checkout, which has none, its form.
-    const working = marked.locator('h1, form').first()
+    // What each page is: its title.
+    const working = marked.locator('h1').first()
     await working.waitFor({ state: 'attached' })
     expect(await page.locator('iframe').getAttribute('src')).toBe(`/_builder/template/${name}?builder-canvas`)
     expect(await page.getByText(/Εδώ φαίν[^.]+\./).allInnerTexts().then(texts => texts.map(text => text.split('.')[0] + '.'))).toEqual(shown ? [shown] : [])

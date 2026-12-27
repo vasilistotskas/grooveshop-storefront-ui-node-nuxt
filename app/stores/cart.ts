@@ -476,6 +476,22 @@ export const useCartStore = defineStore('cart', () => {
     }
   }
 
+  async function forgetCart() {
+    // Gone from the page at once: what is added meanwhile is a new line, never a
+    // change of one the next cart does not hold.
+    takeCart(null)
+    error.value = null
+    if (!cartOn()) return
+    try {
+      await $api('/api/cart/clear-session', { method: 'POST' })
+    }
+    catch (err) {
+      log.error({ action: 'cart:clearSession', error: err })
+    }
+    // A read sent before the session forgot it answers with it.
+    takeCart(null)
+  }
+
   /** Where a cart load ran, for the logs: the page, and whether it hydrated cached markup. */
   function cartLoadContext() {
     return {
@@ -549,26 +565,13 @@ export const useCartStore = defineStore('cart', () => {
     }
   }
 
-  async function cleanCartState() {
-    if (!cartOn()) {
-      takeCart(null)
-      inFlight.clear()
-      error.value = null
-      return
-    }
-    try {
-      await $api('/api/cart/clear-session', { method: 'POST' })
-      takeCart(null)
-      inFlight.clear()
-      error.value = null
-    }
-    catch (err) {
-      log.error({ action: 'cart:clearSession', error: err })
-      takeCart(null)
-      inFlight.clear()
-      error.value = null
-    }
-  }
+  /**
+   * Let the cart go: an order was made of it, or its shopper signed out. In its
+   * turn among the changes: a product added while the session forgets the old
+   * cart (a button on the order's confirmation) starts the next one, and is not
+   * taken away with it.
+   */
+  const cleanCartState = () => serialized(() => forgetCart())
 
   return {
     cart,

@@ -5,7 +5,8 @@
  * no site footer, and these are what a shopper looks for before paying.
  * With no site footer it links the withdrawal function itself, which is on
  * every page, and the cookie settings, which the banner says are at the
- * bottom of every page.
+ * bottom of every page, and says who sells, in the small print of the site
+ * footer (N. 4919/2022 art. 22 §3-4 wants it on the e-shop, "σε εμφανές σημείο").
  *
  * Terms and privacy are seeded for every store, so they are always
  * linked, like the site footer does; the return policy only when the
@@ -70,6 +71,12 @@ const phone = computed(() => identity.value?.phone?.trim() || null)
           </ULink>
         </li>
       </ul>
+      <MerchantIdentity
+        class="
+          pb-5 text-center text-xs text-muted
+          *:[strong]:justify-center
+        "
+      />
     </UContainer>
   </footer>
 </template>

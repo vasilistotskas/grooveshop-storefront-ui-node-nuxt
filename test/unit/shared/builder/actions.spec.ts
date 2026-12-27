@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { withoutDisabledActions } from '~~/shared/builder/actions'
+import { actionAvailable, pageTakesAction, withoutRefusedActions } from '~~/shared/builder/actions'
 import { dataSites } from '~~/shared/builder/data'
-import { BUILDER_ACTION_FEATURES } from '~~/shared/constants/builder'
+import { BUILDER_ACTION_FEATURES, BUILDER_ACTION_TARGETS } from '~~/shared/constants/builder'
 import { nuxtUiBlocks } from '~~/shared/builder/nuxt-ui/blocks'
-import type { BuilderDocument } from '~~/shared/types/builder'
+import type { BuilderActionKind, BuilderDocument } from '~~/shared/types/builder'
+import { STATIC_LAYOUT_ROUTES } from '~~/shared/utils/staticLayoutRoutes'
 import type { StoreFeatureName } from '~~/shared/utils/storeFeature'
 import cases from '~~/test/fixtures/builder/action-cases.json'
 
@@ -25,7 +26,7 @@ describe('a button\'s settings', () => {
   })
 })
 
-describe('withoutDisabledActions', () => {
+describe('withoutRefusedActions', () => {
   const registry = new Map([[button.type, button]])
   const documentWith = (action: Record<string, unknown>): BuilderDocument => ({
     sections: { band: { type: 'band@1', settings: {}, blocks: { part: { type: 'button@1', settings: { label: 'Πάρε το', action } } } } },
@@ -37,7 +38,7 @@ describe('withoutDisabledActions', () => {
   const needs = Object.entries(BUILDER_ACTION_FEATURES).flatMap(([kind, features]) => features.map(feature => [kind as keyof typeof ACTIONS, feature as StoreFeatureName] as const))
 
   it.each(needs)('leaves %s nothing to act on, and nothing to read, for a store with %s off', (kind, off) => {
-    const document = withoutDisabledActions(documentWith({ kind, ...ACTIONS[kind] }), registry, feature => feature !== off)
+    const document = withoutRefusedActions(documentWith({ kind, ...ACTIONS[kind] }), registry, kind => actionAvailable(kind, feature => feature !== off))
 
     expect(actionIn(document)).toEqual({ label: 'Πάρε το', action: { kind } })
     expect(dataSites(document, registry)).toEqual([])
@@ -47,6 +48,19 @@ describe('withoutDisabledActions', () => {
     const document = documentWith({ kind, ...target })
     const needed: readonly StoreFeatureName[] = BUILDER_ACTION_FEATURES[kind as keyof typeof ACTIONS]
 
-    expect(withoutDisabledActions(document, registry, feature => needed.includes(feature))).toEqual(document)
+    expect(withoutRefusedActions(document, registry, kind => actionAvailable(kind, feature => needed.includes(feature)))).toEqual(document)
+  })
+})
+
+describe('pageTakesAction', () => {
+  it('is no for the checkout alone, whose cart stays as it is: for a line added, and for a sign-in that brings the account\'s', () => {
+    const kinds = Object.keys(BUILDER_ACTION_TARGETS) as BuilderActionKind[]
+    const refused = Object.keys(STATIC_LAYOUT_ROUTES).flatMap(name => kinds.filter(kind => !pageTakesAction(name, kind)).map(kind => [name, kind]))
+
+    expect(refused).toEqual([['checkout', 'addToCart'], ['checkout', 'addToFavourites']])
+  })
+
+  it('is yes for a page the store made, a group and a document without a name', () => {
+    expect(['summer-sale', 'header', undefined].map(name => pageTakesAction(name, 'addToCart'))).toEqual([true, true, true])
   })
 })

@@ -12,8 +12,8 @@ import type { Storefront } from './storefront'
  * An order through the checkout as a template of the page builder, on the
  * production build. Whatever a store saved, and however it fails, the order goes
  * through by the button of every step, with everything the law asks to be beside
- * it there and above the store's sections, and the withdrawal and the cookie
- * settings last on the page.
+ * it there and above the store's sections, and the withdrawal, the cookie
+ * settings and who sells last on the page.
  */
 const { upstream, letGo } = checkoutPagesStore()
 let storefront: Storefront
@@ -59,7 +59,7 @@ async function expectLawful(page: Page, step: Step, sections: readonly string[])
   await Promise.all(parts.map(part => part.filter({ visible: true }).first().waitFor()))
   const working = Math.max(...await Promise.all(parts.map(part => bottomOf(part.filter({ visible: true }).first()))))
   const tops = await Promise.all(sections.map(async words => (await main.getByText(words, { exact: true }).boundingBox())!.y))
-  const foot = await Promise.all([main.getByRole('link', { name: WITHDRAWAL }), main.getByRole('button', { name: 'Ρυθμίσεις cookies' })].map(async part => (await part.boundingBox())!.y))
+  const foot = await Promise.all([main.getByRole('link', { name: WITHDRAWAL }), main.getByRole('button', { name: 'Ρυθμίσεις cookies' }), main.locator('address').getByText(/^ΓΕΜΗ:? 123456789000$/)].map(async part => (await part.boundingBox())!.y))
   expect([step, tops.every(top => top > working), foot.every(top => top > Math.max(working, ...tops))]).toEqual([step, true, true])
 }
 
@@ -82,6 +82,7 @@ const LATE = 'slow-order'
 const DRAWS: Record<string, readonly string[]> = {
   faulty: [WORDS.below, WORDS.last],
   everything: [WORDS.last],
+  acting: [WORDS.last],
   short: [WORDS.last],
 }
 const STORE_TEXT_OF = (word: string): readonly string[] => DRAWS[word] ?? (['never', 'unreadable', 'empty', 'asis'].includes(word) || word.startsWith('slow-') ? [] : ['Ενότητα του καταστήματος'])
@@ -101,6 +102,51 @@ describe.concurrent.each(DESIGNS)('an order in the design %s', (design) => {
     expect((await wordsOf(page)).includes('Τίτλος του καταστήματος')).toBe(false)
     await order(page, sections)
     expect(orders).toHaveLength(1)
+    await visitor.close()
+  }, 60000)
+
+  // A cart that changes under an order would have it placed twice, or lose what was added.
+  it('goes through with no button of a section that changes the cart, and the same buttons on its confirmation start the next cart', async () => {
+    const { visitor, at, orders } = await buyerOf(storefront, design, 'acting')
+    const page = await openLive(visitor, at(CHECKOUT))
+    await page.getByText(WORDS.last).waitFor({ state: 'attached' })
+    const acting = page.locator('#main-content').getByRole('button', { name: /: Προϊόν 2$/ })
+    const seen: number[] = []
+    const count = async () => {
+      seen.push(await acting.count())
+    }
+    await count()
+    await throughDetails(page)
+    await count()
+    await throughDelivery(page)
+    await count()
+
+    // The confirmation lets the ordered cart go: an add pressed before it has waits for that.
+    const { promise, resolve } = Promise.withResolvers<true>()
+    const changes: string[] = []
+    page.on('request', request => request.method() !== 'GET' && /\/api\/cart\/(?:items|clear-session)/.test(request.url()) && changes.push(new URL(request.url()).pathname))
+    await page.route('**/api/cart/clear-session', async (route) => {
+      if (new URL(page.url()).pathname !== CHECKOUT) await promise
+      await route.continue()
+    })
+    await throughPayment(page)
+    await confirmed(page)
+    await page.getByText(WORDS.last).waitFor({ state: 'attached' })
+    expect([orders.length, seen]).toEqual([1, [0, 0, 0]])
+    // The band's own, its extra one, the picture's and the two beside it, for the cart and for the favourites.
+    expect(await acting.count()).toBe(10)
+    const before = changes.length
+    await acting.first().click()
+    await page.getByText('Προσθήκη στο καλάθι…').first().waitFor()
+    expect(changes.slice(before)).toEqual([])
+
+    const added = page.waitForResponse(answer => answer.url().endsWith('/api/cart/items'))
+    resolve(true)
+    await added
+    await vi.waitFor(async () => expect(await page.evaluate(() => {
+      const { cart } = window.useNuxtApp!().$pinia.state.value.cart as { cart: { items: { quantity: number, product: { id: number } }[] } | null }
+      return cart?.items.map(({ quantity, product }) => [product.id, quantity])
+    })).toEqual([[2, 1]]), { timeout: 5000 })
     await visitor.close()
   }, 60000)
 
