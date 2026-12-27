@@ -1,3 +1,9 @@
+# [3.445.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.444.0...v3.445.0) (2026-12-27)
+
+### Features
+
+* **cart:** the shopper is told when the cart is full, what a sign-in left out and what is no longer sold ([#976](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/976)) ([a14bc91](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/a14bc915bd5e0d35d14d97df44ad32990277342b)), closes [#963](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/963)
+
 # [3.444.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.443.0...v3.444.0) (2026-12-27)
 
 ### Features
