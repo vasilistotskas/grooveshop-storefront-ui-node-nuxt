@@ -2731,12 +2731,14 @@ describe('a window of the bar about the page', () => {
     })
   })
 
-  it.each(['history', 'share'] as const)('closes with it, and is the next page\'s once it is opened there: %s', async (name) => {
+  it.each([
+    ['history', t('kind.publish', { number: 4 }), t('kind.publish', { number: 9 })],
+    ['share', '/summer-sale', 'Αρχική σελίδα'],
+  ] as const)('closes with it, and is the next page\'s once it is opened there: %s', async (name, its, next) => {
     const wrapper = await open('/_builder?doc=page:summer-sale')
     const trigger = () => wrapper.get(`button[aria-label="${labels.windows[name]}"]`)
     await trigger().trigger('click')
-    await vi.waitFor(() => expect(dialog()).not.toBeNull())
-    if (name === 'history') await vi.waitFor(() => expect(dialog()!.textContent).toContain(t('kind.publish', { number: 4 })))
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(its))
 
     // As the browser's Back does: the address names another page.
     await useRouter().push('/_builder')
@@ -2746,14 +2748,8 @@ describe('a window of the bar about the page', () => {
     await vi.waitFor(() => expect(dialog()).toBeNull())
 
     await trigger().trigger('click')
-    await vi.waitFor(() => expect(dialog()).not.toBeNull())
-    if (name === 'history') {
-      await vi.waitFor(() => expect(dialog()!.textContent).toContain(t('kind.publish', { number: 9 })))
-      expect(dialog()!.textContent).not.toContain(t('kind.publish', { number: 4 }))
-    }
-    else {
-      expect(dialog()!.querySelector('[data-share-covers] li')!.textContent).toContain('Αρχική σελίδα')
-    }
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(next))
+    expect(dialog()!.textContent).not.toContain(its)
   })
 })
 
