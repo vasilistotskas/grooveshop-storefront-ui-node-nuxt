@@ -80,6 +80,27 @@ describe('Builder/ActionField', () => {
     expect((await mount()).kinds()).toEqual(offered)
   })
 
+  it('leaves out what changes the cart on the checkout, and offers it on the confirmation', async () => {
+    selected.value = 'template:checkout/cta'
+    const { wrapper, kinds } = await mount()
+    expect(kinds()).toEqual(['link', 'copyCode', 'openWindow'])
+    expect(wrapper.text()).not.toContain('το κουμπί δεν εμφανίζεται')
+
+    selected.value = 'template:checkout-success/cta'
+    await flushPromises()
+    expect(kinds()).toEqual(['link', 'addToCart', 'addToFavourites', 'copyCode', 'openWindow'])
+  })
+
+  it('says that a button brought to the checkout with such an action does not show there, and lets it be changed', async () => {
+    selected.value = 'template:checkout/cta'
+    const { wrapper, kinds, choose } = await mount({ kind: 'addToCart', product: 5 })
+    expect(kinds()).toEqual(['link', 'addToCart', 'copyCode', 'openWindow'])
+    expect(wrapper.text()).toContain('το κουμπί δεν εμφανίζεται')
+
+    await choose('link')
+    expect(wrapper.text()).not.toContain('το κουμπί δεν εμφανίζεται')
+  })
+
   it('writes an action once its product is picked, not before', async () => {
     const { wrapper, updates, choose } = await mount()
     await choose('addToCart')

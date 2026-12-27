@@ -104,6 +104,13 @@ export interface OutletLayoutTemplate {
   readonly anchorLeads?: true
   /** The only sections it takes besides its anchor, by block type, as the catalogue tells Django (`templateAccepts`). */
   readonly accepts?: readonly string[]
+  /**
+   * What no button of the store's sections does on this page, whichever section,
+   * form or window it stands in: the server leaves such a
+   * button out (`pageDocumentOf`) and the editor does not offer it. Each is a
+   * `BuilderActionKind`, which `pageTakesAction` holds: this file imports nothing.
+   */
+  readonly refusesActions?: readonly string[]
   /** As `RecordLayoutTemplate.standard`. */
   readonly standard?: readonly string[]
 }
@@ -119,6 +126,16 @@ const RECORD_LISTS: Readonly<Record<Exclude<LayoutRecordKind, 'contentPage'>, `/
   blogCategory: '/blog/categories',
   blogAuthor: '/blog',
 }
+
+/** The template of a page that is somebody's own (`PRIVATE_PAGES`): its working part first, whatever the store saved, and only the sections of the short list. */
+const privatePage = <Key extends string, Anchor extends string>(key: Key, anchor: Anchor) => ({
+  preview: `/_builder/template/${key}`,
+  requiresLayout: false,
+  anchor,
+  anchorFirst: true,
+  anchorLeads: true,
+  accepts: PRIVATE_PAGE_SECTIONS,
+} as const)
 
 /**
  * The builder pages the storefront's own routes render (the templates), by
@@ -178,50 +195,26 @@ export const STATIC_LAYOUT_ROUTES = {
   // The page of whoever holds the cart: the same short list, and the products
   // suggested with it.
   'cart': {
-    preview: '/_builder/template/cart',
-    requiresLayout: false,
-    anchor: 'cart_main',
-    anchorFirst: true,
-    anchorLeads: true,
+    ...privatePage('cart', 'cart_main'),
     accepts: [...PRIVATE_PAGE_SECTIONS, 'product_suggestions'],
     standard: ['cart_main', 'product_suggestions'],
   },
+  // The checkout, inside the frame its design has for it, and the page after an
+  // order; what the law asks beside an order is the checkout's own. The cart
+  // stands still while an order is made of it: another line, or the account's
+  // lines that a sign-in brings to a guest's favourite, is another order to Django,
+  // so a second try would no longer be answered with the first (`orderFingerprint`).
+  // After the order a new cart is a new purchase, and the confirmation refuses nothing.
+  'checkout': { ...privatePage('checkout', 'checkout_main'), refusesActions: ['addToCart', 'addToFavourites'] },
+  'checkout-success': privatePage('checkout-success', 'order_confirmation'),
   // The pages of the customer's account, inside its frame: the overview, and the
   // one template of all the others, each of which is drawn as it is.
-  'account': {
-    preview: '/_builder/template/account',
-    requiresLayout: false,
-    anchor: 'account_overview',
-    anchorFirst: true,
-    anchorLeads: true,
-    accepts: PRIVATE_PAGE_SECTIONS,
-  },
-  'account-page': {
-    preview: '/_builder/template/account-page',
-    requiresLayout: false,
-    anchor: 'account_page',
-    anchorFirst: true,
-    anchorLeads: true,
-    accepts: PRIVATE_PAGE_SECTIONS,
-  },
+  'account': privatePage('account', 'account_overview'),
+  'account-page': privatePage('account-page', 'account_page'),
   // The pages a customer signs in on, and those that make an account, inside
   // the frame their design has for them; the form is the page's own.
-  'sign-in': {
-    preview: '/_builder/template/sign-in',
-    requiresLayout: false,
-    anchor: 'auth_form',
-    anchorFirst: true,
-    anchorLeads: true,
-    accepts: PRIVATE_PAGE_SECTIONS,
-  },
-  'sign-up': {
-    preview: '/_builder/template/sign-up',
-    requiresLayout: false,
-    anchor: 'auth_form',
-    anchorFirst: true,
-    anchorLeads: true,
-    accepts: PRIVATE_PAGE_SECTIONS,
-  },
+  'sign-in': privatePage('sign-in', 'auth_form'),
+  'sign-up': privatePage('sign-up', 'auth_form'),
   'not-found': { preview: '/not-found', requiresLayout: false, anchor: 'not_found', anchorFirst: true },
   'contact': { path: '/contact', requiresLayout: false, anchor: 'contact_form' },
   'feedback': { path: '/feedback', requiresLayout: false, anchor: 'feedback_form', noindex: true },
@@ -234,8 +227,8 @@ export const STATIC_LAYOUT_ROUTES = {
 
 export type StaticLayoutPageType = keyof typeof STATIC_LAYOUT_ROUTES
 
-/** The templates whose pages stand in a frame of their design, which draws the store's sections below them (`Storefront/FramedPage.vue`). */
-export type FramedPageType = 'account' | 'account-page' | 'sign-in' | 'sign-up'
+/** The templates whose pages are drawn as they are, with the store's sections below them (`Storefront/FramedPage.vue`): in a frame of their design, or on their own (the order confirmation). */
+export type FramedPageType = 'checkout' | 'checkout-success' | 'account' | 'account-page' | 'sign-in' | 'sign-up'
 
 /** The page types whose working part is a section (`StaticLayoutRoute.anchor`). */
 export type AnchoredPageType = { [P in StaticLayoutPageType]: (typeof STATIC_LAYOUT_ROUTES)[P] extends { anchor: string } ? P : never }[StaticLayoutPageType]
@@ -283,6 +276,16 @@ export function layoutAccepts(pageType: string): readonly string[] | undefined {
   if (!isStaticLayoutPageType(pageType)) return undefined
   const route: LayoutTemplate = STATIC_LAYOUT_ROUTES[pageType]
   return 'accepts' in route ? route.accepts : undefined
+}
+
+/** The actions some template refuses, as they are written there. */
+type RefusedAction = Extract<(typeof STATIC_LAYOUT_ROUTES)[StaticLayoutPageType], { refusesActions: readonly string[] }>['refusesActions'][number]
+
+/** What no button of the store does on a page type (`OutletLayoutTemplate.refusesActions`). */
+export function layoutRefusesActions(pageType: string): readonly RefusedAction[] {
+  if (!isStaticLayoutPageType(pageType)) return []
+  const route = STATIC_LAYOUT_ROUTES[pageType]
+  return 'refusesActions' in route ? route.refusesActions : []
 }
 
 /** Whether a section is a page's working part, by its block type. */

@@ -153,6 +153,20 @@ describe('BuilderMediaPicker', () => {
     expect(document.body.textContent).toContain('new.webp')
   })
 
+  it('keeps the page from being loaded again while a file is on its way', async () => {
+    const { held } = usePageHold()
+    const { promise, resolve } = Promise.withResolvers<unknown>()
+    const wrapper = (await mount()).wrapper
+    api.routes({ [LIBRARY]: (_url: string, options: { method?: string }) => options.method === 'POST' ? promise : LISTED })
+    expect(held.value).toBe(false)
+
+    wrapper.findComponent(UFileUpload).vm.$emit('update:modelValue', new File(['x'], 'new.webp', { type: 'image/webp' }))
+    expect(held.value).toBe(true)
+    resolve({ ...makeAsset({ id: 12 }), duplicate: false })
+    await flushPromises()
+    expect(held.value).toBe(false)
+  })
+
   it('asks for the library only once it is opened, and again at its first page each time', async () => {
     const { open } = await mount(undefined, false)
     expect(api.callsTo(LIBRARY)).toHaveLength(0)

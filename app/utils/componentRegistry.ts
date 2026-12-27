@@ -112,6 +112,9 @@ export const componentRegistry: Record<string, Component> = {
   'account_page': eagerSection(() => import('~/components/Storefront/SavedPage.vue').then(file => file.PageDrawing)),
   // The sign-in's and the sign-up's by theirs (`Storefront/AuthPage.vue`).
   'auth_form': eagerSection(() => import('~/components/Storefront/SavedPage.vue').then(file => file.PageDrawing)),
+  // The checkout's by its own (`Chrome/CheckoutFrame.vue`), the order confirmation by `Storefront/ConfirmationPage.vue`.
+  'checkout_main': eagerSection(() => import('~/components/Storefront/SavedPage.vue').then(file => file.PageDrawing)),
+  'order_confirmation': eagerSection(() => import('~/components/Storefront/SavedPage.vue').then(file => file.PageDrawing)),
   'message_result': eagerSection(() => import('~/components/Storefront/SavedPage.vue').then(file => file.PageDrawing)),
   'not_found': eagerSection(() => import('~/components/Storefront/SavedPage.vue').then(file => file.PageDrawing)),
   'product_main': eagerSection(() => import('~/components/Storefront/Product/Main.vue')),

@@ -25,5 +25,7 @@
   { "name": "the cart is drawn first wherever the store placed it", "anchor": "cart_main", "sections": [["text", "rich_text@1"], ["cart", "cart_main@1"], ["more", "product_suggestions@1"]], "drawn": ["cart", "text", "more"], "stored": ["text", "cart", "more"] },
   { "name": "the account's overview is drawn first wherever the store placed it", "anchor": "account_overview", "sections": [["text", "rich_text@1"], ["mine", "account_overview@1"]], "drawn": ["mine", "text"], "stored": ["text", "mine"] },
   { "name": "a page of the account comes before what the store adds", "anchor": "account_page", "sections": [["text", "rich_text@1"]], "drawn": ["account_page", "text"], "stored": ["account_page", "text"] },
-  { "name": "a sign-in form comes before what the store adds", "anchor": "auth_form", "sections": [["text", "rich_text@1"], ["form", "auth_form@1"]], "drawn": ["form", "text"], "stored": ["text", "form"] }
+  { "name": "a sign-in form comes before what the store adds", "anchor": "auth_form", "sections": [["text", "rich_text@1"], ["form", "auth_form@1"]], "drawn": ["form", "text"], "stored": ["text", "form"] },
+  { "name": "the checkout is drawn first wherever the store placed it", "anchor": "checkout_main", "sections": [["text", "rich_text@1"], ["order", "checkout_main@1"]], "drawn": ["order", "text"], "stored": ["text", "order"] },
+  { "name": "an order's confirmation comes before what the store adds", "anchor": "order_confirmation", "sections": [["text", "rich_text@1"]], "drawn": ["order_confirmation", "text"], "stored": ["order_confirmation", "text"] }
 ]

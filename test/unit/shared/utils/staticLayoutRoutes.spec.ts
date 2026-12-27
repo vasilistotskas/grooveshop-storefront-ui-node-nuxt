@@ -11,7 +11,7 @@ describe('staticLayoutPageTypesFor', () => {
   })
 
   it('leaves the page types of another design out', () => {
-    expect(staticLayoutPageTypesFor('ekfyseosfyteias')).toEqual(['home', 'products', 'products-category', 'product', 'search', 'blog', 'blog-category', 'blog-categories', 'blog-author', 'blog-post', 'blog-post-middle', 'offers', 'gift-cards', 'loyalty-program', 'content-page', 'message', 'cart', 'account', 'account-page', 'sign-in', 'sign-up', 'not-found', 'contact', 'feedback', 'withdrawal', 'about', 'vision'])
+    expect(staticLayoutPageTypesFor('ekfyseosfyteias')).toEqual(['home', 'products', 'products-category', 'product', 'search', 'blog', 'blog-category', 'blog-categories', 'blog-author', 'blog-post', 'blog-post-middle', 'offers', 'gift-cards', 'loyalty-program', 'content-page', 'message', 'cart', 'checkout', 'checkout-success', 'account', 'account-page', 'sign-in', 'sign-up', 'not-found', 'contact', 'feedback', 'withdrawal', 'about', 'vision'])
   })
 })
 
@@ -70,9 +70,11 @@ describe('staticLayoutAddress', () => {
 })
 
 describe('a page that leads with its anchor or takes only some sections', () => {
-  it('is a message, the account, the sign-in and the cart, which takes the products suggested with it too', () => {
-    expect(Object.values(PAGE_ANCHORS).filter(anchorLeadsPage)).toEqual(['message_result', 'cart_main', 'account_overview', 'account_page', 'auth_form', 'auth_form'])
-    expect(Object.keys(STATIC_LAYOUT_ROUTES).filter(layoutAccepts)).toEqual(['message', 'cart', 'account', 'account-page', 'sign-in', 'sign-up'])
+  it('is a message, the checkout, the account, the sign-in and the cart, which takes the products suggested with it too', () => {
+    expect(Object.values(PAGE_ANCHORS).filter(anchorLeadsPage)).toEqual(['message_result', 'cart_main', 'checkout_main', 'order_confirmation', 'account_overview', 'account_page', 'auth_form', 'auth_form'])
+    expect(Object.keys(STATIC_LAYOUT_ROUTES).filter(layoutAccepts)).toEqual(['message', 'cart', 'checkout', 'checkout-success', 'account', 'account-page', 'sign-in', 'sign-up'])
+    expect(layoutAccepts('checkout')).toEqual(PRIVATE_PAGE_SECTIONS)
+    expect(layoutAccepts('checkout-success')).toEqual(PRIVATE_PAGE_SECTIONS)
     expect(layoutAccepts('account')).toEqual(PRIVATE_PAGE_SECTIONS)
     expect(layoutAccepts('account-page')).toEqual(PRIVATE_PAGE_SECTIONS)
     expect(layoutAccepts('sign-in')).toEqual(PRIVATE_PAGE_SECTIONS)

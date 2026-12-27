@@ -6,7 +6,8 @@
  * the stable code and the request id. The toast id is the action's, so a
  * repeated failure pulses the toast it already shows instead of stacking
  * (Nuxt UI 4.5+: `add` with an existing id merges), and a failure under the
- * id of a pending toast replaces it.
+ * id of a pending toast replaces it. A call we ended ourselves (`isAborted`: the
+ * cart it changed was let go) is no failure: it only takes that toast away.
  *
  * A toast raised while the server renders travels to the browser in the
  * page's payload, which holds data and no functions: a button there fails
@@ -39,6 +40,10 @@ export function useApiError() {
    */
   function notify(id: string, error: unknown, options: DescribeApiErrorOptions = {}): DescribedApiError {
     const described = describeApiError(error, options)
+    if (isAborted(error)) {
+      toast.remove(id)
+      return described
+    }
     const details = detailsOf(described)
     const withDetails = `${described.description} (${details})`
     toast.add({

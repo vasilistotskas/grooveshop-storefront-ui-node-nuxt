@@ -109,6 +109,8 @@ watch(() => store.moved, async (moved) => {
   announcer.polite(text)
 })
 
+// Moving a section is no typing: work Django does not hold yet keeps the page from loading again by itself.
+usePageHold().holdWhile(() => autosave.overall !== 'saved')
 // Leaving the page saves what waits for the autosave delay.
 useEventListener(window, 'pagehide', () => autosave.flush())
 useEventListener(document, 'visibilitychange', () => {

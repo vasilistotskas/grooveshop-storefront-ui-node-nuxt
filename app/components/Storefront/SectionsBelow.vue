@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 /**
  * The place of the store's sections below the working part of a page that is
- * somebody's own (the cart, the account), which the slot draws and which cannot
+ * somebody's own (the cart, the checkout, the account), which the slot draws and which cannot
  * hold that part up or take it away:
  *
  * - the browser draws them, after the page is there, all together and in a
@@ -9,8 +9,10 @@
  *   come;
  * - one that throws takes only itself away (`PageSection/Boundary.vue`), and one
  *   that has not finished in `PRIVATE_SECTIONS_TOGETHER_MS` keeps the others
- *   waiting no longer: from then on each is drawn as it comes.
+ *   waiting no longer: from then on each is drawn as it comes. A page the
+ *   browser has yet to draw is `awaited`, and they come after it.
  */
+const props = defineProps<{ awaited?: boolean }>()
 const slots = defineSlots<{ default: (props: object) => VNode[] }>()
 const Sections = () => slots.default({})
 
@@ -20,7 +22,7 @@ const { start, stop } = useTimeoutFn(() => {
   apart.value = true
 }, PRIVATE_SECTIONS_TOGETHER_MS, { immediate: false })
 onMounted(() => {
-  start()
+  whenever(() => !props.awaited, () => start(), { immediate: true })
 })
 
 function onTogether(): void {
@@ -34,7 +36,7 @@ function onTogether(): void {
     ref="place"
     v-bind="attrs"
   >
-    <ClientOnly>
+    <ClientOnly v-if="!awaited">
       <Suspense
         v-if="!apart"
         @resolve="onTogether"

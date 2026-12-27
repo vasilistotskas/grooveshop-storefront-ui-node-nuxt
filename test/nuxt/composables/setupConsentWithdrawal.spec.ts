@@ -62,6 +62,33 @@ describe('setupConsentWithdrawal', () => {
     expect(reload).toHaveBeenCalledOnce()
   })
 
+  it('reloads a page with something under way on it as soon as that ends', async () => {
+    const underWay = ref(true)
+    await decide('n', 'ad_storage')
+    scope.run(() => {
+      usePageHold().holdWhile(() => underWay.value)
+      setupConsentWithdrawal()
+    })
+
+    await decide('n')
+    expect(reload).not.toHaveBeenCalled()
+
+    underWay.value = false
+    await flushPromises()
+    expect(reload).toHaveBeenCalledOnce()
+  })
+
+  it('holds the recording from the withdrawal on, before anything else hears of it', async () => {
+    const { held } = useRecordingHold()
+    await decide('n', 'analytics_storage')
+    scope.run(setupConsentWithdrawal)
+    await decide('n', 'analytics_storage', 'ad_storage')
+    expect(held.value).toBe(false)
+
+    enabled.value = ['n', 'ad_storage']
+    expect(held.value).toBe(true)
+  })
+
   it('does not reload a visitor who answers the banner for the first time', async () => {
     scope.run(setupConsentWithdrawal)
 
