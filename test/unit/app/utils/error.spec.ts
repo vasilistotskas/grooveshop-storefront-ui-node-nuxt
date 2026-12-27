@@ -85,14 +85,14 @@ describe('formatFieldErrors', () => {
       .toBe('Τηλέφωνο: Enter a valid phone number.')
   })
 
-  it('falls back to the raw field name when no label exists and snake_cases the lookup', () => {
+  it('shows the message bare for a field without a label, and snake_cases the lookup', () => {
     const asked: string[] = []
     const recording = (key: string) => {
       asked.push(key)
       return key
     }
 
-    expect(formatFieldErrors([{ name: 'firstName', message: 'Too short.' }], recording)).toBe('firstName: Too short.')
+    expect(formatFieldErrors([{ name: 'firstName', message: 'Too short.' }], recording)).toBe('Too short.')
     expect(asked).toEqual(['form.first_name'])
   })
 
@@ -117,7 +117,7 @@ describe('formatFieldErrors', () => {
       { name: 'firstName', message: 'This field is required.' },
       { name: 'firstName', message: 'Too short.' },
     ], t)).toBe(
-      'Τηλέφωνο: Enter a valid phone number.\nfirstName: This field is required. Too short.',
+      'Τηλέφωνο: Enter a valid phone number.\nThis field is required. Too short.',
     )
   })
 })

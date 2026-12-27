@@ -16,7 +16,7 @@ import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 
 /**
  * The buy button: when it may be pressed at all (active, in stock, not
- * beyond the stock once the cart's own line is counted), whether it
+ * beyond what the cart can have once its own line is counted), whether it
  * adds a line or tops up the existing one, and what it tells the
  * shopper afterwards.
  *
@@ -112,9 +112,10 @@ describe.each(trees(ButtonProductAddToCart, WebsideButtonProductAddToCart))('$tr
       { case: 'an inactive product', product: { active: false }, quantity: 1, lines: [] },
       { case: 'a sold-out product', product: { stock: 0 }, quantity: 1, lines: [] },
       { case: 'more than the stock', product: { stock: 3 }, quantity: 4, lines: [] },
-      { case: 'more than the stock once the cart line is counted', product: { stock: 3 }, quantity: 2, lines: [{ quantity: 2 }] },
+      { case: 'more than the cart can have, with others holding the rest', product: { stock: 9 }, quantity: 2, lines: [{ quantity: 2, availableQuantity: 3 }] },
+      { case: 'one whose every unit other carts hold', product: { stock: 9 }, quantity: 1, lines: [{ quantity: 1, availableQuantity: 0 }] },
     ])('refuses $case', async ({ product, quantity, lines }) => {
-      cartHolds(lines.map(line => ({ ...line, product: { id: 1, stock: product.stock } })))
+      cartHolds(lines.map(line => ({ ...line, product: { id: 1, ...product } })))
 
       const wrapper = await mount({ product: makeProduct(product), quantity })
       const button = wrapper.find('button')
@@ -126,9 +127,11 @@ describe.each(trees(ButtonProductAddToCart, WebsideButtonProductAddToCart))('$tr
 
     it.each([
       { case: 'within the stock', product: { stock: 3 }, quantity: 3, lines: [] },
-      { case: 'up to the stock with the cart line counted', product: { stock: 3 }, quantity: 1, lines: [{ quantity: 2 }] },
+      { case: 'up to what the cart can have, its line counted', product: { stock: 9 }, quantity: 1, lines: [{ quantity: 2, availableQuantity: 3 }] },
+      { case: 'when the shopper\'s own unpaid order holds the units it needs', product: { stock: 2 }, quantity: 1, lines: [{ quantity: 3, availableQuantity: 10 }] },
+      { case: 'when that order holds every unit there is', product: { stock: 0 }, quantity: 1, lines: [{ quantity: 3, availableQuantity: 10 }] },
     ])('offers the product $case', async ({ product, quantity, lines }) => {
-      cartHolds(lines.map(line => ({ ...line, product: { id: 1, stock: product.stock } })))
+      cartHolds(lines.map(line => ({ ...line, product: { id: 1, ...product } })))
 
       const wrapper = await mount({ product: makeProduct(product), quantity })
       const button = wrapper.find('button')

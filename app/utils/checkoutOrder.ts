@@ -290,20 +290,6 @@ export function paymentOrderCtaLabel(
 }
 
 /**
- * What to tell the shopper when the order was about to be placed at a
- * total the page had not shown: the total, which the summary now shows,
- * and that placing the order again accepts it.
- */
-export function describeTotalToConfirm(amountDue: number | null, t: Translate, n: FormatNumber): { title: string, description: string } {
-  return {
-    title: t('form.submit.error.total_confirm'),
-    description: amountDue === null
-      ? t('form.submit.error.total_changed_review')
-      : t('form.submit.error.total_confirm_description', { total: n(amountDue, 'currency') }),
-  }
-}
-
-/**
  * What to tell the shopper when the total changed before the order was
  * placed: the new amount due, which the summary now shows, and that
  * placing the order again accepts it. `null` when no total came with it.
@@ -516,7 +502,9 @@ export function classifyOrderError(errorData: any, t: Translate, n: FormatNumber
     errorTitle = t(pickupPointRefused ? 'form.submit.error.pickup_point_refused' : 'form.submit.error.invalid_order_data')
     // A refused pickup point leads, in its own words; every other field
     // Django refused follows, so the alert never hides one.
+    // The labels go by the form's own names (`country`, not `countryId`).
     const otherErrors = fieldErrors.filter(error => !isPickupRefusal(error))
+      .map(error => ({ ...error, name: ORDER_FIELD_STEPS[error.name]?.name ?? error.name }))
     errorDescription = [
       ...fieldErrors.filter(isPickupRefusal).map(error => error.message),
       ...(otherErrors.length ? [formatFieldErrors(otherErrors, t)] : []),

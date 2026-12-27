@@ -1,3 +1,21 @@
+## [3.448.3](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.448.2...v3.448.3) (2026-12-27)
+
+### Bug Fixes
+
+* **checkout:** a refused order says why in view, the first wrong field takes the focus, and a store that delivers nowhere says so ([#993](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/993)) ([3062120](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/3062120a73a456635f6697935a09147d1f51fbcb)), closes [#988](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/988) [#994](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/994), references [#994](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/994)
+
+## [3.448.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.448.1...v3.448.2) (2026-12-27)
+
+### Bug Fixes
+
+* **checkout:** the keyboard's place in the online payment view, the page editor's bar on a phone, and small finds ([#979](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/979)) ([599b4b1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/599b4b16b7481e7ccf976e94317eabc70a4e54a8)), closes [#947](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/947) [#950](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/950), references [#947](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/947) [#950](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/950) [#990](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/990) [vasilistotskas/grooveshop-docs#352](https://github.com/vasilistotskas/grooveshop-docs/issues/352)
+
+## [3.448.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.448.0...v3.448.1) (2026-12-27)
+
+### Bug Fixes
+
+* **cart:** the cart judges each line as the checkout does, and the checkout opens only for a cart it takes ([#984](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/984)) ([a684dcd](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/a684dcd1f119046236adfc26ef1728047c51c265)), closes [vasilistotskas/grooveshop-django-api#1472](https://github.com/vasilistotskas/grooveshop-django-api/issues/1472), references [vasilistotskas/grooveshop-django-api#1472](https://github.com/vasilistotskas/grooveshop-django-api/issues/1472) [vasilistotskas/grooveshop-django-api#1483](https://github.com/vasilistotskas/grooveshop-django-api/issues/1483) [vasilistotskas/grooveshop-docs#357](https://github.com/vasilistotskas/grooveshop-docs/issues/357) [#983](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/983)
+
 # [3.448.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.447.0...v3.448.0) (2026-12-27)
 
 ### Features

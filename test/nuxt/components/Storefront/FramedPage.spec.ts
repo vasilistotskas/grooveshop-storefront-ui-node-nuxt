@@ -5,11 +5,13 @@ import { defineComponent, h, reactive } from 'vue'
 import AccountPage from '~/components/Storefront/AccountPage.vue'
 import AuthPage from '~/components/Storefront/AuthPage.vue'
 import ConfirmationPage from '~/components/Storefront/ConfirmationPage.vue'
+import confirmationSource from '~/components/Storefront/ConfirmationPage.vue?raw'
 import '~/components/PageSection/RichText.vue'
 import '~/components/PageSection/HeroBanner.vue'
 import '~/components/PageSection/MediaText.vue'
 import '~/components/PageSection/CtaBanner.vue'
 import { makeBuilderSection } from '~~/test/fixtures/builderPage'
+import { componentTexts } from '~~/test/helpers/componentTexts'
 import { setTenant } from '~~/test/helpers/tenant'
 
 /**
@@ -233,5 +235,12 @@ describe.each(['test', 'webside', 'ekfyseosfyteias'])('the order confirmation in
     confirmation.draw.resolve(undefined)
     await vi.waitFor(() => expect(words(wrapper)).toEqual(['the order']))
     expect(wrapper.get('main').element.children).toHaveLength(1)
+  })
+
+  it('sets the document title for the page regardless of the design body', async () => {
+    document.title = ''
+    api.routes({ [CONFIRMATION]: NOT_SAVED })
+    await mountConfirmation()
+    await vi.waitFor(() => expect(document.title).toContain(componentTexts(confirmationSource, 'ConfirmationPage.vue').t('title')))
   })
 })

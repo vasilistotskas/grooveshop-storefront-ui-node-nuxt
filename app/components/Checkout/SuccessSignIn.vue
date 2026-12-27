@@ -12,34 +12,18 @@ const { signIn } = useAuthLinks()
 </script>
 
 <template>
-  <section
-    aria-labelledby="success-sign-in"
-    class="
-      mx-auto flex max-w-xl flex-col items-start gap-4 rounded-[1.25rem]
-      bg-default p-6 ring ring-default
-      sm:p-8
-    "
+  <CheckoutNotice
+    icon="i-lucide-user-round-check"
+    :title="t('title')"
+    :lead="t('lead')"
   >
-    <UIcon
-      name="i-lucide-user-round-check"
-      class="size-8 text-highlighted"
-    />
-    <h1
-      id="success-sign-in"
-      class="text-2xl font-bold text-balance text-highlighted"
-    >
-      {{ t('title') }}
-    </h1>
-    <p class="text-toned">
-      {{ t('lead') }}
-    </p>
     <UButton
       :label="t('sign_in')"
       :to="localePath(signIn)"
       color="neutral"
       size="lg"
     />
-  </section>
+  </CheckoutNotice>
 </template>
 
 <i18n lang="yaml">

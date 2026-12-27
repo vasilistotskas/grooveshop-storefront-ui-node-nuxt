@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { BrowserContext } from 'playwright-core'
 import type { BuilderNode } from '../../shared/types/builder'
 import { makeCart } from '../fixtures/cart'
+import type { CartOverrides } from '../fixtures/cart'
 import { fixtureUuid } from '../fixtures/product'
 import { sendJson } from '../helpers/e2e'
 import { accountStoreUpstream } from './accountStore'
@@ -15,11 +16,19 @@ import { sendSavedPage, wordOf } from './store'
  * visitor can have it, by the id in their cookie, and its page as stores saved
  * it, by the first word of the store's host (`wordOf`).
  */
-const CARTS = {
+const inStock = (cart: number, availableQuantity: number, quantity = 2): CartOverrides => ({ uuid: fixtureUuid(2, cart), items: [{ id: 1, quantity, availableQuantity, product: { id: 1, stock: 9 } }] })
+export const CARTS = {
   full: makeCart({ uuid: fixtureUuid(2, 11), items: [{ id: 1, quantity: 1, product: { id: 1 } }, { id: 2, quantity: 2, product: { id: 2 } }] }),
   empty: makeCart({ uuid: fixtureUuid(2, 12), items: [] }),
-  soldOut: makeCart({ uuid: fixtureUuid(2, 13), items: [{ id: 1, quantity: 3, product: { id: 1, stock: 1 } }, { id: 2, quantity: 1, product: { id: 2, stock: 0 } }] }),
-  switchedOff: makeCart({ uuid: fixtureUuid(2, 14), items: [{ id: 1, quantity: 2, product: { id: 1, stock: 9, active: false } }, { id: 2, quantity: 1, product: { id: 2, stock: 0 } }, { id: 3, quantity: 1, product: { id: 3 } }] }),
+  soldOut: makeCart({ uuid: fixtureUuid(2, 13), items: [{ id: 1, quantity: 3, availableQuantity: 1, product: { id: 1 } }, { id: 2, quantity: 1, availableQuantity: 0, product: { id: 2 } }] }),
+  /** A deleted product stays active, and in stock. */
+  notSold: makeCart({ uuid: fixtureUuid(2, 14), items: [{ id: 1, quantity: 2, isPurchasable: false, availableQuantity: 0, product: { id: 1, stock: 9 } }, { id: 2, quantity: 1, availableQuantity: 0, product: { id: 2 } }, { id: 3, quantity: 1, product: { id: 3 } }] }),
+  /** The shopper's own unpaid order took the last units, which the next checkout gives back. */
+  ownOrder: makeCart({ uuid: fixtureUuid(2, 15), items: [{ id: 1, quantity: 3, availableQuantity: 3, product: { id: 1, stock: 0 } }] }),
+  /** Another cart holds every unit of a product in stock. */
+  held: makeCart(inStock(16, 0)),
+  /** The same cart once they are free again. */
+  freed: makeCart(inStock(17, 9)),
 }
 export type CartState = keyof typeof CARTS
 export const CART_STATES = Object.keys(CARTS) as CartState[]

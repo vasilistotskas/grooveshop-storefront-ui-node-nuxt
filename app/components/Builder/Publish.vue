@@ -347,6 +347,7 @@ async function show(problem: Pick<PublishProblem, 'document' | 'path' | 'params'
         :label="t('publish')"
         size="sm"
         :disabled="store.status !== 'ready'"
+        :ui="{ leadingIcon: 'max-sm:hidden' }"
         @click="begin"
       />
     </UChip>

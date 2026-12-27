@@ -18,27 +18,11 @@ useHead({ title: () => t('title') })
 </script>
 
 <template>
-  <section
-    aria-labelledby="still-checking"
-    class="
-      mx-auto flex max-w-xl flex-col items-start gap-4 rounded-[1.25rem]
-      bg-default p-6 ring ring-default
-      sm:p-8
-    "
+  <CheckoutNotice
+    icon="i-lucide-clock"
+    :title="t('title')"
+    :lead="t('lead')"
   >
-    <UIcon
-      name="i-lucide-clock"
-      class="size-8 text-highlighted"
-    />
-    <h1
-      id="still-checking"
-      class="text-2xl font-bold text-balance text-highlighted"
-    >
-      {{ t('title') }}
-    </h1>
-    <p class="text-toned">
-      {{ t('lead') }}
-    </p>
     <UButton
       v-if="again"
       :label="t('again')"
@@ -48,7 +32,7 @@ useHead({ title: () => t('title') })
       color="neutral"
       size="lg"
     />
-  </section>
+  </CheckoutNotice>
 </template>
 
 <i18n lang="yaml">

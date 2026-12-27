@@ -32,14 +32,16 @@ const { sessionUser, signedInSession } = await vi.hoisted(async () => {
   const { ref } = await import('vue')
   return { sessionUser: ref<{ id: number } | null>(null), signedInSession: ref(false) }
 })
-const { navigateToMock, fetchSession, clearSession, toastAdd } = vi.hoisted(() => ({
-  navigateToMock: vi.fn(),
+const { moveShopperToMock, fetchSession, clearSession, toastAdd } = vi.hoisted(() => ({
+  moveShopperToMock: vi.fn(),
   fetchSession: vi.fn(() => Promise.resolve()),
   clearSession: vi.fn(() => Promise.resolve()),
   toastAdd: vi.fn(),
 }))
 
-mockNuxtImport('navigateTo', () => navigateToMock)
+// The guards of the pages `visit()` goes through.
+mockNuxtImport('navigateTo', () => vi.fn())
+mockNuxtImport('moveShopperTo', () => moveShopperToMock)
 mockNuxtImport('useUserSession', () => () => ({
   loggedIn: signedInSession,
   user: sessionUser,
@@ -104,8 +106,8 @@ const REAUTH_REQUIRED = {
  * bare path, which is how `next`'s query used to be lost.
  */
 function navigatedTo() {
-  expect(navigateToMock).toHaveBeenCalledTimes(1)
-  const [target] = navigateToMock.mock.calls[0]!
+  expect(moveShopperToMock).toHaveBeenCalledTimes(1)
+  const [target] = moveShopperToMock.mock.calls[0]!
   const { path, query, fullPath } = useRouter().resolve(target)
   return { path, query, fullPath }
 }
@@ -274,7 +276,7 @@ describe('auth plugin', () => {
       await change(SIGNED_IN)
 
       expect(fetchSession).toHaveBeenCalledTimes(1)
-      expect(fetchSession.mock.invocationCallOrder[0]).toBeLessThan(navigateToMock.mock.invocationCallOrder[0]!)
+      expect(fetchSession.mock.invocationCallOrder[0]).toBeLessThan(moveShopperToMock.mock.invocationCallOrder[0]!)
     })
 
     it('stays where the shopper is when the page only reads the session they already had', async () => {
@@ -284,7 +286,7 @@ describe('auth plugin', () => {
 
       await change(SIGNED_IN)
 
-      expect(navigateToMock).not.toHaveBeenCalled()
+      expect(moveShopperToMock).not.toHaveBeenCalled()
     })
 
     // The shopper signs in in another tab: this one syncs the session (the
@@ -293,12 +295,12 @@ describe('auth plugin', () => {
       const change = await install()
       await change(earlier)
       await visit('/account/settings')
-      navigateToMock.mockClear()
+      moveShopperToMock.mockClear()
 
       signedInSession.value = true
       await change(SIGNED_IN)
 
-      expect(navigateToMock).not.toHaveBeenCalled()
+      expect(moveShopperToMock).not.toHaveBeenCalled()
     })
 
     it('stays where the shopper is when the session turns into another shopper\'s', async () => {
@@ -309,7 +311,7 @@ describe('auth plugin', () => {
 
       await change({ ...SIGNED_IN, data: { ...SIGNED_IN.data, user: { id: 2, email: 'other@example.com' } } })
 
-      expect(navigateToMock).not.toHaveBeenCalled()
+      expect(moveShopperToMock).not.toHaveBeenCalled()
     })
 
     // `fetch()` is what turns `loggedIn` on, after the answer arrived.
@@ -328,11 +330,11 @@ describe('auth plugin', () => {
     it('does nothing when the same signed-in state arrives again', async () => {
       const change = await install()
       await change(SIGNED_IN)
-      navigateToMock.mockClear()
+      moveShopperToMock.mockClear()
 
       await change(SIGNED_IN)
 
-      expect(navigateToMock).not.toHaveBeenCalled()
+      expect(moveShopperToMock).not.toHaveBeenCalled()
     })
   })
 
@@ -340,7 +342,7 @@ describe('auth plugin', () => {
     it('clears the session and goes home, silently, when the visitor logged out', async () => {
       const change = await install()
       await change(SIGNED_IN)
-      navigateToMock.mockClear()
+      moveShopperToMock.mockClear()
 
       await change(SESSION_GONE, true)
 
@@ -408,7 +410,7 @@ describe('auth plugin', () => {
     it('tells the visitor when the server ended the session', async () => {
       const change = await install()
       await change(SIGNED_IN)
-      navigateToMock.mockClear()
+      moveShopperToMock.mockClear()
 
       await change(SESSION_GONE)
 
@@ -530,7 +532,7 @@ describe('auth plugin', () => {
       const change = await install()
       await change(SIGNED_IN)
       await visit('/account/settings?section=email')
-      navigateToMock.mockClear()
+      moveShopperToMock.mockClear()
 
       await change(REAUTH_REQUIRED)
 
@@ -547,7 +549,7 @@ describe('auth plugin', () => {
       const change = await install()
       await change(SIGNED_IN)
       await visit('/account/settings')
-      navigateToMock.mockClear()
+      moveShopperToMock.mockClear()
 
       await change({ ...REAUTH_REQUIRED, data: { flows } })
 
@@ -563,7 +565,7 @@ describe('auth plugin', () => {
       await change(SIGNED_IN)
       await change(REAUTH_REQUIRED)
       await visit(`/account/reauthenticate?next=${encodeURIComponent(next)}`)
-      navigateToMock.mockClear()
+      moveShopperToMock.mockClear()
 
       await change(SIGNED_IN)
 

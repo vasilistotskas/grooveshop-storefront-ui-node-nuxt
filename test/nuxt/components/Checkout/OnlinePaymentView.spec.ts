@@ -1,74 +1,45 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import { mountSuspended, mockComponent } from '@nuxt/test-utils/runtime'
-import type { VueWrapper } from '@vue/test-utils'
 import type { Component } from 'vue'
 import OnlinePaymentView from '~/components/Checkout/OnlinePaymentView.vue'
 import WebsideOnlinePaymentView from '~/components/variants/webside/Checkout/OnlinePaymentView.vue'
 import { trees } from '~~/test/helpers/trees'
 import { makeOrder } from '~~/test/fixtures/order'
-import { makePayWay } from '~~/test/fixtures/payWay'
+import type { PaymentProviderEnum } from '~~/shared/openapi/types.gen'
 
 /**
- * Shown once the order exists, for Stripe and Viva: which provider's
- * component takes over (Viva's redirect or Stripe's hosted page), and
- * what is forwarded from it. The providers' own
- * flows are specced with them; here each is a button that fires its events.
+ * Shown once the order exists, whichever provider takes the payment: the order
+ * it is for, and what is forwarded from the provider's part, which has a spec
+ * of its own (`HostedPayment.spec.ts`) and is here a button that fires its events.
  */
-mockComponent('VivaWalletCheckout', {
+mockComponent('CheckoutHostedPayment', {
+  props: { order: { type: Object, required: true }, provider: { type: String, required: true } },
   emits: ['error', 'redirecting'],
-  template: '<button data-provider="viva" @click="$emit(\'error\', \'viva failed\')">viva</button>',
-})
-mockComponent('StripeCheckout', {
-  emits: ['error', 'redirecting'],
-  template: '<button data-provider="stripe-hosted" @click="$emit(\'error\', \'hosted failed\')">hosted</button>',
+  template: '<button data-hosted :data-provider="provider" :data-order="order.id" @click="$emit(\'error\', \'failed\')">pay</button>',
 })
 
-const order = makeOrder({ id: 4812 })
-
-const mountView = (C: Component, flags: { stripe?: boolean, viva?: boolean }) =>
-  mountSuspended(C, {
-    route: false,
-    props: {
-      createdOrder: order,
-      selectedPayWay: makePayWay({ providerCode: flags.viva ? 'viva_wallet' : 'stripe', settlement: 'online' }),
-      isStripePayment: flags.stripe ?? false,
-      isVivaWalletPayment: flags.viva ?? false,
-    },
-  })
-
-const providers = (wrapper: VueWrapper) => wrapper.findAll('[data-provider]').map(node => node.attributes('data-provider'))
+const mountView = (C: Component, provider: PaymentProviderEnum = 'viva_wallet') =>
+  mountSuspended(C, { route: false, attachTo: document.body, props: { order: makeOrder({ id: 4812 }), provider } })
 
 describe.each(trees(OnlinePaymentView, WebsideOnlinePaymentView))('$tree Checkout/OnlinePaymentView', ({ C }) => {
-  it('names the order it is collecting for', async () => {
-    const wrapper = await mountView(C, { viva: true })
+  it('names the order it is collecting for, and takes the focus on its heading as it opens', async () => {
+    const wrapper = await mountView(C)
 
     expect(wrapper.text()).toContain('#4812')
+    expect(document.activeElement).toBe(wrapper.get('h2').element)
   })
 
-  it('hands a Viva order to Viva and forwards its failure', async () => {
-    const wrapper = await mountView(C, { viva: true })
+  it.each(['stripe', 'viva_wallet'] as const)('hands the order to %s and forwards its failure', async (provider) => {
+    const wrapper = await mountView(C, provider)
 
-    expect(providers(wrapper)).toEqual(['viva'])
-    await wrapper.get('[data-provider="viva"]').trigger('click')
-    expect(wrapper.emitted('payment-error')).toEqual([['viva failed']])
-  })
-
-  it('hands a Stripe order to its hosted page and forwards its failure', async () => {
-    const wrapper = await mountView(C, { stripe: true })
-
-    await vi.waitFor(() => expect(providers(wrapper)).toEqual(['stripe-hosted']))
-    await wrapper.get('[data-provider="stripe-hosted"]').trigger('click')
-    expect(wrapper.emitted('payment-error')).toEqual([['hosted failed']])
-  })
-
-  it('shows no provider for an order that is not paid online', async () => {
-    const wrapper = await mountView(C, {})
-
-    expect(providers(wrapper)).toEqual([])
+    const hosted = wrapper.get('[data-hosted]')
+    expect([hosted.attributes('data-provider'), hosted.attributes('data-order')]).toEqual([provider, '4812'])
+    await hosted.trigger('click')
+    expect(wrapper.emitted('payment-error')).toEqual([['failed']])
   })
 
   it('goes back to the form', async () => {
-    const wrapper = await mountView(C, { viva: true })
+    const wrapper = await mountView(C)
 
     await wrapper.findAll('button').find(button => button.text() === 'Επιστροφή')!.trigger('click')
 

@@ -40,7 +40,7 @@ export default defineNuxtPlugin({
     const userStore = useUserStore()
     const { setupAccount } = userStore
     const cartStore = useCartStore()
-    const { setupCart, cleanCartState } = cartStore
+    const { setupCart, refreshCart, cleanCartState } = cartStore
     const authStore = useAuthStore()
     const { setupConfig, setupSession, setupSessions, setupAuthenticators } = authStore
     const userNotificationStore = useUserNotificationStore()
@@ -105,16 +105,22 @@ export default defineNuxtPlugin({
         setupSession(),
       ])
 
+      // The cart the server read comes with the page, which hydrates over what
+      // was drawn of it.
+      const cartCame = cartStore.loaded
+
       // Cart and account needed for header UI during SSR
       await Promise.all([
         setupAccount(),
-        setupCart(),
+        ...(cartCame ? [] : [setupCart()]),
       ])
 
       // The sessions, authenticators and notifications the server did not
       // load come once the page has hydrated (`onNuxtReady`, nothing on the
       // server): in the store any earlier, a page that draws them hydrates
-      // over markup made without them.
+      // over markup made without them. So does the cart as it is by now,
+      // where the server read one: another answer than the page was drawn
+      // from would leave its buttons as the server drew them.
       //
       // ``Promise.allSettled`` (not ``Promise.all``) so one failing
       // call — e.g. an expired session token causing ``setupSessions``
@@ -127,6 +133,8 @@ export default defineNuxtPlugin({
           setupSessions(),
           setupAuthenticators(),
           setupNotifications(),
+          // It says itself when it fails, and never rejects.
+          ...(cartCame ? [refreshCart()] : []),
         ])
         results.forEach((r, i) => {
           if (r.status === 'rejected') {

@@ -26,7 +26,7 @@ let track: MockInstance
 beforeEach(() => {
   setTenant()
   const cart = useCartStore()
-  refreshCart = vi.spyOn(cart, 'refreshCart').mockResolvedValue(true)
+  refreshCart = vi.spyOn(cart, 'refreshCart').mockResolvedValue('cart')
   track = vi.spyOn(cart, 'trackCartQuantityChange').mockImplementation(() => {})
 })
 

@@ -44,3 +44,13 @@ export function focusPlace(place: HTMLElement): void {
   }, { once: true })
   place.focus({ preventScroll: true })
 }
+
+/**
+ * Takes the page to its top as something else is shown there. At once: what
+ * loads meanwhile changes the height of the page, and the browser then moves one
+ * that is still on its way, to keep its content in place (scroll anchoring), which
+ * left a slow phone short of the top.
+ */
+export function goToPageTop(): void {
+  window.scrollTo({ top: 0, behavior: 'instant' })
+}

@@ -16,7 +16,10 @@
    known only then. A band may stand in a box of its own (the editor's preview,
    a section a link leads to), and a section that draws nothing leaves its box
    empty between two others. A spacer is empty too, and is the room a store put
-   there: it says that it is decoration (`aria-hidden`). */
+   there: it says that it is decoration (`aria-hidden`).
+   A band that has its rules on a desk alone is `lg:band-ruled`. That is another
+   class name, so the band under it looks for it by that name, and only where it
+   holds; any other variant needs its name here too. */
 @utility band-ruled {
   border-block: 1px solid var(--ui-border);
 
@@ -25,6 +28,15 @@
   :is(.band-ruled, :has(> .band-ruled:last-child)) + :empty:not([aria-hidden]) + &,
   :is(.band-ruled, :has(> .band-ruled:last-child)) + :empty:not([aria-hidden]) + * > &:first-child {
     border-top-width: 0;
+  }
+
+  @variant lg {
+    :is(.lg\:band-ruled, :has(> .lg\:band-ruled:last-child)) + &,
+    :is(.lg\:band-ruled, :has(> .lg\:band-ruled:last-child)) + * > &:first-child,
+    :is(.lg\:band-ruled, :has(> .lg\:band-ruled:last-child)) + :empty:not([aria-hidden]) + &,
+    :is(.lg\:band-ruled, :has(> .lg\:band-ruled:last-child)) + :empty:not([aria-hidden]) + * > &:first-child {
+      border-top-width: 0;
+    }
   }
 }
 

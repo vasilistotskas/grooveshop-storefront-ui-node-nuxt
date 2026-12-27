@@ -1,16 +1,20 @@
 /**
- * What the cart's answer lets the page say of a line: its product is switched
- * off (`active`), there is none in stock, or fewer than the line asks for
- * (`stock`). The checkout's own check knows more: what other carts hold, what the
- * shopper's own unpaid order holds, a product that was deleted. Django's own word
- * on a line is grooveshop-django-api#1472.
+ * What keeps a cart line from the checkout, by Django's own word on it, which its
+ * checkout judges by too: whether the store still sells the product
+ * (`isPurchasable`) and how many units this cart can have (`availableQuantity`).
+ * Never by the product's `active` or `stock`: they leave out a deleted product,
+ * what other carts hold, and what the shopper's own unpaid order gives back.
  */
-export const CART_LINE_PROBLEMS = ['not_sold', 'sold_out', 'short'] as const
+export const CART_LINE_PROBLEMS = ['not_sold', 'none_available', 'short'] as const
 export type CartLineProblem = (typeof CART_LINE_PROBLEMS)[number]
 
-/** The one thing to say of a line, or `null`. A product that is not sold says so whatever its stock. */
-export function cartLineProblem({ product, quantity = 0 }: Pick<CartItem, 'product' | 'quantity'>): CartLineProblem | null {
-  if (!product.active) return 'not_sold'
-  if (product.stock === 0) return 'sold_out'
-  return quantity > product.stock ? 'short' : null
+/**
+ * The one thing to say of a line, or `null`. A product that is not sold has no
+ * units either, and says the first. `none_available` is of now, not for good:
+ * the product may be in stock, with every unit held by other carts.
+ */
+export function cartLineProblem({ isPurchasable, availableQuantity, quantity = 0 }: Pick<CartItem, 'isPurchasable' | 'availableQuantity' | 'quantity'>): CartLineProblem | null {
+  if (!isPurchasable) return 'not_sold'
+  if (availableQuantity === 0) return 'none_available'
+  return quantity > availableQuantity ? 'short' : null
 }

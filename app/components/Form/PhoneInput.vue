@@ -95,11 +95,10 @@ const ordered = computed(() => {
 })
 const countries = computed(() => [...ordered.value.pinned, ...ordered.value.rest].map(entry => entry.country))
 
-const country = computed(() => resolvePhoneCountry(
-  countries.value,
-  pickedCountry.value || props.followCountry,
-  { fallbackToFirst: true },
-))
+const country = computed(() =>
+  resolvePhoneCountry(countries.value, pickedCountry.value || props.followCountry)
+  ?? ordered.value.pinned[0]?.country,
+)
 const countryName = computed(() =>
   named.value.find(entry => entry.country.alpha2 === country.value?.alpha2)?.label ?? '')
 const dialCode = computed(() => dialCodeLabel(country.value))
@@ -223,7 +222,7 @@ watch(e164, write)
           :filter-fields="['label', 'searchTerms']"
           :search-input="{ placeholder: t('search_placeholder'), icon: 'i-lucide:search' }"
           virtualize
-          :aria-label="t('country_label', { country: countryName, code: dialCode })"
+          :aria-label="country ? t('country_label', { country: countryName, code: dialCode }) : t('country_label_unset')"
           :content="{ align: 'start' }"
           :ui="{ base: 'w-auto shrink-0',
                  content: `w-72 max-w-[calc(100vw-2rem)]`,
@@ -231,6 +230,7 @@ watch(e164, write)
           @update:model-value="(value) => pick(String(value))"
         >
           <FormCountryFlag v-if="country" :alpha2="country.alpha2" />
+          <UIcon v-else name="i-lucide-globe" class="size-4 text-muted" />
 
           <template #item-leading="{ item }">
             <FormCountryFlag :alpha2="(item as PhoneCountryItem).value" />
@@ -262,9 +262,9 @@ watch(e164, write)
         inputmode="tel"
         autocomplete="tel"
         :placeholder="country?.phoneMetadata?.exampleMobile ?? ''"
-        :style="{ '--dial-code-length': `${dialCode.length + 2.5}ch` }"
+        :style="dialCode ? { '--dial-code-length': `${dialCode.length + 2.5}ch` } : undefined"
         class="w-full"
-        :ui="{ base: 'ps-(--dial-code-length)', leading: `
+        :ui="{ base: dialCode ? 'ps-(--dial-code-length)' : undefined, leading: `
           pointer-events-none text-muted
         ` }"
         @update:model-value="(value) => onInput(String(value ?? ''))"
@@ -280,10 +280,12 @@ watch(e164, write)
 <i18n lang="yaml">
 el:
   country_label: "Κωδικός χώρας τηλεφώνου: {country} ({code})"
+  country_label_unset: Κωδικός χώρας τηλεφώνου
   search_placeholder: Αναζήτηση χώρας ή κωδικού
   no_results: Δεν βρέθηκε χώρα
 en:
   country_label: "Phone country code: {country} ({code})"
+  country_label_unset: Phone country code
   search_placeholder: Search country or code
   no_results: No country found
 </i18n>

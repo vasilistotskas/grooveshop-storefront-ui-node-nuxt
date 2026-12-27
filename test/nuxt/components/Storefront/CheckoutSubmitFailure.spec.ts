@@ -104,6 +104,7 @@ mockNuxtImport('useCheckoutForm', () => () => ({
   selectedCountry: ref(undefined),
   payWays: ref({ count: 1, results: [COD] }),
   countryOptions: ref([]),
+  deliveryUnavailable: ref(false),
   postcodeExample: ref(''),
   regionOptions: ref([]),
   payWayOptions: ref([]),
@@ -317,7 +318,7 @@ describe.each([
     it('holds the order button for the same time, says until when, and refuses a submit that goes round it', async () => {
       const wrapper = await placeOrder(PAYMENT_IN_PROGRESS, 409, { 'retry-after': '7' })
 
-      expect(orderButton(wrapper).attributes('disabled')).toBeDefined()
+      expect([orderButton(wrapper).attributes('aria-disabled'), orderButton(wrapper).attributes('disabled')]).toEqual(['true', undefined])
       expect(orderWait(wrapper).text()).toBe(t('form.submit.error.payment_in_progress_wait', { time: '0:07' }))
       expect(orderButton(wrapper).attributes('aria-describedby')).toBe(orderWait(wrapper).attributes('id'))
       await wrapper.get('[data-testid="place-order"]').trigger('click')
@@ -325,7 +326,7 @@ describe.each([
       expect(api.callsTo('/api/orders')).toHaveLength(1)
 
       await vi.advanceTimersByTimeAsync(7_000)
-      expect(orderButton(wrapper).attributes('disabled')).toBeUndefined()
+      expect(orderButton(wrapper).attributes('aria-disabled')).toBe('false')
       expect(orderWait(wrapper).exists()).toBe(false)
     })
 

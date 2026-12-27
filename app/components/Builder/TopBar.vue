@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { DropdownMenuItem } from '@nuxt/ui'
 
-defineProps<{
+const props = defineProps<{
   session: BuilderSessionInfo
 }>()
 
@@ -17,8 +17,75 @@ const tenantStore = useTenantStore()
 const store = useBuilderEditorStore()
 const assistant = useBuilderAssistantStore()
 const { documentKey } = useBuilderEditorView()
+const { windowLabel } = useBuilderLabels()
 
-const accountItems = computed<DropdownMenuItem[][]>(() => [
+/**
+ * Below Tailwind's `sm` the bar holds what changes the page and says how it
+ * stands; the rest is behind one button. In rem, as `sm` is (`Editor.vue`).
+ */
+const narrow = useMediaQuery('(width < 40rem)')
+
+const newPageOpen = ref(false)
+const shareOpen = ref(false)
+const historyOpen = ref(false)
+// These two are about the page and stand only while there is one: opened over
+// the next page by themselves, they would show, and put back, what is not its.
+watch(() => store.status === 'ready', (ready) => {
+  if (ready) return
+  shareOpen.value = false
+  historyOpen.value = false
+})
+/** A page that is somebody's own is not one to send. */
+const shares = computed(() => store.status === 'ready' && store.canEdit && !builderDocumentPrivate(documentKey.value))
+
+/**
+ * What was picked in the menu opens once the menu has closed and its button
+ * has the focus: a window gives the focus back to what had it as it opened.
+ * The menu itself gives it to the button too late for that, a task later.
+ */
+const more = useTemplateRef('more')
+let picked: (() => void) | undefined
+function onMenuClosed(event: Event): void {
+  if (!picked) return
+  event.preventDefault()
+  more.value?.$el.focus()
+  picked()
+  picked = undefined
+}
+function entry(label: string, icon: string, open: () => void): DropdownMenuItem {
+  return {
+    label,
+    icon,
+    onSelect: () => {
+      picked = open
+    },
+  }
+}
+/** What the bar has no room for on a phone. */
+const tools = computed(() => [
+  ...(store.canEdit
+    ? [
+        entry(t('assistant'), 'i-lucide-sparkles', () => assistant.show()),
+        entry(windowLabel('newPage'), 'i-lucide-file-plus', () => {
+          newPageOpen.value = true
+        }),
+      ]
+    : []),
+  ...(shares.value
+    ? [entry(windowLabel('share'), 'i-lucide-share-2', () => {
+        shareOpen.value = true
+      })]
+    : []),
+  ...(store.status === 'ready'
+    ? [entry(windowLabel('history'), 'i-lucide-history', () => {
+        historyOpen.value = true
+      })]
+    : []),
+])
+const menu = computed<DropdownMenuItem[][]>(() => [
+  ...(narrow.value
+    ? [...(tools.value.length ? [tools.value] : []), [{ type: 'label' as const, label: `${props.session.staff.name}, ${t(`role.${props.session.staff.role}`)}` }]]
+    : []),
   [{ label: t('signOut'), icon: 'i-lucide-log-out', onSelect: () => emit('signOut') }],
 ])
 </script>
@@ -66,35 +133,42 @@ const accountItems = computed<DropdownMenuItem[][]>(() => [
       :aria-label="t('outline')"
       @click="() => emit('openOutline')"
     />
-    <BuilderDocumentSwitcher
+    <div
       class="
-        min-w-0 flex-1
+        flex min-w-0 flex-1 items-center gap-1
         lg:w-64 lg:flex-none
       "
-    />
-    <BuilderLocaleSwitcher />
-
-    <UPopover v-if="!store.canEdit">
-      <UButton
-        icon="i-lucide-eye"
-        color="neutral"
-        variant="soft"
-        size="sm"
-        :label="t('viewOnly.label')"
+    >
+      <BuilderDocumentSwitcher class="min-w-0" />
+      <BuilderNewPage
+        v-if="store.canEdit"
+        v-model:open="newPageOpen"
+        :in-menu="narrow"
       />
-      <template #content>
-        <p class="max-w-xs p-3 text-sm">
-          {{ t('viewOnly.reason', { role: t(`role.${session.staff.role}`) }) }}
-        </p>
-      </template>
-    </UPopover>
+    </div>
+    <BuilderLocaleSwitcher />
 
     <div
       class="
-        ms-auto flex items-center gap-1
+        ms-auto flex flex-wrap items-center gap-1
         max-lg:w-full max-lg:justify-end
       "
     >
+      <UPopover v-if="!store.canEdit">
+        <UButton
+          icon="i-lucide-eye"
+          color="neutral"
+          variant="soft"
+          size="sm"
+          class="max-lg:me-auto"
+          :label="t('viewOnly.label')"
+        />
+        <template #content>
+          <p class="max-w-xs p-3 text-sm">
+            {{ t('viewOnly.reason', { role: t(`role.${session.staff.role}`) }) }}
+          </p>
+        </template>
+      </UPopover>
       <UAvatar
         v-if="assistant.working"
         icon="i-lucide-sparkles"
@@ -109,7 +183,7 @@ const accountItems = computed<DropdownMenuItem[][]>(() => [
       <BuilderHistory />
       <!-- The assistant's entry: labelled, with its shortcut, before Share so Publish stays the rightmost action. -->
       <UTooltip
-        v-if="store.canEdit"
+        v-if="store.canEdit && !narrow"
         :text="t('assistant')"
         :kbds="['meta', 'k']"
         :content="{ side: 'bottom' }"
@@ -134,9 +208,16 @@ const accountItems = computed<DropdownMenuItem[][]>(() => [
           </span>
         </UButton>
       </UTooltip>
-      <!-- A page that is somebody's own is not one to send. -->
-      <BuilderShareDialog v-if="store.status === 'ready' && store.canEdit && !builderDocumentPrivate(documentKey)" />
-      <BuilderVersionHistory v-if="store.status === 'ready'" />
+      <BuilderShareDialog
+        v-if="shares"
+        v-model:open="shareOpen"
+        :in-menu="narrow"
+      />
+      <BuilderVersionHistory
+        v-if="store.status === 'ready'"
+        v-model:open="historyOpen"
+        :in-menu="narrow"
+      />
       <BuilderPublish />
 
       <UButton
@@ -149,10 +230,19 @@ const accountItems = computed<DropdownMenuItem[][]>(() => [
       />
 
       <UDropdownMenu
-        :items="accountItems"
-        :content="{ align: 'end' }"
+        :items="menu"
+        :content="{ align: 'end', onCloseAutoFocus: onMenuClosed }"
       >
         <UButton
+          v-if="narrow"
+          ref="more"
+          icon="i-lucide-ellipsis-vertical"
+          color="neutral"
+          variant="ghost"
+          :aria-label="t('more')"
+        />
+        <UButton
+          v-else
           color="neutral"
           variant="ghost"
           :aria-label="t('account', { name: session.staff.name })"
@@ -181,6 +271,7 @@ el:
   exit: Έξοδος στο κατάστημα
   outline: Δομή σελίδας
   assistant: Βοηθός
+  more: Περισσότερα
   assistantWorking: Ο βοηθός δουλεύει στη σελίδα
   settings: Ρυθμίσεις
   account: "Λογαριασμός: {name}"
@@ -197,6 +288,7 @@ en:
   exit: Exit to the store
   outline: Page outline
   assistant: Assistant
+  more: More
   assistantWorking: The assistant is working on the page
   settings: Settings
   account: "Account: {name}"

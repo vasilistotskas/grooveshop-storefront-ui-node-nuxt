@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { acceptedQuoteChange, acceptedQuoteOf, billingSharesDelivery, buildOrderCreateBody, CHECKOUT_STEP, classifyOrderError, clearPickupPoint, describeCartChange, describeLegalTextsChanged, describeLegalTextUnavailable, describeTotalChange, describeTotalToConfirm, failedStatusOf, paymentOrderCtaLabel, placeOrderAt, quoteRequestOf, refusedResponseOf, rejectionSettlesAttempt, sameExpectedTotal, setDocumentType } from '~/utils/checkoutOrder'
+import { acceptedQuoteChange, acceptedQuoteOf, billingSharesDelivery, buildOrderCreateBody, CHECKOUT_STEP, classifyOrderError, clearPickupPoint, describeCartChange, describeLegalTextsChanged, describeLegalTextUnavailable, describeTotalChange, failedStatusOf, paymentOrderCtaLabel, placeOrderAt, quoteRequestOf, refusedResponseOf, rejectionSettlesAttempt, sameExpectedTotal, setDocumentType } from '~/utils/checkoutOrder'
 import type { OrderCreateBodyContext } from '~/utils/checkoutOrder'
 import { PICKUP_POINT_CHECK_UNAVAILABLE } from '~~/shared/constants/orderRefusals'
 import { makeCheckoutForm } from '~~/test/fixtures/checkoutForm'
@@ -10,6 +10,9 @@ import { zOrderCreateFromCartRequestWritable } from '~~/shared/openapi/zod.gen'
 
 /** Echoes the key and its params, so a text names the translation it came from. */
 const t = (key: string, params?: Record<string, unknown>) => params ? `${key} ${JSON.stringify(params)}` : key
+/** The same with the labels three of the form's fields have; the others have none. */
+const LABELS: Record<string, string> = { 'form.country': 'Χώρα', 'form.zipcode': 'Ταχυδρομικός Κώδικας', 'form.street_number': 'Αριθμός Οδού' }
+const labelled = (key: string, params?: Record<string, unknown>) => LABELS[key] ?? t(key, params)
 /** Formats like the page would, so a text shows which amount it names. */
 const n = (value: number, format: string) => `${format}:${value.toFixed(2)}`
 
@@ -199,11 +202,11 @@ describe('classifyOrderError', () => {
       streetNumber: [message],
       code: 'street_number_is_postcode',
       fields: { streetNumber: [{ message, code: 'street_number_is_postcode' }] },
-    }, t, n)
+    }, labelled, n)
 
     expect(info).toEqual({
       title: 'form.submit.error.invalid_order_data',
-      description: `streetNumber: ${message}`,
+      description: `Αριθμός Οδού: ${message}`,
       shouldRetry: false,
       stepErrors: { [CHECKOUT_STEP.delivery]: [{ name: 'streetNumber', message }] },
       quoteChanged: false,
@@ -222,18 +225,19 @@ describe('classifyOrderError', () => {
     expect(info.stepErrors).toEqual({ [CHECKOUT_STEP.delivery]: [{ name: 'street', message }] })
   })
 
+  // A field without a label is never named by its key (#994).
   it('lists DRF field errors and hands each back to the step that shows it', () => {
     const info = classifyOrderError({
       zipcode: ['Enter a valid postcode.'],
       countryId: ['Select a valid country.'],
       billingFoo: ['Unknown.'],
-    }, t, n)
+    }, labelled, n)
 
     expect(info.title).toBe('form.submit.error.invalid_order_data')
     expect(info.description).toBe([
-      'zipcode: Enter a valid postcode.',
-      'countryId: Select a valid country.',
-      'billingFoo: Unknown.',
+      'Ταχυδρομικός Κώδικας: Enter a valid postcode.',
+      'Χώρα: Select a valid country.',
+      'Unknown.',
     ].join('\n'))
     expect(info.stepErrors).toEqual({
       [CHECKOUT_STEP.details]: [{ name: 'country', message: 'Select a valid country.' }],
@@ -275,7 +279,7 @@ describe('classifyOrderError', () => {
     expect(info.title).toBe('form.submit.error.pickup_point_refused')
     expect(info.description).toBe([
       'form.submit.error.pickup_point_unknown',
-      'billingVatId: Enter a valid VAT number.',
+      'Enter a valid VAT number.',
     ].join('\n'))
     expect(info.stepErrors[CHECKOUT_STEP.delivery]).toEqual([
       { name: 'boxnowLockerId', message: 'form.submit.error.pickup_point_unknown' },
@@ -758,15 +762,6 @@ describe('describeLegalTextUnavailable', () => {
     expect(describeLegalTextUnavailable(t)).toEqual({
       title: 'form.submit.error.legal_document_unavailable',
       description: 'form.submit.error.legal_document_unavailable_description',
-    })
-  })
-})
-
-describe('describeTotalToConfirm', () => {
-  it('names the total the page had not shown, for the shopper to accept', () => {
-    expect(describeTotalToConfirm(12.5, t, n)).toEqual({
-      title: 'form.submit.error.total_confirm',
-      description: 'form.submit.error.total_confirm_description {"total":"currency:12.50"}',
     })
   })
 })

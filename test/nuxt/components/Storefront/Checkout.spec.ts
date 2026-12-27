@@ -1,13 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mountSuspended, mockNuxtImport, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
-import type { VueWrapper } from '@vue/test-utils'
-import { defineComponent, h, reactive, ref } from 'vue'
+import type { DOMWrapper, VueWrapper } from '@vue/test-utils'
+import { computed, defineComponent, h, reactive, ref } from 'vue'
 import Checkout from '~/components/Storefront/Checkout.vue'
 import WebsideCheckout from '~/components/variants/webside/Storefront/Checkout.vue'
 import { useCartStore } from '~/stores/cart'
 import { makeCart } from '~~/test/fixtures/cart'
-import { makeCartQuote } from '~~/test/fixtures/checkoutQuote'
+import { makeCartQuote, unpricedQuote } from '~~/test/fixtures/checkoutQuote'
 import { setTenantFeatures } from '~~/test/helpers/tenant'
 import { makeOrder } from '~~/test/fixtures/order'
 import { makeShippingPolicyRow } from '~~/test/fixtures/shippingPolicy'
@@ -22,7 +22,7 @@ import { makeShippingPolicyRow } from '~~/test/fixtures/shippingPolicy'
  * The checkout composables are replaced by the state the page reads:
  * what happens inside a step is each step component's own suite.
  */
-const { state, submit, prevStep } = vi.hoisted(() => ({
+const { state, submit, prevStep, fireInitiateCheckout } = vi.hoisted(() => ({
   state: {
     step: 0,
     payWay: null as number | null,
@@ -35,9 +35,11 @@ const { state, submit, prevStep } = vi.hoisted(() => ({
     quotePending: false,
     quoteRefusal: null as string | null,
     legalTextsChanged: [] as CheckoutLegalDocumentEnum[],
+    deliveryUnavailable: false,
   },
   submit: vi.fn(() => Promise.resolve()),
   prevStep: vi.fn(),
+  fireInitiateCheckout: vi.fn(),
 }))
 
 // The order's newsletter box (`useNewsletterOptIn` has its own spec): the
@@ -78,6 +80,7 @@ mockNuxtImport('useCheckoutForm', () => () => {
     selectedCountry: ref(null),
     payWays: ref([]),
     countryOptions: ref([]),
+    deliveryUnavailable: computed(() => state.deliveryUnavailable),
     postcodeExample: ref(''),
     regionOptions: ref([]),
     payWayOptions: ref([]),
@@ -101,6 +104,8 @@ mockNuxtImport('useCheckoutForm', () => () => {
 
 // A real ref, created per mount so each test starts on its own step.
 let step = ref(0)
+// The lines a stock hold was refused for.
+const stockError = ref<{ show: boolean, failedItems: FailedStockItem[] } | null>(null)
 // What the page handed the checkout to run once the order exists.
 let onOrderCreated: (order: OrderDetail) => Promise<void>
 mockNuxtImport('useCheckoutSubmit', () => (options: { onOrderCreated: (order: OrderDetail) => Promise<void> }) => {
@@ -120,9 +125,9 @@ mockNuxtImport('useCheckoutSubmit', () => (options: { onOrderCreated: (order: Or
     retryWait: ref(0),
     loyaltyDiscount: ref(state.redemption),
     giftCards: ref([]),
-    stockError: ref(null),
-    isStripePayment: ref(false),
-    isVivaWalletPayment: ref(state.online),
+    stockError,
+    orderHeld: ref(state.submitting || state.quotePending || !state.quote?.expectedTotal),
+    paymentProvider: ref(state.online ? 'viva_wallet' : null),
     isOnlinePayment: ref(state.online),
     awaitsOnlinePayment: ref(state.online && state.orderCreated),
     onSubmit: vi.fn(),
@@ -134,7 +139,7 @@ mockNuxtImport('useCheckoutSubmit', () => (options: { onOrderCreated: (order: Or
     onLoyaltyCleared: vi.fn(),
     onGiftCardApplied: vi.fn(),
     onGiftCardRemoved: vi.fn(),
-    fireInitiateCheckout: vi.fn(),
+    fireInitiateCheckout,
     legalTextsChanged: ref(state.legalTextsChanged),
   }
 })
@@ -184,11 +189,17 @@ const PaymentStepStub = defineComponent({
 const STEPS = ['CheckoutStepPersonalInfo', 'CheckoutStepShipping', 'CheckoutStepPayment']
 const PARTS = ['CheckoutItems', 'CheckoutCouponInput', 'CheckoutGiftCardInput', 'CheckoutPointsEarned', 'CheckoutGuestLoyaltyCTA', 'CheckoutPointsPanel', 'LoyaltyRedemption']
 
+/** The order button says that it waits and keeps the focus: it is never off, so the submit refuses the press (`useCheckoutSubmit.spec.ts`). */
+function expectHeld(button: Pick<DOMWrapper<Element>, 'attributes'>) {
+  expect([button.attributes('aria-disabled'), button.attributes('disabled')]).toEqual(['true', undefined])
+}
+
 const shownStep = (wrapper: VueWrapper) => wrapper.find('[data-step]').attributes('data-step')
 
 beforeEach(() => {
   newsletter.available = true
-  Object.assign(state, { step: 0, payWay: null, online: false, orderCreated: false, submitting: false, loggedIn: false, redemption: null, quote: makeCartQuote(), quotePending: false, quoteRefusal: null, legalTextsChanged: [] })
+  Object.assign(state, { step: 0, payWay: null, online: false, orderCreated: false, submitting: false, loggedIn: false, redemption: null, quote: makeCartQuote(), quotePending: false, quoteRefusal: null, legalTextsChanged: [], deliveryUnavailable: false })
+  stockError.value = null
 })
 
 describe('Checkout page (default)', () => {
@@ -301,10 +312,8 @@ describe('Checkout page (default)', () => {
     it('waits, loading, while the quote is being asked for', async () => {
       const wrapper = await mountOnStep(2, { payWay: 3, online: true, quote: makeCartQuote(), quotePending: true })
 
-      expect(cta(wrapper).attributes('disabled')).toBeDefined()
-      await cta(wrapper).trigger('click')
-      await flushPromises()
-      expect(submit).not.toHaveBeenCalled()
+      expectHeld(cta(wrapper))
+      expect(cta(wrapper).attributes('aria-busy')).toBe('true')
     })
 
     // No order without a total to accept: a refused or missing quote
@@ -312,10 +321,9 @@ describe('Checkout page (default)', () => {
     it('waits for a total to accept, saying why there is none', async () => {
       const wrapper = await mountOnStep(2, { payWay: 3, quote: null, quoteRefusal: 'Ο τρόπος πληρωμής δεν είναι διαθέσιμος.' })
 
-      expect(cta(wrapper).attributes('disabled')).toBeDefined()
+      expectHeld(cta(wrapper))
       expect(wrapper.get('[data-testid="checkout-cta-reason"]').text()).toBe('Ο τρόπος πληρωμής δεν είναι διαθέσιμος.')
-      await cta(wrapper).trigger('click')
-      expect(submit).not.toHaveBeenCalled()
+      expect(cta(wrapper).attributes('aria-busy')).toBe('false')
     })
 
     it('says the total is still to come when no quote answered and none was refused', async () => {
@@ -379,9 +387,21 @@ describe('Checkout page (default)', () => {
     })
 
     it('waits for a payment method on the payment step', async () => {
-      const wrapper = await mountOnStep(2, { payWay: null })
+      const wrapper = await mountOnStep(2, { payWay: null, quote: unpricedQuote() })
 
-      expect(cta(wrapper).attributes('disabled')).toBeDefined()
+      expectHeld(cta(wrapper))
+    })
+
+    it.each([
+      ['submits the payment step\'s form, and leaves the alert to it', {}, 1],
+      ['submits nothing while no order can be sent', { quotePending: true }, 0],
+    ])('the stock alert\'s retry %s', async (_, overrides, submits) => {
+      stockError.value = { show: true, failedItems: [{ productId: 1, productName: 'Φορτιστής', available: 0, requested: 1 }] }
+      const wrapper = await mountOnStep(2, overrides)
+
+      await wrapper.findAll('button').find(button => button.text() === 'Δοκιμή Ξανά')!.trigger('click')
+
+      expect([submit.mock.calls.length, stockError.value?.show]).toEqual([submits, true])
     })
 
     it('gives way to the online payment once the order exists', async () => {
@@ -715,13 +735,13 @@ describe('Place order (webside)', () => {
   it('waits, loading, while the quote is being asked for', async () => {
     const wrapper = await mountOnStep(2, { quotePending: true })
 
-    expect(cta(wrapper).attributes('disabled')).toBeDefined()
+    expectHeld(cta(wrapper))
   })
 
   it('waits for a total to accept, saying why when no quote answered', async () => {
     const wrapper = await mountOnStep(2, { quote: null })
 
-    expect(cta(wrapper).attributes('disabled')).toBeDefined()
+    expectHeld(cta(wrapper))
     expect(wrapper.get('[data-testid="checkout-sidebar-cta-reason"]').text()).toBe(t('form.submit.error.quote_unavailable_cta'))
   })
 
@@ -743,7 +763,19 @@ describe('Place order (webside)', () => {
   it('locks the order button while an order is already being placed', async () => {
     const wrapper = await mountOnStep(2, { submitting: true })
 
-    expect(cta(wrapper).attributes('disabled')).toBeDefined()
+    expectHeld(cta(wrapper))
+  })
+
+  it.each([
+    ['submits the payment step\'s form, and leaves the alert to it', {}, 1],
+    ['submits nothing while no order can be sent', { quotePending: true }, 0],
+  ])('the stock alert\'s retry %s', async (_, overrides, submits) => {
+    stockError.value = { show: true, failedItems: [{ productId: 1, productName: 'Φορτιστής', available: 0, requested: 1 }] }
+    const wrapper = await mountOnStep(2, overrides)
+
+    await wrapper.findAll('button').find(button => button.text() === 'Δοκιμή Ξανά')!.trigger('click')
+
+    expect([submit.mock.calls.length, stockError.value?.show]).toEqual([submits, true])
   })
 })
 
@@ -781,5 +813,31 @@ describe('Points cap (webside)', () => {
     await flushPromises()
 
     expect(wrapper.get('[data-max-discount]').attributes('data-max-discount')).toBe('80')
+  })
+})
+
+describe.each([['default', Checkout], ['webside', WebsideCheckout]] as const)('A store that delivers nowhere (%s)', (_design, component) => {
+  const mount = () => mountSuspended(component, {
+    route: false,
+    global: { stubs: { OrderAwaitingPaymentReminder: true, CheckoutSidebar: true } },
+  })
+
+  it('says so in place of the steps, under the order that still waits for its payment', async () => {
+    state.deliveryUnavailable = true
+    const wrapper = await mount()
+
+    const notice = wrapper.get('[data-testid="checkout-no-delivery"]')
+    const reminder = wrapper.get('order-awaiting-payment-reminder-stub')
+    expect(reminder.element.compareDocumentPosition(notice.element)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(wrapper.find('form').exists()).toBe(false)
+    expect(wrapper.find('button[form]').exists()).toBe(false)
+  })
+
+  it.each([[true, 0], [false, 1]])('counts a checkout as started only where one can be (delivers nowhere: %s)', async (deliveryUnavailable, times) => {
+    fireInitiateCheckout.mockClear()
+    state.deliveryUnavailable = deliveryUnavailable
+    await mount()
+
+    expect(fireInitiateCheckout).toHaveBeenCalledTimes(times)
   })
 })

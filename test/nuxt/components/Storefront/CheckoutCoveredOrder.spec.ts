@@ -103,6 +103,7 @@ mockNuxtImport('useCheckoutForm', () => () => ({
   selectedCountry: ref(undefined),
   payWays: computed(() => ({ count: 1, results: [m.payWay.value] })),
   countryOptions: ref([]),
+  deliveryUnavailable: ref(false),
   postcodeExample: ref(''),
   regionOptions: ref([]),
   payWayOptions: ref([]),
