@@ -1,5 +1,5 @@
 {
-  "hash": "51410dfab6efb6e6",
+  "hash": "fadeb3710509f387",
   "blocks": [
     {
       "type": "accordion",
@@ -12460,8 +12460,8 @@
             "en": "Text on the soft tint, light"
           },
           "fix": {
-            "el": "Αλλάζει το απαλό φόντο όσο χρειάζεται για να διαβάζεται το κείμενο και στην απαλή απόχρωση, που είναι το ίδιο φόντο με λίγο από το κύριο χρώμα.",
-            "en": "Changes the muted ground just enough for text to read on the soft tint too, which is that ground with some of the primary colour."
+            "el": "Αλλάζει το απαλό φόντο όσο χρειάζεται για να διαβάζεται το κείμενο και στην απαλή απόχρωση, που είναι το ίδιο φόντο με λίγο από το κύριο χρώμα. Αν το φόντο δεν έχει περιθώριο, αλλάζει το κείμενο.",
+            "en": "Changes the muted ground just enough for text to read on the soft tint too, which is that ground with some of the primary colour. If the ground has no room, it changes the text."
           }
         },
         {
@@ -12519,8 +12519,8 @@
             "en": "Text on the soft tint, dark"
           },
           "fix": {
-            "el": "Αλλάζει το απαλό φόντο όσο χρειάζεται για να διαβάζεται το κείμενο και στην απαλή απόχρωση, που είναι το ίδιο φόντο με λίγο από το κύριο χρώμα.",
-            "en": "Changes the muted ground just enough for text to read on the soft tint too, which is that ground with some of the primary colour."
+            "el": "Αλλάζει το απαλό φόντο όσο χρειάζεται για να διαβάζεται το κείμενο και στην απαλή απόχρωση, που είναι το ίδιο φόντο με λίγο από το κύριο χρώμα. Αν το φόντο δεν έχει περιθώριο, αλλάζει το κείμενο.",
+            "en": "Changes the muted ground just enough for text to read on the soft tint too, which is that ground with some of the primary colour. If the ground has no room, it changes the text."
           }
         },
         {

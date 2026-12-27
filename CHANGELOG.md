@@ -1,3 +1,9 @@
+## [3.441.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.441.1...v3.441.2) (2026-12-27)
+
+### Bug Fixes
+
+* **seo:** the sitemap holds every record in every language it is written in, and small finds ([#966](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/966)) ([26b2d73](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/26b2d7300e7336cbdfd04d1068212a22df327b42)), closes [#918](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/918) [#919](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/919) [#957](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/957)
+
 ## [3.441.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.441.0...v3.441.1) (2026-12-27)
 
 ### Bug Fixes

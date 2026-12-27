@@ -7,6 +7,7 @@ import { staticChildId } from '../../shared/builder/staticParts'
 import type { BuilderDocument, BuilderNode } from '../../shared/types/builder'
 import { BROWSER_ACCEPT, requestAs, sendJson } from '../helpers/e2e'
 import type { FakeDjangoHandler } from '../helpers/e2e'
+import { atRest } from './atRest'
 import { editedGroup, editorStoreUpstream } from './editorStore'
 import { answering, node, opening, section, under } from './elementPages'
 import { TOKEN, infoStoreUpstream } from './infoStore'
@@ -140,7 +141,8 @@ describe.concurrent.each(DESIGNS)('the header in the design %s', (design) => {
 
   it.each([320, 390, 768, 1280].flatMap(width => (['light', 'dark'] as const).map(scheme => [width, scheme] as const)))('fits, moves nothing as it loads and has no accessibility finding, %i px on a %s page', async (width, colorScheme) => {
     const seen = await onPage(design, 'built', { width, colorScheme }, async (page) => {
-      await page.waitForTimeout(500)
+      await page.evaluate(() => document.fonts.ready)
+      await atRest(page)
       const shift = await page.evaluate(() => (window as unknown as { shifts: number[] }).shifts.reduce((sum, value) => sum + value, 0))
       await page.evaluate(AXE)
       return {
@@ -180,7 +182,8 @@ describe.concurrent.each(DESIGNS)('the header in the design %s', (design) => {
       await page.keyboard.press('Tab')
       expect(await page.evaluate(() => document.activeElement?.getAttribute('href'))).toBe('#main-content')
       await page.keyboard.press('Enter')
-      await page.waitForTimeout(300)
+      await page.waitForURL(/#main-content$/)
+      await atRest(page)
       return topOf(page, '#main-content')
     })
 
@@ -192,7 +195,7 @@ describe.concurrent.each(DESIGNS)('the header in the design %s', (design) => {
   it.each([390, 1280])('follows the page as its design has it, or goes up with it where the store says so, at %i px', async (width) => {
     const scrolled = (store: string) => onPage(design, store, { width }, async (page) => {
       await page.evaluate(() => window.scrollTo(0, 700))
-      await page.waitForTimeout(200)
+      await atRest(page)
       return {
         section: await topOf(page, REGION) < -100,
         header: await topOf(page, BAR) < -100,

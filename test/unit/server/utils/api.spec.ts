@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { createCachedFetcher, getMimeType } from '~~/server/utils/api'
+import { createCachedFetcher, getMimeType, readEveryRecord } from '~~/server/utils/api'
 import { cacheKeyBelongsToHost } from '~~/server/utils/cacheKey'
-import { backend, cacheOptionsOf } from '~~/test/helpers/nitro'
+import { backend, cacheOptionsOf, log } from '~~/test/helpers/nitro'
 
 describe('getMimeType', () => {
   it.each([
@@ -16,6 +16,41 @@ describe('getMimeType', () => {
     ['no-extension', 'application/octet-stream'],
   ])('%s → %s', (file, mime) => {
     expect(getMimeType(file)).toBe(mime)
+  })
+})
+
+describe('readEveryRecord', () => {
+  const URL = 'http://backend.test/api/v1/product?languageCode=el'
+  /** A list of `count` records as Django pages it: 12 on a page unless more are asked for, never more than 100. */
+  const serveList = (count: number) => backend.reply(({ url }) => {
+    const size = Math.min(Number(url.searchParams.get('pageSize') ?? 12), 100)
+    const page = Number(url.searchParams.get('page') ?? 1)
+    const next = new globalThis.URL(url)
+    next.searchParams.set('page', String(page + 1))
+    return {
+      results: Array.from({ length: Math.max(0, Math.min(size, count - (page - 1) * size)) }, (_, index) => ({ id: (page - 1) * size + index + 1 })),
+      links: { next: page * size < count ? next.href : null },
+    }
+  })
+
+  it('reads a list past what a hundred of Django\'s own pages hold, whole and in as few reads as there can be', async () => {
+    serveList(1_250)
+
+    const records = await readEveryRecord<{ id: number }>({ tenantHost: 'tenant-a.test', locale: 'el' }, URL)
+
+    expect(records.map(({ id }) => id)).toEqual(Array.from({ length: 1_250 }, (_, index) => index + 1))
+    expect(backend.requests).toHaveLength(13)
+    expect(backend.requests.map(({ query }) => [query.pageSize, query.languageCode])).toEqual(backend.requests.map(() => ['100', 'el']))
+    expect(log.error).not.toHaveBeenCalled()
+  })
+
+  it('reads as many as one sitemap file may hold, and gives none of a longer list for all of it', async () => {
+    serveList(50_000)
+    expect(await readEveryRecord({ tenantHost: 'tenant-a.test' }, URL)).toHaveLength(50_000)
+
+    serveList(50_001)
+    await expect(readEveryRecord({ tenantHost: 'tenant-a.test' }, URL)).rejects.toThrow('More than 50000 records')
+    expect(log.error).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ tag: 'list-too-long', host: 'tenant-a.test', url: URL }))
   })
 })
 
@@ -47,7 +82,7 @@ describe('createCachedFetcher', () => {
 
     expect(result).toEqual([{ id: 1 }, { id: 2 }, { id: 3 }])
     expect(backend.requests.map(request => request.url.href)).toEqual([
-      'http://backend.test/api/v1/data',
+      'http://backend.test/api/v1/data?pageSize=100',
       'http://backend.test/api/v1/data?page=2',
     ])
   })
@@ -61,15 +96,6 @@ describe('createCachedFetcher', () => {
     await createCachedFetcher('test', 60, { swr: false })('tenant-a.test', 'el', 'http://backend-service:8000/api/v1/blog/post?languageCode=el')
 
     expect(backend.requests[1]!.url.href).toBe('http://backend-service:8000/api/v1/blog/post?languageCode=el&page=2')
-  })
-
-  it('stops after 100 pages even if the backend keeps linking', async () => {
-    backend.reply(page([1], 'http://backend.test/api/v1/data?page=next'))
-
-    const result = await createCachedFetcher('test', 60, { swr: false })('tenant-a.test', 'el', 'http://backend.test/api/v1/data')
-
-    expect(backend.requests).toHaveLength(100)
-    expect(result).toHaveLength(100)
   })
 
   it('treats a page without results as empty', async () => {

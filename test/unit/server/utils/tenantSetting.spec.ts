@@ -62,6 +62,15 @@ describe('publishedContentLocalesForHost', () => {
     expect(backend.lastRequest.headers.get('x-forwarded-host')).toBe('webside.gr')
   })
 
+  it('knows the pages past the first hundred too', async () => {
+    const pages = Array.from({ length: 130 }, (_, index) => ({ slug: `page-${index}`, translatedLocales: ['el'] }))
+    backend.reply(({ query }) => query.page === '2'
+      ? { results: pages.slice(100), links: { next: null } }
+      : { results: pages.slice(0, 100), links: { next: 'https://webside.gr/api/v1/content-page?page=2&pageSize=100' } })
+
+    expect([...(await publishedContentLocalesForHost('webside.gr', API))!.keys()]).toEqual(pages.map(({ slug }) => slug))
+  })
+
   it('fails closed (null) when the list cannot be read', async () => {
     backend.reply(jsonResponse({ detail: 'x' }, 502))
 

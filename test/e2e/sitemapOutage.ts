@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { describe, expect, it } from 'vitest'
+import { makeBlogPost, makeBlogPostDetail } from '../fixtures/blog'
 import { requestWithHost, sendJson } from '../helpers/e2e'
 
 /**
@@ -20,7 +21,11 @@ import { requestWithHost, sendJson } from '../helpers/e2e'
 const HOST = 'sitemap-outage.localhost'
 /** A store whose own lookup fails, as while a new pod starts during an outage. */
 const UNKNOWN_HOST = 'robots-outage.localhost'
-const POST = { id: 41, slug: 'after-the-outage', updatedAt: '2026-11-01T08:00:00Z' }
+const BOTH = { el: { title: 'Μετά τη διακοπή', subtitle: '' }, en: { title: 'After the outage', subtitle: '' } }
+const POST = makeBlogPost({ id: 41, slug: 'after-the-outage', updatedAt: '2026-11-01T08:00:00Z', translations: BOTH })
+/** Titled in English too, without a text in it. */
+const GREEK_POST = makeBlogPost({ id: 42, slug: 'in-greek', updatedAt: '2026-11-01T08:00:00Z', translations: BOTH })
+const written = (body: string) => ({ el: { ...BOTH.el, body: '<p>Κείμενο</p>' }, en: { ...BOTH.en, body } })
 
 /** Whether HOST's blog post list fails, as during a Django outage. */
 let postsDown = true
@@ -34,7 +39,12 @@ export function sitemapOutageUpstream(req: IncomingMessage, res: ServerResponse,
   if (req.headers['x-forwarded-host'] !== HOST) return false
   if (url.pathname.endsWith('/blog/post')) {
     if (postsDown) sendJson(res, { detail: 'upstream down' }, 503)
-    else sendJson(res, { count: 1, links: { next: null, previous: null }, results: [POST] })
+    else sendJson(res, { count: 2, links: { next: null, previous: null }, results: [POST, GREEK_POST] })
+    return true
+  }
+  for (const [{ id, slug, updatedAt }, body] of [[POST, '<p>Text</p>'], [GREEK_POST, '']] as const) {
+    if (!url.pathname.endsWith(`/blog/post/${id}`)) continue
+    sendJson(res, makeBlogPostDetail({ id, slug, updatedAt, translations: written(body) }))
     return true
   }
   return false
@@ -56,6 +66,22 @@ export function describeSitemapOutage(): void {
 
       expect(after.statusCode).toBe(200)
       expect(after.body).toContain(`/blog/post/${POST.id}/${POST.slug}`)
+    })
+
+    it('lists a post in each language it is written in, with the alternates of the static pages', async () => {
+      const { body } = await requestWithHost('/sitemap.xml', HOST)
+      const entries = [...body.matchAll(/<url>([\s\S]*?)<\/url>/g)].map(([, entry]) => ({
+        path: new URL(entry!.match(/<loc>(.*?)<\/loc>/)![1]!).pathname,
+        alternates: [...entry!.matchAll(/hreflang="(.*?)" href="(.*?)"/g)].map(([, language, href]) => [language, new URL(href!).pathname]),
+      }))
+      const of = (paths: string[]) => entries.filter(({ path }) => paths.some(known => path === known || path === `/en${known}`))
+      const both = (path: string) => [path, `/en${path}`].map(address => ({ path: address, alternates: [['el-GR', path], ['en-US', `/en${path}`], ['x-default', path]] }))
+      const post = `/blog/post/${POST.id}/${POST.slug}`
+      const greek = `/blog/post/${GREEK_POST.id}/${GREEK_POST.slug}`
+
+      expect(of(['/contact'])).toEqual(both('/contact'))
+      expect(of([post])).toEqual(both(post))
+      expect(of([greek])).toEqual([{ path: greek, alternates: [] }])
     })
 
     it('never tells a crawler to stay out of a store it could not look up: robots.txt answers 503, cached nowhere', async () => {

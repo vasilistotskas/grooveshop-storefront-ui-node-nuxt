@@ -294,11 +294,12 @@ sections below it, in the page's own column (`Storefront/FramedPage.vue`). So:
 to confirm it is the shopper included. Their frame is `layouts/auth-split.vue`, or `layouts/auth.vue` and `Chrome/AuthFrame`
 in a design of its own. Beyond the account's rules:
 
-- **The form never moves.** The page and the cookie settings under it fill the window by themselves, and the sections come
-  after them, so the form is centred where it was with sections, without, and when they come late.
+- **The form never moves.** The page fills by itself what the window has left beside the frame's bar and foot (`--auth-bar`,
+  `--auth-foot` in `auth-split.vue`), and the sections come after it, so the form is centred where it was with sections, without, and when they come late.
 - **An address that holds a key** (`isPrivateUrl`: a new password's link, a provider's return, a `next` with one) is told to
-  nobody: no tracker (`useTrackingAllowed`), no other site, no `Referer` on whatever the page asks for (`setupPageHeader`'s
-  `referrer`, on every such address of the store), and no section that asks the store for something (`sectionsUnder`). A new
+  nobody: no tracker (`useTrackingAllowed`), no other site, no path in a `Referer` (every page of the store asks with its
+  origin alone: `strict-origin`, `app.head` in `nuxt.config.ts`; never a `referrerpolicy` on an element that sends more),
+  and no section that asks the store for something (`sectionsUnder`). A new
   section of `PRIVATE_PAGE_SECTIONS` that reads the store as it is drawn goes in `ASKING_SECTIONS`.
 - `test/browser/signInPages.spec.ts` holds all of it in every design.
 

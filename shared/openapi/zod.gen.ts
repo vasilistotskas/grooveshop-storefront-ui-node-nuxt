@@ -1691,7 +1691,7 @@ export const zFormAnswerRequest = z.object({
   version: z.int().gte(1).lte(2147483647),
   form: z.string().min(1).regex(/^[A-Za-z0-9_-]{1,64}$/),
   locale: z.string().min(1).max(10),
-  path: z.string().min(1).max(500).regex(/^\/(?!\/)[^?#\s -]*$/),
+  path: z.string().min(1).max(500).regex(/^\/(?!\/)[^?#\s\x00-\x08\x0e-\x1f\x7f]*$/),
   values: z.record(z.string(), z.union([
     z.string(),
     z.number(),

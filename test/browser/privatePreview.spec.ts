@@ -100,7 +100,7 @@ const pressEverything = (page: Page) => page.evaluate(() => new Promise<void>((r
   requestIdleCallback(() => resolve())
 }))
 const GUARDED = /^<script>\((?:function|\()/
-const firstScript = (html: string) => html.match(/<script[^>]*>[\s\S]{0,40}/)?.[0]
+const firstScript = (html: string) => html.match(/<script[^>]*>[\s\S]{0,40}/i)?.[0]
 const callsOf = (requests: Request[]) => requests.filter(request => new URL(request.url()).pathname.startsWith('/api/'))
 const refusedOf = (page: Page) => page.evaluate(() => (window.useNuxtApp!().payload.state['$sprivate-preview-refused'] as string[] | undefined) ?? [])
 

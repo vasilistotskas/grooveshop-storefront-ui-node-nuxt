@@ -89,6 +89,11 @@ and fake timers for debounce, polling and timeouts
 (`vi.useFakeTimers({ toFake: [...] })`, `await vi.advanceTimersByTimeAsync(ms)`,
 `vi.useRealTimers()` in `afterEach`).
 
+In a browser test wait for the event: the request (`waitForRequest`), the
+element (`locator.waitFor`), an answer the test itself holds back and releases.
+For what must NOT happen after something else did, look once the page stands
+still: `atRest(page)` (`test/browser/atRest.ts`).
+
 ## What a test must do
 
 - **Fail when the behaviour breaks.** No `toBeDefined()` / `exists()` /

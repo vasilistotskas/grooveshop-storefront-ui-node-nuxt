@@ -1,4 +1,5 @@
 import type { IncomingMessage } from 'node:http'
+import { devices } from 'playwright-core'
 import type { BrowserContext, Page } from 'playwright-core'
 import { expect } from 'vitest'
 import { PAGE_LIMIT_MS, followRequests, inTime } from './inTime'
@@ -11,6 +12,15 @@ import type { Storefront } from './storefront'
  * below its working part (`Storefront/SectionsBelow.vue`: the cart, the
  * account), whichever page it is.
  */
+const deviceOf = (name: string) => {
+  const { defaultBrowserType: _, ...device } = devices[name]!
+  return device
+}
+/**
+ * Whose page it is: a phone and a tablet say what they are, since the server draws a design's chrome by that and not by
+ * the window. One with a desktop's name would get the phone's footer from late scripts, in whatever order they come.
+ */
+const VISITORS = { phone: deviceOf('iPhone 15'), tablet: deviceOf('iPad Mini'), desktop: {} } as const
 export const VIEWPORTS = { phone: { width: 390, height: 844 }, tablet: { width: 768, height: 1024 }, desktop: { width: 1440, height: 900 } } as const
 export type Viewport = keyof typeof VIEWPORTS
 
@@ -47,7 +57,7 @@ type Counted = { counted: { shifts: string[], from: number } }
 
 /** A visitor whose pages tell what moved in their main part, but for `settles`: what comes alive there on any page of its kind. */
 export async function watchedVisitor(storefront: Storefront, viewport: Viewport, settles: string): Promise<BrowserContext> {
-  const visitor = await storefront.browser.newContext({ locale: 'el-GR', viewport: VIEWPORTS[viewport] })
+  const visitor = await storefront.browser.newContext({ ...VISITORS[viewport], locale: 'el-GR', viewport: VIEWPORTS[viewport] })
   // The store's font moves a few letters as it comes, on every page: what moves here is the sections' doing.
   await visitor.route('**/*.woff2', route => route.abort())
   // Nor is a product's page read ahead: the store does not stock them.

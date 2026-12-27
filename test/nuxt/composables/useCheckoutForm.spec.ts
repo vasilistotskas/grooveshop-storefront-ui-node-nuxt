@@ -669,7 +669,7 @@ describe('useCheckoutForm', () => {
     it('step2Schema requires every address field of a home delivery', async () => {
       const { step2Schema } = await setup()
       const result = step2Schema.safeParse(baseAddress(blankAddress))
-      expect([...new Set(result.error?.issues.map(i => i.path[0]))].sort()).toEqual([...ADDRESS_FIELDS].sort())
+      expect(result.error?.issues.map(i => i.path[0]).sort()).toEqual([...ADDRESS_FIELDS].sort())
     })
 
     // The one input takes a line as long as both: each part is held to its own limit.

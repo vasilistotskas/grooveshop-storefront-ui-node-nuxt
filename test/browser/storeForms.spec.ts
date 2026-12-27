@@ -7,6 +7,7 @@ import { staticChildId } from '../../shared/builder/staticParts'
 import quote from '../../app/builder/forms/quote.json'
 import visit from '../../app/builder/forms/visit.json'
 import { sendJson } from '../helpers/e2e'
+import { atRest } from './atRest'
 import { findings, misfits, pageOpener } from './elementPages'
 import { press } from './press'
 import { browserStoreUpstream, DESIGNS } from './store'
@@ -88,6 +89,9 @@ const bodyOf = async (req: IncomingMessage) => {
   return JSON.parse(Buffer.concat(chunks).toString('utf-8')) as { answerId: string, version: number, values: Record<string, string> }
 }
 
+/** What the answer to the form of a name waits for. */
+const held = new Map<string, Promise<void>>()
+
 let storefront: Storefront
 const onPage = pageOpener(() => storefront)
 beforeAll(async () => {
@@ -104,7 +108,7 @@ beforeAll(async () => {
       const refusal = REFUSALS[answer.values.name!]
       if (refusal) sendJson(res, refusal[1], refusal[0])
       else if (answer.values.name === 'changed' && answer.version === 7) sendJson(res, { detail: DETAIL, code: 'form_changed' }, 409)
-      else setTimeout(() => sendJson(res, { answerId: answer.answerId }, 201), 300)
+      else void Promise.resolve(held.get(answer.values.name!)).then(() => sendJson(res, { answerId: answer.answerId }, 201))
     })
   } })
 })
@@ -201,14 +205,30 @@ describe.concurrent.each(DESIGNS)('a form of the store in the design %s', (desig
   it('is live only when each of its fields is, so what is typed in one whose script comes late is sent', async () => {
     const name = `late-${design}`
     await onPage(design, 'number', { width: 1280 }, async (page) => {
+      let release!: () => void
+      const late = new Promise<void>(resolve => release = resolve)
+      const scripts = { onTheWay: 0, held: 0 }
       await page.route('**/_nuxt/*.js', async (route) => {
+        scripts.onTheWay++
         const response = await route.fetch()
         const body = await response.text()
         // The script that draws a number field, in whichever file the build put it.
-        if (body.includes('inputNumber.decrement')) await new Promise(resolve => setTimeout(resolve, 1000))
+        if (body.includes('inputNumber.decrement')) {
+          scripts.held++
+          await late
+        }
         await route.fulfill({ response, body })
+        scripts.onTheWay--
       })
       await page.reload({ waitUntil: 'commit' })
+      // Every other script is there and has done what it does.
+      await until(async () => {
+        await atRest(page)
+        expect(scripts.held).toBeGreaterThan(0)
+        expect(scripts.onTheWay).toBe(scripts.held)
+      })
+      expect(await send(page).isDisabled()).toBe(true)
+      release()
       await live(page)
       await form(page).getByLabel('Ονοματεπώνυμο').fill(name)
       await form(page).getByRole('spinbutton').fill('5')
@@ -237,9 +257,14 @@ describe.concurrent.each(DESIGNS)('a form of the store in the design %s', (desig
       const inWay = await page.evaluate(() => (document.activeElement as HTMLInputElement).value)
       await form(page).getByLabel('Άτομα').fill('4')
       await send(page).focus()
+      let release!: () => void
+      held.set(name, new Promise(resolve => release = resolve))
+      await page.keyboard.press('Enter')
+      await until(() => expect(from(name)).toHaveLength(1))
       // Pressed again while it is on its way.
       await page.keyboard.press('Enter')
-      await page.keyboard.press('Enter')
+      await atRest(page)
+      release()
       await page.getByRole('status').filter({ hasText: 'Σε ευχαριστούμε.' }).waitFor()
       return { inWay, focus: await focused(page) }
     })
