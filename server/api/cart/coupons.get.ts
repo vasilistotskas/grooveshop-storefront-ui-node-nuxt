@@ -19,7 +19,6 @@ import { defineEventHandler, useRuntimeConfig } from 'nuxt/server'
 export default defineEventHandler(async (event) => {
   requireStoreFeature(event, 'cart', 'promotions')
   const config = useRuntimeConfig()
-  const accessToken = await getAllAuthAccessToken(event)
   const cartSession = useCartSession(event)
 
   try {
@@ -27,12 +26,7 @@ export default defineEventHandler(async (event) => {
 
     const response = await useBackendFetch(event)(`${config.apiBaseUrl}/cart/coupons`, {
       method: 'GET',
-      headers: {
-        ...cartHeaders,
-        ...(accessToken && {
-          Authorization: `Bearer ${accessToken}`,
-        }),
-      },
+      headers: cartHeaders,
     })
 
     return await parseDataAs(response, zListCartCouponsResponse)

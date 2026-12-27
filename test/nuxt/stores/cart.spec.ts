@@ -442,6 +442,14 @@ describe('Cart Store', () => {
       expect(store.readFailed).toBe(false)
     })
 
+    it('says the same of a read that was sent before the session was replaced', async () => {
+      api.routes({ '/api/cart': failWith(SESSION_REPLACED) })
+      mockLog.error.mockClear()
+
+      await expect(store.refreshCart()).resolves.toBe('failed')
+      expect(mockLog.error).not.toHaveBeenCalled()
+    })
+
     // The sign-in ended here with its cart: what was asked of it is over, and there is nothing to tell but that.
     it('tells nobody of a change that ended with the sign-in', async () => {
       store.cart = twoLineCart()

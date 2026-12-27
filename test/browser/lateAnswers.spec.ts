@@ -1,7 +1,7 @@
 import type { ServerResponse } from 'node:http'
 import type { Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { makeAllAuthConfig, makeSessionResponse } from '../fixtures/allauth'
+import { makeAllAuthConfig, makeAllAuthSession, makeSessionResponse } from '../fixtures/allauth'
 import { makeCart } from '../fixtures/cart'
 import { fixtureUuid } from '../fixtures/product'
 import { makeUserDetails } from '../fixtures/user'
@@ -24,6 +24,8 @@ const EMAILS: Record<string, number> = { 'anna@example.com': ANNA, 'basil@exampl
 
 /** The sessions allauth knows, by token, and whose each is. */
 const live = new Map<string, number>()
+/** The API tokens Django takes no more, though their session goes on or nobody has been told. */
+const revoked = new Set<string>()
 let issued = 0
 let visitors = 1
 const signedIn = (user: number) => makeSessionResponse({ user: { id: user } })
@@ -36,6 +38,8 @@ const upstream: FakeDjangoHandler = async (req, res, url) => {
   const path = url.pathname.replace('/api/v1', '')
   const token = req.headers['x-session-token'] as string | undefined
   const user = live.get(token ?? '') ?? live.get(String(req.headers.authorization).replace('Bearer access-', ''))
+  // A confirmed address ends the old API token before the answer brings the new one.
+  if (path === `${AUTH}/email/verify`) revoked.add(String(req.headers.authorization))
   const hold = holds.get(String(req.headers['x-forwarded-host']))
   if (hold?.paths.test(`${req.method} ${path}`)) {
     hold.waiting++
@@ -51,6 +55,9 @@ const upstream: FakeDjangoHandler = async (req, res, url) => {
     live.set(fresh, who)
     return sendJson(res, { ...signedIn(who), meta: { is_authenticated: true, session_token: fresh, access_token: `access-${fresh}` } })
   }
+  if (path === `${AUTH}/email/verify`) {
+    return sendJson(res, { ...signedIn(user!), meta: { is_authenticated: true, access_token: `access-${token}.${++issued}` } })
+  }
   if (path === `${AUTH}/session` || path === '/_allauth/app/v1/config') {
     if (token && user === undefined) return notSignedIn(res, 410)
     if (path.endsWith('config')) return sendJson(res, makeAllAuthConfig())
@@ -59,6 +66,9 @@ const upstream: FakeDjangoHandler = async (req, res, url) => {
     live.delete(token!)
     return notSignedIn(res, 401)
   }
+  if (revoked.has(String(req.headers.authorization))) return sendJson(res, { detail: 'Invalid token.' }, 401)
+  if (path === `${AUTH}/sessions`) return sendJson(res, { status: 200, data: [makeAllAuthSession({ is_current: true })] })
+  if (path === '/_allauth/app/v1/account/authenticators') return sendJson(res, { status: 200, data: [] })
   if (/^\/user\/account\/\d+$/.test(path)) return sendJson(res, makeUserDetails({ id: Number(path.split('/').at(-1)) }))
   if (path === '/cart') return sendJson(res, makeCart({ uuid: String(req.headers['x-cart-id'] ?? fixtureUuid(9, 1)), items: [] }))
   if (path === '/websocket/ticket') return sendJson(res, { ticket: 'a-ticket', expiresIn: 60 })
@@ -81,6 +91,7 @@ const CART: Call = ['GET', '/api/cart']
 const VIEW: Call = ['POST', '/api/blog/posts/7/update-view-count']
 const SESSION: Call = ['GET', '/api/_allauth/app/v1/auth/session']
 const CONFIG: Call = ['GET', '/api/_allauth/app/v1/config']
+const CONFIRM: Call = ['POST', '/api/_allauth/app/v1/auth/email/verify', { key: '123456' }]
 const PROFILE: Call = ['PATCH', `/api/user/account/${ANNA}`, { firstName: 'Anna' }]
 const HELD = /^(?:GET \/cart|POST \/blog\/post\/7\/update_view_count|GET \/_allauth\/app\/v1\/(?:auth\/session|config)|PATCH \/user\/account\/7)$/
 
@@ -106,6 +117,28 @@ const signOut = async (page: Page) =>
 /** Whom the storefront takes the browser for, from its cookies alone. */
 const whoIs = (page: Page) => page.evaluate(() =>
   fetch('/api/_auth/session').then(answer => answer.json()).then((session: { user?: { id: number } }) => session.user?.id ?? null))
+
+/** Has the app itself read the cart again, as a page does, and say what it found. */
+const readCart = (page: Page) => page.evaluate(() => {
+  const { _s: stores } = window.useNuxtApp!().$pinia as unknown as { _s: Map<string, { refreshCart: () => Promise<string> }> }
+  return stores.get('cart')!.refreshCart()
+})
+const toldOfTheEnd = (page: Page) => page.getByText('Η συνεδρία έληξε', { exact: true })
+
+/** Holds what the store of `page` asks Django of `paths`, from now until `release`. */
+function holdUp(page: Page, paths: RegExp) {
+  const { promise: held, resolve } = Promise.withResolvers<undefined>()
+  const hold = { paths, waiting: 0, held }
+  const { hostname, host } = new URL(page.url())
+  const names = [hostname, host]
+  for (const name of names) holds.set(name, hold)
+  return {
+    hold,
+    /** Whatever is asked from now on goes through. */
+    letThrough: () => names.forEach(name => holds.delete(name)),
+    release: () => resolve(undefined),
+  }
+}
 
 interface Change {
   /** Before: what the shopper is when the slow requests begin. */
@@ -165,17 +198,11 @@ describe.each(DESIGNS)('%s', (design: Design) => {
       await page.waitForLoadState('networkidle')
       await before(page)
 
-      let release = () => {}
-      const hold = { paths: HELD, waiting: 0, held: new Promise<void>((resolve) => {
-        release = resolve
-      }) }
-      const host = new URL(page.url()).hostname
-      expect(designOf(host)).toBe(design)
-      const key = [host, new URL(page.url()).host]
-      for (const name of key) holds.set(name, hold)
+      expect(designOf(new URL(page.url()).hostname)).toBe(design)
+      const { hold, letThrough, release } = holdUp(page, HELD)
       const answer = send(page, call)
       await expect.poll(() => hold.waiting, { message: `${name} is on its way` }).toBe(1)
-      for (const name of key) holds.delete(name)
+      letThrough()
 
       await then(page)
       expect(await whoIs(page), `${name}, before the late answer`).toBe(after)
@@ -185,6 +212,69 @@ describe.each(DESIGNS)('%s', (design: Design) => {
       await visitor.close()
     }
     expect(seen).toEqual(Object.fromEntries(Object.keys(late).map(name => [name, after])))
+  }, 60_000)
+
+  /** A page of the store `under`, live, with Anna signed in. */
+  async function annasPage(under: string) {
+    const visitor = await storefront.browser.newContext()
+    const page = await visitor.newPage()
+    await page.goto(storefront.url(design, '/contact', under))
+    await signIn(page, 'anna@example.com')
+    await page.reload()
+    await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
+    await page.waitForLoadState('networkidle')
+    return { visitor, page }
+  }
+
+  // Confirming a changed address gives the shopper a new token: Django refuses the
+  // old one from the moment it has the code, before it answers and after.
+  it('a cart read refused once the token was replaced ends no sign-in, and is read again', async () => {
+    const { visitor, page } = await annasPage('replaced')
+    const { hold, letThrough, release } = holdUp(page, /^GET \/cart$/)
+    const refused = page.waitForResponse(answer => answer.url().endsWith('/api/cart'))
+    const read = readCart(page)
+    await expect.poll(() => hold.waiting).toBe(1)
+    letThrough()
+
+    expect(await send(page, CONFIRM)).toBe(200)
+    release()
+
+    expect((await refused).status()).toBe(425)
+    expect([await read, await whoIs(page), await toldOfTheEnd(page).count()]).toEqual(['cart', ANNA, 0])
+    await visitor.close()
+  }, 60_000)
+
+  it('nor does one refused before Django has answered the change', async () => {
+    const { visitor, page } = await annasPage('replacing')
+    const { hold, letThrough, release } = holdUp(page, /\/email\/verify$/)
+    const confirmed = send(page, CONFIRM)
+    await expect.poll(() => hold.waiting).toBe(1)
+    letThrough()
+
+    const refused = page.waitForResponse(answer => answer.url().endsWith('/api/cart'))
+    const read = readCart(page)
+    expect((await refused).status()).toBe(425)
+    release()
+
+    expect(await confirmed).toBe(200)
+    expect([await read, await whoIs(page), await toldOfTheEnd(page).count()]).toEqual(['cart', ANNA, 0])
+    await visitor.close()
+  }, 60_000)
+
+  it('tells the shopper once that their sign-in has ended, however many calls find out', async () => {
+    const { visitor, page } = await annasPage('ended')
+    const token = `token-${issued}`
+    live.delete(token)
+    revoked.add(`Bearer access-${token}`)
+
+    await page.evaluate(async () => {
+      const { _s: stores } = window.useNuxtApp!().$pinia as unknown as { _s: Map<string, Record<string, () => Promise<unknown>>> }
+      await Promise.all([stores.get('auth')!.setupSession!(), stores.get('cart')!.refreshCart!(), stores.get('auth')!.setupSession!()])
+    })
+
+    await toldOfTheEnd(page).first().waitFor()
+    expect([await toldOfTheEnd(page).count(), await whoIs(page)]).toEqual([1, null])
+    await visitor.close()
   }, 60_000)
 
   // The connection dropped once the server had done its work, or the page was loaded again before it was drawn.

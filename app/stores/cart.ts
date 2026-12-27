@@ -518,13 +518,15 @@ export const useCartStore = defineStore('cart', () => {
   /**
    * A read that did not get through; not one that ended with its cart. A sign-in
    * Django takes no more is no fault: the server may meet it on any page, and
-   * the browser ends it (`endRejectedSession`).
+   * the browser ends it (`endRejectedSession`). Nor is one whose session was
+   * replaced while it was out.
    */
   function noteFailedRead(action: string, err: unknown, context?: ReturnType<typeof cartLoadContext>) {
     if (isAborted(err)) return
     readFailed.value = true
     const entry = { action, error: err, ...context }
-    if (statusOf(err) === 401) log.warn(entry)
+    const status = statusOf(err)
+    if (status === 401 || status === SESSION_REPLACED) log.warn(entry)
     else log.error(entry)
   }
 

@@ -52,6 +52,7 @@ const ENDING_KEPT_S = 10 * 60
 const ANSWER_ARRIVES_MS = 10_000
 
 const endingKey = (generation: string) => `session-ending:${generation}`
+const changeKey = (generation: string) => `session-change:${generation}`
 
 /** When the request began: `server/middleware/0.anonymous-session.ts` asks first. */
 export const requestBeganAt = (event: RequestEvent): number => (event.context.beganAt ??= Date.now())
@@ -93,6 +94,44 @@ async function noteEnding(generation: string, by: Ending['by']): Promise<void> {
 }
 
 /**
+ * Runs `change`, a request that may give the shopper new tokens or end their
+ * session, and notes that it is under way. Django takes the old token no more
+ * before it has answered (a confirmed address deletes it and then goes on), so
+ * another request can be refused for it before there is an ending to note.
+ */
+export async function whileSessionMayChange<T>(event: RequestEvent, change: () => Promise<T>): Promise<T> {
+  if (!(await readUserSession(event)).secure?.accessToken) return change()
+  const key = changeKey((await sessionOf(event)).generation)
+  await noteChange(() => useStorage('cache').setItem(key, true, { ttl: ENDING_KEPT_S }))
+  try {
+    return await change()
+  }
+  finally {
+    await noteChange(() => useStorage('cache').removeItem(key))
+  }
+}
+
+async function noteChange(write: () => Promise<void>): Promise<void> {
+  try {
+    await noteInTime(write())
+  }
+  catch (error) {
+    // The change itself goes on: only a call refused meanwhile is not told.
+    log.error({ action: 'session:change-unwritten', error })
+  }
+}
+
+async function changeUnderWay(generation: string): Promise<boolean> {
+  try {
+    return await noteInTime(useStorage('cache').hasItem(changeKey(generation)))
+  }
+  catch (error) {
+    log.error({ action: 'session:change-unread', error })
+    return false
+  }
+}
+
+/**
  * Leaves the browser's session as it is: also takes back what this answer
  * already carries, like the tokens stored before the account was asked for.
  */
@@ -110,6 +149,18 @@ export async function sessionMovedMeanwhile(event: RequestEvent): Promise<boolea
   if (!requestHasSession(event)) return false
   const ending = await endingOf((await sessionOf(event)).generation)
   return ending?.by === 'moved' && beganBefore(event, ending)
+}
+
+/**
+ * Whether the tokens of the request's session are being replaced, or were so
+ * lately that the browser may not have the new ones yet. Django's refusal of
+ * them then says nothing of the sign-in the shopper has now (`handleError`).
+ */
+export async function sessionJustReplaced(event: RequestEvent): Promise<boolean> {
+  if (!requestHasSession(event)) return false
+  const { generation } = await sessionOf(event)
+  const ending = await endingOf(generation)
+  return ending ? ending.by === 'moved' && beganBeforeTold(event, ending) : changeUnderWay(generation)
 }
 
 /**

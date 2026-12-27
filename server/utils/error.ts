@@ -215,7 +215,11 @@ function rejectError(
  * `rejectError`: a 5xx never forwards its body, since it can leak a
  * dependency's diagnostics (dj-stripe, allauth, a stack trace).
  *
- * The return type is `never` on purpose, although a forwarded body IS
+ * A 401 for a token that was replaced while the request was out, or that the
+ * browser may still send, is no word on the shopper's sign-in: it is thrown as
+ * `SESSION_REPLACED` (`sessionJustReplaced`).
+ *
+ * It resolves to `never` on purpose, although a forwarded body IS
  * returned: the 4xx status makes `$fetch` reject, so the body is never a
  * resolved result and must stay out of the route's success type (typed
  * `undefined` it joined every route's result, `T | undefined`, in every
@@ -223,7 +227,10 @@ function rejectError(
  * be `return handleError(...)`: the source rule
  * `test/unit/source-rules/handle-error-is-returned.spec.ts` fails a bare one.
  */
-export function handleError(event: RequestEvent, error: unknown): never {
+export async function handleError(event: RequestEvent, error: unknown): Promise<never> {
+  if (error instanceof FetchError && error.status === 401 && await sessionJustReplaced(event)) {
+    rejectError(event, createError({ status: SESSION_REPLACED, statusText: 'Session Replaced' }))
+  }
   if (
     error instanceof FetchError
     && isClientError(error)
@@ -258,7 +265,7 @@ export function refuseUpstreamFault(response: Response): void {
 // returned as it came, like a 4xx, but only when ``schema`` validates
 // it, so an arbitrary upstream 5xx body (a stack trace, an internal
 // path) still takes the throw path and never reaches the browser.
-export function forwardUpstreamDocumentedError(event: RequestEvent, error: unknown, schema: ZodType): undefined {
+export async function forwardUpstreamDocumentedError(event: RequestEvent, error: unknown, schema: ZodType): Promise<undefined> {
   if (error instanceof FetchError && error.status !== undefined && error.status >= 500) {
     const documented = schema.safeParse(error.data)
     if (documented.success) {

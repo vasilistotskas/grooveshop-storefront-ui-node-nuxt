@@ -13,7 +13,6 @@ import { defineEventHandler, readValidatedBody, useRuntimeConfig } from 'nuxt/se
 export default defineEventHandler(async (event) => {
   requireStoreFeature(event, 'cart', 'promotions')
   const config = useRuntimeConfig()
-  const accessToken = await getAllAuthAccessToken(event)
   const cartSession = useCartSession(event)
 
   try {
@@ -22,12 +21,7 @@ export default defineEventHandler(async (event) => {
 
     const response = await useBackendFetch(event)(`${config.apiBaseUrl}/cart/coupon`, {
       method: 'POST',
-      headers: {
-        ...cartHeaders,
-        ...(accessToken && {
-          Authorization: `Bearer ${accessToken}`,
-        }),
-      },
+      headers: cartHeaders,
       body,
     })
 

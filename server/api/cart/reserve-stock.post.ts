@@ -20,7 +20,6 @@ import { defineEventHandler, setResponseStatus, useRuntimeConfig } from 'nuxt/se
 export default defineEventHandler(async (event) => {
   requireStoreFeature(event, 'cart')
   const config = useRuntimeConfig()
-  const accessToken = await getAllAuthAccessToken(event)
   const cartSession = useCartSession(event)
   const wideLog = event.context.log
 
@@ -32,12 +31,7 @@ export default defineEventHandler(async (event) => {
     // Call backend reserve-stock endpoint
     const response = await useBackendFetch(event)(`${config.apiBaseUrl}/cart/reserve-stock`, {
       method: 'POST',
-      headers: {
-        ...cartHeaders,
-        ...(accessToken && {
-          Authorization: `Bearer ${accessToken}`,
-        }),
-      },
+      headers: cartHeaders,
     })
 
     return await parseDataAs(response, zReserveCartStockResponse)

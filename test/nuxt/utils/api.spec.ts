@@ -108,6 +108,27 @@ describe('onFailedCall', () => {
     expect(event.context.degradedRender).toBe(degraded)
   })
 
+  // The browser gets its new session a moment later; a server's page has the old one to the end.
+  it('asks a read again a moment after a 425 in the browser, and not while the server renders', async () => {
+    status = SESSION_REPLACED
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      const read = call(useNuxtApp())
+      await vi.waitFor(() => expect(vi.getTimerCount()).toBe(1))
+      expect(asked).toBe(1)
+      await vi.advanceTimersByTimeAsync(SESSION_ARRIVES_MS)
+      await read
+      expect(asked).toBe(2)
+    }
+    finally {
+      vi.useRealTimers()
+    }
+
+    asked = 0
+    await call(rendering({ context: {} }))
+    expect(asked).toBe(1)
+  })
+
   it('still runs the hook of the call itself', async () => {
     status = 504
     const own = vi.fn()

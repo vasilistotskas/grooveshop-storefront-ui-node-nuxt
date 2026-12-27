@@ -49,9 +49,9 @@ async function upstreamError(status: number, body?: unknown): Promise<FetchError
 }
 
 /** What `handleError` threw. It always throws, an HTTP error: that is its contract. */
-function thrownBy(fn: () => unknown): NuxtErrorLike {
+async function thrownBy(fn: () => Promise<unknown>): Promise<NuxtErrorLike> {
   try {
-    fn()
+    await fn()
   }
   catch (error) {
     if (!isNuxtError(error)) throw new Error(`expected an HTTP error, got ${String(error)}`, { cause: error })
@@ -124,10 +124,10 @@ describe('handleError', () => {
     // the 48h to 2026-09-08 every inbound one came from a bot, while the
     // one drifted response (`weightInfo`) broke add-to-cart for every
     // zero-weight product.
-    it('files a malformed request as one warning naming route, field and rule, never the value, and rethrows it', () => {
+    it('files a malformed request as one warning naming route, field and rule, never the value, and rethrows it', async () => {
       const original = inboundValidationError()
 
-      const thrown = thrownBy(() => handleError(probe(), original))
+      const thrown = await thrownBy(() => handleError(probe(), original))
 
       expect(thrown).toBe(original)
       expect(log.warn).toHaveBeenCalledTimes(1)
@@ -145,7 +145,7 @@ describe('handleError', () => {
       const event = probe()
       const original = await rejectionOf(getValidatedQuery(event, z.object({ page: z.string().regex(/^-?\d+$/) })), Error)
 
-      const thrown = thrownBy(() => handleError(event, original))
+      const thrown = await thrownBy(() => handleError(event, original))
 
       expect(thrown).toBe(original)
       expect(thrown.status).toBe(400)
@@ -158,7 +158,7 @@ describe('handleError', () => {
     it('keeps a drifted response at error level and rethrows its 422', async () => {
       const drifted = await responseContractError()
 
-      const thrown = thrownBy(() => handleError(probe(), drifted))
+      const thrown = await thrownBy(() => handleError(probe(), drifted))
 
       expect(thrown).toBe(drifted)
       expect(thrown.status).toBe(422)
@@ -166,10 +166,10 @@ describe('handleError', () => {
       expect(log.warn).not.toHaveBeenCalled()
     })
 
-    it('answers a bare ZodError (a hand-rolled parse) as 400 "Validation error" with its issues, logged at error', () => {
+    it('answers a bare ZodError (a hand-rolled parse) as 400 "Validation error" with its issues, logged at error', async () => {
       const zod = new ZodError([INBOUND_ISSUE])
 
-      const thrown = thrownBy(() => handleError(probe(), zod))
+      const thrown = await thrownBy(() => handleError(probe(), zod))
 
       expect(thrown.status).toBe(400)
       expect(thrown.statusText).toBe('Validation error')
@@ -177,8 +177,8 @@ describe('handleError', () => {
       expect(log.error).toHaveBeenCalledWith(expect.objectContaining({ action: 'validation:response' }))
     })
 
-    it('survives a symbol in the issue path (Array#join would throw on it)', () => {
-      thrownBy(() => handleError(probe(), inboundValidationError([Symbol('weird'), 'page'])))
+    it('survives a symbol in the issue path (Array#join would throw on it)', async () => {
+      await thrownBy(() => handleError(probe(), inboundValidationError([Symbol('weird'), 'page'])))
 
       expect(log.warn.mock.calls[0]![0]).toMatchObject({ issues: [{ path: 'Symbol(weird).page' }] })
     })
@@ -203,7 +203,7 @@ describe('handleError', () => {
     it('drops a 5xx body, which can carry dependency diagnostics, and logs at error', async () => {
       const error = await upstreamError(502, { traceback: 'stripe.error.APIConnectionError at /srv/app' })
 
-      const thrown = thrownBy(() => handleError(probe(), error))
+      const thrown = await thrownBy(() => handleError(probe(), error))
 
       expect(thrown.status).toBe(502)
       expect(thrown.data).toBeUndefined()
@@ -215,7 +215,7 @@ describe('handleError', () => {
       backend.failOnce()
       const error = await rejectionOf($fetch('http://backend.test/api/v1/upstream', { method: 'POST' }), FetchError)
 
-      const thrown = thrownBy(() => handleError(probe(), error))
+      const thrown = await thrownBy(() => handleError(probe(), error))
 
       expect(thrown.status).toBe(500)
       expect(thrown.statusText).toBe(error.message)
@@ -233,7 +233,7 @@ describe('handleError', () => {
     it('answers 499 "Client Closed Request", one warning naming the route, no error', async () => {
       const aborted = await abortedRequestBodyError()
 
-      const thrown = thrownBy(() => handleError(probe(), aborted))
+      const thrown = await thrownBy(() => handleError(probe(), aborted))
 
       expect(thrown.status).toBe(499)
       expect(thrown.statusText).toBe('Client Closed Request')
@@ -265,8 +265,8 @@ describe('handleError', () => {
       // Django's response cut off mid-body: ofetch reads the body outside its
       // FetchError wrapping, so undici's own error arrives unwrapped.
       ['an upstream response cut off mid-body (undici’s "terminated")', () => new TypeError('terminated')],
-    ])('keeps %s a 500 at error', (_case, error) => {
-      const thrown = thrownBy(() => handleError(probe(), error()))
+    ])('keeps %s a 500 at error', async (_case, error) => {
+      const thrown = await thrownBy(() => handleError(probe(), error()))
 
       expect(thrown.status).toBe(500)
       expect(log.warn).not.toHaveBeenCalledWith(expect.objectContaining({ action: 'request:aborted' }))
@@ -281,7 +281,7 @@ describe('handleError', () => {
       backend.failOnce(await cause() as Error)
       const upstream = await rejectionOf($fetch('http://backend.test/api/v1/upstream', { method: 'POST' }), FetchError)
 
-      const thrown = thrownBy(() => handleError(probe(), upstream))
+      const thrown = await thrownBy(() => handleError(probe(), upstream))
 
       expect(thrown.status).toBe(500)
       expect(log.error).toHaveBeenCalledWith(expect.objectContaining({ action: 'upstream:fetch' }))
@@ -292,10 +292,10 @@ describe('handleError', () => {
     it.each([
       [404, 'warn'],
       [503, 'error'],
-    ] as const)('rethrows a %i untouched, logged at %s', (status, level) => {
+    ] as const)('rethrows a %i untouched, logged at %s', async (status, level) => {
       const original = createError({ status, statusText: 'x' })
 
-      expect(thrownBy(() => handleError(probe(), original))).toBe(original)
+      expect(await thrownBy(() => handleError(probe(), original))).toBe(original)
       expect(log[level]).toHaveBeenCalledWith(expect.objectContaining({ action: 'h3' }))
       expect(log[level === 'warn' ? 'error' : 'warn']).not.toHaveBeenCalled()
     })
@@ -307,8 +307,8 @@ describe('handleError', () => {
     ['a string', 'boom'],
     ['a number', 404],
     ['a plain Error', new Error('boom')],
-  ])('answers anything else (%s) as a bare 500', (_label, error) => {
-    const thrown = thrownBy(() => handleError(probe(), error))
+  ])('answers anything else (%s) as a bare 500', async (_label, error) => {
+    const thrown = await thrownBy(() => handleError(probe(), error))
 
     expect(thrown.status).toBe(500)
     expect(thrown.statusText).toBe('Internal Server Error')

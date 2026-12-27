@@ -156,9 +156,15 @@ export async function getAllAuthHeaders(event: RequestEvent) {
   return createHeaders(event, sessionToken, accessToken)
 }
 
+/**
+ * The access token of whoever asks a route that a guest may ask too:
+ * `undefined` says a guest, and nothing else. A signed-in shopper whose session
+ * lost its token is a 401, as in `requireAllAuthAccessToken`: without one Django
+ * takes them for a guest, and answers with a guest's empty cart.
+ */
 export async function getAllAuthAccessToken(event: RequestEvent) {
-  const session = await readUserSession(event)
-  return session.secure?.accessToken
+  const { user, secure } = await readUserSession(event)
+  return user ? requireAllAuthAccessToken(event) : secure?.accessToken
 }
 
 export async function requireAllAuthAccessToken(event: RequestEvent): Promise<string> {

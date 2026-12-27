@@ -1,0 +1,102 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import verifyEmail from '~~/server/api/_allauth/app/v1/auth/email/verify.post'
+import readCart from '~~/server/api/cart/index.get'
+import addToCart from '~~/server/api/cart/items/index.post'
+import { makeSessionResponse } from '~~/test/fixtures/allauth'
+import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
+import { makeUserDetails } from '~~/test/fixtures/user'
+import { backend, callRoute, jsonResponse, serveStore, testSession } from '~~/test/helpers/nitro'
+
+/**
+ * Confirming a changed email address gives the shopper a new token, and Django
+ * takes the old one no more before it has answered. A 401 for the old token
+ * says "the sign-in has ended" to the browser, which would end the one that has
+ * just begun: while the browser may still send the old token, the answer is 425.
+ *
+ * `testSession` is the browser's cookie: a request on its way brings the one the
+ * browser had when it was sent, which `refusedCall` puts back.
+ */
+const ANNA = { user: { id: 7 }, secure: { sessionToken: 'anna', accessToken: 'knox-old', generation: 'g-anna' } }
+const REFUSAL = { detail: 'Invalid token.' }
+
+const calls = {
+  'a read': () => callRoute(readCart, { route: '/api/cart', context: { beganAt: Date.now() } }),
+  'a change': () => callRoute(addToCart, { route: '/api/cart/items', method: 'POST', body: { product: 1, quantity: 1 }, context: { beganAt: Date.now() } }),
+}
+
+/** A call sent now, whose token Django refuses once `meanwhile` has happened. */
+function refusedCall(call: () => ReturnType<typeof callRoute>, meanwhile?: () => Promise<unknown>) {
+  const brought = structuredClone(testSession.data)
+  backend.replyOnce(async () => {
+    await meanwhile?.()
+    testSession.set(brought)
+    return jsonResponse(REFUSAL, 401)
+  })
+  return call()
+}
+
+/** The shopper types the code of the new address; `atDjango` happens between Django's change and its answer. */
+async function confirmAddress(atDjango?: () => Promise<unknown>) {
+  const answer = makeSessionResponse({ user: { id: 7 } })
+  backend.replyOnce(async () => {
+    await atDjango?.()
+    backend.replyOnce(makeUserDetails({ id: 7 }))
+    return { ...answer, meta: { ...answer.meta, access_token: 'knox-new' } }
+  })
+  const response = await callRoute(verifyEmail, { route: '/api/_allauth/app/v1/auth/email/verify', method: 'POST', body: { key: '123456' }, context: { beganAt: Date.now() } })
+  expect(response.status).toBe(200)
+  expect(testSession.data.secure).toMatchObject({ accessToken: 'knox-new' })
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-27T10:00:00Z') })
+  serveStore(storeWithFeatures())
+  testSession.set(ANNA)
+})
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+describe.each(Object.entries(calls))('%s whose token was replaced', (_what, call) => {
+  it('while it was on its way is not told that the sign-in has ended', async () => {
+    const response = await refusedCall(call, confirmAddress)
+
+    expect(response.status).toBe(425)
+  })
+
+  it('is not told so either before Django has answered the change', async () => {
+    let status: number | undefined
+    await confirmAddress(async () => {
+      status = (await refusedCall(call)).status
+    })
+
+    expect(status).toBe(425)
+  })
+
+  it('is not told so while the new session is on its way to the browser, and is once it had the time to come', async () => {
+    await confirmAddress()
+    testSession.set(ANNA)
+
+    vi.setSystemTime(Date.now() + 9_999)
+    expect((await refusedCall(call)).status).toBe(425)
+
+    vi.setSystemTime(Date.now() + 1)
+    expect((await refusedCall(call)).status).toBe(401)
+  })
+})
+
+describe('a sign-in Django takes no more', () => {
+  it('is said to have ended, in Django\'s words', async () => {
+    const response = await refusedCall(calls['a read'])
+
+    expect([response.status, response.body]).toEqual([401, REFUSAL])
+  })
+
+  it('is said so after a change that changed nothing', async () => {
+    backend.replyOnce(jsonResponse({ status: 400, errors: [{ code: 'incorrect_code', param: 'key', message: 'Incorrect code.' }] }, 400))
+    const wrongCode = await callRoute(verifyEmail, { route: '/api/_allauth/app/v1/auth/email/verify', method: 'POST', body: { key: '000000' } })
+    expect(wrongCode.status).toBe(400)
+
+    expect((await refusedCall(calls['a read'])).status).toBe(401)
+  })
+})

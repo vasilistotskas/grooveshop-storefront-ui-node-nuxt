@@ -20,7 +20,8 @@ interface CartLoadLog {
 /**
  * The visitor's cart. `null` says one thing: a visitor who is not signed in and
  * holds no cart. A signed-in shopper always has one in Django, so a sign-in it
- * takes no more, or one that lost its token, is a 401 and never "no cart".
+ * takes no more, or one that lost its token, is a 401 and never "no cart", nor
+ * the guest's cart its cookie may name.
  */
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
@@ -36,17 +37,17 @@ export default defineEventHandler(async (event) => {
 
   try {
     const sessionData = await cartSession.getSession()
-    const accessToken = await getAllAuthAccessToken(event)
+    const { user, secure } = await readUserSession(event)
     identity = {
       id: sessionData.cartId,
-      signedIn: Boolean((await readUserSession(event)).user),
-      accessToken: Boolean(accessToken),
+      signedIn: Boolean(user),
+      accessToken: Boolean(secure?.accessToken),
       cartId: Boolean(sessionData.cartId),
     }
 
+    const accessToken = await getAllAuthAccessToken(event)
     if (!sessionData.cartId && !accessToken) {
       report({ ...identity, outcome: 'no-identity' })
-      if (identity.signedIn) await requireAllAuthAccessToken(event)
       return null
     }
 
@@ -75,7 +76,8 @@ export default defineEventHandler(async (event) => {
     return parsedData
   }
   catch (error) {
-    if (error instanceof FetchError && error.status === 401) report({ ...identity, outcome: 'auth-rejected' })
+    if (identity.signedIn && !identity.accessToken) report({ ...identity, outcome: 'no-identity' })
+    else if (error instanceof FetchError && error.status === 401) report({ ...identity, outcome: 'auth-rejected' })
     return handleError(event, error)
   }
 })

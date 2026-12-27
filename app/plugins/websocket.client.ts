@@ -264,12 +264,11 @@ export default defineNuxtPlugin({
         }
         else if (msg?.type === 'logout') {
           closeWebSocket()
-          // Same as a refused ticket — go through auth:change so the
-          // other tab's logout fully tears down state here. Setting
-          // explicit:false surfaces the session-expired toast, which is
-          // the right UX for a background-tab logout the user didn't
-          // initiate in this tab.
-          await callAuthChangeHook(SYNTHETIC_EXPIRED_SESSION, { explicit: false })
+          // Same as a refused ticket: through auth:change, so the other tab's
+          // sign-out fully tears down state here, and the shopper is told of
+          // what they did not do in this tab. Nobody is signed in in a guest's
+          // tab, nor in one that has found the end itself.
+          if (loggedIn.value) await callAuthChangeHook(SYNTHETIC_EXPIRED_SESSION)
         }
       })
     }

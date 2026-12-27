@@ -7,12 +7,31 @@ export interface AuthChangeMeta {
   explicit?: boolean
 }
 
+/** The sign-in being ended in an app, for whoever else finds it ended meanwhile. By app: the server renders many at once. */
+const endings = new WeakMap<object, Promise<void>>()
+
+/** Whether an answer says that nobody is signed in, and no sign-in is under way. */
+const saysNobodyIsSignedIn = (answer: AllAuthResponse | AllAuthResponseError) =>
+  answer.status === 410 || (answer.status === 401 && !answer.meta?.is_authenticated && !getPendingFlow(answer))
+
+/**
+ * Tells the app what an answer says of who is signed in (`auth:change`), the one
+ * way to. A sign-in ends once however many hear of it (allauth's 410, a refused
+ * token, another tab's sign-out, the shopper's own): who does while it ends
+ * waits for that, so the shopper is told once.
+ */
 export const callAuthChangeHook = async (
   authData: AllAuthResponse | AllAuthResponseError,
   meta: AuthChangeMeta = {},
 ) => {
   const nuxtApp = useNuxtApp()
-  await nuxtApp.callHook('auth:change', { detail: authData, ...meta })
+  const tell = async () => {
+    await nuxtApp.callHook('auth:change', { detail: authData, ...meta })
+  }
+  if (!saysNobodyIsSignedIn(authData)) return await tell()
+  const ending = endings.get(nuxtApp) ?? tell().finally(() => endings.delete(nuxtApp))
+  endings.set(nuxtApp, ending)
+  await ending
 }
 
 // Synthetic 410 response — for surfacing a server-driven session expiry
@@ -36,28 +55,20 @@ export function moveShopperTo(url: string) {
   return import.meta.server ? navigateTo(url) : useRouter().push(url)
 }
 
-/** The sign-in being ended here, for whoever else finds it ended meanwhile. */
-let ending: Promise<void> | undefined
-
 /**
  * For whoever asked something of Django as the signed-in shopper and got
  * `error`: when it says that Django takes their token no more (a 401: it ran out,
  * or their password was changed elsewhere), the sign-in ends in this browser
  * too, once however many calls find out, and the shopper is told
- * (`auth:change`). Says whether it did.
+ * (`callAuthChangeHook`). Says whether it did.
  *
  * Not for a 403, which Django gives to a shopper it knows, nor for a guest. On
  * the server the page goes on, and the browser finds out once it is live.
  */
 export async function endRejectedSession(error: unknown): Promise<boolean> {
   if (import.meta.server || statusOf(error) !== 401) return false
-  if (!ending) {
-    if (!useUserSession().loggedIn.value) return false
-    ending = callAuthChangeHook(SYNTHETIC_EXPIRED_SESSION).finally(() => {
-      ending = undefined
-    })
-  }
-  await ending
+  if (!endings.has(useNuxtApp()) && !useUserSession().loggedIn.value) return false
+  await callAuthChangeHook(SYNTHETIC_EXPIRED_SESSION)
   return true
 }
 
