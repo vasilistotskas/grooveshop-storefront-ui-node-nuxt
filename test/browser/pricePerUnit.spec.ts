@@ -29,7 +29,7 @@ const PLACES: Record<string, { address: string, least: number, priceless?: Desig
   'the hero\'s product': { address: sectionPath('hero_carousel'), least: 1 },
   'the product list': { address: '/products', least: 8 },
   'the search': { address: `/search?query=${encodeURIComponent('φορτιστής')}`, least: 4, priceless: 'webside' },
-  'the product, its other colour and what goes with it': { address: productAddress('offered'), least: 3 },
+  'the product, its offer, its other colour and what goes with it': { address: productAddress('offered'), least: 4 },
   'the cart': { address: '/cart', least: 1 },
   // The line, and the two prices of the product it offers to add.
   'the checkout': { address: '/checkout', least: 3 },

@@ -50,6 +50,8 @@ export const PRODUCTS = {
   plain: product(3),
 }
 export type ProductState = keyof typeof PRODUCTS
+/** What the first product costs with the code of its offer. */
+const OFFERED_WITH_CODE = { price: 46.8, priorPrice: 52, announcedDiscountPercent: 10, pricePerUnit: makePricePerUnit(46.8, { priorPrice: 52 }) }
 export const productAddress = (state: ProductState) => `/products/${PRODUCTS[state].id}/${PRODUCTS[state].slug}`
 
 export const STORE_TEXT = 'Ενότητα του καταστήματος'
@@ -125,7 +127,7 @@ function answerOf(path: string): unknown {
     case '/product/images': return [1, 2, 3].map(number => image(number, id))
     case '/product/reviews': return page(found.reviewCount ? REVIEWS : [])
     case '/product/variants': return VARIANTS
-    case '/promotion/product': return [makeProductPromotion({ id: 1, endsAt: '2099-12-31T00:00:00Z', price: 46.8, priorPrice: 52, announcedDiscountPercent: 10, pricePerUnit: makePricePerUnit(46.8, { priorPrice: 52 }) })]
+    case '/promotion/product': return [makeProductPromotion({ id: 1, endsAt: '2099-12-31T00:00:00Z', ...(id === PRODUCTS.offered.id && OFFERED_WITH_CODE) })]
     case '/shipping/product': return makeProductShipping()
     case '/product/update_view_count': return { viewCount: 1 }
     default: return undefined

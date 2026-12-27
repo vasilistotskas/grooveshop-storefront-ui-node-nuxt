@@ -30,9 +30,10 @@ const detail = computed(() => [
 <template>
   <li
     class="
-      flex items-center gap-3 border-t border-default py-3
+      flex gap-3 border-t border-default py-3
       first:border-t-0
     "
+    :class="offer.price === null ? 'items-center' : 'items-start'"
   >
     <UBadge
       v-if="offer.code"
@@ -65,7 +66,7 @@ const detail = computed(() => [
         v-if="offer.price !== null"
         :offer="offer"
         :price="offer.price"
-        class="mt-1 font-mono text-base tabular-nums"
+        class="font-mono text-base tabular-nums"
       />
     </div>
 

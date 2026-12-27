@@ -21,7 +21,7 @@ const { t, n } = useStoreI18n('components/Product/OfferPrice')
 </script>
 
 <template>
-  <div class="space-y-0.5">
+  <div class="space-y-0.5 pt-1">
     <p class="text-xs text-muted">
       {{ t('label') }}
     </p>
