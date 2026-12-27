@@ -18,7 +18,7 @@ import { SITEMAP_RETRY_AFTER_SECONDS } from '~~/server/utils/sitemapIncomplete'
 import { makeBlogCategory, makeBlogPost, makeBlogPostDetail } from '~~/test/fixtures/blog'
 import { makeProductCard, makeProductCategory } from '~~/test/fixtures/product'
 import { validTenantConfig } from '~~/test/fixtures/tenantConfig'
-import { backend, createRequestEvent, jsonResponse, runNitroPlugin } from '~~/test/helpers/nitro'
+import { backend, createRequestEvent, jsonResponse, log, runNitroPlugin } from '~~/test/helpers/nitro'
 import type { BackendRequest } from '~~/test/helpers/nitro'
 
 const HOST = 'acme.test'
@@ -30,7 +30,8 @@ interface Catalogue {
   /** The body of a post by id and language, which only its own read has; `'down'` for reads of it that fail. */
   bodies?: Record<number, Partial<Record<'el' | 'en', string>>> | 'down'
   blogCategories?: unknown[]
-  products?: unknown[]
+  /** `'endless'` for a list whose every page has another. */
+  products?: unknown[] | 'endless'
   productCategories?: unknown[]
   contentPages?: unknown[]
   /** What a list read answers, or `'down'` for a failed read. */
@@ -65,7 +66,7 @@ function serve(catalogue: Catalogue = {}) {
         return tenant ?? jsonResponse({ detail: 'Not found.' }, 404)
       case '/blog/post': return posts === 'down' ? jsonResponse({ detail: 'upstream down' }, 500) : page(posts)
       case '/blog/category': return page(blogCategories)
-      case '/product': return page(products)
+      case '/product': return products === 'endless' ? { results: [makeProductCard({ id: 100, slug: 'my-product' })], links: { next: url.href } } : page(products)
       case '/product/category': return page(productCategories)
       case '/content-page': return page(contentPages)
       case '/builder/published':
@@ -397,6 +398,17 @@ describe('server/plugins/sitemap-store-urls — a read that fails', () => {
     expect(locs(urls)).toContain('https://acme.test/products/100/my-product')
     expect(response.status).toBe(503)
     expect(response.headers.get('retry-after')).toBe(String(SITEMAP_RETRY_AFTER_SECONDS))
+  })
+
+  it('takes a list too long to read whole for one, and never lists the part it read', async () => {
+    serve({ products: 'endless' })
+
+    const { urls, response } = await build(tenantContext())
+
+    expect(locs(urls).some(loc => loc.includes('/products/100/'))).toBe(false)
+    expect(locs(urls)).toContain('https://acme.test/blog/post/1/my-post')
+    expect(response.status).toBe(503)
+    expect(log.error).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ tag: 'list-too-long', host: HOST }))
   })
 
   it('leaves the response alone when every read succeeds', async () => {

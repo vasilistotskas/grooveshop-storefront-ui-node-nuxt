@@ -17,9 +17,6 @@ const NEWS_WINDOW_MS = 2 * 24 * 60 * 60 * 1000
 /** The most `<news:news>` entries Google accepts in one sitemap. */
 export const NEWS_SITEMAP_MAX_ENTRIES = 1000
 
-/** The largest page Django's lists serve. */
-const POSTS_PER_READ = 100
-
 /** What XML 1.0 cannot hold, escaped or not (a control character pasted into a title). */
 const NOT_XML = /[^\t\n\r\u{20}-\u{D7FF}\u{E000}-\u{FFFD}\u{10000}-\u{10FFFF}]/gu
 
@@ -44,7 +41,7 @@ export async function newsSitemapXml(event: RequestEvent, tenant: TenantConfig):
     const { results, links } = await parseDataAs(
       backendFetch(postsUrl, {
         method: 'GET',
-        query: { publishedAfter, currentlyPublished: true, ordering: '-publishedAt', pageSize: POSTS_PER_READ, page },
+        query: { publishedAfter, currentlyPublished: true, ordering: '-publishedAt', pageSize: DATA_MAX_PAGE_SIZE, page },
       }),
       zListBlogPostResponse,
     )

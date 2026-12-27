@@ -108,7 +108,8 @@ export async function storeSitemapUrls(event: RequestEvent): Promise<StoreSitema
   // Blog data is skipped entirely when the blog feature is off so disabled
   // tenants don't leak blog URL surface in the sitemap. A read that fails
   // (a cold cache during a Django outage; a warm one serves its last good
-  // list) lists nothing and makes the result incomplete.
+  // list), or a list too long to read whole (`readEveryRecord`), lists
+  // nothing and makes the result incomplete.
   let complete = true
   const settled = <T>(read: Promise<T[]>): Promise<T[]> => read.catch((error: unknown) => {
     complete = false
@@ -142,14 +143,8 @@ export async function storeSitemapUrls(event: RequestEvent): Promise<StoreSitema
       ? settled(cachedProductCategories(host, locale, `${apiBaseUrl}/product/category?languageCode=${locale}`))
       : Promise.resolve([]),
     // Ungated: a content page is published or it is not, and the API
-    // returns only published rows to an anonymous caller. pageSize is
-    // explicit because the endpoint's default page is 12 — a store with
-    // more policy pages than that would have silently listed a subset.
-    settled(cachedContentPages(
-      host,
-      locale,
-      `${apiBaseUrl}/content-page?languageCode=${locale}&pageSize=100`,
-    )),
+    // returns only published rows to an anonymous caller.
+    settled(cachedContentPages(host, locale, `${apiBaseUrl}/content-page?languageCode=${locale}`)),
     // A store's own layouts: there are none without one. Fails closed
     // (`null`, logged there), so a failed read lists no custom page.
     tenant ? publishedPagesForHost(host, apiBaseUrl) : Promise.resolve(null),
