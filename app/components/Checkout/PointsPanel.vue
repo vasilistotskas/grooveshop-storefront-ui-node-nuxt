@@ -152,7 +152,8 @@ const redeem = (event: FormSubmitEvent<z.output<typeof schema.value>>) => {
         <UFormField
           name="points"
           :label="t('points')"
-          :ui="{ root: 'flex-1', label: 'sr-only' }"
+          :ui="HIDDEN_LABEL_FIELD_UI"
+          class="flex-1"
         >
           <UInputNumber
             v-model="state.points"

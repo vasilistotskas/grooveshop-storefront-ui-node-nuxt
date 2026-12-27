@@ -368,4 +368,16 @@ describe.each(trees(CouponInput, WebsideCouponInput))('$tree Checkout/CouponInpu
       expect(wrapper.find('form').exists()).toBe(true)
     })
   })
+
+  it('clears the vertical UFormField container margin when the label is sr-only', async () => {
+    const wrapper = await mount()
+    // Class is the contract: Nuxt UI's vertical UFormField adds `mt-1`
+    // (4 px) to its container slot whenever `label` is set; with an
+    // `sr-only` label that gap pushes the field 4 px lower than the button.
+    const label = wrapper.find('[data-slot="label"]')
+    expect(label.classes()).toContain('sr-only')
+    const container = wrapper.find('[data-slot="root"] > div:last-child')
+    expect(container.classes()).toContain('mt-0')
+    expect(container.classes()).not.toContain('mt-1')
+  })
 })
