@@ -1,3 +1,6 @@
+/** The place of a page's own content, in every layout: what the skip link leads to. */
+export const PAGE_CONTENT = '#main-content'
+
 /** Whether a press on a link leads to a place of the page it is on: what holds the link is then in the way. */
 function leadsWithinPage(link: HTMLAnchorElement, { metaKey, ctrlKey, shiftKey }: MouseEvent): boolean {
   if (link.target === '_blank' || metaKey || ctrlKey || shiftKey) return false

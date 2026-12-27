@@ -89,7 +89,7 @@ describe('PageSection/LoyaltyHero', () => {
     expect(wrapper.text()).toContain('Ανέβαινε βαθμίδες για να κερδίζεις πιο γρήγορα.')
     const links = wrapper.findAll('a').map(a => [a.text(), a.attributes('href')])
     // The sign-up brings the shopper back to the page the band is on (here `/`).
-    expect(links).toEqual([['Γίνε μέλος δωρεάν', '/account/signup?next=/'], ['Πώς λειτουργεί', '/loyalty-program']])
+    expect(links).toEqual([['Γίνε μέλος δωρεάν', '/account/signup?next=/%23main-content'], ['Πώς λειτουργεί', '/loyalty-program']])
   })
 
   it('uses the eyebrow, wording and routes of the operator where they are set', async () => {
@@ -109,7 +109,7 @@ describe('PageSection/LoyaltyHero', () => {
     const wrapper = await mountBand({ primaryButton: { label: 'Μπες στη λέσχη' }, secondaryButton: { to: '/legal/rewards' } })
 
     const links = wrapper.findAll('a').map(a => [a.text(), a.attributes('href')])
-    expect(links).toEqual([['Μπες στη λέσχη', '/account/signup?next=/'], ['Πώς λειτουργεί', '/legal/rewards']])
+    expect(links).toEqual([['Μπες στη λέσχη', '/account/signup?next=/%23main-content'], ['Πώς λειτουργεί', '/legal/rewards']])
   })
 
   it('draws the volt card\'s ink buttons until the merchant chooses a colour or style', async () => {
@@ -124,7 +124,7 @@ describe('PageSection/LoyaltyHero', () => {
 
   it.each([
     { hidden: 'primaryButton', left: [['Πώς λειτουργεί', '/loyalty-program']] },
-    { hidden: 'secondaryButton', left: [['Γίνε μέλος δωρεάν', '/account/signup?next=/']] },
+    { hidden: 'secondaryButton', left: [['Γίνε μέλος δωρεάν', '/account/signup?next=/%23main-content']] },
   ])('draws no button for a hidden part: $hidden', async ({ hidden, left }) => {
     const wrapper = await mountBand({ [hidden]: undefined })
 

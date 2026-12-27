@@ -39,7 +39,9 @@ const route = useRoute()
 const localePath = useLocalePath()
 const { authLink } = useAuthLinks()
 const { user, loggedIn } = useUserSession()
-const signedIn = useSignedIn()
+const { currentRoute } = useRouter()
+// The page as it opened: the link of an email moves nobody who has gone on to another.
+const signedIn = useSignedInAt(currentRoute.value)
 const reviewsEnabled = useStoreFeature('productReviews')
 
 const WRITE_REVIEW_HASH = '#write-review'
@@ -115,7 +117,7 @@ onMounted(() => {
   if (route.hash !== WRITE_REVIEW_HASH || !reviewsEnabled.value) return
   signedIn().then(async (member) => {
     if (member) await openSheet()
-    else await navigateTo(signInThenTo(WRITE_REVIEW_HASH))
+    else if (member === false) await navigateTo(signInThenTo(WRITE_REVIEW_HASH))
   }).catch(() => {})
 })
 </script>

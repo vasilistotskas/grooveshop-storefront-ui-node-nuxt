@@ -55,7 +55,7 @@ const ladder = computed(() => tiers.value ?? [])
 
 const joinButton = computed(() => buttonElement(props.primaryButton, { color: 'neutral', variant: 'solid', size: 'md' }, {
   label: t('cta_join'),
-  to: localePath(authLink('account-signup')),
+  to: localePath(authLink('account-signup', { hash: PAGE_CONTENT })),
 }))
 
 const howButton = computed(() => buttonElement(props.secondaryButton, { color: 'neutral', variant: 'outline', size: 'md' }, {
