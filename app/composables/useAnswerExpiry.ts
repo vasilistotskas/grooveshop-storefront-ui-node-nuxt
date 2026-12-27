@@ -2,7 +2,7 @@
 const MAX_TIMER_DELAY_MS = 2 ** 31 - 1
 
 /** How long to wait before the one further request for an answer Django still gave as it was. */
-const RETRY_MS = 10_000
+export const ANSWER_RETRY_MS = 10_000
 
 /** A moment as the API gives it; none where an answer states no end. */
 type AnswerMoment = string | null | undefined
@@ -68,7 +68,7 @@ export function useAnswerExpiry() {
         if (nuxtApp.isHydrating) await new Promise<void>(resolve => onNuxtReady(resolve))
         if (left) return
         await refresh()
-        if (!left && moments().some(hasPassed)) retry = setTimeout(() => void refresh(), RETRY_MS)
+        if (!left && moments().some(hasPassed)) retry = setTimeout(() => void refresh(), ANSWER_RETRY_MS)
       })
     })
     return hasPassed
