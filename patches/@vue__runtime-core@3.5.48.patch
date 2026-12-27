@@ -1,0 +1,107 @@
+Local fix to @vue/runtime-core 3.5.48's built files. Drop it once upstream ships it.
+
+An async component whose file is lost while the server's page comes alive keeps
+what the server drew (storefront #969). Vue reports the failure and gives the
+component up, then asks for its file once more to hydrate it. When it came that
+time, Vue hydrated what it had given up, nothing, and took the server's markup
+off the page: a whole form, with what somebody had typed in it. A dropped
+connection that is back a moment later does just that. Upstream source (v3.5.48,
+the same on `main` and `minor`, 2026-12-27):
+packages/runtime-core/src/apiAsyncComponent.ts, `__asyncHydrate`:
+`load().then(() => !instance.isUnmounted && doHydrate())`, run after the `catch`
+of the `load()` in `setup()` made the component render `null`.
+Patched: an instance whose load failed in `setup()` is not hydrated. Its file is
+asked for again when it is drawn anew.
+
+Here and not in our own code, as Nuxt makes the layouts and every `<Lazy...>`
+component with a bare `defineAsyncComponent(loader)`: its `hydrate` option, which
+could tell, cannot be given to them. The three builds are patched alike: the
+browser's, and the two Node loads for the server and the tests.
+No upstream issue or pull request names it (searched 2026-12-27).
+`test/nuxt/components/AsyncComponentLost.spec.ts` checks it, and
+`test/browser/typedText.spec.ts` in the browser.
+
+diff --git a/dist/runtime-core.cjs.js b/dist/runtime-core.cjs.js
+index 7e4fcbff4d260304773672d0615ecbbed91550ea..a9bcc99f20ebcda82239a9d1f71a3d73ae8ffecf 100644
+--- a/dist/runtime-core.cjs.js
++++ b/dist/runtime-core.cjs.js
+@@ -2848,6 +2848,7 @@ function defineAsyncComponent(source) {
+   } = source;
+   let pendingRequest = null;
+   let resolvedComp;
++  const failedInstances = /* @__PURE__ */ new WeakSet();
+   let retries = 0;
+   const retry = () => {
+     retries++;
+@@ -2890,6 +2891,7 @@ function defineAsyncComponent(source) {
+     name: "AsyncComponentWrapper",
+     __asyncLoader: load,
+     __asyncHydrate(el, instance, hydrate) {
++      if (failedInstances.has(instance)) return;
+       const wasConnected = el.isConnected;
+       let patched = false;
+       (instance.bu || (instance.bu = [])).push(() => patched = true);
+@@ -2944,6 +2946,7 @@ function defineAsyncComponent(source) {
+           return () => createInnerComp(comp, instance);
+         }).catch((err) => {
+           onError(err);
++          failedInstances.add(instance);
+           return () => errorComponent ? createVNode(errorComponent, {
+             error: err
+           }) : null;
+diff --git a/dist/runtime-core.cjs.prod.js b/dist/runtime-core.cjs.prod.js
+index b2c8a973e4dfb66df9c9080c88a9f4894edbabcd..f7ff36c66f3d390c10551d0b6e61ef9817214f33 100644
+--- a/dist/runtime-core.cjs.prod.js
++++ b/dist/runtime-core.cjs.prod.js
+@@ -2150,6 +2150,7 @@ function defineAsyncComponent(source) {
+   } = source;
+   let pendingRequest = null;
+   let resolvedComp;
++  const failedInstances = /* @__PURE__ */ new WeakSet();
+   let retries = 0;
+   const retry = () => {
+     retries++;
+@@ -2184,6 +2185,7 @@ function defineAsyncComponent(source) {
+     name: "AsyncComponentWrapper",
+     __asyncLoader: load,
+     __asyncHydrate(el, instance, hydrate) {
++      if (failedInstances.has(instance)) return;
+       const wasConnected = el.isConnected;
+       let patched = false;
+       (instance.bu || (instance.bu = [])).push(() => patched = true);
+@@ -2233,6 +2235,7 @@ function defineAsyncComponent(source) {
+           return () => createInnerComp(comp, instance);
+         }).catch((err) => {
+           onError(err);
++          failedInstances.add(instance);
+           return () => errorComponent ? createVNode(errorComponent, {
+             error: err
+           }) : null;
+diff --git a/dist/runtime-core.esm-bundler.js b/dist/runtime-core.esm-bundler.js
+index 2d3e2e1e3d9218078305b9cfe75579561642a6d0..ffb87f8ebd3322e7bb305a09b0f93aad7d621955 100644
+--- a/dist/runtime-core.esm-bundler.js
++++ b/dist/runtime-core.esm-bundler.js
+@@ -2864,6 +2864,7 @@ function defineAsyncComponent(source) {
+   } = source;
+   let pendingRequest = null;
+   let resolvedComp;
++  const failedInstances = /* @__PURE__ */ new WeakSet();
+   let retries = 0;
+   const retry = () => {
+     retries++;
+@@ -2906,6 +2907,7 @@ function defineAsyncComponent(source) {
+     name: "AsyncComponentWrapper",
+     __asyncLoader: load,
+     __asyncHydrate(el, instance, hydrate) {
++      if (failedInstances.has(instance)) return;
+       const wasConnected = el.isConnected;
+       let patched = false;
+       (instance.bu || (instance.bu = [])).push(() => patched = true);
+@@ -2960,6 +2962,7 @@ function defineAsyncComponent(source) {
+           return () => createInnerComp(comp, instance);
+         }).catch((err) => {
+           onError(err);
++          failedInstances.add(instance);
+           return () => errorComponent ? createVNode(errorComponent, {
+             error: err
+           }) : null;

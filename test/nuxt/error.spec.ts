@@ -3,6 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { defineComponent, h } from 'vue'
 import ErrorShell from '~/error.vue'
+import { refuseSessionStorage } from '~~/test/helpers/sessionStorage'
 import { setTenant } from '~~/test/helpers/tenant'
 import { LOCALE_PROPERTIES } from '~~/i18n/locales'
 import { renderedHtmlAttributes } from '~~/test/helpers/htmlAttributes'
@@ -24,6 +25,7 @@ describe('error.vue', () => {
   let reloadMock: ReturnType<typeof vi.fn>
 
   beforeEach(() => {
+    sessionStorage.clear()
     setTenant()
     fetchMock = vi.fn(() => Promise.resolve(new Response('', { status: 404 })))
     vi.stubGlobal('fetch', fetchMock)
@@ -96,6 +98,30 @@ describe('error.vue', () => {
     await flushPromises()
 
     expect(fetchMock).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-error-body]').exists()).toBe(true)
+  })
+
+  it('loads a page the server failed on once more, and then shows the error', async () => {
+    const show = () => mountSuspended(ErrorShell, {
+      route: false,
+      props: { error: createError({ status: 503, statusText: 'Service unavailable' }) },
+    })
+    await show()
+    expect(reloadMock).toHaveBeenCalledTimes(1)
+
+    const again = await show()
+    expect(reloadMock).toHaveBeenCalledTimes(1)
+    expect(again.find('[data-error-body]').exists()).toBe(true)
+  })
+
+  it('does not load it again in a browser that cannot note that it did, which would never end', async () => {
+    refuseSessionStorage()
+    const wrapper = await mountSuspended(ErrorShell, {
+      route: false,
+      props: { error: createError({ status: 503, statusText: 'Service unavailable' }) },
+    })
+
+    expect(reloadMock).not.toHaveBeenCalled()
     expect(wrapper.find('[data-error-body]').exists()).toBe(true)
   })
 
