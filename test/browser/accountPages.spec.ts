@@ -1,4 +1,4 @@
-import type { BrowserContext } from 'playwright-core'
+import type { BrowserContext, Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { BuilderNode } from '../../shared/types/builder'
 import { PAGE_ANCHORS } from '../../shared/utils/staticLayoutRoutes'
@@ -186,6 +186,54 @@ describe.concurrent.each(DESIGNS)('the account in the design %s', (design) => {
     arrives()
     await page.getByText(WORDS.banner).waitFor({ state: 'attached' })
     expect(among(await wordsOf(page), Object.values(WORDS))).toEqual([WORDS.below, WORDS.banner, WORDS.last])
+    await visitor.close()
+  }, 30000)
+
+  it('is there with the sections around it when the script of one is lost on the way: the page is loaded once more, and no more', async () => {
+    const { visitor, at } = await shopperOf(design, 'faulty')
+    await visitor.route(`**${chunkOf('components/PageSection/CtaBanner.vue')}`, route => route.abort())
+    const page = await visitor.newPage()
+    page.setDefaultTimeout(15000)
+    let loads = 0
+    page.on('domcontentloaded', () => loads++)
+    const again = page.waitForEvent('domcontentloaded', { predicate: () => loads > 1 })
+    await page.goto(at(ORDER))
+    // What `chunk-reload` does for any script that cannot be downloaded (#969).
+    await again
+    const lost = page.waitForEvent('requestfailed', request => request.url().endsWith(chunkOf('components/PageSection/CtaBanner.vue')))
+    await live(page)
+    await lost
+    await page.getByText(WORDS.last).waitFor({ state: 'attached' })
+    await page.getByRole('button', { name: WITHDRAW }).waitFor()
+    expect([loads, among(await wordsOf(page), Object.values(WORDS)), await page.locator('#main-content h1').count()]).toEqual([2, [WORDS.below, WORDS.last], 1])
+    await visitor.close()
+  }, 30000)
+
+  it('leaves no room of one page below the next', async () => {
+    const { visitor } = await shopperOf(design, 'short')
+    const at = (path: string) => storefront.url(design, path, 'short')
+    const heightOf = (page: Page) => page.getByText(WORDS.last).evaluate((words) => {
+      let place = words.parentElement!
+      while (place.parentElement && !place.parentElement.querySelector('h1')) place = place.parentElement
+      return Math.round(place.getBoundingClientRect().height)
+    })
+    const tall = { width: 1440, height: 1800 }
+    const direct = await visitor.newPage()
+    await direct.setViewportSize(tall)
+    await direct.goto(at(ORDER))
+    await live(direct)
+    await direct.getByRole('button', { name: WITHDRAW }).waitFor()
+    await direct.getByText(WORDS.last).waitFor({ state: 'attached' })
+
+    const page = await visitor.newPage()
+    await page.setViewportSize(tall)
+    await page.goto(at('/account/password/change'))
+    await live(page)
+    await page.getByText(WORDS.last).waitFor({ state: 'attached' })
+    await goInside(page, ORDER)
+    await page.getByRole('button', { name: WITHDRAW }).waitFor()
+    await drawn(page)
+    expect(await heightOf(page)).toBeLessThanOrEqual(await heightOf(direct))
     await visitor.close()
   }, 30000)
 

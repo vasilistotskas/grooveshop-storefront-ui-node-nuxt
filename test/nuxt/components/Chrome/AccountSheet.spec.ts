@@ -39,7 +39,6 @@ mockNuxtImport('useAccountNavigation', () => () => ({
     active: false,
     ...(key === 'notifications' ? { badge: 3 } : {}),
   }))),
-  onOverview: computed(() => false),
 }))
 mockNuxtImport('useSignOut', () => () => ({ signOut, signingOut: ref(false) }))
 mockNuxtImport('useUserSession', () => () => {

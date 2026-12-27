@@ -22,7 +22,6 @@ const state = vi.hoisted(() => ({
 
 mockNuxtImport('useAccountNavigation', () => () => ({
   items: computed(() => state.keys.map(key => ({ key, label: `label:${key}`, icon: 'i-lucide-house', to: `/account/${key}`, active: false }))),
-  onOverview: computed(() => false),
 }))
 mockNuxtImport('useUserSession', () => () => {
   state.user ??= ref(null)

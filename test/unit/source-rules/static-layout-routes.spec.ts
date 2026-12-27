@@ -80,8 +80,12 @@ function renderedPageTypes(): RenderedPageType[] {
       if (pageType !== undefined) out.push({ pageType, file, brandPage: false })
     }
   }
-  // The account's frame names its two templates itself.
-  for (const file of [...vueFiles(PAGES), resolve(COMPONENTS, 'Storefront/AccountPage.vue')]) {
+  // The account's frame draws one of two, by the page the customer is on.
+  const accountPage = resolve(COMPONENTS, 'Storefront/AccountPage.vue')
+  for (const [, ...pageTypes] of sfcScript(accountPage).matchAll(/ \? '([\w-]+)' : '([\w-]+)'/g)) {
+    out.push(...pageTypes.map(pageType => ({ pageType, file: accountPage, brandPage: false })))
+  }
+  for (const file of vueFiles(PAGES)) {
     const brandPage = callsIn(file, /^resolvePage$/)
       .some(({ call }) => staticText(call.arguments[0]) === 'brand-page')
     walkElements(sfcTemplate(file), (node) => {

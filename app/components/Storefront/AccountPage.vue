@@ -9,9 +9,8 @@
  */
 defineSlots<{ default: (props: object) => unknown }>()
 
-const { $routeBaseName } = useNuxtApp()
-const route = useRoute()
-const onOverview = computed(() => $routeBaseName(route) === 'account')
+const onOverview = useOnAccountOverview()
+const template = computed(() => onOverview.value ? 'account' : 'account-page')
 /** The page stands for the anchor, which the editor's canvas marks. */
 const below = useTemplateRef<{ anchor: BuilderSection }>('below')
 </script>
@@ -21,13 +20,8 @@ const below = useTemplateRef<{ anchor: BuilderSection }>('below')
     <slot />
   </PageSectionAnchorMark>
   <StorefrontAccountSections
-    v-if="onOverview"
+    :key="template"
     ref="below"
-    page-type="account"
-  />
-  <StorefrontAccountSections
-    v-else
-    ref="below"
-    page-type="account-page"
+    :page-type="template"
   />
 </template>

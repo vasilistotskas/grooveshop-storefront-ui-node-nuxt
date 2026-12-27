@@ -15,7 +15,6 @@ const { signOut } = vi.hoisted(() => ({ signOut: vi.fn() }))
 
 mockNuxtImport('useAccountNavigation', () => () => ({
   items: computed(() => state.keys.map(key => ({ key, label: `label:${key}`, icon: 'i-lucide-house', to: `/account/${key}`, active: false, ...(key === 'notifications' ? { badge: 2 } : {}) }))),
-  onOverview: computed(() => true),
 }))
 mockNuxtImport('useSignOut', () => () => ({ signOut, signingOut: ref(false) }))
 mockNuxtImport('useUserSession', () => () => ({

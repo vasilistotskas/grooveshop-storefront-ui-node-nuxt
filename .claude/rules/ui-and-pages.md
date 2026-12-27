@@ -285,7 +285,8 @@ sections below it, in the page's own column. So:
   is the page's, so no document reaches it.
 - The document is the store's, the same for every customer, and nothing of a customer is in it. The browser never waits
   for it (`hold: false`) and the server only for `PRIVATE_SECTIONS_WITHIN_MS`, so that their place is in its HTML.
-- Going from one page to the next keeps the sections that are drawn; the overview has its own.
+- Going from one page to the next keeps the sections that are drawn, and none of the room they were given
+  (`useKeptPlace`); the overview has its own (`useOnAccountOverview`).
 - `test/browser/accountPages.spec.ts` holds all of it in every design.
 
 **A template that every page of a record draws** (`STATIC_LAYOUT_ROUTES`' `record`: the
