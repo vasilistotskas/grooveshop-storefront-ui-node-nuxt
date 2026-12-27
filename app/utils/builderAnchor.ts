@@ -74,6 +74,21 @@ export function withLeadingAnchor(documentKey: string, copy: BuilderWorkingCopy)
   return held !== undefined && anchorStaysFirst(documentKey) ? moveNode(copy, held, 0) : copy
 }
 
+/**
+ * What the assistant proposes for the document it was asked about (`base`),
+ * with an anchor that leads its page first, whether the proposal put it lower,
+ * inside another section, or left it out. So what is shown, listed and kept of
+ * a proposal is where the page draws it and the editor holds it.
+ */
+export function withProposedAnchor(documentKey: string, base: BuilderWorkingCopy, proposed: BuilderWorkingCopy): BuilderWorkingCopy {
+  const [anchor] = anchorIds(documentKey, base.draft)
+  if (anchor === undefined || !anchorStaysFirst(documentKey)) return proposed
+  if (findBuilderNode(proposed.draft, anchor)) return relocateNode(proposed, anchor, { index: 0 })
+  // Alone: what was in it is the proposal's to take out or to put elsewhere.
+  const { blocks: _blocks, blockOrder: _blockOrder, ...alone } = base.draft.sections[anchor]!
+  return insertNode(proposed, { index: 0 }, anchor, alone)
+}
+
 /** Whether a document's anchor stays above every other section, so nothing moves it and nothing goes over it. */
 function anchorStaysFirst(documentKey: string): boolean {
   const anchor = builderDocumentAnchor(documentKey)

@@ -93,8 +93,12 @@ export const useBuilderAssistantStore = defineStore('builderAssistant', () => {
 
   /** The copy the editor holds of the document the last ask was about. */
   const current = computed(() => asked.value && editor.opened[asked.value.documentKey]?.copy)
-  /** What the assistant offers now: the idea being previewed, or its latest proposal. */
-  const offered = computed(() => ideas.value ? ideas.value[chosen.value] : proposal.value)
+  /** What the assistant offers now: the idea being previewed, or its latest proposal, its page's working part where it stays (`withProposedAnchor`). */
+  const offered = computed(() => {
+    const ask = asked.value
+    const answered = ideas.value ? ideas.value[chosen.value] : proposal.value
+    return ask && answered && withProposedAnchor(ask.documentKey, ask.base, answered)
+  })
 
   /** Whether the node asked about changed since the assistant read it. */
   const stale = computed(() => {
