@@ -81,7 +81,8 @@
   "reviews": "Reviews",
   "help": "Help",
   "cart": {
-    "title": "Basket"
+    "title": "Basket",
+    "left_out": "Some products were left out because they did not fit in your cart."
   },
   "cancel": "Cancel",
   "error_occurred": "An error occurred",
@@ -93,8 +94,6 @@
   "entry": "Entry",
   "loading": "Loading...",
   "message": "Message",
-  "out_of_stock": "Out of Stock",
-  "limited_stock": "Only {stock} items available (you have {quantity} in your basket)",
   "comments": {
     "label": "Comments",
     "count": "No comments | 1 comment | {count} comments"

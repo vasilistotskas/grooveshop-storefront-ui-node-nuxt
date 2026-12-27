@@ -180,7 +180,7 @@ describe('the default design controls are 44px targets on a phone', () => {
     expect(source).toContain('@container')
     expect(source).toContain('grid grid-cols-1 gap-2 @min-[21rem]:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]')
     expect(source).toContain('order-first @min-[21rem]:order-0')
-    expect(source).not.toContain(':label="hasStockIssues')
+    expect(source).not.toContain(':label="hasProblems')
     expect(source).not.toMatch(/:label="t\('view_cart'\)"/)
   })
 

@@ -61,6 +61,35 @@ describe.concurrent.each(DESIGNS)('the cart in the design %s', (design) => {
     letGo(design, `slow-${state}`)
   }, 30000)
 
+  it.each(['desktop', 'phone'] as const)('says of a product that was switched off that it is not sold, offers no more of it, and names it beside the sold-out one, on a %s', async (viewport) => {
+    const { visitor, address } = await visitorOf(design, undefined, 'switchedOff', viewport)
+    const page = await openLive(visitor, address)
+    const main = page.locator('#main-content')
+    expect(await main.getByText('Δεν πωλείται πια', { exact: true }).count()).toBe(1)
+    expect(await main.getByText('Δεν πωλείται πια: Προϊόν 1', { exact: true }).isVisible()).toBe(true)
+    expect(await main.getByText('Εξαντλήθηκε: Προϊόν 2', { exact: true }).isVisible()).toBe(true)
+    // The other two lines keep their button.
+    const stepper = (name: string) => main.getByRole('group').filter({ has: page.getByRole('spinbutton', { name: `Ποσότητα: ${name}` }) })
+    expect(await Promise.all(['Προϊόν 1', 'Προϊόν 2', 'Προϊόν 3'].map(name => stepper(name).getByRole('button', { name: 'Αύξηση' }).count()))).toEqual([0, 1, 1])
+    expect(await page.locator('a[href="/checkout"]').count()).toBe(0)
+    // The summary beside the lines leads to nothing either: the checkout itself comes back here.
+    await page.goto(address.replace('/cart', '/checkout'))
+    await page.waitForURL(url => url.pathname === '/cart')
+    await visitor.close()
+  }, 30000)
+
+  it('leaves the total its room in the phone\'s bar, whose button has more words when the cart needs a change', async () => {
+    const { visitor, address } = await visitorOf(design, undefined, 'switchedOff', 'phone')
+    const page = await openLive(visitor, address)
+    await page.setViewportSize({ width: 320, height: 700 })
+    await drawn(page)
+    const bar = page.locator('[data-dock="bar"]')
+    const [total, button] = await Promise.all([bar.getByText('248,00'), bar.getByText('Διόρθωσε τα προβλήματα')]
+      .map(part => part.evaluate(element => ({ ...element.getBoundingClientRect().toJSON(), cut: element.scrollWidth > element.clientWidth }))))
+    expect({ apart: total.right <= button.left, within: button.right <= 320, cut: button.cut }).toEqual({ apart: true, within: true, cut: false })
+    await visitor.close()
+  }, 30000)
+
   it.each(CART_PAGES)('is there once and first, with the way to the checkout, as saved: %s', async (word) => {
     const { visitor, address } = await visitorOf(design, word, 'full')
     const page = await openLive(visitor, address)

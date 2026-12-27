@@ -9,7 +9,7 @@
  */
 defineProps<{
   total: number
-  /** Stock problems keep the shopper from checking out until fixed. */
+  /** A line the checkout would refuse keeps the shopper from it until fixed (`cartStore.hasProblems`). */
   blocked: boolean
 }>()
 
@@ -34,7 +34,8 @@ const localePath = useLocalePath()
     <div
       class="mx-auto flex w-full max-w-6xl items-center justify-between gap-4"
     >
-      <div class="flex min-w-0 flex-col">
+      <!-- The total keeps its room: the button's words give way, on two lines. -->
+      <div class="flex shrink-0 flex-col">
         <span class="text-xs text-toned">{{ t('total') }}</span>
         <span
           class="
@@ -49,9 +50,11 @@ const localePath = useLocalePath()
         :to="localePath('checkout')"
         :disabled="blocked"
         :color="blocked ? 'warning' : 'secondary'"
-        icon="i-lucide-lock"
+        :icon="blocked ? undefined : 'i-lucide-lock'"
         size="xl"
-        class="shrink-0"
+        :class="blocked ? 'min-w-0 text-center text-sm/tight text-balance' : `
+          shrink-0
+        `"
       >
         {{ blocked ? t('fix') : t('checkout') }}
       </UButton>

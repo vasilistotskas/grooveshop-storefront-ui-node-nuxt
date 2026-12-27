@@ -6,10 +6,10 @@ const route = useRoute()
 const toast = useToast()
 
 const cartStore = useCartStore()
-const { hasStockIssues, cart } = storeToRefs(cartStore)
+const { hasProblems, cart } = storeToRefs(cartStore)
 
 watchEffect(() => {
-  if (hasStockIssues.value) {
+  if (hasProblems.value) {
     navigateTo(localePath('cart'))
   }
 })

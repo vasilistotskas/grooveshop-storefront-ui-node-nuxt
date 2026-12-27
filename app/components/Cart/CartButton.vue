@@ -22,7 +22,7 @@ import type { ButtonProps } from '@nuxt/ui'
  * half the bag on a phone (owner review, 2026-10-16).
  */
 const cartStore = useCartStore()
-const { getCartTotalItems, hasStockIssues, pending } = storeToRefs(cartStore)
+const { getCartTotalItems, hasProblems, pending } = storeToRefs(cartStore)
 const { t } = useStoreI18n('components/Cart/CartButton')
 const localePath = useLocalePath()
 const drawer = useCartDrawer()
@@ -61,7 +61,7 @@ const button: ButtonProps = {
       <template #leading>
         <UChip
           size="3xl"
-          :color="hasStockIssues ? 'warning' : 'secondary'"
+          :color="hasProblems ? 'warning' : 'secondary'"
           :show="!pending && count > 0"
           :text="displayCount"
         >

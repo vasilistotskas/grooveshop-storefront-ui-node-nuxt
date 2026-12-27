@@ -10,6 +10,9 @@ export const CART_ADD_TOAST_ID = 'cart:add'
 /** The toast of a removed cart line: "Removing…", then "Removed" with "Undo", or the failure. */
 export const CART_REMOVE_TOAST_ID = 'cart:remove'
 
+/** The toast that says products were left out of the cart (`useCartNotice`). */
+export const CART_NOTICE_TOAST_ID = 'cart:notice'
+
 /**
  * What a toast that other content replaces in place must forget: Nuxt UI's
  * `update()` and its `add()` with a known id MERGE into the toast that is

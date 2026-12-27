@@ -12,6 +12,7 @@ import { failWith } from '~~/test/helpers/api'
 import { makeShippingPolicyRow } from '~~/test/fixtures/shippingPolicy'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 import { trees } from '~~/test/helpers/trees'
+import { inlineCopy } from '~~/test/helpers/inlineCopy'
 import { REPO, parseSfc } from '~~/test/helpers/sourceText'
 
 /**
@@ -198,38 +199,6 @@ describe('Storefront/Cart', () => {
 
       expect(words(wrapper.text())).toContain(words(`${euro(9.44)}`))
       expect(wrapper.text()).toContain('POWER8')
-    })
-  })
-
-  describe('stock', () => {
-    it('warns on the line that has outgrown its stock, and on the page, and blocks nothing else', async () => {
-      useCartStore().cart = makeCart({
-        items: [
-          { id: 1, quantity: 3, product: { id: 1, stock: 2 } },
-          { id: 2, quantity: 1, product: { id: 2, stock: 10 } },
-        ],
-      })
-
-      const wrapper = await mountPage()
-      const rows = wrapper.findAll('ul > li')
-
-      expect(wrapper.text()).toContain(messages.stock_alert.title)
-      expect(rows[0]!.text()).toContain(messages.stock_status.limited_stock.replace('{available}', '2').replace('{requested}', '3'))
-      expect(rows[1]!.text()).not.toContain(messages.stock_status.limited_title)
-    })
-
-    it('calls a sold-out line unavailable', async () => {
-      useCartStore().cart = makeCart({ items: [{ id: 1, quantity: 1, product: { stock: 0 } }] })
-
-      const wrapper = await mountPage()
-
-      expect(wrapper.get('ul > li').text()).toContain(messages.stock_status.out_of_stock)
-    })
-
-    it('raises no alert for a cart that is all in stock', async () => {
-      const wrapper = await mountPage()
-
-      expect(wrapper.text()).not.toContain(messages.stock_alert.title)
     })
   })
 
@@ -702,5 +671,40 @@ describe.each(trees(Cart, WebsideCart))('$tree Storefront/Cart: one free-deliver
     await flushPromises()
 
     expect(wrapper.text()).not.toMatch(/δωρεάν μεταφορικά/i)
+  })
+})
+
+describe.each(trees(Cart, WebsideCart))('$tree cart with lines the checkout would refuse', ({ C }) => {
+  const line = inlineCopy('app/components/Cart/LineProblem.vue')
+  const mount = async () => {
+    const wrapper = await mountSuspended(C, { route: false })
+    await flushPromises()
+    return wrapper
+  }
+  /** The checkout's buttons while they ask for a change instead. */
+  const heldBack = (wrapper: VueWrapper) => wrapper.findAll('a, button').filter(button => button.text().includes('Διόρθωσε τα προβλήματα'))
+
+  it('says it on the line, names it over them all, and holds the checkout back', async () => {
+    useCartStore().cart = makeCart({ items: [
+      { id: 1, product: { id: 1, active: false } },
+      { id: 2, product: { id: 2, stock: 0 } },
+      { id: 3, product: { id: 3 } },
+    ] })
+
+    const wrapper = await mount()
+
+    const problems = wrapper.getComponent({ name: 'CartProblems' })
+    expect(problems.findAll('li').map(item => item.text())).toEqual(['Δεν πωλείται πια: Προϊόν 1', 'Εξαντλήθηκε: Προϊόν 2'])
+    expect(wrapper.findAllComponents({ name: 'CartLineProblem' }).map(item => item.text()))
+      .toEqual([`${line.not_sold.title}${line.not_sold.description}`, `${line.sold_out.title}${line.sold_out.description}`, ''])
+    expect(heldBack(wrapper).length).toBeGreaterThan(0)
+  })
+
+  it('says nothing of a cart the checkout takes', async () => {
+    const wrapper = await mount()
+
+    expect(wrapper.findComponent({ name: 'CartProblems' }).exists()).toBe(false)
+    expect(wrapper.findAllComponents({ name: 'CartLineProblem' }).map(item => item.text())).toEqual(['', ''])
+    expect(heldBack(wrapper)).toEqual([])
   })
 })
