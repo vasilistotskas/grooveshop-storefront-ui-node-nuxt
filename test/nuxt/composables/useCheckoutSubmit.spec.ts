@@ -1425,6 +1425,17 @@ describe('useCheckoutSubmit', () => {
         expect(api.callsTo('/api/cart')).toHaveLength(1)
       })
 
+      it.each(['cart_invalid', 'insufficient_stock'])('asks for the cart again when Django refuses one of its lines (%s), so that the cart says which', async (type) => {
+        const refused = orderRejected(400, { detail: 'The cart cannot be checked out.', code: type, error: { type }, cart: ['Product is no longer available'] })
+        api.routes({ '/api/orders': refused, '/api/cart': makeCart({ items: [{ id: 1, product: { active: false } }] }) })
+        const { onSubmit } = setup(COD)
+
+        await onSubmit()
+
+        await vi.waitFor(() => expect(useCartStore().hasProblems).toBe(true))
+        expect(lastFailure()?.description).toBe('Product is no longer available')
+      })
+
       // The quote may come back before the cart's lines do: the order
       // button waits for both, so nothing is ordered of lines not shown.
       it('keeps the order button waiting until the cart is back, though the quote came back first', async () => {

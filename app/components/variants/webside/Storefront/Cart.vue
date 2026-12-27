@@ -13,13 +13,12 @@ const {
   cart,
   pending,
   initialLoading,
-  hasStockIssues,
+  hasProblems,
   getOfferNearMisses,
   getCartProductIds,
 } = storeToRefs(cartStore)
 const { t } = useStoreI18n('components/variants/webside/Storefront/Cart')
 const { $i18n } = useNuxtApp()
-const { hasStockIssue, getStockStatusMessage } = cartStore
 
 /** Reward products shown per near-miss teaser; the teaser is a nudge, not a listing. */
 const NEAR_MISS_REWARD_CHIPS = 3
@@ -37,7 +36,7 @@ useTrackViewCart()
 // We surface a one-shot welcome banner so the shopper sees affirmation
 // that their cart was preserved (stock reservations are NOT restored —
 // items may have sold out in the interim, which the existing
-// ``hasStockIssues`` alert below will flag naturally).
+// ``hasProblems`` alert below will flag naturally).
 //
 // Only render once the cart has loaded AND has at least one item —
 // otherwise the "we kept your cart" copy is actively misleading for
@@ -110,7 +109,7 @@ const cardConfig = {
 }
 
 const mainCardUI = (cartItem?: CartItem) => ({
-  root: `w-full p-4 ${cartItem && hasStockIssue(cartItem) ? 'bg-primary-50 dark:bg-primary-900' : ''}`,
+  root: `w-full p-4 ${cartItem && cartLineProblem(cartItem) ? 'bg-primary-50 dark:bg-primary-900' : ''}`,
   body: 'p-0 sm:p-0',
 })
 
@@ -151,17 +150,10 @@ useSeoMeta({
       @update:open="(open: boolean) => !open && (wasRecovered = false)"
     />
 
-    <UAlert
-      v-if="!initialLoading && hasStockIssues"
-      color="warning"
-      variant="soft"
-      icon="i-heroicons-exclamation-triangle"
+    <CartProblems
+      v-if="!initialLoading && hasProblems"
       class="mb-6"
-    >
-      <template #title>
-        {{ t('stock_alert.title') }}
-      </template>
-    </UAlert>
+    />
 
     <div
       class="
@@ -202,28 +194,10 @@ useSeoMeta({
               v-bind="cardConfig"
               :ui="mainCardUI(cartItem)"
             >
-              <UAlert
-                v-if="getStockStatusMessage(cartItem)"
-                :color="getStockStatusMessage(cartItem)?.severity === 'error' ? 'error' : 'warning'"
-                variant="soft"
-                :icon="getStockStatusMessage(cartItem)?.severity === 'error' ? 'i-heroicons-x-circle' : 'i-heroicons-exclamation-triangle'"
+              <CartLineProblem
+                :cart-item="cartItem"
                 class="mb-4"
-              >
-                <template #title>
-                  {{ getStockStatusMessage(cartItem)?.severity === 'error' ? t('stock_status.unavailable_title') : t('stock_status.limited_title') }}
-                </template>
-                <template #description>
-                  <div v-if="getStockStatusMessage(cartItem)?.type === 'limited_stock'">
-                    {{ t('stock_status.limited_stock', {
-                      available: getStockStatusMessage(cartItem)?.available,
-                      requested: getStockStatusMessage(cartItem)?.requested,
-                    }) }}
-                  </div>
-                  <div v-else>
-                    {{ t('stock_status.out_of_stock') }}
-                  </div>
-                </template>
-              </UAlert>
+              />
 
               <WebsideCartItemCard :cart-item="cartItem" />
             </UCard>
@@ -456,12 +430,12 @@ useSeoMeta({
           <template #footer>
             <UButton
               :to="localePath('checkout')"
-              :disabled="hasStockIssues"
-              :color="hasStockIssues ? 'warning' : 'secondary'"
+              :disabled="hasProblems"
+              :color="hasProblems ? 'warning' : 'secondary'"
               size="xl"
               block
             >
-              {{ hasStockIssues ? t('fix_stock_issues_first') : t('proceed_to_checkout') }}
+              {{ hasProblems ? t('fix_stock_issues_first') : t('proceed_to_checkout') }}
             </UButton>
             <CheckoutDeliveryAndPayment class="mt-3" />
           </template>
@@ -523,7 +497,7 @@ useSeoMeta({
       <WebsideCartActionBar
         v-if="!initialLoading && cart?.items?.length"
         :total="total"
-        :blocked="hasStockIssues"
+        :blocked="hasProblems"
       />
     </ClientOnly>
   </WebsidePageWrapper>
@@ -557,18 +531,6 @@ el:
   total: Σύνολο
   proceed_to_checkout: Ολοκλήρωση Παραγγελίας
   fix_stock_issues_first: Διόρθωσε τα προβλήματα
-  stock_status:
-    out_of_stock: Το προϊόν δεν είναι διαθέσιμο
-    limited_stock: "Διαθέσιμα μόνο {available} τεμάχια (έχετε {requested} στο καλάθι)"
-    unavailable_title: Μη Διαθέσιμο
-    limited_title: Περιορισμένη Διαθεσιμότητα
-  stock_alert:
-    title: Προβλήματα Διαθεσιμότητας
-    description: Κάποια προϊόντα στο καλάθι σου δεν είναι διαθέσιμα στην επιθυμητή ποσότητα.
-    fix_button: Αυτόματη Διόρθωση
-  stock_fix:
-    success_title: Το καλάθι ενημερώθηκε
-    success_description: Οι ποσότητες προσαρμόστηκαν στη διαθέσιμη προϊόντα.
   recovered:
     title: Καλωσόρισες πίσω!
     description: Κρατήσαμε το καλάθι σου. Έλεγξε τα προϊόντα πριν κάποια εξαντληθούν.
@@ -600,18 +562,6 @@ en:
   total: Total
   proceed_to_checkout: Proceed to Checkout
   fix_stock_issues_first: Fix the problems
-  stock_status:
-    out_of_stock: This product is unavailable
-    limited_stock: "Only {available} in stock (you have {requested} in your cart)"
-    unavailable_title: Unavailable
-    limited_title: Limited Stock
-  stock_alert:
-    title: Stock Problems
-    description: Some products in your cart are not available in the requested quantity.
-    fix_button: Auto Fix
-  stock_fix:
-    success_title: Cart updated
-    success_description: Quantities were adjusted to the available stock.
   recovered:
     title: Welcome back!
     description: We kept your cart. Check the items before any of them sell out.

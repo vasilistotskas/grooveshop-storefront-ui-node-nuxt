@@ -14,5 +14,7 @@ export function useStorePayWays() {
     key: 'footer-pay-ways',
     query: { active: 'true', pageSize: 50 },
     enabled: cartEnabled,
+    // webside's footer hydrates when it comes into view, after the app has.
+    getCachedData: payloadCachedData,
   })
 }

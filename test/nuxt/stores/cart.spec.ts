@@ -2,8 +2,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
+import type { VNode } from 'vue'
 import { useCartStore } from '~/stores/cart'
-import { makeCart, makeCartItem } from '~~/test/fixtures/cart'
+import { makeCart } from '~~/test/fixtures/cart'
+import { failWith } from '~~/test/helpers/api'
 import { setTenant } from '~~/test/helpers/tenant'
 import { validTenantConfig } from '~~/test/fixtures/tenantConfig'
 
@@ -51,8 +53,6 @@ function deferred<T = unknown>() {
   })
   return { promise, resolve }
 }
-
-const t = (key: string, params?: Record<string, unknown>) => useNuxtApp().$i18n.t(key, params ?? {})
 
 const allTrackers = () => [
   pixels.meta.trackAddToCart,
@@ -137,76 +137,91 @@ describe('Cart Store', () => {
     expect(store.getCartItemByProductId(999)).toBeNull()
   })
 
-  describe('stock', () => {
-    const over = makeCartItem({ id: 1, quantity: 10, product: { id: 1, stock: 5 } })
-    const soldOut = makeCartItem({ id: 2, quantity: 1, product: { id: 2, stock: 0 } })
-    const fine = makeCartItem({ id: 3, quantity: 5, product: { id: 3, stock: 20 } })
+  it('names every line the checkout would refuse, and why (`cartLineProblem`)', () => {
+    store.cart = makeCart({ items: [
+      { id: 1, quantity: 10, product: { id: 1, stock: 5 } },
+      { id: 2, product: { id: 2, stock: 0 } },
+      { id: 3, product: { id: 3, active: false } },
+      { id: 4, product: { id: 4 } },
+    ] })
 
-    beforeEach(() => {
-      store.cart = makeCart({ items: [over, soldOut, fine] })
-    })
+    expect(store.problemLines.map(({ item, problem }) => [item.id, problem])).toEqual([[1, 'short'], [2, 'sold_out'], [3, 'not_sold']])
+    expect(store.hasProblems).toBe(true)
 
-    it('flags every line asking for more than is in stock, and the sold-out ones', () => {
-      expect(store.getItemsWithStockIssues.map(item => item.id)).toEqual([1, 2])
-      expect(store.getOutOfStockItems.map(item => item.id)).toEqual([2])
-      expect(store.hasStockIssues).toBe(true)
-    })
+    store.cart = makeCart({ items: [{ id: 4 }] })
+    expect(store.hasProblems).toBe(false)
+  })
 
-    it('reports no issue when every line is within stock', () => {
-      store.cart = makeCart({ items: [fine] })
-
-      expect(store.hasStockIssues).toBe(false)
-    })
+  describe('what one answer tells of the cart (`mergeWarning`)', () => {
+    // Django's words, in whatever language it was asked in, are never shown.
+    const WARNING = 'Left out, says Django.'
+    const LEFT_OUT = 'Κάποια προϊόντα έμειναν εκτός, γιατί δεν χωρούσαν στο καλάθι σου.'
+    const warned = () => makeCart({ mergeWarning: WARNING })
+    const shown = () => useToast().toasts.value.map(({ title, duration }) => ({ title: ((title as () => VNode)()).children, duration }))
+    beforeEach(() => useToast().clear())
 
     it.each([
-      ['a line over its stock', over, true],
-      ['a sold-out line', soldOut, true],
-      ['a line within stock', fine, false],
-    ])('hasStockIssue: %s → %s', (_case, item, expected) => {
-      expect(Boolean(store.hasStockIssue(item))).toBe(expected)
+      ['a load of the cart', '/api/cart', () => store.setupCart()],
+      ['a sign-in\'s read', '/api/cart', () => store.refreshCart()],
+      ['the assistant\'s cart', '/api/cart/claim', () => store.claimCart('3f9c2b6e-1d5a-4c8b-9e7f-2a1b3c4d5e6f')],
+      ['an add', '/api/cart/items', () => store.createCartItem({ product: 1, quantity: 1 })],
+      ['a change of quantity', '/api/cart/items/1', () => store.updateCartItem(1, { quantity: 1 })],
+      ['a coupon', '/api/cart/coupon', () => store.changeCart(() => $api('/api/cart/coupon', { method: 'POST' }))],
+    ])('is said until it is closed, whichever answer has it: %s', async (_answer, route, call) => {
+      api.routes({ [route]: warned() })
+
+      await call()
+
+      expect(shown()).toEqual([{ title: LEFT_OUT, duration: 0 }])
     })
 
-    it('gives the stock a line can still have', () => {
-      expect(store.getAvailableStock(over)).toBe(5)
-      expect(store.getAvailableStock(soldOut)).toBe(0)
+    it('is said once, though a second read follows at once and says nothing', async () => {
+      const answers = [warned(), makeCart()]
+      api.routes({ '/api/cart': () => answers.shift() })
+
+      await Promise.all([store.refreshCart(), store.setupCart()])
+
+      expect(shown()).toEqual([{ title: LEFT_OUT, duration: 0 }])
     })
 
-    it('describes a sold-out line as an out-of-stock error', () => {
-      expect(store.getStockStatusMessage(soldOut)).toEqual({
-        type: 'out_of_stock',
-        message: t('out_of_stock'),
-        severity: 'error',
-      })
+    it('is said when the answer that has it comes too late to be the cart', async () => {
+      const late = deferred()
+      const reads = [() => late.promise, () => makeCart({ items: [{ id: 5 }] })]
+      api.routes({ '/api/cart': () => reads.shift()!(), '/api/cart/items': makeCart({ items: [{ id: 5 }] }) })
+
+      const read = store.refreshCart()
+      await store.createCartItem({ product: 1, quantity: 1 })
+      late.resolve(makeCart({ items: [], mergeWarning: WARNING }))
+      await read
+
+      expect(store.getCartItemIds).toEqual([5])
+      expect(shown()).toEqual([{ title: LEFT_OUT, duration: 0 }])
     })
 
-    it('describes a line over its stock as a warning naming both numbers', () => {
-      expect(store.getStockStatusMessage(over)).toEqual({
-        type: 'limited_stock',
-        message: t('limited_stock', { stock: 5, quantity: 10 }),
-        severity: 'warning',
-        available: 5,
-        requested: 10,
-      })
+    it('is not there for an answer without it', async () => {
+      api.routes({ '/api/cart': makeCart() })
+      await store.refreshCart()
+      expect(shown()).toEqual([])
     })
+  })
 
-    it('has nothing to say about a line within stock', () => {
-      expect(store.getStockStatusMessage(fine)).toBeNull()
-    })
+  it.each([
+    ['fewer are left', 'insufficient_stock', { stock: 1 }, 'short'],
+    ['it is not sold any more', 'product_unavailable', { active: false }, 'not_sold'],
+  ])('reads the cart again when Django refuses a quantity, so that the line says why: %s', async (_why, code, product, problem) => {
+    store.cart = twoLineCart()
+    api.routes({ '/api/cart/items/1': failWith(400, { code }), '/api/cart': makeCart({ items: [{ id: 1, quantity: 2, product: { id: 1, ...product } }] }) })
 
-    it('reads a product with no stock figure as out of stock in every getter, as Django defaults it to 0', () => {
-      // `stock` is optional in the contract; the getters used to disagree
-      // on what its absence means — the message said sold out while the
-      // issue lists and checks said all was well.
-      const noFigure = makeCartItem({ id: 4, quantity: 1, product: { id: 4, stock: undefined } })
-      store.cart = makeCart({ items: [noFigure] })
+    await expect(store.updateCartItem(1, { quantity: 3 })).rejects.toMatchObject({ status: 400 })
+    expect(store.problemLines.map(({ problem }) => problem)).toEqual([problem])
+  })
 
-      expect(store.getAvailableStock(noFigure)).toBe(0)
-      expect(store.getOutOfStockItems.map(item => item.id)).toEqual([4])
-      expect(store.getItemsWithStockIssues.map(item => item.id)).toEqual([4])
-      expect(store.hasStockIssues).toBe(true)
-      expect(Boolean(store.hasStockIssue(noFigure))).toBe(true)
-      expect(store.getStockStatusMessage(noFigure)?.type).toBe('out_of_stock')
-    })
+  it('does not read the cart again when a quantity got no answer, which says nothing of the line', async () => {
+    store.cart = twoLineCart()
+    api.routes({ '/api/cart/items/1': failWith(502), '/api/cart': twoLineCart() })
+
+    await expect(store.updateCartItem(1, { quantity: 3 })).rejects.toMatchObject({ status: 502 })
+    expect(api.callsTo('/api/cart')).toEqual([])
   })
 
   describe('pending', () => {

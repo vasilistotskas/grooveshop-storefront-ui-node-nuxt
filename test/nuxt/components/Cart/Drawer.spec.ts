@@ -181,10 +181,15 @@ describe('Cart/Drawer', () => {
   })
 
   // Checkout sends a cart with a stock problem straight back to the cart.
-  it('blocks checkout while a line has a stock problem, as the cart page does', async () => {
-    useCartStore().cart = makeCart({ items: [{ id: 1, quantity: 3, product: { id: 1, stock: 2 } }] })
+  it.each([
+    ['too few of it', { quantity: 3, product: { id: 1, stock: 2 } }, 'Δεν υπάρχουν τόσα τεμάχια'],
+    ['switched off', { quantity: 1, product: { id: 1, active: false } }, 'Δεν πωλείται πια'],
+  ])('says on the line what is wrong with it, and blocks checkout, as the cart page does: %s', async (_problem, line, words) => {
+    useCartStore().cart = makeCart({ items: [{ id: 1, ...line }] })
 
     await mountDrawer()
+
+    expect(panel().querySelector('li')!.textContent).toContain(words)
 
     expect(link(messages.checkout)).toBeUndefined()
     const blocked = [...panel().querySelectorAll('a, button')].find(control => control.textContent?.trim() === messages.fix_stock_issues_first)!

@@ -1,4 +1,4 @@
-import type { Cart, CartItem } from '~~/shared/openapi/types.gen'
+import type { Cart, CartItem, CartLineLimitError } from '~~/shared/openapi/types.gen'
 import type { ProductOverrides } from './product'
 import { cents, FIXTURE_TIMESTAMP, fixtureUuid, makePricePerUnit, makeProduct } from './product'
 
@@ -6,6 +6,9 @@ import { cents, FIXTURE_TIMESTAMP, fixtureUuid, makePricePerUnit, makeProduct } 
 export type CartItemOverrides = Partial<Omit<CartItem, 'product'>> & {
   product?: ProductOverrides
 }
+
+/** What Django answers with a 400 when a product no longer fits in the cart (`cart.limits.CartLineLimit`). */
+export const CART_FULL: CartLineLimitError = { detail: 'Το καλάθι σου χωράει έως 100 διαφορετικά προϊόντα.', code: 'cart_line_limit', limit: 100 }
 
 /** A cart's overrides; each of `items` is a `makeCartItem` override. */
 export type CartOverrides = Partial<Omit<Cart, 'items'>> & {
@@ -110,6 +113,7 @@ export function makeCart(overrides: CartOverrides = {}): Cart {
     totalItemsUnique: items.length,
     totalWeightGrams: Math.round(sum(item => item.weightInfo.totalWeight)),
     currency: 'EUR',
+    mergeWarning: null,
     promotionDiscount: 0,
     payableTotal: 0,
     freeThresholdValue: 0,
