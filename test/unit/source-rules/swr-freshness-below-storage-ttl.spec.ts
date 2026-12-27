@@ -109,8 +109,7 @@ function routeRulesSwrEntries(routeRules: AstNode): { entries: SwrEntry[], total
     if (
       node.type !== 'ObjectProperty'
       || node.computed
-      || node.key.type !== 'Identifier'
-      || node.key.name !== 'swr'
+      || (node.key.name ?? node.key.value) !== 'swr'
     ) return
 
     totalSwrProps++
@@ -189,7 +188,7 @@ describe('swr freshness stays below the Redis storage TTL', () => {
     const rawSource = readSource(resolve(REPO, 'nuxt.config.ts'))
     const start = routeRules!.start as number
     const end = routeRules!.end as number
-    const looseCount = (withoutComments(rawSource.slice(start, end)).match(/\bswr\s*:/g) ?? []).length
+    const looseCount = (withoutComments(rawSource.slice(start, end)).match(/\bswr['"]?\s*:/g) ?? []).length
 
     const { entries, totalSwrProps } = routeRulesSwrEntries(routeRules!)
     expect(totalSwrProps).toBe(looseCount)

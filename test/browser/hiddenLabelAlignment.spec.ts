@@ -1,6 +1,7 @@
 import type { Locator, Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { fixtureUuid } from '../fixtures/product'
+import { followRequests, inTime, PAGE_LIMIT_MS } from './inTime'
 import { browserStoreUpstream, DESIGNS, faults, hostOf, sectionPath } from './store'
 import type { Design } from './store'
 import { startStorefront } from './storefront'
@@ -22,29 +23,39 @@ afterAll(async () => {
   await storefront?.stop()
 })
 
-async function open(design: Design, path: string, { width = 1440, cart = false } = {}): Promise<Page> {
-  const visitor = await storefront.browser.newContext({
-    locale: 'el-GR',
-    timezoneId: 'Europe/Athens',
-    reducedMotion: 'reduce',
-    viewport: { width, height: 900 },
+/** `check` of the page at `path`, awake. */
+const onPage = (design: Design, path: string, width: number, check: (page: Page) => Promise<void>) =>
+  inTime(`${design} ${path}, ${width} px`, PAGE_LIMIT_MS, async ({ at, open }) => {
+    const visitor = await storefront.browser.newContext({
+      locale: 'el-GR',
+      timezoneId: 'Europe/Athens',
+      reducedMotion: 'reduce',
+      viewport: { width, height: 900 },
+    })
+    try {
+      visitor.on('response', (response) => {
+        if (response.status() >= 400) faults.add(`browser: ${response.status()} ${response.url()}`)
+      })
+      visitor.on('weberror', error => faults.add(`browser: ${error.error()}`))
+      await visitor.addInitScript(() => {
+        Object.defineProperty(navigator, 'connection', { value: { saveData: true } })
+      })
+      // A cart of their own, so the checkout has something to sell.
+      await visitor.addCookies([{ name: 'cart-id', value: fixtureUuid(9, 72), domain: hostOf(design), path: '/' }])
+      const page = await visitor.newPage()
+      followRequests(page, open)
+      at('loading')
+      const response = await page.goto(storefront.url(design, path))
+      if (!response!.ok()) throw new Error(`answered ${response!.status()}: ${[...faults].join('\n')}`)
+      at('waking up')
+      await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
+      at('measuring')
+      await check(page)
+    }
+    finally {
+      await visitor.close()
+    }
   })
-  visitor.on('response', (response) => {
-    if (response.status() >= 400) faults.add(`browser: ${response.status()} ${response.url()}`)
-  })
-  visitor.on('weberror', error => faults.add(`browser: ${error.error()}`))
-  await visitor.addInitScript(() => {
-    Object.defineProperty(navigator, 'connection', { value: { saveData: true } })
-  })
-  if (cart) {
-    await visitor.addCookies([{ name: 'cart-id', value: fixtureUuid(9, 72), domain: hostOf(design), path: '/' }])
-  }
-  const page = await visitor.newPage()
-  const response = await page.goto(storefront.url(design, path))
-  expect(response!.status(), [...faults].join('\n')).toBe(200)
-  await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
-  return page
-}
 
 async function expectTopAligned(input: Locator, button: Locator, label: string) {
   await input.waitFor({ state: 'visible' })
@@ -57,48 +68,30 @@ async function expectTopAligned(input: Locator, button: Locator, label: string) 
 }
 
 describe.each(DESIGNS)('%s: hidden-label field aligns with its button', (design) => {
-  it('aligns coupon and gift-card rows on checkout (desktop and phone)', async () => {
-    for (const width of [1440, 390]) {
-      const page = await open(design, '/checkout', { width, cart: true })
-      try {
-        for (const fieldName of ['Κωδικός κουπονιού', 'Κωδικός δωροκάρτας']) {
-          const input = page.getByLabel(fieldName)
-          const form = page.locator('form', { has: input })
-          const button = form.locator('button[type="submit"]')
-          await expectTopAligned(input, button, `${design} checkout ${width}px ${fieldName}`)
-        }
+  it.each([1440, 390])('aligns coupon and gift-card rows on checkout at %i px', async (width) => {
+    await onPage(design, '/checkout', width, async (page) => {
+      for (const fieldName of ['Κωδικός κουπονιού', 'Κωδικός δωροκάρτας']) {
+        const input = page.getByLabel(fieldName)
+        const button = page.locator('form', { has: input }).locator('button[type="submit"]')
+        await expectTopAligned(input, button, fieldName)
       }
-      finally {
-        await page.context().close()
-      }
-    }
+    })
   })
 
   // `variants/webside/Storefront/GiftCards.vue` does not mount `GiftCardBalanceCheck`.
   it.runIf(design !== 'webside')('aligns the gift-card balance check row on /gift-cards', async () => {
-    const page = await open(design, '/gift-cards', { width: 1440 })
-    try {
+    await onPage(design, '/gift-cards', 1440, async (page) => {
       const input = page.getByLabel('Κωδικός δωροκάρτας')
-      const form = page.locator('form', { has: input })
-      const button = form.locator('button[type="submit"]')
-      await expectTopAligned(input, button, `${design} gift-cards balance check`)
-    }
-    finally {
-      await page.context().close()
-    }
+      const button = page.locator('form', { has: input }).locator('button[type="submit"]')
+      await expectTopAligned(input, button, 'balance check')
+    })
   })
 
   it('aligns the newsletter signup row on desktop', async () => {
-    const page = await open(design, sectionPath('newsletter_signup'), { width: 1440 })
-    try {
-      const section = page.locator('main form').first()
-      const input = section.locator('input[type="email"]')
-      const button = section.locator('button[type="submit"]')
-      await expectTopAligned(input, button, `${design} newsletter_signup`)
-    }
-    finally {
-      await page.context().close()
-    }
+    await onPage(design, sectionPath('newsletter_signup'), 1440, async (page) => {
+      const form = page.locator('main form').first()
+      await expectTopAligned(form.locator('input[type="email"]'), form.locator('button[type="submit"]'), 'newsletter')
+    })
   })
 })
 
