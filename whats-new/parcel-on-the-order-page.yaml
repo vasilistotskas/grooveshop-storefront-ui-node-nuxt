@@ -1,0 +1,11 @@
+kind: improved
+area: sales
+audience: staff
+feature: null
+guide: /admin/sales/orders
+el:
+  title: Ο πελάτης βλέπει το δέμα που ταξιδεύει
+  body: Η σελίδα της παραγγελίας δείχνει τη μεταφορική, τον αριθμό και τον σύνδεσμο του δέματος που στείλατε, και όταν το στείλατε με άλλη μεταφορική. Ό,τι γράφει η πρώτη μεταφορική για το δέμα που αντικαταστήσατε δεν φαίνεται πια στον πελάτη.
+en:
+  title: Customers see the parcel that travels
+  body: The order's page shows the courier, the number and the link of the parcel you sent, also when you sent it with another courier. What the first courier reports of a parcel you replaced is not shown to the customer any more.

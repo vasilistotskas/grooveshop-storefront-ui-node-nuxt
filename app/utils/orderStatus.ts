@@ -31,6 +31,11 @@ export function awaitsDelivery(status: OrderStatus | undefined): boolean {
   return reached > 0 && reached < ORDER_FLOW.indexOf('DELIVERED') + 1
 }
 
+/** The date Django promised at placement, while the order is still coming. */
+export function estimatedDeliveryOf(order: Pick<OrderDetail, 'status' | 'trackingDetails'> | null | undefined): string | null {
+  return awaitsDelivery(order?.status) ? order?.trackingDetails?.estimatedDelivery ?? null : null
+}
+
 const STATUS_COLOR: Record<OrderStatus, NonNullable<BadgeProps['color']>> = {
   PENDING: 'warning',
   PROCESSING: 'warning',
