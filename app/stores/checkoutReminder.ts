@@ -89,7 +89,7 @@ export const useCheckoutReminderStore = defineStore('checkoutReminder', () => {
           await $api(ENDPOINT, { method: 'DELETE' })
         }
         catch (withdrawError) {
-          if (!await cartStore.refreshCart()) {
+          if (await cartStore.refreshCart() === 'failed') {
             log.warn({ action: 'checkoutReminder:withdraw', error: withdrawError })
           }
           else if (requested(cart)) {
@@ -117,7 +117,7 @@ export const useCheckoutReminderStore = defineStore('checkoutReminder', () => {
         // cart, and stays ticked while that cannot be read either.
         const read = await cartStore.refreshCart()
         if (choice.value !== asked) return null
-        choice.value = read ? null : { cart, ticked: true, waiting: false, address: null }
+        choice.value = read !== 'failed' ? null : { cart, ticked: true, waiting: false, address: null }
         return ticked.value ? { kind: 'withdraw', error } : null
       }
     })

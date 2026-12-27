@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { BuilderNode } from '../../shared/types/builder'
 import type { FakeDjangoHandler } from '../helpers/e2e'
-import { DESIGNS, DRESSED, browserStoreUpstream, documentOf, pageSections, sendSavedPage } from './store'
+import { DESIGNS, DRESSED, browserStoreUpstream, documentOf, PAGE_SECTIONS, sendSavedPage } from './store'
 import type { Design } from './store'
 import { startStorefront } from './storefront'
 import type { Storefront } from './storefront'
@@ -25,7 +25,7 @@ const WORDLESS = new Set(['cta_banner_sold_out', 'hero_carousel_pictures'])
 
 /** Every section with a button of its own, as the library adds it and in each look of its own (`DRESSED`). */
 function sectionsWithButtons(design: Design, labelOf: (id: string) => string): Record<string, BuilderNode> {
-  const types = pageSections(design).map(({ type }) => type)
+  const types = PAGE_SECTIONS.map(({ type }) => type)
   const looks: [string, Partial<(typeof DRESSED)[string]>][] = [
     ...types.map((type): [string, typeof looks[number][1]] => [type, { type, settings: SHOWS[type] }]),
     ...Object.entries(DRESSED).filter(([name, { type }]) => types.includes(type) && !WORDLESS.has(name)),

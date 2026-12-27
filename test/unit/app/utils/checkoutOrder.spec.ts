@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { acceptedQuoteChange, acceptedQuoteOf, billingSharesDelivery, buildOrderCreateBody, CHECKOUT_STEP, classifyOrderError, clearPickupPoint, describeCartChange, describeLegalTextsChanged, describeLegalTextUnavailable, describeTotalChange, describeTotalToConfirm, failedStatusOf, paymentOrderCtaLabel, placeOrderAt, quoteRequestOf, refusedResponseOf, rejectionSettlesAttempt, sameExpectedTotal, setDocumentType } from '~/utils/checkoutOrder'
+import { acceptedQuoteChange, acceptedQuoteOf, billingSharesDelivery, buildOrderCreateBody, CHECKOUT_STEP, classifyOrderError, clearPickupPoint, describeCartChange, describeLegalTextsChanged, describeLegalTextUnavailable, describeTotalChange, failedStatusOf, paymentOrderCtaLabel, placeOrderAt, quoteRequestOf, refusedResponseOf, rejectionSettlesAttempt, sameExpectedTotal, setDocumentType } from '~/utils/checkoutOrder'
 import type { OrderCreateBodyContext } from '~/utils/checkoutOrder'
 import { PICKUP_POINT_CHECK_UNAVAILABLE } from '~~/shared/constants/orderRefusals'
 import { makeCheckoutForm } from '~~/test/fixtures/checkoutForm'
@@ -758,15 +758,6 @@ describe('describeLegalTextUnavailable', () => {
     expect(describeLegalTextUnavailable(t)).toEqual({
       title: 'form.submit.error.legal_document_unavailable',
       description: 'form.submit.error.legal_document_unavailable_description',
-    })
-  })
-})
-
-describe('describeTotalToConfirm', () => {
-  it('names the total the page had not shown, for the shopper to accept', () => {
-    expect(describeTotalToConfirm(12.5, t, n)).toEqual({
-      title: 'form.submit.error.total_confirm',
-      description: 'form.submit.error.total_confirm_description {"total":"currency:12.50"}',
     })
   })
 })

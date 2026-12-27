@@ -31,6 +31,8 @@ const { mockLog } = vi.hoisted(() => ({
   mockLog: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }))
 mockNuxtImport('log', () => mockLog)
+const { endRejectedSession } = vi.hoisted(() => ({ endRejectedSession: vi.fn(() => Promise.resolve(false)) }))
+mockNuxtImport('endRejectedSession', () => endRejectedSession)
 
 const IMPRESSION = '3f9c2b6e-1d5a-4c8b-9e7f-2a1b3c4d5e6f'
 
@@ -42,7 +44,7 @@ const twoLineCart = (overrides: { quantity1?: number, currency?: string } = {}) 
   currency: overrides.currency ?? 'EUR',
   items: [
     { id: 1, quantity: overrides.quantity1 ?? 2, product: { id: 1, price: 50, vatPercent: 0, stock: 10 } },
-    { id: 2, quantity: 1, product: { id: 2, price: 30, vatPercent: 0, stock: 0 } },
+    { id: 2, quantity: 1, availableQuantity: 0, product: { id: 2, price: 30, vatPercent: 0 } },
   ],
 })
 
@@ -139,13 +141,13 @@ describe('Cart Store', () => {
 
   it('names every line the checkout would refuse, and why (`cartLineProblem`)', () => {
     store.cart = makeCart({ items: [
-      { id: 1, quantity: 10, product: { id: 1, stock: 5 } },
-      { id: 2, product: { id: 2, stock: 0 } },
-      { id: 3, product: { id: 3, active: false } },
+      { id: 1, quantity: 10, availableQuantity: 5, product: { id: 1 } },
+      { id: 2, product: { id: 2 }, availableQuantity: 0 },
+      { id: 3, product: { id: 3 }, isPurchasable: false, availableQuantity: 0 },
       { id: 4, product: { id: 4 } },
     ] })
 
-    expect(store.problemLines.map(({ item, problem }) => [item.id, problem])).toEqual([[1, 'short'], [2, 'sold_out'], [3, 'not_sold']])
+    expect(store.problemLines.map(({ item, problem }) => [item.id, problem])).toEqual([[1, 'short'], [2, 'none_available'], [3, 'not_sold']])
     expect(store.hasProblems).toBe(true)
 
     store.cart = makeCart({ items: [{ id: 4 }] })
@@ -206,11 +208,11 @@ describe('Cart Store', () => {
   })
 
   it.each([
-    ['fewer are left', 'insufficient_stock', { stock: 1 }, 'short'],
-    ['it is not sold any more', 'product_unavailable', { active: false }, 'not_sold'],
-  ])('reads the cart again when Django refuses a quantity, so that the line says why: %s', async (_why, code, product, problem) => {
+    ['fewer are left', 'insufficient_stock', { availableQuantity: 1 }, 'short'],
+    ['it is not sold any more', 'product_unavailable', { isPurchasable: false, availableQuantity: 0 }, 'not_sold'],
+  ])('reads the cart again when Django refuses a quantity, so that the line says why: %s', async (_why, code, line, problem) => {
     store.cart = twoLineCart()
-    api.routes({ '/api/cart/items/1': failWith(400, { code }), '/api/cart': makeCart({ items: [{ id: 1, quantity: 2, product: { id: 1, ...product } }] }) })
+    api.routes({ '/api/cart/items/1': failWith(400, { code }), '/api/cart': makeCart({ items: [{ id: 1, quantity: 2, product: { id: 1 }, ...line }] }) })
 
     await expect(store.updateCartItem(1, { quantity: 3 })).rejects.toMatchObject({ status: 400 })
     expect(store.problemLines.map(({ problem }) => problem)).toEqual([problem])
@@ -381,21 +383,78 @@ describe('Cart Store', () => {
       store.cart = twoLineCart()
       api.routes({ '/api/cart': cart })
 
-      await expect(store.refreshCart()).resolves.toBe(true)
+      await expect(store.refreshCart()).resolves.toBe('cart')
 
       expect(store.cart).toEqual(cart)
     })
 
-    it.each([
-      ['an empty response', () => null],
-      ['a failure', () => { throw new Error('502') }],
-    ])('keeps the previous cart on %s, and says it read none', async (_case, answer) => {
+    // Emptied in another tab: the session names no cart any more.
+    it('takes the answer that there is no cart', async () => {
+      store.cart = twoLineCart()
+      api.routes({ '/api/cart': () => null })
+
+      await expect(store.refreshCart()).resolves.toBe('none')
+      expect(store.cart).toBeNull()
+    })
+
+    it('keeps the previous cart when the read failed, and says so', async () => {
       const cart = twoLineCart()
       store.cart = cart
-      api.routes({ '/api/cart': answer })
+      api.routes({ '/api/cart': failWith(502, {}) })
 
-      await expect(store.refreshCart()).resolves.toBe(false)
+      await expect(store.refreshCart()).resolves.toBe('failed')
       expect(store.cart).toEqual(cart)
+    })
+  })
+
+  describe('a call Django refuses the shopper\'s token of', () => {
+    const refused = failWith(401, { detail: 'Invalid token.' })
+
+    it.each<[string, () => Promise<unknown>]>([
+      ['the first read', () => store.setupCart()],
+      ['a later read', () => store.refreshCart()],
+      ['an add', () => store.createCartItem({ product: 1, quantity: 1 }).catch(() => {})],
+      ['a change of quantity', () => store.updateCartItem(1, { quantity: 1 }).catch(() => {})],
+      ['a removal', () => store.deleteCartItem(1).catch(() => {})],
+      ['a coupon', () => store.changeCart(() => $api('/api/cart/coupon', { method: 'POST' })).catch(() => {})],
+    ])('is handed to the one way a sign-in ends, and empties no cart: %s', async (_call, call) => {
+      const cart = twoLineCart()
+      store.cart = cart
+      api.routes({ '/api/cart': refused, '/api/cart/items': refused, '/api/cart/items/1': refused, '/api/cart/coupon': refused })
+      endRejectedSession.mockClear()
+
+      await call()
+
+      expect(endRejectedSession).toHaveBeenCalledWith(expect.objectContaining({ status: 401 }))
+      expect(store.cart).toEqual(cart)
+    })
+
+    it('says of a read that it failed, and is no fault of ours', async () => {
+      api.routes({ '/api/cart': refused })
+      mockLog.error.mockClear()
+
+      await expect(store.refreshCart()).resolves.toBe('failed')
+      expect(store.readFailed).toBe(true)
+      expect(mockLog.error).not.toHaveBeenCalled()
+
+      api.routes({ '/api/cart': twoLineCart() })
+      await store.refreshCart()
+      expect(store.readFailed).toBe(false)
+    })
+
+    // The sign-in ended here with its cart: what was asked of it is over, and there is nothing to tell but that.
+    it('tells nobody of a change that ended with the sign-in', async () => {
+      store.cart = twoLineCart()
+      api.routes({ '/api/cart/items': refused, '/api/cart/clear-session': null })
+      endRejectedSession.mockImplementationOnce(async () => {
+        await store.cleanCartState()
+        return true
+      })
+      mockLog.error.mockClear()
+
+      const added = await store.createCartItem({ product: 1, quantity: 1 }).then(() => null, (error: unknown) => error)
+
+      expect([isAborted(added), store.cart, store.error, mockLog.error.mock.calls]).toEqual([true, null, null, []])
     })
   })
 
@@ -462,7 +521,7 @@ describe('Cart Store', () => {
       expect(store.getCartProductIds).toEqual([1, 2])
 
       again.resolve(lines(1, 2))
-      await expect(refresh).resolves.toBe(true)
+      await expect(refresh).resolves.toBe('cart')
       expect(store.getCartProductIds).toEqual([1, 2])
     })
 
@@ -532,11 +591,11 @@ describe('Cart Store', () => {
 
       const setup = store.setupCart()
       const refreshes = [store.refreshCart(), store.refreshCart(), store.refreshCart()]
-      await expect(store.refreshCart()).resolves.toBe(true)
+      await expect(store.refreshCart()).resolves.toBe('cart')
       for (const { resolve } of old) resolve(lines(1))
       await setup
 
-      await expect(Promise.all(refreshes)).resolves.toEqual([true, true, true])
+      await expect(Promise.all(refreshes)).resolves.toEqual(['cart', 'cart', 'cart'])
       expect(store.getCartProductIds).toEqual([1, 2])
       expect(cartReads()).toHaveLength(5)
     })
@@ -546,10 +605,10 @@ describe('Cart Store', () => {
       serve([old.promise, Promise.resolve(null)])
 
       const overtaken = store.refreshCart()
-      await expect(store.refreshCart()).resolves.toBe(false)
+      await expect(store.refreshCart()).resolves.toBe('none')
       old.resolve(lines(1))
 
-      await expect(overtaken).resolves.toBe(false)
+      await expect(overtaken).resolves.toBe('none')
       expect(cartReads()).toHaveLength(2)
     })
 

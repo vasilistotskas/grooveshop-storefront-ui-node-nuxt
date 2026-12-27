@@ -56,6 +56,7 @@ const cartMain = (props: Record<string, unknown> = {}) => makeBuilderSection({ i
 let page: unknown
 let suggest: () => unknown
 const routes = {
+  '/api/cart': () => useCartStore().cart,
   '/api/builder/pages/cart': () => page,
   '/api/recommendations': () => suggest(),
   '/api/shipping/policy': () => [],

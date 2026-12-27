@@ -1,38 +1,10 @@
 <script lang="ts" setup>
 const { loggedIn } = useUserSession()
-const localePath = useLocalePath()
 const { t, n } = useI18n()
-const route = useRoute()
 const toast = useToast()
 
 const cartStore = useCartStore()
-const { hasProblems, cart } = storeToRefs(cartStore)
-
-watchEffect(() => {
-  if (hasProblems.value) {
-    navigateTo(localePath('cart'))
-  }
-})
-
-// Handle return from payment provider after cancellation or failure.
-// Viva Wallet and Stripe hosted checkout redirect back to this page with
-// ?canceled=true or ?error=<code> when the user cancels or payment fails.
-onMounted(() => {
-  if (route.query.canceled) {
-    toast.add({
-      title: t('payment_canceled'),
-      description: t('payment_canceled_description'),
-      color: 'warning',
-    })
-  }
-  else if (route.query.error) {
-    toast.add({
-      title: t('payment_error_title'),
-      description: t('payment_error_description'),
-      color: 'error',
-    })
-  }
-})
+const { cart } = storeToRefs(cartStore)
 
 const {
   formState,
@@ -80,13 +52,13 @@ const {
   addOffer,
   createdOrder,
   isSubmitting,
+  orderHeld,
   giftCards,
   stockError,
   submitError,
   retryWait,
   legalTextsChanged,
-  isStripePayment,
-  isVivaWalletPayment,
+  paymentProvider,
   isOnlinePayment,
   awaitsOnlinePayment,
   onSubmit,
@@ -166,11 +138,6 @@ const shippingSummary = computed(() => {
   return { method, logoPath }
 })
 
-const handleStockRetry = () => {
-  stockError.value = null
-  onSubmit()
-}
-
 // The button, the stepper and the retry all submit the active step's form.
 const { submitButton, submitStep, onStepSelect } = useCheckoutStepForm(currentStep)
 
@@ -179,40 +146,26 @@ const sidebarCtaLabel = computed(() =>
     ? paymentOrderCtaLabel(isOnlinePayment.value, quote.value?.amountDue, t, n)
     : t('continue'),
 )
-const sidebarCtaIcon = computed(() =>
-  currentStep.value === 2 ? undefined : 'i-heroicons-arrow-right',
-)
 // An order is only placed at a total the shopper sees: on the payment
 // step Place order waits for one, and says why while there is none (the
 // quote is refused, or never answered).
-const quoteAccepted = computed(() => Boolean(quote.value?.expectedTotal))
-const quoteMissing = computed(() => currentStep.value === 2 && !quotePending.value && !quoteAccepted.value)
-const sidebarCtaDisabled = computed(() =>
-  currentStep.value === 2 && (!formState.payWay || !quoteAccepted.value || retryWait.value > 0),
-)
+const quoteMissing = computed(() => currentStep.value === 2 && !quotePending.value && !quote.value?.expectedTotal)
+// The button never loses the focus over it: `aria-disabled`, and the submit
+// does nothing meanwhile (`orderHeld`).
+const sidebarCtaHeld = computed(() => currentStep.value === 2 && orderHeld.value)
+const sidebarCtaBusy = computed(() => sidebarCtaHeld.value && (isSubmitting.value || quotePending.value))
+const loadingIcon = useAppConfig().ui.icons.loading
+const sidebarCtaIcon = computed(() => {
+  if (sidebarCtaBusy.value) return loadingIcon
+  return currentStep.value === 2 ? undefined : 'i-heroicons-arrow-right'
+})
+/** The order can be sent again from an alert: on the payment step alone, as its form is what it submits. */
+const canRetryOrder = computed(() => currentStep.value === 2 && !orderHeld.value)
 // Hide the sidebar CTA while the online-payment view owns the main
 // column — that view ships its own Pay / Back controls.
 const showSidebarCta = computed(() => !awaitsOnlinePayment.value)
 
-// After every step change snap the viewport to the absolute top.
-// On mobile the sidebar CTA lives below the order summary; firing it
-// leaves the viewport at the bottom of the page, so the user lands
-// on the new step's bottom edge and has to scroll back up to start
-// filling the form. ``scrollIntoView({ block: 'start' })`` was the
-// first attempt but the layout's ``sticky top-0`` header overlapped
-// the stepper, so the user landed slightly below the page top. A
-// plain ``window.scrollTo(0, 0)`` puts them at the unambiguous top
-// of the page (just under the sticky header) every time.
-//
-// The focus goes to the open step of the stepper: a "Back" in a step leaves
-// with it, and "Continue" stays at the end of a phone's page.
-const main = useTemplateRef<HTMLElement>('main')
-watch(currentStep, async () => {
-  if (!import.meta.client) return
-  await nextTick()
-  main.value?.querySelector<HTMLElement>('[aria-current] button')?.focus({ preventScroll: true })
-  window.scrollTo({ top: 0, behavior: 'smooth' })
-})
+useCheckoutPlace(currentStep, awaitsOnlinePayment)
 
 const onBoundaryError = (error: unknown) => {
   log.error({ action: 'checkout:boundary', error })
@@ -256,10 +209,7 @@ useSeoMeta({
     "
   >
     <!-- Main Content -->
-    <div
-      ref="main"
-      class="flex-1"
-    >
+    <div class="flex-1">
       <OrderAwaitingPaymentReminder class="mb-6" />
 
       <!-- Stock Error Alert -->
@@ -267,15 +217,16 @@ useSeoMeta({
         class="mb-6"
         :error="submitError"
         :retry-wait="retryWait"
-        :can-retry="currentStep === 2 && !sidebarCtaDisabled && !quotePending && !isSubmitting"
+        :can-retry="canRetryOrder"
         @retry="submitStep"
       />
 
       <WebsideCheckoutStockErrorAlert
         v-if="stockError?.show"
         :stock-error="stockError"
+        :can-retry="canRetryOrder"
         @dismiss="stockError = null"
-        @retry="handleStockRetry"
+        @retry="submitStep"
       />
 
       <!-- Stepper. Header clicks go through ``onStepSelect`` so
@@ -285,17 +236,21 @@ useSeoMeta({
            is required: Reka's linear mode silently swallows clicks
            on future steps in ``mousedown.left`` before our handler
            runs, so we keep all the gating server-side. -->
-      <Steps
-        :model-value="currentStep"
-        :linear="false"
-        :items="[
-          { title: t('steps.details'), icon: 'i-heroicons-user-circle' },
-          { title: t('steps.delivery'), icon: 'i-heroicons-truck' },
-          { title: t('steps.payment'), icon: 'i-heroicons-credit-card' },
-        ]"
+      <div
+        ref="stepper"
         class="mb-6"
-        @update:model-value="onStepSelect"
-      />
+      >
+        <Steps
+          :model-value="currentStep"
+          :linear="false"
+          :items="[
+            { title: t('steps.details'), icon: 'i-heroicons-user-circle' },
+            { title: t('steps.delivery'), icon: 'i-heroicons-truck' },
+            { title: t('steps.payment'), icon: 'i-heroicons-credit-card' },
+          ]"
+          @update:model-value="onStepSelect"
+        />
+      </div>
 
       <!-- Every order passes the first step: the store's delivery limits
            and pay ways are stated above its form. -->
@@ -308,11 +263,9 @@ useSeoMeta({
         <ChunkFailureBoundary>
           <!-- Online Payment View (Stripe or Viva Wallet) -->
           <WebsideCheckoutOnlinePaymentView
-            v-if="awaitsOnlinePayment && createdOrder"
-            :created-order="createdOrder"
-            :selected-pay-way="selectedPayWay!"
-            :is-stripe-payment="isStripePayment"
-            :is-viva-wallet-payment="isVivaWalletPayment"
+            v-if="awaitsOnlinePayment && createdOrder && paymentProvider"
+            :order="createdOrder"
+            :provider="paymentProvider"
             @payment-error="onPaymentError"
             @back-to-form="backToForm"
           />
@@ -470,11 +423,11 @@ useSeoMeta({
               block
               trailing
               :icon="sidebarCtaIcon"
-              :loading="isSubmitting || (currentStep === 2 && quotePending)"
-              :disabled="sidebarCtaDisabled"
+              :aria-disabled="sidebarCtaHeld"
+              :aria-busy="sidebarCtaBusy"
               :aria-describedby="currentStep === 2 && retryWait > 0 ? 'checkout-cta-wait' : undefined"
               data-testid="checkout-sidebar-cta"
-              :ui="{ trailingIcon: 'ms-0' }"
+              :ui="{ trailingIcon: ['ms-0', sidebarCtaBusy && 'animate-spin'] }"
             >
               {{ sidebarCtaLabel }}
             </UButton>

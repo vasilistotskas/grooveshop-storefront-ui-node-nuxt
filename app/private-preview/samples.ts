@@ -120,18 +120,18 @@ export function sampleProduct(index: number): Product {
   }
 }
 
-/** A sample product and how many of it are in the cart or the order. */
-interface SampleLine { product: Product, quantity: number }
+/** A sample product, how many of it are in the cart or the order, and how many the cart can have. */
+interface SampleLine { product: Product, quantity: number, available: number }
 export const sampleLines = (): SampleLine[] => [
-  { product: sampleProduct(0), quantity: 2 },
-  { product: sampleProduct(1), quantity: 1 },
+  { product: sampleProduct(0), quantity: 2, available: 20 },
+  { product: sampleProduct(1), quantity: 1, available: 20 },
 ]
 
 /** The lines of the sample cart in each state it is shown in. Of what ran out, one has fewer left than the cart asks for, the other none. */
 const LINES: Readonly<Record<PrivatePageState, () => SampleLine[]>> = {
   'full': sampleLines,
   'empty': () => [],
-  'sold-out': () => sampleLines().map(({ product, quantity }, index) => ({ product: { ...product, stock: index === 0 ? quantity - 1 : 0 }, quantity })),
+  'sold-out': () => sampleLines().map((line, index) => ({ ...line, available: index === 0 ? line.quantity - 1 : 0 })),
 }
 
 const totalOf = (lines: readonly SampleLine[]) => cents(lines.reduce((sum, { product, quantity }) => sum + product.finalPrice * quantity, 0))
@@ -145,7 +145,7 @@ export function sampleCart(lines: readonly SampleLine[] = sampleLines()): Cart {
     user: null,
     mergeWarning: null,
     items: lines.map((line, index) => {
-      const { product, quantity } = line
+      const { product, quantity, available } = line
       const id = FIRST_ID + index + 1
       return {
         id,
@@ -153,6 +153,8 @@ export function sampleCart(lines: readonly SampleLine[] = sampleLines()): Cart {
         cartId: uuid(FIRST_ID),
         product,
         quantity,
+        isPurchasable: true,
+        availableQuantity: available,
         weightInfo: { unitWeight: product.weight?.value ?? 0, totalWeight: gramsOf(line), weightUnit: 'g' },
         price: product.price,
         finalPrice: product.finalPrice,
@@ -343,6 +345,7 @@ export function sampleOrderDetail(locale: string): OrderDetail {
     orderTimeline: [],
     pricingBreakdown: { itemsSubtotal: order.totalPriceItems, shippingCost: order.shippingPrice, grandTotal: order.amountDue },
     analyticsPurchase: null,
+    trackingNumber: '',
     trackingDetails: null,
     hasInvoice: false,
     hasSpecimenReceipt: false,

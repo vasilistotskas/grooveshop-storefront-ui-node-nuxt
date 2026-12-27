@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import type { AxeResults } from 'axe-core'
+import type { Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { editorStoreUpstream } from './editorStore'
 import { DESIGNS } from './store'
@@ -24,13 +25,20 @@ afterAll(async () => {
 })
 
 describe.concurrent.each(DESIGNS)('a new page in the design %s', (design) => {
-  it.each([['a desk', { width: 1440, height: 900 }], ['a phone', { width: 390, height: 844 }]])('starts from a design, picked by keyboard and drawn by the store, on %s', async (_screen, viewport) => {
+  // On a phone the bar has it behind one button.
+  it.each([
+    ['a desk', { width: 1440, height: 900 }, (page: Page) => page.getByRole('button', { name: 'Νέα σελίδα' }).click()],
+    ['a phone', { width: 390, height: 844 }, async (page: Page) => {
+      await page.getByRole('button', { name: 'Περισσότερα', exact: true }).click()
+      await page.getByRole('menuitem', { name: 'Νέα σελίδα' }).click()
+    }],
+  ] as const)('starts from a design, picked by keyboard and drawn by the store, on %s', async (_screen, viewport, openNewPage) => {
     const visitor = await storefront.browser.newContext({ locale: 'el-GR', viewport, reducedMotion: 'reduce' })
     const page = await visitor.newPage()
     page.setDefaultTimeout(15_000)
     await page.goto(storefront.url(design, '/_builder?ticket=once&doc=template:contact'))
 
-    await page.getByRole('button', { name: 'Νέα σελίδα' }).click()
+    await openNewPage(page)
     const dialog = page.getByRole('dialog', { name: 'Νέα σελίδα' })
     const starts = dialog.getByRole('radiogroup', { name: 'Ξεκινήστε από' })
     await starts.getByRole('radio', { name: /^Κενή σελίδα/ }).focus()

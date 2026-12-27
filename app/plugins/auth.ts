@@ -288,14 +288,14 @@ export default defineNuxtPlugin({
       }
     }
 
-    async function navigateToUrl({ path, query, replace = false }: { path: keyof RouteMapI18n, query?: Record<string, string>, replace?: boolean }) {
+    async function navigateToUrl({ path, query }: { path: keyof RouteMapI18n, query?: Record<string, string> }) {
       try {
         const localePath = useLocalePath()
         // A string, not `{ path }`: the router keeps only the pathname of a
         // location object's path, which dropped `next`'s query and hash.
         const url = withQuery(localePath(path), query ?? {})
         log.info({ tag: 'auth', message: 'Navigating to URL', url })
-        return nuxtApp.runWithContext(() => navigateTo(url, { replace }))
+        return nuxtApp.runWithContext(() => moveShopperTo(url))
       }
       catch (error) {
         log.error({ action: 'auth:navigate', error })

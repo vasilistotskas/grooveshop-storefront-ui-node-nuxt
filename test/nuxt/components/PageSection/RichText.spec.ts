@@ -7,6 +7,7 @@ describe('rich_text', () => {
     const wrapper = await mountSuspended(RichText, { route: false, props: { title: 'Η ιστορία μας', content: '<p>Ξεκινήσαμε το 2019.</p>', width } })
     const column = wrapper.get('section').element.firstElementChild!
 
+    // The class is the contract: the column's measure is this class alone, and nothing is laid out here to measure.
     expect(column.classList.contains('max-w-3xl')).toBe(narrow)
     expect([column.querySelector('h2')!.textContent!.trim(), column.querySelector('.article')!.textContent]).toEqual(['Η ιστορία μας', 'Ξεκινήσαμε το 2019.'])
   })

@@ -102,7 +102,6 @@ For a public Django endpoint, drop `requireAllAuthAccessToken` and the `Authoriz
 Modelled on `server/api/cart/index.get.ts`.
 
 ```ts
-import { FetchError } from 'ofetch'
 import { defineEventHandler, useRuntimeConfig } from 'nuxt/server'
 
 export default defineEventHandler(async (event) => {
@@ -113,7 +112,9 @@ export default defineEventHandler(async (event) => {
     const sessionData = await cartSession.getSession()
     const accessToken = await getAllAuthAccessToken(event)
 
+    // `null` says only that a visitor who is not signed in holds no cart.
     if (!sessionData.cartId && !accessToken) {
+      if ((await readUserSession(event)).user) await requireAllAuthAccessToken(event)
       return null
     }
     if (sessionData.cartId) {
@@ -131,14 +132,12 @@ export default defineEventHandler(async (event) => {
     return parsed
   }
   catch (error) {
-    if (error instanceof FetchError && (error.status === 401 || error.status === 403)) {
-      log.info('cart', `Auth expired (${error.status}), returning empty cart`)
-      return null
-    }
     return handleError(event, error)
   }
 })
 ```
+
+A token Django rejects is an error with its status, never an empty answer: the page would show an empty cart to a shopper whose cart waits in Django. The cart store ends the sign-in on that 401 (`endRejectedSession`, `app/utils/auth.ts`), as whoever calls a signed-in route from the browser can.
 
 ### 4. `allauth-auth` — endpoints under `server/api/_allauth/app/v1/auth/...`
 

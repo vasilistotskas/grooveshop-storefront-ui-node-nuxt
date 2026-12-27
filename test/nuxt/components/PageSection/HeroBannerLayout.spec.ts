@@ -96,6 +96,8 @@ describe('hero_banner in its layouts', () => {
     const right = (await mountHero({ layout: 'split', image })).get('img')
     const left = (await mountHero({ layout: 'split', image, imagePosition: 'left' })).get('img')
 
+    // The classes are the contract: `object-cover` is what would crop the photograph, and `lg:order-first` alone
+    // moves it before the copy on a desk. Nothing is laid out here to look at instead.
     expect([right.attributes('width'), right.attributes('height'), right.classes().includes('object-cover')]).toEqual(['1600', '900', false])
     expect([right.classes().includes('lg:order-first'), left.classes().includes('lg:order-first')]).toEqual([false, true])
     // On a phone the copy comes first, whichever side the photograph has on a desk.
@@ -105,6 +107,7 @@ describe('hero_banner in its layouts', () => {
   it.each([['with', PROPS.image], ['without', undefined]])('keeps the paragraphs of a split hero\'s copy, %s a photograph', async (_name, image) => {
     const copy = (await mountHero({ layout: 'split', image, subheading: 'Πρώτη.\n\nΔεύτερη.' })).findAll('p').find(line => line.text().includes('Πρώτη'))!
 
+    // The class is the contract: the paragraphs are line breaks in one text, which only this class makes visible.
     expect([copy.element.textContent!.trim(), copy.classes().includes('whitespace-pre-line')]).toEqual(['Πρώτη.\n\nΔεύτερη.', true])
   })
 

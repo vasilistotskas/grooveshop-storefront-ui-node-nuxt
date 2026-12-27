@@ -67,6 +67,7 @@ export function makeOrder(overrides: Partial<OrderDetail> = {}): OrderDetail {
     pricingBreakdown: {},
     // Django's GA4 figures for an order with no lines.
     analyticsPurchase: { currency: 'EUR', value: 0, tax: 0, shipping: 0, items: [] },
+    trackingNumber: '',
     trackingDetails: null,
     hasInvoice: false,
     hasSpecimenReceipt: false,

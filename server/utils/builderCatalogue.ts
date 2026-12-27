@@ -67,7 +67,6 @@ function catalogueBlock(definition: BlockDefinition): CatalogueBlock {
     ...(definition.templates && { templates: [...definition.templates] }),
     ...(definition.anchorOf && { anchorOf: [...definition.anchorOf] }),
     ...(definition.feature && { feature: definition.feature }),
-    ...(definition.designs && { designs: [...definition.designs] }),
     ...(definition.deprecated && { deprecated: true }),
     ...(definition.presets && { presets: definition.presets.map(preset => structuredClone(preset)) }),
   }
@@ -215,17 +214,6 @@ export function buildBlockCatalogue(
 }
 
 /**
- * The definitions a design draws: every one that names no `designs`, and every
- * one that names `design`. Without a design, all of them (the catalogue of the
- * build, for tooling). A block that has a presentation in one design only is
- * declared so (`defineBlock`'s `designs`), and the catalogue of another
- * store's design does not list it: it is neither offered nor accepted there.
- */
-export function definitionsForDesign(definitions: readonly BlockDefinition[], design?: string): BlockDefinition[] {
-  return definitions.filter(definition => design === undefined || definition.designs === undefined || definition.designs.includes(design))
-}
-
-/**
  * Every block of this build: the `*.block.ts` files of `app/blocks`, which
  * `modules/builder-blocks` hands to the server bundle as the `#builder-blocks`
  * virtual module. The one registry `parseDocument` and the catalogue read.
@@ -234,14 +222,14 @@ export const builderBlocks: ReadonlyMap<string, BlockDefinition> = new Map(block
 
 /**
  * The catalogue of `definitions` as the store whose design is `design` (its
- * tenant schema, `?schema=`) is served it: the definitions it draws, its
- * design's document roots and its page types. Without a design, the whole
+ * tenant schema, `?schema=`) is served it: every block and page type, with its
+ * design's document roots and standard documents. Without a design, the whole
  * build's. The one build of a design's catalogue: the route's, and the
  * committed snapshots' (`builderSeeds.spec.ts`), which pass the real blocks;
  * both write it in its short form (`servedCatalogue`).
  */
 export function buildDesignCatalogue(definitions: readonly BlockDefinition[], design?: string): BlockCatalogue {
-  return buildBlockCatalogue(definitionsForDesign(definitions, design), builderDocumentRootsFor(design), staticLayoutPageTypesFor(design), undefined, undefined, undefined, design)
+  return buildBlockCatalogue(definitions, builderDocumentRootsFor(design), undefined, undefined, undefined, undefined, design)
 }
 
 /**
@@ -265,7 +253,7 @@ export const builderCatalogueDocument: BuilderCatalogueDocument = catalogueDocum
 const documentsByDesign = new Map<string, BuilderCatalogueDocument>()
 
 /**
- * The catalogue of what the store whose design is `design` draws, and the
+ * The catalogue of the store whose design is `design`, and the
  * JSON the endpoint serves. A constant of the server bundle per design, so
  * there is one answer for every store of a design until the next deploy: built
  * the first time it is asked for, and the whole build's at load, so a

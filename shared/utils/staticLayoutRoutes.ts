@@ -9,13 +9,6 @@ export interface StaticLayoutRoute {
    */
   readonly requiresLayout: boolean
   /**
-   * The designs the page type exists for (tenant schemas, as a block's
-   * `designs`); none named means every design. A page type whose content
-   * belongs to one design's own sections is declared so, and the other
-   * stores' catalogue does not list it as a template.
-   */
-  readonly designs?: readonly string[]
-  /**
    * The page's ANCHOR: the section that is its working part (the contact
    * form), by block type. The page always draws it exactly once, whatever
    * the store saved (`withPageAnchor`), so what a page is for can never be
@@ -63,7 +56,6 @@ export type LayoutRecordKind = 'product' | 'category' | 'blogPost' | 'blogCatego
 export interface RecordLayoutTemplate {
   readonly record: LayoutRecordKind
   readonly requiresLayout: false
-  readonly designs?: undefined
   /** As `StaticLayoutRoute.anchor`: the product page's buy box, a category's list of products, a post's article. */
   readonly anchor?: string
   /**
@@ -93,7 +85,6 @@ export interface OutletLayoutTemplate {
   /** An address that draws it for the editor's preview: a message's with a key no mail ever held, one the catch-all refuses, or a private page's own (`privatePreviewPath`). */
   readonly preview: `/${string}`
   readonly requiresLayout: false
-  readonly designs?: undefined
   readonly anchor: string
   readonly anchorFirst: true
   /**
@@ -221,8 +212,6 @@ export const STATIC_LAYOUT_ROUTES = {
   'withdrawal': { path: '/withdrawal', requiresLayout: false, anchor: 'withdrawal_form', noindex: true },
   'about': { path: '/about', requiresLayout: true },
   'vision': { path: '/vision', requiresLayout: true },
-  'what-is-microlearning': { path: '/what-is-microlearning', requiresLayout: true, designs: ['webside'] },
-  'why-microlearning': { path: '/why-microlearning', requiresLayout: true, designs: ['webside'] },
 } as const satisfies Readonly<Record<string, LayoutTemplate>>
 
 export type StaticLayoutPageType = keyof typeof STATIC_LAYOUT_ROUTES
@@ -293,16 +282,8 @@ export function isPageAnchor(componentType: string): boolean {
   return ANCHOR_TYPES.has(componentType)
 }
 
-/**
- * The page types a design has: every one that names no `designs` and every
- * one that names `design`. Without a design, all of them.
- */
-export function staticLayoutPageTypesFor(design?: string): StaticLayoutPageType[] {
-  return (Object.keys(STATIC_LAYOUT_ROUTES) as StaticLayoutPageType[]).filter((pageType) => {
-    const { designs }: LayoutTemplate = STATIC_LAYOUT_ROUTES[pageType]
-    return design === undefined || designs === undefined || designs.includes(design)
-  })
-}
+/** Every page type, in the order the editor lists them. */
+export const STATIC_LAYOUT_PAGE_TYPES = Object.keys(STATIC_LAYOUT_ROUTES) as readonly StaticLayoutPageType[]
 
 export function isStaticLayoutPageType(pageType: string): pageType is StaticLayoutPageType {
   return Object.hasOwn(STATIC_LAYOUT_ROUTES, pageType)

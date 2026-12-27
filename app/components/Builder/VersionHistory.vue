@@ -5,7 +5,7 @@ const { notify } = useApiError()
 const store = useBuilderEditorStore()
 const history = useBuilderHistoryStore()
 const { documentKey } = useBuilderEditorView()
-const { documentLabel } = useBuilderLabels()
+const { documentLabel, windowLabel } = useBuilderLabels()
 
 /**
  * Whose history is shown: the page being edited, one of its section groups
@@ -31,7 +31,9 @@ const ICONS = {
   restore: 'i-lucide-history',
 } as const satisfies Record<BuilderHistoryRow['kind'], string>
 
-const open = ref(false)
+/** Opened from the bar's menu, as on a phone: it draws no button of its own. */
+const { inMenu } = defineProps<{ inMenu?: boolean }>()
+const open = defineModel<boolean>('open', { default: false })
 
 const rows = computed(() => builderHistoryRows(store.opened[historyKey.value]?.meta, history.versions))
 const days = computed(() => groupBuilderHistoryByDay(rows.value))
@@ -149,18 +151,23 @@ const panelUi = { body: 'p-0 sm:p-0' }
 <template>
   <USlideover
     v-model:open="open"
-    :title="t('title')"
+    :title="windowLabel('history')"
     :description="t('description', { document: documentLabel(historyKey) })"
     :ui="panelUi"
   >
-    <UTooltip :text="t('title')">
-      <UButton
-        icon="i-lucide-history"
-        color="neutral"
-        variant="ghost"
-        :aria-label="t('title')"
-      />
-    </UTooltip>
+    <template
+      v-if="!inMenu"
+      #default
+    >
+      <UTooltip :text="windowLabel('history')">
+        <UButton
+          icon="i-lucide-history"
+          color="neutral"
+          variant="ghost"
+          :aria-label="windowLabel('history')"
+        />
+      </UTooltip>
+    </template>
 
     <template #body>
       <div
@@ -405,7 +412,6 @@ const panelUi = { body: 'p-0 sm:p-0' }
 
 <i18n lang="yaml">
 el:
-  title: Ιστορικό εκδόσεων
   description: "Αποθηκευμένες και δημοσιευμένες εκδόσεις: {document}"
   subject: Ιστορικό για
   draft: Πρόχειρο
@@ -428,7 +434,7 @@ el:
   readFailed: Η έκδοση δεν άνοιξε
   unreadable:
     title: Αυτή η έκδοση δεν ανοίγει
-    description: Γράφτηκε σε μορφή που αυτή η έκδοση του επεξεργαστή δεν διαβάζει.
+    description: Έχει ενότητα που δεν υπάρχει πια στον επεξεργαστή ή γράφτηκε σε μορφή που δεν διαβάζει. Μένει στο ιστορικό όπως είναι.
   empty:
     title: Δεν υπάρχουν εκδόσεις ακόμη
     description: Οι εκδόσεις δημιουργούνται όταν δημοσιεύετε ή αποθηκεύετε μια έκδοση με όνομα. Οι αυτόματες αποθηκεύσεις δεν δημιουργούν εκδόσεις.
@@ -460,12 +466,11 @@ el:
       description: Περιμένετε να ολοκληρωθεί η αποθήκευση και δοκιμάστε ξανά.
     unreadable:
       title: "Αυτή η έκδοση δεν ανοίγει εδώ: {document}"
-      description: Γράφτηκε σε μορφή που αυτή η έκδοση του επεξεργαστή δεν διαβάζει.
+      description: Έχει ενότητα που δεν υπάρχει πια στον επεξεργαστή ή γράφτηκε σε μορφή που δεν διαβάζει. Μένει στο ιστορικό όπως είναι.
     failed:
       title: Η επαναφορά απέτυχε
       description: Δεν άλλαξε τίποτα. Δοκιμάστε ξανά σε λίγο.
 en:
-  title: Version history
   description: "Saved and published versions: {document}"
   subject: History of
   draft: Draft
@@ -488,7 +493,7 @@ en:
   readFailed: The version didn't open
   unreadable:
     title: This version can't be opened
-    description: It was written in a format this version of the editor can't read.
+    description: It has a section the editor no longer has, or was written in a format it can't read. It stays in the history as it is.
   empty:
     title: No versions yet
     description: Versions are made when you publish or save a named version. Autosaves don't make versions.
@@ -520,7 +525,7 @@ en:
       description: Wait for saving to finish and try again.
     unreadable:
       title: "This version can't be opened here: {document}"
-      description: It was written in a format this version of the editor can't read.
+      description: It has a section the editor no longer has, or was written in a format it can't read. It stays in the history as it is.
     failed:
       title: Restoring failed
       description: Nothing was changed. Try again in a moment.

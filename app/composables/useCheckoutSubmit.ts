@@ -50,6 +50,17 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
   // State management
   const currentStep = ref(0)
   const createdOrder = ref<OrderDetail | null>(null)
+
+  // The checkout stays open, until there is an order, only for a cart it takes,
+  // as it opened for one (`middleware/checkout-admission.ts`): whichever read
+  // finds that another tab emptied it, or that a line would be refused, the cart
+  // page says what is wrong. The server has judged it at the door.
+  const stillOnPage = useStillOnPage()
+  if (import.meta.client) {
+    watch(() => createdOrder.value === null && !cartStore.canCheckOut, async (refused) => {
+      if (refused && stillOnPage()) await navigateTo(localePath('cart'))
+    }, { immediate: true })
+  }
   // An order placed to be paid on the provider's page is remembered in this
   // browser: Django keeps the cart until it is paid, and a shopper who comes
   // back without paying is shown the order on the cart and the checkout
@@ -218,13 +229,9 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
   } | null>(null)
 
   // Computed
-  const isStripePayment = computed(() => {
-    return selectedPayWay.value?.providerCode === zPaymentProviderEnum.enum.stripe
-  })
-
-  const isVivaWalletPayment = computed(() => {
-    return selectedPayWay.value?.providerCode === zPaymentProviderEnum.enum.viva_wallet
-  })
+  /** The provider on whose page the chosen pay way is paid, `null` for one this build knows none of. */
+  const paymentProvider = computed(() =>
+    zPaymentProviderEnum.safeParse(selectedPayWay.value?.providerCode).data ?? null)
 
   const isOnlinePayment = computed(() => {
     return selectedPayWay.value?.settlement === zSettlementEnum.enum.online
@@ -540,7 +547,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
   const reloadCartAndQuote = (): Promise<void> => {
     const reload = Promise.all([cartStore.refreshCart(), checkoutQuote.refresh()])
       .then(([cartRead]) => {
-        cartUnread.value = !cartRead
+        cartUnread.value = cartRead === 'failed'
       })
       .finally(() => {
         if (cartReload.value === reload) cartReload.value = null
@@ -612,6 +619,16 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
     createdOrder.value || (orderAttempt.value && !isSubmitting.value)
       ? null
       : checkoutQuote.quote.value?.checkoutOffer ?? null)
+
+  /**
+   * No order can be sent now: one is on its way (its automatic retry's wait
+   * included), what it would be made of or cost is being asked again, an
+   * earlier one may be paid yet, or the page shows no total to accept. The
+   * order button says so and stays where the focus is (`aria-disabled`), so
+   * it is the submit that refuses a press, or Enter in a field.
+   */
+  const orderHeld = computed(() =>
+    isSubmitting.value || quotePending.value || retryWait.value > 0 || !acceptedQuoteOf(checkoutQuote.quote.value))
 
   /** The offer cannot be added now: what the page shows, or orders, is about to change. */
   const offerBusy = computed(() => quotePending.value || isSubmitting.value)
@@ -787,29 +804,10 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
     // submit resets the retry counter, an automatic retry preserves it.
     const wasRetry = isRetryReentry.value
     isRetryReentry.value = false
-    // Cancel any pending retry before checking isSubmitting — this
-    // manual submit supersedes the scheduled automatic one. The retry
-    // window HOLDS the guard (isSubmitting stays true so a double-click
-    // cannot race the timer), and the timer callback is the only thing
-    // that releases it — so cancelling the timer without dropping the
-    // guard here would strand isSubmitting=true forever: the very
-    // deadlock 59355197 fixed, reintroduced through the manual-click
-    // door. Caught by the retry-path spec, not by review.
-    if (retryTimeoutId.value) {
-      clearTimeout(retryTimeoutId.value)
-      retryTimeoutId.value = null
-      isSubmitting.value = false
-    }
-
-    if (isSubmitting.value) return
-    // The page says when the order can be sent again; this also stops a
-    // submit by keyboard.
-    if (retryWait.value > 0) return
-    // The cart and its quote are being asked again after a change: the
-    // page does not show yet what an order would be made of, so there is
-    // nothing to accept (the order button waits on `quotePending`; this
-    // also stops a submit by keyboard). What the shopper was told stays.
-    // An offered product on its way into the cart is such a change.
+    // What the shopper was told stays. The automatic retry carries the quote
+    // its click accepted, so of the waits only a cart that is asked for again,
+    // or an offered product on its way into it, holds it too.
+    if (!wasRetry && orderHeld.value) return
     if (cartReload.value || addingOffer.value) return
     // The cart could not be read after the change: say so and ask again;
     // the click after the cart is back may order.
@@ -906,11 +904,11 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
               failedItems: e.failedItems as FailedStockItem[],
             }
             trackCheckoutFailure(e.code)
+            // As after a refused order: the cart, read again, says which line.
+            void reloadCartAndQuote()
 
-            // Scroll to top to show the error alert
-            if (import.meta.client) {
-              window.scrollTo({ top: 0, behavior: 'smooth' })
-            }
+            // The alert is at the top of the page.
+            goToPageTop()
             return
           }
 
@@ -964,22 +962,17 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
         })
         return
       }
-      // No order without a quote the shopper saw and accepted. One the
-      // page never showed is shown now (the order button waits while a
-      // quote is asked for and has no total to accept, so a click lands
-      // here only through a race); a different one is shown as changed:
-      // its total, or its cart at the same total. Either way the next
-      // click accepts it.
+      // No order without a quote the shopper saw and accepted. A different
+      // one is shown as changed: its total, or its cart at the same total,
+      // and the next click accepts it.
       // A changed one is what the cart is now, so its lines are asked
       // again with it: the page then shows what the next click orders.
       const change = acceptedQuoteChange(priced, shown)
       if (change) {
-        failCheckout(shown === null
-          ? describeTotalToConfirm(pricedQuote.amountDue, t, n)
-          : change === 'cart'
-            ? describeCartChange(pricedQuote.amountDue, t, n)
-            : describeTotalChange(pricedQuote.amountDue, t, n))
-        if (shown !== null) void reloadCartAndQuote()
+        failCheckout(change === 'cart'
+          ? describeCartChange(pricedQuote.amountDue, t, n)
+          : describeTotalChange(pricedQuote.amountDue, t, n))
+        void reloadCartAndQuote()
         return
       }
       accepted = priced
@@ -1002,7 +995,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
         trackGa4PaymentInfo()
         await handleOfflinePaymentFlow(ga4Context)
       }
-      else if (isStripePayment.value || isVivaWalletPayment.value) {
+      else if (paymentProvider.value) {
         trackGa4PaymentInfo()
         await handleOnlinePaymentFlow(ga4Context)
       }
@@ -1083,12 +1076,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
     // reaped by auto_cancel_stuck_pending_orders.
     orderAttempt.value = null
     await dropReservations()
-    try {
-      await cartStore.refreshCart()
-    }
-    catch (err) {
-      log.error({ action: 'checkout:backToForm:refreshCart', error: err })
-    }
+    await cartStore.refreshCart()
     // Payment is now step 2 in the 3-step flow (0: info, 1: shipping, 2: payment)
     currentStep.value = 2
   }
@@ -1306,11 +1294,11 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
     retryWait,
     createdOrder,
     isSubmitting,
+    orderHeld,
     loyaltyDiscount,
     giftCards,
     stockError,
-    isStripePayment,
-    isVivaWalletPayment,
+    paymentProvider,
     isOnlinePayment,
     awaitsOnlinePayment,
     onSubmit,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildBlockCatalogue, buildDesignCatalogue, definitionsForDesign } from '~~/server/utils/builderCatalogue'
+import { buildBlockCatalogue, buildDesignCatalogue } from '~~/server/utils/builderCatalogue'
 import { parseDocument } from '~~/shared/builder/document'
 import { BUILDER_DOCUMENT_ROOTS } from '~~/shared/builder/documentRoots'
 import { linkPointers } from '~~/shared/builder/linkPointers'
@@ -148,21 +148,9 @@ describe('the real blocks', () => {
     expect([taken({ subheading: 'α'.repeat(500) }), taken({ layout: 'split', subheading: 'α'.repeat(1501) })]).toEqual([['s1'], []])
   })
 
-  it('keep what a design does not draw out of that design catalogue, and miss nothing it draws', () => {
-    const types = (design?: string) => definitionsForDesign(definitions, design).map(block => block.type)
-
-    expect(types('webside')).toEqual(expect.arrayContaining(['about_content', 'vision_content', 'what_is_microlearning', 'why_microlearning']))
-    for (const design of ['webside', 'ekfyseosfyteias', 'demo']) {
-      expect(types(design)).toEqual(expect.arrayContaining(['contact_panel', 'partner_strip', 'partner', 'pull_quote']))
-    }
-    expect(types('ekfyseosfyteias')).not.toContain('about_content')
-    expect(types('demo')).not.toContain('about_content')
-    expect(types()).toHaveLength(definitions.length)
-  })
-
-  it('make a consistent catalogue of every design: no section allows a child its design does not have', () => {
+  it('make a consistent catalogue of every design', () => {
     for (const design of [undefined, 'webside', 'ekfyseosfyteias', 'demo']) {
-      expect(() => buildBlockCatalogue(definitionsForDesign(definitions, design)), String(design)).not.toThrow()
+      expect(() => buildDesignCatalogue(definitions, design), String(design)).not.toThrow()
     }
   })
 

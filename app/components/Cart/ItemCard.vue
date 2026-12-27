@@ -171,10 +171,9 @@ async function remove() {
           "
         >
           <QuantitySelector
-            :max="cartItem.product.stock"
+            :max="cartItem.availableQuantity"
             :cart-item-id="cartItem.id"
             :label="t('quantity_named', { name })"
-            :no-more="notSold"
           />
         </div>
         <!-- The word «Αφαίρεση» comes with the room for it (from sm up). Below,

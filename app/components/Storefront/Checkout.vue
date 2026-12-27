@@ -1,38 +1,10 @@
 <script lang="ts" setup>
 const { loggedIn } = useUserSession()
-const localePath = useLocalePath()
 const { t, n } = useI18n()
-const route = useRoute()
 const toast = useToast()
 
 const cartStore = useCartStore()
-const { hasProblems, cart } = storeToRefs(cartStore)
-
-watchEffect(() => {
-  if (hasProblems.value) {
-    navigateTo(localePath('cart'))
-  }
-})
-
-// Handle return from payment provider after cancellation or failure.
-// Viva Wallet and Stripe hosted checkout redirect back to this page with
-// ?canceled=true or ?error=<code> when the user cancels or payment fails.
-onMounted(() => {
-  if (route.query.canceled) {
-    toast.add({
-      title: t('payment_canceled'),
-      description: t('payment_canceled_description'),
-      color: 'warning',
-    })
-  }
-  else if (route.query.error) {
-    toast.add({
-      title: t('payment_error_title'),
-      description: t('payment_error_description'),
-      color: 'error',
-    })
-  }
-})
+const { cart } = storeToRefs(cartStore)
 
 const {
   formState,
@@ -81,14 +53,14 @@ const {
   addOffer,
   createdOrder,
   isSubmitting,
+  orderHeld,
   loyaltyDiscount,
   giftCards,
   stockError,
   submitError,
   retryWait,
   legalTextsChanged,
-  isStripePayment,
-  isVivaWalletPayment,
+  paymentProvider,
   isOnlinePayment,
   awaitsOnlinePayment,
   onSubmit,
@@ -121,19 +93,20 @@ onMounted(() => {
   fireInitiateCheckout()
 })
 
-const handleStockRetry = () => {
-  stockError.value = null
-  onSubmit()
-}
-
 // The button, the stepper and the retry all submit the active step's form.
 const { submitButton, submitStep, onStepSelect } = useCheckoutStepForm(currentStep)
 
 // An order is only placed at a total the shopper sees: on the payment
 // step the button waits for one, and says why while there is none (the
 // quote is refused, or never answered).
-const quoteAccepted = computed(() => Boolean(quote.value?.expectedTotal))
-const quoteMissing = computed(() => currentStep.value === 2 && !quotePending.value && !quoteAccepted.value)
+const quoteMissing = computed(() => currentStep.value === 2 && !quotePending.value && !quote.value?.expectedTotal)
+// The button never loses the focus over it: `aria-disabled`, and the submit
+// does nothing meanwhile (`orderHeld`).
+const ctaHeld = computed(() => currentStep.value === 2 && orderHeld.value)
+const ctaBusy = computed(() => ctaHeld.value && (isSubmitting.value || quotePending.value))
+const loadingIcon = useAppConfig().ui.icons.loading
+/** The order can be sent again from an alert: on the payment step alone, as its form is what it submits. */
+const canRetryOrder = computed(() => currentStep.value === 2 && !orderHeld.value)
 
 // "Pay …" names the quote's amount due, the summary's total and the one
 // the order is placed at.
@@ -147,20 +120,7 @@ const ctaLabel = computed(() => {
 // it has its own Pay / Back controls.
 const showNavigation = computed(() => !awaitsOnlinePayment.value)
 
-// After every step change snap the viewport to the absolute top.
-// On mobile the sidebar CTA lives below the order summary; firing it
-// leaves the viewport at the bottom of the page, so the user lands
-// on the new step's bottom edge and has to scroll back up to start
-// filling the form. ``scrollIntoView({ block: 'start' })`` was the
-// first attempt but the layout's ``sticky top-0`` header overlapped
-// the stepper, so the user landed slightly below the page top. A
-// plain ``window.scrollTo(0, 0)`` puts them at the unambiguous top
-// of the page (just under the sticky header) every time.
-watch(currentStep, async () => {
-  if (!import.meta.client) return
-  await nextTick()
-  window.scrollTo({ top: 0, behavior: 'smooth' })
-})
+useCheckoutPlace(currentStep, awaitsOnlinePayment)
 
 const onBoundaryError = (error: unknown) => {
   log.error({ action: 'checkout:boundary', error })
@@ -198,11 +158,13 @@ useSeoMeta({
   <template v-else>
     <!-- Clicks go through `onStepSelect`: backward jumps are free, a
          forward one submits the active step first. -->
-    <CheckoutProgressSteps
-      :current="currentStep"
-      :payment-chosen="Boolean(formState.payWay)"
-      @select="onStepSelect"
-    />
+    <div ref="stepper">
+      <CheckoutProgressSteps
+        :current="currentStep"
+        :payment-chosen="Boolean(formState.payWay)"
+        @select="onStepSelect"
+      />
+    </div>
 
     <div
       class="
@@ -216,30 +178,29 @@ useSeoMeta({
         <CheckoutSubmitError
           :error="submitError"
           :retry-wait="retryWait"
-          :can-retry="currentStep === 2 && Boolean(formState.payWay) && quoteAccepted && !quotePending && !isSubmitting"
+          :can-retry="canRetryOrder"
           @retry="submitStep"
         />
 
         <CheckoutStockErrorAlert
           v-if="stockError?.show"
           :stock-error="stockError"
+          :can-retry="canRetryOrder"
           @dismiss="stockError = null"
-          @retry="handleStockRetry"
+          @retry="submitStep"
         />
 
         <!-- Every order passes the first step: the store's delivery limits
-           and pay ways are stated above its form. -->
+             and pay ways are stated above its form. -->
         <CheckoutDeliveryAndPayment v-if="currentStep === 0 && !awaitsOnlinePayment" />
 
         <NuxtErrorBoundary @error="onBoundaryError">
           <ChunkFailureBoundary>
             <!-- Stripe or Viva Wallet, once the order exists. -->
             <CheckoutOnlinePaymentView
-              v-if="awaitsOnlinePayment && createdOrder"
-              :created-order="createdOrder"
-              :selected-pay-way="selectedPayWay!"
-              :is-stripe-payment="isStripePayment"
-              :is-viva-wallet-payment="isVivaWalletPayment"
+              v-if="awaitsOnlinePayment && createdOrder && paymentProvider"
+              :order="createdOrder"
+              :provider="paymentProvider"
               @payment-error="onPaymentError"
               @back-to-form="backToForm"
             />
@@ -314,8 +275,8 @@ useSeoMeta({
         </NuxtErrorBoundary>
 
         <!-- Below `lg` the summary with the total sits after the button, so
-           the total is stated here, above it (art. 8(2) of Directive
-           2011/83/EU). From `lg` the sticky summary sits beside it. -->
+             the total is stated here, above it (art. 8(2) of Directive
+             2011/83/EU). From `lg` the sticky summary sits beside it. -->
         <div
           v-if="showNavigation"
           class="flex flex-col gap-3"
@@ -343,11 +304,11 @@ useSeoMeta({
             <UButton
               v-bind="submitButton"
               :label="ctaLabel"
-              :icon="currentStep === 2 ? 'i-lucide-lock' : undefined"
+              :icon="ctaBusy ? loadingIcon : currentStep === 2 ? 'i-lucide-lock' : undefined"
               :trailing-icon="currentStep === 2 ? undefined : 'i-lucide-arrow-right'"
               :color="currentStep === 2 ? 'secondary' : 'neutral'"
-              :loading="isSubmitting || (currentStep === 2 && quotePending)"
-              :disabled="currentStep === 2 && (!formState.payWay || !quoteAccepted || retryWait > 0)"
+              :aria-disabled="ctaHeld"
+              :aria-busy="ctaBusy"
               :aria-describedby="currentStep === 2 && retryWait > 0 ? 'checkout-cta-wait' : undefined"
               size="xl"
               data-testid="checkout-cta"
@@ -355,11 +316,12 @@ useSeoMeta({
                 ms-auto
                 max-sm:flex-1 max-sm:justify-center
               "
+              :ui="{ leadingIcon: ctaBusy && 'animate-spin' }"
             />
           </div>
         </div>
         <!-- The order waits for the earlier one's payment. No live region: the
-           alert above says the wait once, this counts it down. -->
+             alert above says the wait once, this counts it down. -->
         <p
           v-if="showNavigation && currentStep === 2 && retryWait > 0"
           id="checkout-cta-wait"
@@ -402,7 +364,7 @@ useSeoMeta({
           </template>
 
           <!-- As the boards draw it: codes and gift cards while the shopper
-             fills in the order, points on the payment page. -->
+               fills in the order, points on the payment page. -->
           <template
             v-if="currentStep < 2"
             #coupon

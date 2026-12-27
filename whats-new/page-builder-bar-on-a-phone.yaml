@@ -1,0 +1,11 @@
+kind: fixed
+area: content
+audience: admin
+feature: null
+guide: /admin/content/page-builder
+el:
+  title: Στο κινητό, όλα τα κουμπιά του Page Builder χωρούν στην οθόνη
+  body: Η «Αναίρεση» και η «Επανάληψη» δεν φαίνονταν ολόκληρες. Τώρα είναι πάντα μπροστά σας, μαζί με τη «Δημοσίευση». Ο Βοηθός, η «Νέα σελίδα», η κοινή προεπισκόπηση και το «Ιστορικό εκδόσεων» είναι στο κουμπί «Περισσότερα», πάνω δεξιά.
+en:
+  title: On a phone, every button of the Page Builder fits the screen
+  body: Undo and Redo were partly off the screen. Now they are always in sight, together with Publish. The Assistant, New page, the shared preview and the version history are behind the "More" button at the top right.

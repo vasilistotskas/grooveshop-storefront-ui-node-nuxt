@@ -5,8 +5,7 @@
  * (`POST /api/orders/<id>/create-checkout-session`), and refuses after with
  * `order_not_payable` or `payment_window_expired`.
  *
- * Shared by the checkout's payment step (`VivaWalletCheckout`,
- * `StripeCheckout`) and the order's own pages (`OrderPayNow`), so every way
+ * Shared by the checkout's payment step (`Checkout/HostedPayment`) and the order's own pages (`OrderPayNow`), so every way
  * to pay asks the same thing.
  *
  * - The success URL is the order's confirmation, with Stripe's

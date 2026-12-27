@@ -97,6 +97,11 @@ describe.each(SUPPORTED_LOCALES)('the editor labels in %s', (locale) => {
     expect(Object.values(labels.templates).every(label => label.trim() !== '')).toBe(true)
   })
 
+  it('name every window the editor\'s bar opens', () => {
+    expect(Object.keys(labels.windows)).toEqual(['newPage', 'share', 'history'])
+    expect(Object.values(labels.windows).every(label => label.trim() !== '')).toBe(true)
+  })
+
   it('name every setting of every block, and only those', () => {
     const named = keysOf(labels.settings).filter(key => key.endsWith('.label')).map(key => key.slice(0, -'.label'.length)).sort()
 

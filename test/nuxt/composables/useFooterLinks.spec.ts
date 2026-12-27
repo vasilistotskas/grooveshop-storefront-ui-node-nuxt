@@ -9,9 +9,8 @@ import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
  * The code-level columns are what a tenant renders until an operator
  * publishes a footer menu — the ordinary path for most stores —
  * so they may only link pages EVERY store has. They used to carry the
- * platform store's own IA ("Όραμα", a Microlearning column), so every
- * tenant advertised another company's concept and linked /vision,
- * /what-is-microlearning and /why-microlearning: crawlable dead links.
+ * platform store's own IA ("Όραμα" and more), so every tenant advertised
+ * another company's concept and linked pages it had not: crawlable dead links.
  * A default link must also never advertise a page a feature gate 404s.
  *
  * Asserted on the `to` values the footer renders, which is what a

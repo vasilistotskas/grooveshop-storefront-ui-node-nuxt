@@ -8,7 +8,8 @@
  *
  * A done step can be revisited and the next one asked for; the page
  * decides (`select` carries the PAGE index), so the per-step validation
- * still gates every forward move.
+ * still gates every forward move. The open step takes the focus after a
+ * change (`useCheckoutPlace`), so it can, though it is no control.
  */
 const props = defineProps<{
   /** The page on screen: 0 details, 1 delivery, 2 payment. */
@@ -22,7 +23,6 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useStoreI18n('components/Checkout/ProgressSteps')
-const progress = useTemplateRef<HTMLElement>('progress')
 
 const items = computed(() => {
   const reviewReached = props.current === 2 && props.paymentChosen
@@ -40,18 +40,10 @@ const items = computed(() => {
     current: item.key !== 'review' && item.page === props.current,
   }))
 })
-// The selected button becomes a div. Focus the new step after it renders,
-// leaving the checkout page in charge of scrolling.
-watch(() => props.current, () => {
-  progress.value?.querySelector<HTMLElement>('[aria-current="step"]')?.focus({ preventScroll: true })
-}, { flush: 'post' })
 </script>
 
 <template>
-  <nav
-    ref="progress"
-    :aria-label="t('label')"
-  >
+  <nav :aria-label="t('label')">
     <ol
       class="
         grid grid-cols-4 gap-2
