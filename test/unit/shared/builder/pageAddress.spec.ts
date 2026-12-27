@@ -2,8 +2,6 @@ import { describe, expect, it } from 'vitest'
 import cases from '~~/test/fixtures/builder/page-address-cases.json'
 import { buildDesignCatalogue } from '~~/server/utils/builderCatalogue'
 import { OWN_DESIGN_SCHEMAS } from '~~/shared/theme/design'
-import { STATIC_LAYOUT_ROUTES } from '~~/shared/utils/staticLayoutRoutes'
-import type { LayoutTemplate } from '~~/shared/utils/staticLayoutRoutes'
 import { realBlocks } from '~~/test/helpers/realBlocks'
 
 /**
@@ -17,16 +15,9 @@ import { realBlocks } from '~~/test/helpers/realBlocks'
  * design's catalogue: a catalogue or a rule that changes on one side without the
  * other fails a suite.
  *
- * A case names the designs that serve the slug (`servedOn`): a page type only
- * one design has, `what-is-microlearning`, is served there and refused on the
- * others.
+ * A case names the designs that serve the slug (`servedOn`).
  */
-const DESIGNS = [...new Set([
-  'default',
-  ...realBlocks.flatMap(definition => definition.designs ?? []),
-  ...OWN_DESIGN_SCHEMAS,
-  ...Object.values(STATIC_LAYOUT_ROUTES).flatMap((route: LayoutTemplate) => route.designs ?? []),
-])].sort()
+const DESIGNS = ['default', ...OWN_DESIGN_SCHEMAS].sort()
 
 function catalogueServes(design: string, slug: string): boolean {
   const { templates, reservedSegments, pageSlugPattern } = buildDesignCatalogue(realBlocks, design)

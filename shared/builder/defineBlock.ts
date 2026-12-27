@@ -57,10 +57,6 @@ export function defineBlock<Schema extends ZodObject>(config: BlockConfig<Schema
     fail(`kinds must be distinct values of ${BLOCK_KINDS.join(', ')}`)
   }
 
-  if (config.designs !== undefined && (config.designs.length === 0 || new Set(config.designs).size !== config.designs.length || config.designs.some(design => !BUILDER_DESIGN_PATTERN.test(design)))) {
-    fail('designs, when given, must be a non-empty list of distinct tenant schema names')
-  }
-
   if (config.anchorOf !== undefined) {
     if (config.templates !== undefined || config.limits?.maxPerTemplate !== undefined) {
       fail('anchorOf says which templates hold it, once: name no templates and no limits.maxPerTemplate')
@@ -174,8 +170,8 @@ export function defineBlock<Schema extends ZodObject>(config: BlockConfig<Schema
   const required = [...settings].filter(setting => !config.schema.shape[setting]!.safeParse(undefined).success)
   const slots = new Set(Object.keys(config.static ?? {}))
   for (const [design, drawn] of Object.entries(config.editor?.designSettings ?? {})) {
-    if (!BUILDER_DESIGN_PATTERN.test(design) || (config.designs !== undefined && !config.designs.includes(design))) {
-      fail(`editor.designSettings names "${design}", which is not a design that draws the block`)
+    if (!BUILDER_DESIGN_PATTERN.test(design)) {
+      fail(`editor.designSettings names "${design}", which is not a design`)
     }
     if (new Set(drawn).size !== drawn.length || drawn.some(setting => !settings.has(setting) && !slots.has(setting))) {
       fail(`editor.designSettings.${design} must list distinct settings of the schema and static slots`)

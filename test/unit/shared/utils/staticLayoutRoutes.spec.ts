@@ -1,19 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PAGE_ANCHORS, PRIVATE_PAGE_SECTIONS, STATIC_LAYOUT_ROUTES, anchorLeadsPage, anchorOpensPage, layoutAccepts, standardPageTypes, staticLayoutAddress, staticLayoutIndexed, staticLayoutPageTypesFor } from '~~/shared/utils/staticLayoutRoutes'
-
-describe('staticLayoutPageTypesFor', () => {
-  it('lists every page type for no design', () => {
-    expect(staticLayoutPageTypesFor()).toEqual(Object.keys(STATIC_LAYOUT_ROUTES))
-  })
-
-  it('gives a design the page types that name no design and the ones that name it', () => {
-    expect(staticLayoutPageTypesFor('webside')).toEqual(Object.keys(STATIC_LAYOUT_ROUTES))
-  })
-
-  it('leaves the page types of another design out', () => {
-    expect(staticLayoutPageTypesFor('ekfyseosfyteias')).toEqual(['home', 'products', 'products-category', 'product', 'search', 'blog', 'blog-category', 'blog-categories', 'blog-author', 'blog-post', 'blog-post-middle', 'offers', 'gift-cards', 'loyalty-program', 'content-page', 'message', 'cart', 'checkout', 'checkout-success', 'account', 'account-page', 'sign-in', 'sign-up', 'not-found', 'contact', 'feedback', 'withdrawal', 'about', 'vision'])
-  })
-})
+import { PAGE_ANCHORS, PRIVATE_PAGE_SECTIONS, STATIC_LAYOUT_ROUTES, anchorLeadsPage, anchorOpensPage, layoutAccepts, standardPageTypes, staticLayoutAddress, staticLayoutIndexed } from '~~/shared/utils/staticLayoutRoutes'
 
 describe('standardPageTypes', () => {
   it('is the anchor alone, but for the cart, and the product page, whose order each design has', () => {

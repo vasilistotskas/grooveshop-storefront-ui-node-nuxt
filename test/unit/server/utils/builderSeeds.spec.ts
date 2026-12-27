@@ -1,11 +1,9 @@
 import { readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { definitionsForDesign, servedCatalogue } from '~~/server/utils/builderCatalogue'
+import { servedCatalogue } from '~~/server/utils/builderCatalogue'
 import { parseDocument } from '~~/shared/builder/document'
 import { OWN_DESIGN_SCHEMAS } from '~~/shared/theme/design'
-import { STATIC_LAYOUT_ROUTES } from '~~/shared/utils/staticLayoutRoutes'
-import type { LayoutTemplate } from '~~/shared/utils/staticLayoutRoutes'
 import home from '~~/test/fixtures/builder/seeds/home.json'
 import type { BuilderDocument } from '~~/shared/types/builder'
 import { realBlocks } from '~~/test/helpers/realBlocks'
@@ -21,10 +19,9 @@ import { realBlocks } from '~~/test/helpers/realBlocks'
  * - `catalogue/<design>.json`: the catalogue payload `GET
  *   /api/builder/catalogue?schema=<design>` serves, pretty-printed, one file
  *   per catalogue the route answers with. A store is served the catalogue of
- *   its design (`servedCatalogue`: its blocks, its theme's contrast rules
- *   and defaults, its page types), so there is one file for each tenant schema
- *   the build names (a block's or a page type's `designs`, a store with its own
- *   design: `OWN_DESIGN_SCHEMAS`), and `default.json` for every other store,
+ *   its design (`servedCatalogue`: every block, with its theme's contrast rules
+ *   and defaults), so there is one file for each store with its own design
+ *   (`OWN_DESIGN_SCHEMAS`), and `default.json` for every other store,
  *   which all get the platform default design's. A new store is one of those.
  * - `seeds/*.json`: the documents a new store starts with, as `{key, document,
  *   i18n}`. They are data, edited by hand and reviewed in the diff; a new store
@@ -55,11 +52,7 @@ const definitions = realBlocks
 const OTHER_STORE = 'default'
 
 /** Every tenant schema the build serves a catalogue of its own. */
-const NAMED_DESIGNS = [...new Set([
-  ...definitions.flatMap(definition => definition.designs ?? []),
-  ...Object.values(STATIC_LAYOUT_ROUTES).flatMap((route: LayoutTemplate) => route.designs ?? []),
-  ...OWN_DESIGN_SCHEMAS,
-])].sort()
+const NAMED_DESIGNS = [...OWN_DESIGN_SCHEMAS].sort()
 
 const DESIGNS = [...NAMED_DESIGNS, OTHER_STORE]
 
@@ -106,7 +99,7 @@ describe('the home seed', () => {
     })
 
     it('is valid against its blocks: every section survives the parse unchanged', () => {
-      const registry = new Map(definitionsForDesign(definitions, design).map(block => [block.type, block]))
+      const registry = new Map(definitions.map(block => [block.type, block]))
       const parsed = parseDocument(home.document, 'template', registry, { featureOn: () => true })
 
       expect(parsed.order).toEqual(home.document.order)
@@ -125,7 +118,7 @@ describe('the designs a new page can start from', () => {
   })
 
   it.each(DESIGNS.flatMap(design => pageDesigns.map(([name, document]) => [name, design, document] as const)))('%s is valid against the blocks of a store of %s: every section survives the parse unchanged', (_name, design, document) => {
-    const registry = new Map(definitionsForDesign(definitions, design).map(block => [block.type, block]))
+    const registry = new Map(definitions.map(block => [block.type, block]))
     const parsed = parseDocument(document, 'page', registry, { featureOn: () => true })
 
     expect(parsed.order).toEqual(document.order)

@@ -50,7 +50,7 @@ export function builderPageSettingsHold(documentKey: string, canEdit: boolean, d
   const { kind, name } = parseBuilderDocumentKey(documentKey)
   return {
     texts: builderPageSettingFields(documentKey).length > 0,
-    trail: (kind === 'template' || kind === 'page') && pageTakesTrail(name, design),
+    trail: (kind === 'template' || kind === 'page') && name !== undefined && pageHasTrail(name, design),
     standard: canEdit && builderPageKind(documentKey) && builderDocumentAnchor(documentKey) !== undefined,
     deletion: canEdit && kind === 'page',
   }
