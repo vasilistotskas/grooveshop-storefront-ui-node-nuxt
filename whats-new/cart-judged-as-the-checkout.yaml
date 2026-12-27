@@ -1,0 +1,12 @@
+kind: fixed
+area: sales
+audience: staff
+feature: cart
+requires:
+  - grooveshop-django-api#1483
+el:
+  title: Το καλάθι λέει ό,τι θα πει και η ολοκλήρωση αγοράς
+  body: Όποιος άφηνε απλήρωτη online παραγγελία με τα τελευταία τεμάχια έβλεπε «Εξαντλήθηκε» στο καλάθι του και δεν μπορούσε να συνεχίσει. Τώρα συνεχίζει κανονικά. Και ένα προϊόν που διαγράψατε γράφει «Δεν πωλείται πια» από το καλάθι, όχι στο τέλος της αγοράς.
+en:
+  title: The cart says what the checkout will say
+  body: A shopper who left an online order unpaid with the last items saw "Sold out" in their cart and could not go on. Now they can. And a product you deleted says "No longer sold" already in the cart, not at the end of the purchase.

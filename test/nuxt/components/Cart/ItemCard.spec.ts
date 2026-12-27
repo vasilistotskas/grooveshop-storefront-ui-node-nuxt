@@ -33,7 +33,9 @@ const serverError = failWith(500)
 const LINE: CartItemOverrides = {
   id: 7,
   quantity: 2,
-  product: { id: 3, slug: 'kafetiera', price: 40, discountPercent: 10, stock: 4 },
+  // Of the nine in stock, other carts hold five.
+  availableQuantity: 4,
+  product: { id: 3, slug: 'kafetiera', price: 40, discountPercent: 10, stock: 9 },
 }
 
 /** The removal's toast, as it shows now: "Removing…", then "Removed" with Undo, or the failure. */
@@ -366,9 +368,10 @@ describe.each(trees(CartItemCard, WebsideCartItemCard))('$tree cart line, the pr
   })
 })
 
-describe.each(trees(CartItemCard, WebsideCartItemCard))('$tree cart line of a product that was switched off', ({ C }) => {
-  const mount = async (active: boolean) => {
-    const item = { ...LINE, product: { ...LINE.product, active } }
+describe.each(trees(CartItemCard, WebsideCartItemCard))('$tree cart line of a product that is not sold any more', ({ C }) => {
+  // A deleted product stays active: only the line says that it is not sold.
+  const mount = async (isPurchasable: boolean) => {
+    const item = { ...LINE, isPurchasable, availableQuantity: isPurchasable ? 4 : 0 }
     useCartStore().cart = makeCart({ items: [item] })
     return mountSuspended(C, { route: false, props: { cartItem: makeCartItem(item) } })
   }

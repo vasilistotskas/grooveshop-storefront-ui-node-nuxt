@@ -15,33 +15,33 @@ describe('Cart/LineProblem', () => {
     mountSuspended(LineProblem, { route: false, props: { cartItem: makeCartItem(overrides) } })
 
   it.each([
-    ['is not sold any more', { product: { active: false } }, line.not_sold],
-    ['is sold out', { product: { stock: 0 } }, line.sold_out],
+    ['is not sold any more', { isPurchasable: false, availableQuantity: 0 }, line.not_sold],
+    ['is sold out', { availableQuantity: 0 }, line.sold_out],
   ])('says that a product %s, and to remove it', async (_problem, overrides, words) => {
     expect((await mount(overrides)).text()).toBe(`${words.title}${words.description}`)
   })
 
   it('says how many there are of a product the line has more of', async () => {
-    const wrapper = await mount({ quantity: 3, product: { stock: 2 } })
+    const wrapper = await mount({ quantity: 3, availableQuantity: 2 })
 
     expect(wrapper.text()).toBe(`${line.short.title}Διαθέσιμα: 2. Στο καλάθι σου: 3.`)
   })
 
   it('draws nothing for a line the checkout takes', async () => {
-    expect((await mount({ quantity: 2, product: { stock: 2 } })).find('*').exists()).toBe(false)
+    expect((await mount({ quantity: 2, availableQuantity: 2, product: { stock: 0 } })).find('*').exists()).toBe(false)
   })
 })
 
 describe('Cart/Problems', () => {
   beforeEach(() => setTenant())
 
-  it('names the products under what is wrong with them, a switched-off one beside the sold-out ones', async () => {
+  it('names the products under what is wrong with them, one that is not sold beside the sold-out ones', async () => {
     useCartStore().cart = makeCart({ items: [
       { id: 1, product: { id: 1 } },
-      { id: 2, product: { id: 2, stock: 0 } },
-      { id: 3, product: { id: 3, active: false } },
-      { id: 4, product: { id: 4, stock: 0 } },
-      { id: 5, quantity: 3, product: { id: 5, stock: 2 } },
+      { id: 2, product: { id: 2 }, availableQuantity: 0 },
+      { id: 3, product: { id: 3 }, isPurchasable: false, availableQuantity: 0 },
+      { id: 4, product: { id: 4 }, availableQuantity: 0 },
+      { id: 5, quantity: 3, product: { id: 5 }, availableQuantity: 2 },
     ] })
 
     const wrapper = await mountSuspended(Problems, { route: false })

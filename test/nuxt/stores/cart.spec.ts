@@ -42,7 +42,7 @@ const twoLineCart = (overrides: { quantity1?: number, currency?: string } = {}) 
   currency: overrides.currency ?? 'EUR',
   items: [
     { id: 1, quantity: overrides.quantity1 ?? 2, product: { id: 1, price: 50, vatPercent: 0, stock: 10 } },
-    { id: 2, quantity: 1, product: { id: 2, price: 30, vatPercent: 0, stock: 0 } },
+    { id: 2, quantity: 1, availableQuantity: 0, product: { id: 2, price: 30, vatPercent: 0 } },
   ],
 })
 
@@ -139,9 +139,9 @@ describe('Cart Store', () => {
 
   it('names every line the checkout would refuse, and why (`cartLineProblem`)', () => {
     store.cart = makeCart({ items: [
-      { id: 1, quantity: 10, product: { id: 1, stock: 5 } },
-      { id: 2, product: { id: 2, stock: 0 } },
-      { id: 3, product: { id: 3, active: false } },
+      { id: 1, quantity: 10, availableQuantity: 5, product: { id: 1 } },
+      { id: 2, product: { id: 2 }, availableQuantity: 0 },
+      { id: 3, product: { id: 3 }, isPurchasable: false, availableQuantity: 0 },
       { id: 4, product: { id: 4 } },
     ] })
 
@@ -206,11 +206,11 @@ describe('Cart Store', () => {
   })
 
   it.each([
-    ['fewer are left', 'insufficient_stock', { stock: 1 }, 'short'],
-    ['it is not sold any more', 'product_unavailable', { active: false }, 'not_sold'],
-  ])('reads the cart again when Django refuses a quantity, so that the line says why: %s', async (_why, code, product, problem) => {
+    ['fewer are left', 'insufficient_stock', { availableQuantity: 1 }, 'short'],
+    ['it is not sold any more', 'product_unavailable', { isPurchasable: false, availableQuantity: 0 }, 'not_sold'],
+  ])('reads the cart again when Django refuses a quantity, so that the line says why: %s', async (_why, code, line, problem) => {
     store.cart = twoLineCart()
-    api.routes({ '/api/cart/items/1': failWith(400, { code }), '/api/cart': makeCart({ items: [{ id: 1, quantity: 2, product: { id: 1, ...product } }] }) })
+    api.routes({ '/api/cart/items/1': failWith(400, { code }), '/api/cart': makeCart({ items: [{ id: 1, quantity: 2, product: { id: 1 }, ...line }] }) })
 
     await expect(store.updateCartItem(1, { quantity: 3 })).rejects.toMatchObject({ status: 400 })
     expect(store.problemLines.map(({ problem }) => problem)).toEqual([problem])

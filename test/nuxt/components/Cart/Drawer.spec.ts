@@ -182,8 +182,8 @@ describe('Cart/Drawer', () => {
 
   // Checkout sends a cart with a stock problem straight back to the cart.
   it.each([
-    ['too few of it', { quantity: 3, product: { id: 1, stock: 2 } }, 'Δεν υπάρχουν τόσα τεμάχια'],
-    ['switched off', { quantity: 1, product: { id: 1, active: false } }, 'Δεν πωλείται πια'],
+    ['too few of it', { quantity: 3, availableQuantity: 2 }, 'Δεν υπάρχουν τόσα τεμάχια'],
+    ['not sold any more', { quantity: 1, isPurchasable: false, availableQuantity: 0 }, 'Δεν πωλείται πια'],
   ])('says on the line what is wrong with it, and blocks checkout, as the cart page does: %s', async (_problem, line, words) => {
     useCartStore().cart = makeCart({ items: [{ id: 1, ...line }] })
 

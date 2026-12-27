@@ -41919,19 +41919,11 @@ components:
           description: ΦΠΑ που περιέχεται στο total_price αφού αφαιρεθεί το promotion_discount. Μια έκπτωση τιμής μειώνει τη φορολογητέα βάση, οπότε αυτό είναι το ποσό που θα φέρει το τιμολόγιο. Οι πόντοι Loyalty εξαργυρώνονται στην παραγγελία και δεν αντικατοπτρίζονται εδώ.
         totalItems:
           type: integer
-          description: |-
-            Return the total quantity of all items in the cart.
-
-            Uses annotated value if available (from optimized queryset),
-            otherwise calculates from items.
+          description: The units of all lines.
           readOnly: true
         totalItemsUnique:
           type: integer
-          description: |-
-            Return the number of unique items in the cart.
-
-            Uses annotated value if available (from optimized queryset),
-            otherwise queries the database.
+          description: The number of lines, each a product of its own.
           readOnly: true
         totalWeightGrams:
           type: integer
@@ -42300,6 +42292,14 @@ components:
           maximum: 2147483647
           minimum: 0
           title: Ποσότητα
+        isPurchasable:
+          type: boolean
+          readOnly: true
+          description: Αν το κατάστημα πουλά ακόμα το προϊόν. Η ολοκλήρωση αγοράς δεν δέχεται καλάθι με προϊόν που δεν πωλείται.
+        availableQuantity:
+          type: integer
+          readOnly: true
+          description: Πόσα τεμάχια του προϊόντος μπορεί να έχει αυτό το καλάθι. Η ολοκλήρωση αγοράς δεν δέχεται γραμμή που ζητά περισσότερα. Δεν μετρούν τα τεμάχια που δεσμεύουν άλλα καλάθια. Όσα κρατά μια δική του απλήρωτη παραγγελία μετρούν όταν τα χρειάζεται η γραμμή. Μηδέν για προϊόν που δεν πωλείται.
         weightInfo:
           type: object
           properties:
@@ -42394,12 +42394,14 @@ components:
           format: uuid
           readOnly: true
       required:
+        - availableQuantity
         - cartId
         - createdAt
         - discountPercent
         - discountValue
         - finalPrice
         - id
+        - isPurchasable
         - price
         - priceSavePercent
         - product
@@ -42441,6 +42443,11 @@ components:
         ``cart`` is the same body as ``GET /cart``, read from the cart the
         request resolved (``context["cart"]``) after the write.
       properties:
+        cart:
+          allOf:
+            - $ref: '#/components/schemas/Cart'
+          readOnly: true
+          description: Το ενημερωμένο καλάθι, όπως το επιστρέφει η λήψη καλαθιού
         id:
           type: integer
           readOnly: true
@@ -42456,6 +42463,14 @@ components:
           maximum: 2147483647
           minimum: 0
           title: Ποσότητα
+        isPurchasable:
+          type: boolean
+          readOnly: true
+          description: Αν το κατάστημα πουλά ακόμα το προϊόν. Η ολοκλήρωση αγοράς δεν δέχεται καλάθι με προϊόν που δεν πωλείται.
+        availableQuantity:
+          type: integer
+          readOnly: true
+          description: Πόσα τεμάχια του προϊόντος μπορεί να έχει αυτό το καλάθι. Η ολοκλήρωση αγοράς δεν δέχεται γραμμή που ζητά περισσότερα. Δεν μετρούν τα τεμάχια που δεσμεύουν άλλα καλάθια. Όσα κρατά μια δική του απλήρωτη παραγγελία μετρούν όταν τα χρειάζεται η γραμμή. Μηδέν για προϊόν που δεν πωλείται.
         weightInfo:
           type: object
           properties:
@@ -42549,12 +42564,8 @@ components:
           type: string
           format: uuid
           readOnly: true
-        cart:
-          allOf:
-            - $ref: '#/components/schemas/Cart'
-          readOnly: true
-          description: Το ενημερωμένο καλάθι, όπως το επιστρέφει η λήψη καλαθιού
       required:
+        - availableQuantity
         - cart
         - cartId
         - createdAt
@@ -42562,6 +42573,7 @@ components:
         - discountValue
         - finalPrice
         - id
+        - isPurchasable
         - price
         - priceSavePercent
         - product

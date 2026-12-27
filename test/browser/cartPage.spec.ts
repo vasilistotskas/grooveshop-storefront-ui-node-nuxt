@@ -1,5 +1,6 @@
 import type { BrowserContext } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { atRest } from './atRest'
 import { BROWSER_ACCEPT, requestAs } from '../helpers/e2e'
 import { CART_PAGES, CART_STATES, WORDS, cartCookie, cartStoreUpstream, holdCart, letGo } from './cartStore'
 import type { CartState } from './cartStore'
@@ -61,8 +62,8 @@ describe.concurrent.each(DESIGNS)('the cart in the design %s', (design) => {
     letGo(design, `slow-${state}`)
   }, 30000)
 
-  it.each(['desktop', 'phone'] as const)('says of a product that was switched off that it is not sold, offers no more of it, and names it beside the sold-out one, on a %s', async (viewport) => {
-    const { visitor, address } = await visitorOf(design, undefined, 'switchedOff', viewport)
+  it.each(['desktop', 'phone'] as const)('says of a product that was deleted that it is not sold, offers no more of it, and names it beside the sold-out one, on a %s', async (viewport) => {
+    const { visitor, address } = await visitorOf(design, undefined, 'notSold', viewport)
     const page = await openLive(visitor, address)
     const main = page.locator('#main-content')
     expect(await main.getByText('Δεν πωλείται πια', { exact: true }).count()).toBe(1)
@@ -78,8 +79,22 @@ describe.concurrent.each(DESIGNS)('the cart in the design %s', (design) => {
     await visitor.close()
   }, 30000)
 
+  it('takes a shopper whose own unpaid order holds the last units to the checkout, and leaves them there', async () => {
+    const { visitor, address } = await visitorOf(design, undefined, 'ownOrder')
+    const page = await openLive(visitor, address)
+    expect(await page.locator('#main-content').getByText(/Εξαντλήθηκε|Διόρθωσε/).count()).toBe(0)
+
+    await page.locator(CHECKOUT).click()
+
+    await page.waitForURL(url => url.pathname === '/checkout')
+    await page.locator('input[autocomplete="email"]').waitFor()
+    await atRest(page)
+    expect(new URL(page.url()).pathname).toBe('/checkout')
+    await visitor.close()
+  }, 30000)
+
   it('leaves the total its room in the phone\'s bar, whose button has more words when the cart needs a change', async () => {
-    const { visitor, address } = await visitorOf(design, undefined, 'switchedOff', 'phone')
+    const { visitor, address } = await visitorOf(design, undefined, 'notSold', 'phone')
     const page = await openLive(visitor, address)
     await page.setViewportSize({ width: 320, height: 700 })
     await drawn(page)

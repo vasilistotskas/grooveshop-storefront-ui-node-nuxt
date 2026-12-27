@@ -2932,17 +2932,11 @@ export type Cart = {
      */
   readonly totalVatValue: number
   /**
-     * Return the total quantity of all items in the cart.
-     *
-     * Uses annotated value if available (from optimized queryset),
-     * otherwise calculates from items.
+     * The units of all lines.
      */
   readonly totalItems: number
   /**
-     * Return the number of unique items in the cart.
-     *
-     * Uses annotated value if available (from optimized queryset),
-     * otherwise queries the database.
+     * The number of lines, each a product of its own.
      */
   readonly totalItemsUnique: number
   /**
@@ -3193,6 +3187,14 @@ export type CartItem = {
      */
   quantity?: number
   /**
+     * Αν το κατάστημα πουλά ακόμα το προϊόν. Η ολοκλήρωση αγοράς δεν δέχεται καλάθι με προϊόν που δεν πωλείται.
+     */
+  readonly isPurchasable: boolean
+  /**
+     * Πόσα τεμάχια του προϊόντος μπορεί να έχει αυτό το καλάθι. Η ολοκλήρωση αγοράς δεν δέχεται γραμμή που ζητά περισσότερα. Δεν μετρούν τα τεμάχια που δεσμεύουν άλλα καλάθια. Όσα κρατά μια δική του απλήρωτη παραγγελία μετρούν όταν τα χρειάζεται η γραμμή. Μηδέν για προϊόν που δεν πωλείται.
+     */
+  readonly availableQuantity: number
+  /**
      * Πληροφορίες βάρους για υπολογισμούς αποστολής
      */
   readonly weightInfo: {
@@ -3244,6 +3246,10 @@ export type CartItemCreateRequest = {
  * request resolved (``context["cart"]``) after the write.
  */
 export type CartItemMutationResponse = {
+  /**
+     * Το ενημερωμένο καλάθι, όπως το επιστρέφει η λήψη καλαθιού
+     */
+  cart: Cart
   readonly id: number
   readonly cartId: string
   product: Product
@@ -3251,6 +3257,14 @@ export type CartItemMutationResponse = {
      * Ποσότητα
      */
   quantity?: number
+  /**
+     * Αν το κατάστημα πουλά ακόμα το προϊόν. Η ολοκλήρωση αγοράς δεν δέχεται καλάθι με προϊόν που δεν πωλείται.
+     */
+  readonly isPurchasable: boolean
+  /**
+     * Πόσα τεμάχια του προϊόντος μπορεί να έχει αυτό το καλάθι. Η ολοκλήρωση αγοράς δεν δέχεται γραμμή που ζητά περισσότερα. Δεν μετρούν τα τεμάχια που δεσμεύουν άλλα καλάθια. Όσα κρατά μια δική του απλήρωτη παραγγελία μετρούν όταν τα χρειάζεται η γραμμή. Μηδέν για προϊόν που δεν πωλείται.
+     */
+  readonly availableQuantity: number
   /**
      * Πληροφορίες βάρους για υπολογισμούς αποστολής
      */
@@ -3278,10 +3292,6 @@ export type CartItemMutationResponse = {
      */
   readonly updatedAt: string
   readonly uuid: string
-  /**
-     * Το ενημερωμένο καλάθι, όπως το επιστρέφει η λήψη καλαθιού
-     */
-  cart: Cart
 }
 
 export type CartItemUpdateRequest = {

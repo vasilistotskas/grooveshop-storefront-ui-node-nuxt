@@ -4809,6 +4809,8 @@ export const zCartItem = z.object({
   cartId: z.string().readonly(),
   product: zProduct,
   quantity: z.int().gte(0).lte(2147483647).optional(),
+  isPurchasable: z.boolean().readonly(),
+  availableQuantity: z.int().readonly(),
   weightInfo: z.object({
     unitWeight: z.number(),
     totalWeight: z.number(),
@@ -4925,10 +4927,13 @@ export const zCartClaim = z.object({
  * request resolved (``context["cart"]``) after the write.
  */
 export const zCartItemMutationResponse = z.object({
+  cart: zCart,
   id: z.int().readonly(),
   cartId: z.string().readonly(),
   product: zProduct,
   quantity: z.int().gte(0).lte(2147483647).optional(),
+  isPurchasable: z.boolean().readonly(),
+  availableQuantity: z.int().readonly(),
   weightInfo: z.object({
     unitWeight: z.number(),
     totalWeight: z.number(),
@@ -4947,7 +4952,6 @@ export const zCartItemMutationResponse = z.object({
   createdAt: z.iso.datetime({ offset: true }).readonly(),
   updatedAt: z.iso.datetime({ offset: true }).readonly(),
   uuid: z.uuid().readonly(),
-  cart: zCart,
 })
 
 export const zOrderItemDetail = z.object({

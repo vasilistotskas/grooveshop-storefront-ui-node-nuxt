@@ -20,7 +20,7 @@ const short = computed(() => problem.value === 'short')
     variant="soft"
     :icon="short ? 'i-lucide-triangle-alert' : 'i-lucide-circle-x'"
     :title="t(`${problem}.title`)"
-    :description="t(`${problem}.description`, { available: cartItem.product.stock, requested: cartItem.quantity })"
+    :description="t(`${problem}.description`, { available: cartItem.availableQuantity, requested: cartItem.quantity })"
   />
 </template>
 

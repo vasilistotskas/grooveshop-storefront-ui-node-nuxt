@@ -18,8 +18,11 @@ import { sendSavedPage, wordOf } from './store'
 const CARTS = {
   full: makeCart({ uuid: fixtureUuid(2, 11), items: [{ id: 1, quantity: 1, product: { id: 1 } }, { id: 2, quantity: 2, product: { id: 2 } }] }),
   empty: makeCart({ uuid: fixtureUuid(2, 12), items: [] }),
-  soldOut: makeCart({ uuid: fixtureUuid(2, 13), items: [{ id: 1, quantity: 3, product: { id: 1, stock: 1 } }, { id: 2, quantity: 1, product: { id: 2, stock: 0 } }] }),
-  switchedOff: makeCart({ uuid: fixtureUuid(2, 14), items: [{ id: 1, quantity: 2, product: { id: 1, stock: 9, active: false } }, { id: 2, quantity: 1, product: { id: 2, stock: 0 } }, { id: 3, quantity: 1, product: { id: 3 } }] }),
+  soldOut: makeCart({ uuid: fixtureUuid(2, 13), items: [{ id: 1, quantity: 3, availableQuantity: 1, product: { id: 1 } }, { id: 2, quantity: 1, availableQuantity: 0, product: { id: 2 } }] }),
+  /** A deleted product stays active, and in stock. */
+  notSold: makeCart({ uuid: fixtureUuid(2, 14), items: [{ id: 1, quantity: 2, isPurchasable: false, availableQuantity: 0, product: { id: 1, stock: 9 } }, { id: 2, quantity: 1, availableQuantity: 0, product: { id: 2 } }, { id: 3, quantity: 1, product: { id: 3 } }] }),
+  /** The shopper's own unpaid order took the last units, which the next checkout gives back. */
+  ownOrder: makeCart({ uuid: fixtureUuid(2, 15), items: [{ id: 1, quantity: 3, availableQuantity: 3, product: { id: 1, stock: 0 } }] }),
 }
 export type CartState = keyof typeof CARTS
 export const CART_STATES = Object.keys(CARTS) as CartState[]

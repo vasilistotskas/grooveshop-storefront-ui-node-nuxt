@@ -82,9 +82,9 @@ describe('default Cart/CartButton', () => {
    * the cart, so the chip's `color` prop is the contract here.
    */
   it.each([
-    { case: 'a line exceeds the stock', item: { quantity: 3, product: { stock: 2 } }, color: 'warning' },
-    { case: 'a product is sold out', item: { quantity: 1, product: { stock: 0 } }, color: 'warning' },
-    { case: 'every line is in stock', item: { quantity: 2, product: { stock: 2 } }, color: 'secondary' },
+    { case: 'a line asks for more than the cart can have', item: { quantity: 3, availableQuantity: 2 }, color: 'warning' },
+    { case: 'a product is sold out', item: { quantity: 1, availableQuantity: 0 }, color: 'warning' },
+    { case: 'the cart can have every line', item: { quantity: 2, availableQuantity: 2, product: { stock: 0 } }, color: 'secondary' },
   ])('is $color when $case', async ({ item, color }) => {
     useCartStore().cart = makeCart({ items: [item] })
 
@@ -123,7 +123,7 @@ describe('webside Cart/CartButton', () => {
   // White on the accent in both schemes (4.7:1 on the dark one); Nuxt UI's
   // inverted text is near-black there (3.7:1). The class is the contract.
   it('writes the count in the own text colour of the accent', async () => {
-    useCartStore().cart = makeCart({ items: [{ quantity: 1, product: { stock: 2 } }] })
+    useCartStore().cart = makeCart({ items: [{ quantity: 1 }] })
 
     const wrapper = await mountSuspended(WebsideCartButton, { route: false })
 
@@ -161,9 +161,9 @@ describe('webside Cart/CartButton', () => {
   })
 
   it.each([
-    { case: 'a line exceeds the stock', item: { quantity: 3, product: { stock: 2 } }, color: 'warning' },
-    { case: 'a product is sold out', item: { quantity: 1, product: { stock: 0 } }, color: 'warning' },
-    { case: 'every line is in stock', item: { quantity: 2, product: { stock: 2 } }, color: 'secondary' },
+    { case: 'a line asks for more than the cart can have', item: { quantity: 3, availableQuantity: 2 }, color: 'warning' },
+    { case: 'a product is sold out', item: { quantity: 1, availableQuantity: 0 }, color: 'warning' },
+    { case: 'the cart can have every line', item: { quantity: 2, availableQuantity: 2, product: { stock: 0 } }, color: 'secondary' },
   ])('is $color when $case', async ({ item, color }) => {
     useCartStore().cart = makeCart({ items: [item] })
 
