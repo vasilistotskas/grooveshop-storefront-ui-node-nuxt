@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { setConsent } from '~~/test/helpers/consent'
+import { zGoogleAdsContextRequest } from '~~/shared/openapi/zod.gen'
 
 const STORAGE_KEY = 'google-ads-click-id'
 const BASE_TIME = new Date('2026-12-14T12:00:00Z').getTime()

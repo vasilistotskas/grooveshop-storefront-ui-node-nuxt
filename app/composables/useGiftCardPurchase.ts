@@ -1,4 +1,5 @@
 import type { Stripe, StripeCardElement, StripeElements } from '@stripe/stripe-js'
+import { zPaymentProviderEnum } from '~~/shared/openapi/zod.gen'
 
 /**
  * Buying a gift card: the amounts the store sells (its settings), the

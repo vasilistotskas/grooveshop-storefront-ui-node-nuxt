@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { zOrderCreateDocumentType } from '~~/shared/openapi/zod.gen'
+
 /**
  * Receipt or invoice, on the delivery step: an invoice's address may be
  * the delivery address only for a home delivery (``billingSharesDelivery``).

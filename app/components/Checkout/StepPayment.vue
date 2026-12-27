@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import type { ConsentSentence } from '~~/shared/i18n/consentSentence'
+import { zPaymentProviderEnum } from '~~/shared/openapi/zod.gen'
 
 /**
  * Checkout step 3, as the board draws it: the payment-method card (one

@@ -1,5 +1,6 @@
 import type * as z from 'zod'
 import type { FormSubmitEvent } from '#ui/types'
+import { zUserAddressWriteRequest } from '~~/shared/openapi/zod.gen'
 
 /**
  * The saved-address form, apart from its drawing: a new address

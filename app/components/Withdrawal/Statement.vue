@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { zGiftCardWithdrawalStatusEnum } from '~~/shared/openapi/zod.gen'
+
 /**
  * The statement as Django recorded it: what was withdrawn, when, and where
  * its acknowledgement was emailed. A gift card's says that the card is blocked

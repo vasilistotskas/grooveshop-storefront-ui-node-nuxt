@@ -1,3 +1,5 @@
+import { zPaymentStatusEnum } from '~~/shared/openapi/zod.gen'
+
 /**
  * Everything the order confirmation does that is not its drawing: the
  * order (by the uuid in the route; a missing one is a 404), whether the

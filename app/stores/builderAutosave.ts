@@ -1,3 +1,5 @@
+import { zBuilderDocumentInvalidError, zBuilderRevisionConflict } from '~~/shared/openapi/zod.gen'
+
 /**
  * Where a document's saving stands:
  * - `saved`: the store holds what the editor shows;

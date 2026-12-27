@@ -5,6 +5,7 @@ import { setActivePinia, createPinia } from 'pinia'
 import { useUserStore } from '~/stores/user'
 import { makeUserDetails } from '~~/test/fixtures/user'
 import { failWith } from '~~/test/helpers/api'
+import { zGetProductFavouritesByProductsBody } from '~~/shared/openapi/zod.gen'
 
 /**
  * Plain `{ value }` holders, not refs: the setup plugin watches

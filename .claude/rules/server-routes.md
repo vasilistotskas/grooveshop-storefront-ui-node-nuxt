@@ -118,6 +118,6 @@ Auto-imported in both app and server contexts (via `imports.dirs` and `nitro.imp
 - `types/` — Hand-written types organized by domain: `allAuth.ts` (the storefront's names over the generated allauth types), plus `pagination.ts`, `search.ts`, `meilisearch.ts`, `LoyaltySettings.ts`, `enum/`, `utility/`
 - `schemas/` — Hand-written Zod schemas for what no generated schema describes (`allAuthTotpSvg.ts`: Django's own TOTP setup view, not in either document)
 - Nothing in `shared/` imports Vue or Nuxt UI (`#ui/types`): Nuxt forbids it, and with typed `$fetch` it pulls the app's whole type graph into the shared context. UI-only types live in `app/types/` (the dynamic form schema, ordering options).
-- `openapi/`, `openapi-allauth/` — Auto-generated `types.gen.ts` and `zod.gen.ts` (Django's API, allauth's API)
+- `openapi/`, `openapi-allauth/` — Auto-generated `types.gen.ts` and `zod.gen.ts` (Django's API, allauth's API). `types.gen.ts` is auto-imported everywhere; `zod.gen.ts` is auto-imported on the server (`nitro.imports.dirs`) and excluded from app auto-imports (`hooks['imports:extend']` in `nuxt.config.ts`, #987) so its ~1,930 Zod schemas are not added to Vue's `ComponentCustomProperties`. App and shared code import the few generated Zod schemas they need explicitly from `~~/shared/openapi/zod.gen` or `~~/shared/openapi-allauth/zod.gen`.
 - `constants/` — `Flow2path`, `AuthChangeEvent`, `GSIAuthProcess`, `RedirectToURLs`, `Flows`, `AuthenticatorType`, `defaultSelectOptionChoose`
 - `utils/` — `error.ts` (error helpers), `html.ts` (HTML processing)
