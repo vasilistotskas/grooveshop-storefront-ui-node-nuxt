@@ -26,6 +26,7 @@ export function makePromotion(overrides: Partial<PublicPromotion> = {}): PublicP
     getDiscountPercent: 100,
     excludeDiscountedProducts: false,
     firstOrderOnly: false,
+    usageLimitPerCustomer: null,
     stackable: true,
     endsAt: null,
     rewardProducts: [],
@@ -39,12 +40,15 @@ export function makePromotion(overrides: Partial<PublicPromotion> = {}): PublicP
 /**
  * A `ProductPromotion` as `/api/promotions/product/{id}` serves it, valid
  * against the generated `zProductPromotion`: {@link makePromotion} on the
- * product itself, no price of one piece.
+ * product itself, from two pieces, so no price of one (`TERMS`).
  */
 export function makeProductPromotion(overrides: Partial<ProductPromotion> = {}): ProductPromotion {
   return {
     ...makePromotion(),
+    targetScope: 'PRODUCTS',
+    minQuantity: 2,
     relation: 'PRODUCT',
+    standing: 'TERMS',
     price: null,
     priorPrice: null,
     announcedDiscountPercent: null,

@@ -18,7 +18,7 @@ describe('promotion fixtures', () => {
   })
 
   it('makeProductPromotion parses strictly, with and without its prices', () => {
-    const priced = makeProductPromotion({ price: 9.92, priorPrice: 12.4, announcedDiscountPercent: 20, pricePerUnit: makePricePerUnit(9.92, { priorPrice: 12.4 }) })
+    const priced = makeProductPromotion({ minQuantity: null, standing: 'PRICE', price: 9.92, priorPrice: 12.4, announcedDiscountPercent: 20, pricePerUnit: makePricePerUnit(9.92, { priorPrice: 12.4 }) })
 
     expect(problems(zProductPromotion, makeProductPromotion())).toEqual([])
     expect(problems(zProductPromotion, priced)).toEqual([])

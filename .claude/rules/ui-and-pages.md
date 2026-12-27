@@ -606,9 +606,9 @@ The price, the struck-through number and the "−N%" beside a product are the on
 An offer that asks for nothing more is a reduction of that product's price (Directive 98/6/EC, art. 6a; Django's `docs/offered-prices.md` quotes the texts and holds every case). So its row in "Offers for this product" says what one piece costs with it (`price`), the lowest price of the 30 days before it began (`priorPrice`, through `ProductPriorPrice`), the percent between them and both per unit. Django works all of it out.
 
 - **One component for every design**, `app/components/Product/OfferPrice.vue`; a design's `OfferRow` gives it the size of the price.
-- **What the row claims is `claim(offer)`** (`usePromotionOffer`), never `headline`: with a price it is `announcedDiscountPercent`, and nothing when that is null. The offer's own "-20%" or "-5 €" beside a price could promise more than the law allows. `headline` stays right where an offer is announced in general (`/offers`, the checkout).
-- **`price: null` is an offer with a condition**: the row says its terms, as before.
-- **A shopper with a wholesale price of the product sees none of them**: `useProductPromotions` leaves the four fields out, so no design has to ask.
+- **What a row says is `onProduct(offer)`** (`usePromotionOffer`), never `headline`, `conditions` or the offer's `name` by themselves. It goes by `standing`, what the checkout gives a cart of one piece: `PRICE` says the price, and the percent only when Django announces one; `OUTDONE` says that another offer gives as much; `UNAVAILABLE` claims nothing; `TERMS` (the offer asks for more, or is no price) says the merchant's own name, percentage and amounts. In the other three those could announce a reduction the law does not allow. `headline` stays right where an offer is announced in general (`/offers`, the checkout).
+- **An offer leaves the page at its `endsAt`** (`useMomentPassed`, which the delivery date under the buy button shares), the others are asked for again, and the route keeps no answer past an offer's end.
+- **A shopper with a wholesale price of the product sees none of the prices**: `useProductPromotions` makes such a row `TERMS`, so no design has to ask.
 
 ## The price per unit (`ProductPricePerUnit`)
 

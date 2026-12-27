@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import handler from '~~/server/api/promotions/product/[product_id].get'
 import { backend, cacheOptionsOf, callRoute, createTestEvent, jsonResponse, serveStore } from '~~/test/helpers/nitro'
+import { makeProductPromotion } from '~~/test/fixtures/promotion'
 import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 
 const route = '/api/promotions/product/:product_id'
@@ -53,5 +54,28 @@ describe('GET /api/promotions/product/[product_id]', () => {
     expect(await keyFor('3', 'el')).not.toBe(base)
     expect(await keyFor('2', 'en')).not.toBe(base)
     expect(await keyFor('2', 'el')).toBe(base)
+  })
+
+  describe('an answer with an offer that ends', () => {
+    const answer = async (endsAt: string | null) => {
+      backend.reply([makeProductPromotion({ id: 1 }), makeProductPromotion({ id: 2, endsAt })])
+      const response = await callRoute(handler, { route, url: '/api/promotions/product/2' })
+      expect(response.status).toBe(200)
+      return response.headers.get('cache-control')
+    }
+    const inSeconds = (seconds: number) => new Date(Date.now() + seconds * 1000).toISOString()
+
+    it('is not kept when one ends before the entry would', async () => {
+      expect(await answer(inSeconds(299))).toBe('no-store')
+    })
+
+    it.each([[null], [inSeconds(600)]])('is kept when none does: %s', async (endsAt) => {
+      expect(await answer(endsAt)).not.toBe('no-store')
+    })
+
+    it('is never served past its time', () => {
+      expect(cacheOptionsOf(handler)).toMatchObject({ swr: false, maxAge: 300 })
+      expect(cacheOptionsOf(handler).staleMaxAge).toBeUndefined()
+    })
   })
 })

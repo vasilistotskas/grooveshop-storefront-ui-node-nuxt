@@ -6,7 +6,7 @@ requires:
   - grooveshop-django-api#1469
 el:
   title: Οι προσφορές ενός προϊόντος δείχνουν την τιμή τους
-  body: 'Στις «Προσφορές για αυτό το προϊόν» φαίνεται πόσο κοστίζει ένα τεμάχιο με την προσφορά, η χαμηλότερη τιμή των 30 ημερών πριν από αυτή και το ποσοστό ανάμεσά τους. Όταν ο νόμος δεν επιτρέπει να ανακοινωθεί έκπτωση, φαίνεται μόνο η τιμή.'
+  body: 'Στις «Προσφορές για αυτό το προϊόν» φαίνεται πόσο κοστίζει ένα τεμάχιο με την προσφορά, η χαμηλότερη τιμή των 30 ημερών πριν την έκπτωση και το ποσοστό ανάμεσά τους. Όπου δεν επιτρέπεται να ανακοινωθεί έκπτωση, φαίνεται μόνο η τιμή.'
 en:
   title: A product's offers show their price
-  body: '"Offers for this product" now says what one item costs with the offer, the lowest price of the 30 days before it, and the percentage between them. Where the law does not allow a reduction to be announced, only the price is shown.'
+  body: '"Offers for this product" now says what one item costs with the offer, the lowest price of the 30 days before the reduction, and the percentage between them. Where no reduction may be announced, only the price is shown.'

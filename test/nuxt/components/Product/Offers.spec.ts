@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { ref } from 'vue'
@@ -249,6 +249,9 @@ describe.each(trees(ProductOffers, WebsideProductOffers))('$tree Product/Offers'
       trigger: 'CODE',
       code: 'SUMMER',
       benefitValue: 25,
+      name: '25% σε όλους τους φορτιστές',
+      minQuantity: null,
+      standing: 'PRICE',
       price: 9.3,
       priorPrice: 9.92,
       announcedDiscountPercent: 6,
@@ -266,6 +269,7 @@ describe.each(trees(ProductOffers, WebsideProductOffers))('$tree Product/Offers'
       expect(row.text()).toContain(LABEL)
       expect(row.text()).toContain(EARLIER)
       expect(row.text()).toContain('-6%')
+      // The merchant's own percentage, in the name or of the terms.
       expect(row.text()).not.toContain('25%')
     })
 
@@ -313,6 +317,49 @@ describe.each(trees(ProductOffers, WebsideProductOffers))('$tree Product/Offers'
       expect(pricesPerUnit(await mountPanel())).toEqual(['18,60 ευρώ ανά λίτρο'])
     })
 
+    it('leaves out the name of an automatic one, since it may claim a reduction', async () => {
+      offers = [priced({ trigger: 'AUTOMATIC', code: null, name: '8€ έκπτωση', priorPrice: null, announcedDiscountPercent: null })]
+
+      const text = await textOf()
+
+      expect(text).not.toContain('8€')
+      expect(text).toContain(money(9.3))
+    })
+
+    // The default row leads with a name, webside's with the claim or the price.
+    it.runIf(tree === 'default')('leads with what it is, where an automatic one has no name to say', async () => {
+      offers = [priced({ trigger: 'AUTOMATIC', code: null })]
+
+      expect(await textOf()).toContain('Προσφορά στο καλάθι')
+    })
+
+    it.each([
+      ['a code', { trigger: 'CODE', code: 'SUMMER' }],
+      ['an automatic one', { trigger: 'AUTOMATIC', code: null }],
+    ] as const)('claims nothing for %s that another offer beats, and says why', async (_name, kind) => {
+      offers = [priced({ ...kind, standing: 'OUTDONE', price: null, priorPrice: null, announcedDiscountPercent: null })]
+
+      const row = (await mountPanel()).get('li')
+
+      expect(row.text()).toContain('Μια άλλη προσφορά δίνει το ίδιο ή περισσότερο σε ένα τεμάχιο')
+      expect(row.text()).not.toMatch(/\d+\s?%|€/)
+    })
+
+    it('claims nothing while the product cannot be bought', async () => {
+      offers = [priced({ standing: 'UNAVAILABLE', price: null, priorPrice: null, announcedDiscountPercent: null, maxDiscountAmount: 3 })]
+
+      const text = await textOf()
+
+      expect(text).toContain('SUMMER')
+      expect(text).not.toMatch(/\d+\s?%|€/)
+    })
+
+    it.each([[1, 'Μία φορά για κάθε πελάτη'], [3, 'Έως 3 φορές για κάθε πελάτη']])('says how often a customer may use it: %i', async (usageLimitPerCustomer, words) => {
+      offers = [priced({ usageLimitPerCustomer })]
+
+      expect(await textOf()).toContain(words)
+    })
+
     it('has no price where the offer asks for more, and says its terms as they are', async () => {
       offers = [offer({ relation: 'PRODUCT', benefitValue: 25, minQuantity: 2 })]
 
@@ -333,9 +380,56 @@ describe.each(trees(ProductOffers, WebsideProductOffers))('$tree Product/Offers'
       expect(registerB2BPrice).toHaveBeenCalledWith(2)
       expect(row.find('strong').exists()).toBe(false)
       expect(row.find('s').exists()).toBe(false)
-      expect(row.text()).not.toContain('6%')
+      expect(row.text()).not.toContain('-6%')
       expect(pricesPerUnit(wrapper)).toEqual([])
       expect(row.get('code').text()).toBe('SUMMER')
+      // No reduction of the consumer's price is claimed, so the offer's own terms may be said.
+      expect(row.text()).toContain('25% σε όλους τους φορτιστές')
+    })
+  })
+
+  /** The checkout refuses an offer from its `endsAt` on. */
+  describe('an offer that ends while the page is open', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'], now: new Date('2026-12-27T09:59:00Z') })
+    })
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+    const ending = () => offer({ id: 1, relation: 'PRODUCT', name: 'Ως τις δέκα', endsAt: '2026-12-27T10:00:00Z' })
+    const lasting = () => offer({ id: 2, relation: 'PRODUCT', name: 'Μένει', endsAt: '2099-12-31T00:00:00Z' })
+
+    it('leaves the page at that moment, and the others are asked for again', async () => {
+      offers = [ending(), lasting()]
+      const wrapper = await mountPanel()
+      await vi.advanceTimersByTimeAsync(59_999)
+      expect(wrapper.findAll('li')).toHaveLength(2)
+
+      offers = [lasting()]
+      await vi.advanceTimersByTimeAsync(1)
+      await flushPromises()
+
+      expect(wrapper.findAll('li').map(row => row.text())).toEqual([expect.stringContaining('Μένει')])
+      expect(api.callsTo(OFFERS_URL)).toHaveLength(2)
+    })
+
+    it('stays gone when the answer still has it, and is not asked for in a loop', async () => {
+      offers = [ending(), lasting()]
+      const wrapper = await mountPanel()
+
+      await vi.advanceTimersByTimeAsync(120_000)
+      await flushPromises()
+
+      expect(wrapper.findAll('li')).toHaveLength(1)
+      expect(api.callsTo(OFFERS_URL)).toHaveLength(2)
+    })
+
+    it('is not on a page that was kept past its end', async () => {
+      offers = [{ ...ending(), endsAt: '2026-12-27T09:00:00Z' }]
+
+      const wrapper = await mountPanel()
+
+      expect(wrapper.find('section').exists()).toBe(false)
     })
   })
 })

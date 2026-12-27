@@ -39,14 +39,19 @@ export function usePublicPromotions() {
  * it, are the consumer's, and the response is cached for everybody. A
  * shopper with a wholesale price of the product is charged another one, so
  * their rows have none and say the offer's terms alone.
+ *
+ * An offer that ends while the page is open leaves it at that moment, and the
+ * others are asked for again: the route keeps no answer past an offer's end.
  */
 export async function useProductPromotions(productId: MaybeRefOrGetter<number>) {
   const { locale } = useNuxtApp().$i18n
   const promotionsEnabled = useStoreFeature('promotions')
   const { register, isWholesale } = useB2BPricing()
   onMounted(() => register(toValue(productId)))
+  const inPageScope = useSetupScope()
+  const momentPassed = useMomentPassed()
 
-  const { data: offers } = await useApi(
+  const { data: offers, refresh } = await useApi(
     () => `/api/promotions/product/${toValue(productId)}`,
     {
       key: () => `product-offers-${toValue(productId)}-${locale.value}`,
@@ -57,13 +62,25 @@ export async function useProductPromotions(productId: MaybeRefOrGetter<number>) 
     },
   )
 
-  const rows = computed(() => {
-    if (!promotionsEnabled.value) return []
-    const listed = offers.value ?? []
-    return isWholesale(toValue(productId))
-      ? listed.map(offer => ({ ...offer, price: null, priorPrice: null, announcedDiscountPercent: null, pricePerUnit: null }))
-      : listed
+  /** The checkout refuses an offer from its `endsAt` on: the page lets go of it at that moment. */
+  const endedBy = shallowRef(0)
+  const runsNow = (offer: ProductPromotion) => offer.endsAt === null || Date.parse(offer.endsAt) > endedBy.value
+  const running = computed(() => (promotionsEnabled.value ? (offers.value ?? []).filter(runsNow) : []))
+  const nextEnd = computed(() => {
+    const ends = running.value.flatMap(({ endsAt }) => endsAt === null ? [] : [Date.parse(endsAt)])
+    return ends.length ? Math.min(...ends) : undefined
   })
+  const oneEnded = momentPassed(() => nextEnd.value)
+  inPageScope(() => watch(oneEnded, (ended) => {
+    if (!ended) return
+    endedBy.value = Date.now()
+    // What it gave beside another one is in that one's price too.
+    void refresh()
+  }))
+
+  const rows = computed(() => isWholesale(toValue(productId))
+    ? running.value.map(offer => ({ ...offer, standing: 'TERMS' as const, price: null, priorPrice: null, announcedDiscountPercent: null, pricePerUnit: null }))
+    : running.value)
 
   const specific = computed(() => rows.value.filter(o => o.relation !== 'ORDER'))
   const storeWide = computed(() => rows.value.filter(o => o.relation === 'ORDER'))

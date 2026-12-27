@@ -20,8 +20,8 @@ const HOUR = 60 * 60
  * them, so they stay short:
  *
  * - the product offers change when a promotion's window opens or closes,
- *   and nothing is saved then (`src/promotion/tasks.py`), so no signal purges
- *   `ProductPromotionList`;
+ *   and nothing is saved then: Django's sweep purges `ProductPromotionList`
+ *   within five minutes (`src/promotion/tasks.py`);
  * - `ProductVariantsViewSet` is named in no surface's `nuxt_patterns`.
  */
 describe('cache lifetimes', () => {

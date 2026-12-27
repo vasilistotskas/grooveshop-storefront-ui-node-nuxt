@@ -1,6 +1,9 @@
 import { getRouterParam, getValidatedQuery, useRuntimeConfig } from 'nuxt/server'
 import { getQuery } from 'h3'
 
+/** Seconds an answer is kept: the TTL behind Django's purges. */
+const PRODUCT_OFFERS_MAX_AGE = 60 * 5
+
 /**
  * Offers that apply to one product.
  *
@@ -32,6 +35,12 @@ import { getQuery } from 'h3'
  * the TTL is the backstop rather than the mechanism. The prices are the
  * consumer's for every caller: ``useProductPromotions`` leaves them out for
  * a shopper with a wholesale price.
+ *
+ * The checkout refuses an offer from its ``endsAt`` on, so no entry outlives
+ * one, as ``shipping.product`` does with its date: it is never served stale
+ * (``swr: false``), and an answer with an offer that ends before ``maxAge`` is
+ * up answers ``no-store``, which Nitro does not store. So the refetch
+ * ``useProductPromotions`` makes at that moment reaches Django.
  */
 export default defineCachedRoute(async (event) => {
   requireStoreFeature(event, 'promotions')
@@ -46,19 +55,20 @@ export default defineCachedRoute(async (event) => {
       `${config.apiBaseUrl}/promotion/product/${params.product_id}`,
       { method: 'GET', query },
     )
-    return await parseDataAs(response, zListProductPromotionsResponse)
+    const offers = await parseDataAs(response, zListProductPromotionsResponse)
+    const keptUntil = Date.now() + PRODUCT_OFFERS_MAX_AGE * 1000
+    if (offers.some(({ endsAt }) => endsAt !== null && Date.parse(endsAt) < keptUntil)) {
+      event.res.headers.set('Cache-Control', 'no-store')
+    }
+    return offers
   }
   catch (error) {
     return handleError(event, error)
   }
 }, {
   name: 'ProductPromotionList',
-  // Matches the offers listing: an offer is a commercial commitment
-  // with an end date, so serving a stale one means advertising a
-  // discount the cart will refuse.
-  maxAge: 60 * 5,
-  staleMaxAge: 60 * 30,
-  swr: true,
+  maxAge: PRODUCT_OFFERS_MAX_AGE,
+  swr: false,
   getKey: event =>
     tenantCacheKey(
       event,

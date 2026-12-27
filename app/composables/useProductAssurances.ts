@@ -30,9 +30,6 @@ export interface ShippingLineRoom {
   cart: string
 }
 
-/** The longest delay `setTimeout` keeps (a signed 32-bit count of ms); a longer one fires at once. */
-const MAX_TIMER_DELAY_MS = 2 ** 31 - 1
-
 /** How long to wait before the one further request for a date Django still gave as it was. */
 const EXPIRY_RETRY_MS = 10_000
 
@@ -90,9 +87,8 @@ export async function useProductAssurances(productId: MaybeRefOrGetter<number | 
   const cartProgress = computed(() => cart.value?.items.length ? cart.value.freeShippingProgress : null)
 
   const cartEnabled = useStoreFeature('cart')
-  // The mounted flag and the scope of the watchers below are made before the
-  // first `await`, while the component instance is current.
-  const mounted = useMounted()
+  // Made before the first `await`, while the component instance is current.
+  const momentPassed = useMomentPassed()
   const inPageScope = useSetupScope()
   // Both start before either is awaited: a composable keeps its Nuxt context
   // only until its first `await`.
@@ -111,30 +107,10 @@ export async function useProductAssurances(productId: MaybeRefOrGetter<number | 
     return until ? new Date(until).getTime() : undefined
   })
 
-  /**
-   * The answer's date is past its validity: judged on the client after mount
-   * only, so hydration agrees with the server's render, and turned at that
-   * very moment by a timer, never by a clock that ticks past it.
-   */
-  const estimateExpired = shallowRef(false)
-  let expiryTimer: ReturnType<typeof setTimeout> | undefined
-  const judgeExpiry = (until: number) => {
-    const left = until - Date.now()
-    estimateExpired.value = left <= 0
-    // A delay past setTimeout's limit fires at once: wait the limit, then judge again.
-    if (left > 0) expiryTimer = setTimeout(() => judgeExpiry(until), Math.min(left, MAX_TIMER_DELAY_MS))
-  }
+  /** The answer's date is past its validity. */
+  const estimateExpired = momentPassed(() => validUntil.value)
 
   inPageScope(() => {
-    watchEffect((onCleanup) => {
-      const until = validUntil.value
-      if (!mounted.value || until === undefined) {
-        estimateExpired.value = false
-        return
-      }
-      judgeExpiry(until)
-      onCleanup(() => clearTimeout(expiryTimer))
-    })
     // The watcher fires when the date turns past. The route stores no answer
     // whose date runs out within its cache time, so the refetch reaches
     // Django. A shopper's clock a little ahead of the server's asks before
