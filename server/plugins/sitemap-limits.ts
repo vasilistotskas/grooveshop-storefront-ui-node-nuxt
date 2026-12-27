@@ -15,7 +15,8 @@ import { defineNitroPlugin } from 'nitropack/runtime'
  *
  * Past a limit no search engine takes the file, so it is answered as an
  * incomplete one (`markSitemapIncomplete`). The last good one then lasts only
- * until the next release or content change; after that every request builds the
+ * until the storage TTL (`CACHE_STORAGE_TTL_SECONDS`, 24 hours), the next
+ * release, or a content change removes it; after that every request builds the
  * whole file for a 503. The split has to be there before the limit.
  */
 export default defineNitroPlugin((nitroApp) => {
