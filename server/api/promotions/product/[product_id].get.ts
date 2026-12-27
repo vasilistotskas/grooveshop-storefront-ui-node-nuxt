@@ -30,17 +30,15 @@ const PRODUCT_OFFERS_MAX_AGE = 60 * 5
  *
  * Cached per tenant, per product AND per language: the answer follows
  * the store's campaigns and, for the price a row gives, the product's own
- * price. The Django ``promotions`` and ``products`` cache surfaces purge
- * this handler and the rendered ``/products`` pages when either changes, so
- * the TTL is the backstop rather than the mechanism. The prices are the
- * consumer's for every caller: ``useProductPromotions`` leaves them out for
- * a shopper with a wholesale price.
+ * price and category. Django's ``promotions``, ``products`` and
+ * ``categories`` cache surfaces purge this handler and the rendered
+ * ``/products`` pages when one of them changes, so the TTL is the backstop
+ * rather than the mechanism. The prices are the consumer's for every caller:
+ * ``useProductPromotions`` leaves them out for a shopper with a wholesale
+ * price.
  *
- * The checkout refuses an offer from its ``endsAt`` on, so no entry outlives
- * one, as ``shipping.product`` does with its date: it is never served stale
- * (``swr: false``), and an answer with an offer that ends before ``maxAge`` is
- * up answers ``no-store``, which Nitro does not store. So the refetch
- * ``useProductPromotions`` makes at that moment reaches Django.
+ * A row holds until its ``validUntil``, the first end among the promotions its
+ * price rests on, and no entry outlives one.
  */
 export default defineCachedRoute(async (event) => {
   requireStoreFeature(event, 'promotions')
@@ -55,12 +53,7 @@ export default defineCachedRoute(async (event) => {
       `${config.apiBaseUrl}/promotion/product/${params.product_id}`,
       { method: 'GET', query },
     )
-    const offers = await parseDataAs(response, zListProductPromotionsResponse)
-    const keptUntil = Date.now() + PRODUCT_OFFERS_MAX_AGE * 1000
-    if (offers.some(({ endsAt }) => endsAt !== null && Date.parse(endsAt) < keptUntil)) {
-      event.res.headers.set('Cache-Control', 'no-store')
-    }
-    return offers
+    return await parseDataAs(response, zListProductPromotionsResponse)
   }
   catch (error) {
     return handleError(event, error)
@@ -68,7 +61,7 @@ export default defineCachedRoute(async (event) => {
 }, {
   name: 'ProductPromotionList',
   maxAge: PRODUCT_OFFERS_MAX_AGE,
-  swr: false,
+  validUntil: offers => offers.map(({ validUntil }) => validUntil),
   getKey: event =>
     tenantCacheKey(
       event,

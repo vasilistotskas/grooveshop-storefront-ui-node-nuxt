@@ -60,6 +60,8 @@ Nuxt 5 runs Nitro v3, which has no server auto-imports and no global
   entry, and with swr it may itself still get the stale answer. A cached handler sees
   only the request headers its `varies` names, even on a bypassed request;
   with a custom `getKey`, `varies` does not key the entry.
+  An answer that says until when it holds names those moments in `validUntil`:
+  its entry is then never served stale and never outlives one.
 - **evlog's wide-event logger is `event.context.log`** (typed in
   `shared/types/request-context.d.ts`); evlog's `useLogger` is typed on h3's
   event only.

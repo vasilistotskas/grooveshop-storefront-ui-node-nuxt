@@ -40,16 +40,16 @@ export function usePublicPromotions() {
  * shopper with a wholesale price of the product is charged another one, so
  * their rows have none and say the offer's terms alone.
  *
- * An offer that ends while the page is open leaves it at that moment, and the
- * others are asked for again: the route keeps no answer past an offer's end.
+ * A row holds until its `validUntil`: the offer's own end, or that of another
+ * promotion its price rests on, which may have no row. It leaves an open page
+ * at that moment, and the answer is asked for again (`useAnswerExpiry`).
  */
 export async function useProductPromotions(productId: MaybeRefOrGetter<number>) {
   const { locale } = useNuxtApp().$i18n
   const promotionsEnabled = useStoreFeature('promotions')
   const { register, isWholesale } = useB2BPricing()
   onMounted(() => register(toValue(productId)))
-  const inPageScope = useSetupScope()
-  const momentPassed = useMomentPassed()
+  const answerExpiry = useAnswerExpiry()
 
   const { data: offers, refresh } = await useApi(
     () => `/api/promotions/product/${toValue(productId)}`,
@@ -62,25 +62,12 @@ export async function useProductPromotions(productId: MaybeRefOrGetter<number>) 
     },
   )
 
-  /** The checkout refuses an offer from its `endsAt` on: the page lets go of it at that moment. */
-  const endedBy = shallowRef(0)
-  const runsNow = (offer: ProductPromotion) => offer.endsAt === null || Date.parse(offer.endsAt) > endedBy.value
-  const running = computed(() => (promotionsEnabled.value ? (offers.value ?? []).filter(runsNow) : []))
-  const nextEnd = computed(() => {
-    const ends = running.value.flatMap(({ endsAt }) => endsAt === null ? [] : [Date.parse(endsAt)])
-    return ends.length ? Math.min(...ends) : undefined
-  })
-  const oneEnded = momentPassed(() => nextEnd.value)
-  inPageScope(() => watch(oneEnded, (ended) => {
-    if (!ended) return
-    endedBy.value = Date.now()
-    // What it gave beside another one is in that one's price too.
-    void refresh()
-  }))
+  const hasPassed = answerExpiry(() => (offers.value ?? []).map(({ validUntil }) => validUntil), refresh)
+  const holding = computed(() => (promotionsEnabled.value ? (offers.value ?? []).filter(({ validUntil }) => !hasPassed(validUntil)) : []))
 
   const rows = computed(() => isWholesale(toValue(productId))
-    ? running.value.map(offer => ({ ...offer, standing: 'TERMS' as const, price: null, priorPrice: null, announcedDiscountPercent: null, pricePerUnit: null }))
-    : running.value)
+    ? holding.value.map(offer => ({ ...offer, standing: 'TERMS' as const, price: null, priorPrice: null, announcedDiscountPercent: null, pricePerUnit: null }))
+    : holding.value)
 
   const specific = computed(() => rows.value.filter(o => o.relation !== 'ORDER'))
   const storeWide = computed(() => rows.value.filter(o => o.relation === 'ORDER'))

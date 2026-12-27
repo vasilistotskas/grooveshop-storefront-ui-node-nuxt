@@ -56,21 +56,22 @@ describe('GET /api/promotions/product/[product_id]', () => {
     expect(await keyFor('2', 'el')).toBe(base)
   })
 
-  describe('an answer with an offer that ends', () => {
-    const answer = async (endsAt: string | null) => {
-      backend.reply([makeProductPromotion({ id: 1 }), makeProductPromotion({ id: 2, endsAt })])
+  // `endsAt` is the offer's own end; a promotion with no row can end first.
+  describe('an answer with a row that stops holding', () => {
+    const answer = async (validUntil: string | null) => {
+      backend.reply([makeProductPromotion({ id: 1 }), makeProductPromotion({ id: 2, endsAt: null, validUntil })])
       const response = await callRoute(handler, { route, url: '/api/promotions/product/2' })
       expect(response.status).toBe(200)
       return response.headers.get('cache-control')
     }
     const inSeconds = (seconds: number) => new Date(Date.now() + seconds * 1000).toISOString()
 
-    it('is not kept when one ends before the entry would', async () => {
+    it('is not kept when one does before the entry is up', async () => {
       expect(await answer(inSeconds(299))).toBe('no-store')
     })
 
-    it.each([[null], [inSeconds(600)]])('is kept when none does: %s', async (endsAt) => {
-      expect(await answer(endsAt)).not.toBe('no-store')
+    it.each([[null], [inSeconds(600)]])('is kept when none does: %s', async (validUntil) => {
+      expect(await answer(validUntil)).not.toBe('no-store')
     })
 
     it('is never served past its time', () => {

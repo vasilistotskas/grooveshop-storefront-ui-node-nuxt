@@ -49,6 +49,7 @@ export function makeProductPromotion(overrides: Partial<ProductPromotion> = {}):
     minQuantity: 2,
     relation: 'PRODUCT',
     standing: 'TERMS',
+    validUntil: null,
     price: null,
     priorPrice: null,
     announcedDiscountPercent: null,

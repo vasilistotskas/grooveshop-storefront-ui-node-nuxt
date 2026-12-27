@@ -608,7 +608,8 @@ An offer that asks for nothing more is a reduction of that product's price (Dire
 
 - **One component for every design**, `app/components/Product/OfferPrice.vue`; a design's `OfferRow` gives it the size of the price.
 - **What a row says is `onProduct(offer)`** (`usePromotionOffer`), never `headline`, `conditions` or the offer's `name` by themselves. It goes by `standing`, what the checkout gives a cart of one piece: `PRICE` says the price, and the percent only when Django announces one; `OUTDONE` says that another offer gives as much; `UNAVAILABLE` claims nothing; `TERMS` (the offer asks for more, or is no price) says the merchant's own name, percentage and amounts. In the other three those could announce a reduction the law does not allow. `headline` stays right where an offer is announced in general (`/offers`, the checkout).
-- **An offer leaves the page at its `endsAt`** (`useMomentPassed`, which the delivery date under the buy button shares), the others are asked for again, and the route keeps no answer past an offer's end.
+- **A row leaves the page at its `validUntil`**, and the answer is asked for again: the first end among the promotions its price rests on, one of which can be in the page's price and have no row. `endsAt` is the offer's own end, for the text alone.
+- **An answer that says until when it holds** (these rows, the delivery date under the buy button) has one rule on each side: `useAnswerExpiry` in an open page, and `defineCachedRoute`'s `validUntil` option, so that no entry outlives it. Never a timer or a `no-store` of a route's own.
 - **A shopper with a wholesale price of the product sees none of the prices**: `useProductPromotions` makes such a row `TERMS`, so no design has to ask.
 
 ## The price per unit (`ProductPricePerUnit`)

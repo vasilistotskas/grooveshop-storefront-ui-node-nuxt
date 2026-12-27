@@ -6455,7 +6455,7 @@ export const zStaffSessionTicketRequest = z.object({
  * * `PRICE` - Τιμή ενός τεμαχίου
  * * `OUTDONE` - Μια άλλη προσφορά δίνει το ίδιο ή περισσότερο σε ένα τεμάχιο
  * * `UNAVAILABLE` - Το προϊόν δεν μπορεί να αγοραστεί τώρα
- * * `TERMS` - Ζητά περισσότερα από ένα τεμάχιο ή δεν είναι τιμή
+ * * `TERMS` - Δεν αφαιρεί τίποτα από ένα τεμάχιο ή δεν είναι τιμή
  */
 export const zStandingEnum = z.enum([
   'PRICE',
@@ -7090,6 +7090,7 @@ export const zProductPromotion = z.object({
   eligibleCategories: z.array(zPromotionCategoryRef).readonly(),
   relation: zRelationEnum,
   standing: zStandingEnum,
+  validUntil: z.iso.datetime({ offset: true }).readonly().nullable(),
   price: z.number().gt(-1000000000).lt(1000000000).readonly().nullable(),
   priorPrice: z.number().gt(-1000000000).lt(1000000000).readonly().nullable(),
   announcedDiscountPercent: z.int().readonly().nullable(),

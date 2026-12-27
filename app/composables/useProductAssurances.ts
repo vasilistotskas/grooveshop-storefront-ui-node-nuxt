@@ -30,9 +30,6 @@ export interface ShippingLineRoom {
   cart: string
 }
 
-/** How long to wait before the one further request for a date Django still gave as it was. */
-const EXPIRY_RETRY_MS = 10_000
-
 /**
  * The purchase assurances under the product page's buy button: how long
  * delivery takes, what shipping the product costs, how the shopper can pay and
@@ -88,8 +85,7 @@ export async function useProductAssurances(productId: MaybeRefOrGetter<number | 
 
   const cartEnabled = useStoreFeature('cart')
   // Made before the first `await`, while the component instance is current.
-  const momentPassed = useMomentPassed()
-  const inPageScope = useSetupScope()
+  const answerExpiry = useAnswerExpiry()
   // Both start before either is awaited: a composable keeps its Nuxt context
   // only until its first `await`.
   const [facts, { data: shipping, refresh }] = await Promise.all([
@@ -101,35 +97,8 @@ export async function useProductAssurances(productId: MaybeRefOrGetter<number | 
     }),
   ])
 
-  /** When the answer's date stops holding, in ms, or undefined when it states no end. */
-  const validUntil = computed(() => {
-    const until = shipping.value?.estimate?.estimatedDeliveryValidUntil
-    return until ? new Date(until).getTime() : undefined
-  })
-
-  /** The answer's date is past its validity. */
-  const estimateExpired = momentPassed(() => validUntil.value)
-
-  inPageScope(() => {
-    // The watcher fires when the date turns past. The route stores no answer
-    // whose date runs out within its cache time, so the refetch reaches
-    // Django. A shopper's clock a little ahead of the server's asks before
-    // Django's own cutoff and gets the same date again: it is asked for once
-    // more, after a pause, and then never in a loop.
-    watch(estimateExpired, async (expired, _before, onCleanup) => {
-      let settled = false
-      let retry: ReturnType<typeof setTimeout> | undefined
-      onCleanup(() => {
-        settled = true
-        clearTimeout(retry)
-      })
-      if (!expired) return
-      await refresh()
-      // A fresh date has turned `estimateExpired` back by now, which settles it.
-      await nextTick()
-      if (!settled) retry = setTimeout(() => void refresh(), EXPIRY_RETRY_MS)
-    })
-  })
+  /** The answer's date holds only until `estimatedDeliveryValidUntil`. */
+  const hasPassed = answerExpiry(() => [shipping.value?.estimate?.estimatedDeliveryValidUntil], refresh)
 
   // Money carries its currency (Django's estimate, the cart): format in it, not the page's.
   const money = (value: number, currency: string) => $i18n.n(value, { key: 'currency', currency })
@@ -179,7 +148,7 @@ export async function useProductAssurances(productId: MaybeRefOrGetter<number | 
   /** The day the order is expected, worded as an estimate; none when Django has none. */
   const estimateLine = computed(() => {
     const date = shipping.value?.estimate?.estimatedDelivery
-    return date && !estimateExpired.value
+    return date && !hasPassed(shipping.value?.estimate?.estimatedDeliveryValidUntil)
       ? $i18n.t('product_assurances.delivery_estimate', { date: formatDeliveryDate(date, $i18n.locale.value) })
       : undefined
   })

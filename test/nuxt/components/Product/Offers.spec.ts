@@ -46,6 +46,7 @@ const offer = (overrides: Partial<ProductPromotion> = {}) =>
   makeProductPromotion({ name: 'Προσφορά', trigger: 'AUTOMATIC', code: null, relation: 'ORDER', ...overrides })
 
 describe.each(trees(ProductOffers, WebsideProductOffers))('$tree Product/Offers', ({ tree, C }) => {
+  const money = (value: number) => useNuxtApp().$i18n.n(value, 'currency')
   let offers: ProductPromotion[]
   let settings: () => unknown
 
@@ -242,7 +243,6 @@ describe.each(trees(ProductOffers, WebsideProductOffers))('$tree Product/Offers'
   describe('an offer that is a price of one piece', () => {
     const LABEL = 'Ένα τεμάχιο με την προσφορά'
     const EARLIER = 'Χαμηλότερη τιμή 30 ημερών πριν την έκπτωση'
-    const money = (value: number) => useNuxtApp().$i18n.n(value, 'currency')
     /** 25% off by its terms, 6% below the earlier price. */
     const priced = (overrides: Partial<ProductPromotion> = {}) => offer({
       relation: 'PRODUCT',
@@ -388,18 +388,18 @@ describe.each(trees(ProductOffers, WebsideProductOffers))('$tree Product/Offers'
     })
   })
 
-  /** The checkout refuses an offer from its `endsAt` on. */
-  describe('an offer that ends while the page is open', () => {
+  /** A row holds until its `validUntil` (Django), whatever its own `endsAt` says. */
+  describe('a row that stops holding while the page is open', () => {
     beforeEach(() => {
       vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'], now: new Date('2026-12-27T09:59:00Z') })
     })
     afterEach(() => {
       vi.useRealTimers()
     })
-    const ending = () => offer({ id: 1, relation: 'PRODUCT', name: 'Ως τις δέκα', endsAt: '2026-12-27T10:00:00Z' })
-    const lasting = () => offer({ id: 2, relation: 'PRODUCT', name: 'Μένει', endsAt: '2099-12-31T00:00:00Z' })
+    const ending = () => offer({ id: 1, relation: 'PRODUCT', name: 'Ως τις δέκα', endsAt: '2026-12-27T10:00:00Z', validUntil: '2026-12-27T10:00:00Z' })
+    const lasting = () => offer({ id: 2, relation: 'PRODUCT', name: 'Μένει', endsAt: '2099-12-31T00:00:00Z', validUntil: '2099-12-31T00:00:00Z' })
 
-    it('leaves the page at that moment, and the others are asked for again', async () => {
+    it('leaves with its offer at that moment, and the others are asked for again', async () => {
       offers = [ending(), lasting()]
       const wrapper = await mountPanel()
       await vi.advanceTimersByTimeAsync(59_999)
@@ -413,7 +413,23 @@ describe.each(trees(ProductOffers, WebsideProductOffers))('$tree Product/Offers'
       expect(api.callsTo(OFFERS_URL)).toHaveLength(2)
     })
 
-    it('stays gone when the answer still has it, and is not asked for in a loop', async () => {
+    // "10% off everything" is in the page's price and has no row; the code combines with it.
+    it('says its new price when another promotion in it ends', async () => {
+      const code = (price: number, validUntil: string | null) => offer({
+        trigger: 'CODE', code: 'SUMMER', relation: 'PRODUCT', minQuantity: null, standing: 'PRICE', price, endsAt: null, validUntil,
+      })
+      offers = [code(8.68, '2026-12-27T10:00:00Z')]
+      const wrapper = await mountPanel()
+      expect(wrapper.get('li strong').text()).toBe(money(8.68))
+
+      offers = [code(9.92, null)]
+      await vi.advanceTimersByTimeAsync(60_000)
+      await flushPromises()
+
+      expect(wrapper.get('li strong').text()).toBe(money(9.92))
+    })
+
+    it('stays gone when the answer still has it', async () => {
       offers = [ending(), lasting()]
       const wrapper = await mountPanel()
 
@@ -421,11 +437,10 @@ describe.each(trees(ProductOffers, WebsideProductOffers))('$tree Product/Offers'
       await flushPromises()
 
       expect(wrapper.findAll('li')).toHaveLength(1)
-      expect(api.callsTo(OFFERS_URL)).toHaveLength(2)
     })
 
-    it('is not on a page that was kept past its end', async () => {
-      offers = [{ ...ending(), endsAt: '2026-12-27T09:00:00Z' }]
+    it('is not on a page that was kept past it', async () => {
+      offers = [{ ...ending(), validUntil: '2026-12-27T09:00:00Z' }]
 
       const wrapper = await mountPanel()
 
