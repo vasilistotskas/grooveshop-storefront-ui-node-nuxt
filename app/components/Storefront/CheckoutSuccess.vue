@@ -88,14 +88,7 @@ const paymentAlert = computed(() => {
   }
 })
 
-/** Where the parcel goes: a locker or a station is collected, an address delivered to. */
-const pickup = computed(() => Boolean(order.value?.boxnowShipment?.locker || order.value?.acsShipment?.station))
-
-const CARRIERS: Record<string, string> = { acs: 'ACS', boxnow: 'BOX NOW' }
-const carrier = computed(() => {
-  const code = order.value?.shipmentProviderCode
-  return (code && CARRIERS[code]) || order.value?.trackingDetails?.shippingCarrier || ''
-})
+const { carrier, parcel } = useOrderParcel(order)
 
 /**
  * What happens next, from the order's status (`ORDER_FLOW`). A
@@ -112,10 +105,10 @@ const steps = computed(() => {
     { value: 'preparing', done: reached >= 3, description: '' },
     { value: 'shipped', done: reached >= 3, description: carrier.value },
     {
-      value: pickup.value ? 'ready_for_pickup' : 'delivered',
+      value: parcel.value?.point ? 'ready_for_pickup' : 'delivered',
       done: reached >= 4,
       description: collected ? t('steps.pay_there', { amount: n(amountDue.value, 'currency') }) : '',
-      estimate: awaitsDelivery(order.value?.status) ? order.value?.trackingDetails?.estimatedDelivery : null,
+      estimate: estimatedDeliveryOf(order.value),
     },
   ]
 })
@@ -294,6 +287,11 @@ async function openInvoice() {
                 </template>
               </template>
             </UTimeline>
+            <OrderParcel
+              v-if="parcel?.number"
+              :parcel="parcel"
+              class="mt-4 rounded-[0.875rem] bg-elevated p-4"
+            />
           </section>
 
           <section aria-labelledby="success-summary">
