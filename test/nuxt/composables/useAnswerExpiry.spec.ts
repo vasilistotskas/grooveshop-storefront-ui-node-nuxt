@@ -10,9 +10,9 @@ describe('useAnswerExpiry', () => {
   let refetched: (string | null)[]
   /** Set, the refetch fails, and Nuxt puts the default in the answer's place. */
   const error = ref<Error>()
-  let fails: boolean
+  let fails: number | false
   const refresh = vi.fn(async () => {
-    error.value = fails ? new Error('503') : undefined
+    error.value = fails ? Object.assign(new Error(String(fails)), { status: fails }) : undefined
     answer.value = fails ? [] : refetched
   })
 
@@ -168,7 +168,7 @@ describe('useAnswerExpiry', () => {
     answer.value = [inSeconds(1), null]
     refetched = [null]
     const { passed } = await open()
-    fails = true
+    fails = 503
 
     await vi.advanceTimersByTimeAsync(1_000)
     expect(answer.value).toEqual([inSeconds(1), null])
@@ -178,6 +178,17 @@ describe('useAnswerExpiry', () => {
     await vi.advanceTimersByTimeAsync(10_000)
     expect(refresh).toHaveBeenCalledTimes(2)
     expect(answer.value).toEqual([null])
+  })
+
+  it('shows nothing more of what Django refuses, and does not ask again', async () => {
+    answer.value = [inSeconds(1), null]
+    await open()
+    fails = 404
+
+    await vi.advanceTimersByTimeAsync(600_000)
+
+    expect(answer.value).toEqual([])
+    expect(refresh).toHaveBeenCalledOnce()
   })
 
   it('lets go of a moment the answer no longer states', async () => {

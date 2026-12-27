@@ -30,7 +30,8 @@ interface KeptAnswer<T> {
  * - A shopper's clock a little ahead of the server's asks before the moment and
  *   gets the same answer: it is asked for once more, after a pause, and then
  *   never in a loop. So is one that did not come, and what the page had stays
- *   meanwhile, but for what has passed.
+ *   meanwhile, but for what has passed. A refusal of Django's is an answer:
+ *   there is nothing of it left to show.
  *
  * Call it before the first `await` of an async composable: what it returns may
  * be called after one, and is disposed with the component.
@@ -56,8 +57,11 @@ export function useAnswerExpiry() {
     const ask = async () => {
       const had = data.value
       await refresh()
-      if (error.value) data.value = had
-      return !!error.value || moments().some(hasPassed)
+      if (error.value && !wasRefused(error.value)) {
+        data.value = had
+        return true
+      }
+      return moments().some(hasPassed)
     }
 
     inPageScope(() => {
