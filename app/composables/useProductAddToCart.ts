@@ -4,7 +4,8 @@
  * button (`PageSection/Action/AddToCart`) share: the product's name, whether
  * another `quantity` of it can be bought (it is sold, in stock, and the line it
  * has in the cart is not up to what Django says this cart can have,
- * `availableQuantity`), and the click (`useAddToCart`), announced as every add is (`useCartAddedAnnouncement`).
+ * `availableQuantity`), and the click (`useAddToCart`), announced as every add
+ * is (`useCartAddedAnnouncement`).
  *
  * The cart counts only once the button has mounted: the page is rendered
  * without the shopper's cart, and a button that hydrates later (a section

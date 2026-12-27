@@ -131,7 +131,7 @@ describe('Cart/ItemCard (default)', () => {
     expect(page.findAll('span').find(span => span.text() === 'Αφαίρεση')!.classes()).toEqual(['max-sm:hidden'])
   })
 
-  it('caps the quantity stepper at the product stock', async () => {
+  it('caps the quantity stepper at what the cart can have', async () => {
     const wrapper = await mount()
 
     const field = wrapper.get('[role="spinbutton"]')
@@ -248,7 +248,7 @@ describe('Cart/ItemCard (webside)', () => {
     expect(wrapper.find('h3 a').attributes('title')).toBe(name)
   })
 
-  it('caps the quantity stepper at the product stock', async () => {
+  it('caps the quantity stepper at what the cart can have', async () => {
     const wrapper = await mount()
 
     const field = wrapper.get('[role="spinbutton"]')
