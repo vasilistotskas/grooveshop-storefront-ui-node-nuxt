@@ -234,4 +234,11 @@ describe.each(['test', 'webside', 'ekfyseosfyteias'])('the order confirmation in
     await vi.waitFor(() => expect(words(wrapper)).toEqual(['the order']))
     expect(wrapper.get('main').element.children).toHaveLength(1)
   })
+
+  it('sets the document title for the page regardless of the design body', async () => {
+    document.title = ''
+    api.routes({ [CONFIRMATION]: NOT_SAVED })
+    await mountConfirmation()
+    await vi.waitFor(() => expect(document.title).toContain('Η παραγγελία καταχωρήθηκε'))
+  })
 })
