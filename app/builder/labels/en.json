@@ -1302,6 +1302,11 @@
       "words": "field rating review score"
     }
   },
+  "windows": {
+    "newPage": "New page",
+    "share": "Share a preview",
+    "history": "Version history"
+  },
   "documents": {
     "theme": "Theme: colours, corners, fonts"
   },

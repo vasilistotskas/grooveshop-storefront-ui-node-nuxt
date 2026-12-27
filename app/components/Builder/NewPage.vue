@@ -18,7 +18,7 @@ const { t } = useStoreI18n('components/Builder/NewPage')
 const store = useBuilderEditorStore()
 const tenantStore = useTenantStore()
 const { openDocument } = useBuilderEditorView()
-const { pageDesignLabel, pageDesignDescription } = useBuilderLabels()
+const { pageDesignLabel, pageDesignDescription, windowLabel } = useBuilderLabels()
 // On a phone the dialog takes the whole screen, as the library's: a centred one taller than the screen clips its own title.
 const { isMobile } = useDevice()
 const { notify } = useApiError()
@@ -100,7 +100,7 @@ async function create(event: FormSubmitEvent<typeof state>): Promise<void> {
 <template>
   <UModal
     v-model:open="open"
-    :title="t('title')"
+    :title="windowLabel('newPage')"
     :description="t('description')"
     :fullscreen="isMobile"
     :ui="{ content: 'sm:max-w-3xl' }"
@@ -109,13 +109,13 @@ async function create(event: FormSubmitEvent<typeof state>): Promise<void> {
       v-if="!inMenu"
       #default
     >
-      <UTooltip :text="t('title')">
+      <UTooltip :text="windowLabel('newPage')">
         <UButton
           icon="i-lucide-file-plus"
           color="neutral"
           variant="ghost"
           class="shrink-0"
-          :aria-label="t('title')"
+          :aria-label="windowLabel('newPage')"
         />
       </UTooltip>
     </template>
@@ -235,7 +235,6 @@ async function create(event: FormSubmitEvent<typeof state>): Promise<void> {
 
 <i18n lang="yaml">
 el:
-  title: Νέα σελίδα
   description: Εμφανίζεται στο κατάστημα όταν τη δημοσιεύσετε.
   fields:
     title: Τίτλος
@@ -263,7 +262,6 @@ el:
   cancel: Ακύρωση
   create: Δημιουργία
 en:
-  title: New page
   description: It shows on the store once you publish it.
   fields:
     title: Title

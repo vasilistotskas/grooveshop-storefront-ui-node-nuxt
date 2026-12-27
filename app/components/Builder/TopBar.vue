@@ -17,6 +17,7 @@ const tenantStore = useTenantStore()
 const store = useBuilderEditorStore()
 const assistant = useBuilderAssistantStore()
 const { documentKey } = useBuilderEditorView()
+const { windowLabel } = useBuilderLabels()
 
 /**
  * Below Tailwind's `sm` the bar holds what changes the page and says how it
@@ -58,18 +59,18 @@ const tools = computed(() => [
   ...(store.canEdit
     ? [
         entry(t('assistant'), 'i-lucide-sparkles', () => assistant.show()),
-        entry(t('newPage'), 'i-lucide-file-plus', () => {
+        entry(windowLabel('newPage'), 'i-lucide-file-plus', () => {
           newPageOpen.value = true
         }),
       ]
     : []),
   ...(shares.value
-    ? [entry(t('share'), 'i-lucide-share-2', () => {
+    ? [entry(windowLabel('share'), 'i-lucide-share-2', () => {
         shareOpen.value = true
       })]
     : []),
   ...(store.status === 'ready'
-    ? [entry(t('history'), 'i-lucide-history', () => {
+    ? [entry(windowLabel('history'), 'i-lucide-history', () => {
         historyOpen.value = true
       })]
     : []),
@@ -263,9 +264,6 @@ el:
   exit: Έξοδος στο κατάστημα
   outline: Δομή σελίδας
   assistant: Βοηθός
-  newPage: Νέα σελίδα
-  share: Κοινή προεπισκόπηση
-  history: Ιστορικό εκδόσεων
   more: Περισσότερα
   assistantWorking: Ο βοηθός δουλεύει στη σελίδα
   settings: Ρυθμίσεις
@@ -283,9 +281,6 @@ en:
   exit: Exit to the store
   outline: Page outline
   assistant: Assistant
-  newPage: New page
-  share: Share a preview
-  history: Version history
   more: More
   assistantWorking: The assistant is working on the page
   settings: Settings

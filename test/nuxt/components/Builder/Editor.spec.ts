@@ -2070,7 +2070,7 @@ describe('editing the structure of a page', () => {
       const options = () => [...document.querySelectorAll<HTMLElement>('[role="option"]')]
 
       async function openHistory(wrapper: Wrapper) {
-        await wrapper.get(`button[aria-label="${historyTexts.t('title')}"]`).trigger('click')
+        await wrapper.get(`button[aria-label="${labels.windows.history}"]`).trigger('click')
         await vi.waitFor(() => expect(api.callsTo(VERSIONS('template:home'))).toHaveLength(1))
         await flushPromises()
       }
@@ -2635,7 +2635,7 @@ describe('sharing a preview', () => {
 
   /** Opens the share dialog and answers the parts of the store it says the link shows. */
   async function covered(wrapper: Awaited<ReturnType<typeof open>>) {
-    await wrapper.get(`button[aria-label="${shareTexts.t('title')}"]`).trigger('click')
+    await wrapper.get(`button[aria-label="${labels.windows.share}"]`).trigger('click')
     await flushPromises()
     const dialog = document.querySelector('[role="dialog"]')!
     return { text: dialog.textContent!, parts: [...dialog.querySelectorAll('[data-share-covers] li')].map(item => item.textContent!.trim()) }
