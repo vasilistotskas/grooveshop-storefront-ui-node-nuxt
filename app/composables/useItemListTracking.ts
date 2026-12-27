@@ -47,9 +47,10 @@ export function useItemListTracking(
     shownOffset.value = offset()
     viewed.value = false
   })
-  useGA4ListVisibility(ga4.canTrack, () => {
+  // From consent on, a list already on screen included.
+  useListVisibility(() => {
     const element = unrefElement(listElement)
-    return !viewed.value && element instanceof HTMLElement && products().length ? element : undefined
+    return ga4.canTrack.value && !viewed.value && element instanceof HTMLElement && products().length ? element : undefined
   }, () => {
     ga4.trackViewItemList({ ...context(), items: products().map((product, index) => item(product, index)) })
     viewed.value = true

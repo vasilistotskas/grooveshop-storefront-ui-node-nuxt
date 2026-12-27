@@ -52,6 +52,14 @@ describe.each(['test', 'webside', 'ekfyseosfyteias'])('the sections of a private
     expect(wrapper.find('nav').exists()).toBe(false)
   })
 
+  it('leave a video in a text a link, so no other site is on the page', async () => {
+    api.routes({ '/api/builder/pages/cart': answer([makeBuilderSection({ id: 'video', componentType: 'rich_text', props: { content: '<p>Δείτε το</p><p><iframe src="https://www.youtube.com/embed/AAAAAAAAAAA"></iframe></p>' }, embeddedVideos: [{ videoId: 'AAAAAAAAAAA', madeForKids: false }] })]) })
+    const wrapper = await mount()
+    await vi.waitFor(() => expect(wrapper.text()).toContain('Δείτε το'))
+    expect(wrapper.find('iframe, button.embed-facade').exists()).toBe(false)
+    expect(wrapper.find('a[href*="AAAAAAAAAAA"]').exists()).toBe(true)
+  })
+
   it('leave the page and each other as they are when one never finishes and one throws', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     api.routes({ '/api/builder/pages/cart': answer([

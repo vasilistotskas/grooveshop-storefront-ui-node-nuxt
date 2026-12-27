@@ -29,6 +29,9 @@ afterAll(async () => {
 
 const FORM = 'Φόρμα επικοινωνίας'
 
+/** The button that makes a link to send. */
+const SHARE = 'Κοινή προεπισκόπηση'
+
 /** What the page shows of the store's section and the form, top to bottom. */
 const drawn = (page: Pick<Page, 'locator'>) => page.locator('#main-content').evaluate((main, text) =>
   [...main.querySelectorAll('form, p')].flatMap(node => node.tagName === 'FORM' ? ['form'] : node.textContent === text ? ['text'] : []), OLD_TEXT)
@@ -205,6 +208,37 @@ describe.concurrent.each(DESIGNS)('the pages of the store\'s texts, offers and m
 
     await visitor.close()
   })
+})
+
+describe.concurrent.each(DESIGNS)('the cart in the editor, in the design %s', (design) => {
+  it('opens on sample data with its suggestions, in any state it has, takes a section, and is not a page to send', async () => {
+    const saved = editedPage(design, 'cart')
+    const { visitor, page } = await openEditor(design, 'cart', undefined)
+    const preview = page.frameLocator('iframe').locator('main')
+    const marked = () => preview.locator('[data-builder-node]').evaluateAll((nodes, ids) => nodes.map(node => node.getAttribute('data-builder-node')!).filter(id => ids.includes(id)), ['cart_main', 'product_suggestions'])
+    await preview.getByText('Κεραμική κούπα (δείγμα)').first().waitFor()
+    await vi.waitFor(async () => expect(await marked()).toEqual(['cart_main', 'product_suggestions']), { timeout: 15000 })
+    expect(await page.locator('iframe').getAttribute('src')).toBe('/_builder/template/cart?builder-canvas')
+    expect(await page.getByRole('treeitem', { name: 'Καλάθι' }).first().textContent()).toContain('κλειδωμένη: η σελίδα τη χρειάζεται')
+    expect(await page.getByRole('button', { name: SHARE }).count()).toBe(0)
+
+    await page.getByRole('combobox', { name: 'Τι δείχνει η σελίδα' }).click()
+    await page.getByRole('option', { name: 'Άδειο' }).click()
+    await preview.getByText('Το καλάθι σου είναι άδειο').waitFor()
+    await preview.getByText('Κεραμική κούπα (δείγμα)').waitFor({ state: 'detached' })
+    await page.getByRole('combobox', { name: 'Τι δείχνει η σελίδα' }).click()
+    await page.getByRole('option', { name: 'Με εξαντλημένα' }).click()
+    await preview.getByText('Μη Διαθέσιμο').first().waitFor()
+    expect(saved.revision).toBe(0)
+
+    await page.getByRole('button', { name: 'Προσθήκη ενότητας: Αυτή η σελίδα' }).click()
+    const library = page.getByRole('dialog')
+    await library.getByRole('option', { name: /^Κείμενο/ }).first().waitFor()
+    expect(await library.getByRole('option', { name: /^Εγγραφή στο newsletter|^Newsletter/ }).count()).toBe(0)
+    await library.getByRole('option', { name: /^Κείμενο/ }).first().click()
+    await vi.waitFor(() => expect([saved.revision, saved.saves.map(order => order.slice(0, 2)), saved.saves[0]?.length]).toEqual([1, [['cart_main', 'product_suggestions']], 3]), { timeout: 15000 })
+    await visitor.close()
+  }, 60000)
 })
 
 describe.concurrent.each(DESIGNS)('the contact page in the editor, in the design %s', (design) => {

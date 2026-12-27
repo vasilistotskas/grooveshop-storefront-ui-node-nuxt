@@ -1,3 +1,6 @@
+type SharedPageType = Exclude<StaticLayoutPageType, PrivatePageKey>
+const isSharedPageType = (page: string): page is SharedPageType => isStaticLayoutPageType(page) && !isPrivatePageKey(page)
+
 /**
  * The storefront body that draws each page type of the storefront's own
  * routes (`STATIC_LAYOUT_ROUTES`), so a share-preview link shows a page in
@@ -6,7 +9,8 @@
  * (`useBuilderPreviewRecord`). A message is shown as the newsletter's: its
  * button sends the link's own token, which is no subscription's, so Django
  * changes nothing and the page says the link is not valid. A text of the store
- * that has a legal page is shown by that page's body. The map must cover every static page type.
+ * that has a legal page is shown by that page's body. The map must cover every static page type but
+ * the private ones (`PRIVATE_PAGES`), which no link shows (`pages/_builder-preview/[token].vue`).
  */
 const SHARE_BODIES = {
   'home': 'home',
@@ -33,7 +37,7 @@ const SHARE_BODIES = {
   'vision': 'brand-page',
   'what-is-microlearning': 'brand-page',
   'why-microlearning': 'brand-page',
-} as const satisfies Record<StaticLayoutPageType, PageKey>
+} as const satisfies Record<SharedPageType, PageKey>
 
 /** The props a body takes for the record it draws. */
 const RECORD_PROPS: Readonly<Record<LayoutRecordKind, (record: BuilderPreviewRecord) => Record<string, string | number>>> = {
@@ -51,7 +55,7 @@ const RECORD_PROPS: Readonly<Record<LayoutRecordKind, (record: BuilderPreviewRec
  * made. `record` is the one the template of a record is shown on.
  */
 export function builderShareBody(page: string, record?: BuilderPreviewRecord | null): { key: PageKey, props: Record<string, unknown> } {
-  if (!isStaticLayoutPageType(page)) return { key: 'custom-page', props: { slug: page } }
+  if (!isSharedPageType(page)) return { key: 'custom-page', props: { slug: page } }
   const key = SHARE_BODIES[page]
   switch (key) {
     case 'brand-page':

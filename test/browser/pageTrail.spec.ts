@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { BuilderNode } from '../../shared/types/builder'
 import { pageHasTrail } from '../../shared/utils/pageTrail'
-import { STATIC_LAYOUT_ROUTES, staticLayoutPageTypesFor } from '../../shared/utils/staticLayoutRoutes'
+import { STATIC_LAYOUT_ROUTES, layoutAccepts, staticLayoutPageTypesFor } from '../../shared/utils/staticLayoutRoutes'
 import type { StaticLayoutPageType } from '../../shared/utils/staticLayoutRoutes'
 import { BROWSER_ACCEPT, requestAs, sendJson } from '../helpers/e2e'
 import type { FakeDjangoHandler } from '../helpers/e2e'
@@ -50,6 +50,7 @@ const upstream: FakeDjangoHandler = (req, res, url) => {
 const addressOf = (page: StaticLayoutPageType): string => {
   const route = STATIC_LAYOUT_ROUTES[page]
   if ('path' in route) return route.path
+  if (page === 'cart') return '/cart'
   return { ...LISTINGS, ...BLOG_PAGES }[page as keyof typeof LISTINGS]?.address
     ?? (page === 'product' ? productAddress('plain') : Object.values(INFO_PAGES).find(({ template }) => template === page)!.address)
 }
@@ -85,7 +86,8 @@ describe.each(DESIGNS)('the trail in the design %s', (design) => {
     expect(found).toHaveLength(pageHasTrail(page, SCHEMA[design]) ? 1 : 0)
     expect(hides).toEqual({ statusCode, found: [] })
     const words = page === 'loyalty-program' ? over!.found[0]?.words : found[0]?.words
-    const inItsSection = { statusCode, found: found.map(() => ({ words, inSection: true })) }
+    // A page that takes only some sections takes none that could hold it, and keeps its own.
+    const inItsSection = layoutAccepts(page) ? plain : { statusCode, found: found.map(() => ({ words, inSection: true })) }
     expect([over, under, twice]).toEqual([inItsSection, inItsSection, inItsSection])
     // Nobody sees it in a closed window: the page keeps its own.
     expect(window).toEqual(plain)

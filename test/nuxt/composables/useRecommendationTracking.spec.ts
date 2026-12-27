@@ -6,13 +6,14 @@
  * navigation it causes.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { defineComponent, h, nextTick, ref } from 'vue'
+import { defineComponent, h, nextTick, ref, useTemplateRef } from 'vue'
 import type { Ref } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import type { RecommendationItem } from '~~/shared/openapi/types.gen'
 import { makeProduct } from '~~/test/fixtures/product'
 import { failWith } from '~~/test/helpers/api'
+import { createViewportMock } from '~~/test/helpers/intersection'
 
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
 mockNuxtImport('$api', () => api)
@@ -141,16 +142,26 @@ describe('useRecommendationTracking', () => {
 
   describe('trackImpressionWhenShown', () => {
     const response = (items: RecommendationItem[]) => ({ surface: 'pdp' as const, items })
-    const mountStrip = (data: Ref<ReturnType<typeof response> | null>) => mountSuspended(defineComponent({
-      setup() {
-        useRecommendationTracking('pdp', 42).trackImpressionWhenShown(data)
-        return () => h('div')
-      },
-    }), { route: false })
+    const viewport = createViewportMock()
+    beforeEach(() => {
+      viewport.reset()
+      vi.stubGlobal('IntersectionObserver', viewport.Observer)
+    })
+    const mountStrip = async (data: Ref<ReturnType<typeof response> | null>) => {
+      const wrapper = await mountSuspended(defineComponent({
+        setup() {
+          useRecommendationTracking('pdp', 42).trackImpressionWhenShown(data, useTemplateRef<HTMLElement>('strip'))
+          return () => h('div', { ref: 'strip' })
+        },
+      }), { route: false })
+      await flushPromises()
+      return wrapper.element
+    }
 
     it('reports once the answer arrives after mount, and again only for another showing', async () => {
       const data = ref<ReturnType<typeof response> | null>(null)
-      await mountStrip(data)
+      viewport.enter(await mountStrip(data))
+      await nextTick()
       expect(api.callsTo(ENDPOINT)).toEqual([])
 
       data.value = response([])
@@ -173,11 +184,44 @@ describe('useRecommendationTracking', () => {
       expect(calls[0]!.options.body).not.toHaveProperty('impressionId')
     })
 
-    it('reports at mount when the answer is already there (a server-rendered strip)', async () => {
-      await mountStrip(ref(response([item(7, 'curated')])))
-      await flushPromises()
-
+    it('goes by the share that GA4 calls seen: half of it, or half the screen when it is taller', async () => {
+      const strip = await mountStrip(ref(response([item(7, 'curated')])))
+      viewport.move(strip, 0.4)
+      await nextTick()
+      expect(api.callsTo(ENDPOINT)).toEqual([])
+      viewport.move(strip, 0.5)
       expect(api.callsTo(ENDPOINT)).toHaveLength(1)
+
+      const tall = await mountStrip(ref(response([item(8, 'popular')])))
+      viewport.place(tall, { element: 3000, visible: 390, screen: 800 })
+      await nextTick()
+      expect(api.callsTo(ENDPOINT)).toHaveLength(1)
+      viewport.place(tall, { element: 3000, visible: 400, screen: 800 })
+      expect(api.callsTo(ENDPOINT)).toHaveLength(2)
+    })
+
+    it('reports what was there before it was seen when it is, each showing once', async () => {
+      const data = ref(response([item(7, 'curated')]))
+      const strip = await mountStrip(data)
+      expect(api.callsTo(ENDPOINT)).toEqual([])
+
+      viewport.enter(strip)
+      await nextTick()
+      viewport.leave(strip)
+      await nextTick()
+      viewport.enter(strip)
+      await nextTick()
+      expect(api.callsTo(ENDPOINT)).toHaveLength(1)
+
+      // Another basket's answer, out of sight, is not shown before the visitor is back.
+      viewport.leave(strip)
+      await nextTick()
+      data.value = response([item(8, 'popular')])
+      await nextTick()
+      expect(api.callsTo(ENDPOINT)).toHaveLength(1)
+      viewport.enter(strip)
+      await nextTick()
+      expect(api.callsTo(ENDPOINT)).toHaveLength(2)
     })
   })
 })

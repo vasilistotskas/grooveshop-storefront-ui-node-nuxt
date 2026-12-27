@@ -36,11 +36,11 @@ describe('the real blocks', () => {
     expect(byBlock).toHaveLength(Object.keys(PAGE_ANCHORS).length)
   })
 
-  it('give each template with an anchor a document that holds it, and the product page its reviews and suggestions in the design\'s order', () => {
+  it('give each template with an anchor a document that holds it, the product page its reviews and suggestions in the design\'s order, and the cart its suggestions', () => {
     const { templateDefaults } = buildDesignCatalogue(definitions, 'default')
-    const { product, ...forms } = templateDefaults
+    const { product, cart, ...forms } = templateDefaults
 
-    expect(forms).toEqual(Object.fromEntries(Object.entries(PAGE_ANCHORS).filter(([template]) => template !== 'product').map(([template, type]) => [template, {
+    expect(forms).toEqual(Object.fromEntries(Object.entries(PAGE_ANCHORS).filter(([template]) => template !== 'product' && template !== 'cart').map(([template, type]) => [template, {
       sections: { [type]: { type: `${type}@${registry.get(type)!.version}`, settings: {} } },
       order: [type],
     }])))
@@ -52,6 +52,13 @@ describe('the real blocks', () => {
       },
       order: ['product_main', 'product_reviews', 'product_suggestions'],
     })
+    expect(cart).toEqual({
+      sections: {
+        cart_main: { type: 'cart_main@1', settings: {}, blocks: { 'cart_main-extras': { type: 'element_group@1', settings: {} } }, blockOrder: ['cart_main-extras'] },
+        product_suggestions: { type: 'product_suggestions@1', settings: {} },
+      },
+      order: ['cart_main', 'product_suggestions'],
+    })
     expect(buildDesignCatalogue(definitions, 'webside').templateDefaults.product!.order).toEqual(['product_main', 'product_suggestions', 'product_reviews'])
     for (const document of Object.values(templateDefaults)) {
       const skipped: unknown[] = []
@@ -61,12 +68,15 @@ describe('the real blocks', () => {
   })
 
   it('tell Django which pages open with their anchor: what a visitor came to read, before what a store adds', () => {
-    expect(buildDesignCatalogue(definitions, 'default').templatesAnchorFirst).toEqual(['blog-post', 'content-page', 'message', 'not-found', 'product'])
-    expect(buildDesignCatalogue(definitions, 'webside').templatesAnchorFirst).toEqual(['blog-post', 'content-page', 'message', 'not-found', 'product'])
+    expect(buildDesignCatalogue(definitions, 'default').templatesAnchorFirst).toEqual(['blog-post', 'cart', 'content-page', 'message', 'not-found', 'product'])
+    expect(buildDesignCatalogue(definitions, 'webside').templatesAnchorFirst).toEqual(['blog-post', 'cart', 'content-page', 'message', 'not-found', 'product'])
   })
 
-  it('tell Django the only sections a message takes: none that shows products, asks for an address or loads another site', () => {
-    const accepts = { message: ['cta_banner', 'divider', 'faq', 'media_text', 'rich_text', 'spacer', 'store_assurances', 'trust_badges'] }
+  it('tell Django the only sections a message and the cart take: none that asks for an address or loads another site, and on the cart alone the products suggested with it', () => {
+    const accepts = {
+      cart: ['cta_banner', 'divider', 'faq', 'media_text', 'product_suggestions', 'rich_text', 'spacer', 'store_assurances', 'trust_badges'],
+      message: ['cta_banner', 'divider', 'faq', 'media_text', 'rich_text', 'spacer', 'store_assurances', 'trust_badges'],
+    }
     expect(buildDesignCatalogue(definitions, 'default').templateAccepts).toEqual(accepts)
     expect(buildDesignCatalogue(definitions, 'webside').templateAccepts).toEqual(accepts)
   })

@@ -1,4 +1,12 @@
 <script lang="ts" setup>
+/** The cart's working part (`cart_main`), all of it always drawn. */
+defineProps<{
+  /** The store saved the page: the suggestions are one of its sections, below this. */
+  saved?: boolean
+  /** The open slot under the lines (`cart_main`'s `static`): the elements a merchant added. */
+  extras?: ElementGroupProps
+}>()
+
 const cartStore = useCartStore()
 const localePath = useLocalePath()
 const {
@@ -77,6 +85,8 @@ onMounted(() => {
     .catch(() => {})
 })
 
+// No `PageTrail` around it: the marks a slot leaves would be the only change to a cart nobody saved.
+const trailAtTop = useTrailAtTop()
 const breadcrumb = computed(() => [
   {
     label: t('home'),
@@ -121,6 +131,7 @@ useSeoMeta({
 <template>
   <WebsidePageWrapper class="max-w-6xl">
     <UBreadcrumb
+      v-if="trailAtTop"
       :items="breadcrumb"
       divider="chevron"
       class="mb-8"
@@ -180,42 +191,44 @@ useSeoMeta({
           />
         </div>
 
-        <div
+        <CartExtras
           v-if="!initialLoading && cart?.items?.length"
-          class="flex w-full flex-col gap-4"
+          :group="extras"
         >
-          <UCard
-            v-for="cartItem in cart.items"
-            :key="cartItem.id"
-            v-bind="cardConfig"
-            :ui="mainCardUI(cartItem)"
-          >
-            <UAlert
-              v-if="getStockStatusMessage(cartItem)"
-              :color="getStockStatusMessage(cartItem)?.severity === 'error' ? 'error' : 'warning'"
-              variant="soft"
-              :icon="getStockStatusMessage(cartItem)?.severity === 'error' ? 'i-heroicons-x-circle' : 'i-heroicons-exclamation-triangle'"
-              class="mb-4"
+          <div class="flex w-full flex-col gap-4">
+            <UCard
+              v-for="cartItem in cart.items"
+              :key="cartItem.id"
+              v-bind="cardConfig"
+              :ui="mainCardUI(cartItem)"
             >
-              <template #title>
-                {{ getStockStatusMessage(cartItem)?.severity === 'error' ? t('stock_status.unavailable_title') : t('stock_status.limited_title') }}
-              </template>
-              <template #description>
-                <div v-if="getStockStatusMessage(cartItem)?.type === 'limited_stock'">
-                  {{ t('stock_status.limited_stock', {
-                    available: getStockStatusMessage(cartItem)?.available,
-                    requested: getStockStatusMessage(cartItem)?.requested,
-                  }) }}
-                </div>
-                <div v-else>
-                  {{ t('stock_status.out_of_stock') }}
-                </div>
-              </template>
-            </UAlert>
+              <UAlert
+                v-if="getStockStatusMessage(cartItem)"
+                :color="getStockStatusMessage(cartItem)?.severity === 'error' ? 'error' : 'warning'"
+                variant="soft"
+                :icon="getStockStatusMessage(cartItem)?.severity === 'error' ? 'i-heroicons-x-circle' : 'i-heroicons-exclamation-triangle'"
+                class="mb-4"
+              >
+                <template #title>
+                  {{ getStockStatusMessage(cartItem)?.severity === 'error' ? t('stock_status.unavailable_title') : t('stock_status.limited_title') }}
+                </template>
+                <template #description>
+                  <div v-if="getStockStatusMessage(cartItem)?.type === 'limited_stock'">
+                    {{ t('stock_status.limited_stock', {
+                      available: getStockStatusMessage(cartItem)?.available,
+                      requested: getStockStatusMessage(cartItem)?.requested,
+                    }) }}
+                  </div>
+                  <div v-else>
+                    {{ t('stock_status.out_of_stock') }}
+                  </div>
+                </template>
+              </UAlert>
 
-            <WebsideCartItemCard :cart-item="cartItem" />
-          </UCard>
-        </div>
+              <WebsideCartItemCard :cart-item="cartItem" />
+            </UCard>
+          </div>
+        </CartExtras>
 
         <LazyWebsideEmptyState
           v-else-if="!initialLoading && !cart?.items?.length"
@@ -493,14 +506,14 @@ useSeoMeta({
     </div>
 
     <LazyWebsideProductSuggestions
-      v-if="suggestionsEnabled && getCartProductIds.length"
+      v-if="!saved && suggestionsEnabled && getCartProductIds.length"
       surface="cart"
       :seed-ids="getCartProductIds"
       hydrate-on-visible
       class="mt-10"
     />
     <LazyWebsideProductSuggestions
-      v-else-if="suggestionsEnabled && !initialLoading && !cart?.items?.length"
+      v-else-if="!saved && suggestionsEnabled && !initialLoading && !cart?.items?.length"
       surface="empty_cart"
       hydrate-on-visible
       class="mt-10"

@@ -110,6 +110,11 @@ describe.each(DESIGNS)('in the design %s', (design) => {
     }
   })
 
+  it.each(['/cart', '/checkout', '/account', '/sign-in'])('answers 404 for %s, which is somebody\'s own, in every language', async (page) => {
+    const answers = await Promise.all(['', '/en'].map(language => storefront.request(design, `${language}/_builder/preview/${SHARE_TOKEN}${page}`)))
+    expect(answers.map(({ statusCode }) => statusCode)).toEqual([404, 404])
+  })
+
   it('draws the preview header menu with no hydration mismatch across three visits', async () => {
     const path = `/_builder/preview/${SHARE_TOKEN}/contact`
     for (const visit of [1, 2, 3]) {

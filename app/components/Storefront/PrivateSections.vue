@@ -19,9 +19,7 @@ const frame = computed(() => resolveChrome('page_frame', tenantStore.schemaName)
 
 const { sections } = await useBuilderSections(props.pageType, { browserWithin: PRIVATE_SECTIONS_WITHIN_MS })
 const accepted: ReadonlySet<string> = new Set(PRIVATE_PAGE_SECTIONS)
-const drawn = computed(() => sections.value
-  .filter(({ componentType }) => accepted.has(componentType))
-  .map(section => ({ ...section, embeddedVideos: [] })))
+const drawn = computed(() => videosAsLinks(sections.value.filter(({ componentType }) => accepted.has(componentType))))
 </script>
 
 <template>

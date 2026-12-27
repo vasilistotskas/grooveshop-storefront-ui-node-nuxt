@@ -74,6 +74,9 @@ export const BUILDER_SHARE_PAGE_QUERY = 'page'
  */
 export const BUILDER_PRIVATE_ROUTE = '/_builder/template'
 
+/** The query that names the state a private page is previewed in (`privatePreviewState`). */
+export const BUILDER_PRIVATE_STATE_QUERY = 'state'
+
 /** The editor's route, without a locale prefix (`app/pages/_builder.vue`; Django's admin sends staff here). */
 export const BUILDER_EDITOR_ROUTE = '/_builder'
 

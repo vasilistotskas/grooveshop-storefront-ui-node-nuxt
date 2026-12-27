@@ -16,8 +16,9 @@ const tenantStore = useTenantStore()
 const Body = resolveComponent('PageSectionBody')
 const Boundary = resolveComponent('PageSectionBoundary')
 
+const pageType = useAnchoredPageType()
 const component = computed(() =>
-  resolveSectionComponent(props.section.componentType, tenantStore.schemaName),
+  resolveSectionComponent(props.section.componentType, tenantStore.schemaName, pageType),
 )
 
 // On the editor's preview each section is wrapped in an element that
