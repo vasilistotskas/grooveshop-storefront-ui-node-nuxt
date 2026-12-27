@@ -68,8 +68,12 @@ const tagline = computed(() =>
       </p>
     </aside>
     <div class="min-w-0">
-      <slot />
+      <StorefrontAuthPage>
+        <slot />
+      </StorefrontAuthPage>
     </div>
   </div>
-  <slot v-else />
+  <StorefrontAuthPage v-else>
+    <slot />
+  </StorefrontAuthPage>
 </template>

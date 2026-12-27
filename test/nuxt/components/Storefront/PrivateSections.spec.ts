@@ -1,5 +1,5 @@
 import { flushPromises } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { defineComponent, h } from 'vue'
 import PrivateSections from '~/components/Storefront/PrivateSections.vue'
@@ -34,6 +34,10 @@ const answer = (sections: BuilderSection[]) => ({ page: { sections } })
 const mount = () => mountSuspended(defineComponent({
   setup: () => () => h('main', [h('p', 'the working part'), h(PrivateSections, { pageType: 'cart' })]),
 }), { route: false })
+
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 beforeEach(() => {
   clearNuxtData()
@@ -95,5 +99,4 @@ it('are given a second to arrive, and the page stays without them', async () => 
   answerNow(answer([text('late')]))
   await flushPromises()
   expect(wrapper.text()).toBe('the working part')
-  vi.useRealTimers()
 })

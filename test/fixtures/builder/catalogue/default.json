@@ -1,5 +1,5 @@
 {
-  "hash": "abcaf14768b1057a",
+  "hash": "d9d77433e8ed54d4",
   "blocks": [
     {
       "type": "accordion",
@@ -357,6 +357,45 @@
       ],
       "anchorOf": [
         "blog-post"
+      ],
+      "presets": [
+        {
+          "id": "default"
+        }
+      ]
+    },
+    {
+      "type": "auth_form",
+      "version": 1,
+      "purpose": "The working part of the pages where a customer signs in or makes an account: the form of the page they are on, with its errors, its other ways in and its consent texts. On the sign-in template that is also a code sent by email, the second step, a new password, the email to confirm and saying again that it is them. The page always draws it once and first; other sections go below it.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxPerTemplate": 1
+      },
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "section"
+      ],
+      "templates": [
+        "sign-in",
+        "sign-up"
+      ],
+      "anchorOf": [
+        "sign-in",
+        "sign-up"
       ],
       "presets": [
         {
@@ -12744,6 +12783,8 @@
     "products",
     "products-category",
     "search",
+    "sign-in",
+    "sign-up",
     "vision",
     "withdrawal"
   ],
@@ -12759,7 +12800,9 @@
     "message",
     "not-found",
     "product",
-    "products-category"
+    "products-category",
+    "sign-in",
+    "sign-up"
   ],
   "templateRoutes": {
     "about": {
@@ -13099,6 +13142,28 @@
         "search_results"
       ]
     },
+    "sign-in": {
+      "sections": {
+        "auth_form": {
+          "type": "auth_form@1",
+          "settings": {}
+        }
+      },
+      "order": [
+        "auth_form"
+      ]
+    },
+    "sign-up": {
+      "sections": {
+        "auth_form": {
+          "type": "auth_form@1",
+          "settings": {}
+        }
+      },
+      "order": [
+        "auth_form"
+      ]
+    },
     "withdrawal": {
       "sections": {
         "withdrawal_form": {
@@ -13119,7 +13184,9 @@
     "content-page",
     "message",
     "not-found",
-    "product"
+    "product",
+    "sign-in",
+    "sign-up"
   ],
   "templateAccepts": {
     "account": [
@@ -13154,6 +13221,26 @@
       "trust_badges"
     ],
     "message": [
+      "cta_banner",
+      "divider",
+      "faq",
+      "media_text",
+      "rich_text",
+      "spacer",
+      "store_assurances",
+      "trust_badges"
+    ],
+    "sign-in": [
+      "cta_banner",
+      "divider",
+      "faq",
+      "media_text",
+      "rich_text",
+      "spacer",
+      "store_assurances",
+      "trust_badges"
+    ],
+    "sign-up": [
       "cta_banner",
       "divider",
       "faq",
@@ -13245,6 +13332,8 @@
     "return-policy",
     "screenshots",
     "search",
+    "sign-in",
+    "sign-up",
     "terms-of-use",
     "vision",
     "what-is-microlearning",

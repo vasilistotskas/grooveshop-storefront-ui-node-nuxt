@@ -52,6 +52,8 @@ describe.each(trees(BlogContent, WebsideBlogContent))('embed-facade plugin, $tre
     expect(player.attributes('style')).toContain('display: table; margin-left: auto')
     expect(player.classes()).toEqual(['rich-embed', 'embed-portrait'])
     expect(player.attributes('allow')).toContain('autoplay')
+    // The page's own rule says what it is told of the page (`app.head`, nuxt.config.ts).
+    expect(player.attributes('referrerpolicy')).toBeUndefined()
     expect(document.activeElement).toBe(player.element)
   })
 

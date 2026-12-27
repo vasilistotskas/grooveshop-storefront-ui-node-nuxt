@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import cases from '~~/test/fixtures/builder/template-cases.json'
-import { builderAnchorRule, builderStandardPage, builderUnsavedGroups, builderUnsavedPages, moveBuilderNode, withBuilderAnchor, withLeadingAnchor, withProposedAnchor } from '~/utils/builderAnchor'
+import { builderAnchorRule, builderStandardPage, builderUnsavedGroups, builderUnsavedPages, moveBuilderNode, withBuilderAnchor, withLeadingAnchor } from '~/utils/builderAnchor'
 import { buildDesignCatalogue } from '~~/server/utils/builderCatalogue'
 import { PAGE_ANCHORS } from '~~/shared/utils/staticLayoutRoutes'
 import type { BuilderNode } from '~~/shared/types/builder'
@@ -67,32 +67,6 @@ describe('withLeadingAnchor', () => {
   })
 })
 
-describe('withProposedAnchor', () => {
-  const page = node('account_page@1')
-  const text = node('rich_text@1')
-  const base = copyOf([['page', page], ['text', text]])
-  const shape = ({ draft }: BuilderWorkingCopy) => draft.order.map(id => [id, draft.sections[id]!.blockOrder ?? []])
-
-  it.each([
-    ['puts something above it', copyOf([['new', text], ['page', page], ['text', text]]), [['page', []], ['new', []], ['text', []]]],
-    ['leaves it out', copyOf([['new', text], ['text', text]]), [['page', []], ['new', []], ['text', []]]],
-    ['puts it inside another section', copyOf([['text', { ...text, blocks: { page, other: text }, blockOrder: ['page', 'other'] }]]), [['page', []], ['text', ['other']]]],
-  ])('has a working part that stays first there when the proposal %s', (_case, proposed, wanted) => {
-    expect(shape(withProposedAnchor('template:account-page', base, proposed))).toEqual(wanted)
-  })
-
-  it('leaves what was in one that is left out to the proposal', () => {
-    const cart = copyOf([['cart', node('cart_main@1', { blocks: { extras: node('element_group@1') }, blockOrder: ['extras'] })]])
-    expect(withProposedAnchor('template:cart', cart, copyOf([['text', text]])).draft.sections.cart).toEqual(node('cart_main@1'))
-  })
-
-  it('is the proposal itself on a page whose working part moves, and on one that has none', () => {
-    const proposed = copyOf([['text', text], ['form', FORM]])
-    expect(withProposedAnchor('template:contact', copyOf([['form', FORM]]), proposed)).toBe(proposed)
-    expect(withProposedAnchor('template:home', copyOf([['text', text]]), proposed)).toBe(proposed)
-  })
-})
-
 describe('builderStandardPage', () => {
   it.each(['default', 'webside'])('is the page the catalogue of the design %s names, untranslated', (design) => {
     const { templateDefaults } = buildDesignCatalogue(realBlocks, design)
@@ -111,8 +85,8 @@ describe('builderStandardPage', () => {
 
 describe('builderUnsavedPages', () => {
   it('names the templates of the design nobody has saved, under either key', () => {
-    expect(builderUnsavedPages(['template:home', 'theme'], storeWithFeatures())).toEqual(['template:products', 'template:products-category', 'template:product', 'template:search', 'template:blog', 'template:blog-category', 'template:blog-categories', 'template:blog-author', 'template:blog-post', 'template:blog-post-middle', 'template:offers', 'template:gift-cards', 'template:loyalty-program', 'template:content-page', 'template:message', 'template:cart', 'template:account', 'template:account-page', 'template:not-found', 'template:contact', 'template:feedback', 'template:withdrawal', 'template:about', 'template:vision'])
-    expect(builderUnsavedPages(['template:home', 'template:contact', 'page:withdrawal', 'template:products', 'template:search', 'template:blog-post', 'template:blog-post-middle', 'page:about'], storeWithFeatures())).toEqual(['template:products-category', 'template:product', 'template:blog', 'template:blog-category', 'template:blog-categories', 'template:blog-author', 'template:offers', 'template:gift-cards', 'template:loyalty-program', 'template:content-page', 'template:message', 'template:cart', 'template:account', 'template:account-page', 'template:not-found', 'template:feedback', 'template:vision'])
+    expect(builderUnsavedPages(['template:home', 'theme'], storeWithFeatures())).toEqual(['template:products', 'template:products-category', 'template:product', 'template:search', 'template:blog', 'template:blog-category', 'template:blog-categories', 'template:blog-author', 'template:blog-post', 'template:blog-post-middle', 'template:offers', 'template:gift-cards', 'template:loyalty-program', 'template:content-page', 'template:message', 'template:cart', 'template:account', 'template:account-page', 'template:sign-in', 'template:sign-up', 'template:not-found', 'template:contact', 'template:feedback', 'template:withdrawal', 'template:about', 'template:vision'])
+    expect(builderUnsavedPages(['template:home', 'template:contact', 'page:withdrawal', 'template:products', 'template:search', 'template:blog-post', 'template:blog-post-middle', 'page:about'], storeWithFeatures())).toEqual(['template:products-category', 'template:product', 'template:blog', 'template:blog-category', 'template:blog-categories', 'template:blog-author', 'template:offers', 'template:gift-cards', 'template:loyalty-program', 'template:content-page', 'template:message', 'template:cart', 'template:account', 'template:account-page', 'template:sign-in', 'template:sign-up', 'template:not-found', 'template:feedback', 'template:vision'])
   })
 
   it('leaves out a page the store does not serve', () => {

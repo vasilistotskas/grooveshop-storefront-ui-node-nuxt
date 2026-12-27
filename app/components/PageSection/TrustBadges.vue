@@ -128,7 +128,8 @@ const takesFocus = computed(() => !wide.value && !visible.value.some(item => Boo
     <!-- On a phone the row runs to the viewport's edges, so it can
          scroll there: it takes the container's gutters back as its own
          padding, and the scroll padding keeps a snapped pill off the
-         edge. On a desk it is the white bar itself. -->
+         edge. On a desk it is the white bar itself, which does not scroll:
+         badges with no room beside the others take a line more. -->
     <ul
       v-else
       :tabindex="takesFocus ? 0 : undefined"
@@ -137,7 +138,7 @@ const takesFocus = computed(() => !wide.value && !visible.value.some(item => Boo
         -mx-4 flex snap-x snap-mandatory scrollbar-none gap-2 overflow-x-auto
         px-4
         sm:-mx-6 sm:px-6
-        lg:mx-0 lg:justify-between lg:gap-4 lg:overflow-visible
+        lg:mx-0 lg:flex-wrap lg:justify-between lg:gap-4 lg:overflow-visible
         lg:rounded-[1.25rem] lg:border lg:border-default lg:bg-default lg:px-7
         lg:py-4.5
       "
@@ -147,7 +148,10 @@ const takesFocus = computed(() => !wide.value && !visible.value.some(item => Boo
         v-for="badge in visible"
         :key="badge.label"
         v-bind="mark(badge)"
-        class="shrink-0 snap-start"
+        class="
+          shrink-0 snap-start
+          lg:max-w-full
+        "
       >
         <component
           :is="badge.href ? ULink : 'div'"
@@ -174,7 +178,12 @@ const takesFocus = computed(() => !wide.value && !visible.value.some(item => Boo
             :name="badge.icon"
             class="size-4 shrink-0"
           />
-          <span class="whitespace-nowrap">{{ badge.label }}</span>
+          <span
+            class="
+              whitespace-nowrap
+              lg:min-w-0 lg:whitespace-normal
+            "
+          >{{ badge.label }}</span>
         </component>
       </li>
     </ul>

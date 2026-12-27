@@ -625,6 +625,15 @@ html {
   font-family: var(--font-sans);
 }
 
+/* A word or a link no line takes breaks rather than widen the page, in every
+   text of every design. `anywhere` would also squeeze a table's columns to a
+   letter each, where a table scrolls in its own box (`.rich-table`). So a flex
+   or grid box still counts the whole word in its least width: the one around a
+   text a store writes takes `min-w-0`, or `w-full` where a column aligns it. */
+body {
+  overflow-wrap: break-word;
+}
+
 /* Only a sticky navbar reserves space. The static Fyteia navbar shares
    Volt's theme, so the theme alone cannot tell us whether to offset. */
 html:has([data-sticky-header]) {

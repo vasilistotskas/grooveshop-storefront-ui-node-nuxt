@@ -7,15 +7,10 @@ definePageMeta({
 })
 const tenantStore = useTenantStore()
 const body = computed(() => resolvePage('login', tenantStore.schemaName))
-const previewed = usePrivatePreview()
 </script>
 
 <template>
   <component
     :is="body"
-  />
-  <LazyStorefrontPrivateSections
-    v-if="previewed"
-    :page-type="previewed"
   />
 </template>

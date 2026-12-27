@@ -12,5 +12,7 @@ defineSlots<{
 </script>
 
 <template>
-  <slot />
+  <StorefrontAuthPage>
+    <slot />
+  </StorefrontAuthPage>
 </template>

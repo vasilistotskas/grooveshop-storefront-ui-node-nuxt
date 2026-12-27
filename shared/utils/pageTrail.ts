@@ -1,7 +1,7 @@
 import type { StaticLayoutPageType } from './staticLayoutRoutes'
 
-/** The page types whose body draws no trail (home, then where the page stands), in every design and in one alone. */
-const NO_TRAIL: ReadonlySet<StaticLayoutPageType> = new Set<StaticLayoutPageType>(['home', 'message', 'not-found', 'blog-post-middle', 'account', 'account-page'])
+/** The page types without a trail (home, then where the page stands) that a store can leave out, in every design and in one alone: their body draws none, or, for webside's sign-in and sign-up, one that is the page's own. */
+const NO_TRAIL: ReadonlySet<StaticLayoutPageType> = new Set<StaticLayoutPageType>(['home', 'message', 'not-found', 'blog-post-middle', 'account', 'account-page', 'sign-in', 'sign-up'])
 const NO_TRAIL_IN: Readonly<Record<string, ReadonlySet<StaticLayoutPageType>>> = {
   webside: new Set<StaticLayoutPageType>(['products-category', 'offers', 'gift-cards']),
 }

@@ -1,15 +1,11 @@
 import type { BrowserContext, Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import type { BuilderNode } from '../../shared/types/builder'
-import { PAGE_ANCHORS } from '../../shared/utils/staticLayoutRoutes'
-import { BROWSER_ACCEPT, requestAs } from '../helpers/e2e'
-import type { FakeDjangoHandler } from '../helpers/e2e'
-import { ACCOUNT_PAGES, NO_APP, accountStoreUpstream, shopperCookie, signIn } from './accountStore'
-import { STORE_TEXT, savedWith } from './listingStore'
-import type { Saved } from './listingStore'
-import { VIEWPORTS, among, drawn, faultsOnceChanged, goInside, heldAnswers, live, mainOf, openDrawn, openLive, placeLetGo, shiftsOf, watchedVisitor, wordsOf } from './sectionsBelow'
+import { ACCOUNT_PAGES, NO_APP, NO_APP_UNSAVED, accountStoreUpstream, shopperCookie, signIn } from './accountStore'
+import { FRAMED_SAVED, PLACE, WORDS, framedFaults, framedHtml, framedStore } from './framedStore'
+import { STORE_TEXT } from './listingStore'
+import { VIEWPORTS, among, cutOf, drawn, faultsOnceChanged, goInside, live, openDrawn, openLive, placeLetGo, shiftsOf, watchedVisitor, widthOf, wordsOf } from './sectionsBelow'
 import type { Viewport } from './sectionsBelow'
-import { DESIGNS, faults, sendSavedPage, wordOf } from './store'
+import { DESIGNS } from './store'
 import type { Design } from './store'
 import { chunkOf, holdBack, startStorefront } from './storefront'
 import type { Storefront } from './storefront'
@@ -21,34 +17,7 @@ import type { Storefront } from './storefront'
  * reason; with one, the page is drawn as it is and the store's sections stand
  * below it in the account's frame, and nothing they do reaches it.
  */
-const WORDS = { below: 'Κάτω από τη σελίδα', last: 'Τελευταία ενότητα', banner: 'Ένα πανό' } as const
-const text = (content: string): BuilderNode => ({ type: 'rich_text@1', settings: { content } })
-const below = text(`<p>${WORDS.below}</p>`)
-const last = text(`<p>${WORDS.last}</p>`)
-const banner: BuilderNode = { type: 'cta_banner@1', settings: { title: WORDS.banner } }
-/** More than a window of text. */
-const long = text('<p>Κείμενο του καταστήματος.</p>'.repeat(60))
-const pagesOf = (anchor: (version?: number) => BuilderNode): Record<string, Record<string, BuilderNode> | number> => ({
-  ...savedWith(anchor),
-  long: { page: anchor(), below, long, last },
-  short: { page: anchor(), last },
-  /** What the store with a customer without an app saved. */
-  [NO_APP]: { page: anchor(), last },
-  /** A section between two others, whose script the test replaces. */
-  faulty: { page: anchor(), below, banner, last },
-  slow: { page: anchor(), below },
-})
-const SAVED = Object.keys(savedWith(() => text(''))) as Saved[]
-
-const { hold, letGo } = heldAnswers()
-const upstream: FakeDjangoHandler = (req, res, url) => {
-  const template = url.pathname.match(/\/builder\/published\/(account|account-page)$/)?.[1] as 'account' | 'account-page' | undefined
-  if (!template) return accountStoreUpstream(req, res, url)
-  const word = wordOf(req)
-  const answer = () => sendSavedPage(res, template, pagesOf((version = 1) => ({ type: `${PAGE_ANCHORS[template]}@${version}`, settings: {} }))[word.replace(/^slow-.*/, 'slow')] ?? 404)
-  if (word.startsWith('slow-')) hold(req, answer)
-  else answer()
-}
+const { upstream, letGo } = framedStore(['account', 'account-page'], accountStoreUpstream)
 
 let storefront: Storefront
 beforeAll(async () => {
@@ -70,14 +39,7 @@ async function shopperOf(design: Design, word: string | undefined, viewport: Vie
   await signIn(visitor, storefront.url(design, '/', word))
   return { visitor, at: (path: string) => storefront.url(design, path, word) }
 }
-/** The main part of the server's HTML of `path`, at the store `word`. */
-async function htmlOf(design: Design, path: string, cookie: string, word?: string) {
-  const { hostname, port } = new URL(storefront.url(design, '/', word))
-  const { statusCode, body, headers } = await requestAs(new URL(path, `http://127.0.0.1:${port}`), hostname, { ...BROWSER_ACCEPT, cookie })
-  return { statusCode, main: mainOf(body), body, cached: headers['cache-control'] }
-}
-/** The room the server keeps for the sections. */
-const PLACE = /<div class="h-lvh overflow-clip"[^>]*><span><\/span><\/div>/
+const htmlOf = (design: Design, path: string, cookie: string, word?: string) => framedHtml(storefront, design, path, cookie, word)
 /** Goes to `path` from inside the store: from a page no cache holds, which knows the shopper from its first moment. */
 const enter = async (visitor: BrowserContext, address: string, path: string) => {
   const page = await openLive(visitor, address)
@@ -103,19 +65,20 @@ describe.concurrent.each(DESIGNS)('the account in the design %s', (design) => {
 
   it('has every page as it is, with the place of the store\'s sections after it, in no cache and out of every search engine', async () => {
     const [cookie, plain] = await Promise.all(['short', undefined].map(word => shopperCookie(storefront.url(design, '/', word))))
-    const noApp = await shopperCookie(storefront.url(design, '/', NO_APP))
+    const [noApp, noAppPlain] = await Promise.all([NO_APP, NO_APP_UNSAVED].map(word => shopperCookie(storefront.url(design, '/', word))))
     for (const path of ACCOUNT_PAGES) {
-      // The page that sets an app up is there for who has none, in one store: its own look is that of the pages beside it.
+      // The page that sets an app up is there for who has none.
       const setsUp = path.endsWith('/totp/activate')
-      const saved = await (setsUp ? htmlOf(design, path, noApp, NO_APP) : htmlOf(design, path, cookie!, 'short'))
-      const own = setsUp ? saved.main.replace(PLACE, '<!---->') : (await htmlOf(design, path, plain!)).main
+      const [saved, { main: own }] = await Promise.all(setsUp
+        ? [htmlOf(design, path, noApp!, NO_APP), htmlOf(design, path, noAppPlain!, NO_APP_UNSAVED)] as const
+        : [htmlOf(design, path, cookie!, 'short'), htmlOf(design, path, plain!)] as const)
       expect([path, saved.statusCode, saved.main.match(PLACE)?.length, saved.cached]).toEqual([path, 200, 1, 'private, no-store'])
       expect(saved.body).toMatch(/<meta name="robots" content="[^"]*noindex/)
       expect(saved.main.replace(PLACE, '<!---->')).toBe(own)
     }
   }, 60000)
 
-  it.each(SAVED)('has its page once and first, as saved: %s', async (word) => {
+  it.each(FRAMED_SAVED)('has its page once and first, as saved: %s', async (word) => {
     const { visitor, at } = await shopperOf(design, word)
     const withText = !['never', 'unreadable', 'empty', 'asis'].includes(word)
     await Promise.all(PAGES.slice(0, 2).map(async (path) => {
@@ -157,6 +120,16 @@ describe.concurrent.each(DESIGNS)('the account in the design %s', (design) => {
       await visitor.close()
     }
   }, 90000)
+
+  it('is no wider than a phone, whatever a store\'s text holds', async () => {
+    const { visitor, at } = await shopperOf(design, 'wide', 'phone')
+    await Promise.all(PAGES.map(async (path) => {
+      const page = await openLive(visitor, at(path))
+      await page.getByText(WORDS.last).waitFor({ state: 'attached' })
+      expect([path, await widthOf(page), await cutOf(page)]).toEqual([path, { over: 0, tables: 1 }, []])
+    }))
+    await visitor.close()
+  }, 30000)
 
   it.each(FAULTS)('and the sections beside it stay when one throws %s, and an order can still be withdrawn from', async (_, setup) => {
     const { visitor, at } = await shopperOf(design, 'faulty')
@@ -288,9 +261,6 @@ describe.concurrent.each(DESIGNS)('the account in the design %s', (design) => {
 })
 
 it('no page was answered wrongly, and each section that threw was reported', async () => {
-  // These stores' pages fail, or are late, on purpose.
-  const lines = () => [...faults].filter(line => !/"tenantName":"(?:unreadable|strangers|slow-[a-z\d]+|fails-[a-z]+)\./i.test(line) && !/builder\/published\/[\w-]+\?locale=(?:el|en)\\*": 503/.test(line))
-  const thrown = (ours: boolean) => lines().filter(line => line.includes('a fault in a section') === ours)
-  await vi.waitFor(() => expect(thrown(true)).toHaveLength(FAULTS.length * DESIGNS.length))
-  expect(thrown(false)).toEqual([])
+  await vi.waitFor(() => expect(framedFaults().thrown).toHaveLength(FAULTS.length * DESIGNS.length))
+  expect(framedFaults().others).toEqual([])
 })

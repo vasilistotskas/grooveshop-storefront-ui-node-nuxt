@@ -30,6 +30,7 @@ export const SECONDS: Readonly<Record<string, number>> = {
   'hangingDjango': 95,
   'builderEditor': 85,
   'dataElements': 84,
+  'signInPages': 81,
   'cartPage': 79,
   'farAndNarrow': 71,
   'storeForms': 70,

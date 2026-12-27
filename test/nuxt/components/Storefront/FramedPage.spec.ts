@@ -1,8 +1,9 @@
 import { flushPromises } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { defineComponent, h, reactive } from 'vue'
 import AccountPage from '~/components/Storefront/AccountPage.vue'
+import AuthPage from '~/components/Storefront/AuthPage.vue'
 import '~/components/PageSection/RichText.vue'
 import '~/components/PageSection/HeroBanner.vue'
 import '~/components/PageSection/MediaText.vue'
@@ -11,7 +12,7 @@ import { makeBuilderSection } from '~~/test/fixtures/builderPage'
 import { setTenant } from '~~/test/helpers/tenant'
 
 /**
- * The store's sections below the account's pages: the page is there whatever
+ * The store's sections below the pages of a frame (`Storefront/FramedPage`), on the account's and the sign-in's: the page is there whatever
  * they do, the overview has a document of its own and every other page the one
  * they share, and only what may stand on a page that is somebody's own is drawn.
  */
@@ -57,6 +58,10 @@ const words = (wrapper: Awaited<ReturnType<typeof mount>>) => wrapper.findAll('p
 const goTo = (name: string) => {
   route.name = `${name}___el`
 }
+
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 beforeEach(() => {
   clearNuxtData()
@@ -129,7 +134,6 @@ it('is there while its sections wait for one that never finishes, which they do 
   expect(words(wrapper)).toEqual(['the page'])
   await vi.advanceTimersByTimeAsync(200)
   expect(words(wrapper)).toEqual(['the page', 'first', 'last'])
-  vi.useRealTimers()
 })
 
 it('waits for no document: the page is there while it is read', async () => {
@@ -141,6 +145,34 @@ it('waits for no document: the page is there while it is read', async () => {
   expect(words(wrapper)).toEqual(['the page'])
   answerNow(answer([text('late')]))
   await vi.waitFor(() => expect(words(wrapper)).toEqual(['the page', 'late']))
+})
+
+it.each([
+  ['under an address that holds a key', '/account/password/reset/key/9-a-key', []],
+  ['when the page to go on to holds one', '/account/login?next=/cart/recover/9-a-key', []],
+  ['but on any other', '/account/login?next=/cart', ['/api/pay-way']],
+])('asks the store for nothing on a section\'s behalf %s', async (_, address, asked) => {
+  api.routes({ '/api/builder/pages/sign-in': answer([text('first'), makeBuilderSection({ id: 'promises', componentType: 'store_assurances' }), text('last')]), '/api/pay-way': [], '/api/shipping/*': [], '/api/settings/*': {} })
+  goTo('account-login')
+  route.fullPath = address
+  const wrapper = await mountSuspended(defineComponent({ setup: () => () => h('main', [h(AuthPage, null, { default: () => h(Page) })]) }), { route: false })
+  await vi.waitFor(() => expect(wrapper.findAll('p').map(node => node.text())).toEqual(['the page', 'first', 'last']))
+  expect(api.callsTo('/api/pay-way').map(({ url }) => url)).toEqual(asked)
+  route.fullPath = '/account'
+})
+
+it.each([
+  ['account-login', 'sign-in'],
+  ['account-provider-callback', 'sign-in'],
+  ['account-2fa-reauthenticate-totp', 'sign-in'],
+  ['account-signup', 'sign-up'],
+  ['account-signup-passkey-create', 'sign-up'],
+  ['account-provider-signup', 'sign-up'],
+])('has the sections of its template on %s: %s', async (name, template) => {
+  api.routes({ '/api/builder/pages/sign-in': answer([text('sign-in')]), '/api/builder/pages/sign-up': answer([text('sign-up')]) })
+  goTo(name)
+  const wrapper = await mountSuspended(defineComponent({ setup: () => () => h('main', [h(AuthPage, null, { default: () => h(Page) })]) }), { route: false })
+  await vi.waitFor(() => expect(wrapper.findAll('p').map(node => node.text())).toEqual(['the page', template]))
 })
 
 it('is marked on the editor\'s canvas as the section that stands for it, and nowhere else', async () => {
