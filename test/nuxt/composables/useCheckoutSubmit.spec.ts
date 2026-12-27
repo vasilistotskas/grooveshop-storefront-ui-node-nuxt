@@ -17,6 +17,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { mount } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
+import type { RouteLocationNormalized } from 'vue-router'
 import { setActivePinia, createPinia, getActivePinia, piniaSymbol } from 'pinia'
 import { computed, defineComponent, effectScope, nextTick, reactive } from 'vue'
 import { useCartStore } from '~/stores/cart'
@@ -386,7 +387,7 @@ describe('useCheckoutSubmit', () => {
     })
 
     it('backToForm releases the holds, resyncs the cart, and a resubmit places a fresh order', async () => {
-      api.routes({ '/api/orders': orderCreated(), '/api/cart': null })
+      api.routes({ '/api/orders': orderCreated(), '/api/cart': makeCart() })
       const { onSubmit, backToForm, currentStep, createdOrder } = setup(STRIPE)
       await onSubmit()
       expect(m.releaseReservations).not.toHaveBeenCalled()
@@ -397,6 +398,61 @@ describe('useCheckoutSubmit', () => {
       expect(api.callsTo('/api/cart')).toHaveLength(1)
       expect(createdOrder.value).toBeNull()
       expect(currentStep.value).toBe(2)
+      expect(m.navigateTo).not.toHaveBeenCalled()
+    })
+  })
+
+  // The door asks the same (`checkout-admission`).
+  describe('a cart the checkout takes no more', () => {
+    const HELD = makeCart({ items: [{ id: 1, availableQuantity: 0 }] })
+    const NOT_TAKEN = [['no cart', null], ['an empty one', makeCart({ items: [] })], ['one with a line it refuses', HELD]] as const
+
+    it.each(NOT_TAKEN)('leads to the cart page after backToForm: %s', async (_case, cart) => {
+      api.routes({ '/api/orders': orderCreated(), '/api/cart': () => cart })
+      const { onSubmit, backToForm } = setup(STRIPE)
+      await onSubmit()
+
+      await backToForm()
+
+      await vi.waitFor(() => expect(m.navigateTo.mock.calls).toEqual([['cart']]))
+    })
+
+    // The page's own first read, the reminder's, a line removed in the drawer.
+    it.each(NOT_TAKEN)('leads there whoever read the cart: %s', async (_case, cart) => {
+      setup(COD)
+      expect(m.navigateTo).not.toHaveBeenCalled()
+
+      useCartStore().cart = cart
+      await nextTick()
+
+      expect(m.navigateTo.mock.calls).toEqual([['cart']])
+    })
+
+    it.each([
+      ['an order was made of it, whose confirmation is next', COD],
+      ['an order made of it waits to be paid', STRIPE],
+    ])('is no reason to leave once %s', async (_case, payWay) => {
+      api.routes({ '/api/orders': orderCreated() })
+      const { onSubmit } = setup(payWay)
+      await onSubmit()
+      useCartStore().cart = null
+      await nextTick()
+
+      expect(m.navigateTo.mock.calls.flat()).not.toContain('cart')
+    })
+
+    it('leaves a shopper alone who has already chosen another page', async () => {
+      setup(COD)
+      const target = navigationTargetOf(useNuxtApp())
+      target.start(useRouter().resolve('/contact') as unknown as RouteLocationNormalized)
+      try {
+        useCartStore().cart = null
+        await nextTick()
+        expect(m.navigateTo).not.toHaveBeenCalled()
+      }
+      finally {
+        target.stay()
+      }
     })
   })
 

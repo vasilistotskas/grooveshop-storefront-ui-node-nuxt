@@ -31,6 +31,8 @@ const { mockLog } = vi.hoisted(() => ({
   mockLog: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }))
 mockNuxtImport('log', () => mockLog)
+const { endRejectedSession } = vi.hoisted(() => ({ endRejectedSession: vi.fn(() => Promise.resolve(false)) }))
+mockNuxtImport('endRejectedSession', () => endRejectedSession)
 
 const IMPRESSION = '3f9c2b6e-1d5a-4c8b-9e7f-2a1b3c4d5e6f'
 
@@ -402,6 +404,57 @@ describe('Cart Store', () => {
 
       await expect(store.refreshCart()).resolves.toBe('failed')
       expect(store.cart).toEqual(cart)
+    })
+  })
+
+  describe('a call Django refuses the shopper\'s token of', () => {
+    const refused = failWith(401, { detail: 'Invalid token.' })
+
+    it.each<[string, () => Promise<unknown>]>([
+      ['the first read', () => store.setupCart()],
+      ['a later read', () => store.refreshCart()],
+      ['an add', () => store.createCartItem({ product: 1, quantity: 1 }).catch(() => {})],
+      ['a change of quantity', () => store.updateCartItem(1, { quantity: 1 }).catch(() => {})],
+      ['a removal', () => store.deleteCartItem(1).catch(() => {})],
+      ['a coupon', () => store.changeCart(() => $api('/api/cart/coupon', { method: 'POST' })).catch(() => {})],
+    ])('is handed to the one way a sign-in ends, and empties no cart: %s', async (_call, call) => {
+      const cart = twoLineCart()
+      store.cart = cart
+      api.routes({ '/api/cart': refused, '/api/cart/items': refused, '/api/cart/items/1': refused, '/api/cart/coupon': refused })
+      endRejectedSession.mockClear()
+
+      await call()
+
+      expect(endRejectedSession).toHaveBeenCalledWith(expect.objectContaining({ status: 401 }))
+      expect(store.cart).toEqual(cart)
+    })
+
+    it('says of a read that it failed, and is no fault of ours', async () => {
+      api.routes({ '/api/cart': refused })
+      mockLog.error.mockClear()
+
+      await expect(store.refreshCart()).resolves.toBe('failed')
+      expect(store.readFailed).toBe(true)
+      expect(mockLog.error).not.toHaveBeenCalled()
+
+      api.routes({ '/api/cart': twoLineCart() })
+      await store.refreshCart()
+      expect(store.readFailed).toBe(false)
+    })
+
+    // The sign-in ended here with its cart: what was asked of it is over, and there is nothing to tell but that.
+    it('tells nobody of a change that ended with the sign-in', async () => {
+      store.cart = twoLineCart()
+      api.routes({ '/api/cart/items': refused, '/api/cart/clear-session': null })
+      endRejectedSession.mockImplementationOnce(async () => {
+        await store.cleanCartState()
+        return true
+      })
+      mockLog.error.mockClear()
+
+      const added = await store.createCartItem({ product: 1, quantity: 1 }).then(() => null, (error: unknown) => error)
+
+      expect([isAborted(added), store.cart, store.error, mockLog.error.mock.calls]).toEqual([true, null, null, []])
     })
   })
 

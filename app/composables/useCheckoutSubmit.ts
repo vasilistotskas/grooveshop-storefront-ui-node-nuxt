@@ -50,6 +50,17 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
   // State management
   const currentStep = ref(0)
   const createdOrder = ref<OrderDetail | null>(null)
+
+  // The checkout stays open, until there is an order, only for a cart it takes,
+  // as it opened for one (`middleware/checkout-admission.ts`): whichever read
+  // finds that another tab emptied it, or that a line would be refused, the cart
+  // page says what is wrong. The server has judged it at the door.
+  const stillOnPage = useStillOnPage()
+  if (import.meta.client) {
+    watch(() => createdOrder.value === null && !cartStore.canCheckOut, async (refused) => {
+      if (refused && stillOnPage()) await navigateTo(localePath('cart'))
+    }, { immediate: true })
+  }
   // An order placed to be paid on the provider's page is remembered in this
   // browser: Django keeps the cart until it is paid, and a shopper who comes
   // back without paying is shown the order on the cart and the checkout
@@ -519,8 +530,6 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
     if (rejectionSettlesAttempt(error)) orderAttempt.value = null
   }
 
-  const { currentRoute } = useRouter()
-  const stillHeadedTo = useStillHeadedTo()
   // The cart and its quote being asked again after a quote changed under
   // the shopper (`reloadCartAndQuote`): the order button waits for both.
   const cartReload = shallowRef<Promise<void> | null>(null)
@@ -540,12 +549,9 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
    * next submit reloads instead of ordering.
    */
   const reloadCartAndQuote = (): Promise<void> => {
-    const here = currentRoute.value
     const reload = Promise.all([cartStore.refreshCart(), checkoutQuote.refresh()])
-      .then(async ([cartRead]) => {
+      .then(([cartRead]) => {
         cartUnread.value = cartRead === 'failed'
-        // Emptied in another tab: there is nothing left to order here.
-        if (cartRead !== 'failed' && cartStore.getCartItems.length === 0 && stillHeadedTo(here)) await navigateTo(localePath('cart'))
       })
       .finally(() => {
         if (cartReload.value === reload) cartReload.value = null
@@ -1090,12 +1096,7 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
     // reaped by auto_cancel_stuck_pending_orders.
     orderAttempt.value = null
     await dropReservations()
-    try {
-      await cartStore.refreshCart()
-    }
-    catch (err) {
-      log.error({ action: 'checkout:backToForm:refreshCart', error: err })
-    }
+    await cartStore.refreshCart()
     // Payment is now step 2 in the 3-step flow (0: info, 1: shipping, 2: payment)
     currentStep.value = 2
   }

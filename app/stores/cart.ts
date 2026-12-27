@@ -42,6 +42,9 @@ export const useCartStore = defineStore('cart', () => {
   // none (a visitor who never added anything gets a 204). `cart` alone
   // cannot tell "no cart" from "not asked yet".
   const loaded = ref(false)
+  // The last read did not get through: what the store holds, nothing too, is
+  // not what Django said last.
+  const readFailed = ref(false)
 
   const getCartItems = computed(() => cart.value?.items ?? [])
   /**
@@ -69,6 +72,9 @@ export const useCartStore = defineStore('cart', () => {
   }))
 
   const hasProblems = computed(() => problemLines.value.length > 0)
+
+  /** Whether the checkout takes this cart: there is something in it, and no line it would refuse. */
+  const canCheckOut = computed(() => getCartItems.value.length > 0 && !hasProblems.value)
 
   const getCartItemById = (id: number) =>
     cart.value?.items?.find(item => item.id === id) ?? null
@@ -209,13 +215,15 @@ export const useCartStore = defineStore('cart', () => {
   function takeCart(changed: Cart | null) {
     tell(changed)
     cart.value = changed
+    readFailed.value = false
     cartChanged()
   }
 
   /**
    * Read the cart from Django and take the answer, a cart or none, when it is the
-   * newest. One that a change overtook is dropped and the cart read again. One that only a later read overtook is dropped for that
-   * read's answer, which the store holds already.
+   * newest. One that a change overtook is dropped and the cart read again. One
+   * that only a later read overtook is dropped for that read's answer, which the
+   * store holds already.
    *
    * It ends with the cart held as it is asked for, as a change does (`held`):
    * the answer names its cart in the cookie, which would bring one back that was
@@ -233,6 +241,7 @@ export const useCartStore = defineStore('cart', () => {
       if (askedAt > heldAsOf) {
         heldAsOf = askedAt
         cart.value = lastRead = read
+        readFailed.value = false
         return read
       }
       if (askedAt > changedAt) return lastRead
@@ -269,11 +278,22 @@ export const useCartStore = defineStore('cart', () => {
     return run.finally(() => inFlight.delete(opId))
   }
 
-  /** The answer to a read or a change of the cart, unless that cart was let go meanwhile: it may have come just before. */
+  /**
+   * The answer to a read or a change of the cart, unless that cart was let go
+   * meanwhile: it may have come just before. A refusal of the shopper's sign-in
+   * ends it (`endRejectedSession`), and their cart leaves the page with them.
+   */
   async function whileHeld<T>(signal: AbortSignal, answer: Promise<T>): Promise<T> {
-    const answered = await answer
-    signal.throwIfAborted()
-    return answered
+    try {
+      return await answer
+    }
+    catch (err) {
+      await endRejectedSession(err)
+      throw err
+    }
+    finally {
+      signal.throwIfAborted()
+    }
   }
 
   /** A change that failed, told by the store and logged; not one that ended with its cart. */
@@ -495,6 +515,19 @@ export const useCartStore = defineStore('cart', () => {
     }
   }
 
+  /**
+   * A read that did not get through; not one that ended with its cart. A sign-in
+   * Django takes no more is no fault: the server may meet it on any page, and
+   * the browser ends it (`endRejectedSession`).
+   */
+  function noteFailedRead(action: string, err: unknown, context?: ReturnType<typeof cartLoadContext>) {
+    if (isAborted(err)) return
+    readFailed.value = true
+    const entry = { action, error: err, ...context }
+    if (statusOf(err) === 401) log.warn(entry)
+    else log.error(entry)
+  }
+
   /** Where a cart load ran, for the logs: the page, and whether it hydrated cached markup. */
   function cartLoadContext() {
     return {
@@ -520,7 +553,7 @@ export const useCartStore = defineStore('cart', () => {
       }
     }
     catch (err) {
-      if (!isAborted(err)) log.error({ action: 'cart:setup', error: err, ...cartLoadContext() })
+      noteFailedRead('cart:setup', err, cartLoadContext())
     }
     finally {
       inFlight.delete(opId)
@@ -540,7 +573,7 @@ export const useCartStore = defineStore('cart', () => {
       return await readCart() ? 'cart' : 'none'
     }
     catch (err) {
-      if (!isAborted(err)) log.error({ action: 'cart:refresh', error: err })
+      noteFailedRead('cart:refresh', err)
       return 'failed'
     }
   }
@@ -606,6 +639,8 @@ export const useCartStore = defineStore('cart', () => {
     getCartItemByProductId,
     problemLines,
     hasProblems,
+    canCheckOut,
+    readFailed,
     setupCart,
     refreshCart,
     changeCart,

@@ -1,17 +1,10 @@
 <script lang="ts" setup>
 const { loggedIn } = useUserSession()
-const localePath = useLocalePath()
 const { t, n } = useI18n()
 const toast = useToast()
 
 const cartStore = useCartStore()
-const { hasProblems, cart } = storeToRefs(cartStore)
-
-watchEffect(() => {
-  if (hasProblems.value) {
-    navigateTo(localePath('cart'))
-  }
-})
+const { cart } = storeToRefs(cartStore)
 
 const {
   formState,

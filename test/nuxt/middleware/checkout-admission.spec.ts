@@ -71,6 +71,15 @@ describe('checkout-admission middleware', () => {
     expect(reads()).toBe(1)
   })
 
+  // Nobody knows that it is empty: neither the server's read nor this one got through.
+  it('says that the cart could not be read, not that it is empty, when nothing is known of it', async () => {
+    useCartStore().cart = null
+    api.routes({ '/api/cart': failWith(503, {}) })
+
+    expect(await enter()).toEqual(toCart())
+    expect(toastAdd.mock.calls).toEqual([[{ title: 'Δεν φορτώθηκε το καλάθι σας', color: 'error' }]])
+  })
+
   // The cart page says it (`usePaymentReturnNotice`): what a server that redirects puts in a toast is lost.
   it.each([
     ['canceled', 'true', EMPTY],

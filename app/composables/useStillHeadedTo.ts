@@ -1,3 +1,4 @@
+import { parsePath } from 'ufo'
 import type { RouteLocationNormalized } from 'vue-router'
 
 /**
@@ -14,4 +15,16 @@ export function useStillHeadedTo(): (at: RouteLocationNormalized) => boolean {
   const { currentRoute } = useRouter()
   // One request is one navigation: the server has none to give up on.
   return at => import.meta.server || navigation.leadsTo(at, currentRoute.value)
+}
+
+/**
+ * The same for a component that may move the shopper at any time while its page
+ * is open: whether they are on that page and not on their way to another. By the
+ * path, since a page changes its own query and hash and stays the same page.
+ */
+export function useStillOnPage(): () => boolean {
+  const navigation = navigationTargetOf(useNuxtApp())
+  const { currentRoute } = useRouter()
+  const { path } = currentRoute.value
+  return () => currentRoute.value.path === path && parsePath(navigation.fullPath() ?? path).pathname === path
 }

@@ -169,6 +169,21 @@ describe.concurrent.each(DESIGNS)('the cart in the design %s', (design) => {
     await visitor.close()
   }, 30000)
 
+  it('has the cart page try again when the checkout could not read the cart that it turned back', async () => {
+    const { visitor, address } = await visitorOf(design, undefined, 'held')
+    const page = await openRead(visitor, address.replace('/cart', '/contact'))
+    // The units are free again, which only the read after the lost one says.
+    let reads = 0
+    await visitor.route('**/api/cart', route => reads++ === 0 ? route.fulfill({ status: 403, json: {} }) : route.fulfill({ json: CARTS.freed }))
+
+    await goInside(page, '/checkout')
+
+    await page.locator(CHECKOUT).waitFor()
+    await atRest(page)
+    expect([reads, new URL(page.url()).pathname]).toEqual([2, '/cart'])
+    await visitor.close()
+  }, 30000)
+
   it('leaves a shopper on the page they chose while the checkout was still looking at their cart', async () => {
     const { visitor, address } = await visitorOf(design, undefined, 'held')
     const page = await openRead(visitor, address.replace('/cart', '/contact'))

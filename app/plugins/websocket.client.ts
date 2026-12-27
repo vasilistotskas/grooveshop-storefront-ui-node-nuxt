@@ -234,12 +234,7 @@ export default defineNuxtPlugin({
       }
       catch (error) {
         if (!isCurrent()) return
-        const status = (error as { status?: number })?.status
-        if (status === 401 || status === 403) {
-          // Route through the canonical auth:change pipeline so Pinia stores
-          // clear, navigation happens, and the user sees the session-expired
-          // toast. Bare useUserSession().clear() would leave the UI half-stale.
-          await callAuthChangeHook(SYNTHETIC_EXPIRED_SESSION)
+        if (await endRejectedSession(error)) {
           log.error({ action: 'ws:init', error })
           return
         }
@@ -269,7 +264,7 @@ export default defineNuxtPlugin({
         }
         else if (msg?.type === 'logout') {
           closeWebSocket()
-          // Same as the WS-ticket 401 case — go through auth:change so the
+          // Same as a refused ticket — go through auth:change so the
           // other tab's logout fully tears down state here. Setting
           // explicit:false surfaces the session-expired toast, which is
           // the right UX for a background-tab logout the user didn't

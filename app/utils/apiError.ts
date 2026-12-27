@@ -72,7 +72,7 @@ const stringOf = (value: unknown): string | undefined =>
   typeof value === 'string' && value.trim() ? value : undefined
 
 /** The status of a failed call: ofetch's, a thrown route error's, or the response's. */
-function statusOf(error: unknown): number | undefined {
+export function statusOf(error: unknown): number | undefined {
   if (!isRecord(error)) return undefined
   if (typeof error.status === 'number') return error.status
   const response = error.response
