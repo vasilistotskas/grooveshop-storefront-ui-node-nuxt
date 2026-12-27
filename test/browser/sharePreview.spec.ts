@@ -3,7 +3,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PAGE_ANCHORS } from '../../shared/utils/staticLayoutRoutes'
 import { sendJson } from '../helpers/e2e'
 import { listingStoreUpstream } from './listingStore'
-import { atRest } from './atRest'
 import { PAGE_LIMIT_MS, followRequests, inTime } from './inTime'
 import { DESIGNS, faults, sendSavedPage } from './store'
 import type { Design } from './store'
@@ -239,7 +238,10 @@ describe.each(DESIGNS)('in the design %s', (design) => {
     expect(asked.get(SHARE_TOKEN)).toBe(2)
   })
 
-  it('stays in the frame an assistant shows it in when a link to the store is pressed', async () => {
+  it.each([
+    ['before its scripts are there', false],
+    ['once it is awake, a way without a link too', true],
+  ])('stays in the frame an assistant shows it in when a link to the store is pressed, %s', async (_when, awake) => {
     await inTime(`${design} a framed link`, PAGE_LIMIT_MS, async ({ at, open }) => {
       // The assistant's page is of the internet to Chrome, which asks before one reaches this machine.
       const visitor = await storefront.browser.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['local-network-access'] })
@@ -249,13 +251,19 @@ describe.each(DESIGNS)('in the design %s', (design) => {
         const link = storefront.url(design, `/_builder/preview/${SHARE_TOKEN}/contact`)
         const outside = 'https://assistant.localhost/'
         await page.route(outside, route => route.fulfill({ contentType: 'text/html', body: `<iframe src="${link}" width="1400" height="800"></iframe>` }))
+        if (!awake) await page.route('**/_nuxt/**/*.js', route => route.abort())
+        const gone: string[] = []
+        page.on('request', request => request.isNavigationRequest() && gone.push(request.url()))
         at('loading')
         await page.goto(outside)
         const framed = page.frame({ url: link })!
-        await framed.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
+        if (awake) await framed.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
         at('pressing a link of its menu')
         await framed.locator('header nav').getByRole('link', { name: PREVIEW_LINK }).first().click()
-        await atRest(page)
+        if (awake) await framed.evaluate(() => window.useNuxtApp!().$router.push('/search?query=usb'))
+        // Asked after it, so a page the press had led to would have been asked for by the time this is answered.
+        await framed.evaluate(async address => void await fetch(address), link)
+        expect(gone).toEqual([outside, link])
         expect(page.frames().map(frame => frame.url())).toEqual([outside, link])
         expect(await framed.locator('header nav').getByRole('link', { name: PREVIEW_LINK }).first().isVisible()).toBe(true)
       }

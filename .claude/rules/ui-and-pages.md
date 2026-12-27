@@ -396,7 +396,7 @@ menus and texts stay behind and Django is asked for the link each time, also whe
 gives the page back as it was left. A link from the store into one loads anew too. The next page
 is told the store's origin as its referrer and never the link's address, which holds its token
 (`app/plugins/builder-share-head.ts`). In a frame, where an AI app shows a draft, a link to the
-store does nothing: the store's pages refuse to be framed.
+store does nothing, before the app is awake too (`keepShareFrame`): the store's pages refuse to be framed.
 
 **`localePath` takes a route name or a location, never a path string.** With
 typed pages, `@nuxtjs/i18n` types its argument as a name from `RouteMapI18n`

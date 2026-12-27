@@ -6,9 +6,10 @@
  * again, and a link that was revoked meanwhile shows nothing. A list's page and
  * its filters are in the query, and stay in the document.
  *
- * In a frame (an AI app shows a draft in one) a link to the store does nothing:
- * the store's pages refuse to be framed (`builderFraming`), so the browser would
- * put its own error in the preview's place.
+ * In a frame (an AI app shows a draft in one) the way to the store is closed, a
+ * search's too: its pages refuse to be framed (`builderFraming`), so the browser
+ * would put its own error in the preview's place. `keepShareFrame` does the same
+ * for the links, before the app is there as well.
  */
 export default defineNuxtRouteMiddleware((to, from) => {
   if (import.meta.server || to.path === from.path) return

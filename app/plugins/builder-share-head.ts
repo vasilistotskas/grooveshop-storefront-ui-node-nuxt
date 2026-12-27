@@ -9,6 +9,8 @@
  * requests `null`. The page is noindex either way
  * (`app/pages/_builder-preview/[token].vue`).
  *
+ * Its first script keeps the page in a frame that shows it (`keepShareFrame`).
+ *
  * Only on that surface, so no store page pays for it.
  */
 export default defineNuxtPlugin({
@@ -17,5 +19,7 @@ export default defineNuxtPlugin({
     if (useBuilderSurface() !== 'share') return
     hideAddressTags(injectHead())
     useHead({ meta: [{ name: 'referrer', content: 'strict-origin' }] })
+    // Before every other script of the head, whatever registers it.
+    if (import.meta.server) useHead({ script: [{ innerHTML: `(${keepShareFrame.toString()})(${JSON.stringify(BUILDER_SHARE_ROUTE)})`, tagPriority: -1000 }] })
   },
 })
