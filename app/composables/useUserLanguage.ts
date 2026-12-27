@@ -2,6 +2,9 @@ import { DEFAULT_LOCALE, SUPPORTED_LOCALES, type SupportedLocale } from '~~/i18n
 import { localeFromPath } from '~~/shared/i18n/localeFromPath'
 import { servedLocale } from '~~/shared/i18n/tenantLocales'
 
+/** The saves of a page, one after another: the last one the account gets is the last one chosen. */
+const saves = new WeakMap<object, Promise<unknown>>()
+
 /**
  * Single entry point for changing the user's preferred language.
  *
@@ -24,7 +27,8 @@ import { servedLocale } from '~~/shared/i18n/tenantLocales'
  * prerender.
  */
 export function useUserLanguage() {
-  const { user, loggedIn, fetch } = useUserSession()
+  const nuxtApp = useNuxtApp()
+  const { user, loggedIn, error: unread, fetch } = useUserSession()
   const signedIn = useSignedIn()
   /**
    * The language chosen here that the account does not have: not yet, or not at
@@ -32,6 +36,8 @@ export function useUserLanguage() {
    * them. For as long as it stands the saved language does not decide.
    */
   const unsaved = useState<{ code: SupportedLocale, by?: number } | null>('language-unsaved', () => null)
+  /** A save whose outcome the session does not show: it failed, which Django may have written all the same, or the session could not be read after it. */
+  const unconfirmed = useState('language-unconfirmed', () => false)
 
   const isSupported = (code: string): code is SupportedLocale =>
     (SUPPORTED_LOCALES as readonly string[]).includes(code)
@@ -56,18 +62,26 @@ export function useUserLanguage() {
   /**
    * Keeps `code` as the signed-in shopper's language, without switching the
    * page: a switch that is a plain link saves with it. Nothing for a visitor,
-   * which is said only once the session is known.
+   * which is said only once the session is known. It waits for the save before
+   * it, so that what the account is compared with is what it has by then.
    */
-  const saveLanguage = async (code: SupportedLocale): Promise<boolean> => {
+  const saveLanguage = (code: SupportedLocale): Promise<boolean> => {
     unsaved.value = { code }
+    const save = Promise.allSettled([saves.get(nuxtApp)]).then(() => persist(code))
+    saves.set(nuxtApp, save)
+    return save
+  }
+
+  const persist = async (code: SupportedLocale): Promise<boolean> => {
     const member = await signedIn()
     // Another language was chosen while this one waited: that one is kept.
     if (unsaved.value?.code !== code) return true
-    if (!member || !user.value?.id || user.value.languageCode === code) {
+    if (!member || !user.value?.id || (user.value.languageCode === code && !unconfirmed.value)) {
       unsaved.value = null
       return true
     }
     unsaved.value = { code, by: user.value.id }
+    unconfirmed.value = true
     try {
       const form = new FormData()
       form.append('languageCode', code)
@@ -76,7 +90,9 @@ export function useUserLanguage() {
         body: form,
       })
       await fetch()
-      unsaved.value = null
+      unconfirmed.value = Boolean(unread.value)
+      // Another may have been chosen meanwhile, and waits for its turn.
+      if (unsaved.value?.code === code) unsaved.value = null
       return true
     }
     catch (error) {
