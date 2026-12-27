@@ -143,7 +143,7 @@ const { page, sections } = props.error?.status === 404
                 icon="i-lucide-search"
                 :placeholder="t('search.placeholder')"
                 :aria-label="t('search.label')"
-                size="xl"
+                size="lg"
                 class="w-full"
                 :ui="{ base: 'rounded-full' }"
               />

@@ -1,8 +1,13 @@
 /**
- * A share-preview link names no address in its head: the path carries the
- * link's token, so the canonical, the hreflang alternates and `og:url` are
- * taken out (`hideAddressTags`) whatever produced them. The page is noindex
- * either way (`app/pages/_builder-preview/[token].vue`).
+ * A share-preview link names its address to nobody: the path carries the
+ * link's token. The canonical, the hreflang alternates and `og:url` are
+ * taken out of the head (`hideAddressTags`) whatever produced them, and the
+ * page a link leads to is told the store's origin alone as where the visitor
+ * came from: the header every page has (`strict-origin-when-cross-origin`)
+ * tells a page of the same store the whole address, and what counts visits
+ * there reads it. Not `no-referrer`, which makes the `Origin` of the page's own
+ * requests `null`. The page is noindex either way
+ * (`app/pages/_builder-preview/[token].vue`).
  *
  * Only on that surface, so no store page pays for it.
  */
@@ -11,5 +16,6 @@ export default defineNuxtPlugin({
   setup() {
     if (useBuilderSurface() !== 'share') return
     hideAddressTags(injectHead())
+    useHead({ meta: [{ name: 'referrer', content: 'strict-origin' }] })
   },
 })

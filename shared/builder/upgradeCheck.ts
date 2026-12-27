@@ -25,22 +25,28 @@ export function decisionWanted(step: UndecidedStep, schema: ZodObject): string {
     : `${changed}, and the block does not accept ${shown(step.was)} at ${step.at}: set an accepted value ${setTo('...')}`
 }
 
+/** Whether settings hold something at a path. */
+const holdsAt = (settings: unknown, [name, ...rest]: readonly PropertyKey[]): boolean =>
+  name === undefined || (typeof settings === 'object' && settings !== null && Object.hasOwn(settings, name) && holdsAt((settings as Record<PropertyKey, unknown>)[name], rest))
+
 /**
  * What the schema refuses of settings an upgrade made, or nothing. A block that
  * draws with no settings is held to its whole schema. One that needs a setting
  * is held to each setting there is: which ones a store saved is not known here
- * (and Zod's `partial()` takes no schema with a `refine`).
+ * (and Zod's `partial()` takes no schema with a `refine`). `alone` are the
+ * settings of one value, tried without the ones a store saved beside it: what is
+ * refused for being absent says nothing of it.
  */
-function refusalOf(schema: ZodObject, made: Record<string, unknown>): string | undefined {
+function refusalOf(schema: ZodObject, made: Record<string, unknown>, alone: boolean): string | undefined {
   const said = (path: readonly PropertyKey[], message: string) => `${path.join('.') || 'settings'}: ${message}`
   if (schema.safeParse({}).success) {
-    const issue = schema.safeParse(made).error?.issues[0]
+    const issue = schema.safeParse(made).error?.issues.find(({ path }) => !alone || holdsAt(made, path))
     return issue && said(issue.path, issue.message)
   }
   for (const [name, value] of Object.entries(made)) {
     const setting = schemaAt(schema, [name])
     if (!setting) return said([name], 'not a setting of the schema')
-    const issue = setting.safeParse(value).error?.issues[0]
+    const issue = setting.safeParse(value).error?.issues.find(({ path }) => !alone || holdsAt(value, path))
     if (issue) return said([name, ...issue.path], issue.message)
   }
 }
@@ -60,12 +66,12 @@ export function refusedUpgrade(config: BlockConfig<ZodObject>): string | undefin
     from === config.version ? settings : upgradeNode({ type: formatVersionedType(config.type, from), settings }, config, 'node').settings
   for (const [version, steps] of Object.entries(config.upgrade ?? {})) {
     const from = Number(version)
-    const made = [upgraded(from, {}), ...steps.flatMap((step) => {
+    const values = steps.flatMap((step) => {
       // A value that goes away (`null`) leaves nothing of its own to check.
       if (step.do === 'map') return Object.keys(step.values).filter(value => step.values[value] !== null).map(value => upgraded(from, settingsWith(step.at, value)))
       return step.do === 'mark' ? [upgraded(from + 1, { icon: step.icon })] : []
-    })]
-    const refusal = made.map(settings => refusalOf(config.schema, settings)).find(Boolean)
+    })
+    const refusal = refusalOf(config.schema, upgraded(from, {}), false) ?? values.map(made => refusalOf(config.schema, made, true)).find(Boolean)
     if (refusal) return `upgrade from version ${from} makes settings the schema refuses (${refusal})`
   }
 }

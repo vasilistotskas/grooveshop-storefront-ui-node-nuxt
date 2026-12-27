@@ -150,7 +150,7 @@ describe.concurrent.each(VOLT_DESIGNS)('in the Volt design %s: form fields match
       expect(await findings(contact)).toEqual([])
       await contact.close()
 
-      // Checkout (guest with cart): UInput, PhoneInput's USelectMenu + UInput, USelect and UTextarea at lg.
+      // Checkout (guest with cart): UInput, PhoneInput's USelectMenu + UInput, USelect and UTextarea.
       await visitor.addCookies([{ name: 'cart-id', value: makeCart().uuid, domain: hostOf(design), path: '/' }])
       const checkout = await visitor.newPage()
       await checkout.goto(storefront.url(design, '/checkout'), { waitUntil: 'load' })
@@ -195,6 +195,44 @@ describe.concurrent.each(VOLT_DESIGNS)('in the Volt design %s: form fields match
       expect(await misfits(address)).toEqual({ width, past: [], cut: [] })
       expect(await findings(address)).toEqual([])
       await address.close()
+    }
+    finally {
+      await visitor.close()
+    }
+  })
+
+  it('are one height on every form, and leave the icons in them their room', async () => {
+    const visitor = await storefront.browser.newContext({ locale: 'el-GR', viewport: { width: 1280, height: 900 } })
+    try {
+      await visitor.addCookies([{ name: 'cart-id', value: makeCart().uuid, domain: hostOf(design), path: '/' }])
+      await signIn(visitor, storefront.url(design, '/'))
+      const seen: Record<string, { heights: number[], close: string[] }> = {}
+      for (const path of ['/contact', '/checkout', '/account/addresses/new', '/account/settings']) {
+        const page = await visitor.newPage()
+        await page.goto(storefront.url(design, path), { waitUntil: 'load' })
+        await live(page)
+        await page.locator('#main-content form input[type="tel"], #main-content form textarea').first().waitFor()
+        seen[path] = await page.locator('#main-content form').evaluateAll((forms) => {
+          const lines = forms.flatMap(form => [...form.querySelectorAll<HTMLElement>('[data-slot="base"]')])
+            .filter(field => field.checkVisibility() && field.matches('input, [role="combobox"], [aria-haspopup="listbox"], :has(> [data-segment])'))
+          // From an icon to where the words may start or end.
+          const close = lines.flatMap((field) => {
+            const box = field.getBoundingClientRect()
+            const style = getComputedStyle(field)
+            const icons = [...(field.closest('[data-slot="root"]') ?? field).querySelectorAll('[data-slot="leadingIcon"], [data-slot="trailingIcon"]')]
+            return icons.filter((icon) => {
+              const { left, right } = icon.getBoundingClientRect()
+              const room = icon.getAttribute('data-slot') === 'leadingIcon'
+                ? box.left + Number.parseFloat(style.paddingLeft) - right
+                : left - (box.right - Number.parseFloat(style.paddingRight))
+              return room < 6
+            }).map(icon => `${icon.getAttribute('data-slot')} of ${field.getAttribute('name') ?? field.id}`)
+          })
+          return { heights: [...new Set(lines.map(field => Math.round(field.getBoundingClientRect().height)))], close }
+        })
+        await page.close()
+      }
+      expect(seen).toEqual(Object.fromEntries(Object.keys(seen).map(path => [path, { heights: [44], close: [] }])))
     }
     finally {
       await visitor.close()

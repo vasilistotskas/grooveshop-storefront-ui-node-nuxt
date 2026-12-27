@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PAGE_ANCHORS } from '../../shared/utils/staticLayoutRoutes'
 import { sendJson } from '../helpers/e2e'
 import { listingStoreUpstream } from './listingStore'
+import { atRest } from './atRest'
 import { PAGE_LIMIT_MS, followRequests, inTime } from './inTime'
 import { DESIGNS, faults, sendSavedPage } from './store'
 import type { Design } from './store'
@@ -201,6 +202,8 @@ describe.each(DESIGNS)('in the design %s', (design) => {
         await page.waitForURL(url => url.pathname === '/contact')
         await live(page)
         expect(await headerMenus(page)).toEqual(PUBLISHED_MENUS)
+        // The store's page runs what counts visits, which must not read the link's token.
+        expect(await page.evaluate(() => document.referrer)).toBe(storefront.url(design, '/'))
 
         at('going back')
         await page.goBack()
@@ -213,6 +216,53 @@ describe.each(DESIGNS)('in the design %s', (design) => {
       }
     })
     expect(asked.get(SHARE_TOKEN)).toBe(2)
+  })
+
+  it('asks for the link again when the browser gives the page back as it was left', async () => {
+    asked.clear()
+    await inTime(`${design} a link given back`, PAGE_LIMIT_MS, async ({ at, open }) => {
+      const page = await storefront.browser.newPage()
+      try {
+        followRequests(page, open)
+        await page.goto(storefront.url(design, `/_builder/preview/${SHARE_TOKEN}/contact`))
+        await live(page)
+        at('coming back to it')
+        const again = page.waitForEvent('load')
+        // Playwright starts Chrome without the memory it keeps such pages in, so the page is told what Chrome would tell it.
+        await page.evaluate(() => void window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })))
+        await again
+      }
+      finally {
+        await page.close()
+      }
+    })
+    expect(asked.get(SHARE_TOKEN)).toBe(2)
+  })
+
+  it('stays in the frame an assistant shows it in when a link to the store is pressed', async () => {
+    await inTime(`${design} a framed link`, PAGE_LIMIT_MS, async ({ at, open }) => {
+      // The assistant's page is of the internet to Chrome, which asks before one reaches this machine.
+      const visitor = await storefront.browser.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['local-network-access'] })
+      try {
+        const page = await visitor.newPage()
+        followRequests(page, open)
+        const link = storefront.url(design, `/_builder/preview/${SHARE_TOKEN}/contact`)
+        const outside = 'https://assistant.localhost/'
+        await page.route(outside, route => route.fulfill({ contentType: 'text/html', body: `<iframe src="${link}" width="1400" height="800"></iframe>` }))
+        at('loading')
+        await page.goto(outside)
+        const framed = page.frame({ url: link })!
+        await framed.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
+        at('pressing a link of its menu')
+        await framed.locator('header nav').getByRole('link', { name: PREVIEW_LINK }).first().click()
+        await atRest(page)
+        expect(page.frames().map(frame => frame.url())).toEqual([outside, link])
+        expect(await framed.locator('header nav').getByRole('link', { name: PREVIEW_LINK }).first().isVisible()).toBe(true)
+      }
+      finally {
+        await visitor.close()
+      }
+    })
   })
 
   it('asks for the product a template is shown on beside the link, not after it', async () => {

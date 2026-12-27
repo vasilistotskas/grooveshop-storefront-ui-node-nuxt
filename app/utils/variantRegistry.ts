@@ -328,9 +328,9 @@ const variants: Record<string, Component> = {
 }
 
 /**
- * Optional chrome, keyed `<key>@<schema>`. Mounted at the app shell
- * (`app.vue`, and `ErrorScreen.vue` for error pages) so every layout —
- * checkout and sign-in included — gets it for the designs that offer it,
+ * Optional chrome, keyed `<key>@<schema>`. `Chrome/SkipLink.vue`, which every
+ * layout and the shared error page open with, draws it, so every page —
+ * checkout and sign-in included — has it in the designs that offer it,
  * while other designs download nothing for it.
  */
 const optionalChrome: Record<string, Component> = {

@@ -17,8 +17,9 @@ mockNuxtImport('$fetch', () => api)
 mockNuxtImport('useRequestApi', () => () => api)
 // The surface plugin reads it from the URL the app boots on, which in a
 // test is not the share link this spec mounts.
-const surface = vi.hoisted(() => ({ is: null as 'share' | null }))
-mockNuxtImport('useBuilderSurface', () => () => surface.is)
+mockNuxtImport('useBuilderSurface', () => () => 'share')
+// A test has one document, which the link is opened in (`openShareLink`).
+vi.mock('~/middleware/0.share-preview.global', () => ({ default: () => {} }))
 
 const TOKEN = 'share-token-for-tests-0000'
 const LINK = `/_builder/preview/${TOKEN}?page=products-category`
@@ -52,7 +53,7 @@ describe('a share link of the category page', () => {
     setTenant({ schemaName })
     serve({ ...empty, count: 1, results: [CATEGORY] })
 
-    const wrapper = await openShareLink(surface, LINK)
+    const wrapper = await openShareLink(LINK)
     await flushPromises()
 
     await vi.waitFor(() => expect(wrapper.text()).toContain('Κείμενο του συνδέσμου'), 5000)
@@ -62,11 +63,11 @@ describe('a share link of the category page', () => {
 
   it('says the store has none, or that they could not be read', async () => {
     serve(empty)
-    expect((await openShareLink(surface, LINK)).text()).toContain('Δεν υπάρχει κατηγορία για προεπισκόπηση')
+    expect((await openShareLink(LINK)).text()).toContain('Δεν υπάρχει κατηγορία για προεπισκόπηση')
 
     clearNuxtData()
     serve(failWith(503))
-    const wrapper = await openShareLink(surface, LINK)
+    const wrapper = await openShareLink(LINK)
     await flushPromises()
     expect(wrapper.text()).toContain('Η κατηγορία για την προεπισκόπηση δεν φορτώθηκε')
   })

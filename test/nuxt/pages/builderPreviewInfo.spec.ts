@@ -20,8 +20,9 @@ const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).c
 mockNuxtImport('$api', () => api)
 mockNuxtImport('$fetch', () => api)
 mockNuxtImport('useRequestApi', () => () => api)
-const surface = vi.hoisted(() => ({ is: null as 'share' | null }))
-mockNuxtImport('useBuilderSurface', () => () => surface.is)
+mockNuxtImport('useBuilderSurface', () => () => 'share')
+// A test has one document, which the link is opened in (`openShareLink`).
+vi.mock('~/middleware/0.share-preview.global', () => ({ default: () => {} }))
 const { navigateToMock } = vi.hoisted(() => ({ navigateToMock: vi.fn() }))
 mockNuxtImport('navigateTo', () => navigateToMock)
 
@@ -43,7 +44,7 @@ function serve(page: string, anchor: string, texts: unknown = list([])) {
 }
 
 async function open(page: string) {
-  const wrapper = await openShareLink(surface, `/_builder/preview/${TOKEN}/${page}`)
+  const wrapper = await openShareLink(`/_builder/preview/${TOKEN}/${page}`)
   await flushPromises()
   return wrapper
 }

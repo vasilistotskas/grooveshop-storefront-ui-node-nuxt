@@ -19,8 +19,9 @@ mockNuxtImport('$fetch', () => api)
 mockNuxtImport('useRequestApi', () => () => api)
 // The surface plugin reads it from the URL the app boots on, which in a
 // test is not the share link this spec mounts.
-const surface = vi.hoisted(() => ({ is: null as 'share' | null }))
-mockNuxtImport('useBuilderSurface', () => () => surface.is)
+mockNuxtImport('useBuilderSurface', () => () => 'share')
+// A test has one document, which the link is opened in (`openShareLink`).
+vi.mock('~/middleware/0.share-preview.global', () => ({ default: () => {} }))
 
 const TOKEN = 'share-token-for-tests-0000'
 const list = (results: unknown[]) => ({ count: results.length, totalPages: 1, pageSize: 15, page: 1, pageTotalResults: results.length, links: { next: null, previous: null }, results })
@@ -51,7 +52,7 @@ describe.each(Object.keys(PAGES) as (keyof typeof PAGES)[])('a share link of %s'
     setTenant({ schemaName })
     serve(list([record]))
 
-    const wrapper = await openShareLink(surface, link)
+    const wrapper = await openShareLink(link)
     await flushPromises()
 
     await vi.waitFor(() => expect(wrapper.text()).toContain('Κείμενο του συνδέσμου'), 4000)
@@ -61,11 +62,11 @@ describe.each(Object.keys(PAGES) as (keyof typeof PAGES)[])('a share link of %s'
 
   it('says the store has none, or that they could not be read', async () => {
     serve(list([]))
-    expect((await openShareLink(surface, link)).text()).toContain(none)
+    expect((await openShareLink(link)).text()).toContain(none)
 
     clearNuxtData()
     serve(failWith(503))
-    const wrapper = await openShareLink(surface, link)
+    const wrapper = await openShareLink(link)
     await flushPromises()
     expect(wrapper.text()).toContain(failed)
   })

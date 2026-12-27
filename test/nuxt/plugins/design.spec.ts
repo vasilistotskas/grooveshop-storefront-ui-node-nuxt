@@ -151,26 +151,39 @@ describe('design plugin', () => {
   // happy-dom computes no layout or colours, so the resolved classes are the contract.
   const FOCUSED = ['focus-visible:outline-0', 'focus-visible:ring-2', 'focus-visible:ring-secondary']
   const FOCUSED_WITHIN = FOCUSED.map(name => `has-${name}`)
-  /** Their arrow stands in the line. */
-  const LISTS = new Set<Component>([USelect, USelectMenu, UInputMenu])
-  it.each([
-    ['a line of text', UInput, {}, ['h-11', 'px-3.5', ...FOCUSED]],
-    ['a list', USelect, { items: ['A', 'B'] }, ['h-11', 'px-3.5', ...FOCUSED]],
-    ['a list with a search', USelectMenu, { items: ['A', 'B'] }, ['h-11', 'px-3.5', ...FOCUSED]],
-    ['a date', UInputDate, {}, ['h-11', 'px-3.5', ...FOCUSED_WITHIN]],
-    ['a text of many lines', UTextarea, { rows: 4 }, ['px-3.5', 'py-3', ...FOCUSED]],
-    ['a number between its buttons', UInputNumber, { modelValue: 2 }, ['h-11', 'ps-11', 'pe-11', ...FOCUSED]],
-    ['a number alone', UInputNumber, { modelValue: 2, increment: false, decrement: false }, ['h-11', 'px-3.5', ...FOCUSED]],
-    ['a line with choices', UInputMenu, { items: ['A', 'B'] }, ['min-h-11', 'px-3.5', ...FOCUSED]],
-    ['a line with many choices', UInputMenu, { items: ['A', 'B'], multiple: true }, ['min-h-11', 'px-3.5', ...FOCUSED_WITHIN]],
-  ] as [string, Component, Record<string, unknown>, string[]][])('gives %s the height, the corners, the line and the focus of every field', async (_name, component, props, own) => {
+  /** A field's parts at each size: as tall as a button of the size, a long text's room over and under its rows, and what an icon and a number's button leave. */
+  const SIZES = {
+    sm: { line: 'h-9', least: 'min-h-9', rows: 'py-2.5', inset: 'px-3', icon: '8.5', button: '9', text: 'md:text-sm/4' },
+    md: { line: 'h-11', least: 'min-h-11', rows: 'py-3', inset: 'px-3.5', icon: '10', button: '11', text: 'md:text-[0.9375rem]' },
+    lg: { line: 'h-13', least: 'min-h-13', rows: 'py-4', inset: 'px-4', icon: '11', button: '13', text: 'md:text-base/5' },
+    xl: { line: 'h-14', least: 'min-h-14', rows: 'py-4', inset: 'px-4', icon: '12', button: '14', text: 'md:text-base' },
+  }
+  const FIELDS: [string, Component, Record<string, unknown>, (parts: typeof SIZES['md']) => string[]][] = [
+    ['a line of text', UInput, {}, ({ line, inset }) => [line, inset, ...FOCUSED]],
+    ['a line of text after an icon', UInput, { icon: 'i-lucide-search' }, ({ line, icon }) => [line, `ps-${icon}`, ...FOCUSED]],
+    ['a list', USelect, { items: ['A', 'B'] }, ({ line, inset, icon }) => [line, inset, `pe-${icon}`, ...FOCUSED]],
+    ['a list with a search', USelectMenu, { items: ['A', 'B'] }, ({ line, inset, icon }) => [line, inset, `pe-${icon}`, ...FOCUSED]],
+    ['a date after an icon', UInputDate, { icon: 'i-lucide-calendar' }, ({ line, icon }) => [line, `ps-${icon}`, ...FOCUSED_WITHIN]],
+    ['a text of many lines', UTextarea, { rows: 4 }, ({ rows, inset }) => [rows, inset, ...FOCUSED]],
+    ['a number between its buttons', UInputNumber, { modelValue: 2 }, ({ line, button }) => [line, `ps-${button}`, `pe-${button}`, ...FOCUSED]],
+    ['a number alone', UInputNumber, { modelValue: 2, increment: false, decrement: false }, ({ line, inset }) => [line, inset, ...FOCUSED]],
+    ['a line with choices', UInputMenu, { items: ['A', 'B'] }, ({ least, inset, icon }) => [least, inset, `pe-${icon}`, ...FOCUSED]],
+    ['a line with many choices', UInputMenu, { items: ['A', 'B'], multiple: true }, ({ least, inset, icon }) => [least, inset, `pe-${icon}`, ...FOCUSED_WITHIN]],
+  ]
+  it.each(FIELDS)('gives %s the height, the corners, the line, the text and the focus of every field, at each size', async (_name, component, props, own) => {
     useState('tenant').value = validTenantConfig('demo.example', { schemaName: 'demo' })
     run()
 
-    const wrapper = await mountSuspended(component, { props })
-    const classes = wrapper.find('[data-slot="base"]').attributes('class')?.split(' ') ?? []
-    expect(classes).toEqual(expect.arrayContaining(['rounded-sm', 'ring-default', 'md:text-[0.9375rem]', ...own]))
-    expect(classes.filter(name => ['rounded-md', 'ring-accented', 'md:text-sm', 'px-2.5', 'ps-9', 'pe-9'].includes(name))).toEqual(LISTS.has(component) ? ['pe-9'] : [])
+    for (const [size, parts] of Object.entries(SIZES)) {
+      const wrapper = await mountSuspended(component, { props: { ...props, size } })
+      const classes = wrapper.find('[data-slot="base"]').attributes('class')!.split(' ')
+      const wanted = ['rounded-sm', 'ring-default', parts.text, ...own(parts)]
+      expect(wanted.filter(name => !classes.includes(name)), size).toEqual([])
+      // One of each: what Nuxt UI gives the size is gone, not beside it.
+      for (const kind of [/^(?:min-)?h-/, /^ps-/, /^pe-/, /^px-/, /^md:text-/, /^rounded-/, /^ring-(?!2$|inset$)/]) {
+        expect(classes.filter(name => kind.test(name)).filter(name => ![...wanted, parts.inset].includes(name)), `${size} ${kind}`).toEqual([])
+      }
+    }
   })
 
   it('leaves webside on the base app config', () => {

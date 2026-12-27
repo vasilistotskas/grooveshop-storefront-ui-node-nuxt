@@ -179,6 +179,18 @@ describe('defineBlock', () => {
           .toThrow(/upgrade from version 1 makes settings the schema refuses \(size: /)
       })
 
+      it('holds a value of a `map` to its own setting, not to the ones a store saved beside it', () => {
+        const products = z.object({ products: z.discriminatedUnion('mode', [
+          z.object({ mode: z.literal('filter'), ordering: z.enum(['latest', 'price']) }),
+          z.object({ mode: z.literal('picked') }),
+        ]).optional(), size: z.enum(['sm', 'lg']).optional() })
+        const renamed = (values: Record<string, string>) => () => define({ schema: products, version: 2, upgrade: { 1: [{ do: 'map', at: '/products/ordering', values }] } })
+        expect(renamed({ newest: 'latest' })).not.toThrow()
+        // With no setting at all it is what the block draws, and is held to all of it.
+        expect(() => define({ schema: products, version: 2, upgrade: { 1: [{ do: 'set', at: '/products/ordering', value: 'latest' }] } }))
+          .toThrow(/upgrade from version 1 makes settings the schema refuses \(products\.mode: /)
+      })
+
       it('refuses a `map` step whose target value the schema refuses', () => {
         expect(() => define({ schema: typed, version: 2, upgrade: { 1: [{ do: 'map', at: '/size', values: { xs: 'tiny' } }] } }))
           .toThrow(/upgrade from version 1 makes settings the schema refuses \(size: /)

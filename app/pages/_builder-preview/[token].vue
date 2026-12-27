@@ -48,6 +48,13 @@ const tenantStore = useTenantStore()
 const token = String(route.params.token)
 const page = String(route.params.page)
 
+// Chrome gives a page that was left back as it stood: the link is asked for again, since it may be revoked by now.
+if (import.meta.client) {
+  useEventListener(window, 'pageshow', ({ persisted }) => {
+    if (persisted) window.location.reload()
+  })
+}
+
 // A template the page of every record draws (a product, a blog post) is drawn
 // on the store's newest, by the store's own body for it, which asks for the
 // record it draws.

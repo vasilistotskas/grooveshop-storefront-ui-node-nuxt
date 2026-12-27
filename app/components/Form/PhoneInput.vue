@@ -225,7 +225,7 @@ watch(e164, write)
           virtualize
           :aria-label="t('country_label', { country: countryName, code: dialCode })"
           :content="{ align: 'start' }"
-          :ui="{ base: 'w-auto shrink-0 pe-8',
+          :ui="{ base: 'w-auto shrink-0',
                  content: `w-72 max-w-[calc(100vw-2rem)]`,
                  placeholder: `hidden` }"
           @update:model-value="(value) => pick(String(value))"
@@ -251,9 +251,10 @@ watch(e164, write)
         The dial code is fixed text in the input's own leading slot, and the
         start padding is sized to ITS length in `ch` (the pattern of Nuxt UI's
         phone-number example), so `+30`, `+357` and `+1264` can never overlap
-        the digits. The slot text starts one start-inset (0.75rem, ~1.5ch) in
-        from the edge, so 1.5ch of padding beyond the code leaves NO gap; the
-        extra 1ch is the gap between the code and the digits.
+        the digits. The slot text starts one start-inset in from the
+        edge (0.75rem, or up to 1rem in Volt: 1.5 to 1.8ch), so 1.5ch of
+        padding beyond the code leaves NO gap; the extra 1ch is the gap between
+        the code and the digits.
       -->
       <UInput
         :model-value="national"
@@ -264,8 +265,7 @@ watch(e164, write)
         :style="{ '--dial-code-length': `${dialCode.length + 2.5}ch` }"
         class="w-full"
         :ui="{ base: 'ps-(--dial-code-length)', leading: `
-          pointer-events-none text-base text-muted
-          md:text-sm
+          pointer-events-none text-muted
         ` }"
         @update:model-value="(value) => onInput(String(value ?? ''))"
       >

@@ -201,7 +201,7 @@ const openFlow = useBandFlow() === 'open'
                   size="xl"
                   :placeholder="placeholder || t('placeholder')"
                   class="w-full"
-                  :ui="{ base: 'min-h-12' }"
+                  :ui="{ base: 'h-auto min-h-12' }"
                 />
               </UFormField>
               <UButton
@@ -362,7 +362,7 @@ const openFlow = useBandFlow() === 'open'
                   :placeholder="placeholder || t('placeholder')"
                   class="w-full"
                   :ui="{ base: `
-                    min-h-11
+                    h-auto min-h-11
                     sm:min-h-0
                   ` }"
                 />
