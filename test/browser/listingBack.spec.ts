@@ -92,7 +92,6 @@ async function openTab(width = 1440): Promise<Page> {
 
 /** The page's own payload has the list in it already, so a list asks for itself only where that is not to be had. */
 const withoutPayloads = (page: Page) => page.route(/_payload\.json/, route => route.fulfill({ status: 404, json: {} }))
-/** The first item of the list on screen, or `none`. */
 /** Notes the first item of the list at every change of the page from now on, however short it stands (`seen`). */
 const firstItems = (page: Page, item: string) => page.evaluate((pattern) => {
   const items = new Set<string>()
