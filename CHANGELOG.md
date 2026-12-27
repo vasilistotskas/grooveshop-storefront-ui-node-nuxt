@@ -1,3 +1,9 @@
+## [3.448.4](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.448.3...v3.448.4) (2026-12-27)
+
+### Bug Fixes
+
+* **auth:** a sign-in ends only when it has ended, and a refused or unread answer never loses an order or a withdrawal ([#995](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/995)) ([3cec3d6](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/3cec3d64199b6a7cabdf91b15131d4be6b23b40d)), closes [#992](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/992)
+
 ## [3.448.3](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.448.2...v3.448.3) (2026-12-27)
 
 ### Bug Fixes
