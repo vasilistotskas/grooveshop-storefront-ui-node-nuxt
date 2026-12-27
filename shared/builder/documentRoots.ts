@@ -79,7 +79,8 @@ type ThemeDesign = StorefrontDesign | null
  *   on the muted ground read the store's ground too.
  * - **Both**: the soft tint of a band (`GROUNDS.soft` in `app/utils/bandGround.ts`),
  *   the store's muted ground washed with its primary in sRGB, under the text:
- *   4.5:1, a warning. A Fix moves the ground, as for the text on the ground itself.
+ *   4.5:1, a warning. A Fix moves the ground, and the text only where the ground has no room: under a white one
+ *   the primary alone can be too much for a pale text.
  * - **No rule** for the bold look's accent heading (`--ds-accent-heading`)
  *   on a store with its own design: the theme computes it per scheme at
  *   4.5:1 or more on the page and the muted ground, the grounds below
@@ -199,7 +200,7 @@ const RULE_TEXTS = {
   },
   'soft-text': {
     label: { el: 'Κείμενο στην απαλή απόχρωση', en: 'Text on the soft tint' },
-    fix: { el: 'Αλλάζει το απαλό φόντο όσο χρειάζεται για να διαβάζεται το κείμενο και στην απαλή απόχρωση, που είναι το ίδιο φόντο με λίγο από το κύριο χρώμα.', en: 'Changes the muted ground just enough for text to read on the soft tint too, which is that ground with some of the primary colour.' },
+    fix: { el: 'Αλλάζει το απαλό φόντο όσο χρειάζεται για να διαβάζεται το κείμενο και στην απαλή απόχρωση, που είναι το ίδιο φόντο με λίγο από το κύριο χρώμα. Αν το φόντο δεν έχει περιθώριο, αλλάζει το κείμενο.', en: 'Changes the muted ground just enough for text to read on the soft tint too, which is that ground with some of the primary colour. If the ground has no room, it changes the text.' },
   },
   'ink-text': {
     label: { el: 'Κείμενο στο σκούρο φόντο', en: 'Text on the dark ground' },

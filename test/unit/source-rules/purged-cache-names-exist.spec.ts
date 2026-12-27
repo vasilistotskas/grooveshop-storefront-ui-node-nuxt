@@ -81,6 +81,7 @@ const PURGED_HANDLER_FRAGMENTS = ['Blog'] as const
  * so a new cache cannot ship without deciding which.
  */
 const TTL_ONLY: Record<string, string> = {
+  blogPostLocales: 'keyed by the time the post last changed, so an edit reads under a new key (`server/utils/blogPostLocales.ts`)',
   builderTheme: 'keyed by the store\'s tenant-config epoch, which a release moves, so a new theme reads under a new key (`server/utils/storeTheme.ts`)',
   NewsletterAvailability: 'a 60 second window chosen so a new topic shows the form within a minute (`server/api/subscriptions/newsletter.get.ts`)',
   SearchTrending: 'what visitors searched in the last 24 hours, not data a store edits; Django caches it 5 minutes too',

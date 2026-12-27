@@ -77,7 +77,8 @@ function postcodeFormat(country: PostalFormat | undefined): RegExp | null {
 
 /**
  * The address fields that break a rule, in form order. Messages are
- * the caller's (each form owns its i18n); the rules are shared.
+ * the caller's (each form owns its i18n); the rules are shared. A field
+ * left empty breaks none of them: the form asks for it, and once is enough.
  */
 export function addressIssues(
   country: PostalFormat | undefined,
@@ -98,7 +99,7 @@ export function addressIssues(
   ) {
     issues.push('streetNumber')
   }
-  if (!postcodeMatches(country, address.zipcode)) {
+  if (address.zipcode && !postcodeMatches(country, address.zipcode)) {
     issues.push('zipcode')
   }
   return issues

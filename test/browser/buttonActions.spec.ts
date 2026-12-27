@@ -1,4 +1,3 @@
-import { setTimeout } from 'node:timers/promises'
 import type { Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { makeCart, makeCartItem } from '../fixtures/cart'
@@ -138,13 +137,17 @@ describe.concurrent.each(DESIGNS)('a button in the design %s', (design) => {
 
   it('adds its product once, however fast it is pressed again', async () => {
     let asked = 0
+    let release!: () => void
+    const held = new Promise<void>(resolve => release = resolve)
     const { page, close } = await openAt(design, 'cta_banner_cart', page => page.route('**/api/cart/items', async (route) => {
       asked += 1
-      await setTimeout(500)
+      await held
       await route.continue()
     }))
 
+    // Both presses are over before the first is answered.
     await own(page).dblclick()
+    release()
 
     await page.getByRole('dialog').waitFor()
     expect(asked).toBe(1)

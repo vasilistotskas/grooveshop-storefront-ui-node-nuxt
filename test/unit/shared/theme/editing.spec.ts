@@ -145,6 +145,22 @@ describe('fixContrast', () => {
     expect({ ...fixed.colors[scheme], ground }).toEqual(theme.colors[scheme])
   })
 
+  it('moves the text where the soft tint of a white ground is still too much for it, as the rule says its Fix does', () => {
+    const theme = themeDefaultsFor(null)
+    theme.colors.light = withScaleColour(theme.colors.light, 'neutral', '#737373', null, 'light')
+    const rule = rules['soft-text-light']!
+    expect(evaluateContrastRules(theme, [rule])[0]!.pass).toBe(false)
+
+    const fixed = fixContrast(theme, rule, all)
+
+    const { neutral } = theme.colors.light
+    const moved = fixed.colors.light.neutral.scale['700']
+    expect(moved).not.toBe(neutral.scale['700'])
+    expect(fixed.colors.light).toEqual({ ...theme.colors.light, neutral: { ...neutral, scale: { ...neutral.scale, 700: moved } } })
+    expect(evaluateContrastRules(fixed, [rule])[0]!.pass).toBe(true)
+    expect(rule.fix).toEqual({ el: expect.stringMatching(/Αν το φόντο δεν έχει περιθώριο, αλλάζει το κείμενο\.$/), en: expect.stringMatching(/If the ground has no room, it changes the text\.$/) })
+  })
+
   it('moves the secondary text where a white ground has no room, never the ground under the store\'s dark text', () => {
     const { colors } = themeDefaultsFor(null)
     const theme = { ...themeDefaultsFor(null), colors: { ...colors, light: withScaleColour(colors.light, 'neutral', '#64748b', null, 'light') } }

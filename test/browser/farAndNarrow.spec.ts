@@ -236,7 +236,8 @@ async function wrongWith(visitor: BrowserContext, address: string, path: string,
     // At every step: what waits to be seen draws itself on the way down, and may be too wide only until then.
     for (let y = 0; y < root.scrollHeight; y += 600) {
       window.scrollTo(0, y)
-      await new Promise(resolve => setTimeout(resolve, 30))
+      // Seen in the first frame, drawn in the next.
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
       const past = root.scrollWidth - root.clientWidth
       if (past > sideways) {
         sideways = past

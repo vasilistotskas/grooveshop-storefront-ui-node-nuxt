@@ -15,9 +15,10 @@
 import { describe, expect, it } from 'vitest'
 import plugin from '~~/server/plugins/sitemap-store-urls'
 import { SITEMAP_RETRY_AFTER_SECONDS } from '~~/server/utils/sitemapIncomplete'
-import { makeProductCard } from '~~/test/fixtures/product'
+import { makeBlogCategory, makeBlogPost, makeBlogPostDetail } from '~~/test/fixtures/blog'
+import { makeProductCard, makeProductCategory } from '~~/test/fixtures/product'
 import { validTenantConfig } from '~~/test/fixtures/tenantConfig'
-import { backend, createRequestEvent, jsonResponse, runNitroPlugin } from '~~/test/helpers/nitro'
+import { backend, createRequestEvent, jsonResponse, log, runNitroPlugin } from '~~/test/helpers/nitro'
 import type { BackendRequest } from '~~/test/helpers/nitro'
 
 const HOST = 'acme.test'
@@ -25,9 +26,12 @@ const UPDATED = '2026-01-01T00:00:00Z'
 
 interface Catalogue {
   tenant?: Record<string, unknown> | null
-  posts?: unknown[] | 'down'
+  posts?: BlogPost[] | 'down'
+  /** The body of a post by id and language, which only its own read has; `'down'` for reads of it that fail. */
+  bodies?: Record<number, Partial<Record<'el' | 'en', string>>> | 'down'
   blogCategories?: unknown[]
-  products?: unknown[]
+  /** `'endless'` for a list whose every page has another. */
+  products?: unknown[] | 'endless'
   productCategories?: unknown[]
   contentPages?: unknown[]
   /** What a list read answers, or `'down'` for a failed read. */
@@ -40,20 +44,29 @@ const page = (results: unknown[] = []) => ({ count: results.length, links: { nex
 function serve(catalogue: Catalogue = {}) {
   const {
     tenant = null,
-    posts = [{ id: 1, slug: 'my-post', updatedAt: UPDATED }],
-    blogCategories = [{ id: 10, slug: 'tech', updatedAt: UPDATED }],
+    posts = [makeBlogPost({ id: 1, slug: 'my-post', updatedAt: UPDATED })],
+    bodies = {},
+    blogCategories = [makeBlogCategory({ id: 10, slug: 'tech', updatedAt: UPDATED })],
     products = [makeProductCard({ id: 100, slug: 'my-product' })],
-    productCategories = [{ id: 200, slug: 'electronics', updatedAt: UPDATED }],
+    productCategories = [makeProductCategory({ id: 200, slug: 'electronics', updatedAt: UPDATED })],
     contentPages = [],
     layouts = [],
   } = catalogue
   backend.reply(({ url }: BackendRequest) => {
-    switch (url.pathname.replace('/api/v1', '')) {
+    const path = url.pathname.replace('/api/v1', '')
+    const post = posts !== 'down' && posts.find(({ id }) => path === `/blog/post/${id}`)
+    if (post) {
+      if (bodies === 'down') return jsonResponse({ detail: 'upstream down' }, 500)
+      const { id, slug, updatedAt } = post
+      const translations = Object.fromEntries((['el', 'en'] as const).map(locale => [locale, { ...post.translations[locale], body: bodies[id]?.[locale] ?? '' }]))
+      return makeBlogPostDetail({ id, slug, updatedAt, translations })
+    }
+    switch (path) {
       case '/tenant/resolve':
         return tenant ?? jsonResponse({ detail: 'Not found.' }, 404)
       case '/blog/post': return posts === 'down' ? jsonResponse({ detail: 'upstream down' }, 500) : page(posts)
       case '/blog/category': return page(blogCategories)
-      case '/product': return page(products)
+      case '/product': return products === 'endless' ? { results: [makeProductCard({ id: 100, slug: 'my-product' })], links: { next: url.href } } : page(products)
       case '/product/category': return page(productCategories)
       case '/content-page': return page(contentPages)
       case '/builder/published':
@@ -69,6 +82,7 @@ type SitemapUrl = {
   loc: string
   lastmod?: string | Date
   _i18nTransform?: boolean
+  alternatives?: Array<{ hreflang: string, href: string }>
   images?: Array<{ loc: string, title?: string, caption?: string }>
 }
 
@@ -207,9 +221,9 @@ describe('server/plugins/sitemap-store-urls — content pages', () => {
     // redirect in the sitemap and advertise two addresses for one page.
     serve({
       contentPages: [
-        { slug: 'shipping', updatedAt: UPDATED },
-        { slug: 'terms', updatedAt: UPDATED },
-        { slug: 'privacy', updatedAt: UPDATED },
+        { slug: 'shipping', updatedAt: UPDATED, translatedLocales: ['el'] },
+        { slug: 'terms', updatedAt: UPDATED, translatedLocales: ['el'] },
+        { slug: 'privacy', updatedAt: UPDATED, translatedLocales: ['el'] },
       ],
     })
 
@@ -266,7 +280,7 @@ describe('server/plugins/sitemap-store-urls — product images', () => {
     expect(image?.caption).toBe('Λ'.repeat(160))
   })
 
-  it('titles and captions the image in the request locale', async () => {
+  it('titles and captions each locale entry\'s image in that entry\'s own language', async () => {
     serve({
       products: [productWithImage({
         el: { name: 'Καρέκλα', description: '<p>Ξύλινη</p>', seoTitle: '', seoDescription: '', seoKeywords: '' },
@@ -274,10 +288,14 @@ describe('server/plugins/sitemap-store-urls — product images', () => {
       })],
     })
 
-    const image = productImage(await sitemap({ ...tenantContext(), locale: 'en' }))
+    const urls = await sitemap(tenantContext({ availableLocales: ['el', 'en'] }))
+    const elImage = urls.find(url => url.loc === 'https://acme.test/products/100/my-product')?.images?.[0]
+    const enImage = urls.find(url => url.loc === 'https://acme.test/en/products/100/my-product')?.images?.[0]
 
-    expect(image?.title).toBe('Chair')
-    expect(image?.caption).toBe('Wooden')
+    expect(elImage?.title).toBe('Καρέκλα')
+    expect(elImage?.caption).toBe('Ξύλινη')
+    expect(enImage?.title).toBe('Chair')
+    expect(enImage?.caption).toBe('Wooden')
   })
 
   it('captions with the description\'s readable text: tags gone, entities decoded, whitespace collapsed', async () => {
@@ -292,7 +310,7 @@ describe('server/plugins/sitemap-store-urls — product images', () => {
     expect(image?.caption).toBe('Δρυς & καρυδιά')
   })
 
-  it('falls back to any translated name, and omits an empty caption', async () => {
+  it('omits an empty caption on a translated entry and never lists an unwritten locale', async () => {
     serve({
       products: [productWithImage({
         el: { name: '', description: '<p></p>', seoTitle: '', seoDescription: '', seoKeywords: '' },
@@ -300,10 +318,12 @@ describe('server/plugins/sitemap-store-urls — product images', () => {
       })],
     })
 
-    const image = productImage(await sitemap(tenantContext()))
+    const urls = await sitemap(tenantContext({ availableLocales: ['el', 'en'] }))
+    const productUrls = urls.filter(url => url.loc.includes('/products/100/'))
 
-    expect(image?.title).toBe('Chair')
-    expect(image?.caption).toBeUndefined()
+    expect(productUrls.map(url => url.loc)).toEqual(['https://acme.test/en/products/100/my-product'])
+    expect(productUrls[0]?.images?.[0]?.title).toBe('Chair')
+    expect(productUrls[0]?.images?.[0]?.caption).toBeUndefined()
   })
 
   it('emits no image for a product without one', async () => {
@@ -380,6 +400,17 @@ describe('server/plugins/sitemap-store-urls — a read that fails', () => {
     expect(response.headers.get('retry-after')).toBe(String(SITEMAP_RETRY_AFTER_SECONDS))
   })
 
+  it('takes a list too long to read whole for one, and never lists the part it read', async () => {
+    serve({ products: 'endless' })
+
+    const { urls, response } = await build(tenantContext())
+
+    expect(locs(urls).some(loc => loc.includes('/products/100/'))).toBe(false)
+    expect(locs(urls)).toContain('https://acme.test/blog/post/1/my-post')
+    expect(response.status).toBe(503)
+    expect(log.error).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ tag: 'list-too-long', host: HOST }))
+  })
+
   it('leaves the response alone when every read succeeds', async () => {
     serve()
 
@@ -387,5 +418,89 @@ describe('server/plugins/sitemap-store-urls — a read that fails', () => {
 
     expect(response.status).toBe(200)
     expect(response.headers.get('retry-after')).toBeNull()
+  })
+})
+
+describe('server/plugins/sitemap-store-urls — a record in each language it is written in', () => {
+  const BILINGUAL = { availableLocales: ['el', 'en'] }
+  const seo = { seoTitle: '', seoDescription: '', seoKeywords: '' }
+  const named = (names: Partial<Record<'el' | 'en', string>>) =>
+    Object.fromEntries(Object.entries(names).map(([locale, name]) => [locale, { name, description: '', footerText: '', ...seo }]))
+  const post = (titles: Partial<Record<'el' | 'en', string>>, id = 1) => makeBlogPost({
+    id, slug: 'my-post', updatedAt: UPDATED, translations: Object.fromEntries(Object.entries(titles).map(([locale, title]) => [locale, { title, subtitle: '' }])),
+  })
+  /** One record of each kind, named and written as given. */
+  const records = (names: Partial<Record<'el' | 'en', string>>) => ({
+    posts: [post(names)],
+    bodies: { 1: Object.fromEntries(Object.keys(names).filter(locale => names[locale as 'el' | 'en']?.trim()).map(locale => [locale, '<p>Κείμενο</p>'])) },
+    blogCategories: [makeBlogCategory({ id: 10, slug: 'tech', updatedAt: UPDATED, translations: named(names) })],
+    products: [makeProductCard({ id: 100, slug: 'my-product', updatedAt: UPDATED, mainImagePath: undefined, translations: named(names) })],
+    productCategories: [makeProductCategory({ id: 200, slug: 'electronics', updatedAt: UPDATED, translations: named(names) })],
+    contentPages: [{ slug: 'shipping', updatedAt: UPDATED, translatedLocales: Object.entries(names).filter(([, name]) => name.trim()).map(([locale]) => locale) }],
+  })
+  const PATHS = ['/blog/category/10/tech', '/blog/post/1/my-post', '/products/category/200/electronics', '/info/shipping', '/products/100/my-product']
+  const postReads = () => backend.requests.filter(({ url }) => /\/blog\/post\/\d+$/.test(url.pathname)).length
+
+  it('lists it in both on a store that serves both, each with the alternates of the static pages', async () => {
+    serve(records({ el: 'Ένα', en: 'One' }))
+
+    const urls = await sitemap(tenantContext({ availableLocales: ['en', 'el'] }))
+
+    expect(urls.map(({ loc, alternatives, lastmod }) => ({ loc, alternatives, lastmod }))).toEqual(PATHS.flatMap((path) => {
+      const [el, en] = [`https://acme.test${path}`, `https://acme.test/en${path}`]
+      const alternatives = [{ hreflang: 'el-GR', href: el }, { hreflang: 'en-US', href: en }, { hreflang: 'x-default', href: el }]
+      return [el, en].map(loc => ({ loc, alternatives, lastmod: new Date(UPDATED) }))
+    }))
+  })
+
+  it.each([
+    ['Greek', { el: 'Ένα', en: '  ' }, ''],
+    ['English', { el: '', en: 'One' }, '/en'],
+  ])('lists one written in %s alone there, with no alternates', async (_language, names, prefix) => {
+    serve(records(names))
+
+    const urls = await sitemap(tenantContext(BILINGUAL))
+
+    expect(locs(urls)).toEqual(PATHS.map(path => `https://acme.test${prefix}${path}`))
+    expect(urls.filter(url => 'alternatives' in url)).toEqual([])
+    expect(postReads()).toBe(0)
+  })
+
+  it('leaves out the language a post has a title in and no text: its page names the other as its own', async () => {
+    serve({ posts: [post({ el: 'Ένα', en: 'One' })], bodies: { 1: { el: '<p>Κείμενο</p>', en: '<p></p>' } } })
+
+    const urls = await sitemap(tenantContext(BILINGUAL))
+
+    expect(urls.filter(({ loc }) => loc.includes('/blog/post/')).map(({ loc, alternatives }) => [loc, alternatives])).toEqual([['https://acme.test/blog/post/1/my-post', undefined]])
+  })
+
+  it('makes the sitemap incomplete when the text of a post cannot be read', async () => {
+    serve({ posts: [post({ el: 'Ένα', en: 'One' })], bodies: 'down' })
+
+    const { urls, response } = await build(tenantContext(BILINGUAL))
+
+    expect(response.status).toBe(503)
+    expect(locs(urls).some(loc => loc.includes('/blog/post/'))).toBe(false)
+  })
+
+  it.each([
+    ['both languages', { el: 'Ένα', en: 'One' }],
+    ['its language', { el: 'Ένα' }],
+    ['a language it does not serve', { en: 'One' }],
+    ['none', {}],
+  ])('is as it was on a store with one language, for a record written in %s', async (_language, names) => {
+    serve(records(names))
+
+    const urls = await sitemap(tenantContext({ availableLocales: [] }))
+
+    const lastmod = new Date(UPDATED)
+    expect(urls).toStrictEqual([
+      { loc: `https://acme.test${PATHS[0]}`, changefreq: 'weekly', priority: 0.5, lastmod },
+      { loc: `https://acme.test${PATHS[1]}`, changefreq: 'daily', priority: 0.8, lastmod },
+      { loc: `https://acme.test${PATHS[2]}`, changefreq: 'weekly', priority: 0.6, lastmod },
+      { loc: `https://acme.test${PATHS[3]}`, changefreq: 'monthly', priority: 0.4, lastmod },
+      { loc: `https://acme.test${PATHS[4]}`, changefreq: 'daily', priority: 0.9, lastmod, images: undefined },
+    ])
+    expect(postReads()).toBe(0)
   })
 })

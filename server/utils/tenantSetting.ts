@@ -75,8 +75,7 @@ export async function publishedPagesForHost(
  *
  * The API returns only published rows to an anonymous caller, so
  * membership here is exactly "this route resolves for this tenant, in
- * this locale". `pageSize` is explicit because the endpoint's default
- * page is 12.
+ * this locale".
  *
  * Fails CLOSED (see the top of this file). `null` is the closed signal.
  */
@@ -85,20 +84,12 @@ export async function publishedContentLocalesForHost(
   apiBaseUrl: string,
 ): Promise<ReadonlyMap<string, ReadonlySet<string>> | null> {
   try {
-    const { results } = await backendFetchFor({ tenantHost: host })<{
-      results: Pick<ContentPage, 'slug' | 'translatedLocales'>[]
-    }>(
-      `${apiBaseUrl}/content-page`,
-      {
-        method: 'GET',
-        query: { pageSize: 100 },
-      },
-    )
+    const pages = await readEveryRecord<Pick<ContentPage, 'slug' | 'translatedLocales'>>({ tenantHost: host }, `${apiBaseUrl}/content-page`)
     // Written locales only (Django names them: a list carries no body, and
     // a key with an empty body is no document), and no entry for a page
     // written in none: it 404s, so its route must not be listed.
     return new Map(
-      results.flatMap(page =>
+      pages.flatMap(page =>
         page.translatedLocales.length ? [[page.slug, new Set(page.translatedLocales)] as const] : [],
       ),
     )
