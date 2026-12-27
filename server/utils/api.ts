@@ -1,5 +1,6 @@
 import { defineCachedFunction } from 'nitropack/runtime'
 import { withQuery } from 'ufo'
+import type { SupportedLocale } from '~~/i18n/locales'
 import { hashedCacheKey } from './cacheKey'
 
 export function getMimeType(filePath: string): string {
@@ -95,10 +96,10 @@ export async function readEveryRecord<T, Kept>(
 export function createCachedFetcher<T, Kept>(
   name: string,
   maxAge: number,
-  options: { swr: boolean, keep: (record: T, locale: string) => Kept },
-): (tenantKey: string, locale: string, url: string) => Promise<Kept[]> {
+  options: { swr: boolean, keep: (record: T, locale: SupportedLocale) => Kept },
+): (tenantKey: string, locale: SupportedLocale, url: string) => Promise<Kept[]> {
   return defineCachedFunction(
-    async (tenantKey: string, locale: string, url: string): Promise<Kept[]> => {
+    async (tenantKey: string, locale: SupportedLocale, url: string): Promise<Kept[]> => {
       // Forward the caller's storefront host as X-Forwarded-Host so
       // Django's TenantMainMiddleware resolves the right schema. Without
       // it the fetch falls back to the public schema and every tenant's
@@ -115,7 +116,7 @@ export function createCachedFetcher<T, Kept>(
       // characters — without the hash suffix, punctuation-equivalent
       // tenant hosts/urls would share one cache entry (cross-tenant
       // leak). Same rationale as tenantCacheKey.
-      getKey: (tenantKey: string, locale: string, url: string) =>
+      getKey: (tenantKey: string, locale: SupportedLocale, url: string) =>
         hashedCacheKey(`${tenantKey}:${locale}:${url}`),
     },
   )

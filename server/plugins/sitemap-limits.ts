@@ -10,9 +10,13 @@ import { defineNitroPlugin } from 'nitropack/runtime'
  * Near a limit is a warning and not an error: the file is a good one, and an
  * error logged at every build of it would refuse each deploy meanwhile (the
  * promote script takes any for a failed release), the one that splits it too.
+ * The warning reaches us through an alert of its own, `GrooveShopSitemapNearLimit`
+ * (grooveshop-infrastructure, `docs/sitemap-size.md`: what a larger store needs).
+ *
  * Past a limit no search engine takes the file, so it is answered as an
- * incomplete one (`markSitemapIncomplete`): no cache takes it, and the last
- * good one is served for as long as the route rule still holds it.
+ * incomplete one (`markSitemapIncomplete`). The last good one then lasts only
+ * until the next release or content change; after that every request builds the
+ * whole file for a 503. The split has to be there before the limit.
  */
 export default defineNitroPlugin((nitroApp) => {
   nitroApp.hooks.hook('sitemap:output', ({ event, sitemap }) => {

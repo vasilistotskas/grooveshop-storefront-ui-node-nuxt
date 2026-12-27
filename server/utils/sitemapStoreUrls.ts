@@ -63,7 +63,14 @@ const listedImage = ({ mainImagePath, translations }: ProductCard) => ({
 const cachedBlogPosts = createCachedFetcher(
   'sitemap:blog-posts',
   SITEMAP_CACHE_AGE,
-  { swr: true, keep: (post: BlogPost) => listed(post, listedPostLocales(post)) },
+  {
+    swr: true,
+    keep: (post: BlogPost) => {
+      const locales = listedPostLocales(post)
+      // With no title where its text is, it is listed where the text is: that is the address its page calls canonical.
+      return listed(post, locales.length ? locales : [...post.translatedLocales])
+    },
+  },
 )
 const cachedBlogCategories = createCachedFetcher(
   'sitemap:blog-categories',

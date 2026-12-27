@@ -20,7 +20,8 @@ export const SITEMAP_RETRY_AFTER_SECONDS = 300
  * a response for a day, and Nitro keeps only one below 400, so the
  * response answers 503 with a `Retry-After`: that rule keeps the last
  * good sitemap it holds and serves it while it refreshes (the news
- * sitemap's rule serves nothing stale), the edge and the browser keep
+ * sitemap's rule serves nothing stale, and a release or a purge leaves
+ * nothing to serve), the edge and the browser keep
  * nothing (`server/plugins/edge-cache.ts` marks an error `private,
  * no-store`), and a crawler comes back later rather than reading the
  * store's pages as gone.

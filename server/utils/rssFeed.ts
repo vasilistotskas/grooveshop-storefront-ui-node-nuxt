@@ -94,9 +94,9 @@ export const cachedRssProductCategory = defineCachedFunction(
 )
 
 /** What an item says of a product, its texts in the feed's language alone (or in the one it has). */
-const feedProduct = (product: ProductCard, locale: string) => {
+const feedProduct = (product: ProductCard, locale: SupportedLocale) => {
   const { id, uuid, slug, active, category, createdAt, updatedAt, mainImagePath, pricePerUnit, stock, reviewCount, reviewAverage, translations } = product
-  const translation = translations[locale as SupportedLocale] || Object.values(translations)[0]
+  const translation = translations[locale] || Object.values(translations)[0]
   return {
     id,
     uuid,

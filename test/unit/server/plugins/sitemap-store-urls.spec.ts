@@ -486,6 +486,17 @@ describe('server/plugins/sitemap-store-urls — a record in each language it is 
   })
 
   it.each([
+    ['Greek alone and titled in English', { en: 'One' }, ['el'], ''],
+    ['English alone and titled in Greek', { el: 'Ένα' }, ['en'], '/en'],
+  ])('lists a post written in %s where its text is, which its page calls canonical', async (_what, titles, translatedLocales, prefix) => {
+    serve({ posts: [post(titles, translatedLocales)] })
+
+    const urls = await sitemap(tenantContext(BILINGUAL))
+
+    expect(locs(urls).filter(loc => loc.includes('/blog/post/'))).toEqual([`https://acme.test${prefix}/blog/post/1/my-post`])
+  })
+
+  it.each([
     ['both languages', { el: 'Ένα', en: 'One' }],
     ['its language', { el: 'Ένα' }],
     ['a language it does not serve', { en: 'One' }],
