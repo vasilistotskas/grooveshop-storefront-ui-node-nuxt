@@ -10,6 +10,24 @@
   color: var(--ui-secondary-text);
 }
 
+/* A band of a page with a rule above and below it. Under another one it draws
+   none above: the rule between two neighbours is the upper one's. Asked of the
+   page as it is drawn, since whether a section draws rules, or anything, is
+   known only then. A band may stand in a box of its own (the editor's preview,
+   a section a link leads to), and a section that draws nothing leaves its box
+   empty between two others. A spacer is empty too, and is the room a store put
+   there: it says that it is decoration (`aria-hidden`). */
+@utility band-ruled {
+  border-block: 1px solid var(--ui-border);
+
+  :is(.band-ruled, :has(> .band-ruled:last-child)) + &,
+  :is(.band-ruled, :has(> .band-ruled:last-child)) + * > &:first-child,
+  :is(.band-ruled, :has(> .band-ruled:last-child)) + :empty:not([aria-hidden]) + &,
+  :is(.band-ruled, :has(> .band-ruled:last-child)) + :empty:not([aria-hidden]) + * > &:first-child {
+    border-top-width: 0;
+  }
+}
+
 /* A screen too short for a card of text and answers: a phone on its side.
    `short:` tightens the cookie banners there, so the text keeps a window. */
 @custom-variant short (@media (max-height: 30rem));

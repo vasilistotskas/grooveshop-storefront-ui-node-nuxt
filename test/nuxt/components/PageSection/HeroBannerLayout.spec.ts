@@ -1,11 +1,14 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import HeroBanner from '~/components/PageSection/HeroBanner.vue'
 import Renderer from '~/components/PageSection/Renderer.vue'
 import { sectionsHeadingText, sectionsProvideHeading } from '~~/shared/pageSections'
 import { makeBuilderSection } from '~~/test/fixtures/builderPage'
 import { makeResolvedImage } from '~~/test/fixtures/media'
 import { setTenant } from '~~/test/helpers/tenant'
+
+const device = vi.hoisted(() => ({ mobile: false }))
+mockNuxtImport('useDevice', () => () => ({ isMobileOrTablet: ref(device.mobile) }))
 
 const PROPS = {
   eyebrow: 'Συνεταιρισμός',
@@ -16,7 +19,7 @@ const PROPS = {
   secondaryButton: { label: 'Ποιες είμαστε', to: '/about' },
   stats: [{ value: '2024', label: 'Ίδρυση' }, { value: '11', label: 'Μέλη' }],
 }
-const LAYOUTS = ['ring', 'card', 'type'] as const
+const LAYOUTS = ['split', 'ring', 'card', 'type'] as const
 
 const mountHero = (props: Record<string, unknown>) => mountSuspended(HeroBanner, { route: false, props: { ...PROPS, ...props } })
 
@@ -30,6 +33,7 @@ const mountAt = async (position: number, props: Record<string, unknown>) => {
 describe('hero_banner in its layouts', () => {
   beforeEach(() => {
     setTenant()
+    device.mobile = false
   })
 
   it.each(LAYOUTS)('%s draws the copy, the figures and both buttons', async (layout) => {
@@ -59,6 +63,7 @@ describe('hero_banner in its layouts', () => {
   })
 
   it.each([
+    ['split', 0, 'eager', 'high'],
     ['ring', 0, 'eager', 'high'],
     ['card', 0, 'eager', 'high'],
     ['card', 1, 'lazy', undefined],
@@ -68,12 +73,45 @@ describe('hero_banner in its layouts', () => {
     expect([img.attributes('loading'), img.attributes('fetchpriority')]).toEqual([loading, priority])
   })
 
+  // Under the copy there, it may be far down the page or on screen: the browser knows which.
+  it('leaves the priority of a split hero\'s photograph on a phone to the browser, and asks for no preload', async () => {
+    device.mobile = true
+    const split = await mountAt(0, { layout: 'split' })
+    const ring = await mountAt(0, { layout: 'ring' })
+
+    expect(['loading', 'fetchpriority'].map(name => split.get('img').attributes(name))).toEqual(['eager', undefined])
+    expect([split, ring].map(wrapper => wrapper.getComponent({ name: 'ImgWithFallback' }).props('preload'))).toEqual([false, true])
+  })
+
   it('offers the card\'s photograph as wide as the desk it covers, and as the ~800px a phone\'s band shows', async () => {
     const img = (await mountHero({ layout: 'card' })).get('img')
 
     const widths = img.attributes('srcset')!.split(',').map(candidate => Number.parseInt(candidate.trim().split(' ')[1]!))
     expect(Math.max(...widths)).toBeGreaterThanOrEqual(1536)
     expect(img.attributes('sizes')).toMatch(/^\(max-width: 767px\) 800px, /)
+  })
+
+  it('shows the whole photograph of a split hero in its own proportions, on the side the merchant chose', async () => {
+    const image = { image: makeResolvedImage('media/demo/uploads/drawing.png', 'Σχέδιο') }
+    const right = (await mountHero({ layout: 'split', image })).get('img')
+    const left = (await mountHero({ layout: 'split', image, imagePosition: 'left' })).get('img')
+
+    expect([right.attributes('width'), right.attributes('height'), right.classes().includes('object-cover')]).toEqual(['1600', '900', false])
+    expect([right.classes().includes('lg:order-first'), left.classes().includes('lg:order-first')]).toEqual([false, true])
+    // On a phone the copy comes first, whichever side the photograph has on a desk.
+    expect(left.element.previousElementSibling!.querySelector('h1')).not.toBeNull()
+  })
+
+  it.each([['with', PROPS.image], ['without', undefined]])('keeps the paragraphs of a split hero\'s copy, %s a photograph', async (_name, image) => {
+    const copy = (await mountHero({ layout: 'split', image, subheading: 'Πρώτη.\n\nΔεύτερη.' })).findAll('p').find(line => line.text().includes('Πρώτη'))!
+
+    expect([copy.element.textContent!.trim(), copy.classes().includes('whitespace-pre-line')]).toEqual(['Πρώτη.\n\nΔεύτερη.', true])
+  })
+
+  it('is large type alone without the photograph of a split hero', async () => {
+    const wrapper = await mountHero({ layout: 'split', image: undefined })
+
+    expect([wrapper.find('img').exists(), wrapper.get('section').attributes('data-band-ground')]).toEqual([false, 'muted'])
   })
 
   it('shows no photograph in large type alone', async () => {

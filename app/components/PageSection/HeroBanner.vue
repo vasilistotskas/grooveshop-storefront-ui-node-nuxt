@@ -32,7 +32,9 @@ const props = withDefaults(defineProps<{
   decor?: 'none' | 'orbs' | 'gradient'
   align?: 'left' | 'center'
   theme?: 'light' | 'dark' | 'auto'
-  layout?: 'ring' | 'card' | 'type'
+  layout?: 'split' | 'ring' | 'card' | 'type'
+  /** The side of the `split` layout's picture; on the right when left out. */
+  imagePosition?: 'left'
   /** The `ring` layout's letter, drawn huge and faint behind the copy. */
   backdropLetter?: string
 }>(), {
