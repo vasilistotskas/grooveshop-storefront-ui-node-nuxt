@@ -68,6 +68,16 @@ export interface StoreSitemapUrls {
 
 type StoreSitemapEntry = Exclude<Parameters<typeof asSitemapUrl>[0], string>
 
+/**
+ * The languages a post is listed in, by this sitemap and the news sitemap: a
+ * text in it, as Django says and the post's own canonical is decided, and the
+ * title a search engine shows.
+ */
+export function listedPostLocales(post: { translatedLocales: readonly string[], translations: BlogPost['translations'] }): string[] {
+  const titled = translatedLocales(post.translations, 'title')
+  return post.translatedLocales.filter(locale => titled.includes(locale))
+}
+
 export async function storeSitemapUrls(event: RequestEvent): Promise<StoreSitemapUrls> {
   const config = useRuntimeConfig()
   const host = requestTenantHost(event)
@@ -130,8 +140,7 @@ export async function storeSitemapUrls(event: RequestEvent): Promise<StoreSitema
     publishedPages,
   ] = await Promise.all([
     blogEnabled
-      ? settled(cachedBlogPosts(host, locale, `${apiBaseUrl}/blog/post?languageCode=${locale}`)
-          .then(posts => blogPostsWithLocales(host, posts, served)))
+      ? settled(cachedBlogPosts(host, locale, `${apiBaseUrl}/blog/post?languageCode=${locale}`))
       : Promise.resolve([]),
     blogEnabled
       ? settled(cachedBlogCategories(host, locale, `${apiBaseUrl}/blog/category?languageCode=${locale}`))
@@ -190,9 +199,9 @@ export async function storeSitemapUrls(event: RequestEvent): Promise<StoreSitema
       }),
     )),
     // Blog posts — omitted when blog is disabled for this tenant
-    ...allPosts.flatMap(({ post, locales }) => entriesOf(
+    ...allPosts.flatMap(post => entriesOf(
       blogPostPath(post.id, post.slug),
-      locales,
+      listedPostLocales(post),
       () => ({
         changefreq: 'daily',
         priority: 0.8,

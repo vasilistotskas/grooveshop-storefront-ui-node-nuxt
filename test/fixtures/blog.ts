@@ -65,7 +65,7 @@ export function makeBlogCommentDetail(overrides: Partial<BlogCommentDetail> = {}
  * A `BlogPost` as the posts list serves it, valid against the generated
  * `zBlogPost` (proved by `test/unit/fixtures/blog.spec.ts`).
  *
- * Defaults: a published Greek post in category 1, by author 1, read in
+ * Defaults: a published post with a Greek text, in category 1, by author 1, read in
  * 5 minutes, with no level, image, likes or comments; the title, slug and uuid
  * follow `id`. An explicit override wins.
  */
@@ -77,6 +77,7 @@ export function makeBlogPost(overrides: Partial<BlogPost> = {}): BlogPost {
     uuid: fixtureUuid(23, id),
     slug: `post-${id}`,
     translations: { el: { title: `Άρθρο ${id}`, subtitle: '' } },
+    translatedLocales: ['el'],
     author: 1,
     category: 1,
     tags: [],
