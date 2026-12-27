@@ -26,6 +26,16 @@ export const SYNTHETIC_EXPIRED_SESSION: AllAuthResponseError = Object.freeze({
   meta: { is_authenticated: false },
 }) as unknown as AllAuthResponseError
 
+/**
+ * Takes the shopper to `url` for something that happened, whoever found it out.
+ * In the browser that is the router's own push: while a page's guard waits
+ * (the checkout's reads the cart), Nuxt's `navigateTo` navigates nowhere, it only
+ * gives the guard an address to return.
+ */
+export function moveShopperTo(url: string) {
+  return import.meta.server ? navigateTo(url) : useRouter().push(url)
+}
+
 /** The sign-in being ended here, for whoever else finds it ended meanwhile. */
 let ending: Promise<void> | undefined
 

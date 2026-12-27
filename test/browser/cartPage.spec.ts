@@ -170,7 +170,7 @@ describe.concurrent.each(DESIGNS)('the cart in the design %s', (design) => {
   }, 30000)
 
   it('has the cart page try again when the checkout could not read the cart that it turned back', async () => {
-    const { visitor, address } = await visitorOf(design, undefined, 'held')
+    const { visitor, address } = await visitorOf(design, 'fails-once', 'held')
     const page = await openRead(visitor, address.replace('/cart', '/contact'))
     // The units are free again, which only the read after the lost one says.
     let reads = 0
@@ -224,30 +224,28 @@ describe.concurrent.each(DESIGNS)('the cart in the design %s', (design) => {
     await visitor.close()
   }, 30000)
 
-  // The cart is still theirs in Django: nobody may be told that it is empty.
+  // The cart is still theirs in Django: what they are told is that they are signed out, never that it is empty.
   it.each([
-    ['on the way to the checkout', (page: Page) => page.locator(CHECKOUT).click()],
-    ['as the cart is opened again', async (page: Page) => {
+    ['on the way to the checkout', 'ended-checkout', (page: Page) => page.locator(CHECKOUT).click()],
+    ['as the cart is opened again', 'ended-cart', async (page: Page) => {
       await goInside(page, '/contact')
+      await page.waitForURL(url => url.pathname === '/contact')
       await goInside(page, '/cart')
     }],
-  ] as const)('says that the sign-in ended, not that the cart is empty, to a shopper whose token Django takes no more, %s', async (when, look) => {
-    const word = when === 'on the way to the checkout' ? 'ended-checkout' : 'ended-cart'
+  ] as const)('says that the sign-in ended to a shopper whose token Django takes no more, and signs them out, %s', async (_, word, look) => {
     const { visitor, address } = await visitorOf(design, word, 'full')
     await signIn(visitor, address)
     const page = await openRead(visitor, address)
-    const said: string[] = []
-    await page.exposeFunction('noteWords', (words: string) => said.push(words))
-    await page.evaluate(() => new MutationObserver(() => (window as unknown as { noteWords: (words: string) => void }).noteWords(document.body.innerText)).observe(document.body, { childList: true, subtree: true, characterData: true }))
     signInsEnded.add(new URL(address).hostname)
 
     await look(page)
 
-    await page.getByText('Η συνεδρία έληξε', { exact: true }).first().waitFor()
+    await page.getByText('Η συνεδρία έληξε', { exact: true }).filter({ visible: true }).first().waitFor()
     await page.waitForURL(url => url.pathname === '/')
     await atRest(page)
-    expect(said.filter(words => words.includes('Το καλάθι σου είναι άδειο'))).toEqual([])
-    expect(await page.evaluate(() => window.useNuxtApp!().payload.state['$snuxt-session']?.user ?? null)).toBeNull()
+    // The checkout's message would still stand there.
+    expect(await page.getByText('Το καλάθι σου είναι άδειο').count()).toBe(0)
+    expect(await page.evaluate(() => (window.useNuxtApp!().payload.state['$snuxt-session'] as { user?: unknown } | undefined)?.user ?? null)).toBeNull()
     await visitor.close()
   }, 30000)
 

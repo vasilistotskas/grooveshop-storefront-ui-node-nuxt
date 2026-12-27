@@ -4,6 +4,7 @@ import type { FetchResponse } from 'ofetch'
 import {
   SYNTHETIC_EXPIRED_SESSION,
   endRejectedSession,
+  moveShopperTo,
   navigateToPendingFlow,
   onAllAuthResponse,
   onAllAuthResponseError,
@@ -59,6 +60,37 @@ describe('onAllAuthResponse', () => {
     await onAllAuthResponse(res)
 
     expect(callHook).not.toHaveBeenCalledWith('auth:change', expect.anything())
+  })
+})
+
+describe('moveShopperTo', () => {
+  // As the checkout's guard waits for the cart, and finds the sign-in ended.
+  it('moves the shopper though a page\'s guard is waiting', async () => {
+    const router = useRouter()
+    const asked = Promise.withResolvers<true>()
+    const gone = Promise.withResolvers<undefined>()
+    const remove = router.beforeEach((to) => {
+      if (to.path !== '/contact') return
+      asked.resolve(true)
+      return gone.promise
+    })
+    const nuxtApp = useNuxtApp()
+    try {
+      const entering = router.push('/contact')
+      await asked.promise
+      nuxtApp._processingMiddleware = true
+
+      await moveShopperTo('/search?query=x')
+      gone.resolve(undefined)
+      await entering
+
+      expect(router.currentRoute.value.fullPath).toBe('/search?query=x')
+      expect(navigateToMock).not.toHaveBeenCalled()
+    }
+    finally {
+      delete nuxtApp._processingMiddleware
+      remove()
+    }
   })
 })
 
