@@ -12,8 +12,8 @@ import type { Design } from './store'
 import type { Storefront } from './storefront'
 
 /**
- * The templates whose pages stand in a frame (`Storefront/FramedPage.vue`: the
- * account, the sign-in), as stores saved them, by the first word of the store's
+ * The templates whose pages are drawn as they are (`Storefront/FramedPage.vue`: the
+ * checkout, its confirmation, the account, the sign-in), as stores saved them, by the first word of the store's
  * host (`wordOf`), and what is asked of those pages whichever frame it is.
  */
 export const WORDS = { below: 'Κάτω από τη σελίδα', last: 'Τελευταία ενότητα', banner: 'Ένα πανό' } as const

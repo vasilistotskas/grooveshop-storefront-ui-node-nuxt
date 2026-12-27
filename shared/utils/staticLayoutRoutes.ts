@@ -1,5 +1,3 @@
-import { BUILDER_PRIVATE_ROUTE } from '../constants/builderEditor'
-
 /** A template one static route renders, at that route. */
 export interface StaticLayoutRoute {
   /** The route that renders the page type's layout. */
@@ -124,7 +122,7 @@ const RECORD_LISTS: Readonly<Record<Exclude<LayoutRecordKind, 'contentPage'>, `/
 
 /** The template of a page that is somebody's own (`PRIVATE_PAGES`): its working part first, whatever the store saved, and only the sections of the short list. */
 const privatePage = <Key extends string, Anchor extends string>(key: Key, anchor: Anchor) => ({
-  preview: `${BUILDER_PRIVATE_ROUTE}/${key}`,
+  preview: `/_builder/template/${key}`,
   requiresLayout: false,
   anchor,
   anchorFirst: true,

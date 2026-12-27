@@ -1,4 +1,4 @@
-import type { BrowserContext, Page } from 'playwright-core'
+import type { BrowserContext, BrowserContextOptions, Page } from 'playwright-core'
 import type { OrderDetail } from '../../shared/openapi/types.gen'
 import { CHECKOUT_STEP, CHECKOUT_STEP_FORM_ID } from '../../app/utils/checkoutOrder'
 import { makeBusinessProfile } from '../fixtures/business'
@@ -11,6 +11,11 @@ import { fixtureUuid } from '../fixtures/product'
 import { sendJson } from '../helpers/e2e'
 import type { FakeDjangoHandler } from '../helpers/e2e'
 import { accountStoreUpstream } from './accountStore'
+import { framedStore } from './framedStore'
+import { ALLOWS_NOTHING, PIXELS, decide } from './pixels'
+import { VIEWPORTS } from './sectionsBelow'
+import type { Design } from './store'
+import type { Storefront } from './storefront'
 
 /**
  * Django's side of an order for the `browser` project: a cart, its price, and
@@ -44,7 +49,7 @@ async function bodyOf(req: Parameters<FakeDjangoHandler>[0]): Promise<Record<str
   return JSON.parse(Buffer.concat(chunks).toString() || '{}') as Record<string, unknown>
 }
 
-/** The checkout's reads and writes, and for the rest the account's and the store's own. */
+/** An order's reads and writes, and for the rest the account's and the store's own. */
 export const checkoutStoreUpstream: FakeDjangoHandler = async (req, res, url) => {
   const path = url.pathname.replace('/api/v1', '')
   switch (`${req.method} ${path}`) {
@@ -118,4 +123,37 @@ export async function throughDelivery(page: Page): Promise<void> {
 export async function throughPayment(page: Page, payWay: keyof typeof PAY_WAYS = 'delivery'): Promise<void> {
   await page.getByRole('radio', { name: PAY_WAYS[payWay] }).click()
   await buttonOf(page, 'payment').and(page.locator(':enabled')).click()
+}
+
+export const CHECKOUT = '/checkout'
+export const CONFIRMATION = '/checkout/success'
+/** The way out of the contract, which is on every page. */
+export const WITHDRAWAL = 'Υπαναχώρηση από τη σύμβαση εδώ'
+
+/** Django with the checkout and the confirmation as stores saved them, for a store with services a visitor chooses about: its pages offer the cookie settings. */
+export const checkoutPagesStore = () => framedStore(['checkout', 'checkout-success'], (req, res, url) => {
+  if (url.pathname.endsWith('/tenant/resolve')) {
+    const { end } = res
+    res.end = ((body: string) => end.call(res, JSON.stringify({ ...JSON.parse(body) as object, ...PIXELS }), 'utf8')) as typeof res.end
+  }
+  return checkoutStoreUpstream(req, res, url)
+})
+
+/** A guest with a cart at the store `word`, who allowed no service, and the orders their pages send. */
+export async function buyerOf(storefront: Storefront, design: Design, word: string | undefined, options: BrowserContextOptions = {}) {
+  const visitor = await storefront.browser.newContext({ locale: 'el-GR', viewport: VIEWPORTS.desktop, reducedMotion: 'reduce', ...options })
+  const at = (path: string) => storefront.url(design, path, word)
+  await decide(visitor, design, word, ALLOWS_NOTHING)
+  await holdOrder(visitor, at('/'))
+  // A product's page is not read ahead: the store does not stock them.
+  await visitor.route('**/products/**', route => route.abort())
+  const orders: string[] = []
+  visitor.on('request', request => request.method() === 'POST' && new URL(request.url()).pathname === '/api/orders' && orders.push(request.postData()!))
+  return { visitor, at, orders }
+}
+
+/** Once the confirmation has its order. */
+export async function confirmed(page: Page, { id }: (typeof ORDERS)[keyof typeof ORDERS] = ORDERS.placed): Promise<void> {
+  await page.waitForURL(url => url.pathname === CONFIRMATION)
+  await page.locator('#main-content').getByText(`#${id}`).waitFor()
 }

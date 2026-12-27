@@ -1,9 +1,10 @@
 <script lang="ts" setup>
 /**
- * A page inside the frame its design has for pages of its kind (the account's,
- * the sign-in's, the checkout's), or on its own (the order confirmation), and below it the store's sections of `template`. The page is
- * drawn as it is and knows nothing of them. They stay as the visitor goes from
- * one page of a template to the next.
+ * A page inside the frame its design has for pages of its kind (the checkout's,
+ * the account's, the sign-in's), or on its own (the order confirmation), and
+ * below it the store's sections of `template`. The page is drawn as it is and
+ * knows nothing of them. They stay as the visitor goes from one page of a
+ * template to the next.
  */
 defineProps<{
   template: FramedPageType

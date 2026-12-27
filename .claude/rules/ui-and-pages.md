@@ -78,9 +78,9 @@ a tenant that keeps or specifies its own design registers `page:<key>@<schema>`
 pointing at `app/components/variants/<schema>/…`. Four-of-a-kind pages share one
 body and pass the constant that told them apart as a prop (`Legal.vue` takes
 `route`, `BrandPage.vue` and `TemplatePage.vue` take `pageType`). Chrome resolves the same way:
-`resolveChrome('navbar' | 'footer' | 'mobile_nav' | 'checkout_header' | 'account_shell' | 'auth_frame' | 'page_frame', schema)`
+`resolveChrome('navbar' | 'footer' | 'mobile_nav' | 'checkout_header' | 'checkout_frame' | 'account_shell' | 'auth_frame' | 'page_frame', schema)`
 in the layouts (`account_shell` is the signed-in account pages' frame: banner +
-sidebar; `auth_frame` is what `layouts/default.vue` draws around the sign-in,
+sidebar; `checkout_frame` is what `layouts/checkout.vue` draws around the checkout, its last line included; `auth_frame` is what `layouts/default.vue` draws around the sign-in,
 sign-up and re-authentication pages of a store that keeps the default layout:
 nothing on the platform, whose Volt sign-in frame is the `auth-split` layout,
 and webside's `AUTH_PANEL` photo beside the page). The header and the footer are placed by
@@ -212,7 +212,7 @@ and no purge, and have no search-engine copy.
 `InfoTemplates.spec.ts` and `test/browser/infoPages.spec.ts` hold them all.
 
 **The private pages are previewed on sample data** (`PRIVATE_PAGES`,
-`shared/utils/privatePreview.ts`: the cart, the checkout, the account, the sign-in), at
+`shared/utils/privatePreview.ts`: the cart, the checkout, the order confirmation, the account, the sign-in), at
 `/_builder/template/<key>`, never at their own address. That address is an `alias` of the
 real page file, so the preview is that page: shell, layout, middleware and route name. Nobody
 is behind it, by three rules, each with tests in `test/browser/privatePreview.spec.ts` that
@@ -236,10 +236,10 @@ plain one (`server/middleware/4.private-preview-address.ts`).
 A new private page is a key in `PRIVATE_PAGES`, the `alias` on its page file and the lines the
 table lacks. The editor asks for the drafts' preview itself and sends the frame the answer
 (`preview` command), since the frame holds no session. Never build the address with
-`localePath`: it knows the page by its name and answers the page's own. The store's sections
-stand below the working part (`Storefront/PrivateSections.vue`): the short list
-`PRIVATE_PAGE_SECTIONS` alone, drawn in the browser, with a second for their document to
-arrive. Until a private page is a template (the checkout is the only one that is not), only the preview draws them.
+`localePath`: it knows the page by its name and answers the page's own. Its template takes the short
+list `PRIVATE_PAGE_SECTIONS` alone (`privatePage` in `staticLayoutRoutes.ts`), below the working part.
+A page the browser alone draws from the tab's storage gets there what it reads (`openPrivatePreview`: the
+confirmation's order).
 `PRIVATE_PAGES`' `oneOfMany` marks a template that draws other pages too (`account-page`, shown as
 the orders; `sign-in` and `sign-up`, shown as their first page): the editor says that those have no preview of their own. `states` are what the editor can show a page in (`?state=`,
 `privatePreviewState`); each one is a set of lines in `app/private-preview/samples.ts`. A
@@ -275,6 +275,23 @@ publish of its template purges the preview's cached render, the only one there i
   when it is mounted (Django weighs the suggestions by it), and seen is one rule for Django and GA4:
   half of the list, or half the screen (`useListVisibility`).
 - `test/browser/cartPage.spec.ts` holds all of it in every design.
+
+**The checkout and the order confirmation are two more** (`template:checkout`, `template:checkout-success`), both on
+`Storefront/FramedPage.vue`: the page is drawn as it is and knows nothing of the sections below it. Beyond the cart's rules:
+
+- **What the law asks is the checkout's own**, so no document reaches it: where the store delivers and how it is paid on the
+  first step, the lines, the total and the delivery beside the button, the button's words, the terms, the guarantee, the
+  consents and the refusal of marketing. A new line of that kind goes in the page (`Storefront/Checkout.vue`, each design's),
+  never in a section, and in `LAW` of the test below.
+- **The page's last line is its frame's** (`Chrome/CheckoutFrame.vue`, each design's), after the sections: the withdrawal and
+  the cookie settings, since the page has no site footer and the banner says they are at the bottom of every page.
+- **The browser alone draws the confirmation** (`Storefront/ConfirmationPage.vue`): the order is in the tab's storage. The
+  server keeps the sections' place, and they come once the order is on the screen (`awaited`), never above it. They are bands
+  as wide as the page (`bands`, `Storefront/SectionBands.vue`), as on the cart; the checkout's stand in its column.
+- The address a payment comes back to holds the order's key (`isPrivateUrl`) and draws nothing: it forwards to
+  `/checkout/success`, which holds none, reports the purchase and has the sections.
+- `test/browser/checkoutOrder.spec.ts` places an order through every step for each way a store can have saved the page and
+  each way a section fails, in every design; `checkoutPages.spec.ts` holds the rest.
 
 **The account's pages are two templates**: `template:account`, the overview, and `template:account-page`, which every
 other page the account's frame holds shares. Both are outlets, and the sections belong to the frame, never to a page:
