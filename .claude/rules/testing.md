@@ -293,7 +293,8 @@ address (`startup-guard.client.ts`, `chunk-reload.client.ts`,
 every design: what they typed stays once the page and its form are live, whichever
 script is missing, and they are told that a part did not load
 (`useLostPartNotice`). A page that could not start, or whose form is what was lost,
-loads again. A test of a lost script holds a second one back until the first has
+loads again, once the connection is back if it was gone, and never in a browser that cannot
+note that it did (`loadAgainOnce`). A test of a lost script holds a second one back until the first has
 failed: on a fast line everything is live before the loss is told, and a wrong rule passes.
 
 ## The late-answer check
