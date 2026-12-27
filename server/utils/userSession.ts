@@ -52,6 +52,8 @@ const ENDING_KEPT_S = 10 * 60
 const ANSWER_ARRIVES_MS = 10_000
 
 const endingKey = (generation: string) => `session-ending:${generation}`
+/** As long as a change may wait for Django: a note that could not be taken back goes with it. */
+const CHANGE_KEPT_S = WRITE_LIMIT_MS / 1000
 const changeKey = (generation: string) => `session-change:${generation}`
 
 /** When the request began: `server/middleware/0.anonymous-session.ts` asks first. */
@@ -102,7 +104,7 @@ async function noteEnding(generation: string, by: Ending['by']): Promise<void> {
 export async function whileSessionMayChange<T>(event: RequestEvent, change: () => Promise<T>): Promise<T> {
   if (!(await readUserSession(event)).secure?.accessToken) return change()
   const key = changeKey((await sessionOf(event)).generation)
-  await noteChange(() => useStorage('cache').setItem(key, true, { ttl: ENDING_KEPT_S }))
+  await noteChange(() => useStorage('cache').setItem(key, true, { ttl: CHANGE_KEPT_S }))
   try {
     return await change()
   }
@@ -116,7 +118,7 @@ async function noteChange(write: () => Promise<void>): Promise<void> {
     await noteInTime(write())
   }
   catch (error) {
-    // The change itself goes on: only a call refused meanwhile is not told.
+    // The change itself goes on: only what a call refused meanwhile is told may be wrong.
     log.error({ action: 'session:change-unwritten', error })
   }
 }

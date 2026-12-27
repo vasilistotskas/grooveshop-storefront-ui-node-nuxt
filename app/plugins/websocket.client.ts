@@ -17,7 +17,7 @@ const HEARTBEAT_PONG_TIMEOUT_MS = 5000
 /**
  * Every attempt that fails, whether its socket drops or its ticket cannot be
  * fetched, schedules the next after a back-off from RECONNECT_BASE_DELAY_MS,
- * doubling up to RECONNECT_MAX_DELAY_MS. Only a 401 or 403 on the ticket
+ * doubling up to RECONNECT_MAX_DELAY_MS. Only a 401 on the ticket
  * stops it: the session is gone. The back-off starts over only after a socket
  * the server answered STABLE_ANSWERED_HEARTBEATS times, about a minute of
  * proven life, however late the browser reports the close. Starting over on
