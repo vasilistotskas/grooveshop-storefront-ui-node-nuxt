@@ -148,6 +148,60 @@ describe('defineBlock', () => {
     ])('refuses %s', (_, wrong, message) => {
       expect(() => define({ version: 2, upgrade: { 1: [wrong as unknown as UpgradeStep] } })).toThrow(message)
     })
+
+    describe('checked against the schema it makes', () => {
+      const typed = z.object({
+        duration: z.number().int().min(1).max(10).optional(),
+        open: z.boolean().optional(),
+        size: z.enum(['sm', 'lg']).optional(),
+      })
+
+      it('advises a `set` with the value in its own type when the block accepts it', () => {
+        expect(() => define({ schema: typed, version: 2, upgrade: { 1: [{ do: 'decide', at: '/duration', was: 2, is: 4 } as unknown as UpgradeStep] } }))
+          .toThrow('/duration left out was drawn 2, and is drawn 4 now: keep the look of the pages of before ({ "do": "set", "at": "/duration", "value": 2 })')
+        expect(() => define({ schema: typed, version: 2, upgrade: { 1: [{ do: 'decide', at: '/open', was: false, is: true } as unknown as UpgradeStep] } }))
+          .toThrow('/open left out was drawn false, and is drawn true now: keep the look of the pages of before ({ "do": "set", "at": "/open", "value": false })')
+        expect(() => define({ schema: typed, version: 2, upgrade: { 1: [{ do: 'decide', at: '/size', was: 'sm', is: 'lg' } as unknown as UpgradeStep] } }))
+          .toThrow('/size left out was drawn "sm", and is drawn "lg" now: keep the look of the pages of before ({ "do": "set", "at": "/size", "value": "sm" })')
+      })
+
+      it('warns instead of advising `set` with the old default when the block no longer accepts it', () => {
+        expect(() => define({ schema: typed, version: 2, upgrade: { 1: [{ do: 'decide', at: '/size', was: 'md', is: 'lg' } as unknown as UpgradeStep] } }))
+          .toThrow('/size left out was drawn "md", and is drawn "lg" now, and the block does not accept "md" at /size')
+      })
+
+      it('refuses a `set` step whose value the schema refuses', () => {
+        expect(() => define({ schema: typed, version: 2, upgrade: { 1: [{ do: 'set', at: '/duration', value: '2' }] } }))
+          .toThrow(/upgrade from version 1 makes settings the schema refuses \(duration: /)
+        expect(() => define({ schema: typed, version: 2, upgrade: { 1: [{ do: 'set', at: '/open', value: 'false' }] } }))
+          .toThrow(/upgrade from version 1 makes settings the schema refuses \(open: /)
+        expect(() => define({ schema: typed, version: 2, upgrade: { 1: [{ do: 'set', at: '/size', value: 'md' }] } }))
+          .toThrow(/upgrade from version 1 makes settings the schema refuses \(size: /)
+      })
+
+      it('holds a value of a `map` to its own setting, not to the ones a store saved beside it', () => {
+        const products = z.object({ products: z.discriminatedUnion('mode', [
+          z.object({ mode: z.literal('filter'), ordering: z.enum(['latest', 'price']) }),
+          z.object({ mode: z.literal('picked') }),
+        ]).optional(), size: z.enum(['sm', 'lg']).optional() })
+        const renamed = (values: Record<string, string>) => () => define({ schema: products, version: 2, upgrade: { 1: [{ do: 'map', at: '/products/ordering', values }] } })
+        expect(renamed({ newest: 'latest' })).not.toThrow()
+        // No choice of `mode` takes it.
+        expect(renamed({ newest: 'bogus' })).toThrow(/upgrade from version 1 makes settings the schema refuses \(products\.ordering: /)
+        // With no setting at all it is what the block draws, and is held to all of it.
+        expect(() => define({ schema: products, version: 2, upgrade: { 1: [{ do: 'set', at: '/products/ordering', value: 'latest' }] } }))
+          .toThrow(/upgrade from version 1 makes settings the schema refuses \(products\.mode: /)
+      })
+
+      it('refuses a `map` step whose target value the schema refuses', () => {
+        expect(() => define({ schema: typed, version: 2, upgrade: { 1: [{ do: 'map', at: '/size', values: { xs: 'tiny' } }] } }))
+          .toThrow(/upgrade from version 1 makes settings the schema refuses \(size: /)
+      })
+
+      it('accepts `set` and `map` steps whose results parse with the schema', () => {
+        expect(() => define({ schema: typed, version: 2, upgrade: { 1: [{ do: 'set', at: '/duration', value: 2 }, { do: 'set', at: '/open', value: false }, { do: 'map', at: '/size', values: { xs: 'sm', xl: null } }] } })).not.toThrow()
+      })
+    })
   })
 
   it.each([0, 8, 1.5])('refuses children.maxDepth %s: the document nests eight levels', (maxDepth) => {

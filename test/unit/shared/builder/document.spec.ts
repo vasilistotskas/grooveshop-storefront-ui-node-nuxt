@@ -134,14 +134,16 @@ describe('parseDocument', () => {
     })
 
     it('is left out when an upgrade cannot run, whether it is missing or throws', () => {
-      const throwing = defineBlock({
-        type: 'fragile',
-        purpose: 'A block for a test.',
-        version: 2,
-        kinds: ['section'],
-        schema: z.object({}),
-        upgrade: { 1: [{ do: 'drop', at: 'not a pointer' as '/pointer' }] },
-      })
+      const throwing = {
+        ...defineBlock({
+          type: 'fragile',
+          purpose: 'A block for a test.',
+          version: 2,
+          kinds: ['section'],
+          schema: z.object({}),
+        }),
+        upgrade: { 1: [{ do: 'drop' as const, at: 'not a pointer' as '/pointer' }] },
+      }
       const document = parseDocument({
         sections: { a: { type: 'fragile@1', settings: {} }, b: { type: 'fragile@2', settings: {} } },
         order: ['a', 'b'],

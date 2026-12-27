@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
-import { UAlert, UButton, UChip, UModal, UPinInput, URadioGroup } from '#components'
+import type { Component } from 'vue'
+import { UAlert, UButton, UChip, UInput, UInputDate, UInputMenu, UInputNumber, UModal, UPinInput, URadioGroup, USelect, USelectMenu, UTextarea } from '#components'
 import designPlugin from '~/plugins/design'
 import { validTenantConfig } from '~~/test/fixtures/tenantConfig'
 
@@ -145,6 +146,44 @@ describe('design plugin', () => {
     const box = wrapper.find('[data-slot="base"]').attributes('class')?.split(' ') ?? []
     expect(box).toEqual(expect.arrayContaining(['h-14', 'w-12', 'font-mono', 'ring-default']))
     expect(box).not.toContain('text-base')
+  })
+
+  // happy-dom computes no layout or colours, so the resolved classes are the contract.
+  const FOCUSED = ['focus-visible:outline-0', 'focus-visible:ring-2', 'focus-visible:ring-secondary']
+  const FOCUSED_WITHIN = FOCUSED.map(name => `has-${name}`)
+  /** A field's parts at each size: as tall as a button of the size, a long text's room over and under its rows, and what an icon and a number's button leave. */
+  const SIZES = {
+    sm: { line: 'h-9', least: 'min-h-9', rows: 'py-2.5', inset: 'px-3', icon: '8.5', button: '9', text: 'md:text-sm/4' },
+    md: { line: 'h-11', least: 'min-h-11', rows: 'py-3', inset: 'px-3.5', icon: '10', button: '11', text: 'md:text-[0.9375rem]' },
+    lg: { line: 'h-13', least: 'min-h-13', rows: 'py-4', inset: 'px-4', icon: '11', button: '13', text: 'md:text-base/5' },
+    xl: { line: 'h-14', least: 'min-h-14', rows: 'py-4', inset: 'px-4', icon: '12', button: '14', text: 'md:text-base' },
+  }
+  const FIELDS: [string, Component, Record<string, unknown>, (parts: typeof SIZES['md']) => string[]][] = [
+    ['a line of text', UInput, {}, ({ line, inset }) => [line, inset, ...FOCUSED]],
+    ['a line of text after an icon', UInput, { icon: 'i-lucide-search' }, ({ line, icon }) => [line, `ps-${icon}`, ...FOCUSED]],
+    ['a list', USelect, { items: ['A', 'B'] }, ({ line, inset, icon }) => [line, inset, `pe-${icon}`, ...FOCUSED]],
+    ['a list with a search', USelectMenu, { items: ['A', 'B'] }, ({ line, inset, icon }) => [line, inset, `pe-${icon}`, ...FOCUSED]],
+    ['a date after an icon', UInputDate, { icon: 'i-lucide-calendar' }, ({ line, icon }) => [line, `ps-${icon}`, ...FOCUSED_WITHIN]],
+    ['a text of many lines', UTextarea, { rows: 4 }, ({ rows, inset }) => [rows, inset, ...FOCUSED]],
+    ['a number between its buttons', UInputNumber, { modelValue: 2 }, ({ line, button }) => [line, `ps-${button}`, `pe-${button}`, ...FOCUSED]],
+    ['a number alone', UInputNumber, { modelValue: 2, increment: false, decrement: false }, ({ line, inset }) => [line, inset, ...FOCUSED]],
+    ['a line with choices', UInputMenu, { items: ['A', 'B'] }, ({ least, inset, icon }) => [least, inset, `pe-${icon}`, ...FOCUSED]],
+    ['a line with many choices', UInputMenu, { items: ['A', 'B'], multiple: true }, ({ least, inset, icon }) => [least, inset, `pe-${icon}`, ...FOCUSED_WITHIN]],
+  ]
+  it.each(FIELDS)('gives %s the height, the corners, the line, the text and the focus of every field, at each size', async (_name, component, props, own) => {
+    useState('tenant').value = validTenantConfig('demo.example', { schemaName: 'demo' })
+    run()
+
+    for (const [size, parts] of Object.entries(SIZES)) {
+      const wrapper = await mountSuspended(component, { props: { ...props, size } })
+      const classes = wrapper.find('[data-slot="base"]').attributes('class')!.split(' ')
+      const wanted = ['rounded-sm', 'ring-default', parts.text, ...own(parts)]
+      expect(wanted.filter(name => !classes.includes(name)), size).toEqual([])
+      // One of each: what Nuxt UI gives the size is gone, not beside it.
+      for (const kind of [/^(?:min-)?h-/, /^ps-/, /^pe-/, /^px-/, /^md:text-/, /^rounded-/, /^ring-(?!2$|inset$)/]) {
+        expect(classes.filter(name => kind.test(name)).filter(name => ![...wanted, parts.inset].includes(name)), `${size} ${kind}`).toEqual([])
+      }
+    }
   })
 
   it('leaves webside on the base app config', () => {

@@ -88,7 +88,7 @@ async function onChanged() {
           :aria-label="t('ordering.label')"
           size="lg"
           class="
-            min-h-11 w-full
+            h-11 w-full
             sm:w-48
           "
         />

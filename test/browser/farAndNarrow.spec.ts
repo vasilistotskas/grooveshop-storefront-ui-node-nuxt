@@ -16,6 +16,8 @@ import type { FakeDjangoHandler } from '../helpers/e2e'
 import { productAddress, productStoreUpstream } from './productStore'
 import { makeWithdrawalEligibility } from '../fixtures/withdrawal'
 import { makeBusinessProfile } from '../fixtures/business'
+import { PAGE_LIMIT_MS, followRequests, inTime } from './inTime'
+import type { Progress } from './inTime'
 import { DESIGNS, faults, hostOf } from './store'
 import type { Design } from './store'
 import { startStorefront } from './storefront'
@@ -176,42 +178,11 @@ afterAll(async () => {
   await storefront?.stop()
 })
 
-/** Longer than any page takes, 10 seconds on a crowded machine, and shorter than Playwright's own limit, which names no page. */
-const PAGE_LIMIT_MS = 25_000
-
-interface Progress {
-  /** Says what is being done with the page now. */
-  at: (step: string) => void
-  /** The requests of the page that have not ended. */
-  open: Set<string>
-}
-
-/** `draw` of the page `name`, or an error that says which page did not end, what it was at and what it still waited for. */
-async function inTime<T>(name: string, limitMs: number, draw: (progress: Progress) => Promise<T>): Promise<T> {
-  let step = 'opening a tab'
-  const open = new Set<string>()
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const tooLong = new Promise<never>((_resolve, reject) => {
-    timer = setTimeout(() => reject(new Error(`not done after ${limitMs / 1000} seconds`)), limitMs)
-  })
-  try {
-    return await Promise.race([draw({ at: next => step = next, open }), tooLong])
-  }
-  catch (error) {
-    throw new Error(`${name}, ${step}: ${(error as Error).message} (open requests: ${[...open].join(', ') || 'none'})`, { cause: error })
-  }
-  finally {
-    clearTimeout(timer)
-  }
-}
-
 /** What is wrong with the page at `path`: nothing when it is as it should be. */
 async function wrongWith(visitor: BrowserContext, address: string, path: string, { dated, status = 200 }: typeof PUBLIC[string], { at, open }: Progress): Promise<string[]> {
   const wrong: string[] = []
   const page = await visitor.newPage()
-  page.on('request', request => open.add(request.url()))
-  page.on('requestfinished', request => open.delete(request.url()))
-  page.on('requestfailed', request => open.delete(request.url()))
+  followRequests(page, open)
   page.on('console', message => message.text().includes('Hydration completed but contains mismatches') && wrong.push('another page than the server\'s'))
   at('loading')
   const response = await page.goto(address)

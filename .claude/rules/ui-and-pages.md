@@ -89,9 +89,10 @@ and webside's `AUTH_PANEL` photo beside the page). The header and the footer are
 `Chrome/SectionGroup.vue` alone, in the default layout and on the error page ("The
 header and the footer", below). Optional chrome that only
 some designs offer (`accessibility_toolbar` for `ekfyseosfyteias`) resolves
-through `resolveOptionalChrome` in `app.vue` (and `ErrorScreen.vue` for error
-pages), so every layout keeps it without other designs downloading its chunk or
-stylesheet. Never put `definePageMeta`/`defineRouteRules` in a body (they are
+through `resolveOptionalChrome` in `Chrome/SkipLink.vue`, which every layout and
+`ErrorScreen.vue` open with: the link past the header first, the toolbar's button
+next (`test/browser/firstStops.spec.ts`), so every page keeps it without other
+designs downloading its chunk or stylesheet. A new layout starts with it. Never put `definePageMeta`/`defineRouteRules` in a body (they are
 inert outside `pages/`), and never put visitor-facing markup in a shell.
 ESLint enforces both across bodies and pages (`eslint.config.mjs`: page macros are banned under `app/components/**`, and a `useBuilderPage` or `useBuilderSections` anywhere in `app/**` that is awaited neither by itself nor in a `Promise.all`).
 
@@ -391,6 +392,13 @@ path and gets the redirect; never write one by hand. A share link
 own address, `/_builder/preview/<token>/<slug>` (the link's `?page=<slug>` moves into the
 path as it opens, so that the page's own `?page=2` and filters never replace it), and a 301 would leave for the live
 page and stay in the browser's cache.
+A share link is a document of its own (`app/middleware/0.share-preview.global.ts`): whatever
+leads out of it, to the store or to another page of the link, loads anew, so the draft's
+menus and texts stay behind and Django is asked for the link each time, also when the browser
+gives the page back as it was left. A link from the store into one loads anew too. The next page
+is told the store's origin as its referrer and never the link's address, which holds its token
+(`app/plugins/builder-share-head.ts`). In a frame, where an AI app shows a draft, a link to the
+store does nothing, before the app is awake too (`keepShareFrame`): the store's pages refuse to be framed.
 
 **`localePath` takes a route name or a location, never a path string.** With
 typed pages, `@nuxtjs/i18n` types its argument as a name from `RouteMapI18n`
@@ -520,6 +528,7 @@ Components in `app/components/` organized by domain:
 - **The magazine look** (`look: 'magazine'`: `features_grid`, `media_text`, `story_timeline`, `image_gallery`, `cta_banner`, `blog_posts_grid`, `blog_posts_list`) is one frame, `PageSection/BandMagazine.vue`: a wide measure, large display headings (`PageSection/Headline`), dashed rules, no hairlines. It and `hero_banner`'s `layout` (`split`, `ring`, `card`, `type`: `PageSection/HeroBannerLayout.vue`) are choices every store has; ekfyseosfyteias's pages are drawn with them and it has no section component of its own. `features_grid`'s `marker` (`PageSection/Seal`) and `phoneLayout: 'row'` (`PageSection/PhoneRow`) work in either look. So do its `layout: 'uneven'` (`UPageColumns`, `unevenColumnsClass`) and what a card (`feature_item`) may hold: a picture (`CardPicture`), a link and elements of its own. A linked card is one link, in its title and laid over the card (`CardTitle`), its focus line inside the card, where no frame or swipe row clips it; what can be pressed in the card stands beside that link (`CardElements`), never inside it. On the tinted cards of the magazine look the elements take `TINTED_CARD_LOOKS`: the accent as text, or washed over the tint, falls under 4.5:1 there. `media_text`'s `imageBelow` (a setting of its own, since a storefront that does not know a value of a choice leaves the whole section out, and one that does not know a setting ignores it), `imageFit: 'whole'` (`pictureBox`) and extra `button` children work in either look too. These two blocks are the platform's page section and grid of cards (#599, #761): extend them, never add a `page_section` or a `page_card`. A look, layout or ground that a preset does not show is drawn for axe by name in `DRESSED` (`test/browser/store.ts`): add a new one there.
 - **A band's `colorScheme`** (`light` | `dark`, empty to follow the page: `SECTION_COLOR_SCHEMES`, `builderField.colorScheme()`) is a setting of `hero_showcase` and of every product and article rail (`productRail`, `blogRail`); `colorSchemeClass` turns it into the class above plus `text-default` (`body` paints its text in the page's scheme), on the hero's section and on `PageSection/Band.vue` (its `colorScheme` prop), so no scheme is no class. A design that registers a section component of its own (`<type>@<schema>`) may draw fewer settings: the block's `editor.designSettings` lists the settings (and the static parts, by slot) each design's own component draws, and `test/unit/source-rules/block-design-settings.spec.ts` fails when a list and its component disagree. `test/unit/source-rules/band-content-follows-the-color-scheme.spec.ts` keeps the shared sections and the cards they hold on tokens; webside's own product card paints with named colours and `dark:` variants, so in a light band on a dark page it stays a dark card.
 - `app/app.config.ts` — Component customization: extended avatar sizes (4xl-7xl), button 3xl size, chip 3xl size, secondary solid button variant, cursor-pointer defaults (button, switch, tabs, accordion), form field sizing, skeleton/breadcrumb theming, pagination/selectMenu/input/textarea full-width defaults. Icon mode: CSS with base layer.
+- **A field has one shape in Volt** (`FIELD_SIZES`, `field()` in `app/utils/voltTheme.ts`): every kind, a list, a date, a number and a long text included, has the height of the button of its size (36, 44, 52 and 56 px), the same corners, line, text and focus, and room for an icon. A form's fields name no size, so they are all the standard 44 px; `lg` and `xl` are for a field alone beside a large button. Never give a field of a form a size, a colour or a height of its own: `test/browser/formPages.spec.ts` measures them.
 - Component-scoped `<i18n lang="yaml">` blocks for translations (e.g., `error.vue`)
 
 ## Videos in rich text

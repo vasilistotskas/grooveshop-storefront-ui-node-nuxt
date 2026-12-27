@@ -50,6 +50,7 @@ async function renderedHead() {
     canonical: document.querySelectorAll('link[rel="canonical"]').length,
     alternates: document.querySelectorAll('link[rel="alternate"][hreflang]').length,
     ogUrl: document.querySelectorAll('meta[property="og:url"]').length,
+    referrer: [...document.querySelectorAll<HTMLMetaElement>('meta[name="referrer"]')].map(meta => meta.content),
     kept: [document.querySelectorAll('link[rel="preconnect"]').length, document.querySelectorAll('meta[property="og:type"]').length],
   }
   for (const key of head.entries.keys()) {
@@ -68,13 +69,13 @@ describe('builder-share-head plugin', () => {
   it('leaves the head of a store page as it is', async () => {
     run()
 
-    expect(await renderedHead()).toMatchObject({ canonical: 1, alternates: 1, ogUrl: 1 })
+    expect(await renderedHead()).toMatchObject({ canonical: 1, alternates: 1, ogUrl: 1, referrer: [] })
   })
 
-  it('takes every tag that names the address out of a share link\'s head, and keeps the others', async () => {
+  it('takes every tag that names the address out of a share link\'s head, tells the next page the origin alone, and keeps the others', async () => {
     surface.mockReturnValue('share')
     run()
 
-    expect(await renderedHead()).toEqual({ canonical: 0, alternates: 0, ogUrl: 0, kept: [1, 1] })
+    expect(await renderedHead()).toEqual({ canonical: 0, alternates: 0, ogUrl: 0, referrer: ['strict-origin'], kept: [1, 1] })
   })
 })

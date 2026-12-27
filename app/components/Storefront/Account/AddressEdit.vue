@@ -147,7 +147,6 @@ const {
             :placeholder="t('form.address_line_2_placeholder')"
             autocomplete="address-line2"
             maxlength="255"
-            size="xl"
           />
         </UFormField>
 

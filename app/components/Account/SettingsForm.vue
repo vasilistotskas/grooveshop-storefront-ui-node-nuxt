@@ -139,7 +139,6 @@ watch(avatarFile, async (file) => {
           autocomplete="given-name"
           class="w-full"
           type="text"
-          size="xl"
         />
       </UFormField>
 
@@ -153,7 +152,6 @@ watch(avatarFile, async (file) => {
           autocomplete="family-name"
           class="w-full"
           type="text"
-          size="xl"
         />
       </UFormField>
 
@@ -166,7 +164,6 @@ watch(avatarFile, async (file) => {
           autocomplete="username"
           class="w-full"
           type="text"
-          size="xl"
         />
       </UFormField>
 
@@ -176,7 +173,6 @@ watch(avatarFile, async (file) => {
         :label="t('form.phone')"
         name="phone"
         :follow-country="formCountry?.alpha2"
-        size="xl"
       />
 
       <UFormField
@@ -188,7 +184,6 @@ watch(avatarFile, async (file) => {
           :readonly="!hydrated"
           icon="i-lucide-calendar"
           class="w-full"
-          size="xl"
         />
       </UFormField>
 
@@ -202,9 +197,7 @@ watch(avatarFile, async (file) => {
           name="languageCode"
           :items="languageOptions"
           :disabled="languageOptions.length < 2"
-          color="neutral"
           class="w-full"
-          size="xl"
           value-key="value"
         />
       </UFormField>
@@ -219,9 +212,7 @@ watch(avatarFile, async (file) => {
           autocomplete="country"
           value-key="value"
           :items="countryOptions"
-          color="neutral"
           class="w-full"
-          size="xl"
           @update:model-value="onCountryChange"
         />
       </UFormField>
@@ -235,7 +226,6 @@ watch(avatarFile, async (file) => {
           autocomplete="address-level2"
           class="w-full"
           type="text"
-          size="xl"
         />
       </UFormField>
 
@@ -248,9 +238,7 @@ watch(avatarFile, async (file) => {
           :label="t('form.region')"
           :items="regionOptions"
           :retry="retryRegions"
-          color="neutral"
           class="w-full"
-          size="xl"
         />
       </UFormField>
 
@@ -263,7 +251,6 @@ watch(avatarFile, async (file) => {
           autocomplete="postal-code"
           class="w-full"
           type="text"
-          size="xl"
         />
       </UFormField>
 
@@ -276,7 +263,6 @@ watch(avatarFile, async (file) => {
           autocomplete="address-line1"
           class="w-full"
           type="text"
-          size="xl"
         />
       </UFormField>
 
@@ -289,7 +275,6 @@ watch(avatarFile, async (file) => {
           autocomplete="address-level3"
           class="w-full"
           type="text"
-          size="xl"
         />
       </UFormField>
     </div>

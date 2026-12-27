@@ -58,7 +58,6 @@ const {
             :placeholder="t('form.title')"
             autocomplete="honorific-prefix"
             icon="i-heroicons-tag"
-            size="xl"
           />
         </UFormField>
 
@@ -69,7 +68,6 @@ const {
             :placeholder="t('form.first_name')"
             autocomplete="given-name"
             icon="i-heroicons-user"
-            size="xl"
           />
         </UFormField>
 
@@ -80,7 +78,6 @@ const {
             :placeholder="t('form.last_name')"
             autocomplete="family-name"
             icon="i-heroicons-user"
-            size="xl"
           />
         </UFormField>
 
@@ -93,14 +90,12 @@ const {
           required
           :follow-country="state.country"
           :pinned-countries="shippableCountryCodes"
-          size="xl"
         />
 
         <!-- Address: country first (postcode format, regions, delivery), then street and number → zipcode → city → region -->
         <UFormField :label="t('form.country')" name="country" required>
           <USelect
             v-model="state.country"
-            size="xl"
             :aria-label="t('form.country')"
             icon="i-heroicons-globe-alt"
             :items="countryOptions"
@@ -120,7 +115,6 @@ const {
           address-line2-name="addressLine2"
           required
           icon="i-heroicons-map-pin"
-          size="xl"
         />
 
         <UFormField :label="t('form.address_line_2')" name="addressLine2">
@@ -129,7 +123,6 @@ const {
             :placeholder="t('form.address_line_2_placeholder')"
             autocomplete="address-line2"
             maxlength="255"
-            size="xl"
           />
         </UFormField>
 
@@ -139,7 +132,6 @@ const {
             :placeholder="t('form.zipcode')"
             autocomplete="postal-code"
             inputmode="numeric"
-            size="xl"
           />
         </UFormField>
 
@@ -149,7 +141,6 @@ const {
             :placeholder="t('form.city')"
             autocomplete="address-level2"
             icon="i-heroicons-building-office-2"
-            size="xl"
           />
         </UFormField>
 
@@ -161,7 +152,6 @@ const {
         >
           <RegionPicker
             v-model="state.region"
-            size="xl"
             :label="t('form.region')"
             icon="i-heroicons-map"
             :items="regionOptions"

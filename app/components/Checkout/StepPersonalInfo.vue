@@ -125,7 +125,6 @@ watch(editingSavedAddress, markSavedAddressErrors, { flush: 'post' })
           <UInput
             v-model="formState.email"
             type="email"
-            size="lg"
             autocomplete="email"
             inputmode="email"
             leading-icon="i-lucide-mail"
@@ -143,7 +142,6 @@ watch(editingSavedAddress, markSavedAddressErrors, { flush: 'post' })
             required
             :follow-country="formState.country"
             :pinned-countries="countryOptions.map(option => option.value)"
-            size="lg"
           />
           <p class="text-xs text-toned">
             {{ t('contact.phone_help') }}
@@ -208,7 +206,6 @@ watch(editingSavedAddress, markSavedAddressErrors, { flush: 'post' })
           >
             <UInput
               v-model="formState.firstName"
-              size="lg"
               autocomplete="given-name"
               class="w-full"
             />
@@ -221,7 +218,6 @@ watch(editingSavedAddress, markSavedAddressErrors, { flush: 'post' })
           >
             <UInput
               v-model="formState.lastName"
-              size="lg"
               autocomplete="family-name"
               class="w-full"
             />
@@ -242,7 +238,6 @@ watch(editingSavedAddress, markSavedAddressErrors, { flush: 'post' })
             v-model="formState.country"
             autocomplete="country"
             :items="countryOptions"
-            size="lg"
             class="w-full"
           />
         </UFormField>
@@ -259,7 +254,6 @@ watch(editingSavedAddress, markSavedAddressErrors, { flush: 'post' })
         <UTextarea
           v-model="formState.customerNotes"
           :rows="3"
-          size="lg"
           autoresize
           :maxlength="500"
           class="w-full"

@@ -288,7 +288,8 @@ describe.each(trees(NewAddressPage, WebsideNewAddressPage))('$tree account/addre
       const street = wrapper.find('input[autocomplete="address-line1"]')
       expect(heightClasses(phone)).toEqual(heightClasses(street).filter(name => !name.startsWith('ps-')))
       // The picker button matches the input's vertical padding too.
-      expect(wrapper.findComponent({ name: 'USelectMenu' }).find('button').classes()).toContain('py-2')
+      const picker = wrapper.findComponent({ name: 'USelectMenu' }).find('button')
+      expect(heightClasses(picker).filter(name => name.startsWith('py-'))).toEqual(heightClasses(phone).filter(name => name.startsWith('py-')))
     })
   })
 

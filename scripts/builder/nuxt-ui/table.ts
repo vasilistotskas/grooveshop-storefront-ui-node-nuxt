@@ -101,10 +101,13 @@ function becomes({ decision, values }: ClassifiedProp): string {
 }
 
 /** What the package says of a property, for a change of it to show: its type, whether it must be given, what it is when left out. */
-function facts({ facts: { shape, is, required, default: fallback } }: ClassifiedProp): string {
+function facts({ decision, facts: { shape, is, required, default: fallback } }: ClassifiedProp): string {
   // An icon is any name to the compiler: the package marks it.
   const type = shape === 'icon' ? `icon, ${is}` : is
-  return `${type}${required ? ', required' : ''}${fallback === undefined ? '' : `, default ${fallback}`}`
+  const drawn = fallback !== undefined
+    ? `, default ${fallback}`
+    : decision.as === 'choice' ? ', no default known' : ''
+  return `${type}${required ? ', required' : ''}${drawn}`
 }
 
 const isPassedThrough = ({ facts, decision }: ClassifiedProp) => facts.source === 'html' && decision.as === 'out'
