@@ -20,12 +20,6 @@ const RELOADED_FOR_MS = 5 * 60 * 1000
  * loads again and, when the script fails a second time, the one the start-up
  * guard keeps.
  *
- * A page somebody has typed in is not loaded again as long as it works: a
- * half-written address is worth more than the part that is missing, a window or
- * a section of the store, and the next page they open brings the new build. It
- * works once it is live, and before that when the script is a section's
- * (`lostBySection`); one it cannot start without still loads it again (#969).
- *
  * A browser that is offline keeps the page it shows: loading it again would
  * put the browser's own error page in its place. A navigation still goes to
  * its page, as a plain link would.
@@ -37,20 +31,19 @@ export default defineNuxtPlugin({
   order: -25,
   setup(nuxtApp) {
     const navigation = navigationTargetOf(nuxtApp)
-    const typedHere = watchTyping()
-    nuxtApp.hook('app:chunkError', async ({ error }) => {
+    nuxtApp.hook('app:chunkError', () => {
       const heading = navigation.fullPath()
       const { pathname, search, hash } = window.location
       if (heading !== undefined && heading !== pathname + search + hash) {
         reloadNuxtApp({ path: heading, ttl: RELOADED_FOR_MS })
       }
-      else if (navigator.onLine && !(typedHere() && (!nuxtApp.isHydrating || await lostBySection(error)))) {
+      else if (navigator.onLine) {
         // Without a path it reloads the address as it is, query and fragment included.
         reloadNuxtApp({ ttl: RELOADED_FOR_MS })
       }
     })
     nuxtApp.hook('app:manifest:update', () => {
-      if (!typedHere()) reloadNuxtApp()
+      reloadNuxtApp()
     })
   },
 })
