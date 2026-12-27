@@ -147,6 +147,13 @@ export const widthOf = (page: Page) => evaluated(page, 'measuring', () => page.e
   over: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
   tables: [...document.querySelectorAll('.rich-table')].filter(box => box.scrollWidth > box.clientWidth).length,
 })))
+/** The texts that end past the window's edge, but in a box a visitor can scroll (a table, a row of badges): one that clips them hides it from the page's width. */
+export const cutOf = (page: Page) => evaluated(page, 'looking for words cut off', () => page.evaluate(() => {
+  const scrolls = (box: Element | null): boolean => box !== null && (['auto', 'scroll'].includes(getComputedStyle(box).overflowX) || scrolls(box.parentElement))
+  return [...document.querySelectorAll('#main-content :is(h1, h2, h3, p, li, dt, dd, a, span)')]
+    .filter(text => text.textContent!.trim() && text.checkVisibility() && !text.closest('.sr-only') && text.getBoundingClientRect().right > window.innerWidth + 1 && !scrolls(text.parentElement))
+    .map(text => text.outerHTML.slice(0, 120))
+}))
 /** What the page's main part says, a line each. */
 export const wordsOf = async (page: Page) => (await page.locator('#main-content').innerText()).split('\n').map(line => line.trim()).filter(Boolean)
 /** The words of `wanted` the page has, in its order. */

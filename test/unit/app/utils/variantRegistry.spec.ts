@@ -13,15 +13,15 @@ import { resolveDesign } from '~~/shared/theme/design'
  * webside keeps its own copy of EVERY page body and every piece of
  * chrome. A key missing from the variant map would fall through to the
  * platform default — the redesigned one — on webside.gr, silently.
- * `template-page` is not here: it is one body for every design, drawn in the
- * design's `page_frame` around the design's own anchor.
+ * `template-page`, `brand-page` and `confirmation-page` are not here: each is one
+ * body for every design, drawn with the design's `page_frame`.
  */
 const PAGE_KEYS: PageKey[] = [
   'home', 'products', 'products-category', 'product', 'search',
   'blog', 'blog-post', 'blog-category', 'blog-author', 'blog-categories',
   'offers', 'gift-cards', 'gift-cards-success', 'loyalty-program',
-  'cart', 'checkout', 'confirmation-page', 'checkout-success',
-  'brand-page', 'legal', 'info', 'custom-page', 'error',
+  'cart', 'checkout', 'checkout-success',
+  'legal', 'info', 'custom-page', 'error',
   'login', 'login-code', 'login-code-confirm', 'signup', 'signup-passkey',
   'signup-passkey-create', 'password-reset', 'password-reset-key',
   'verify-email', 'provider-callback', 'provider-signup',
@@ -58,7 +58,7 @@ const CHROME_KEYS = Object.keys({
 } satisfies Record<ChromeKey, true>) as ChromeKey[]
 
 describe('variantRegistry', () => {
-  it.each(PAGE_KEYS.filter(key => key !== 'confirmation-page'))('resolves a webside body for page %s', (key) => {
+  it.each(PAGE_KEYS)('resolves a webside body for page %s', (key) => {
     const platform = resolvePage(key, 'ekfyseosfyteias')
     const webside = resolvePage(key, 'webside')
     expect(platform).toBeDefined()
@@ -66,8 +66,8 @@ describe('variantRegistry', () => {
     expect(webside).not.toBe(platform)
   })
 
-  it('draws the pages of an anchor with one body in every design', () => {
-    expect(resolvePage('template-page', 'webside')).toBe(resolvePage('template-page', null))
+  it.each(['template-page', 'brand-page', 'confirmation-page'] as const)('draws the pages of %s with one body in every design', (key) => {
+    expect(resolvePage(key, 'webside')).toBe(resolvePage(key, null))
   })
 
   // Every design gathers these into its Security page; each routes to its own.

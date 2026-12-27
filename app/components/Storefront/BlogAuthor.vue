@@ -128,7 +128,7 @@ const items = computed(() => [
 
             <div
               v-if="authorBioHtml"
-              class="author-bio max-w-2xl text-pretty text-toned"
+              class="author-bio w-full max-w-2xl text-pretty text-toned"
               v-html="authorBioHtml"
             />
           </div>

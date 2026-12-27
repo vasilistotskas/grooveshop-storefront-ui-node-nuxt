@@ -81,7 +81,6 @@ export const EMBED_IFRAME_ATTRS: readonly string[] = [
   'allowfullscreen',
   'frameborder',
   'loading',
-  'referrerpolicy',
   'title',
 ]
 

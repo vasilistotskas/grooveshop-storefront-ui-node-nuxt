@@ -12,6 +12,7 @@ const COLUMNS = [1, 2, 3, 4]
 const DRAWN: Record<string, { section: string, settings: Record<string, unknown> }> = Object.fromEntries([
   ...COLUMNS.flatMap(columns => ['features-grid-cards', 'features-grid-cards-framed', 'features-grid-cards-uneven', 'features-grid-cards-magazine', 'features-grid-cards-magazine-uneven']
     .map(section => [`${section}, ${columns} columns`, { section, settings: { columns } }] as const)),
+  ['a hero\'s picture beside its copy', { section: 'hero-banner-split', settings: {} }],
   ['a picture beside its text, whole', { section: 'media-text', settings: { imageFit: 'whole' } }],
   ['a picture under its text', { section: 'media-text', settings: { imageBelow: true } }],
   ['a picture under its text, whole', { section: 'media-text', settings: { imageBelow: true, imageFit: 'whole' } }],

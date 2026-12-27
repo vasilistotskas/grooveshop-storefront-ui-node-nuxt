@@ -111,7 +111,7 @@ const tierTerms = (tier: LoyaltyTier) =>
       "
       :class="[
         surface === 'muted' && BAND_MUTED,
-        surface === 'default' && 'border-y border-default bg-default',
+        surface === 'default' && 'band-ruled bg-default',
       ]"
     >
       <UContainer>

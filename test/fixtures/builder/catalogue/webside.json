@@ -1,5 +1,5 @@
 {
-  "hash": "0ab15e6853ebf6d4",
+  "hash": "b3773f88c59c1981",
   "blocks": [
     {
       "type": "about_content",
@@ -4977,7 +4977,7 @@
     {
       "type": "hero_banner",
       "version": 5,
-      "purpose": "The top of a page: a large picture with an eyebrow, a heading, a subheading, up to two buttons and an optional proof row of figures, left or centre aligned on a light or dark theme; or the picture in a dashed ring beside the copy, the copy on a card over the picture's lower edge, or large type alone. Use it as the first section of a home or landing page.",
+      "purpose": "The top of a page: a large picture with an eyebrow, a heading, a subheading, up to two buttons and an optional proof row of figures, left or centre aligned on a light or dark theme; or the whole picture beside the copy, on either side; or the picture in a dashed ring beside the copy, the copy on a card over the picture's lower edge, or large type alone. Use it as the first section of a home or landing page, or, with the picture beside it, of a page that opens with a few paragraphs.",
       "accepts": [
         5
       ],
@@ -5067,7 +5067,7 @@
           },
           "subheading": {
             "type": "string",
-            "maxLength": 500
+            "maxLength": 1500
           },
           "eyebrow": {
             "type": "string",
@@ -5101,14 +5101,38 @@
           "layout": {
             "type": "string",
             "enum": [
+              "split",
               "ring",
               "card",
               "type"
             ]
           },
+          "imagePosition": {
+            "type": "string",
+            "enum": [
+              "left"
+            ]
+          },
           "backdropLetter": {
             "type": "string",
             "maxLength": 2
+          }
+        },
+        "if": {
+          "properties": {
+            "layout": {
+              "const": "split"
+            }
+          },
+          "required": [
+            "layout"
+          ]
+        },
+        "else": {
+          "properties": {
+            "subheading": {
+              "maxLength": 500
+            }
           }
         },
         "additionalProperties": false
@@ -9105,7 +9129,7 @@
     {
       "type": "rich_text",
       "version": 1,
-      "purpose": "Prose on a band of its own, with an optional title: headings, paragraphs, lists and links, sanitised on save. Use it for any body of text that the other sections do not cover, such as a policy or a story.",
+      "purpose": "Prose on a band of its own, with an optional title: headings, paragraphs, lists and links, sanitised on save, as wide as the page or in a narrow column in the middle of it. Use it for any body of text that the other sections do not cover, such as a policy or a story.",
       "accepts": [
         1
       ],
@@ -9121,6 +9145,12 @@
             "type": "string",
             "maxLength": 20000,
             "contentMediaType": "text/html"
+          },
+          "width": {
+            "type": "string",
+            "enum": [
+              "narrow"
+            ]
           }
         },
         "additionalProperties": false

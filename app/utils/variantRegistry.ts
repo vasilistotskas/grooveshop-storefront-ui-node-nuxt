@@ -266,7 +266,6 @@ const variants: Record<string, Component> = {
   'page:cart@webside': lazy(() => import('~/components/variants/webside/Storefront/Cart.vue')),
   'page:checkout@webside': lazy(() => import('~/components/variants/webside/Storefront/Checkout.vue')),
   'page:checkout-success@webside': lazy(() => import('~/components/variants/webside/Storefront/CheckoutSuccess.vue')),
-  'page:brand-page@webside': lazy(() => import('~/components/variants/webside/Storefront/BrandPage.vue')),
   'page:legal@webside': lazy(() => import('~/components/variants/webside/Storefront/Legal.vue')),
   'page:info@webside': lazy(() => import('~/components/variants/webside/Storefront/Info.vue')),
   'page:custom-page@webside': lazy(() => import('~/components/variants/webside/Storefront/CustomPage.vue')),

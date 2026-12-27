@@ -10,6 +10,24 @@
   color: var(--ui-secondary-text);
 }
 
+/* A band of a page with a rule above and below it. Under another one it draws
+   none above: the rule between two neighbours is the upper one's. Asked of the
+   page as it is drawn, since whether a section draws rules, or anything, is
+   known only then. A band may stand in a box of its own (the editor's preview,
+   a section a link leads to), and a section that draws nothing leaves its box
+   empty between two others. A spacer is empty too, and is the room a store put
+   there: it says that it is decoration (`aria-hidden`). */
+@utility band-ruled {
+  border-block: 1px solid var(--ui-border);
+
+  :is(.band-ruled, :has(> .band-ruled:last-child)) + &,
+  :is(.band-ruled, :has(> .band-ruled:last-child)) + * > &:first-child,
+  :is(.band-ruled, :has(> .band-ruled:last-child)) + :empty:not([aria-hidden]) + &,
+  :is(.band-ruled, :has(> .band-ruled:last-child)) + :empty:not([aria-hidden]) + * > &:first-child {
+    border-top-width: 0;
+  }
+}
+
 /* A screen too short for a card of text and answers: a phone on its side.
    `short:` tightens the cookie banners there, so the text keeps a window. */
 @custom-variant short (@media (max-height: 30rem));
@@ -607,6 +625,15 @@ html {
   font-family: var(--font-sans);
 }
 
+/* A word or a link no line takes breaks rather than widen the page, in every
+   text of every design. `anywhere` would also squeeze a table's columns to a
+   letter each, where a table scrolls in its own box (`.rich-table`). So a flex
+   or grid box still counts the whole word in its least width: the one around a
+   text a store writes takes `min-w-0`, or `w-full` where a column aligns it. */
+body {
+  overflow-wrap: break-word;
+}
+
 /* Only a sticky navbar reserves space. The static Fyteia navbar shares
    Volt's theme, so the theme alone cannot tell us whether to offset. */
 html:has([data-sticky-header]) {
@@ -722,12 +749,7 @@ button:disabled:active,
   filter: none;
 }
 
-/* What a store writes in the editor. A word or a link no line takes breaks
-   rather than widen the page; `anywhere` would also squeeze a table's columns
-   to a letter each, where a table scrolls in its own box (`.rich-table`). */
 .article {
-  @apply wrap-break-word;
-
   h1, h2, h3, h4, h5, h6 {
     @apply font-bold;
   }

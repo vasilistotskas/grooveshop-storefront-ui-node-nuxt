@@ -49,7 +49,7 @@ const LEFT_OUT: Record<string, Record<string, string | readonly string[] | null>
   features_grid: { '/surface': 'default', '/decor': 'none', '/marker': null, '/phoneLayout': null, '/layout': 'grid', '/look': null },
   // The page's own ground, which `default` is not: it adds the raised band's hairlines.
   free_section: { '/align': 'start', '/width': 'full', '/surface': 'default' },
-  hero_banner: { '/decor': 'none', '/align': 'center', '/theme': 'auto', '/layout': null },
+  hero_banner: { '/decor': 'none', '/align': 'center', '/theme': 'auto', '/layout': null, '/imagePosition': 'right' },
   hero_carousel: { '/aspect': 'wide' },
   hero_showcase: { '/colorScheme': null, '/look': null },
   image_gallery: { '/surface': 'default', '/look': null },
@@ -64,6 +64,7 @@ const LEFT_OUT: Record<string, Record<string, string | readonly string[] | null>
   product_categories: { '/surface': 'default', '/layout': ['tiles', 'grid'] },
   products_grid: { '/surface': 'default', '/colorScheme': null, '/products/stock': 'any', '/look': null },
   products_slider: { '/surface': 'default', '/colorScheme': null, '/products/stock': 'any' },
+  rich_text: { '/width': 'full' },
   spacer: { '/height': 'md' },
   stats_strip: { '/surface': 'muted' },
   store_assurances: { '/surface': 'default', '/layout': null },
