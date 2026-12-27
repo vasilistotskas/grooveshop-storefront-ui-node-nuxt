@@ -83,6 +83,12 @@ describe('isPrivateUrl', () => {
     '/products?query=100%',
     '/products?query=100%25&page=2',
     '/products?query=%FF%zz%',
+    // What somebody searched for, however it reads.
+    '/search?query=%26next%3D%2Fcart%2Frecover%2Fabc',
+    '/search?query=%2526next%253D%252Fcart%252Frecover%252Fabc',
+    '/search?query=%2Fcart%2Frecover%2Fabc&page=2',
+    '/account/login?next=%2Fsearch%3Fquery%3D%2526next%253D%252Fcart%252Frecover%252Fabc',
+    '/account/login?next=%252Fsearch%253Fquery%253D%252526next%25253D%25252Fcart%25252Frecover%25252Fabc',
     '/en/search?query=%CE%BA%CE%B1%CF%86%CE%AD%CF%82',
     '/account/login?next=%2Fsearch%3Fquery%3D%25CE%25BA%25CE%25B1',
     '/products/2/%CE%BA%CE%B1%CF%86%CE%AD',
