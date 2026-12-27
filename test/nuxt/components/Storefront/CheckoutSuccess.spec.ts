@@ -152,7 +152,7 @@ const refreshes = () => api.callsTo(ORDER_URL).length - 1
 describe.each([
   ['default', CheckoutSuccess, 'app/components/Storefront/CheckoutSuccess.vue'],
   ['webside', WebsideCheckoutSuccess, 'app/components/variants/webside/Storefront/CheckoutSuccess.vue'],
-])('CheckoutSuccess (%s tree)', (_tree, Component, file) => {
+])('CheckoutSuccess (%s tree)', (tree, Component, file) => {
   const block = parseSfc(resolve(REPO, file)).customBlocks.find(b => b.type === 'i18n')!
   const messages = YAML.parse(block.content).el
 
@@ -759,6 +759,50 @@ describe.each([
     })
   })
 
+  describe('the parcel', () => {
+    // Read again later, from its email: another courier may have the parcel by then.
+    const SENT = { shipmentProviderCode: 'boxnow', boxnowShipment: makeBoxNowShipment({ parcelState: 'lost', locker: makeBoxNowLocker() }), trackingDetails: { trackingNumber: '9990001112', shippingCarrier: 'Speedex', hasTracking: true, trackingUrl: 'https://tracking.test/9990001112' } }
+
+    it('goes with the courier that has it now, not to the locker of the one before', async () => {
+      serveOrders(order({ status: 'SHIPPED', ...SENT }))
+
+      const text = (await mount()).text()
+
+      expect(['Speedex', 'BOX NOW', 'Χάθηκε'].filter(word => text.includes(word))).toEqual(['Speedex'])
+    })
+
+    it('is followed on that courier\'s page, by its number', async () => {
+      serveOrders(order({ status: 'SHIPPED', ...SENT }))
+
+      const wrapper = await mount()
+
+      expect(wrapper.text()).toContain('9990001112')
+      expect(wrapper.findAll('a').filter(link => link.text() === 'Παρακολούθηση στο Speedex').map(link => link.attributes('href'))).toEqual(['https://tracking.test/9990001112'])
+    })
+
+    it('has no label here: Django gives it to the signed-in owner alone, and a guest reads this page', async () => {
+      const trackingDetails = { trackingNumber: '9812447102', shippingCarrier: 'boxnow', hasTracking: true, trackingUrl: 'https://tracking.test/9812447102' }
+      serveOrders(order({ status: 'SHIPPED', shipmentProviderCode: 'boxnow', boxnowShipment: makeBoxNowShipment({ parcelId: '9812447102', labelUrl: '/label.pdf' }), trackingDetails }))
+
+      const wrapper = await mount()
+
+      expect(wrapper.text()).toContain('9812447102')
+      expect(wrapper.html()).not.toContain('shipment-label')
+    })
+
+    it('goes with nobody by name when the store delivers it itself', async () => {
+      serveOrders(order({ status: 'PROCESSING', shipmentProviderCode: 'flat_rate' }))
+
+      expect((await mount()).html()).not.toContain('flat_rate')
+    })
+
+    it('has no number to show before it is sent', async () => {
+      serveOrders(order({ status: 'PENDING' }))
+
+      expect((await mount()).text()).not.toContain('Αριθμός αποστολής')
+    })
+  })
+
   describe('missing order', () => {
     it('shows the error page when the order does not exist', async () => {
       serveOrders(failWith(404))
@@ -877,7 +921,7 @@ describe.each([
 
       const wrapper = await mount()
 
-      expect(await signup(wrapper)).toEqual([_tree === 'webside' ? 'webside embedded' : 'default', 'buyer@example.com'])
+      expect(await signup(wrapper)).toEqual([tree === 'webside' ? 'webside embedded' : 'default', 'buyer@example.com'])
     })
 
     it.each([

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { ORDER_FLOW, awaitsDelivery, orderStatusColor, orderStepsReached } from '~/utils/orderStatus'
+import { ORDER_FLOW, awaitsDelivery, awaitsDispatch, orderStatusColor, orderStepsReached } from '~/utils/orderStatus'
 
 describe('orderStepsReached', () => {
   it.each(ORDER_FLOW.map((status, index) => [status, index + 1] as const))(
@@ -32,6 +32,23 @@ describe('awaitsDelivery', () => {
 
   it('is false without a status', () => {
     expect(awaitsDelivery(undefined)).toBe(false)
+  })
+})
+
+describe('awaitsDispatch', () => {
+  it.each(['PENDING', 'PROCESSING'] as const)('is true while %s: the order has not left', (status) => {
+    expect(awaitsDispatch(status)).toBe(true)
+  })
+
+  it.each(['SHIPPED', 'DELIVERED', 'COMPLETED', 'CANCELED', 'RETURNED', 'REFUNDED'] as const)(
+    'is false at %s: left, or never leaving',
+    (status) => {
+      expect(awaitsDispatch(status)).toBe(false)
+    },
+  )
+
+  it('is false without a status', () => {
+    expect(awaitsDispatch(undefined)).toBe(false)
   })
 })
 

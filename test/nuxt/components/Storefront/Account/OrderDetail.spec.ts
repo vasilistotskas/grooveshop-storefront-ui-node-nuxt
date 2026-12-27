@@ -290,6 +290,7 @@ describe.each(trees(OrderDetailPage, WebsideOrderDetailPage))('$tree Storefront/
         { changeType: 'CREATED', timestamp: '2026-10-01T10:00:00Z', description: '' },
         { changeType: 'PAYMENT', timestamp: '2026-10-01T10:01:00Z', description: 'Viva Wallet' },
       ],
+      shipmentProviderCode: 'boxnow',
       boxnowShipment: makeBoxNowShipment({
         events: [makeBoxNowParcelEvent({ eventType: 'in_depot', eventTime: '2026-10-02T08:00:00Z', displayName: 'Θεσσαλονίκη' })],
       }),
@@ -304,35 +305,47 @@ describe.each(trees(OrderDetailPage, WebsideOrderDetailPage))('$tree Storefront/
     ])
   })
 
-  it.runIf(defaultOnly)('shows the BOX NOW locker, links its tracking and offers the label', async () => {
-    state.order = makeOrder({
-      id: 3,
-      boxnowShipment: makeBoxNowShipment({ parcelId: '9812447102', locker: makeBoxNowLocker({ name: 'Τσιμισκή 45', addressLine1: 'Τσιμισκή 45', postalCode: '54623' }) }),
-    })
+  /** What the page says of the parcel, by the words around it and the addresses it links. */
+  const parcelOn = (wrapper: VueWrapper) => ({
+    links: [...new Set(wrapper.findAll('a').map(link => link.attributes('href')!).filter(href => /tracking\.test|shipment-label/.test(href)))].sort(),
+    texts: ['7200123456', '9990001112', 'ACS Καλαμαριά', 'ΣΕ ΔΙΑΚΙΝΗΣΗ', 'Σε μεταφορά', 'Speedex'].filter(text => wrapper.text().includes(text)),
+  })
+  const followed = (trackingNumber: string, shippingCarrier: string) =>
+    ({ trackingNumber, shippingCarrier, hasTracking: true, trackingUrl: `https://tracking.test/${trackingNumber}` })
+  const firstParcel = {
+    voucherNo: '7200123456',
+    labelUrl: '/api/v1/shipping/acs/shipments/7200123456/label.pdf',
+    shipmentState: 'in_transit' as const,
+    station: makeAcsStation({ name: 'ACS Καλαμαριά' }),
+    events: [makeAcsTrackingEvent({ checkpointAction: 'ΣΕ ΔΙΑΚΙΝΗΣΗ', eventTime: '2026-10-02T09:00:00Z' })],
+  }
+
+  // Number and link are `trackingDetails`' alone; the shipment speaks only of the parcel the order follows.
+  it.each([
+    { parcel: 'a live voucher', trackingDetails: followed('7200123456', 'acs'), shipment: {}, links: ['/api/orders/3/shipment-label', 'https://tracking.test/7200123456'], texts: ['7200123456', 'ACS Καλαμαριά', 'ΣΕ ΔΙΑΚΙΝΗΣΗ', 'Σε μεταφορά'] },
+    { parcel: 'a canceled voucher', trackingDetails: { trackingNumber: '', shippingCarrier: 'acs', hasTracking: false, trackingUrl: null }, shipment: { voucherNo: null, labelUrl: null, shipmentState: 'canceled' as const }, links: [], texts: ['ACS Καλαμαριά'] },
+    { parcel: 'a canceled voucher, sent with another courier', trackingDetails: followed('9990001112', 'Speedex'), shipment: { voucherNo: null, labelUrl: null, shipmentState: 'canceled' as const }, links: ['https://tracking.test/9990001112'], texts: ['9990001112', 'Speedex'] },
+    { parcel: 'another parcel in the place of one on its way', trackingDetails: followed('9990001112', 'Speedex'), shipment: {}, links: ['https://tracking.test/9990001112'], texts: ['9990001112', 'Speedex'] },
+  ])('tells the truth of $parcel', async ({ trackingDetails, shipment, links, texts }) => {
+    state.order = makeOrder({ id: 3, shipmentProviderCode: 'acs', trackingDetails, acsShipment: makeAcsShipment({ ...firstParcel, ...shipment }) })
 
     const wrapper = await mountPage(C)
 
-    expect(wrapper.text()).toContain('Σημείο παραλαβής')
-    expect(wrapper.text()).toContain('BOX NOW · Τσιμισκή 45')
-    expect(button(wrapper, 'Παρακολούθηση στο BOX NOW')?.attributes('href')).toBe('https://boxnow.gr/en?track=9812447102')
-    expect(button(wrapper, 'Ετικέτα αποστολής')?.attributes('href')).toBe('/api/orders/3/shipment-label')
+    expect(parcelOn(wrapper)).toEqual({ links, texts })
+    expect(wrapper.html()).not.toMatch(/acscourier\.net|boxnow\.gr/)
   })
 
-  it.runIf(defaultOnly)('shows the ACS station with its scans and links its tracking', async () => {
-    state.order = makeOrder({
-      id: 3,
-      acsShipment: makeAcsShipment({
-        voucherNo: '7200123456',
-        station: makeAcsStation({ name: 'ACS Καλαμαριά' }),
-        events: [makeAcsTrackingEvent({ checkpointAction: 'ΣΕ ΔΙΑΚΙΝΗΣΗ', eventTime: '2026-10-02T09:00:00Z' })],
-      }),
-    })
+  it.each([
+    { given: 'a live parcel', trackingDetails: followed('9812447102', 'boxnow'), shipment: { parcelId: '9812447102', labelUrl: '/label.pdf' }, links: ['/api/orders/3/shipment-label', 'https://tracking.test/9812447102'] },
+    { given: 'no number yet', trackingDetails: null, shipment: {}, links: [] },
+  ])('names the BOX NOW locker with $given', async ({ trackingDetails, shipment, links }) => {
+    state.order = makeOrder({ id: 3, shipmentProviderCode: 'boxnow', trackingDetails, boxnowShipment: makeBoxNowShipment({ ...shipment, locker: makeBoxNowLocker({ name: 'Τσιμισκή 45', addressLine1: 'Τσιμισκή 45', postalCode: '54623' }) }) })
 
     const wrapper = await mountPage(C)
 
-    expect(wrapper.text()).toContain('ACS · ACS Καλαμαριά')
-    expect(timelineTitles(wrapper)).toEqual(['ΣΕ ΔΙΑΚΙΝΗΣΗ'])
-    expect(button(wrapper, 'Παρακολούθηση στο ACS')?.attributes('href')).toBe('https://webapp.acscourier.net/track-shipment/7200123456')
+    expect(wrapper.text()).toContain('BOX NOW')
+    expect(wrapper.text()).toContain('Τσιμισκή 45, 54623')
+    expect(parcelOn(wrapper).links).toEqual(links)
   })
 
   it.runIf(defaultOnly)('opens the timeline with the estimated delivery while the order is on its way', async () => {
@@ -355,6 +368,7 @@ describe.each(trees(OrderDetailPage, WebsideOrderDetailPage))('$tree Storefront/
       id: 3,
       status: 'SHIPPED',
       trackingDetails: { estimatedDelivery: '2026-10-08' },
+      shipmentProviderCode: 'boxnow',
       boxnowShipment: makeBoxNowShipment({ locker: makeBoxNowLocker() }),
     })
 

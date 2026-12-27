@@ -31,6 +31,20 @@ export function awaitsDelivery(status: OrderStatus | undefined): boolean {
   return reached > 0 && reached < ORDER_FLOW.indexOf('DELIVERED') + 1
 }
 
+/**
+ * True while an order has not left the store: placed and not yet shipped. An
+ * order off the path awaits no dispatch.
+ */
+export function awaitsDispatch(status: OrderStatus | undefined): boolean {
+  const reached = orderStepsReached(status)
+  return reached > 0 && reached < ORDER_FLOW.indexOf('SHIPPED') + 1
+}
+
+/** The date Django promised at placement, while the order is still coming. */
+export function estimatedDeliveryOf(order: Pick<OrderDetail, 'status' | 'trackingDetails'> | null | undefined): string | null {
+  return awaitsDelivery(order?.status) ? order?.trackingDetails?.estimatedDelivery ?? null : null
+}
+
 const STATUS_COLOR: Record<OrderStatus, NonNullable<BadgeProps['color']>> = {
   PENDING: 'warning',
   PROCESSING: 'warning',

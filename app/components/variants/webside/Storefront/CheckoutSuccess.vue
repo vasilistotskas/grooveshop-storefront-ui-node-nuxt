@@ -49,16 +49,7 @@ const discountAmount = computed(() => order.value?.discountAmount || 0)
 const loyaltyDiscountAmount = computed(() => order.value?.loyaltyDiscount || 0)
 const giftCardAmount = computed(() => order.value?.giftCardAmount || 0)
 
-const trackingNumber = computed(() => order.value?.trackingNumber)
-const shippingCarrier = computed(() => order.value?.shippingCarrier)
-
-const openTracking = () => {
-  if (!trackingNumber.value) return
-  const query = shippingCarrier.value
-    ? `${shippingCarrier.value} ${trackingNumber.value} tracking`
-    : `${trackingNumber.value} tracking`
-  window.open(`https://www.google.com/search?q=${encodeURIComponent(query)}`, '_blank', 'noopener,noreferrer')
-}
+const { parcel } = useOrderParcel(order)
 
 const getPaymentStatusColor = (status: OrderDetail['paymentStatus']) => {
   const colors: Record<string, 'success' | 'warning' | 'error' | 'neutral' | 'info'> = {
@@ -343,19 +334,10 @@ const orderItemColumns: TableColumn<OrderItemDetail>[] = [
               </UBadge>
             </div>
 
-            <div v-if="trackingNumber" class="space-y-2">
+            <template v-if="parcel?.number">
               <USeparator />
-              <div class="flex items-center justify-between">
-                <span class="text-muted">{{ t('tracking.number') }}</span>
-                <span class="font-mono text-sm">{{ trackingNumber }}</span>
-              </div>
-              <div
-                v-if="shippingCarrier" class="flex items-center justify-between"
-              >
-                <span class="text-muted">{{ t('shipping.carrier') }}</span>
-                <span class="text-sm">{{ shippingCarrier }}</span>
-              </div>
-            </div>
+              <OrderParcel :parcel="parcel" />
+            </template>
           </div>
         </UCard>
 
@@ -437,17 +419,6 @@ const orderItemColumns: TableColumn<OrderItemDetail>[] = [
               icon="i-heroicons-home"
               :label="t('actions.home')"
             />
-
-            <UButton
-              v-if="trackingNumber"
-              color="info"
-              variant="outline"
-              size="lg"
-              block
-              icon="i-heroicons-truck"
-              :label="t('actions.track')"
-              @click="openTracking"
-            />
           </div>
         </UCard>
       </div>
@@ -526,10 +497,6 @@ el:
     on_delivery:
       title: Η παραγγελία σου καταχωρήθηκε
       description: "Θα πληρώσεις κατά την παραλαβή. Ποσό προς πληρωμή: {amount}."
-  tracking:
-    number: Αριθμός Παρακολούθησης
-  shipping:
-    carrier: Εταιρεία Αποστολής
   pricing:
     breakdown: Ανάλυση Κόστους
     subtotal: Κόστος Προϊόντος | Κόστος Προϊόντων
@@ -542,7 +509,6 @@ el:
   actions:
     cancel: Ακύρωση Παραγγελίας
     home: Πίσω στην Αρχική
-    track: Παρακολούθηση Παραγγελίας
   recommended:
     title: Μέχρι να έρθει η παραγγελία σου, ρίξε μια ματιά στα άρθρα μας
   image: Εικόνα
@@ -590,10 +556,6 @@ en:
     on_delivery:
       title: Your order is registered
       description: "You will pay on delivery. Amount due: {amount}."
-  tracking:
-    number: Tracking Number
-  shipping:
-    carrier: Shipping Carrier
   pricing:
     breakdown: Cost Breakdown
     subtotal: Subtotal
@@ -606,7 +568,6 @@ en:
   actions:
     cancel: Cancel Order
     home: Back to Home
-    track: Track Order
   recommended:
     title: While you wait for your order, take a look at our articles
   image: Image

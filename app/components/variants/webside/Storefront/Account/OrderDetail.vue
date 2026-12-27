@@ -1,7 +1,6 @@
 <script lang="ts" setup>
 const { $i18n } = useNuxtApp()
 const { t, locale } = useStoreI18n('components/variants/webside/Storefront/Account/OrderDetail')
-const { formatDate } = useShopDate()
 // Off, reviews are gone everywhere — the stars on a card with them.
 const productReviewsEnabled = useStoreFeature('productReviews')
 
@@ -9,6 +8,7 @@ const productReviewsEnabled = useStoreFeature('productReviews')
 // number IS the title here, and without this the tab read the store
 // name twice like every other account page.
 const { orderId, order, refresh: refreshOrder, stale, stillChecking } = await useOrderDetail()
+const { parcel } = useOrderParcel(order)
 useHead({ title: () => `${t('order')} #${orderId}` })
 
 const { cancelOrder } = useOrder()
@@ -245,7 +245,6 @@ const sectionsState = reactive({
   orderSummary: true,
   shippingInfo: true,
   orderDetails: true,
-  trackingInfo: true,
   orderHistory: true,
 })
 
@@ -339,16 +338,6 @@ async function handleCancelOrder() {
   }
   finally {
     isCanceling.value = false
-  }
-}
-
-async function handleTrackOrder() {
-  const trackingUrl = order.value?.trackingDetails?.trackingUrl
-  if (trackingUrl) {
-    // ``noopener,noreferrer`` blocks tabnabbing: without it the
-    // opened courier site could call ``window.opener.location`` and
-    // redirect the customer's tab to a phishing page.
-    window.open(trackingUrl, '_blank', 'noopener,noreferrer')
   }
 }
 
@@ -518,11 +507,13 @@ async function handleReorder() {
       </UButton>
 
       <UButton
-        v-if="order.trackingDetails?.hasTracking"
+        v-if="parcel?.url"
+        :to="parcel.url"
+        target="_blank"
+        rel="noopener noreferrer"
         color="primary"
         variant="outline"
         icon="i-heroicons-arrow-top-right-on-square"
-        @click="handleTrackOrder"
       >
         {{ t('track_order') }}
       </UButton>
@@ -1075,94 +1066,19 @@ async function handleReorder() {
       </UCard>
     </div>
 
-    <!-- BoxNow tracking card — rendered for orders attached to the
-         BoxNow carrier via the registry-backed shipping_provider FK.
-         The serializer surfaces the carrier identifier as
-         ``shipmentProviderCode`` ('acs' | 'boxnow' | null). -->
-    <WebsideOrderBoxNowTracking
-      v-if="order.shipmentProviderCode === 'boxnow' && order.boxnowShipment"
-      :shipment="order.boxnowShipment"
-      :order-id="order.id"
-    />
-
-    <!-- ACS tracking card — rendered when the order has an ACS shipment. -->
-    <WebsideOrderAcsTracking
-      v-if="order.acsShipment"
-      :shipment="order.acsShipment"
-      :order-id="order.id"
-    />
-
-    <!-- Generic carrier tracking — only shown when no provider-specific
-         widget is rendered above (BoxNow / ACS each show their own). -->
-    <UCard v-if="order.trackingDetails && order.trackingDetails.hasTracking && order.shipmentProviderCode !== 'boxnow' && !order.acsShipment">
+    <UCard v-if="parcel">
       <template #header>
-        <div class="flex w-full items-center justify-between">
-          <UCollapsible v-model:open="sectionsState.trackingInfo" class="flex-1">
-            <UButton
-              :label="t('tracking_information')"
-              color="neutral"
-              variant="ghost"
-              :trailing-icon="sectionsState.trackingInfo ? 'i-heroicons-chevron-up' : 'i-heroicons-chevron-down'"
-              class="w-full flex-1 justify-between text-lg font-semibold"
-            />
-
-            <template #content>
-              <div
-                class="
-                  mt-4 grid gap-4
-                  md:grid-cols-2
-                "
-              >
-                <div v-if="order.trackingDetails.trackingNumber">
-                  <label
-                    class="
-                      text-sm font-medium text-gray-700
-                      dark:text-gray-300
-                    "
-                  >
-                    {{ t('tracking_number') }}
-                  </label>
-                  <p
-                    class="
-                      mt-1 font-mono text-gray-900
-                      dark:text-gray-100
-                    "
-                  >
-                    {{ order.trackingDetails.trackingNumber }}
-                  </p>
-                </div>
-
-                <div v-if="order.trackingDetails.shippingCarrier">
-                  <label
-                    class="
-                      text-sm font-medium text-gray-700
-                      dark:text-gray-300
-                    "
-                  >
-                    {{ t('shipping_carrier') }}
-                  </label>
-                  <p
-                    class="
-                      mt-1 text-gray-900
-                      dark:text-gray-100
-                    "
-                  >
-                    {{ order.trackingDetails.shippingCarrier }}
-                  </p>
-                </div>
-              </div>
-            </template>
-          </UCollapsible>
-
-          <UBadge
-            v-if="order.trackingDetails.estimatedDelivery"
-            color="info"
-            variant="soft"
-            :label="`ETA: ${formatDate(order.trackingDetails.estimatedDelivery, { dateStyle: 'short' })}`"
-            class="ml-2"
-          />
-        </div>
+        <h2 class="text-lg font-semibold">
+          {{ t('tracking_information') }}
+        </h2>
       </template>
+
+      <OrderParcel
+        :parcel="parcel"
+        :estimate="estimatedDeliveryOf(order)"
+        with-timeline
+        with-label
+      />
     </UCard>
 
     <UCard v-if="orderTimeline.length > 0">
@@ -1278,8 +1194,6 @@ el:
   customer_notes: Σημειώσεις Πελάτη
   order_uuid: UUID Παραγγελίας
   tracking_information: Στοιχεία Παρακολούθησης
-  tracking_number: Αριθμός Αποστολής
-  shipping_carrier: Εταιρία Μεταφορών
   order_history: Ιστορικό Παραγγελίας
   status_change: Αλλαγή Κατάστασης
   timeline:
@@ -1376,8 +1290,6 @@ en:
   customer_notes: Customer Notes
   order_uuid: Order UUID
   tracking_information: Tracking Details
-  tracking_number: Tracking Number
-  shipping_carrier: Carrier
   order_history: Order History
   status_change: Status Change
   timeline:
