@@ -90,6 +90,8 @@ exports[`webside > hero_banner_card > undecided contrast 1`] = `"desktop light 0
 
 exports[`webside > hero_banner_ring > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
+exports[`webside > hero_banner_split > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
+
 exports[`webside > hero_banner_type > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
 exports[`webside > hero_carousel > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
@@ -137,6 +139,8 @@ exports[`webside > pull_quote > undecided contrast 1`] = `"desktop light 0, desk
 exports[`webside > recently_viewed > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
 exports[`webside > rich_text > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
+
+exports[`webside > rich_text_narrow > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 
 exports[`webside > search_bar > undecided contrast 1`] = `"desktop light 0, desktop dark 0, phone light 0, phone dark 0"`;
 

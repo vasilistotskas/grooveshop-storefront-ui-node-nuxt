@@ -15,6 +15,8 @@ const props = defineProps<{
   title?: string
   content?: string
   surface?: 'default' | 'muted'
+  /** `narrow`: a column in the middle of the page, for lines of a length to read. */
+  width?: 'narrow'
 }>()
 
 const { sanitizeArticle } = useHtmlContent()
@@ -28,6 +30,7 @@ const sanitizedContent = computed(() => sanitizeArticle(props.content, sectionVi
     v-if="sanitizedContent"
     :heading="title"
     :surface="surface"
+    :width="width"
   >
     <div
       class="article max-w-none"

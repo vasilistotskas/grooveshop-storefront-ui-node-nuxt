@@ -107,6 +107,13 @@ describe('PageSection/Band', () => {
     expect(wrapper.get('a[href="/offers"]').attributes(BUILDER_CANVAS_NODE_ATTRIBUTE)).toBe('s-seeAllButton')
   })
 
+  it('holds its heading row and what is under it in one narrow column for prose, and the page\'s width otherwise', async () => {
+    const columns = await Promise.all([{ width: 'narrow' }, {}].map(async props => (await mountBand({ heading: 'Η ιστορία μας', ...props })).get('section').element.firstElementChild!))
+
+    expect(columns.map(column => column.classList.contains('max-w-3xl'))).toEqual([true, false])
+    expect(columns.map(column => column.textContent)).toEqual(['Η ιστορία μαςbody', 'Η ιστορία μαςbody'])
+  })
+
   it('lets a section replace the whole heading row', async () => {
     const wrapper = await mountBand({ heading: 'Προσφορές' }, {
       header: () => 'custom header',
@@ -228,8 +235,8 @@ describe('PageSection/Band in its bold look', () => {
     const framed = await mountSuspended(Band, { route: false, props: { look: 'bold', heading: 'Χ' } })
     const open = await mountOpen({ look: 'bold', heading: 'Χ' })
 
-    expect(framed.get('section').classes()).toEqual(expect.arrayContaining(['border-y', 'py-12']))
-    expect(open.get('section').classes()).not.toContain('border-y')
+    expect(framed.get('section').classes()).toEqual(expect.arrayContaining(['band-ruled', 'py-12']))
+    expect(open.get('section').classes()).not.toContain('band-ruled')
     expect(open.get('section').classes()).toEqual(expect.arrayContaining(['pt-11', 'lg:pt-22']))
   })
 })

@@ -3,6 +3,9 @@
  * `hero_banner` in one of its layouts (`layout`), every design. The copy never
  * sits on the photograph: it always has a ground of its own.
  *
+ * - `split`: the whole photograph beside the copy, on the page's own ground,
+ *   under it below `lg`. The copy may run to a few paragraphs, so its line
+ *   breaks are kept.
  * - `ring`: the store's primary tint, the copy beside the photograph in a
  *   dashed ring. `decor` orbs are three dots on the ring, and `backdropLetter`
  *   a letter drawn huge and faint behind the copy.
@@ -10,7 +13,7 @@
  *   over its lower edge. Below the page's first section its heading is an h2:
  *   it is a band in the middle of a page then (`ownsHeading` in
  *   `shared/pageSections.ts` says the same).
- * - `type`: the copy alone, large, on the muted ground; also what the other two
+ * - `type`: the copy alone, large, on the muted ground; also what the others
  *   are without a photograph to show.
  *
  * The card is pulled up by exactly its own padding, so the photograph's lower
@@ -23,7 +26,8 @@
 defineOptions({ inheritAttrs: false })
 
 const props = defineProps<{
-  layout: 'ring' | 'card' | 'type'
+  layout: 'split' | 'ring' | 'card' | 'type'
+  imagePosition?: 'left'
   heading?: string
   subheading?: string
   eyebrow?: string
@@ -52,7 +56,15 @@ const ring = computed(() => drawn.value === 'ring')
 const first = computed(() => (place?.().position ?? 0) === 0)
 const ownHeading = useHeroHeading()
 const headingTag = computed(() => props.layout === 'card' && !first.value ? 'h2' : ownHeading.value)
-const urgent = computed(() => leadsPage && (ring.value || first.value))
+/**
+ * Whether the photograph is on screen as the page opens, so asked for before the rest. A split one is beside the copy
+ * on a desk; under it, on a phone or a tablet, the browser decides by where it lies.
+ */
+const urgent = computed(() => {
+  if (!leadsPage) return false
+  if (drawn.value === 'card') return first.value
+  return drawn.value !== 'split' || !isMobileOrTablet.value
+})
 
 /** `dark` holds the band in the dark scheme on either page mode, copy and ground together. */
 const scheme = computed(() => props.theme === 'dark' ? colorSchemeClass('dark') : undefined)
@@ -130,6 +142,71 @@ const promotion = usePromotionTracking(() => props.heading || props.subheading |
   </section>
 
   <section
+    v-else-if="drawn === 'split' && shown"
+    v-bind="promotion()"
+    class="w-full"
+    :class="[scheme, bandGroundClass('default')]"
+  >
+    <UContainer
+      class="
+        grid items-center gap-10 py-8
+        sm:py-12
+        lg:grid-cols-2 lg:gap-16 lg:py-16
+      "
+    >
+      <div class="flex min-w-0 flex-col items-start gap-5">
+        <p
+          v-if="eyebrow"
+          class="text-sm font-semibold text-muted"
+        >
+          {{ eyebrow }}
+        </p>
+        <component
+          :is="headingTag"
+          v-if="heading"
+          class="
+            max-w-full font-display text-4xl font-bold tracking-tight
+            text-balance wrap-break-word text-highlighted
+            md:text-5xl
+            xl:text-6xl
+          "
+        >
+          {{ heading }}
+        </component>
+        <p
+          v-if="subheading"
+          class="
+            text-lg text-pretty whitespace-pre-line text-muted
+            sm:text-xl/8
+          "
+        >
+          {{ subheading }}
+        </p>
+        <PageSectionHeroBannerFacts
+          :stats="stats"
+          :primary="primary"
+          :secondary="secondary"
+        />
+      </div>
+
+      <!-- The file's own size gives its box its proportions before it loads. -->
+      <ImgWithFallback
+        v-bind="picture?.mark"
+        :src="shown.path"
+        :alt="alt"
+        :width="shown.width"
+        :height="shown.height"
+        sizes="xs:100vw sm:100vw md:100vw lg:50vw xl:50vw xxl:664px"
+        class="h-auto w-full rounded-2xl shadow-xl ring ring-default"
+        :class="imagePosition === 'left' && 'lg:order-first'"
+        :loading="leadsPage ? 'eager' : 'lazy'"
+        :fetchpriority="urgent ? 'high' : undefined"
+        :preload="urgent"
+      />
+    </UContainer>
+  </section>
+
+  <section
     v-else
     v-bind="promotion()"
     class="relative isolate w-full overflow-hidden"
@@ -196,9 +273,12 @@ const promotion = usePromotionTracking(() => props.heading || props.subheading |
         <p
           v-if="subheading"
           class="text-pretty"
-          :class="ring
-            ? 'max-w-[32em] text-[clamp(18px,1.5vw,21px)] leading-[1.6]'
-            : 'max-w-215 text-[19px]/relaxed text-muted'"
+          :class="[
+            ring
+              ? 'max-w-[32em] text-[clamp(18px,1.5vw,21px)] leading-[1.6]'
+              : 'max-w-215 text-[19px]/relaxed text-muted',
+            layout === 'split' && 'whitespace-pre-line',
+          ]"
         >
           {{ subheading }}
         </p>

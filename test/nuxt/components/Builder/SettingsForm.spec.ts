@@ -64,6 +64,21 @@ async function mountForm(nodeId = 'news') {
 const label = (setting: keyof typeof labels.settings) => labels.settings[setting].label
 
 describe('BuilderSettingsForm', () => {
+  it.each([
+    ['a layout that keeps no paragraphs', { layout: 'ring' }, true],
+    ['the one that does', { layout: 'split' }, false],
+  ])('says beside a hero\'s subheading of 900 characters that it is too long, in %s', async (_name, settings, refused) => {
+    api.routes({
+      '/api/builder/documents': [makeBuilderDocumentRow()],
+      [`/api/builder/documents/${encodeURIComponent('template:home')}`]: { ...HOME, draft: { sections: { hero: { type: 'hero_banner@5', settings: { ...settings, subheading: 'α'.repeat(900) } } }, order: ['hero'] } },
+    })
+    const wrapper = await mountForm('hero')
+    const field = wrapper.findAllComponents({ name: 'UFormField' }).find(field => field.props('label') === label('subheading'))!
+
+    expect(field.text()).toContain(refused ? 'Είναι πολύ μεγάλο.' : labels.blocks.hero_banner.settings.subheading.help)
+    expect(field.text().includes('Είναι πολύ μεγάλο.')).toBe(refused)
+  })
+
   it('says beside a free section\'s heading that a long one over the header moves the page', async () => {
     api.routes({
       '/api/builder/documents': [makeBuilderDocumentRow()],
