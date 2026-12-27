@@ -24,9 +24,10 @@
  * 2. reads the store's sitemap and takes each page's canonical host from
  *    the sitemap itself (so a `www.` twin collapses into its store);
  * 3. adds each page's twin in every other locale the store serves. The
- *    sitemap lists the products and posts in the default locale only, so
- *    `/en/products/…` stayed cold for good: a 1.5 s render at the origin,
- *    measured on demo.grooveshop.space 2026-10-21, long after a deploy;
+ *    sitemap lists a product or a post only in the languages it is written
+ *    in, and its page in another one is served too and would stay cold for
+ *    good: a 1.5 s render at the origin, measured on
+ *    demo.grooveshop.space 2026-10-21, long after a deploy;
  * 4. requests each page for every device class, because the cache varies
  *    on `host` + `x-device-class`, and then its `_payload.json`, which Nuxt
  *    caches separately and fetches on client-side navigation. A page whose

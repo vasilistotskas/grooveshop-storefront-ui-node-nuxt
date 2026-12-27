@@ -240,15 +240,21 @@ describe.concurrent.each(DESIGNS)('%s: the store\'s answer to a review', (design
     const page = await ownReviews(context, design, undefined, path)
     const opener = page.locator(place).getByRole('button', { name: /^(Ενημέρωση κριτικής|Επεξεργασία της κριτικής)/ }).first()
     const sheet = page.getByRole('dialog')
-    // Long enough for the wait to be drawn, as a real one is.
+    let held = Promise.resolve()
     await page.route('**/user-product-review', async (route) => {
-      await new Promise(resolve => setTimeout(resolve, 200))
+      await held
       await route.continue()
     })
 
     for (const close of ['Escape', 'save'] as const) {
+      // The page has read the review itself by the time the button says so.
       await opener.focus()
+      let release!: () => void
+      held = new Promise(resolve => release = resolve)
       await page.keyboard.press('Enter')
+      // Answered once the wait is drawn, as a real one is.
+      await opener.locator('.animate-spin').waitFor()
+      release()
       await sheet.getByRole('textbox').waitFor()
       if (close === 'Escape') await page.keyboard.press('Escape')
       else await sheet.getByRole('button', { name: 'Ενημέρωση κριτικής' }).press('Enter')

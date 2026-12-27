@@ -1,4 +1,5 @@
 import { defineCachedFunction } from 'nitropack/runtime'
+import { withQuery } from 'ufo'
 import { hashedCacheKey } from './cacheKey'
 
 export function getMimeType(filePath: string): string {
@@ -20,7 +21,12 @@ export function getMimeType(filePath: string): string {
   }
 }
 
-const MAX_PAGES = 100
+/**
+ * The most records a list is read for: the most addresses one sitemap file may
+ * hold (https://www.sitemaps.org/protocol.html). It also ends a list whose
+ * `next` never does.
+ */
+const MAX_RECORDS = 50_000
 
 /**
  * Re-anchor a DRF `links.next` URL onto the origin the FIRST page was
@@ -43,6 +49,28 @@ function rebaseNextLink(next: string, baseUrl: string): string {
 }
 
 /**
+ * Every record of a list of Django, read page by page at the largest size it
+ * serves. Never a part of the list: one with more than `MAX_RECORDS` is
+ * logged and thrown, as a read that failed is, so its caller cannot take what
+ * it got for all there is.
+ */
+export async function readEveryRecord<T>(source: Parameters<typeof backendFetchFor>[0], url: string): Promise<T[]> {
+  const backendFetch = backendFetchFor(source)
+  const records: T[] = []
+  let address: string | undefined = withQuery(url, { pageSize: DATA_MAX_PAGE_SIZE })
+  for (let page = 0; address; page++) {
+    if (page >= MAX_RECORDS / DATA_MAX_PAGE_SIZE) {
+      log.error({ tag: 'list-too-long', message: 'A list has more records than are read, and none of them is used', host: source.tenantHost, url, max: MAX_RECORDS })
+      throw new Error(`More than ${MAX_RECORDS} records at ${url}`)
+    }
+    const { results, links }: Pagination<T> = await backendFetch<Pagination<T>>(address, { method: 'GET' })
+    if (results) records.push(...results)
+    address = links?.next ? rebaseNextLink(links.next, url) : undefined
+  }
+  return records
+}
+
+/**
  * Creates a cached fetcher for paginated data.
  *
  * Django resolves the tenant from X-Forwarded-Host and answers in the
@@ -60,7 +88,7 @@ function rebaseNextLink(next: string, baseUrl: string): string {
  *   read again first. Stale-serving keeps the last good data through a
  *   Django outage; reading again keeps what is served no older than
  *   `maxAge`. The caller decides which matters more.
- * @returns A cached function that fetches all paginated data of type T.
+ * @returns A cached function that reads every record of the list (`readEveryRecord`).
  */
 export function createCachedFetcher<T>(
   name: string,
@@ -75,37 +103,7 @@ export function createCachedFetcher<T>(
       // sitemap/RSS would be built from public-schema data (then cached
       // under the tenant key, so the wrong data sticks). The tenantKey
       // IS the store's host (callers pass requestTenantHost(event)).
-      const backendFetch = backendFetchFor({ tenantHost: tenantKey, locale })
-
-      const fetchAll = async (
-        currentUrl: string,
-        accumulatedItems: T[] = [],
-        pageCount: number = 0,
-      ): Promise<T[]> => {
-        if (pageCount >= MAX_PAGES) return accumulatedItems
-
-        const response = await backendFetch<Pagination<T>>(currentUrl, {
-          method: 'GET',
-        })
-
-        const { results, links } = response
-
-        if (results) {
-          accumulatedItems.push(...results)
-        }
-
-        if (links?.next) {
-          return await fetchAll(
-            rebaseNextLink(links.next, url),
-            accumulatedItems,
-            pageCount + 1,
-          )
-        }
-
-        return accumulatedItems
-      }
-
-      return await fetchAll(url)
+      return await readEveryRecord<T>({ tenantHost: tenantKey, locale }, url)
     },
     {
       maxAge,

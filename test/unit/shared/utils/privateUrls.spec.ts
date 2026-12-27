@@ -47,6 +47,11 @@ describe('isPrivateUrl', () => {
     '/newsletter%2Fconfirm%2Fabc',
     '/account/login?next=%252Fcart%252Frecover%252Fabc',
     '/account/login%3Fnext%3D%252Fcart%252Frecover%252Fabc',
+    // Beside a broken encoding, which hides nothing.
+    '/newsletter%2Fconfirm%2Fabc?utm_term=100%',
+    '/newsletter/c%6Fnfirm/abc?q=%FF',
+    '/account/login?q=%zz&next=%252Fcart%252Frecover%252Fabc',
+    '/account/login?next=%252Fcart%252Frecover%252Fabc%25FF%25',
     // An address in the address of an address.
     '/account/login?next=/account/signup%3Fnext=/cart/recover/abc',
     // What nobody can follow is not known to be free of a secret.
@@ -77,6 +82,13 @@ describe('isPrivateUrl', () => {
     '/products#?next=/cart/recover/abc',
     '/products?query=100%',
     '/products?query=100%25&page=2',
+    '/products?query=%FF%zz%',
+    // What somebody searched for, however it reads.
+    '/search?query=%26next%3D%2Fcart%2Frecover%2Fabc',
+    '/search?query=%2526next%253D%252Fcart%252Frecover%252Fabc',
+    '/search?query=%2Fcart%2Frecover%2Fabc&page=2',
+    '/account/login?next=%2Fsearch%3Fquery%3D%2526next%253D%252Fcart%252Frecover%252Fabc',
+    '/account/login?next=%252Fsearch%253Fquery%253D%252526next%25253D%25252Fcart%25252Frecover%25252Fabc',
     '/en/search?query=%CE%BA%CE%B1%CF%86%CE%AD%CF%82',
     '/account/login?next=%2Fsearch%3Fquery%3D%25CE%25BA%25CE%25B1',
     '/products/2/%CE%BA%CE%B1%CF%86%CE%AD',

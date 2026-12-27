@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { basename, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { TestSpecification, Vitest } from 'vitest/node'
 import { DESIGNS } from '../../browser/store'
@@ -34,9 +34,8 @@ describe('browserShards', () => {
     expect(browserShards(files, 3).flat().toSorted()).toEqual(files.toSorted())
   })
 
-  it('knows the time of specs that are there', () => {
-    const names = readdirSync(FOLDER)
-    expect(Object.keys(SECONDS).filter(name => !names.includes(`${name}.spec.ts`))).toEqual([])
+  it('knows the time of every spec that is there, and of no other: give a new one the seconds its run took', () => {
+    expect(Object.keys(SECONDS).toSorted()).toEqual(specs.map(spec => basename(spec, '.spec.ts')).toSorted())
   })
 })
 

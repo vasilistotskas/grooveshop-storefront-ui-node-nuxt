@@ -10,6 +10,7 @@ import { createAsyncDataMock } from '~~/test/helpers/asyncData'
 import { trees } from '~~/test/helpers/trees'
 import { setTenant } from '~~/test/helpers/tenant'
 import { OG_IMAGE_BOX } from '~~/shared/constants'
+import { composeMetaDescription, META_DESCRIPTION_MAX_LENGTH } from '~/utils/seoHead'
 
 /**
  * The author page body. The default tree was redesigned (an identity
@@ -465,5 +466,77 @@ describe.each(trees(BlogAuthor, WebsideBlogAuthor))('og:image of the author page
 
     expect(og.image).toContain('/mike.jpg/')
     expect([og.width, og.height]).toEqual([null, null])
+  })
+})
+
+describe.each(trees(BlogAuthor, WebsideBlogAuthor))('meta description of the author page ($tree tree)', ({ C }) => {
+  beforeEach(() => {
+    setTenant()
+    author.reset()
+    posts.reset()
+    posts.data.value = { results: [], count: 0 }
+    posts.status.value = 'success'
+  })
+
+  async function descriptionMeta() {
+    const head = injectHead()
+    const before = new Set(head.entries.keys())
+    const wrapper = await mountSuspended(C, {
+      route: false,
+      global: { stubs: { BlogPostCard: CardStub, WebsideBlogPostCardMobile: CardStub, WebsideBlogPostCardDesktop: CardStub } },
+    })
+    await flushPromises()
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
+    try {
+      head.render()
+      vi.runOnlyPendingTimers()
+    }
+    finally {
+      vi.useRealTimers()
+    }
+    const painted = {
+      description: document.querySelector('meta[name="description"]')?.getAttribute('content') ?? null,
+      ogDescription: document.querySelector('meta[property="og:description"]')?.getAttribute('content') ?? null,
+    }
+    wrapper.unmount()
+    for (const key of head.entries.keys()) {
+      if (!before.has(key)) head.entries.delete(key)
+    }
+    return painted
+  }
+
+  it('bounds a long biography to the meta description budget on a word boundary', async () => {
+    const longBio = '<p>Ο Μιχάλης γράφει οδηγούς για φορητές συσκευές, μπαταρίες και αξεσουάρ καθημερινής χρήσης.</p>'
+      + '<p>Εδώ θα βρεις αναλυτικές συγκρίσεις, πρακτικές συμβουλές και δοκιμές από την ομάδα μας. '.repeat(8)
+      + '</p>'
+    const expected = composeMetaDescription([htmlToPlainText(longBio)])!
+    author.data.value = makeAuthor({ translations: { el: { bio: longBio } } })
+
+    const meta = await descriptionMeta()
+
+    expect(expected.length).toBeLessThanOrEqual(META_DESCRIPTION_MAX_LENGTH)
+    expect(expected.endsWith('…')).toBe(true)
+    expect(meta).toEqual({ description: expected, ogDescription: expected })
+  })
+
+  it('keeps a short biography whole', async () => {
+    author.data.value = makeAuthor({
+      translations: { el: { bio: '<p>Ο Mike γράφει οδηγούς για το blog.</p>' } },
+    })
+
+    const meta = await descriptionMeta()
+
+    expect(meta).toEqual({
+      description: 'Ο Mike γράφει οδηγούς για το blog.',
+      ogDescription: 'Ο Mike γράφει οδηγούς για το blog.',
+    })
+  })
+
+  it('omits both description tags when the author has no biography', async () => {
+    author.data.value = makeAuthor({ translations: { el: {} } })
+
+    const meta = await descriptionMeta()
+
+    expect(meta).toEqual({ description: null, ogDescription: null })
   })
 })
