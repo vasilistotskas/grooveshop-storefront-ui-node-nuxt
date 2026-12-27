@@ -1,3 +1,9 @@
+## [3.440.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.440.0...v3.440.1) (2026-12-27)
+
+### Bug Fixes
+
+* **product:** the delivery cost keeps its place, forms send what was typed, and small finds ([#956](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/956)) ([cd97aaa](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/cd97aaa90ecd295d3cf95bc7d3da066464e11212))
+
 # [3.440.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.439.0...v3.440.0) (2026-12-26)
 
 ### Features
