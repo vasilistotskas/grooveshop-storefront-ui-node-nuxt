@@ -128,7 +128,7 @@ describe('a kind of child there is a place for so many of', () => {
   }
 
   it.each([['table', 'table_column', 'table_row', 8], ['chart', 'chart_series', 'chart_point', 6]])('is not offered nor copied past it in a %s, a hidden one counted, and the rest is', (type, child, other, most) => {
-    const offers = (count: number) => Object.fromEntries(builderLibraryOffers(holding(type, child, count), 'template:home', { parentId: 't' }, real, () => true, 'default').map(({ definition, refusal }) => [definition.type, refusal]))
+    const offers = (count: number) => Object.fromEntries(builderLibraryOffers(holding(type, child, count), 'template:home', { parentId: 't' }, real, () => true).map(({ definition, refusal }) => [definition.type, refusal]))
     expect(offers(most - 1)).toEqual({ [child]: undefined, [other]: undefined })
     expect(offers(most)).toEqual({ [child]: 'most', [other]: undefined })
     expect([canDuplicateNode(holding(type, child, most - 1), 'c1', real), canDuplicateNode(holding(type, child, most), 'c1', real)]).toEqual([true, false])
@@ -333,36 +333,29 @@ describe('what the library offers', () => {
     defineBlock({ type: 'menu', purpose: 'A block for a test.', version: 1, kinds: ['section'], schema: z.object({}), presets: preset, groups: ['header'] }),
     defineBlock({ type: 'old', purpose: 'A block for a test.', version: 1, kinds: ['section'], schema: z.object({}), presets: preset, deprecated: true }),
     defineBlock({ type: 'bare', purpose: 'A block for a test.', version: 1, kinds: ['section'], schema: z.object({}) }),
-    defineBlock({ type: 'ours', purpose: 'A block for a test.', version: 1, kinds: ['section'], schema: z.object({}), presets: preset, designs: ['webside'] }),
     defineBlock({ type: 'box', purpose: 'A block for a test.', version: 1, kinds: ['section'], schema: z.object({}), presets: preset, limits: { maxBlocks: 2 }, children: { allowed: ['tile'] } }),
     defineBlock({ type: 'shallow', purpose: 'A block for a test.', version: 1, kinds: ['section'], schema: z.object({}), presets: preset, children: { allowed: ['tile'], maxDepth: 1 } }),
     defineBlock({ type: 'tile', purpose: 'A block for a test.', version: 1, kinds: ['block'], schema: z.object({}), presets: preset, children: { allowed: ['tile'] } }),
     defineBlock({ type: 'rail', purpose: 'A block for a test.', version: 1, kinds: ['section'], schema: z.object({ products: builderField.query('product', { onEmpty: 'hide' }).optional() }), presets: [{ id: 'default', settings: { products: { mode: 'filter', ordering: 'newest', limit: 4 } } }] }),
   ].map(block => [block.type, block]))
   const copyOf = (sections: Record<string, BuilderNode>): BuilderWorkingCopy => ({ draft: { sections, order: Object.keys(sections) }, i18n: {} })
-  const offers = (copy: BuilderWorkingCopy, parentId?: string, documentKey = 'template:home', off: readonly string[] = [], design = 'webside') =>
-    builderLibraryOffers(copy, documentKey, { parentId }, library, feature => !off.includes(feature), design)
+  const offers = (copy: BuilderWorkingCopy, parentId?: string, documentKey = 'template:home', off: readonly string[] = []) =>
+    builderLibraryOffers(copy, documentKey, { parentId }, library, feature => !off.includes(feature))
       .map(({ definition, refusal }) => refusal ? `${definition.type} (${refusal})` : definition.type)
 
   it('offers the sections that may sit in the document, never a deprecated one or one with nothing to insert', () => {
-    expect(offers(copyOf({}))).toEqual(['banner', 'once', 'loyal', 'ours', 'box', 'shallow', 'rail'])
+    expect(offers(copyOf({}))).toEqual(['banner', 'once', 'loyal', 'box', 'shallow', 'rail'])
     expect(offers(copyOf({}), undefined, 'group:header')).toEqual(['menu'])
   })
 
   it('never offers a page\'s working part: its page holds it already, and no other takes it', () => {
     const form = defineBlock({ type: 'form', purpose: 'A block for a test.', version: 1, kinds: ['section'], schema: z.object({}), presets: preset, anchorOf: ['contact'] })
     const withForm = new Map(library).set('form', form)
-    const offered = (key: string) => builderLibraryOffers(copyOf({}), key, {}, withForm, () => true, 'webside').map(({ definition }) => definition.type)
+    const offered = (key: string) => builderLibraryOffers(copyOf({}), key, {}, withForm, () => true).map(({ definition }) => definition.type)
 
     expect(offered('template:contact')).toEqual(offered('template:feedback'))
     expect(offered('template:contact')).toContain('banner')
     expect(offered('template:contact')).not.toContain('form')
-  })
-
-  it('never offers a section that exists for other designs only', () => {
-    expect(offers(copyOf({}), undefined, 'template:home', [], 'webside')).toContain('ours')
-    expect(offers(copyOf({}), undefined, 'template:home', [], 'demo')).not.toContain('ours')
-    expect(offers(copyOf({}), undefined, 'template:home', [], 'demo')).toContain('banner')
   })
 
   it('shows a section whose store feature is off, refused', () => {
@@ -390,7 +383,7 @@ describe('what the library offers', () => {
     ].map(block => Array.isArray(block) ? block : [block.type, block]))
     const nearlyFull = copyOf(Object.fromEntries(Array.from({ length: DATA_LIMITS.maxQueriesPerDocument - 1 }, (_, index) => [`r${index}`, node('rail@1', listSettings)])))
 
-    const pair = builderLibraryOffers(nearlyFull, 'template:home', {}, withPair, () => true, 'webside').find(({ definition }) => definition.type === 'pair')
+    const pair = builderLibraryOffers(nearlyFull, 'template:home', {}, withPair, () => true).find(({ definition }) => definition.type === 'pair')
 
     expect(pair?.refusal).toBe('lists')
   })
@@ -416,7 +409,7 @@ describe('the elements of a free section, by the real blocks', () => {
     const group = (level: number): BuilderNode => ({ type: 'container@1', settings: {}, ...(level < levels && { blocks: { [`l${level + 1}`]: group(level + 1) }, blockOrder: [`l${level + 1}`] }) })
     return { draft: { sections: { l1: { type: 'free_section@1', settings: {}, blocks: { l2: group(2) }, blockOrder: ['l2'] } }, order: ['l1'] }, i18n: {} }
   }
-  const at = (levels: number) => builderLibraryOffers(deep(levels), 'page:any', { parentId: `l${levels}` }, real, () => true, 'default').map(({ definition }) => definition.type)
+  const at = (levels: number) => builderLibraryOffers(deep(levels), 'page:any', { parentId: `l${levels}` }, real, () => true).map(({ definition }) => definition.type)
 
   it('are offered while there is room for what they arrive with', () => {
     expect(at(2)).toEqual(expect.arrayContaining(['badge', 'card', 'page_grid']))

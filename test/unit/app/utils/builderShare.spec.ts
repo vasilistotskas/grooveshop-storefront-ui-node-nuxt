@@ -19,7 +19,7 @@ describe('builderShareBody', () => {
     expect(builderShareBody(page)).toEqual({ key, props: {} })
   })
 
-  it.each(['about', 'vision', 'what-is-microlearning', 'why-microlearning'])('draws %s with the brand page, which asks for its type', (page) => {
+  it.each(['about', 'vision'])('draws %s with the brand page, which asks for its type', (page) => {
     expect(builderShareBody(page)).toEqual({ key: 'brand-page', props: { pageType: page } })
   })
 

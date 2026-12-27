@@ -1,0 +1,11 @@
+kind: improved
+area: content
+audience: staff
+feature: null
+requires: []
+el:
+  title: Διαδρομή και στις σελίδες που φτιάχνετε εσείς
+  body: Στον Page Builder, βάλτε το στοιχείο «Διαδρομή της σελίδας» σε μια ενότητα της σελίδας σας και οι πελάτες βλέπουν εκεί τους συνδέσμους από την αρχική ως τη σελίδα. Χωρίς αυτό, οι σελίδες σας μένουν όπως είναι.
+en:
+  title: A page trail on the pages you make yourself
+  body: In the Page Builder, put the element "Page trail" in a section of your page and customers see the links from the home page to it there. Without it, your pages stay as they are.

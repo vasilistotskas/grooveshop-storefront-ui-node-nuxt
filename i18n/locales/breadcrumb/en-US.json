@@ -89,14 +89,6 @@
         "label": "Vision",
         "icon": "i-heroicons-eye"
       },
-      "what-is-microlearning": {
-        "label": "What Is Microlearning",
-        "icon": "i-heroicons-academic-cap"
-      },
-      "why-microlearning": {
-        "label": "Why Microlearning",
-        "icon": "i-heroicons-question-mark-circle"
-      },
       "cookies-policy": {
         "label": "Cookie Policy",
         "icon": "i-heroicons-cake"

@@ -45,7 +45,7 @@ export const BUILDER_STATIC_SLOT_PATTERN = /^[a-z][A-Za-z0-9]{0,26}$/
 /** A block's type name: lower snake case. */
 export const BLOCK_TYPE_PATTERN = /^[a-z][a-z0-9_]*$/
 
-/** A design as a block names it (`designs`): a tenant schema, the key the component registry's `<type>@<design>` variants use. */
+/** A design as a block names it (`editor.designSettings`): a tenant schema, the key the component registry's `<type>@<design>` variants use. */
 export const BUILDER_DESIGN_PATTERN = /^[A-Za-z_]\w{0,62}$/
 
 /** A node's `type`: `<block type>@<version>`. */

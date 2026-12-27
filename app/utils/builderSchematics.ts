@@ -73,10 +73,6 @@ export const BUILDER_SCHEMATICS: Readonly<Record<string, readonly BuilderSchemat
   // Content
   rich_text: copy(10, 14, 100, 6),
   media_text: [frame(6, 10, 50, 60), ...copy(64, 18, 50, 3), accent(64, 56, 26)],
-  about_content: [...copy(10, 10, 100, 3), frame(10, 46, 100, 28)],
-  vision_content: [text(30, 14, 60, 6), ...Array.from({ length: 3 }, (_, line) => text(20 + line * 4, 28 + line * 8, 80 - line * 8)), accent(46, 60, 28)],
-  what_is_microlearning: [...copy(10, 10, 60, 3), frame(76, 10, 36, 36), ...cards(52, 3, 18, false)],
-  why_microlearning: [text(10, 8, 60, 6), ...cards(22, 3, 22), ...cards(56, 3, 10, false)],
   pull_quote: [shape('accent', 12, 18, 10, 10, true), text(28, 22, 80, 6), text(28, 34, 70, 6), text(28, 50, 34)],
   story_timeline: [text(6, 6, 46, 6), frame(58, 18, 4, 58), ...[20, 40, 60].flatMap(y => [shape('accent', 56, y, 8, 8, true), text(70, y + 2, 40), text(14, y + 2, 36)])],
   faq: [text(6, 6, 50, 6), ...[20, 34, 48, 62].flatMap(y => [frame(6, y, 108, 10), text(10, y + 3, 60), shape('text', 104, y + 3, 4, 4, true)])],
