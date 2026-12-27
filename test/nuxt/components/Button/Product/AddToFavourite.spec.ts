@@ -34,6 +34,7 @@ mockNuxtImport('useUserSession', () => () => ({
   user: ref({ id: 7 }),
   session: ref({}),
   ready,
+  error: ref(null),
   fetch: () => Promise.resolve(),
   clear: () => Promise.resolve(),
 }))
@@ -263,6 +264,7 @@ describe.each(trees(ButtonProductAddToFavourite, WebsideButtonProductAddToFavour
     }) })
     const { wrapper } = await mountFromStore()
     const settled = clickHeart(wrapper)
+    await vi.waitFor(() => expect(api.callsTo('/api/products/favourites')).toHaveLength(1))
 
     useUserStore().clearAccountState()
     answer()

@@ -227,7 +227,7 @@ useHead({
                   </template>
                   <template v-else>
                     <UButton
-                      :to="localePath(authLink('account-signup'))"
+                      :to="localePath(authLink('account-signup', { hash: PAGE_CONTENT }))"
                       :label="t('cta.join')"
                       color="neutral"
                       class="
@@ -237,7 +237,7 @@ useHead({
                       "
                     />
                     <UButton
-                      :to="localePath(authLink('account-login'))"
+                      :to="localePath(authLink('account-login', { hash: PAGE_CONTENT }))"
                       :label="t('cta.sign_in')"
                       color="neutral"
                       variant="outline"

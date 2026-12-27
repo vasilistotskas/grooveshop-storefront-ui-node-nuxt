@@ -12,6 +12,12 @@ import type { RouteLocationNamedI18n } from 'vue-router'
  * of this store travels on (`safeRelativePath`, the open-redirect guard
  * every reader of `next` uses).
  *
+ * A link that invites from the page itself (to write a review, to join the
+ * points programme), where the header's only leads to the account, names the
+ * place it stands at (`hash`, `PAGE_CONTENT` for the page as a whole). It brings
+ * back there a shopper who was signed in all along too, and pressed before the
+ * page knew them (`middleware/guest.ts`).
+ *
  * Locations, not paths: a `NuxtLinkLocale` adds the language prefix
  * itself, everything else passes them through `localePath`.
  */

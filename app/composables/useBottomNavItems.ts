@@ -105,7 +105,7 @@ export function useBottomNavItems(options: BottomNavOptions = {}) {
         return {
           label: t('saved'),
           icon: icon(tab),
-          to: loggedIn.value ? localePath('account-favourites-products') : signInLink.value,
+          to: localePath('account-favourites-products'),
           exact: true,
           active: isActive('account-favourites'),
         }

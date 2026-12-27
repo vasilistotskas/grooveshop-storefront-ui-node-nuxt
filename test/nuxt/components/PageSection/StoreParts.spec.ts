@@ -71,6 +71,8 @@ describe('a menu of the store in a page', () => {
     await vi.waitFor(() => expect(wrapper.findAll('main button').map(button => button.text())).toEqual(['Άνοιγμα']))
 
     await wrapper.get('main button').trigger('click')
+    // The window, its dialog and the menu come one after the other: wait for them, not for a second.
+    await vi.dynamicImportSettled()
     await vi.waitFor(() => expect([...document.querySelectorAll('[role="dialog"] nav a')].map(link => link.textContent!.trim())).toEqual(['Προϊόντα', 'Συνεργάτης']))
   })
 

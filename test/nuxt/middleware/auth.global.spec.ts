@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { ref } from 'vue'
+import { flushPromises } from '@vue/test-utils'
 import type { RouteLocationNormalized } from 'vue-router'
 import authMiddleware from '~/middleware/auth.global'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
@@ -14,16 +15,17 @@ import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
  * switches — the `/en` redirect is asserted end to end in
  * test/e2e/pageRenders.ts.
  */
-const { loggedIn, navigateToMock } = vi.hoisted(() => ({
-  loggedIn: { value: false },
-  navigateToMock: vi.fn(),
-}))
+const { loggedIn, ready, navigateToMock } = await vi.hoisted(async () => {
+  const { ref } = await import('vue')
+  return { loggedIn: ref(false), ready: ref(true), navigateToMock: vi.fn() }
+})
 
 mockNuxtImport('useUserSession', () => () => ({
-  loggedIn: ref(loggedIn.value),
+  loggedIn,
   user: ref(null),
   session: ref({}),
-  ready: ref(true),
+  ready,
+  error: ref(null),
   fetch: vi.fn(() => Promise.resolve()),
   clear: vi.fn(() => Promise.resolve()),
 }))
@@ -35,6 +37,8 @@ function route(path: string): RouteLocationNormalized {
 
 async function run(path: string) {
   const to = route(path)
+  // As the middleware before this one notes it.
+  navigationTargetOf(useNuxtApp()).start(to)
   return await authMiddleware(to, to)
 }
 
@@ -48,6 +52,7 @@ function redirectedTo() {
 describe('auth.global middleware', () => {
   beforeEach(() => {
     loggedIn.value = false
+    ready.value = true
     setTenant()
   })
 
@@ -96,6 +101,33 @@ describe('auth.global middleware', () => {
 
     await expect(run('/account/orders')).resolves.toBeUndefined()
     expect(navigateToMock).not.toHaveBeenCalled()
+  })
+
+  it.each([[true, 0], [false, 1]])('waits for the session of a page the cache kept before it sends anyone to sign in (signed in: %s)', async (member, redirects) => {
+    ready.value = false
+    const passed = run('/account/orders')
+    await flushPromises()
+    expect(navigateToMock).not.toHaveBeenCalled()
+
+    loggedIn.value = member
+    ready.value = true
+    await passed
+    expect(navigateToMock).toHaveBeenCalledTimes(redirects)
+  })
+
+  it('sends nobody to sign in who has gone on to another page while it waited', async () => {
+    ready.value = false
+    const passed = run('/account/orders')
+    navigationTargetOf(useNuxtApp()).start(route('/products'))
+    ready.value = true
+
+    await expect(passed).resolves.toBeUndefined()
+    expect(navigateToMock).not.toHaveBeenCalled()
+  })
+
+  it('opens a public page without waiting for the session', async () => {
+    ready.value = false
+    await expect(run('/products')).resolves.toBeUndefined()
   })
 
   it.each([['/'], ['/products'], ['/account/login'], ['/checkout']])(
