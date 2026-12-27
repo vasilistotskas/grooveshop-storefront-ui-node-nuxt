@@ -2,47 +2,75 @@
  * How CI spreads the browser tests over its runners (`--shard`, the
  * `sequence.sequencer` of vitest.config.mts). Vitest deals files out by a hash
  * of their names, a fair share of the unit and nuxt tests' hundreds of small
- * files. The browser project has two dozen, from five seconds to three
+ * files. The browser project has some fifty, from three seconds to nearly three
  * minutes, and one runner got twice the time of another. So its files are dealt
  * out by how long they take, the longest first, each to the runner with the
  * least so far.
  *
  * `SECONDS` only decides who draws a file, never whether it is drawn: every file
- * vitest found goes to exactly one shard, one that is not listed counting as
- * an average one. When the shards drift apart, take the new times from the
- * "Browser shard" jobs' logs.
+ * vitest found goes to exactly one shard, one that is not listed counting as an
+ * average one until its test asks for its time
+ * (test/unit/scripts/browser-shards.spec.ts: half of them had none on
+ * 27 December 2026, and one runner took nine and a half minutes, others six).
+ * When the shards drift apart, take the new times from the "Browser shard"
+ * jobs' logs.
  */
 import { basename } from 'node:path'
 import type { TestSpecification } from 'vitest/node'
 import { BaseSequencer } from 'vitest/node'
 
-/** Seconds of each browser spec on a runner of CI: the mean of four runs on 25 December 2026. */
+/** Seconds of each browser spec on a runner of CI: the mean of four runs on 27 December 2026. */
 export const SECONDS: Readonly<Record<string, number>> = {
-  'listingPages': 152,
-  'infoPages': 123,
-  'hangingDjango': 87,
-  'accessibility.default': 78,
-  'accessibility.webside': 78,
-  'accessibility.ekfyseosfyteias': 78,
-  'blogPages': 65,
-  'farAndNarrow': 60,
-  'builderEditor': 51,
-  'storeForms': 60,
-  'pictureSizes': 39,
-  'productPage': 39,
-  'windowElements': 43,
-  'reviewAnswer': 19,
-  'featureCards': 15,
-  'listingBack': 14,
-  'newPage': 14,
-  'failedChunk': 10,
-  'buttonActions': 9,
-  'failingSection': 9,
-  'checkoutOffer': 7,
-  'checkoutStreetNumber': 7,
+  'listingPages': 156,
+  'infoPages': 135,
+  'accountPages': 133,
+  'accessibility.webside': 113,
+  'accessibility.default': 108,
+  'accessibility.ekfyseosfyteias': 101,
+  'hangingDjango': 95,
+  'builderEditor': 85,
+  'dataElements': 84,
+  'cartPage': 79,
+  'farAndNarrow': 71,
+  'storeForms': 70,
+  'privatePreview': 69,
+  'blogPages': 67,
+  'lateAnswers': 64,
+  'listElements': 60,
+  'windowElements': 56,
+  'pictureSizes': 49,
+  'productPage': 46,
+  'formPress': 43,
+  'freeSection': 42,
+  'pageLayouts': 39,
+  'deliveryLine': 36,
+  'storeParts': 35,
+  'header': 35,
+  'goneLinks': 34,
+  'pageTrail': 28,
+  'footer': 27,
+  'pricePerUnit': 24,
+  'reviewAnswer': 22,
+  'freeSectionPage': 20,
+  'formPages': 20,
+  'newPage': 18,
+  'featureCards': 17,
+  'buttonActions': 16,
+  'sharePreview': 16,
+  'sectionButtons': 16,
+  'listingBack': 12,
+  'checkoutStreetNumber': 12,
+  'icons': 12,
+  'failedChunk': 12,
+  'library': 12,
+  'failingSection': 10,
+  'signupCounted': 9,
+  'codePages': 9,
   'ownReviews': 7,
-  'pageDescriptions': 7,
+  'checkoutOffer': 7,
   'relatedPosts': 6,
+  'pageDescriptions': 3,
+  'ssrCaches': 3,
 }
 
 const AVERAGE = Object.values(SECONDS).reduce((sum, seconds) => sum + seconds, 0) / Object.keys(SECONDS).length
