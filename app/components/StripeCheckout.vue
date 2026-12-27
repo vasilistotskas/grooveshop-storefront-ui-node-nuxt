@@ -16,19 +16,20 @@ const localePath = useLocalePath()
 const { open } = useOrderCheckoutSession()
 
 const processing = ref(false)
+/** Why the last try opened no payment page: kept while it is tried again, so the button that was pressed stays. */
 const failure = ref<DescribedApiError | null>(null)
 
 const createCheckoutSession = async () => {
   if (processing.value) return
 
   processing.value = true
-  failure.value = null
 
   try {
     const checkoutUrl = await open(
       props.order,
       localePath({ name: 'checkout', query: { canceled: 'true' } }),
     )
+    failure.value = null
     emit('redirecting')
     window.location.href = checkoutUrl
   }
@@ -79,22 +80,22 @@ if (import.meta.client) {
     </div>
 
     <UAlert
-      v-if="failure"
+      v-if="failure && !processing"
       color="error"
       variant="soft"
       icon="i-heroicons-exclamation-circle"
       :title="failure.title"
       :description="failure.description"
-      :close="{ color: 'error', variant: 'link' }"
-      @update:open="failure = null"
     />
 
+    <!-- Not `disabled` or `loading` meanwhile: either drops the focus. A second press does nothing. -->
     <div
-      v-if="!processing && failure"
+      v-if="failure"
       class="mt-4"
     >
       <UButton
-        :loading="processing"
+        :aria-disabled="processing"
+        :class="{ 'cursor-not-allowed opacity-75': processing }"
         block
         size="lg"
         variant="subtle"

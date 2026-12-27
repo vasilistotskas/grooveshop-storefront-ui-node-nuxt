@@ -14,6 +14,9 @@ const emit = defineEmits<{
 const { t } = useStoreI18n('components/variants/webside/Checkout/OnlinePaymentView')
 const toast = useToast()
 
+const heading = useTemplateRef<HTMLElement>('heading')
+onMounted(() => focusPlace(heading.value!))
+
 const onRedirecting = () => {
   toast.add({ title: t('redirecting'), color: 'info' })
 }
@@ -24,7 +27,10 @@ const onRedirecting = () => {
     <template #header>
       <div class="flex items-center justify-between">
         <div>
-          <h2 class="text-lg font-semibold">
+          <h2
+            ref="heading"
+            class="text-lg font-semibold"
+          >
             {{ t('complete_payment') }}
           </h2>
           <p

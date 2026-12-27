@@ -146,20 +146,7 @@ const ctaLabel = computed(() => {
 // it has its own Pay / Back controls.
 const showNavigation = computed(() => !awaitsOnlinePayment.value)
 
-// After every step change snap the viewport to the absolute top.
-// On mobile the sidebar CTA lives below the order summary; firing it
-// leaves the viewport at the bottom of the page, so the user lands
-// on the new step's bottom edge and has to scroll back up to start
-// filling the form. ``scrollIntoView({ block: 'start' })`` was the
-// first attempt but the layout's ``sticky top-0`` header overlapped
-// the stepper, so the user landed slightly below the page top. A
-// plain ``window.scrollTo(0, 0)`` puts them at the unambiguous top
-// of the page (just under the sticky header) every time.
-watch(currentStep, async () => {
-  if (!import.meta.client) return
-  await nextTick()
-  window.scrollTo({ top: 0, behavior: 'smooth' })
-})
+useCheckoutPlace(currentStep, awaitsOnlinePayment)
 
 const onBoundaryError = (error: unknown) => {
   log.error({ action: 'checkout:boundary', error })
@@ -185,7 +172,10 @@ useSeoMeta({
 </script>
 
 <template>
-  <div class="flex flex-1 flex-col">
+  <div
+    ref="checkout"
+    class="flex flex-1 flex-col"
+  >
     <UContainer
       class="
         flex w-full flex-1 flex-col gap-6 py-6

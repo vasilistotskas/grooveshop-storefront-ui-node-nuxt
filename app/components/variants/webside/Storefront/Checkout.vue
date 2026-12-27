@@ -193,25 +193,7 @@ const sidebarCtaDisabled = computed(() =>
 // column — that view ships its own Pay / Back controls.
 const showSidebarCta = computed(() => !awaitsOnlinePayment.value)
 
-// After every step change snap the viewport to the absolute top.
-// On mobile the sidebar CTA lives below the order summary; firing it
-// leaves the viewport at the bottom of the page, so the user lands
-// on the new step's bottom edge and has to scroll back up to start
-// filling the form. ``scrollIntoView({ block: 'start' })`` was the
-// first attempt but the layout's ``sticky top-0`` header overlapped
-// the stepper, so the user landed slightly below the page top. A
-// plain ``window.scrollTo(0, 0)`` puts them at the unambiguous top
-// of the page (just under the sticky header) every time.
-//
-// The focus goes to the open step of the stepper: a "Back" in a step leaves
-// with it, and "Continue" stays at the end of a phone's page.
-const main = useTemplateRef<HTMLElement>('main')
-watch(currentStep, async () => {
-  if (!import.meta.client) return
-  await nextTick()
-  main.value?.querySelector<HTMLElement>('[aria-current] button')?.focus({ preventScroll: true })
-  window.scrollTo({ top: 0, behavior: 'smooth' })
-})
+useCheckoutPlace(currentStep, awaitsOnlinePayment)
 
 const onBoundaryError = (error: unknown) => {
   log.error({ action: 'checkout:boundary', error })
@@ -247,7 +229,7 @@ useSeoMeta({
     >
       <!-- Main Content -->
       <div
-        ref="main"
+        ref="checkout"
         class="flex-1"
       >
         <OrderAwaitingPaymentReminder class="mb-6" />

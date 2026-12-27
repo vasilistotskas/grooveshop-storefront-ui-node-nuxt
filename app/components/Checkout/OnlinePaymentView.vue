@@ -15,6 +15,9 @@ const { t } = useStoreI18n('components/Checkout/OnlinePaymentView')
 const toast = useToast()
 const headingId = useId()
 
+const heading = useTemplateRef<HTMLElement>('heading')
+onMounted(() => focusPlace(heading.value!))
+
 const onRedirecting = () => {
   toast.add({ title: t('redirecting'), color: 'info' })
 }
@@ -32,6 +35,7 @@ const onRedirecting = () => {
       <div class="flex min-w-0 flex-col gap-1">
         <h2
           :id="headingId"
+          ref="heading"
           class="font-display text-2xl font-bold text-highlighted"
         >
           {{ t('complete_payment') }}
