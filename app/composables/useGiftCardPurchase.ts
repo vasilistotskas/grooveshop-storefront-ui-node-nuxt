@@ -95,6 +95,8 @@ export function useGiftCardPurchase({ form, deliverAt, onPaid, t }: GiftCardPurc
   const step = ref<'form' | 'payment' | 'success'>('form')
   const submitting = ref(false)
   const purchaseError = ref<string | null>(null)
+  // The page alone knows of a purchase that waits for its payment.
+  usePageHold().holdWhile(() => submitting.value || step.value === 'payment')
   const clientSecret = ref<string | null>(null)
   const purchasedAmount = ref(0)
   const recipientEmailDisplay = ref('')

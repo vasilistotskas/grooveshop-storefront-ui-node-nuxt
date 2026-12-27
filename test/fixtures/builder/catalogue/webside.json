@@ -1,5 +1,5 @@
 {
-  "hash": "34de83f47292556f",
+  "hash": "b3773f88c59c1981",
   "blocks": [
     {
       "type": "about_content",
@@ -2836,6 +2836,43 @@
         {
           "id": "default",
           "settings": {}
+        }
+      ]
+    },
+    {
+      "type": "checkout_main",
+      "version": 1,
+      "purpose": "The working part of the checkout: its three steps (details, delivery, payment) with where the store delivers and how it is paid, the order's products, total and delivery beside the order button, the terms, the consents and the payment itself. The page always draws it once and first; other sections go below it, on every step alike, above the line with the withdrawal and the cookie settings that closes the page.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxPerTemplate": 1
+      },
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "section"
+      ],
+      "templates": [
+        "checkout"
+      ],
+      "anchorOf": [
+        "checkout"
+      ],
+      "presets": [
+        {
+          "id": "default"
         }
       ]
     },
@@ -7106,6 +7143,43 @@
               "limit": 3
             }
           }
+        }
+      ]
+    },
+    {
+      "type": "order_confirmation",
+      "version": 1,
+      "purpose": "The working part of the page a customer sees once they have ordered: the order's number, its products and amounts, the state of the payment, what happens next and the offer of an account. The page always draws it once and first; other sections go below it.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxPerTemplate": 1
+      },
+      "children": {
+        "allowed": []
+      },
+      "kinds": [
+        "section"
+      ],
+      "templates": [
+        "checkout-success"
+      ],
+      "anchorOf": [
+        "checkout-success"
+      ],
+      "presets": [
+        {
+          "id": "default"
         }
       ]
     },
@@ -12958,6 +13032,8 @@
     "blog-post",
     "blog-post-middle",
     "cart",
+    "checkout",
+    "checkout-success",
     "contact",
     "content-page",
     "feedback",
@@ -12986,6 +13062,8 @@
     "blog-post",
     "blog-post-middle",
     "cart",
+    "checkout",
+    "checkout-success",
     "content-page",
     "message",
     "not-found",
@@ -13191,6 +13269,28 @@
         "product_suggestions"
       ]
     },
+    "checkout": {
+      "sections": {
+        "checkout_main": {
+          "type": "checkout_main@1",
+          "settings": {}
+        }
+      },
+      "order": [
+        "checkout_main"
+      ]
+    },
+    "checkout-success": {
+      "sections": {
+        "order_confirmation": {
+          "type": "order_confirmation@1",
+          "settings": {}
+        }
+      },
+      "order": [
+        "order_confirmation"
+      ]
+    },
     "contact": {
       "sections": {
         "contact_form": {
@@ -13381,6 +13481,8 @@
     "account-page",
     "blog-post",
     "cart",
+    "checkout",
+    "checkout-success",
     "content-page",
     "message",
     "not-found",
@@ -13415,6 +13517,26 @@
       "faq",
       "media_text",
       "product_suggestions",
+      "rich_text",
+      "spacer",
+      "store_assurances",
+      "trust_badges"
+    ],
+    "checkout": [
+      "cta_banner",
+      "divider",
+      "faq",
+      "media_text",
+      "rich_text",
+      "spacer",
+      "store_assurances",
+      "trust_badges"
+    ],
+    "checkout-success": [
+      "cta_banner",
+      "divider",
+      "faq",
+      "media_text",
       "rich_text",
       "spacer",
       "store_assurances",
@@ -13504,6 +13626,7 @@
     "cart",
     "chat",
     "checkout",
+    "checkout-success",
     "contact",
     "content-page",
     "cookies-policy",

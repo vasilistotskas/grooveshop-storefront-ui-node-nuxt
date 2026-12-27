@@ -9,6 +9,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { makeCart } from '~~/test/fixtures/cart'
 import { failWith } from '~~/test/helpers/api'
@@ -748,6 +749,8 @@ data: {"message":"Η συνομιλία διακόπηκε.",${members}}
 
     it('does not mint for a visitor, who keeps naming the cart the browser holds', async () => {
       signIn(null)
+      // The shopper before signed out, and their cart goes with them.
+      await flushPromises()
       const cart = makeCart()
       useCartStore().cart = cart
       const fetchMock = stubStream(DONE)

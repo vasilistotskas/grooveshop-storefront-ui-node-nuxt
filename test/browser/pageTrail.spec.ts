@@ -8,6 +8,7 @@ import { BROWSER_ACCEPT, requestAs, sendJson } from '../helpers/e2e'
 import type { FakeDjangoHandler } from '../helpers/e2e'
 import { accountStoreUpstream, shopperCookie } from './accountStore'
 import { BLOG_PAGES } from './blogStore'
+import { CHECKOUT_COOKIE } from './checkoutStore'
 import { findings, node, opening, section } from './elementPages'
 import { INFO_PAGES } from './infoStore'
 import { LISTINGS } from './listingStore'
@@ -71,8 +72,8 @@ afterAll(async () => {
 /** The trails the server's HTML has (Nuxt UI's own name for one, and ekfyseosfyteias's), each by the words of its links and where it stands. */
 async function trails(design: Design, page: StaticLayoutPageType, store: string) {
   const { hostname, port } = new URL(storefront.url(design, '/', store))
-  // A page of the account is there for who is signed in.
-  const cookie = isPrivatePageKey(page) && PRIVATE_PAGES[page].visitor === 'customer' ? await shopperCookie(storefront.url(design, '/', store)) : undefined
+  // A page of the account is there for who is signed in, the checkout for who holds a cart.
+  const cookie = page === 'checkout' ? CHECKOUT_COOKIE : isPrivatePageKey(page) && PRIVATE_PAGES[page].visitor === 'customer' ? await shopperCookie(storefront.url(design, '/', store)) : undefined
   const { statusCode, body } = await requestAs(new URL(addressOf(page), `http://127.0.0.1:${port}`), hostname, { ...BROWSER_ACCEPT, ...(cookie && { cookie }) })
   expect(statusCode).not.toBe(302)
   const main = body.slice(body.indexOf('<main'))

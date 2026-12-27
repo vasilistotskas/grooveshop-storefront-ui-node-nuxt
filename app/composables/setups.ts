@@ -441,11 +441,12 @@ const CLARITY_COOKIES = ['_clck', '_clsk']
  * Clarity requires for visitors from the EEA, the UK and Switzerland
  * (learn.microsoft.com/clarity/setup-and-installation/clarity-consent-api-v2).
  *
- * Withdrawing erases its cookies with ``consent`` and ``false``, before
- * ``setupConsentWithdrawal`` reloads the page. That call alone does not
- * stop Clarity, whatever its documentation says: it restarts without cookies
- * and goes on sending (``consentv2`` in clarity-js, and measured on webside
- * on 2026-11-06, 8 uploads in the 40 s after withdrawing).
+ * A withdrawal holds the recording (``setupConsentWithdrawal``, below), so
+ * Clarity is stopped by the time this hears of it, and its cookies are erased
+ * here. Not with its own ``consent`` and ``false``: whatever its documentation
+ * says, that starts it again a moment later, without cookies, and it goes on
+ * sending (``consentv2`` in clarity-js, and measured on webside on 2026-11-06,
+ * 8 uploads in the 40 s after withdrawing).
  *
  * Content is masked by ``data-clarity-mask`` on the private parts of the
  * store (``test/unit/source-rules/clarity-masks-private-surfaces.spec.ts``),
@@ -513,11 +514,7 @@ export function setupClarityConsent() {
       if (!analytics) {
         // At once, so the cookies are gone before the reload that follows.
         if (!previous?.[0]) return
-        // Stopped, Clarity would leave the call waiting. Started for it, it
-        // erases on the wrong domain: it learns its cookies' domain from the
-        // first it writes.
-        if (stopped) eraseCookies(CLARITY_COOKIES)
-        else proxy.clarity('consent', false)
+        eraseCookies(CLARITY_COOKIES)
         return
       }
       // Waiting for the next paint lets the banner close first, as for gtag.
@@ -539,27 +536,37 @@ export function setupClarityConsent() {
  * Clarity already loaded keeps running, and this store moves between pages
  * without leaving the document. Their own APIs do not reliably stop them. A
  * new document is the one thing that does: the gates are closed, so no tag is
- * injected. Called from ``app.vue`` after the setups above, so their watchers
- * run first. It waits for the next paint, by when the decision is in its
+ * injected. It waits for the next paint, by when the decision is in its
  * cookies (``useCookieConsent().save()``, ``Chrome/CookieConsent.vue``) and the
  * new document reads it. A withdrawal made in another tab reaches this one the
  * same way: the plugin's state is derived from the consent cookies, so
  * ``cookiesEnabledIds`` drops the id here too, and a hidden tab reloads at once
- * (``afterNextPaint`` waits for no frame there). So does one that is no decision
- * any more (the marker removed or stale, or a service the decision never
- * covered): the ids are then ``undefined``, which is the loss this watches for.
+ * (``afterNextPaint`` waits for no frame there). A page with something under way
+ * (``usePageHold``: an order being placed) is loaded again as soon as that ends,
+ * and not when the hold only changes hands, as the order's automatic retry has it.
+ * Meanwhile our own events each ask for the consent, Google's tag is told, and
+ * the recording is held (``useRecordingHold``) from the withdrawal on: at once,
+ * so that Clarity is stopped before its own setup hears of it.
+ *
+ * A decision that no longer is one (the marker removed or stale, or a service it
+ * never covered) counts as withdrawn too: the ids are then ``undefined``, which
+ * is the loss this watches for.
  */
 export function setupConsentWithdrawal() {
   if (import.meta.server) return
   const { cookiesEnabledIds, moduleOptions } = useCookieControl()
   const optional = moduleOptions.cookies.optional.map(cookie => cookie.id)
+  const { held } = usePageHold()
+  const withdrawn = ref(false)
+  useRecordingHold().holdWhile(() => withdrawn.value)
 
   watch(cookiesEnabledIds, async (current, previous) => {
-    const withdrawn = optional.some(id => previous?.includes(id) && !current?.includes(id))
-    if (!withdrawn) return
+    if (!optional.some(id => previous?.includes(id) && !current?.includes(id))) return
+    withdrawn.value = true
     await afterNextPaint()
+    await until(held).toBe(false, { flush: 'post' })
     window.location.reload()
-  })
+  }, { flush: 'sync' })
 }
 
 /**

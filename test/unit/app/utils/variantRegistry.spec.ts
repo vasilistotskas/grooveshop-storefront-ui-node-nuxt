@@ -13,8 +13,8 @@ import { resolveDesign } from '~~/shared/theme/design'
  * webside keeps its own copy of EVERY page body and every piece of
  * chrome. A key missing from the variant map would fall through to the
  * platform default — the redesigned one — on webside.gr, silently.
- * `template-page` and `brand-page` are not here: each is one body for every
- * design, drawn in the design's `page_frame`.
+ * `template-page`, `brand-page` and `confirmation-page` are not here: each is one
+ * body for every design, drawn with the design's `page_frame`.
  */
 const PAGE_KEYS: PageKey[] = [
   'home', 'products', 'products-category', 'product', 'search',
@@ -49,6 +49,7 @@ const CHROME_KEYS = Object.keys({
   footer: true,
   mobile_nav: true,
   checkout_header: true,
+  checkout_frame: true,
   account_shell: true,
   auth_frame: true,
   cookie_consent: true,
@@ -65,7 +66,7 @@ describe('variantRegistry', () => {
     expect(webside).not.toBe(platform)
   })
 
-  it.each(['template-page', 'brand-page'] as const)('draws the pages of %s with one body in every design', (key) => {
+  it.each(['template-page', 'brand-page', 'confirmation-page'] as const)('draws the pages of %s with one body in every design', (key) => {
     expect(resolvePage(key, 'webside')).toBe(resolvePage(key, null))
   })
 

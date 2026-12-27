@@ -35,7 +35,7 @@ watch(limit, () => emit('limited'))
       v-if="!limit"
       name="code"
       :label="t('code_label')"
-      :ui="{ label: 'sr-only' }"
+      :ui="HIDDEN_LABEL_FIELD_UI"
     >
       <UPinInput
         ref="codeInput"

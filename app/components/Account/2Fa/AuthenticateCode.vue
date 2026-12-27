@@ -42,7 +42,7 @@ const { isRecovery, codeLength, code, recoveryCode, codeString, schema, showErro
       <UFormField
         name="code"
         :label="isRecovery ? t('recovery_label') : t('code_label')"
-        :ui="isRecovery ? undefined : { label: 'sr-only' }"
+        :ui="isRecovery ? undefined : HIDDEN_LABEL_FIELD_UI"
       >
         <UInput
           v-if="isRecovery"

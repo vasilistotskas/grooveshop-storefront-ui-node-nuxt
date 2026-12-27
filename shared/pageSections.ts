@@ -219,6 +219,8 @@ export function sectionDrawsBand(section: SectionLike): boolean {
     case 'account_overview':
     case 'account_page':
     case 'auth_form':
+    case 'checkout_main':
+    case 'order_confirmation':
     case 'product_main':
     case 'product_reviews':
     case 'product_suggestions':

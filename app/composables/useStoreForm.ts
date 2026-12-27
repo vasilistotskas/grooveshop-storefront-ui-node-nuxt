@@ -102,6 +102,7 @@ export function useStoreForm(form: () => UiPart | undefined, { t, unread }: { t:
   }, { immediate: true, flush: 'sync' })
   /** Something is filled in, whoever is looking at it by now. */
   const filled = computed(() => storeFormFilled(questions.value, values.value))
+  usePageHold().holdWhile(() => current.value.sending)
 
   watch([() => user.value?.id, filled, current], ([customer, isFilled, form]) => {
     form.customer = isFilled ? form.customer ?? customer : undefined

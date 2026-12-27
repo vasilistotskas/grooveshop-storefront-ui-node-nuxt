@@ -182,7 +182,7 @@ describe('a page with a working part nobody has saved', () => {
 
   it('is in the list with the stored ones, sorted, and not where the store does not serve it', async () => {
     const store = await openContact()
-    expect(store.pages.map(({ key }) => key)).toEqual(['template:about', 'template:account', 'template:account-page', 'template:cart', CONTACT, 'template:content-page', 'template:feedback', HOME, 'template:message', 'template:not-found', 'template:product', 'template:products', 'template:products-category', 'template:search', 'template:sign-in', 'template:sign-up', 'template:vision', 'template:withdrawal'])
+    expect(store.pages.map(({ key }) => key)).toEqual(['template:about', 'template:account', 'template:account-page', 'template:cart', 'template:checkout', 'template:checkout-success', CONTACT, 'template:content-page', 'template:feedback', HOME, 'template:message', 'template:not-found', 'template:product', 'template:products', 'template:products-category', 'template:search', 'template:sign-in', 'template:sign-up', 'template:vision', 'template:withdrawal'])
 
     setTenantFeatures({ feedback: false, cart: false })
     await store.open(CONTACT)

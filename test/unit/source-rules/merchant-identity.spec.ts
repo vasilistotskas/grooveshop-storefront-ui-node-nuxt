@@ -24,6 +24,9 @@ describe('the merchant identity', () => {
     // The webside design renders its own copy under the Webside prefix.
     ['webside desktop', 'variants/webside/Footer/Desktop.vue', 'WebsideMerchantIdentity'],
     ['webside mobile', 'variants/webside/Footer/Mobile.vue', 'WebsideMerchantIdentity'],
+    // The checkout has no site footer: the last line of its frame is its place there.
+    ['default checkout\'s', 'Checkout/LegalFooter.vue', 'MerchantIdentity'],
+    ['webside checkout\'s', 'variants/webside/Chrome/CheckoutFrame.vue', 'WebsideMerchantIdentity'],
   ])('is published by the %s footer', (_layout, file, tag) => {
     // Both, not either: a layout that omits it fails the disclosure for
     // every shopper on that layout.

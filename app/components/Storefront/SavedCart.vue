@@ -8,8 +8,6 @@ import type { Component } from 'vue'
  */
 const props = defineProps<{ body: Component, sections: BuilderSection[] }>()
 
-const tenantStore = useTenantStore()
-const frame = computed(() => resolveChrome('page_frame', tenantStore.schemaName))
 const { anchor, below } = useSectionsAroundAnchor(() => props.sections, 'cart')
 const drawn = computed(() => videosAsLinks(below.value))
 /** The open slot under the lines (`cart_main`'s `static`): the elements a merchant added. */
@@ -26,13 +24,7 @@ const extras = computed(() => anchor.value.props.extras as ElementGroupProps | u
       />
     </PageSectionAnchorMark>
     <StorefrontSectionsBelow v-if="drawn.length">
-      <component
-        :is="frame"
-        :sections="drawn"
-      >
-        <!-- The cart above has its breadcrumb. -->
-        <template #trail />
-      </component>
+      <StorefrontSectionBands :sections="drawn" />
     </StorefrontSectionsBelow>
   </div>
 </template>
