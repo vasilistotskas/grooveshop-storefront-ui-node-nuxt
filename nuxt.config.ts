@@ -838,8 +838,8 @@ export default defineNuxtConfig({
           // `PAYMENT_LANGUAGE_COOKIE`: the language a shopper left for Viva's
           // payment page in, so the page they come back to is in it. It holds
           // nothing else, for a day at most.
-          // `CART_NOTICE_COOKIE`: one sentence about the shopper's cart, on its
-          // way to the page that shows it and drops it.
+          // `CART_NOTICE_COOKIE`: that products did not fit in the shopper's
+          // cart, on its way to the page that says it and drops the cookie.
           targetCookieIds: ['i18n_redirected', 'ncc_c', 'ncc_e', 'ncc_s', REFERRAL_COOKIE, MARKETING_OPT_OUT_COOKIE, PAYMENT_LANGUAGE_COOKIE, CART_NOTICE_COOKIE],
         },
         {

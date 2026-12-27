@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
+import type { VNode } from 'vue'
 import { useCartStore } from '~/stores/cart'
 import { makeCart } from '~~/test/fixtures/cart'
 import { failWith } from '~~/test/helpers/api'
@@ -151,10 +152,12 @@ describe('Cart Store', () => {
     expect(store.hasProblems).toBe(false)
   })
 
-  describe('what Django says once of the cart (`mergeWarning`)', () => {
-    const WARNING = 'Κάποια προϊόντα έμειναν εκτός.'
+  describe('what one answer tells of the cart (`mergeWarning`)', () => {
+    // Django's words, in whatever language it was asked in, are never shown.
+    const WARNING = 'Left out, says Django.'
+    const LEFT_OUT = 'Κάποια προϊόντα έμειναν εκτός, γιατί δεν χωρούσαν στο καλάθι σου.'
     const warned = () => makeCart({ mergeWarning: WARNING })
-    const shown = () => useToast().toasts.value.map(({ title, duration }) => ({ title, duration }))
+    const shown = () => useToast().toasts.value.map(({ title, duration }) => ({ title: ((title as () => VNode)()).children, duration }))
     beforeEach(() => useToast().clear())
 
     it.each([
@@ -164,24 +167,24 @@ describe('Cart Store', () => {
       ['an add', '/api/cart/items', () => store.createCartItem({ product: 1, quantity: 1 })],
       ['a change of quantity', '/api/cart/items/1', () => store.updateCartItem(1, { quantity: 1 })],
       ['a coupon', '/api/cart/coupon', () => store.changeCart(() => $api('/api/cart/coupon', { method: 'POST' }))],
-    ])('is shown until it is closed, whichever answer has it: %s', async (_answer, route, call) => {
+    ])('is said until it is closed, whichever answer has it: %s', async (_answer, route, call) => {
       api.routes({ [route]: warned() })
 
       await call()
 
-      expect(shown()).toEqual([{ title: WARNING, duration: 0 }])
+      expect(shown()).toEqual([{ title: LEFT_OUT, duration: 0 }])
     })
 
-    it('is shown once, though a second read follows at once and says nothing', async () => {
+    it('is said once, though a second read follows at once and says nothing', async () => {
       const answers = [warned(), makeCart()]
       api.routes({ '/api/cart': () => answers.shift() })
 
       await Promise.all([store.refreshCart(), store.setupCart()])
 
-      expect(shown()).toEqual([{ title: WARNING, duration: 0 }])
+      expect(shown()).toEqual([{ title: LEFT_OUT, duration: 0 }])
     })
 
-    it('is shown when the answer that has it comes too late to be the cart', async () => {
+    it('is said when the answer that has it comes too late to be the cart', async () => {
       const late = deferred()
       const reads = [() => late.promise, () => makeCart({ items: [{ id: 5 }] })]
       api.routes({ '/api/cart': () => reads.shift()!(), '/api/cart/items': makeCart({ items: [{ id: 5 }] }) })
@@ -192,7 +195,7 @@ describe('Cart Store', () => {
       await read
 
       expect(store.getCartItemIds).toEqual([5])
-      expect(shown()).toEqual([{ title: WARNING, duration: 0 }])
+      expect(shown()).toEqual([{ title: LEFT_OUT, duration: 0 }])
     })
 
     it('is not there for an answer without it', async () => {
@@ -202,17 +205,22 @@ describe('Cart Store', () => {
     })
   })
 
-  it('reads the cart again when Django refuses a quantity, so that the line says why', async () => {
+  it.each([
+    ['fewer are left', 'insufficient_stock', { stock: 1 }, 'short'],
+    // Django answers a change of quantity so from the release with grooveshop-django-api#1466 on; until then it takes it.
+    ['it is not sold any more', 'product_unavailable', { active: false }, 'not_sold'],
+  ])('reads the cart again when Django refuses a quantity, so that the line says why: %s', async (_why, code, product, problem) => {
     store.cart = twoLineCart()
-    const switchedOff = makeCart({ items: [{ id: 1, quantity: 2, product: { id: 1, active: false } }] })
-    api.routes({ '/api/cart/items/1': failWith(400, { code: 'product_unavailable' }), '/api/cart': switchedOff })
+    api.routes({ '/api/cart/items/1': failWith(400, { code }), '/api/cart': makeCart({ items: [{ id: 1, quantity: 2, product: { id: 1, ...product } }] }) })
 
     await expect(store.updateCartItem(1, { quantity: 3 })).rejects.toMatchObject({ status: 400 })
-    expect(store.problemLines.map(({ problem }) => problem)).toEqual(['not_sold'])
+    expect(store.problemLines.map(({ problem }) => problem)).toEqual([problem])
+  })
 
-    // A call that got no answer says nothing of the line.
-    api.mockClear()
+  it('does not read the cart again when a quantity got no answer, which says nothing of the line', async () => {
+    store.cart = twoLineCart()
     api.routes({ '/api/cart/items/1': failWith(502), '/api/cart': twoLineCart() })
+
     await expect(store.updateCartItem(1, { quantity: 3 })).rejects.toMatchObject({ status: 502 })
     expect(api.callsTo('/api/cart')).toEqual([])
   })

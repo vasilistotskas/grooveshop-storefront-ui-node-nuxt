@@ -10,8 +10,8 @@ import { servedLocale } from '~~/shared/i18n/tenantLocales'
  * language. A server route does it, so no page script has to run and no
  * other cart read of a page can race the claim.
  *
- * What of the link's products did not fit in the shopper's cart is said by this
- * answer alone, so it goes with them to that page (`useCartNotice` shows it).
+ * This answer alone tells that products of the link did not fit in the shopper's
+ * cart, so the fact goes with them to that page, which says it (`useCartNotice`).
  *
  * Any failure (a malformed uuid, a link whose cart is gone while the
  * shopper's own holds nothing) lands on the cart page with the session
@@ -43,7 +43,7 @@ export async function openCartLink(
   try {
     const claim = await claimCart(event, z.uuid().parse(options.uuid))
     merged = claim.merged
-    if (claim.cart.mergeWarning) setCookie(event, CART_NOTICE_COOKIE, claim.cart.mergeWarning, CART_NOTICE_COOKIE_OPTIONS)
+    if (claim.cart.mergeWarning) setCookie(event, CART_NOTICE_COOKIE, CART_NOTICE_LEFT_OUT, CART_NOTICE_COOKIE_OPTIONS)
   }
   catch (error) {
     log.warn({

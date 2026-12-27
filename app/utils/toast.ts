@@ -10,7 +10,7 @@ export const CART_ADD_TOAST_ID = 'cart:add'
 /** The toast of a removed cart line: "Removing…", then "Removed" with "Undo", or the failure. */
 export const CART_REMOVE_TOAST_ID = 'cart:remove'
 
-/** The toast of what Django says once about the cart (`useCartNotice`). */
+/** The toast that says products were left out of the cart (`useCartNotice`). */
 export const CART_NOTICE_TOAST_ID = 'cart:notice'
 
 /**

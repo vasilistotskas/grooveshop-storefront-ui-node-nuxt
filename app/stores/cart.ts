@@ -216,7 +216,7 @@ export const useCartStore = defineStore('cart', () => {
     for (;;) {
       const askedAt = ++clock
       const read = await $api<RetrieveCartResponse | null>('/api/cart', { method: 'GET', headers }) ?? null
-      // Before the answer may be dropped: what it says once does not come again.
+      // Before the answer may be dropped: what it tells once does not come again (`useCartNotice`).
       tell(read)
       if (askedAt > heldAsOf) {
         heldAsOf = askedAt

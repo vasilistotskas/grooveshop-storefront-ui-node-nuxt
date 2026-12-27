@@ -1,7 +1,9 @@
 /**
- * Why the checkout refuses a cart line, as Django judges it
- * (`CheckoutValidation.validate_cart_for_checkout`): the product was switched
- * off while it lay in the cart, there is none left, or fewer than the line asks for.
+ * What the cart's answer lets the page say of a line: its product is switched
+ * off (`active`), there is none in stock, or fewer than the line asks for
+ * (`stock`). The checkout's own check knows more: what other carts hold, what the
+ * shopper's own unpaid order holds, a product that was deleted. Django's own word
+ * on a line is grooveshop-django-api#1472.
  */
 export const CART_LINE_PROBLEMS = ['not_sold', 'sold_out', 'short'] as const
 export type CartLineProblem = (typeof CART_LINE_PROBLEMS)[number]

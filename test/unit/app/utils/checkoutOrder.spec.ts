@@ -158,6 +158,7 @@ describe('classifyOrderError', () => {
       stepErrors: {},
       quoteChanged: false,
       pickupPointRefused: false,
+      ...(type === 'insufficient_stock' && { cartRefused: true }),
     })
     expect(withoutDetail.description).toBe(`form.submit.error.${fallback}`)
   })
@@ -175,7 +176,7 @@ describe('classifyOrderError', () => {
     expect(info.title).toBe(title)
     expect(info.description).toBe('Shirt: 1 left. Hat is gone')
     // The lines on the page may not show it yet.
-    expect(info.cartRefused).toBe(type === 'cart_invalid' ? true : undefined)
+    expect(info.cartRefused).toBe(true)
   })
 
   it('shows cart_invalid\'s detail when no line message came, and nothing invented', () => {

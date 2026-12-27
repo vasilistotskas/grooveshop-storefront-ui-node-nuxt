@@ -81,7 +81,8 @@
   "reviews": "Reviews",
   "help": "Help",
   "cart": {
-    "title": "Basket"
+    "title": "Basket",
+    "left_out": "Some products were left out because they did not fit in your cart."
   },
   "cancel": "Cancel",
   "error_occurred": "An error occurred",

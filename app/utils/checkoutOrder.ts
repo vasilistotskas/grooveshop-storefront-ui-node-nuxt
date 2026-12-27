@@ -205,9 +205,10 @@ export interface OrderErrorInfo {
    */
   quoteChanged: boolean
   /**
-   * Django refused a line of the cart (`cart_invalid`: its product was switched
-   * off since the page read the cart): the caller reads the cart again, whose
-   * page then says which one.
+   * Django refused a line of the cart, for its product or for its stock
+   * (`cart_invalid`, `insufficient_stock`; the second names every line it refuses,
+   * a product that is not sold among them): the page read the cart before that, so
+   * the caller reads it again, and the cart then says which line it is.
    */
   cartRefused?: true
   /**
@@ -540,7 +541,7 @@ export function classifyOrderError(errorData: any, t: Translate, n: FormatNumber
     stepErrors,
     quoteChanged: false,
     pickupPointRefused,
-    ...(errorType === 'cart_invalid' && { cartRefused: true }),
+    ...((errorType === 'cart_invalid' || errorType === 'insufficient_stock') && { cartRefused: true }),
   }
 }
 
