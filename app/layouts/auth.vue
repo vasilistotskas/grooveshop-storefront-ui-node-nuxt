@@ -7,6 +7,7 @@ const appTitle = computed(() => tenantStore.storeName || (config.public.appTitle
 
 <template>
   <div class="relative container mx-auto">
+    <ChromeSkipLink />
     <div
       class="
         mt-8 grid items-center justify-center
@@ -29,7 +30,7 @@ const appTitle = computed(() => tenantStore.storeName || (config.public.appTitle
         <span class="sr-only">{{ appTitle }}</span>
       </Anchor>
     </div>
-    <main>
+    <main id="main-content">
       <section class="flex w-full flex-1 flex-col">
         <StorefrontAuthPage>
           <slot />

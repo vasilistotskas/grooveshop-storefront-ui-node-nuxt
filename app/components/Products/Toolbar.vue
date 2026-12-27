@@ -104,7 +104,10 @@ const handleItemsPerPageChange = (value: unknown) => {
           :items="sortOptions"
           value-key="value"
           :aria-label="t('sort_products')"
-          :ui="{ base: 'h-9 rounded-full ps-3.5 font-semibold ring-default' }"
+          :ui="{ base: `
+            h-9 rounded-full ps-3.5 font-semibold ring-default
+            md:text-sm
+          ` }"
           @update:model-value="handleSortChange"
         >
           {{ t('sort_by', { sort: sortLabel }) }}
@@ -114,7 +117,10 @@ const handleItemsPerPageChange = (value: unknown) => {
           :items="itemsPerPageOptions"
           value-key="value"
           :aria-label="t('items_per_page')"
-          :ui="{ base: 'h-9 rounded-full ps-3.5 font-semibold ring-default' }"
+          :ui="{ base: `
+            h-9 rounded-full ps-3.5 font-semibold ring-default
+            md:text-sm
+          ` }"
           @update:model-value="handleItemsPerPageChange"
         />
       </div>

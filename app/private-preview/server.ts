@@ -16,13 +16,7 @@ import { privateSamples } from './samples'
  */
 export function drawPrivatePreview(key: PrivatePageKey): $Fetch {
   const event = useRequestEvent()!
-  useHead({
-    script: [{
-      innerHTML: `(${guardPrivatePreview.toString()})(${JSON.stringify(BUILDER_CANVAS_CHANNEL)})`,
-      // Before every other script of the head, whatever registers it.
-      tagPriority: -1000,
-    }],
-  })
+  useFirstScript(guardPrivatePreview, BUILDER_CANVAS_CHANNEL)
   // After the guard, which the page that says so carries too.
   if (!event.context.cache) throw pageError({ status: 404 })
 

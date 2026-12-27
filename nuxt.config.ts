@@ -119,6 +119,7 @@ export default defineNuxtConfig({
       viewport: 'width=device-width,initial-scale=1,viewport-fit=cover',
       // Whoever a page asks for something, or sends its visitor to, learns the store and never the page: an address
       // may hold a key (`isPrivateUrl`). On every page, since one reached inside the store keeps the document's rule.
+      // Not `no-referrer`, which makes the `Origin` of the page's own requests `null`.
       // Right after the charset and the viewport (0: unhead's server weights), before all that loads.
       meta: [{ name: 'referrer', content: 'strict-origin', tagPriority: 0 }],
       link: [

@@ -61,7 +61,6 @@ function chooseDocument(value: unknown) {
       >
         <UInput
           v-model="formState.billingCompanyName"
-          size="lg"
           autocomplete="organization"
           leading-icon="i-lucide-building-2"
           maxlength="255"
@@ -82,7 +81,6 @@ function chooseDocument(value: unknown) {
         >
           <UInput
             v-model="formState.billingVatId"
-            size="lg"
             placeholder="123456789"
             leading-icon="i-lucide-id-card"
             maxlength="12"
@@ -96,7 +94,6 @@ function chooseDocument(value: unknown) {
         >
           <UInput
             v-model="formState.billingTaxOffice"
-            size="lg"
             leading-icon="i-lucide-landmark"
             maxlength="100"
             class="w-full"
@@ -111,7 +108,6 @@ function chooseDocument(value: unknown) {
       >
         <UInput
           v-model="formState.billingActivity"
-          size="lg"
           leading-icon="i-lucide-briefcase"
           maxlength="255"
           class="w-full"
@@ -134,7 +130,6 @@ function chooseDocument(value: unknown) {
           name="billingStreet"
           number-name="billingStreetNumber"
           required
-          size="lg"
           icon="i-lucide-map-pin"
         />
         <div
@@ -150,7 +145,6 @@ function chooseDocument(value: unknown) {
           >
             <UInput
               v-model="formState.billingCity"
-              size="lg"
               autocomplete="address-level2"
               maxlength="100"
               class="w-full"
@@ -163,7 +157,6 @@ function chooseDocument(value: unknown) {
           >
             <UInput
               v-model="formState.billingZipcode"
-              size="lg"
               autocomplete="postal-code"
               maxlength="20"
               class="w-full"

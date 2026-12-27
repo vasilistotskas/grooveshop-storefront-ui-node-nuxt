@@ -91,7 +91,6 @@ const onSearch = async () => {
               icon="i-lucide-search"
               :placeholder="t('search.placeholder')"
               :aria-label="t('search.label')"
-              size="lg"
               class="w-full"
             />
           </form>

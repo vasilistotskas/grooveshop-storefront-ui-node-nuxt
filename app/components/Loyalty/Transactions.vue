@@ -107,7 +107,6 @@ const totalPages = computed(() => transactions.value?.totalPages ?? 1)
         :items="typeOptions"
         :aria-label="t('filter.type')"
         value-key="value"
-        color="neutral"
         class="w-auto min-w-36"
       />
     </div>
@@ -120,7 +119,6 @@ const totalPages = computed(() => transactions.value?.totalPages ?? 1)
         <UInputDate
           v-model="dateFrom"
           :locale="locale"
-          color="neutral"
           class="w-full"
         />
       </UFormField>
@@ -131,7 +129,6 @@ const totalPages = computed(() => transactions.value?.totalPages ?? 1)
         <UInputDate
           v-model="dateTo"
           :locale="locale"
-          color="neutral"
           class="w-full"
         />
       </UFormField>

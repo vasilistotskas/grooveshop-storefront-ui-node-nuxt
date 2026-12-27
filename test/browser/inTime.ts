@@ -6,8 +6,15 @@ export const PAGE_LIMIT_MS = 25_000
 export interface Progress {
   /** Says what is being done with the page now. */
   at: (step: string) => void
-  /** The requests of the page that have not ended. */
+  /** The requests of the page that have not ended (`followRequests`). */
   open: Set<string>
+}
+
+/** Keeps in `open` what `page` still waits for. */
+export function followRequests(page: Page, open: Progress['open']): void {
+  page.on('request', request => open.add(request.url()))
+  page.on('requestfinished', request => open.delete(request.url()))
+  page.on('requestfailed', request => open.delete(request.url()))
 }
 
 /** `draw` of the page `name`, or an error that says which page did not end, what it was at and what it still waited for. */
@@ -27,11 +34,4 @@ export async function inTime<T>(name: string, limitMs: number, draw: (progress: 
   finally {
     clearTimeout(timer)
   }
-}
-
-/** Keeps in `open` the requests of `page` that have not ended. */
-export function followRequests(page: Page, open: Set<string>): void {
-  page.on('request', request => open.add(request.url()))
-  page.on('requestfinished', request => open.delete(request.url()))
-  page.on('requestfailed', request => open.delete(request.url()))
 }

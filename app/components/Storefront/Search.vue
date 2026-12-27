@@ -185,7 +185,10 @@ useItemListTracking(() => 'search_results', () => 'Search results', () => produc
             :items="limitOptions"
             value-key="value"
             :aria-label="t('per_page_label')"
-            :ui="{ base: 'h-9 rounded-full ps-3.5 font-semibold ring-default' }"
+            :ui="{ base: `
+              h-9 rounded-full ps-3.5 font-semibold ring-default
+              md:text-sm
+            ` }"
             @update:model-value="changeLimit"
           />
         </div>

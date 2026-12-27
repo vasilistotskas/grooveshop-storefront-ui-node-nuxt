@@ -23,6 +23,19 @@ export const builderIconSets: Readonly<Record<string, readonly string[]>> = Obje
   ).toSorted(),
 ]))
 
+/**
+ * The names of `builderIconSets` to offer nobody, by set: an older name of an
+ * icon with the one that took its place, and one of an icon the set has retired
+ * (its package marks it `hidden`) with `null`. The editor's picker leaves them out
+ * by itself; this is for who picks an icon from the catalogue.
+ */
+export const builderFormerIcons: Readonly<Record<string, Readonly<Record<string, string | null>>>> = {
+  [BUILDER_ICON_SET]: Object.fromEntries([
+    ...Object.entries(ALIASES).map(([name, { parent }]) => [name, lucide.icons[parent]!.hidden ? null : parent] as const),
+    ...Object.entries(lucide.icons).flatMap(([name, { hidden }]) => hidden ? [[name, null] as const] : []),
+  ].toSorted(([one], [other]) => one < other ? -1 : 1)),
+}
+
 /** The drawing of an icon of the builder's own set, or `undefined` when the set has none of that name. */
 function drawingOf(icon: string): IconDrawing | undefined {
   const name = icon.slice(PREFIX.length)

@@ -133,7 +133,7 @@
         ]
       },
       "drawn": {
-        "close": "false",
+        "close": false,
         "closeIcon": "appConfig.ui.icons.close",
         "color": "primary",
         "orientation": "vertical",
@@ -522,7 +522,7 @@
       },
       "drawn": {
         "color": "neutral",
-        "compact": "false",
+        "compact": false,
         "side": "left",
         "variant": "naked"
       },
@@ -562,8 +562,8 @@
         ]
       },
       "drawn": {
-        "duration": "2",
-        "spread": "2"
+        "duration": 2,
+        "spread": 2
       },
       "parts": [],
       "needs": [
@@ -616,10 +616,10 @@
       },
       "drawn": {
         "color": "primary",
-        "inset": "false",
+        "inset": false,
         "position": "top-right",
         "size": "md",
-        "standalone": "false"
+        "standalone": false
       },
       "parts": [
         "root",
@@ -921,7 +921,7 @@
         ]
       },
       "drawn": {
-        "divide": "false"
+        "divide": false
       },
       "parts": [
         "base"
@@ -952,7 +952,7 @@
         ]
       },
       "drawn": {
-        "marquee": "false"
+        "marquee": false
       },
       "parts": [
         "root",
@@ -1011,7 +1011,7 @@
         ]
       },
       "drawn": {
-        "reverse": "false"
+        "reverse": false
       },
       "parts": [
         "root",
@@ -1162,7 +1162,9 @@
               "subtle"
             ]
           },
-          "drawn": {},
+          "drawn": {
+            "variant": "outline"
+          },
           "needs": [
             "price",
             "description",
@@ -1419,8 +1421,8 @@
         ]
       },
       "drawn": {
-        "collapsible": "true",
-        "disabled": "false",
+        "collapsible": true,
+        "disabled": false,
         "trailingIcon": "appConfig.ui.icons.chevronDown",
         "type": "single"
       },
@@ -1551,23 +1553,23 @@
       },
       "drawn": {
         "align": "center",
-        "arrows": "false",
-        "autoHeight": "false",
-        "autoScroll": "false",
-        "autoplay": "false",
+        "arrows": false,
+        "autoHeight": false,
+        "autoScroll": false,
+        "autoplay": false,
         "containScroll": "trimSnaps",
-        "dots": "false",
-        "dragFree": "false",
-        "duration": "25",
-        "fade": "false",
-        "loop": "false",
+        "dots": false,
+        "dragFree": false,
+        "duration": 25,
+        "fade": false,
+        "loop": false,
         "nextIcon": "appConfig.ui.icons.arrowRight",
         "orientation": "horizontal",
         "prevIcon": "appConfig.ui.icons.arrowLeft",
-        "skipSnaps": "false",
-        "slidesToScroll": "1",
-        "startIndex": "0",
-        "wheelGestures": "false"
+        "skipSnaps": false,
+        "slidesToScroll": 1,
+        "startIndex": 0,
+        "wheelGestures": false
       },
       "parts": [
         "root",
@@ -1662,14 +1664,14 @@
       },
       "drawn": {
         "curve": "linear",
-        "grid": "true",
-        "points": "false",
-        "thickness": "24",
-        "tooltip": "true",
-        "transition": "true",
+        "grid": true,
+        "points": false,
+        "thickness": 24,
+        "tooltip": true,
+        "transition": true,
         "type": "line",
-        "xAxis": "true",
-        "yAxis": "true"
+        "xAxis": true,
+        "yAxis": true
       },
       "parts": [
         "root",
@@ -1767,10 +1769,10 @@
       },
       "drawn": {
         "orientation": "horizontal",
-        "overlay": "true",
-        "pauseOnHover": "false",
-        "repeat": "4",
-        "reverse": "false"
+        "overlay": true,
+        "pauseOnHover": false,
+        "repeat": 4,
+        "reverse": false
       },
       "parts": [
         "root",
@@ -1843,8 +1845,7 @@
       },
       "drawn": {
         "color": "primary",
-        "inverted": "false",
-        "modelValue": "null",
+        "inverted": false,
         "orientation": "horizontal",
         "size": "md"
       },
@@ -1899,7 +1900,7 @@
       },
       "drawn": {
         "color": "primary",
-        "max": "100",
+        "max": 100,
         "orientation": "horizontal",
         "size": "md"
       },
@@ -1996,7 +1997,7 @@
       },
       "drawn": {
         "color": "primary",
-        "linear": "true",
+        "linear": true,
         "orientation": "horizontal",
         "size": "md"
       },
@@ -2160,7 +2161,7 @@
       "drawn": {
         "activationMode": "automatic",
         "color": "primary",
-        "defaultValue": "0",
+        "defaultValue": 0,
         "orientation": "horizontal",
         "size": "md",
         "variant": "pill"
@@ -2414,7 +2415,7 @@
         ]
       },
       "drawn": {
-        "fullscreen": "false"
+        "fullscreen": false
       },
       "parts": [
         "content",
@@ -2462,7 +2463,7 @@
         ]
       },
       "drawn": {
-        "inset": "false",
+        "inset": false,
         "side": "right"
       },
       "parts": [
@@ -2508,7 +2509,7 @@
         ]
       },
       "drawn": {
-        "arrow": "false"
+        "arrow": false
       },
       "parts": [
         "content"
@@ -2547,7 +2548,7 @@
         ]
       },
       "drawn": {
-        "arrow": "false",
+        "arrow": false,
         "size": "md"
       },
       "parts": [
@@ -2755,7 +2756,7 @@
         ]
       },
       "drawn": {
-        "rows": "3"
+        "rows": 3
       },
       "parts": [],
       "needs": [
@@ -3123,7 +3124,7 @@
         ]
       },
       "drawn": {
-        "length": "5"
+        "length": 5
       },
       "parts": [],
       "needs": [
@@ -3135,5 +3136,19 @@
       ],
       "field": true
     }
-  }
+  },
+  "noDefaultKnown": [
+    "chart_series/color",
+    "dropdown_menu/align",
+    "dropdown_menu/side",
+    "dropdown_menu_item/color",
+    "input/width",
+    "input_date/width",
+    "input_number/width",
+    "input_time/width",
+    "popover/align",
+    "popover/side",
+    "select/width",
+    "table_column/align"
+  ]
 }

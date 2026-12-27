@@ -104,7 +104,8 @@ function catalogueBlock(definition: BlockDefinition): CatalogueBlock {
  * icons the stores use most (`BUILDER_ICONS`), each with the editor's
  * label in every language, for the Django fields that hold one of
  * them outside a block, such as a blog category's icon, and `iconSets` every
- * name an icon setting may hold (`builderIconSets`). All are part
+ * name an icon setting may hold (`builderIconSets`), of which `formerIcons`
+ * are the ones to offer nobody (`builderFormerIcons`). All are part
  * of the hash.
  *
  * Refuses a set that contradicts itself: two blocks of one type, a block
@@ -209,8 +210,8 @@ export function buildBlockCatalogue(
   const dataLimits = { ...DATA_LIMITS }
   const iconList = catalogueIcons(icons)
   const reserved = reservedSegments.toSorted()
-  const hash = createHash('sha256').update(JSON.stringify({ blocks, dataLimits, documentKinds, templates: names, templatesWithoutAddress, templateRoutes, templateDefaults, templatesAnchorFirst, templateAccepts, groupAnchors, groupDefaults, groupAccepts: groupTakes, reservedSegments: reserved, pageSlugPattern, icons: iconList, iconSets: builderIconSets })).digest('hex').slice(0, 16)
-  return { hash, blocks, dataLimits, documentKinds, templates: names, templatesWithoutAddress, templateRoutes, templateDefaults, templatesAnchorFirst, templateAccepts, groupAnchors, groupDefaults, groupAccepts: groupTakes, reservedSegments: reserved, pageSlugPattern, icons: iconList, iconSets: builderIconSets }
+  const hash = createHash('sha256').update(JSON.stringify({ blocks, dataLimits, documentKinds, templates: names, templatesWithoutAddress, templateRoutes, templateDefaults, templatesAnchorFirst, templateAccepts, groupAnchors, groupDefaults, groupAccepts: groupTakes, reservedSegments: reserved, pageSlugPattern, icons: iconList, iconSets: builderIconSets, formerIcons: builderFormerIcons })).digest('hex').slice(0, 16)
+  return { hash, blocks, dataLimits, documentKinds, templates: names, templatesWithoutAddress, templateRoutes, templateDefaults, templatesAnchorFirst, templateAccepts, groupAnchors, groupDefaults, groupAccepts: groupTakes, reservedSegments: reserved, pageSlugPattern, icons: iconList, iconSets: builderIconSets, formerIcons: builderFormerIcons }
 }
 
 /**

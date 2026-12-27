@@ -31,6 +31,14 @@ interface UpgradeCase {
   partTranslationsAfter?: Record<string, Record<string, unknown>>
 }
 
+/** Real-block cases whose `before` intentionally lacks a required field or holds a value the block refuses. */
+const REFUSED_BY_SCHEMA = new Set([
+  'hero_slide: a null product is carried as it is',
+  'blog_posts_grid: an icon saved as i-<set>:<name> becomes its entry of the list',
+  'nav_link: a node with no target stays without one, for the block to refuse',
+  'trust_badge: the preset\'s icon, as it was saved, stays',
+])
+
 const upgradeCases = cases as unknown as UpgradeCase[]
 
 const definitions = realBlocks
@@ -51,6 +59,22 @@ describe('upgrade-cases.json', () => {
   it.each(upgradeCases)('$name', (upgradeCase) => {
     const { before, after } = upgradeCase
     expect(upgradeNode(before, blockOf(upgradeCase), idOf(upgradeCase))).toStrictEqual(after)
+  })
+
+  const realCases = upgradeCases.filter(({ block }) => !block)
+
+  it.each(realCases)('parses with the block schema: $name', (upgradeCase) => {
+    const { before } = upgradeCase
+    const upgraded = upgradeNode(before, blockOf(upgradeCase), idOf(upgradeCase))
+    const parsed = definitionOf(upgraded).schema.safeParse(upgraded.settings)
+    const expected = !REFUSED_BY_SCHEMA.has(upgradeCase.name)
+    expect(parsed.success, parsed.success ? undefined : JSON.stringify(parsed.error.issues)).toBe(expected)
+
+    const madeParts = Object.entries(upgraded.blocks ?? {}).filter(([childId]) => !before.blocks?.[childId])
+    for (const [childId, child] of madeParts) {
+      const childParsed = definitionOf(child).schema.safeParse(child.settings)
+      expect(childParsed.success, `${childId}: ${childParsed.success ? '' : JSON.stringify(childParsed.error.issues)}`).toBe(true)
+    }
   })
 
   const translated = upgradeCases.filter(({ translations }) => translations)

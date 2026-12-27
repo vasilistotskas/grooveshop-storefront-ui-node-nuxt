@@ -1,15 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
-import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 // The files the pages are made of, loaded before a test mounts one (`BlogTemplates.spec.ts`).
 import '~/components/Storefront/BlogAuthor.vue'
 import '~/components/Storefront/BlogCategory.vue'
 import '~/components/Storefront/SavedPage.vue'
 import '~/components/variants/webside/Storefront/BlogAuthor.vue'
 import '~/components/variants/webside/Storefront/BlogCategory.vue'
-import SharePreviewPage from '~/pages/_builder-preview/[token].vue'
 import { makeBlogAuthor, makeBlogCategoryDetail, makeBlogPost } from '~~/test/fixtures/blog'
 import { failWith } from '~~/test/helpers/api'
+import { openShareLink } from '~~/test/helpers/shareLink'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 
 /** A share link of a page every blog category, or every author, has draws the store's real page, in each design, on the newest one with posts. */
@@ -20,6 +20,8 @@ mockNuxtImport('useRequestApi', () => () => api)
 // The surface plugin reads it from the URL the app boots on, which in a
 // test is not the share link this spec mounts.
 mockNuxtImport('useBuilderSurface', () => () => 'share')
+// A test has one document, which the link is opened in (`openShareLink`).
+vi.mock('~/middleware/0.share-preview.global', () => ({ default: () => {} }))
 
 const TOKEN = 'share-token-for-tests-0000'
 const list = (results: unknown[]) => ({ count: results.length, totalPages: 1, pageSize: 15, page: 1, pageTotalResults: results.length, links: { next: null, previous: null }, results })
@@ -32,7 +34,7 @@ const PAGES = {
 
 describe.each(Object.keys(PAGES) as (keyof typeof PAGES)[])('a share link of %s', (name) => {
   const { list: address, record, anchor, h1, none, failed } = PAGES[name]
-  const link = { route: `/_builder/preview/${TOKEN}/${name}` }
+  const link = `/_builder/preview/${TOKEN}/${name}`
   const serve = (records: unknown) => api.routes({
     [`/api/builder/shared/${TOKEN}`]: { pages: { [`template:${name}`]: { sections: [{ id: 'main', componentType: anchor, props: {}, embeddedVideos: [] }, text] } }, navigation: {} },
     [address]: records,
@@ -50,7 +52,7 @@ describe.each(Object.keys(PAGES) as (keyof typeof PAGES)[])('a share link of %s'
     setTenant({ schemaName })
     serve(list([record]))
 
-    const wrapper = await mountSuspended(SharePreviewPage, link)
+    const wrapper = await openShareLink(link)
     await flushPromises()
 
     await vi.waitFor(() => expect(wrapper.text()).toContain('Κείμενο του συνδέσμου'), 4000)
@@ -60,11 +62,11 @@ describe.each(Object.keys(PAGES) as (keyof typeof PAGES)[])('a share link of %s'
 
   it('says the store has none, or that they could not be read', async () => {
     serve(list([]))
-    expect((await mountSuspended(SharePreviewPage, link)).text()).toContain(none)
+    expect((await openShareLink(link)).text()).toContain(none)
 
     clearNuxtData()
     serve(failWith(503))
-    const wrapper = await mountSuspended(SharePreviewPage, link)
+    const wrapper = await openShareLink(link)
     await flushPromises()
     expect(wrapper.text()).toContain(failed)
   })
