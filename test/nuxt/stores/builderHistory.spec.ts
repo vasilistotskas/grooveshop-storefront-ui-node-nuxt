@@ -230,7 +230,7 @@ describe('the theme', () => {
 
   async function openWithTheme(extra: Record<string, unknown> = {}) {
     api.routes({
-    [`${THEME_URL}/versions`]: { count: 2, totalPages: 1, results: [version(3), version(2)] },
+      [`${THEME_URL}/versions`]: { count: 2, totalPages: 1, results: [version(3), version(2)] },
       '/api/builder/documents': [makeBuilderDocumentRow({ key: HOME }), makeBuilderDocumentRow({ key: BUILDER_THEME_DOCUMENT })],
       [url]: envelope(3, DRAFT, false),
       [THEME_URL]: themeEnvelope(5, themeDraft('#111111'), false),
