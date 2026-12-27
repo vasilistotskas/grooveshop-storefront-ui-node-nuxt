@@ -299,8 +299,11 @@
       "description": "A large picture with a title and buttons, for the top of a page.",
       "words": "top cover picture",
       "settings": {
+        "subheading": {
+          "help": "Up to 500 characters. With Layout: Picture beside the text, up to 1,500, and it keeps its paragraphs."
+        },
         "layout": {
-          "help": "Picture beside the text: the whole picture beside the text, on the right or, with Image position, on the left, and under it on a phone; the Subheading keeps its paragraphs. Picture in a ring: the picture in a dashed ring beside the text, on a tint of the primary colour. Card: the text on a card over the picture’s lower edge. Large type only: no picture. Image shade, Alignment and the Light text colours apply to none of them, and of the Decoration only the Orbs do, on the ring. Default: the text over the picture."
+          "help": "Picture beside the text: the whole picture beside the text, on the right or, with Image position, on the left, and under it on a phone. Picture in a ring: the picture in a dashed ring beside the text, on a tint of the primary colour. Card: the text on a card over the picture’s lower edge. Large type only: no picture. Image shade, Alignment and the Light text colours apply to none of them, and of the Decoration only the Orbs do, on the ring. Default: the text over the picture."
         }
       }
     },

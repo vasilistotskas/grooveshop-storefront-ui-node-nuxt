@@ -1,5 +1,5 @@
 {
-  "hash": "ef173e2bd91e608b",
+  "hash": "abcaf14768b1057a",
   "blocks": [
     {
       "type": "accordion",
@@ -5008,6 +5008,23 @@
           "backdropLetter": {
             "type": "string",
             "maxLength": 2
+          }
+        },
+        "if": {
+          "properties": {
+            "layout": {
+              "const": "split"
+            }
+          },
+          "required": [
+            "layout"
+          ]
+        },
+        "else": {
+          "properties": {
+            "subheading": {
+              "maxLength": 500
+            }
           }
         },
         "additionalProperties": false

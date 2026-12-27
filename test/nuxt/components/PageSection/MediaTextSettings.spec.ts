@@ -31,8 +31,8 @@ describe.each([['usual', undefined], ['magazine', 'magazine']] as const)('media_
   })
 
   it('puts no box behind a picture shown whole, which may be a drawing on nothing', async () => {
-    expect((await mountText({ look: undefined, imageFit: 'whole' })).get('img').classes()).not.toContain('bg-elevated')
-    expect((await mountText({ look: undefined })).get('img').classes()).toContain('bg-elevated')
+    expect((await mountText({ look, imageFit: 'whole' })).get('img').classes()).not.toContain('bg-elevated')
+    expect((await mountText({ look })).get('img').classes()).toContain('bg-elevated')
   })
 
   it('puts the picture under the text, in one column', async () => {

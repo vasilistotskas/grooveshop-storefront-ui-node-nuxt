@@ -1,5 +1,5 @@
 {
-  "hash": "86577c4446daaeb7",
+  "hash": "8b8fdfce0de25cae",
   "blocks": [
     {
       "type": "about_content",
@@ -5040,6 +5040,23 @@
           "backdropLetter": {
             "type": "string",
             "maxLength": 2
+          }
+        },
+        "if": {
+          "properties": {
+            "layout": {
+              "const": "split"
+            }
+          },
+          "required": [
+            "layout"
+          ]
+        },
+        "else": {
+          "properties": {
+            "subheading": {
+              "maxLength": 500
+            }
           }
         },
         "additionalProperties": false

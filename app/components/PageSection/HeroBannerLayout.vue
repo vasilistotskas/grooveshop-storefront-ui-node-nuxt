@@ -56,7 +56,15 @@ const ring = computed(() => drawn.value === 'ring')
 const first = computed(() => (place?.().position ?? 0) === 0)
 const ownHeading = useHeroHeading()
 const headingTag = computed(() => props.layout === 'card' && !first.value ? 'h2' : ownHeading.value)
-const urgent = computed(() => leadsPage && (drawn.value !== 'card' || first.value))
+/**
+ * Whether the photograph is on screen as the page opens, so asked for before the rest. A split one is beside the copy
+ * on a desk; under it, on a phone or a tablet, the browser decides by where it lies.
+ */
+const urgent = computed(() => {
+  if (!leadsPage) return false
+  if (drawn.value === 'card') return first.value
+  return drawn.value !== 'split' || !isMobileOrTablet.value
+})
 
 /** `dark` holds the band in the dark scheme on either page mode, copy and ground together. */
 const scheme = computed(() => props.theme === 'dark' ? colorSchemeClass('dark') : undefined)
@@ -191,7 +199,7 @@ const promotion = usePromotionTracking(() => props.heading || props.subheading |
         sizes="xs:100vw sm:100vw md:100vw lg:50vw xl:50vw xxl:664px"
         class="h-auto w-full rounded-2xl shadow-xl ring ring-default"
         :class="imagePosition === 'left' && 'lg:order-first'"
-        :loading="urgent ? 'eager' : 'lazy'"
+        :loading="leadsPage ? 'eager' : 'lazy'"
         :fetchpriority="urgent ? 'high' : undefined"
         :preload="urgent"
       />
@@ -265,9 +273,12 @@ const promotion = usePromotionTracking(() => props.heading || props.subheading |
         <p
           v-if="subheading"
           class="text-pretty"
-          :class="ring
-            ? 'max-w-[32em] text-[clamp(18px,1.5vw,21px)] leading-[1.6]'
-            : 'max-w-215 text-[19px]/relaxed text-muted'"
+          :class="[
+            ring
+              ? 'max-w-[32em] text-[clamp(18px,1.5vw,21px)] leading-[1.6]'
+              : 'max-w-215 text-[19px]/relaxed text-muted',
+            layout === 'split' && 'whitespace-pre-line',
+          ]"
         >
           {{ subheading }}
         </p>

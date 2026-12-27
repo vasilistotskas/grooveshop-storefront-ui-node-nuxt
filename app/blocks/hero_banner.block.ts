@@ -1,5 +1,8 @@
 import * as z from 'zod'
 
+/** The most a subheading holds in every layout but `split`, which alone keeps its paragraphs: over a photograph, or in large type, a longer one runs together. */
+const SUBHEADING_MAX = 500
+
 /**
  * The top of a page: one picture, one promise, one ask, with an optional proof row.
  *
@@ -14,7 +17,7 @@ export default defineBlock({
   kinds: ['section'],
   schema: z.object({
     heading: builderField.text(200).optional(),
-    /** Its line breaks are kept in the `split` layout, whose copy may run to a few paragraphs. */
+    /** A few paragraphs in the `split` layout, which keeps its line breaks; `SUBHEADING_MAX` in the others. */
     subheading: builderField.text(1500).optional(),
     eyebrow: builderField.text(100).optional(),
     overlayOpacity: builderField.number(0, 1).optional(),
@@ -32,7 +35,17 @@ export default defineBlock({
     imagePosition: z.enum(['left']).optional(),
     /** One letter drawn huge and faint behind the copy of the `ring` layout. */
     backdropLetter: builderField.text(2).optional(),
-  }),
+  })
+    .superRefine(({ layout, subheading }, context) => {
+      if (layout !== 'split' && subheading !== undefined && subheading.length > SUBHEADING_MAX) {
+        context.addIssue({ code: 'too_big', origin: 'string', maximum: SUBHEADING_MAX, inclusive: true, input: subheading, path: ['subheading'] })
+      }
+    })
+    // The rule is stated in the catalogue too, so Django refuses it on save, in every language.
+    .meta({
+      if: { properties: { layout: { const: 'split' } }, required: ['layout'] },
+      else: { properties: { subheading: { maxLength: SUBHEADING_MAX } } },
+    }),
   translatable: ['/heading', '/subheading', '/eyebrow'],
   static: { primaryButton: 'button', secondaryButton: 'button', image: 'image' },
   upgrade: {

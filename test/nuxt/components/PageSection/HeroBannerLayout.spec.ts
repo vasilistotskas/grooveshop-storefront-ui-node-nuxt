@@ -1,11 +1,14 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import HeroBanner from '~/components/PageSection/HeroBanner.vue'
 import Renderer from '~/components/PageSection/Renderer.vue'
 import { sectionsHeadingText, sectionsProvideHeading } from '~~/shared/pageSections'
 import { makeBuilderSection } from '~~/test/fixtures/builderPage'
 import { makeResolvedImage } from '~~/test/fixtures/media'
 import { setTenant } from '~~/test/helpers/tenant'
+
+const device = vi.hoisted(() => ({ mobile: false }))
+mockNuxtImport('useDevice', () => () => ({ isMobileOrTablet: ref(device.mobile) }))
 
 const PROPS = {
   eyebrow: 'Συνεταιρισμός',
@@ -30,6 +33,7 @@ const mountAt = async (position: number, props: Record<string, unknown>) => {
 describe('hero_banner in its layouts', () => {
   beforeEach(() => {
     setTenant()
+    device.mobile = false
   })
 
   it.each(LAYOUTS)('%s draws the copy, the figures and both buttons', async (layout) => {
@@ -69,6 +73,16 @@ describe('hero_banner in its layouts', () => {
     expect([img.attributes('loading'), img.attributes('fetchpriority')]).toEqual([loading, priority])
   })
 
+  // Under the copy there, it may be far down the page or on screen: the browser knows which.
+  it('leaves the priority of a split hero\'s photograph on a phone to the browser, and asks for no preload', async () => {
+    device.mobile = true
+    const split = await mountAt(0, { layout: 'split' })
+    const ring = await mountAt(0, { layout: 'ring' })
+
+    expect(['loading', 'fetchpriority'].map(name => split.get('img').attributes(name))).toEqual(['eager', undefined])
+    expect([split, ring].map(wrapper => wrapper.getComponent({ name: 'ImgWithFallback' }).props('preload'))).toEqual([false, true])
+  })
+
   it('offers the card\'s photograph as wide as the desk it covers, and as the ~800px a phone\'s band shows', async () => {
     const img = (await mountHero({ layout: 'card' })).get('img')
 
@@ -88,8 +102,8 @@ describe('hero_banner in its layouts', () => {
     expect(left.element.previousElementSibling!.querySelector('h1')).not.toBeNull()
   })
 
-  it('keeps the paragraphs of a split hero\'s copy', async () => {
-    const copy = (await mountHero({ layout: 'split', subheading: 'Πρώτη.\n\nΔεύτερη.' })).findAll('p').find(line => line.text().includes('Πρώτη'))!
+  it.each([['with', PROPS.image], ['without', undefined]])('keeps the paragraphs of a split hero\'s copy, %s a photograph', async (_name, image) => {
+    const copy = (await mountHero({ layout: 'split', image, subheading: 'Πρώτη.\n\nΔεύτερη.' })).findAll('p').find(line => line.text().includes('Πρώτη'))!
 
     expect([copy.element.textContent!.trim(), copy.classes().includes('whitespace-pre-line')]).toEqual(['Πρώτη.\n\nΔεύτερη.', true])
   })
