@@ -59,12 +59,12 @@ async function onSubmit(event: FormSubmitEvent<Parameters<typeof subscribe>[0]>)
   await subscribe(event.data)
 }
 
-/** The bold look laid out `open` by its shell (`useBandFlow`): it keeps 88px from the band above. */
+/** The bold look laid out `open` by its shell (`useBandFlow`): it keeps 88px from the band above, so its upper rule is the edge of its own ground and stays. */
 const openFlow = useBandFlow() === 'open'
 </script>
 
 <template>
-  <!-- The bold look (`look: 'bold'`): on a desk a band between two rules,
+  <!-- The bold look (`look: 'bold'`): on a desk a band between two rules (`band-ruled`),
        88px below the band above when its shell lays bands out open, the
        promise left and the form right (at most 480px); on a phone a bordered
        card with the form under the promise. The heading is heavier, and an
@@ -75,10 +75,10 @@ const openFlow = useBandFlow() === 'open'
     data-newsletter-section
     class="
       w-full pt-11
-      lg:border-y lg:border-default lg:pt-0
+      lg:band-ruled lg:pt-0
     "
     :class="[
-      openFlow ? 'lg:mt-22' : 'lg:mt-0',
+      openFlow ? 'lg:mt-22 lg:border-t!' : 'lg:mt-0',
       surface === 'muted' ? 'lg:bg-(--ds-theme-ground,var(--ui-bg-muted))' : `
         lg:bg-default
       `,
