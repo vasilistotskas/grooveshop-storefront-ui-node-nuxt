@@ -132,7 +132,7 @@ const items = computed(() => [
 
           <div
             class="
-              flex min-w-0 flex-col items-center gap-3
+              flex w-full min-w-0 flex-col items-center gap-3
               sm:items-start
             "
           >
@@ -167,7 +167,7 @@ const items = computed(() => [
             <div
               v-if="authorBioHtml"
               class="
-                article max-w-2xl text-sm text-pretty text-muted
+                article w-full max-w-2xl text-sm text-pretty text-muted
                 md:text-base
               "
               v-html="authorBioHtml"

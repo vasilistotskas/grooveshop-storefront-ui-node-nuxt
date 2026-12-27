@@ -37,6 +37,9 @@ const PAGES = new Map<string, (anchor: Record<string, BuilderNode>) => { setting
   ['window', anchor => ({ sections: { ...anchor, hold: section([opening('modal', 'Πού είμαι', { title: 'Πού είμαι' }, [node('page_trail')]), node('text', { content: '<p>Πιο κάτω</p>' })], {}, 'hold').hold! } })],
 ])
 
+/** The band inside an article has no page, and the frame of the sign-in draws its page as it is, webside's own trail included (`signInPages.spec.ts`). */
+const NOT_HERE: ReadonlySet<StaticLayoutPageType> = new Set<StaticLayoutPageType>(['blog-post-middle', 'sign-in', 'sign-up'])
+
 const upstream: FakeDjangoHandler = (req, res, url) => {
   const template = url.pathname.match(/\/builder\/published\/([\w-]+)$/)?.[1] as StaticLayoutPageType | undefined
   const page = PAGES.get(wordOf(req))
@@ -84,7 +87,7 @@ async function trails(design: Design, page: StaticLayoutPageType, store: string)
 }
 
 describe.each(DESIGNS)('the trail in the design %s', (design) => {
-  it.each(staticLayoutPageTypesFor(SCHEMA[design]).filter(page => page !== 'blog-post-middle'))('stands where the store of "%s" has it', async (page) => {
+  it.each(staticLayoutPageTypesFor(SCHEMA[design]).filter(page => !NOT_HERE.has(page)))('stands where the store of "%s" has it', async (page) => {
     const [plain, hides, over, under, twice, window] = await Promise.all(['plain', 'hides', 'over', 'under', 'twice', 'window'].map(store => trails(design, page, store)))
 
     const { statusCode, found } = plain!

@@ -242,11 +242,13 @@ describe.concurrent.each(DESIGNS)('the cart in the editor, in the design %s', (d
   }, 60000)
 })
 
-describe.concurrent.each(DESIGNS)('the account in the editor, in the design %s', (design) => {
+describe.concurrent.each(DESIGNS)('the account and the sign-in in the editor, in the design %s', (design) => {
   it.each([
-    ['account', 'Επισκόπηση λογαριασμού', false],
-    ['account-page', 'Σελίδα λογαριασμού', true],
-  ] as const)('opens "%s" on sample data with its page first, takes a section below it, and says which page it shows', async (name, anchor, oneOfMany) => {
+    ['account', 'Επισκόπηση λογαριασμού', undefined],
+    ['account-page', 'Σελίδα λογαριασμού', 'Εδώ φαίνονται οι παραγγελίες.'],
+    ['sign-in', 'Φόρμα σύνδεσης ή εγγραφής', 'Εδώ φαίνεται η σύνδεση.'],
+    ['sign-up', 'Φόρμα σύνδεσης ή εγγραφής', 'Εδώ φαίνεται η εγγραφή.'],
+  ] as const)('opens "%s" on sample data with its page first, takes a section below it, and says which page it shows', async (name, anchor, shown) => {
     const saved = editedPage(design, name)
     const { visitor, page } = await openEditor(design, name, undefined)
     const preview = page.frameLocator('iframe').locator('main')
@@ -254,7 +256,7 @@ describe.concurrent.each(DESIGNS)('the account in the editor, in the design %s',
     const marked = preview.locator(`[data-builder-node="${main}"]`)
     await marked.locator('h1').waitFor({ state: 'attached' })
     expect(await page.locator('iframe').getAttribute('src')).toBe(`/_builder/template/${name}?builder-canvas`)
-    expect(await page.getByText('Οι άλλες σελίδες του λογαριασμού δεν έχουν δική τους προεπισκόπηση').count()).toBe(oneOfMany ? 1 : 0)
+    expect(await page.getByText(/Εδώ φαίν[^.]+\./).allInnerTexts().then(texts => texts.map(text => text.split('.')[0] + '.'))).toEqual(shown ? [shown] : [])
     expect(await page.getByRole('treeitem', { name: anchor }).first().textContent()).toContain('μένει πάντα πρώτη')
     expect(await page.getByRole('button', { name: SHARE }).count()).toBe(0)
     expect(saved.revision).toBe(0)

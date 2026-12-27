@@ -1,0 +1,11 @@
+kind: new
+area: content
+audience: staff
+feature: customer_accounts
+requires: []
+el:
+  title: Οι σελίδες σύνδεσης και εγγραφής στον επεξεργαστή σελίδων
+  body: Βάλτε δικές σας ενότητες κάτω από τη σύνδεση και κάτω από την εγγραφή, όπως τι κερδίζει ο πελάτης με λογαριασμό ή απαντήσεις σε ερωτήσεις. Στον επεξεργαστή βλέπετε την πρώτη σελίδα της καθεμιάς. Οι φόρμες μένουν όπως είναι και στην ίδια θέση.
+en:
+  title: Add to the sign-in and sign-up pages in the page editor
+  body: Add your own sections below the sign-in and below the sign-up, such as what a customer gains with an account or answers to questions. In the editor you see the first page of each. The forms stay as they are and where they are.

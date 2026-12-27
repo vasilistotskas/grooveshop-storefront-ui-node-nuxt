@@ -58,7 +58,10 @@ const isPrivate = computed(() => builderDocumentPrivate(props.documentKey))
 const pageStates = computed(() => isPrivate.value ? privatePageStates(parseBuilderDocumentKey(props.documentKey).name ?? '') : [])
 const pageState = ref<PrivatePageState>('full')
 /** The template draws other pages too, and only this one is shown. */
-const oneOfMany = computed(() => isPrivate.value && privatePageIsOneOfMany(parseBuilderDocumentKey(props.documentKey).name ?? ''))
+const oneOfMany = computed(() => {
+  const { name = '' } = parseBuilderDocumentKey(props.documentKey)
+  return isPrivate.value && privatePageIsOneOfMany(name) ? name : undefined
+})
 const pageStateItems = computed(() => pageStates.value.map(value => ({ value, label: t(`states.${value}`) })))
 watch(() => props.documentKey, () => {
   pageState.value = 'full'
@@ -465,7 +468,7 @@ const notDrawn = computed(() => props.preview !== undefined && state.value !== '
       v-if="oneOfMany"
       class="shrink-0 border-b border-default px-3 py-2 text-sm text-toned"
     >
-      {{ t('oneOfMany') }}
+      {{ t(`oneOfMany.${oneOfMany}`) }}
     </p>
 
     <UAlert
@@ -685,7 +688,10 @@ el:
     title: Κάποια στοιχεία δεν φορτώθηκαν
     description: Μια ενότητα της σελίδας, της κεφαλίδας ή του υποσέλιδου μπορεί να λείπει ή να φαίνεται άδεια. Δεν άλλαξε τίποτα σε όσα έχετε φτιάξει.
   sample: Δεδομένα δείγματος
-  oneOfMany: Εδώ φαίνονται οι παραγγελίες. Οι άλλες σελίδες του λογαριασμού δεν έχουν δική τους προεπισκόπηση· οι ενότητές σας μπαίνουν κάτω από κάθε μία.
+  oneOfMany:
+    account-page: Εδώ φαίνονται οι παραγγελίες. Οι άλλες σελίδες του λογαριασμού δεν έχουν δική τους προεπισκόπηση· οι ενότητές σας μπαίνουν κάτω από κάθε μία.
+    sign-in: Εδώ φαίνεται η σύνδεση. Οι σελίδες για κωδικό με email, δεύτερο βήμα, νέο κωδικό πρόσβασης και επιβεβαίωση δεν έχουν δική τους προεπισκόπηση· οι ενότητές σας μπαίνουν κάτω από κάθε μία.
+    sign-up: Εδώ φαίνεται η εγγραφή. Οι σελίδες για εγγραφή με passkey ή μέσω άλλου λογαριασμού δεν έχουν δική τους προεπισκόπηση· οι ενότητές σας μπαίνουν κάτω από κάθε μία.
   states:
     label: Τι δείχνει η σελίδα
     full: Με προϊόντα
@@ -773,7 +779,10 @@ en:
     title: Some content didn't load
     description: A section of the page, the header or the footer may be missing or look empty. Nothing you made has changed.
   sample: Sample data
-  oneOfMany: You see the orders here. The account's other pages have no preview of their own; your sections go below each of them.
+  oneOfMany:
+    account-page: You see the orders here. The account's other pages have no preview of their own; your sections go below each of them.
+    sign-in: You see the sign-in here. The pages for a code by email, the second step, a new password and confirming have no preview of their own; your sections go below each of them.
+    sign-up: You see the sign-up here. The pages for signing up with a passkey or another account have no preview of their own; your sections go below each of them.
   states:
     label: What the page shows
     full: With products

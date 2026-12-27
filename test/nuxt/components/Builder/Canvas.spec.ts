@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { defineComponent, h, ref } from 'vue'
@@ -22,6 +22,10 @@ const posts = (...results: { id: number, slug: string }[]) => ({ count: results.
 const mount = (documentKey: string, route = '/_builder') => mountSuspended(defineComponent({
   setup: () => () => h(UApp, null, { default: () => h(BuilderCanvas, { documentKey }) }),
 }), { route })
+
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 beforeEach(() => {
   clearNuxtData()
@@ -183,7 +187,6 @@ describe('the canvas of a private page', () => {
     expect(types).not.toContain('documents')
     expect(sent.mock.calls.find(([message]) => (message as { type: string }).type === 'preview')?.[0]).toEqual({ channel: BUILDER_CANVAS_CHANNEL, type: 'preview', preview: PREVIEW })
     wrapper.unmount()
-    vi.useRealTimers()
   })
 
   it('names what the samples have no answer for, each once, and only what its own frame says', async () => {
@@ -201,15 +204,17 @@ describe('the canvas of a private page', () => {
     wrapper.unmount()
   })
 
-  it('says of the account that only the orders are shown, and of no page that is shown itself', async () => {
+  it('says of a template that draws other pages too which one is shown, and of no page that is shown itself', async () => {
     api.routes({ '/api/builder/preview': PREVIEW })
     const says = async (documentKey: string) => {
       const wrapper = await mount(documentKey)
-      return [wrapper.get('iframe').attributes('src'), wrapper.text().includes('Οι άλλες σελίδες του λογαριασμού δεν έχουν δική τους προεπισκόπηση')]
+      return [wrapper.get('iframe').attributes('src'), /Εδώ φαίν[^.]+\./.exec(wrapper.text())?.[0]]
     }
-    expect(await says('template:account-page')).toEqual([`/_builder/template/account-page?${BUILDER_CANVAS_QUERY}`, true])
-    expect(await says('template:account')).toEqual([`/_builder/template/account?${BUILDER_CANVAS_QUERY}`, false])
-    expect(await says('template:cart')).toEqual([`/_builder/template/cart?${BUILDER_CANVAS_QUERY}`, false])
+    expect(await says('template:account-page')).toEqual([`/_builder/template/account-page?${BUILDER_CANVAS_QUERY}`, 'Εδώ φαίνονται οι παραγγελίες.'])
+    expect(await says('template:sign-in')).toEqual([`/_builder/template/sign-in?${BUILDER_CANVAS_QUERY}`, 'Εδώ φαίνεται η σύνδεση.'])
+    expect(await says('template:sign-up')).toEqual([`/_builder/template/sign-up?${BUILDER_CANVAS_QUERY}`, 'Εδώ φαίνεται η εγγραφή.'])
+    expect(await says('template:account')).toEqual([`/_builder/template/account?${BUILDER_CANVAS_QUERY}`, undefined])
+    expect(await says('template:cart')).toEqual([`/_builder/template/cart?${BUILDER_CANVAS_QUERY}`, undefined])
   })
 
   it('is shown in the state the person picks, and as it opens again on another page', async () => {

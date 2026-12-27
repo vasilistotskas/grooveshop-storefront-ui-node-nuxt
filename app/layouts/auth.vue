@@ -32,11 +32,13 @@ const appTitle = computed(() => tenantStore.storeName || (config.public.appTitle
     </div>
     <main id="main-content">
       <section class="flex w-full flex-1 flex-col">
-        <slot />
+        <StorefrontAuthPage>
+          <slot />
+        </StorefrontAuthPage>
       </section>
     </main>
     <!-- No site footer here: the cookie settings, which the banner says are
-         at the bottom of every page, sit under the form. -->
+         at the bottom of every page, come after the form and the store's sections. -->
     <footer class="flex justify-center">
       <CookieSettingsButton
         class="

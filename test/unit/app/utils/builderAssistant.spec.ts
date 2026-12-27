@@ -250,7 +250,7 @@ describe('the changes between the person\'s copy and the assistant\'s', () => {
       const changes = builderAssistantChanges('template:home', current, proposed)
       expect(changes.map(change => change.id)).toEqual(['added:extra'])
 
-      const kept = applyBuilderAssistantChanges(current, proposed, changes)
+      const kept = applyBuilderAssistantChanges('template:home', current, proposed, changes)
       expect(kept.draft.sections.extra!.blockOrder).toEqual([extra])
       expect(kept.draft.sections.extra!.blocks![extra]).toEqual({ ...node('button@1', { label: 'Γράψε μας' }), disabled: true })
       expect(kept.i18n.en![extra]).toEqual({ '/label': 'Write to us' })
@@ -281,11 +281,11 @@ describe('the changes between the person\'s copy and the assistant\'s', () => {
       const proposed = withNewBanner()
       const changes = builderAssistantChanges('template:home', page(), proposed)
 
-      const declined = applyBuilderAssistantChanges(page(), proposed, changes.filter(change => change.id !== 'added:x'))
+      const declined = applyBuilderAssistantChanges('template:home', page(), proposed, changes.filter(change => change.id !== 'added:x'))
       expect(declined.draft.sections.extra!.blocks![extras]!.blockOrder ?? []).toEqual([])
       expect(declined.i18n.en!.x).toBeUndefined()
 
-      const kept = applyBuilderAssistantChanges(page(), proposed, changes)
+      const kept = applyBuilderAssistantChanges('template:home', page(), proposed, changes)
       expect(kept.draft.sections.extra!.blocks![extras]!.blockOrder).toEqual(['x'])
       expect(kept.i18n.en!.x).toEqual({ '/label': 'Buy' })
     })
@@ -316,7 +316,7 @@ describe('keeping what the assistant changed', () => {
     const edited = setNodeSetting(base, 'list', 'heading', 'Συχνές ερωτήσεις')
     const changes = builderAssistantChanges('template:home', base, proposed).filter(change => change.id === 'setting:hero:heading')
 
-    const kept = applyBuilderAssistantChanges(edited, proposed, changes)
+    const kept = applyBuilderAssistantChanges('template:home', edited, proposed, changes)
 
     expect(kept.draft.sections.hero!.settings.heading).toBe('Τίτλος')
     expect(kept.i18n.en!.hero!['/heading']).toBe('Title')
@@ -329,7 +329,7 @@ describe('keeping what the assistant changed', () => {
     const proposed = proposal()
     const frozen = JSON.stringify(base)
 
-    const kept = applyBuilderAssistantChanges(base, proposed, builderAssistantChanges('template:home', base, proposed))
+    const kept = applyBuilderAssistantChanges('template:home', base, proposed, builderAssistantChanges('template:home', base, proposed))
 
     expect(kept).toEqual(proposed)
     expect(JSON.stringify(base)).toBe(frozen)
@@ -341,7 +341,7 @@ describe('keeping what the assistant changed', () => {
     proposed.draft.settings = { seoTitle: 'Νέα' }
     delete proposed.i18n.en!.hero!['/subheading']
 
-    const kept = applyBuilderAssistantChanges(base, proposed, builderAssistantChanges('template:home', base, proposed))
+    const kept = applyBuilderAssistantChanges('template:home', base, proposed, builderAssistantChanges('template:home', base, proposed))
 
     expect(kept.draft.settings).toEqual({ seoTitle: 'Νέα' })
     expect(kept.i18n.en!.hero).toEqual({ '/heading': 'Big title' })
@@ -356,7 +356,7 @@ describe('keeping what the assistant changed', () => {
     proposed.i18n.en!.q3 = { '/question': 'C?' }
     proposed.draft.order = ['note', 'hero', 'list']
 
-    const kept = applyBuilderAssistantChanges(base, proposed, builderAssistantChanges('template:home', base, proposed))
+    const kept = applyBuilderAssistantChanges('template:home', base, proposed, builderAssistantChanges('template:home', base, proposed))
 
     expect(kept.draft.sections.list!.blockOrder).toEqual(['q3', 'q2'])
     expect(Object.keys(kept.draft.sections.list!.blocks!)).toEqual(['q2', 'q3'])
@@ -373,7 +373,7 @@ describe('keeping what the assistant changed', () => {
     edited.draft.sections.extra = node('rich_text@1', { body: 'Δική μου' })
     edited.draft.order = [...edited.draft.order, 'extra']
 
-    expect(applyBuilderAssistantChanges(edited, proposed, changes).draft.order).toEqual(['note', 'extra', 'hero', 'list'])
+    expect(applyBuilderAssistantChanges('template:home', edited, proposed, changes).draft.order).toEqual(['note', 'extra', 'hero', 'list'])
   })
 })
 
@@ -427,7 +427,7 @@ describe('keeping additions and orders', () => {
     const changes = builderAssistantChanges('template:home', base, proposed)
 
     for (const ordered of [changes, [...changes].reverse()]) {
-      const kept = applyBuilderAssistantChanges(base, proposed, ordered)
+      const kept = applyBuilderAssistantChanges('template:home', base, proposed, ordered)
 
       expect(kept.draft.sections.extra!.blockOrder).toEqual(['c1'])
       expect(Object.keys(kept.draft.sections.extra!.blocks!)).toEqual(['c1'])
@@ -440,7 +440,7 @@ describe('keeping additions and orders', () => {
     const proposed = withNewSection()
     const changes = builderAssistantChanges('template:home', base, proposed).filter(change => change.id !== 'added:c1')
 
-    const kept = applyBuilderAssistantChanges(base, proposed, changes)
+    const kept = applyBuilderAssistantChanges('template:home', base, proposed, changes)
 
     expect(kept.draft.sections.extra!.blockOrder).toBeUndefined()
     expect(kept.i18n.en).not.toHaveProperty('c1')
@@ -463,7 +463,7 @@ describe('keeping additions and orders', () => {
     it('moves with its move kept: it is in the new section and no longer in the old one', () => {
       const { base, proposed, changes } = moved()
 
-      const kept = applyBuilderAssistantChanges(base, proposed, changes)
+      const kept = applyBuilderAssistantChanges('template:home', base, proposed, changes)
 
       expect(kept.draft.sections.extra!.blockOrder).toEqual(['q1'])
       expect(kept.draft.sections.list!.blockOrder).toEqual(['q2'])
@@ -473,7 +473,7 @@ describe('keeping additions and orders', () => {
     it('stays where it is when only the new section is kept', () => {
       const { base, proposed, changes } = moved()
 
-      const kept = applyBuilderAssistantChanges(base, proposed, changes.filter(change => change.id === 'added:extra'))
+      const kept = applyBuilderAssistantChanges('template:home', base, proposed, changes.filter(change => change.id === 'added:extra'))
 
       expect(kept.draft.sections.extra!.blockOrder).toBeUndefined()
       expect(kept.draft.sections.list!.blockOrder).toEqual(['q1', 'q2'])
@@ -483,7 +483,7 @@ describe('keeping additions and orders', () => {
     it('stays where it is when its move is kept but the new section is not', () => {
       const { base, proposed, changes } = moved()
 
-      const kept = applyBuilderAssistantChanges(base, proposed, changes.filter(change => change.id !== 'added:extra'))
+      const kept = applyBuilderAssistantChanges('template:home', base, proposed, changes.filter(change => change.id !== 'added:extra'))
 
       expect(kept.draft.sections.list!.blockOrder).toEqual(['q1', 'q2'])
       expect(holders(kept, 'q1')).toBe(1)
@@ -497,9 +497,9 @@ describe('keeping additions and orders', () => {
     proposed.draft.sections.list!.blockOrder = ['q2', 'x', 'q1']
     const changes = builderAssistantChanges('template:home', base, proposed)
 
-    expect(applyBuilderAssistantChanges(base, proposed, changes).draft.sections.list!.blockOrder).toEqual(['q2', 'x', 'q1'])
+    expect(applyBuilderAssistantChanges('template:home', base, proposed, changes).draft.sections.list!.blockOrder).toEqual(['q2', 'x', 'q1'])
     // Rejecting the addition leaves the reorder alone.
-    expect(applyBuilderAssistantChanges(base, proposed, changes.filter(change => change.kind !== 'added')).draft.sections.list!.blockOrder).toEqual(['q2', 'q1'])
+    expect(applyBuilderAssistantChanges('template:home', base, proposed, changes.filter(change => change.kind !== 'added')).draft.sections.list!.blockOrder).toEqual(['q2', 'q1'])
   })
 
   it('leaves a node the person added meanwhile after the one it followed', () => {
@@ -511,7 +511,7 @@ describe('keeping additions and orders', () => {
     edited.draft.sections.list!.blocks!.mine = node('faq_item@1', { question: 'Δική μου;' })
     edited.draft.sections.list!.blockOrder = ['q1', 'mine', 'q2']
 
-    expect(applyBuilderAssistantChanges(edited, proposed, changes).draft.sections.list!.blockOrder).toEqual(['q2', 'q1', 'mine'])
+    expect(applyBuilderAssistantChanges('template:home', edited, proposed, changes).draft.sections.list!.blockOrder).toEqual(['q2', 'q1', 'mine'])
   })
 })
 
@@ -831,7 +831,7 @@ describe('keeping any subset of the changes', () => {
         const subset = offered.filter((_, index) => (mask >> index) & 1)
         const kept = new Set(subset.map(({ id }) => id))
         const label = `{${subset.map(({ id }) => id).join(', ')}}`
-        const result = applyBuilderAssistantChanges(base, proposed, subset, { blocks: registry })
+        const result = applyBuilderAssistantChanges('template:home', base, proposed, subset, { blocks: registry })
 
         problems.push(...soundProblems(result, label), ...leakProblems(base, result, offered, kept, label))
       }
@@ -840,15 +840,15 @@ describe('keeping any subset of the changes', () => {
     })
 
     it('leaves the copy as it is when nothing is kept', () => {
-      expect(applyBuilderAssistantChanges(base, proposed, [], { blocks: registry })).toEqual(base)
+      expect(applyBuilderAssistantChanges('template:home', base, proposed, [], { blocks: registry })).toEqual(base)
     })
 
     it.runIf(!meanwhile && scope === undefined)('makes the proposal of keeping all of them', () => {
-      expect(applyBuilderAssistantChanges(base, proposed, offered, { blocks: registry })).toEqual(proposed)
+      expect(applyBuilderAssistantChanges('template:home', base, proposed, offered, { blocks: registry })).toEqual(proposed)
     })
 
     it.runIf(scope !== undefined)('leaves the nodes outside the ask as the copy has them, whatever the proposal said', () => {
-      const all = applyBuilderAssistantChanges(base, proposed, offered, { blocks: registry })
+      const all = applyBuilderAssistantChanges('template:home', base, proposed, offered, { blocks: registry })
 
       expect(nodeAt(all, 'note')).toEqual(nodeAt(base, 'note'))
       expect(nodeAt(all, 'a')!.settings).toEqual(nodeAt(proposed, 'a')!.settings)
@@ -875,8 +875,13 @@ describe('a page\'s working part, whatever the assistant proposes', () => {
     const changes = builderAssistantChanges('template:contact', current, page({ form, text }))
 
     expect(changes.map(({ kind }) => kind)).toEqual(['order'])
-    expect(applyBuilderAssistantChanges(current, page({ form, text }), changes).draft.order).toEqual(['form', 'text'])
+    expect(applyBuilderAssistantChanges('template:contact', current, page({ form, text }), changes).draft.order).toEqual(['form', 'text'])
   })
+  it('is not offered in another block\'s settings or visibility when the proposal has one under its id', () => {
+    const other: BuilderNode = { type: 'rich_text@1', settings: { content: '<p>Άλλο</p>' }, disabled: true }
+    expect(builderAssistantChanges('template:contact', current, page({ text, form: other }))).toEqual([])
+  })
+
   it('is told by the document it stands in: elsewhere the same form is a section like any other', () => {
     expect(builderAssistantChanges('template:home', current, page({ text })).map(({ kind }) => kind)).toEqual(['removed'])
   })
@@ -906,7 +911,57 @@ describe('the working part of the header or the footer, whatever the assistant p
       const changes = builderAssistantChanges(documentKey, current, proposed)
 
       expect(changes.map(({ kind }) => kind)).toEqual(['added'])
-      expect(applyBuilderAssistantChanges(current, proposed, changes).draft.order).toEqual(['free', 'menu'])
+      expect(applyBuilderAssistantChanges(documentKey, current, proposed, changes).draft.order).toEqual(['free', 'menu'])
     })
+
+    it('offers nothing of a second one, nor of what the person\'s holds, and a link in the person\'s own', () => {
+      const link = (label: string): BuilderNode => ({ type: 'menu_link@1', settings: { label } })
+      const holding = (links: Record<string, BuilderNode>): BuilderNode => ({ ...menu, blocks: links, blockOrder: Object.keys(links) })
+      const own = page({ menu: holding({ first: link('Πρώτος') }) })
+      const offered = (proposed: BuilderWorkingCopy) => builderAssistantChanges(documentKey, own, proposed).map(({ id }) => id)
+
+      // New in a second one, moved to it, or only in it.
+      expect(offered(page({ menu: holding({ first: link('Πρώτος') }), again: holding({ second: link('Δεύτερος') }) }))).toEqual([])
+      expect(offered(page({ menu, again: holding({ first: link('Αλλιώς'), second: link('Δεύτερος') }) }))).toEqual([])
+      expect(offered(page({ again: holding({ second: link('Δεύτερος') }) }))).toEqual([])
+      // Left out, or another block under its id: what it holds stays.
+      expect(offered(page({}))).toEqual([])
+      expect(offered(page({ menu: { ...free, disabled: true } }))).toEqual([])
+      const two = page({ menu: holding({ first: link('Πρώτος'), second: link('Δεύτερος') }) })
+      expect(builderAssistantChanges(documentKey, two, page({ menu: { ...holding({ second: link('Δεύτερος'), first: link('Πρώτος') }), type: 'free_section@1' } }))).toEqual([])
+      // In the person's own they are changes like any other.
+      expect(offered(page({ menu: holding({ second: link('Δεύτερος') }) }))).toEqual(['added:second', 'removed:first'])
+    })
+  })
+})
+
+describe('a working part that stays first, whatever the assistant proposes', () => {
+  const badge: BuilderNode = { type: 'badge@1', settings: { label: 'Δώρο' } }
+  const cart: BuilderNode = { type: 'cart_main@1', settings: {}, blocks: { 'cart-extras': { type: 'element_group@1', settings: {}, blocks: { badge }, blockOrder: ['badge'] } }, blockOrder: ['cart-extras'] }
+  const text = (content: string): BuilderNode => ({ type: 'rich_text@1', settings: { content } })
+  const page = (sections: Record<string, BuilderNode>, i18n: BuilderWorkingCopy['i18n'] = {}): BuilderWorkingCopy => ({ draft: { sections, order: Object.keys(sections) }, i18n })
+  const current = page({ cart, text: text('Κείμενο') }, { en: { badge: { '/label': 'Gift' } } })
+
+  it.each([
+    ['above it', page({ news: text('Νέο'), cart, text: text('Κείμενο') }, current.i18n)],
+    ['in place of it', page({ news: text('Νέο'), text: text('Κείμενο') })],
+    ['beside it inside another', page({ news: text('Νέο'), text: { ...text('Κείμενο'), blocks: { cart }, blockOrder: ['cart'] } }, current.i18n)],
+  ])('has a section proposed %s below it, and all it holds as it was', (_case, proposed) => {
+    const changes = builderAssistantChanges('template:cart', current, proposed)
+    expect(changes.map(({ id }) => id)).toEqual(['added:news'])
+
+    const kept = applyBuilderAssistantChanges('template:cart', current, proposed, changes)
+    expect(kept.draft.order).toEqual(['cart', 'news', 'text'])
+    expect([kept.draft.sections.cart, kept.i18n]).toEqual([cart, current.i18n])
+  })
+
+  it('is in no order that is offered', () => {
+    const three = page({ cart, text: text('Κείμενο'), last: text('Τέλος') }, current.i18n)
+    expect(builderAssistantChanges('template:cart', three, page({ text: text('Κείμενο'), cart, last: text('Τέλος') }, current.i18n))).toEqual([])
+
+    const proposed = page({ last: text('Τέλος'), cart, text: text('Κείμενο') }, current.i18n)
+    const changes = builderAssistantChanges('template:cart', three, proposed)
+    expect(changes).toEqual([{ kind: 'order', id: 'order:@document', parentId: undefined, before: ['text', 'last'], after: ['last', 'text'] }])
+    expect(applyBuilderAssistantChanges('template:cart', three, proposed, changes).draft.order).toEqual(['cart', 'last', 'text'])
   })
 })

@@ -34,17 +34,21 @@ function goBack() {
 </script>
 
 <template>
+  <!-- What the window holds beside the page: the bar on a phone, and at the foot
+       the cookie settings of a store that has a choice to offer. -->
   <div
     class="
-      flex min-h-dvh flex-col
-      lg:grid lg:grid-cols-2
+      flex min-h-dvh flex-col [--auth-bar:--spacing(15)]
+      lg:grid lg:grid-cols-2 lg:[--auth-bar:0px]
     "
+    :class="{ '[--auth-foot:--spacing(17)]': tenantStore.hasOptionalServices }"
   >
     <ChromeSkipLink />
 
     <header
       class="
-        flex h-15 items-center justify-between border-b border-default ps-1 pe-2
+        flex h-(--auth-bar) items-center justify-between border-b border-default
+        ps-1 pe-2
         lg:hidden
       "
     >
@@ -136,18 +140,35 @@ function goBack() {
       <main
         id="main-content"
         class="
-          flex flex-1 justify-center px-4 pt-7 pb-12
-          lg:items-center lg:px-12 lg:py-16
+          flex flex-1 flex-col px-4
+          *:not-first:mb-12
+          lg:px-12
         "
       >
-        <slot />
+        <StorefrontAuthPage>
+          <!-- The page fills what the window has left, whatever the store adds
+               after it: the form stands in the same place with its sections and
+               without, also when they come late. -->
+          <div
+            class="
+              flex min-h-[calc(100dvh-var(--auth-bar)-var(--auth-foot,0px))]
+              shrink-0 justify-center pt-7 pb-12
+              lg:items-center lg:py-16
+            "
+          >
+            <slot />
+          </div>
+        </StorefrontAuthPage>
       </main>
-      <!-- No site footer here: the cookie settings, which the banner says are
-           at the bottom of every page, sit under the form. -->
-      <footer class="flex justify-center px-4">
+      <!-- No site footer here: the cookie settings, which the banner says are at
+           the bottom of every page. -->
+      <footer
+        v-if="tenantStore.hasOptionalServices"
+        class="flex h-(--auth-foot) items-start justify-center"
+      >
         <CookieSettingsButton
           class="
-            mb-6 flex min-h-11 items-center text-sm text-muted underline
+            flex min-h-11 items-center text-sm text-muted underline
             underline-offset-4
             hover:text-default
           "
