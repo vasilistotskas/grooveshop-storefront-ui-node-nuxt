@@ -43,6 +43,7 @@ export const SECONDS: Readonly<Record<string, number>> = {
   'productPage': 46,
   'formPress': 43,
   'freeSection': 42,
+  'typedText': 40,
   'pageLayouts': 39,
   'deliveryLine': 36,
   'storeParts': 35,

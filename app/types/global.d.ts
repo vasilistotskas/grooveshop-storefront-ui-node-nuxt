@@ -2,7 +2,7 @@
 // browser window. Here, not at the project root, because each Nuxt type
 // context only sees the augmentations inside it.
 import type { HookResult } from '@nuxt/schema'
-import type { Ref } from 'vue'
+import type { ComponentPublicInstance, Ref } from 'vue'
 import type { UseWebSocketReturn } from '@vueuse/core'
 
 declare module 'vue' {
@@ -41,6 +41,8 @@ declare module '#app' {
 
   interface RuntimeNuxtHooks {
     'auth:change': (payload: { detail: AllAuthResponse | AllAuthResponseError, explicit?: boolean }) => HookResult
+    /** A part of the page has no script: `part.$el` is where what the server drew of it begins, if it drew any (`useChunkFailureBoundary`). */
+    'page:part-lost': (part: ComponentPublicInstance) => HookResult
   }
 }
 
