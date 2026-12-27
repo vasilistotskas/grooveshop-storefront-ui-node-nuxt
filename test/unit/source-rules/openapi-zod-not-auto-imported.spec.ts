@@ -1,4 +1,3 @@
-import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, it, expect } from 'vitest'
 import { REPO, parseScript, readSource, walkAst } from '../../helpers/sourceText'
@@ -41,10 +40,7 @@ describe('generated OpenAPI Zod schemas stay out of app auto-imports', () => {
   })
 
   it('leaves no zod.gen reference in .nuxt/types/imports.d.ts', () => {
-    const dtsPath = resolve(REPO, '.nuxt/types/imports.d.ts')
-    if (!existsSync(dtsPath)) return
-
-    const content = readSource(dtsPath)
+    const content = readSource(resolve(REPO, '.nuxt/types/imports.d.ts'))
     const matches = content.split('\n').filter(line => line.includes('zod.gen'))
     expect(matches).toEqual([])
   })

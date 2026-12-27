@@ -125,8 +125,8 @@ app/        Vue app: pages (thin shells), components (Storefront/ bodies,
 server/     Nitro: /api proxy routes to Django, middleware (tenant, locale,
             CSP), OAuth and checkout return routes, RSS, news
             sitemap, manifest
-shared/     Auto-imported in app and server: types, Zod schemas, utils,
-            generated OpenAPI code
+shared/     Auto-imported in app and server: types, own Zod schemas, utils,
+            generated OpenAPI types (the generated Zod schemas: server only)
 modules/    Local Nuxt modules (cookie consent, builder blocks, text
             catalogue, font stacks, comment purge)
 i18n/       Locale config and translation files (el, en)
