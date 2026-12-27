@@ -154,6 +154,9 @@ export function useB2BPricing() {
     return prices.value[productId]
   }
 
+  /** Whether this shopper has a wholesale price of the product. */
+  const isWholesale = (productId: number) => priceFor(productId) !== undefined
+
   const promotionsCombine = () => cart.value?.b2bPricing?.allowPromotions === true
 
   /** What this shopper pays for *product*, and what to say beside it. */
@@ -167,6 +170,7 @@ export function useB2BPricing() {
   return {
     active,
     register,
+    isWholesale,
     pricingOf,
   }
 }

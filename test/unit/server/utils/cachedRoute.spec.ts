@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineCachedRoute } from '~~/server/utils/cachedRoute'
 import { cacheOptionsOf, callRoute, createTestEvent } from '~~/test/helpers/nitro'
+
+const NOW = Date.parse('2026-12-27T10:00:00Z')
 
 /**
  * `defineCachedRoute` asserts one thing about types: that a `nuxt/server`
@@ -51,5 +53,37 @@ describe('defineCachedRoute', () => {
     const route = defineCachedRoute(() => ({}), { name: 'probe', maxAge: 60, swr: true, getKey })
 
     expect(cacheOptionsOf(route)).toEqual({ name: 'probe', maxAge: 60, swr: true, getKey })
+  })
+
+  describe('an answer that says until when it holds', () => {
+    const answering = (...moments: (string | null)[]) => callRoute(
+      defineCachedRoute(async () => ({ moments }), { name: 'probe', maxAge: 60, validUntil: answer => answer.moments }),
+      { url: '/api/probe' },
+    )
+    const inSeconds = (seconds: number) => new Date(NOW + seconds * 1000).toISOString()
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'], now: NOW })
+    })
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it('is not stored when one of its moments comes before the entry is up', async () => {
+      const response = await answering(null, inSeconds(600), inSeconds(59))
+
+      expect(response.headers.get('cache-control')).toBe('no-store')
+      expect(response.body).toEqual({ moments: [null, inSeconds(600), inSeconds(59)] })
+    })
+
+    it('is stored when it holds as long as the entry, or states no end', async () => {
+      expect((await answering(inSeconds(60), null)).headers.get('cache-control')).toBeNull()
+    })
+
+    it('is never served stale: Nitro does that unless told otherwise', () => {
+      const route = defineCachedRoute(() => [], { name: 'probe', maxAge: 60, validUntil: () => [] })
+
+      expect(cacheOptionsOf(route)).toEqual({ name: 'probe', maxAge: 60, swr: false })
+    })
   })
 })

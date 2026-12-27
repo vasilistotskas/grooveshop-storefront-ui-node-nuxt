@@ -9807,6 +9807,10 @@ export type ProductPromotion = {
      */
   readonly firstOrderOnly: boolean
   /**
+     * Όριο χρήσης ανά πελάτη
+     */
+  readonly usageLimitPerCustomer: number | null
+  /**
      * Συνδυάσιμη
      *
      * Οι συνδυάσιμες προσφορές συνδυάζονται μεταξύ τους στο ίδιο προϊόν. Μια μη συνδυάσιμη μένει μόνη της στο προϊόν: κάθε προϊόν του καλαθιού παίρνει αυτή που συμφέρει περισσότερο τον πελάτη, και άλλα προϊόντα μπορούν να πάρουν άλλη προσφορά. Από τα μη συνδυάσιμα ποσά σε όλη την παραγγελία, μια παραγγελία παίρνει ένα. Αγνοείται για δωρεάν μεταφορικά και δώρα, που συνδυάζονται πάντα.
@@ -9829,6 +9833,32 @@ export type ProductPromotion = {
      * * `ORDER` - Ισχύει για ολόκληρη την παραγγελία
      */
   relation: RelationEnum
+  /**
+     * Τι είναι η προσφορά για ένα τεμάχιο αυτού του προϊόντος μόνο του στο καλάθι, και επομένως τι μπορεί να πει μια εφαρμογή για αυτήν. PRICE: το καλάθι την παίρνει και το ``price`` λέει πόσο κοστίζει το τεμάχιο. OUTDONE: μια άλλη προσφορά δίνει στο καλάθι το ίδιο ή περισσότερο και η ολοκλήρωση αγοράς απορρίπτει αυτή. UNAVAILABLE: το προϊόν δεν μπορεί να αγοραστεί τώρα. TERMS: ζητά περισσότερα από ένα τεμάχιο, δεν αφαιρεί τίποτα από ένα, ή δεν είναι τιμή προϊόντος. Μόνο με TERMS μπορεί μια εφαρμογή να πει το ποσοστό, το ποσό ή το όνομα της ίδιας της προσφοράς, που μπορεί να δηλώνει μείωση.
+     *
+     * * `PRICE` - Τιμή ενός τεμαχίου
+     * * `OUTDONE` - Μια άλλη προσφορά δίνει το ίδιο ή περισσότερο σε ένα τεμάχιο
+     * * `UNAVAILABLE` - Το προϊόν δεν μπορεί να αγοραστεί τώρα
+     * * `TERMS` - Δεν αφαιρεί τίποτα από ένα τεμάχιο ή δεν είναι τιμή
+     */
+  standing: StandingEnum
+  /**
+     * Πότε λήγει η πρώτη από τις προσφορές στις οποίες στηρίζεται αυτή η γραμμή, οπότε ένα αντίγραφό της δεν εμφανίζεται από εκεί και πέρα: η ίδια (``endsAt``) ή μια άλλη που παίρνει το καλάθι της, η οποία μπορεί να είναι ήδη στην τιμή του προϊόντος και να μην έχει γραμμή. Null όταν καμία δεν έχει λήξη.
+     */
+  readonly validUntil: string | null
+  /**
+     * Τι πληρώνει ένας καταναλωτής για ένα τεμάχιο μόνο του στο καλάθι με αυτή την προσφορά, με ΦΠΑ. Null εκτός αν το ``standing`` είναι PRICE. Μια εφαρμογή που δείχνει στον πελάτη τιμή χονδρικής παραλείπει αυτή την τιμή και τα τρία πεδία που τη συνοδεύουν: η απάντηση είναι ίδια για όλους.
+     */
+  readonly price: number | null
+  /**
+     * Η χαμηλότερη τιμή που μπορούσαν να πληρώσουν όλοι στις 30 ημέρες πώλησης πριν ξεκινήσει η μείωση (Οδηγία 98/6/ΕΚ, άρθρο 6α), για να εμφανιστεί διαγραμμένη δίπλα στο ``price``. Null όταν δεν επιτρέπεται να ανακοινωθεί μείωση: η γραμμή δεν λέει τότε ούτε ποσοστό ούτε ποσό έκπτωσης.
+     */
+  readonly priorPrice: number | null
+  /**
+     * Ακέραιο ποσοστό ανάμεσα στο ``priorPrice`` και το ``price``, στρογγυλεμένο προς τα κάτω. Null όποτε είναι null το ``priorPrice``.
+     */
+  readonly announcedDiscountPercent: number | null
+  pricePerUnit: PricePerUnit | null
 }
 
 /**
@@ -10381,6 +10411,10 @@ export type PublicPromotion = {
      * Εφαρμογή μόνο σε πελάτες χωρίς προηγούμενες παραγγελίες. Για επισκέπτες ελέγχεται με βάση το email ολοκλήρωσης αγοράς και είναι κατά προσέγγιση.
      */
   readonly firstOrderOnly: boolean
+  /**
+     * Όριο χρήσης ανά πελάτη
+     */
+  readonly usageLimitPerCustomer: number | null
   /**
      * Συνδυάσιμη
      *
@@ -11922,6 +11956,14 @@ export type StaffSessionStaff = {
 export type StaffSessionTicketRequest = {
   ticket: string
 }
+
+/**
+ * * `PRICE` - Τιμή ενός τεμαχίου
+ * * `OUTDONE` - Μια άλλη προσφορά δίνει το ίδιο ή περισσότερο σε ένα τεμάχιο
+ * * `UNAVAILABLE` - Το προϊόν δεν μπορεί να αγοραστεί τώρα
+ * * `TERMS` - Δεν αφαιρεί τίποτα από ένα τεμάχιο ή δεν είναι τιμή
+ */
+export type StandingEnum = 'PRICE' | 'OUTDONE' | 'UNAVAILABLE' | 'TERMS'
 
 /**
  * Every ``TenantConfig.features`` name, with its state.
@@ -15823,6 +15865,19 @@ export type ProductImageDetailWritable = {
       altText?: string
     }
   }
+}
+
+/**
+ * A public offer, plus why it is relevant to one product.
+ *
+ * Everything the ``/offers`` card renders, so the storefront has ONE
+ * offer shape and one headline/conditions formatter across the offers
+ * page, the product panel and the checkout picker — plus ``relation``,
+ * which the product panel needs to phrase the claim ("this product is
+ * 20% off" vs "buy two and this one is your gift").
+ */
+export type ProductPromotionWritable = {
+  [key: string]: unknown
 }
 
 /**

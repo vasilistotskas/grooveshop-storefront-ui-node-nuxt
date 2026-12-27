@@ -33,12 +33,25 @@ export function usePublicPromotions() {
  * store without promotions, a wasted round trip on the hot product page
  * (58 of them in six hours on webside.gr). `default` still covers the
  * enabled-but-empty case.
+ *
+ * The rows are the offers as THIS shopper sees them. The price an offer
+ * makes, and the earlier price, the percent and the price per unit beside
+ * it, are the consumer's, and the response is cached for everybody. A
+ * shopper with a wholesale price of the product is charged another one, so
+ * their rows have none and say the offer's terms alone.
+ *
+ * A row holds until its `validUntil`: the offer's own end, or that of another
+ * promotion its price rests on, which may have no row. It leaves an open page
+ * at that moment, and the answer is asked for again (`useAnswerExpiry`).
  */
 export async function useProductPromotions(productId: MaybeRefOrGetter<number>) {
   const { locale } = useNuxtApp().$i18n
   const promotionsEnabled = useStoreFeature('promotions')
+  const { register, isWholesale } = useB2BPricing()
+  onMounted(() => register(toValue(productId)))
+  const answerExpiry = useAnswerExpiry()
 
-  const { data: offers } = await useApi(
+  const answer = await useApi(
     () => `/api/promotions/product/${toValue(productId)}`,
     {
       key: () => `product-offers-${toValue(productId)}-${locale.value}`,
@@ -49,7 +62,13 @@ export async function useProductPromotions(productId: MaybeRefOrGetter<number>) 
     },
   )
 
-  const rows = computed(() => (promotionsEnabled.value ? offers.value ?? [] : []))
+  const { data: offers } = answer
+  const hasPassed = answerExpiry(() => (offers.value ?? []).map(({ validUntil }) => validUntil), answer)
+  const holding = computed(() => (promotionsEnabled.value ? (offers.value ?? []).filter(({ validUntil }) => !hasPassed(validUntil)) : []))
+
+  const rows = computed(() => isWholesale(toValue(productId))
+    ? holding.value.map(offer => ({ ...offer, standing: 'TERMS' as const, price: null, priorPrice: null, announcedDiscountPercent: null, pricePerUnit: null }))
+    : holding.value)
 
   const specific = computed(() => rows.value.filter(o => o.relation !== 'ORDER'))
   const storeWide = computed(() => rows.value.filter(o => o.relation === 'ORDER'))

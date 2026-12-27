@@ -48,6 +48,7 @@ function offer(overrides: Partial<PublicPromotion> = {}): PublicPromotion {
     getDiscountPercent: 100,
     excludeDiscountedProducts: false,
     firstOrderOnly: false,
+    usageLimitPerCustomer: null,
     stackable: true,
     endsAt: null,
     rewardProducts: [],

@@ -1,6 +1,9 @@
 import { getRouterParam, getValidatedQuery, useRuntimeConfig } from 'nuxt/server'
 import { getQuery } from 'h3'
 
+/** Seconds an answer is kept: the TTL behind Django's purges. */
+const PRODUCT_OFFERS_MAX_AGE = 60 * 5
+
 /**
  * Offers that apply to one product.
  *
@@ -25,12 +28,17 @@ import { getQuery } from 'h3'
  * server-side, so without it the panel is monolingual whatever locale
  * the product page is being read in.
  *
- * Cached per tenant, per product AND per language: the offer set is a
- * function of
- * the promotion scopes, which change only when a merchant edits a
- * campaign. The Django ``promotions`` cache surface purges this handler
- * and the rendered ``/products`` pages on any promotion edit, so the
- * TTL is the backstop rather than the mechanism.
+ * Cached per tenant, per product AND per language: the answer follows
+ * the store's campaigns and, for the price a row gives, the product's own
+ * price and category. Django's ``promotions``, ``products`` and
+ * ``categories`` cache surfaces purge this handler and the rendered
+ * ``/products`` pages when one of them changes, so the TTL is the backstop
+ * rather than the mechanism. The prices are the consumer's for every caller:
+ * ``useProductPromotions`` leaves them out for a shopper with a wholesale
+ * price.
+ *
+ * A row holds until its ``validUntil``, the first end among the promotions its
+ * price rests on, and no entry outlives one.
  */
 export default defineCachedRoute(async (event) => {
   requireStoreFeature(event, 'promotions')
@@ -52,12 +60,8 @@ export default defineCachedRoute(async (event) => {
   }
 }, {
   name: 'ProductPromotionList',
-  // Matches the offers listing: an offer is a commercial commitment
-  // with an end date, so serving a stale one means advertising a
-  // discount the cart will refuse.
-  maxAge: 60 * 5,
-  staleMaxAge: 60 * 30,
-  swr: true,
+  maxAge: PRODUCT_OFFERS_MAX_AGE,
+  validUntil: offers => offers.map(({ validUntil }) => validUntil),
   getKey: event =>
     tenantCacheKey(
       event,

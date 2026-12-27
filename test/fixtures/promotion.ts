@@ -1,4 +1,4 @@
-import type { PublicPromotion } from '~~/shared/openapi/types.gen'
+import type { ProductPromotion, PublicPromotion } from '~~/shared/openapi/types.gen'
 
 /**
  * A `PublicPromotion` as `/api/promotions` serves it, valid against the
@@ -26,12 +26,34 @@ export function makePromotion(overrides: Partial<PublicPromotion> = {}): PublicP
     getDiscountPercent: 100,
     excludeDiscountedProducts: false,
     firstOrderOnly: false,
+    usageLimitPerCustomer: null,
     stackable: true,
     endsAt: null,
     rewardProducts: [],
     eligibleProducts: [],
     eligibleProductCount: 0,
     eligibleCategories: [],
+    ...overrides,
+  }
+}
+
+/**
+ * A `ProductPromotion` as `/api/promotions/product/{id}` serves it, valid
+ * against the generated `zProductPromotion`: {@link makePromotion} on the
+ * product itself, from two pieces, so no price of one (`TERMS`).
+ */
+export function makeProductPromotion(overrides: Partial<ProductPromotion> = {}): ProductPromotion {
+  return {
+    ...makePromotion(),
+    targetScope: 'PRODUCTS',
+    minQuantity: 2,
+    relation: 'PRODUCT',
+    standing: 'TERMS',
+    validUntil: null,
+    price: null,
+    priorPrice: null,
+    announcedDiscountPercent: null,
+    pricePerUnit: null,
     ...overrides,
   }
 }
