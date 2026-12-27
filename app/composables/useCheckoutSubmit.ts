@@ -894,10 +894,8 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
             }
             trackCheckoutFailure(e.code)
 
-            // Scroll to top to show the error alert
-            if (import.meta.client) {
-              window.scrollTo({ top: 0, behavior: 'smooth' })
-            }
+            // The alert is at the top of the page.
+            goToPageTop()
             return
           }
 

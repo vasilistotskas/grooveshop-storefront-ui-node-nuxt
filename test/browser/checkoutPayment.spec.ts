@@ -83,7 +83,11 @@ async function openCheckout(design: Design, query = ''): Promise<Page> {
   return page
 }
 
-/** Their checkout at the payment step, with a pay way chosen. */
+/**
+ * Their checkout at the payment step, with a pay way chosen and the total it
+ * comes to. Choosing another than the first asks for one, and until it is there
+ * the button refuses a press; `press` of Playwright waits for nothing.
+ */
 async function atPayment(design: Design, payWay: number): Promise<Page> {
   const page = await openCheckout(design)
   await page.locator('input[autocomplete="email"]').fill('shopper@example.com')
@@ -96,6 +100,7 @@ async function atPayment(design: Design, payWay: number): Promise<Page> {
   await page.locator('input[autocomplete="postal-code"]').fill('10563')
   await forward(page, 'delivery').click()
   await page.locator(`input[type="radio"][value="${payWay}"], button[role="radio"][value="${payWay}"]`).first().click()
+  await forward(page, 'payment').and(page.locator('[aria-disabled="false"]')).waitFor()
   return page
 }
 
@@ -109,6 +114,11 @@ describe.each(DESIGNS)('%s: the online payment view', (design) => {
   it.each(PROVIDERS)('keeps the keyboard with the shopper as it opens, as $provider is tried again, and on the way back', async ({ payWay }) => {
     const page = await atPayment(design, payWay.id)
     const before = asked.get(hostOf(design)) ?? 0
+    let scrolled: number | undefined
+    await page.route('**/create-checkout-session*', async (route) => {
+      scrolled = await page.evaluate(() => window.scrollY)
+      await route.continue()
+    }, { times: 1 })
 
     await forward(page, 'payment').press('Enter')
 
@@ -116,7 +126,8 @@ describe.each(DESIGNS)('%s: the online payment view', (design) => {
     await page.getByText(REFUSAL).first().waitFor()
     expect(await focused(page)).toMatch(/^Ολοκλήρωση πληρωμής$/i)
     await atRest(page)
-    expect(await page.evaluate(() => window.scrollY)).toBe(0)
+    // There before the provider answered, too: what comes then would move a page still on its way.
+    expect([scrolled, await page.evaluate(() => window.scrollY)]).toEqual([0, 0])
 
     // One live region from the first try to the last: a screen reader hears a retry that fails as well.
     const said = page.getByRole('status').filter({ hasText: 'Η σελίδα πληρωμής δεν άνοιξε.' })
@@ -148,7 +159,7 @@ describe.each(DESIGNS)('%s: the online payment view', (design) => {
     await pay.press('Enter')
     await expect.poll(() => sent.length).toBe(1)
     expect([await holdsFocus(), await pay.getAttribute('aria-disabled')]).toEqual([true, 'true'])
-    // By the keys themselves: Playwright's own press waits for a button that says it is off.
+    // The keys go to whatever has the focus.
     await page.keyboard.press('Enter')
     await page.keyboard.press('Space')
 
@@ -177,11 +188,13 @@ describe.each(DESIGNS)('%s: the online payment view', (design) => {
     const retry = page.getByRole('button', { name: 'Δοκιμή Ξανά' })
     const holdsFocus = () => retry.evaluate(button => button === document.activeElement)
     await expect.poll(() => retry.getAttribute('aria-disabled')).toBe('false')
+    await atRest(page)
+    expect(await page.evaluate(() => window.scrollY)).toBe(0)
 
     await retry.press('Enter')
     await expect.poll(() => asked).toBe(2)
     expect([await holdsFocus(), await retry.getAttribute('aria-disabled')]).toEqual([true, 'true'])
-    // By the key itself: Playwright's own press waits for a button that says it is off.
+    // The key goes to whatever has the focus.
     await page.keyboard.press('Enter')
 
     // Still short, and by how much now.

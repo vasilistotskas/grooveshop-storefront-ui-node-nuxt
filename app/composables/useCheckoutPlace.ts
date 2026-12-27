@@ -20,6 +20,6 @@ export function useCheckoutPlace(currentStep: Ref<number>, awaitsOnlinePayment: 
       // The open step is a button in one stepper and plain words in the other.
       focusPlace(step.querySelector('button') ?? step)
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    goToPageTop()
   }, { flush: 'post' })
 }

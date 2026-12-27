@@ -43,7 +43,7 @@ describe.each(STEPPERS)('useCheckoutPlace with $stepper stepper', ({ draw }) => 
     step.value = 1
     await nextTick()
     expect(focused()).toContain('Αποστολή')
-    expect(scrollTo.mock.calls).toEqual([[{ top: 0, behavior: 'smooth' }], [{ top: 0, behavior: 'smooth' }]])
+    expect(scrollTo.mock.calls).toEqual([[{ top: 0, behavior: 'instant' }], [{ top: 0, behavior: 'instant' }]])
   })
 
   it('leaves the focus to the payment view as it opens, and takes it back to the step after it', async () => {
