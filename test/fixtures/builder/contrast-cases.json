@@ -1,5 +1,5 @@
 {
-  "_comment": "WCAG 2.2 contrast, shared by the storefront (shared/utils/contrast.ts, shared/builder/contrastRules.ts) and Django, which vendors this file. ratio: the unrounded ratio to 2 decimals; pass compares the unrounded ratio with min (boundaries: where rounding would flip it); path: where a failed rule is reported (the pointer side, the foreground when both are, /settings when neither is); label: what a rule is called in every language, which Django names a refused publish with (fix: what its Fix does, the editor's). mixes: a side drawn as color-mix(in oklab, mix, toward percent%), interpolated in OKLab (CSS Color 4 matrices), clipped to sRGB and rounded to 8 bits: the colour both sides compute (mixOklab, builder.contrast.mix_oklab), and its ratio against a ground. optional: a side the theme may leave unset, {pointer, fallback}: the colour at the pointer, else the fallback (a literal or a pointer), alone or in a mix; path is its pointer, set or not.",
+  "_comment": "WCAG 2.2 contrast, shared by the storefront (shared/utils/contrast.ts, shared/builder/contrastRules.ts) and Django, which vendors this file. ratio: the unrounded ratio to 2 decimals; pass compares the unrounded ratio with min (boundaries: where rounding would flip it); path: where a failed rule is reported (the pointer side, the foreground when both are, /settings when neither is); label: what a rule is called in every language, which Django names a refused publish with (fix: what its Fix does, the editor's). mixes: a side drawn as color-mix(in <space>, mix, toward percent%), space oklab unless it says srgb: interpolated in OKLab (CSS Color 4 matrices) and clipped to sRGB, or channel by channel in sRGB with halves rounded up, then rounded to 8 bits: the colour both sides compute (mixOklab and mixToward, builder.contrast.mix_oklab and mix_srgb), and its ratio against a ground. optional: a side the theme may leave unset, {pointer, fallback}: the colour at the pointer, else the fallback (a literal or a pointer), alone or in a mix; path is its pointer, set or not.",
   "cases": [
     {
       "why": "black on white: the maximum",
@@ -167,6 +167,66 @@
       "mixed": "#532a01",
       "against": "#ffffff",
       "ratio": "12.36"
+    },
+    {
+      "why": "soft tint of a light page, in sRGB: a ground that reads and a tint that does not",
+      "mix": "#69b7cc",
+      "toward": "#a1a1a1",
+      "percent": 30,
+      "space": "srgb",
+      "mixed": "#7ab0bf",
+      "against": "#3f3f46",
+      "ratio": "4.37"
+    },
+    {
+      "why": "soft tint of a dark page, in sRGB",
+      "mix": "#0e0e10",
+      "toward": "#a1a1a1",
+      "percent": 12,
+      "space": "srgb",
+      "mixed": "#202021",
+      "against": "#f4f4f5",
+      "ratio": "14.81"
+    },
+    {
+      "why": "pure blue toward white in sRGB",
+      "mix": "#0000ff",
+      "toward": "#ffffff",
+      "percent": 20,
+      "space": "srgb",
+      "mixed": "#3333ff",
+      "against": "#000000",
+      "ratio": "3.06"
+    },
+    {
+      "why": "half of an odd step in sRGB rounds up",
+      "mix": "#000000",
+      "toward": "#010101",
+      "percent": 50,
+      "space": "srgb",
+      "mixed": "#010101",
+      "against": "#ffffff",
+      "ratio": "20.87"
+    },
+    {
+      "why": "none mixed in sRGB is the colour itself",
+      "mix": "#7c3aed",
+      "toward": "#ffffff",
+      "percent": 0,
+      "space": "srgb",
+      "mixed": "#7c3aed",
+      "against": "#ffffff",
+      "ratio": "5.70"
+    },
+    {
+      "why": "all mixed in sRGB is the other colour",
+      "mix": "#7c3aed",
+      "toward": "#000000",
+      "percent": 100,
+      "space": "srgb",
+      "mixed": "#000000",
+      "against": "#ffffff",
+      "ratio": "21.00"
     }
   ],
   "rules": [

@@ -212,7 +212,7 @@ const promotion = usePromotionTracking(() => [props.heading, props.headingAccent
           "
           :class="button.ownSize ? 'max-sm:px-2 max-sm:text-sm' : undefined"
         >
-          <span class="text-center text-balance wrap-break-word">{{ label }}</span>
+          <span class="text-center text-balance">{{ label }}</span>
         </PageSectionButton>
       </div>
 

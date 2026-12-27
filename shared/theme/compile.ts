@@ -14,8 +14,8 @@ function deepShadeOf(accent: string): string {
   return `#${[0, 1, 2].map(index => channel(index).toString(16).padStart(2, '0')).join('')}`
 }
 
-/** `colour` moved `percent` of the way to `target` in sRGB, what `color-mix(in srgb, <colour>, <target> <percent>%)` draws. */
-function mixToward(colour: string, target: '#000000' | '#ffffff', percent: number): string {
+/** `colour` moved `percent` of the way to `target` in sRGB, what `color-mix(in srgb, <colour>, <target> <percent>%)` draws. Django's `builder.contrast.mix_srgb` is the same function. */
+export function mixToward(colour: string, target: string, percent: number): string {
   const channel = (hex: string, index: number) => Number.parseInt(hex.slice(1 + index * 2, 3 + index * 2), 16)
   return `#${[0, 1, 2].map(index => Math.round(channel(colour, index) * (100 - percent) / 100 + channel(target, index) * percent / 100).toString(16).padStart(2, '0')).join('')}`
 }

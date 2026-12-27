@@ -11,7 +11,7 @@ mockNuxtImport('useBuilderSurface', () => () => surface.current)
 /** The elements drawn from a list of items: tabs, an accordion, steps, a timeline. */
 const badge = (nodeId: string, label = nodeId): ElementItem => ({ type: 'badge', part: { nodeId, label } })
 const notice = (nodeId: string): ElementItem => ({ type: 'alert', part: { nodeId, title: `Κλειστά ${nodeId}`, close: true } })
-const EMPTY = 'Κενό στοιχείο: πάτησέ το για να το συμπληρώσεις'
+const EMPTY = 'Κενό στοιχείο: πατήστε το για να το συμπληρώσετε'
 
 async function mountElement(type: string, items: UiPart[], part: Partial<UiPart> = {}, canvas = false) {
   surface.current = canvas ? 'canvas' : null

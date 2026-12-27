@@ -17,6 +17,7 @@ let storefront: Storefront
 
 const SHARE_TOKEN = 'share-preview-menu-token-0000'
 const EMPTY_MENUS_TOKEN = 'share-preview-empty-menu-0000'
+const UNREAD_TOKEN = 'share-preview-unread-posts-0000'
 const PREVIEW_LINK = 'Πρόχειρη επικοινωνία'
 
 const PREVIEW_HEADER = {
@@ -35,6 +36,17 @@ const PREVIEW_HEADER = {
   order: ['menu'],
 }
 
+/** A post only this header's section shows, and Django cannot read. */
+const UNREAD_POST = 987_654
+const UNREAD_HEADER = {
+  ...PREVIEW_HEADER,
+  sections: {
+    news: { type: 'free_section@1', settings: { heading: 'Νέα' }, blocks: { posts: { type: 'blog_posts@1', settings: { posts: { mode: 'picked', ids: [UNREAD_POST] } } } }, blockOrder: ['posts'] },
+    ...PREVIEW_HEADER.sections,
+  },
+  order: ['news', 'menu'],
+}
+
 const CONTACT_PAGE = {
   key: 'template:contact',
   version: 1,
@@ -48,16 +60,18 @@ beforeAll(async () => {
   storefront = await startStorefront({
     upstream: (req, res, url) => {
       const path = url.pathname.replace('/api/v1', '')
-      if (path === `/builder/preview/${SHARE_TOKEN}/contact`) {
+      for (const [token, header] of [[SHARE_TOKEN, PREVIEW_HEADER], [UNREAD_TOKEN, UNREAD_HEADER]] as const) {
+        if (path !== `/builder/preview/${token}/contact`) continue
         return sendJson(res, {
           release: 1,
           locale: 'el',
           embeddedVideos: [],
           theme: null,
-          groups: { header: PREVIEW_HEADER },
+          groups: { header },
           page: CONTACT_PAGE,
         })
       }
+      if (url.search.includes(String(UNREAD_POST))) return sendJson(res, { detail: 'down' }, 503)
       if (path === `/builder/preview/${EMPTY_MENUS_TOKEN}/contact`) {
         return sendSavedPage(res, 'contact', CONTACT_PAGE.sections)
       }
@@ -128,6 +142,16 @@ describe.each(DESIGNS)('in the design %s', (design) => {
       expect(await headerNavTexts(page), `visit ${visit}`).toEqual([PREVIEW_LINK])
       await page.close()
     }
+    expect([...faults]).toEqual([])
+  })
+
+  it('says that a section around the header could not be read, over the page it draws all the same', async () => {
+    const { statusCode, body } = await storefront.request(design, `/_builder/preview/${UNREAD_TOKEN}/contact`)
+
+    expect(statusCode).toBe(200)
+    expect(body).toContain('Κάποια στοιχεία δεν φορτώθηκαν')
+    expect(body).toContain(PREVIEW_LINK)
+    expect((await storefront.request(design, `/_builder/preview/${SHARE_TOKEN}/contact`)).body).not.toContain('Κάποια στοιχεία δεν φορτώθηκαν')
     expect([...faults]).toEqual([])
   })
 

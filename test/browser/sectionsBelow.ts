@@ -41,6 +41,9 @@ export function heldAnswers() {
   }
 }
 
+/** What moved on the page, from the moment it is counted. */
+type Counted = { counted: { shifts: string[], from: number } }
+
 /** A visitor whose pages tell what moved in their main part, but for `settles`: what comes alive there on any page of its kind. */
 export async function watchedVisitor(storefront: Storefront, viewport: Viewport, settles: string): Promise<BrowserContext> {
   const visitor = await storefront.browser.newContext({ locale: 'el-GR', viewport: VIEWPORTS[viewport] })
@@ -50,9 +53,11 @@ export async function watchedVisitor(storefront: Storefront, viewport: Viewport,
   await visitor.route('**/products/**', route => route.abort())
   await visitor.addInitScript((settles) => {
     const shifts: string[] = []
-    Object.assign(window, { shifts })
+    const counted = { shifts, from: 0 }
+    Object.assign(window, { counted })
     new PerformanceObserver((list) => {
       for (const shift of list.getEntries() as (PerformanceEntry & { value: number, sources: { node: Node | null }[] })[]) {
+        if (shift.startTime < counted.from) continue
         // The header's icons settle as any page comes alive: what sections can move is what is beside them in the
         // page's main part, and the footer after it, whole.
         const moved = shift.sources.filter(({ node }) => {
@@ -75,6 +80,31 @@ export async function openLive(visitor: BrowserContext, address: string): Promis
   await live(page)
   return page
 }
+/**
+ * Opens the page and starts to count what moves once the browser has drawn all the server sent: its scripts wait till
+ * then, since a line drawn while its last part is still on the way moves by itself, with no script and no section.
+ */
+export async function openDrawn(visitor: BrowserContext, address: string): Promise<Page> {
+  const { promise, resolve } = Promise.withResolvers<true>()
+  await visitor.route('**/_nuxt/*.js', async (route) => {
+    await promise
+    await route.fallback()
+  })
+  const page = await visitor.newPage()
+  page.setDefaultTimeout(15000)
+  await page.goto(address, { waitUntil: 'commit' })
+  await page.waitForFunction(() => document.readyState === 'interactive')
+  await drawn(page)
+  // By its own time: the browser tells of a shift a moment after it.
+  await page.evaluate(() => {
+    const { counted } = window as unknown as Counted
+    counted.from = performance.now()
+    counted.shifts.length = 0
+  })
+  resolve(true)
+  await live(page)
+  return page
+}
 /** Goes to `path` from a link of the store. */
 export const goInside = (page: Page, path: string) => page.evaluate(path => void window.useNuxtApp!().$router.push(path), path)
 /** Once what was just done to the page is drawn, and the frame's layout shifts are told. */
@@ -83,7 +113,7 @@ export const drawn = (page: Page) => page.evaluate(() => new Promise<void>(resol
 export const placeLetGo = (page: Page) => page.locator('.h-lvh').waitFor({ state: 'detached' })
 export async function shiftsOf(page: Page): Promise<string[]> {
   await drawn(page)
-  return page.evaluate(() => (window as unknown as { shifts: string[] }).shifts)
+  return page.evaluate(() => (window as unknown as Counted).counted.shifts)
 }
 /** What the page's main part says, a line each. */
 export const wordsOf = async (page: Page) => (await page.locator('#main-content').innerText()).split('\n').map(line => line.trim()).filter(Boolean)

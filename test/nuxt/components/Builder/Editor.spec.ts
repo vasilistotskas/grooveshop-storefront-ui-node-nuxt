@@ -358,7 +358,7 @@ describe('the preview', () => {
   it('shows the preview once drawn, and says when it could not be updated, offering to try again', async () => {
     const wrapper = await openWithCanvas()
 
-    tell({ type: 'drawn' })
+    tell({ type: 'drawn', readFailed: false })
     await flushPromises()
     expect(wrapper.text()).not.toContain('Η προεπισκόπηση σχεδιάζεται')
 
@@ -367,6 +367,27 @@ describe('the preview', () => {
     expect(wrapper.text()).toContain('Η προεπισκόπηση δεν ενημερώθηκε')
     await wrapper.findAll('button').find(button => button.text() === 'Δοκιμή ξανά')!.trigger('click')
     expect(sent).toHaveBeenCalledTimes(1)
+  })
+
+  it('says that a section could not be read, on the page or around it, until a draw reads it', async () => {
+    const wrapper = await openWithCanvas()
+    const texts = componentTexts(canvasSource, 'Canvas.vue')
+    const said = () => wrapper.text().includes(texts.t('readFailed.title'))
+
+    tell({ type: 'drawn', readFailed: true })
+    await flushPromises()
+    expect(said()).toBe(true)
+
+    await wrapper.findAll('button').find(button => button.text() === texts.t('failed.retry'))!.trigger('click')
+    expect(sentKeys()).toHaveLength(1)
+    // A draw that fails altogether has a message of its own.
+    tell({ type: 'failed' })
+    await flushPromises()
+    expect([said(), wrapper.text().includes(texts.t('failed.title'))]).toEqual([false, true])
+
+    tell({ type: 'drawn', readFailed: false })
+    await flushPromises()
+    expect(said()).toBe(false)
   })
 
   describe('when the store refuses a save for the page as a whole', () => {
@@ -424,7 +445,7 @@ describe('the preview', () => {
   it('takes no message from another window', async () => {
     const wrapper = await openWithCanvas()
 
-    tell({ type: 'drawn' }, new MessageChannel().port1)
+    tell({ type: 'drawn', readFailed: false }, new MessageChannel().port1)
     await flushPromises()
 
     expect(wrapper.text()).toContain('Η προεπισκόπηση σχεδιάζεται')
@@ -1079,6 +1100,43 @@ describe('editing the structure of a page', () => {
       await vi.waitFor(() => expect(document.body.textContent).toContain(componentTexts(publishSource, 'Publish.vue').t('done.description', { number: 7 })))
     })
 
+    it.each([
+      ['a page of the design with nothing without its sections', 'template:about', []],
+      ['a page the store made', 'page:lookbook', []],
+      ['one whose every section is hidden', 'template:vision', [{ type: 'rich_text@1', disabled: true, settings: {} }]],
+    ])('does not pick %s that nobody has written, says so where it is picked by hand, and publishes the header without it', async (_, key, held) => {
+      const sections = Object.fromEntries(held.map((node, at) => [`s${at}`, node]))
+      const never = { publishedVersion: null, hasUnpublishedChanges: true }
+      const texts = componentTexts(publishSource, 'Publish.vue')
+      api.routes({
+        ...BRAND_GUIDE_ROUTE,
+        '/api/builder/documents': [...LIST, { ...row(key, key.split(':')[0]!), ...never }],
+        [documentUrl(key)]: { ...detail(key, key.split(':')[0]!, { sections, order: Object.keys(sections) }), ...never },
+        [documentUrl('group:header')]: { ...HEADER, hasUnpublishedChanges: true },
+        [documentUrl('group:footer')]: FOOTER,
+        [CHECK_URL]: { ...CHECK_OK, changed: ['group:header'] },
+        '/api/builder/presence': NOBODY_ELSE,
+        [SCHEDULES_URL]: NO_SCHEDULES,
+        [PUBLISH_URL]: RELEASE,
+      })
+      const wrapper = await open(`/_builder?doc=${key}`)
+      await openPublish(wrapper)
+      const dialog = () => document.querySelector('[role="dialog"]')!.textContent!
+      const boxes = () => [...document.querySelectorAll<HTMLElement>('[role="dialog"] [role="checkbox"]')]
+      // The page, the header, the phone's menu nobody has made, the footer.
+      expect(boxes().map(box => box.getAttribute('aria-checked'))).toEqual(['false', 'true', 'false', 'false'])
+      expect(dialog()).toContain(texts.t('blank.item'))
+      expect(dialog()).not.toContain(texts.t('blank.description'))
+
+      boxes()[0]!.click()
+      await vi.waitFor(() => expect(dialog()).toContain(texts.t('blank.description')))
+      boxes()[0]!.click()
+      await vi.waitFor(() => expect(dialog()).not.toContain(texts.t('blank.description')))
+      dialogButton('Δημοσίευση τώρα').click()
+      await vi.waitFor(() => expect(api.callsTo(PUBLISH_URL)).toHaveLength(1))
+      expect(api.callsTo(PUBLISH_URL)[0]!.options.body.documents).toEqual(['group:header'])
+    })
+
     it('says before publishing what Django’s check finds, by document, each with a way to its node, and holds the publish', async () => {
       api.routes({
         ...BRAND_GUIDE_ROUTE,
@@ -1711,7 +1769,7 @@ describe('editing the structure of a page', () => {
       await conflicted()
       api.routes({ ...BRAND_GUIDE_ROUTE, [DRAFT_URL]: () => ({ ...HOME, draftRevision: 7 }) })
 
-      clickInDocument('Κράτησε τη δική μου')
+      clickInDocument('Διατήρηση της δικής μου')
       await flushPromises()
 
       expect(api.callsTo(DRAFT_URL).at(-1)!.options.headers).toEqual({ 'If-Match': '6' })
@@ -1722,7 +1780,7 @@ describe('editing the structure of a page', () => {
       const wrapper = await conflicted()
       await vi.waitFor(() => expect(document.body.textContent).toContain('Οι δύο εκδοχές διαφέρουν σε:'))
 
-      clickInDocument('Φόρτωσε την αποθηκευμένη')
+      clickInDocument('Φόρτωση της αποθηκευμένης')
       await flushPromises()
 
       expect(pageRows(wrapper)).toEqual(['Νέες αφίξεις, Πλέγμα προϊόντων'])
@@ -1960,7 +2018,7 @@ describe('editing the structure of a page', () => {
 
       expect(api.callsTo(THEME_DRAFT_URL).at(-1)!.options.headers).toEqual({ 'If-Match': '2' })
       await vi.waitFor(() => expect(document.body.textContent).toContain(componentTexts(conflictSource, 'ConflictDialog.vue').t('title', { name: 'Nikos', document: labels.documents.theme })))
-      const loadTheirs = () => [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find(item => item.textContent?.trim() === 'Φόρτωσε την αποθηκευμένη')
+      const loadTheirs = () => [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find(item => item.textContent?.trim() === 'Φόρτωση της αποθηκευμένης')
       await vi.waitFor(() => expect(loadTheirs()?.disabled).toBe(false))
       loadTheirs()!.click()
       await flushPromises()

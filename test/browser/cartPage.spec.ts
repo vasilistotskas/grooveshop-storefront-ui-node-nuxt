@@ -4,7 +4,7 @@ import { BROWSER_ACCEPT, requestAs } from '../helpers/e2e'
 import { CART_PAGES, CART_STATES, WORDS, cartCookie, cartStoreUpstream, holdCart, letGo } from './cartStore'
 import type { CartState } from './cartStore'
 import { STORE_TEXT } from './listingStore'
-import { VIEWPORTS, among, drawn, faultsOnceChanged, goInside, live, mainOf, openLive, placeLetGo, shiftsOf, watchedVisitor, wordsOf } from './sectionsBelow'
+import { VIEWPORTS, among, drawn, faultsOnceChanged, goInside, live, mainOf, openDrawn, openLive, placeLetGo, shiftsOf, watchedVisitor, wordsOf } from './sectionsBelow'
 import type { Viewport } from './sectionsBelow'
 import { DESIGNS, faults } from './store'
 import type { Design } from './store'
@@ -80,7 +80,7 @@ describe.concurrent.each(DESIGNS)('the cart in the design %s', (design) => {
   it.each(Object.keys(VIEWPORTS) as Viewport[])('has the store\'s sections with nothing moving when they come, on a %s', async (viewport) => {
     for (const [word, state] of [['long', 'full'], ['short', 'full'], ['long', 'empty'], ['short', 'empty']] as const) {
       const { visitor, address } = await visitorOf(design, word, state, viewport)
-      const page = await openLive(visitor, address)
+      const page = await openDrawn(visitor, address)
       await page.getByText(WORDS.last).waitFor({ state: 'attached' })
       expect(await shiftsOf(page)).toEqual([])
       // No room is left once the visitor has read to the end.
@@ -101,11 +101,8 @@ describe.concurrent.each(DESIGNS)('the cart in the design %s', (design) => {
   it('keeps its place for a visitor who scrolled to the end before they came', async () => {
     const { visitor, address } = await visitorOf(design, 'waits', 'empty', 'phone')
     // The suggestions hold the sections up for the second they have.
-    const page = await visitor.newPage()
-    const suggested = page.waitForResponse('**/api/recommendations?**')
-    await page.goto(address, { waitUntil: 'commit' })
-    await page.locator('footer').last().waitFor()
-    await live(page)
+    const suggested = visitor.waitForEvent('response', answer => answer.url().includes('/api/recommendations?'))
+    const page = await openDrawn(visitor, address)
     await page.evaluate(() => {
       // A browser that keeps what is read in its place by itself (scroll anchoring, not every one has it) hides a jump.
       document.documentElement.style.overflowAnchor = 'none'

@@ -7,7 +7,7 @@ import type { FakeDjangoHandler } from '../helpers/e2e'
 import { ACCOUNT_PAGES, NO_APP, accountStoreUpstream, shopperCookie, signIn } from './accountStore'
 import { STORE_TEXT, savedWith } from './listingStore'
 import type { Saved } from './listingStore'
-import { VIEWPORTS, among, drawn, faultsOnceChanged, goInside, heldAnswers, live, mainOf, openLive, placeLetGo, shiftsOf, watchedVisitor, wordsOf } from './sectionsBelow'
+import { VIEWPORTS, among, drawn, faultsOnceChanged, goInside, heldAnswers, live, mainOf, openDrawn, openLive, placeLetGo, shiftsOf, watchedVisitor, wordsOf } from './sectionsBelow'
 import type { Viewport } from './sectionsBelow'
 import { DESIGNS, faults, sendSavedPage, wordOf } from './store'
 import type { Design } from './store'
@@ -136,7 +136,7 @@ describe.concurrent.each(DESIGNS)('the account in the design %s', (design) => {
     for (const word of ['long', 'short']) {
       const { visitor, at } = await shopperOf(design, word, viewport)
       await Promise.all(PAGES.map(async (path) => {
-        const page = await openLive(visitor, at(path))
+        const page = await openDrawn(visitor, at(path))
         const section = page.getByText(WORDS.last)
         await section.waitFor({ state: 'attached' })
         // The column: whatever holds both the page and the sections, next to the account's menu.

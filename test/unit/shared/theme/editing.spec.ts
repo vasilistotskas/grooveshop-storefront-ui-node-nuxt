@@ -127,6 +127,24 @@ describe('fixContrast', () => {
     expect({ ...fixed.colors.light, ground: undefined }).toEqual({ ...theme.colors.light, ground: undefined })
   })
 
+  // Where the ground itself reads and its soft tint does not: the page mixes the tint in sRGB, and so does the rule.
+  it.each([
+    [null, 'light', '#69b7cc'],
+    ['volt', 'dark', '#985f43'],
+  ] as const)('fixes the text on the soft tint of design %s, %s, by moving the ground it washes, just enough', (design, scheme, ground) => {
+    const theme = themeDefaultsFor(design)
+    theme.colors[scheme].ground = ground
+    const rules = themeContrastRulesFor(design)
+    const [plain, soft] = ['ground-text', 'soft-text'].map(pair => rules.find(({ id }) => id === `${pair}-${scheme}`)!)
+    expect(evaluateContrastRules(theme, [plain!, soft!]).map(({ pass }) => pass)).toEqual([true, false])
+
+    const fixed = fixContrast(theme, soft!, rules)
+
+    const [after, tint] = evaluateContrastRules(fixed, [plain!, soft!])
+    expect([after!.pass, tint!.pass, tint!.ratio < 4.7]).toEqual([true, true, true])
+    expect({ ...fixed.colors[scheme], ground }).toEqual(theme.colors[scheme])
+  })
+
   it('moves the secondary text where a white ground has no room, never the ground under the store\'s dark text', () => {
     const { colors } = themeDefaultsFor(null)
     const theme = { ...themeDefaultsFor(null), colors: { ...colors, light: withScaleColour(colors.light, 'neutral', '#64748b', null, 'light') } }
@@ -150,12 +168,12 @@ describe('fixContrast', () => {
     const rules = themeContrastRulesFor(design)
     const stopping = (theme: ThemeSettings) => evaluateContrastRules(theme, rules).filter(({ rule, pass }) => rule.severity === 'error' && !pass).map(({ rule }) => rule.id)
 
-    it.each((['light', 'dark'] as const).flatMap(scheme => (['neutral', 'ground', 'ink', 'accent', 'action'] as const).map(colour => [colour, scheme] as const)))('fixes what any %s in the %s scheme breaks, and breaks nothing that stops a publish', (colour, scheme) => {
+    it.each((['light', 'dark'] as const).flatMap(scheme => (['neutral', 'primary', 'ground', 'ink', 'accent', 'action'] as const).map(colour => [colour, scheme] as const)))('fixes what any %s in the %s scheme breaks, and breaks nothing that stops a publish', (colour, scheme) => {
       const wrong: string[] = []
       let fixes = 0
       for (const value of COLOURS) {
         const theme = themeDefaultsFor(design)
-        theme.colors[scheme] = colour === 'neutral' ? withScaleColour(theme.colors[scheme], colour, value, design, scheme) : { ...theme.colors[scheme], [colour]: value }
+        theme.colors[scheme] = colour === 'neutral' || colour === 'primary' ? withScaleColour(theme.colors[scheme], colour, value, design, scheme) : { ...theme.colors[scheme], [colour]: value }
         const before = stopping(theme)
         for (const { rule, pass } of evaluateContrastRules(theme, rules)) {
           if (pass) continue
@@ -167,8 +185,8 @@ describe('fixContrast', () => {
       }
 
       expect(wrong).toEqual([])
-      // Groove Volt reads no neutral: its surfaces and text are its own.
-      expect(fixes > 0).toBe(design === null || colour !== 'neutral')
+      // Groove Volt reads no neutral: its surfaces and text are its own. A primary is read under the text on the soft tint alone, and over the designs' own grounds it fails there only on a light page of a store with its own templates.
+      expect(fixes > 0).toBe(colour === 'primary' ? design === null && scheme === 'light' : design === null || colour !== 'neutral')
     })
   })
 

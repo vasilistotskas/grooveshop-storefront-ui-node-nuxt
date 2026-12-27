@@ -139,8 +139,8 @@ const textLink = computed(() => !!props.button?.ownLook && props.button.ownSize 
             v-bind="button.mark"
             :to="button.to"
             class="
-              inline-flex min-h-11 shrink-0 items-center gap-1.5 px-1 text-sm
-              font-semibold text-accent
+              inline-flex min-h-11 max-w-full shrink-0 items-center gap-1.5 px-1
+              text-sm font-semibold wrap-anywhere text-accent
               hover:underline
               focus-visible:outline-2 focus-visible:outline-secondary
               sm:text-[0.9375rem]

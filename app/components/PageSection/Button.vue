@@ -7,6 +7,11 @@ import type { ButtonProps } from '@nuxt/ui'
  * a section passes besides (a class, an arrow, a `ui`) goes on top of it, and
  * what the merchant set of the button's own on top of both (`more`).
  *
+ * It is never wider than its place, and a label with no room for one line takes
+ * more, where Nuxt UI would cut it: a shopper has to read what a button does,
+ * and one as wide as its words makes a phone's page scroll sideways. It breaks a
+ * word with no place to break too, so a row or a grid never measures it by one.
+ *
  * A link is a link. A button with an action (`BUILDER_ACTION_TARGETS`) is a
  * `<button>` with the section's look, and the action's own component, which
  * draws nothing itself, says what it is called, what a click does and what
@@ -33,13 +38,18 @@ const linkTo = useLinkTo()
 const avatarPicture = { img: resolveComponent('ImgWithFallback') }
 const NO_SLOTS: ReadonlySet<string> = new Set()
 
-/** The section's own, then what else the merchant set: a style joins the section's part by part, and the merchant's step is the one that shows. */
+/** What every button has, by its part: it keeps to its place, and its words take the lines they need. */
+const FITS: Readonly<Record<string, string>> = {
+  base: 'max-w-full wrap-anywhere',
+  label: 'overflow-visible text-center whitespace-normal',
+}
+
+/** The section's own, then what else the merchant set: a style joins the section's part by part, over what every button has, and the merchant's step is the one that shows. */
 const dressed = computed(() => {
-  if (!props.button.more) return attrs
-  const { ui, ...more } = settingProps('button', props.button.more, { linkTo, avatarPicture, slots: NO_SLOTS })
-  if (!ui) return { ...attrs, ...more }
-  const given = attrs.ui as Record<string, unknown> | undefined
-  return { ...attrs, ...more, ui: { ...given, ...Object.fromEntries(Object.entries(ui).map(([part, classes]) => [part, [given?.[part], classes]])) } }
+  const { ui, ...more } = settingProps('button', props.button.more ?? {}, { linkTo, avatarPicture, slots: NO_SLOTS })
+  const layers = [FITS, attrs.ui, ui] as (Record<string, unknown> | undefined)[]
+  const parts = new Set(layers.flatMap(layer => Object.keys(layer ?? {})))
+  return { ...attrs, ...more, ui: Object.fromEntries([...parts].map(part => [part, layers.map(layer => layer?.[part])])) }
 })
 
 /** Off by the merchant's word, whatever its action would allow. */
