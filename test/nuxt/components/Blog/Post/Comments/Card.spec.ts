@@ -20,14 +20,18 @@ mockNuxtImport('$api', () => api)
 const { toastAdd } = vi.hoisted(() => ({ toastAdd: vi.fn() }))
 // One session every caller shares (the card and the sign-in dialog read the
 // same one), so a test can sign the reader in while the dialog is open.
-const { loggedIn } = await vi.hoisted(async () => ({ loggedIn: (await import('vue')).ref(true) }))
+const { loggedIn, ready } = await vi.hoisted(async () => {
+  const { ref } = await import('vue')
+  return { loggedIn: ref(true), ready: ref(true) }
+})
 mockNuxtImport('useToast', () => () => ({ add: toastAdd }))
 // The full surface: the app's auth plugin reads it at boot.
 mockNuxtImport('useUserSession', () => () => ({
   loggedIn,
   user: ref({ id: 7 }),
   session: ref({}),
-  ready: ref(true),
+  ready,
+  error: ref(null),
   fetch: () => Promise.resolve(),
   clear: () => Promise.resolve(),
 }))
@@ -202,6 +206,22 @@ describe.each(trees(BlogPostCommentsCard, WebsideBlogPostCommentsCard))('$tree B
     expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ title: 'Σφάλμα δημιουργίας σχολίου', color: 'error' }))
     expect(wrapper.emitted('reply-add')).toBeUndefined()
     expect(wrapper.find('[data-test="send-reply"]').exists()).toBe(true)
+  })
+
+  it('waits for the session before it decides who taps reply, and opens it once for two taps', async () => {
+    loggedIn.value = false
+    ready.value = false
+    const wrapper = await mount()
+    const reply = wrapper.findAll('button').find(b => b.attributes('aria-label') === 'Απάντηση')!
+    await reply.trigger('click')
+    await reply.trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-test="login-modal"]').exists()).toBe(false)
+
+    loggedIn.value = true
+    ready.value = true
+    await vi.waitFor(() => expect(wrapper.find('[data-test="send-reply"]').exists()).toBe(true))
+    expect(wrapper.find('[data-test="login-modal"]').exists()).toBe(false)
   })
 
   describe('a guest taps reply', () => {

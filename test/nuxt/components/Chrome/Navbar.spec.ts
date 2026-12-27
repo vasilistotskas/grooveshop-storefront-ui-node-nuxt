@@ -307,16 +307,14 @@ describe('Chrome/Navbar', () => {
     expect(hidden.find('[data-test="cart"]').exists()).toBe(false)
   })
 
-  it.each([
-    { name: 'a guest to sign in', loggedIn: false, href: '/account/login?next=/products' },
-    { name: 'a member to their favourites', loggedIn: true, href: '/account/favourites/products' },
-  ])('sends $name from the favourites button', async ({ loggedIn, href }) => {
+  // The page's own guard sends a guest to sign in: a cached page does not know yet who presses.
+  it.each([false, true])('leads to the favourites from their button, signed in or not: %s', async (loggedIn) => {
     setTenantFeatures({ blog: true })
     session.loggedIn.value = loggedIn
 
     const wrapper = await mountNavbar('/products')
 
-    expect(wrapper.find(`a[aria-label="${t('favourites')}"]`).attributes('href')).toBe(href)
+    expect(wrapper.find(`a[aria-label="${t('favourites')}"]`).attributes('href')).toBe('/account/favourites/products')
   })
 
   it('draws no account control and links nothing in the account on a store without customer accounts', async () => {

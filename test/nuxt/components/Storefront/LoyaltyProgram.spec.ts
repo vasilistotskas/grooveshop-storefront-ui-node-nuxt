@@ -124,7 +124,7 @@ describe('Storefront/LoyaltyProgram', () => {
     it('offers a guest the way in, and a member the shop and their points', async () => {
       const guest = await mountPage()
       // Each brings the shopper back to the page (here `/`).
-      expect(guest.findAll('a').map(link => link.attributes('href'))).toEqual(expect.arrayContaining(['/account/signup?next=/', '/account/login?next=/']))
+      expect(guest.findAll('a').map(link => link.attributes('href'))).toEqual(expect.arrayContaining(['/account/signup?next=/%23main-content', '/account/login?next=/%23main-content']))
 
       session.loggedIn.value = true
       const member = await mountPage()

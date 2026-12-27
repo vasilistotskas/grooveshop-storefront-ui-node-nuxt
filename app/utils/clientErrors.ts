@@ -92,6 +92,12 @@ export function createNavigationTarget() {
     settle(to: RouteLike) {
       if (pending?.to === to) pending = undefined
     },
+    /** The visitor chose the page they are on: whatever was on its way is given up. */
+    stay() {
+      pending = undefined
+    },
+    /** Whether `at` is where the visitor is going, or, with no navigation on its way, where they are (`current`, the router's route). */
+    leadsTo: (at: RouteLike, current: RouteLike) => (pending?.to ?? current) === at,
     /** The navigation threw. */
     fail(to: RouteLike) {
       if (pending?.to === to) pending.failed = true
@@ -107,7 +113,8 @@ const navigationTargets = new WeakMap<object, ReturnType<typeof createNavigation
 /**
  * The navigation target of one Nuxt app, shared by the route middleware that
  * sets it (`0.navigation-target.global.ts`), the error-reporting plugin that
- * reads and settles it and the chunk-reload plugin that reads it. Keyed by the app, so no state outlives it.
+ * reads and settles it, and what else reads it: the chunk-reload plugin and
+ * what waits before it moves the visitor (`useSignedInAt`). Keyed by the app, so no state outlives it.
  */
 export function navigationTargetOf(nuxtApp: object): ReturnType<typeof createNavigationTarget> {
   let target = navigationTargets.get(nuxtApp)

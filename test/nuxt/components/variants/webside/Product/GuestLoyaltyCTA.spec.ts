@@ -22,7 +22,7 @@ describe('webside Product/GuestLoyaltyCTA', () => {
     expect(wrapper.text()).toContain('+24')
     expect(wrapper.text()).toContain('Κέρδισε 24 πόντους')
     // And back to the page it is on once signed up (here `/`).
-    expect(wrapper.find('a').attributes('href')).toBe('/account/signup?next=/')
+    expect(wrapper.find('a').attributes('href')).toBe('/account/signup?next=/%23main-content')
   })
 
   it('renders nothing when the product earns no points', async () => {

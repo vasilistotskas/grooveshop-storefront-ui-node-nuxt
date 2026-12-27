@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, onTestFinished, vi } from 'vitest'
 import { computed, ref } from 'vue'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
+import type { RouteLocationNormalized } from 'vue-router'
 import type { ListProductReviewsResponse, ProductReviewDetail } from '~~/shared/openapi/types.gen'
 import Section from '~/components/Product/Reviews/Section.vue'
 import { makeProduct, makeProductReview } from '~~/test/fixtures/product'
@@ -34,6 +35,7 @@ mockNuxtImport('useUserSession', () => () => ({
   user: computed(() => session.loggedIn.value ? { id: 7 } : null),
   session: ref({}),
   ready: session.ready,
+  error: ref(null),
   fetch: () => Promise.resolve(),
   clear: () => Promise.resolve(),
 }))
@@ -181,6 +183,18 @@ describe('Product/Reviews/Section', () => {
       session.ready.value = true
 
       await vi.waitFor(() => expect(wrapper.find('[data-sheet]').exists()).toBe(true))
+      expect(navigateToMock).not.toHaveBeenCalled()
+    })
+
+    it('moves nobody who has gone on to another page before the session came', async () => {
+      session.ready.value = false
+      await mountSection()
+      const elsewhere = useRouter().resolve('/blog') as unknown as RouteLocationNormalized
+      navigationTargetOf(useNuxtApp()).start(elsewhere)
+      onTestFinished(() => navigationTargetOf(useNuxtApp()).settle(elsewhere))
+      session.ready.value = true
+      await flushPromises()
+
       expect(navigateToMock).not.toHaveBeenCalled()
     })
 
