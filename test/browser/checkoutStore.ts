@@ -52,6 +52,15 @@ async function bodyOf(req: Parameters<FakeDjangoHandler>[0]): Promise<Record<str
 /** An order's reads and writes, and for the rest the account's and the store's own. */
 export const checkoutStoreUpstream: FakeDjangoHandler = async (req, res, url) => {
   const path = url.pathname.replace('/api/v1', '')
+  const host = String(req.headers['x-forwarded-host'] ?? '')
+  if (host.startsWith('no-delivery.')) {
+    if (req.method === 'GET' && path === '/country' && url.searchParams.get('shippable') === 'true') {
+      return sendJson(res, paged([]))
+    }
+    if (req.method === 'GET' && path === '/shipping/policy') {
+      return sendJson(res, [])
+    }
+  }
   switch (`${req.method} ${path}`) {
     case 'GET /cart':
       return sendJson(res, CART)
