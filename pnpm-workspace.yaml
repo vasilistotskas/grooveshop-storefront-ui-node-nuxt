@@ -69,6 +69,12 @@ allowBuilds:
   sharp: true
   unrs-resolver: true
   vue-demi: true
+# Each patch says in its header what it fixes and when it goes. pnpm refuses to
+# install when a patched version moves without its patch.
+#
+# @vue/runtime-core: a component whose script was lost once kept nothing of what
+# the server drew (storefront #969).
+#
 # reka-ui's SwitchRoot, CheckboxRoot and Radio copy their `<label for>`
 # into an aria-label even when the control already has a native label
 # (`el.labels`). They read it with `innerText` while rendering, which
@@ -77,10 +83,9 @@ allowBuilds:
 # per tap on an emulated phone at 4x CPU (storefront #156). The control is a
 # `<button>`, so the browser already names it from that label, hidden
 # content handled; a control with no native label keeps the copy.
-#
-# @nuxt/ui pins reka-ui exactly; pnpm refuses to install if the pinned
-# version moves without the patch moving with it.
+# @nuxt/ui pins reka-ui exactly.
 patchedDependencies:
+  '@vue/runtime-core@3.5.48': patches/@vue__runtime-core@3.5.48.patch
   reka-ui@2.11.0: patches/reka-ui@2.11.0.patch
 permissions:
   '@nuxtjs/seo':

@@ -142,6 +142,13 @@ export async function holdBack(visitor: BrowserContext, path: string): Promise<{
   return { arrives: () => resolve(true) }
 }
 
+/** Makes `visitor` a browser that keeps nothing: it refuses `sessionStorage` on every page. */
+export async function keepNothing(visitor: BrowserContext): Promise<void> {
+  await visitor.addInitScript(() => Object.defineProperty(window, 'sessionStorage', { get: () => {
+    throw new DOMException('refused', 'SecurityError')
+  } }))
+}
+
 const componentChunks = new Set(Object.entries(manifest).filter(([path]) => path.startsWith('components/')).map(([, { file }]) => chunkUrl(file)))
 /** Whether the script at `url` is one component's own. */
 export const isComponentChunk = (url: string) => componentChunks.has(url)
