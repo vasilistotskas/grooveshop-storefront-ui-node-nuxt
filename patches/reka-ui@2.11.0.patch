@@ -45,6 +45,17 @@ Local fixes to reka-ui 2.11.0's built files. Drop each once upstream ships it.
    And `handleMultipleCharacter` (paste, autofill, a suggestion) drops white
    space: "482 913" filled the boxes with "482 91".
 
+5. FocusScope: a dialog kept in the page while closed (`unmountOnHide: false`)
+   and then taken away gives the focus to nobody. It gave it to its trigger,
+   though it had given it back when it closed: as the page editor's preview
+   redrew webside's header, whose phone menu is kept so, the frame took the
+   focus out of the editor and the next key was lost. Upstream source (v2.11.0,
+   the same in v2.13.1, 2026-12-27):
+   packages/core/src/FocusScope/FocusScope.vue, the `cleanupFn` that
+   dispatches `AUTOFOCUS_ON_UNMOUNT` whatever `props.present` is.
+   Patched: nothing is dispatched for a scope that is not present.
+   `test/nuxt/components/DialogKeptClosed.spec.ts` checks it.
+
 diff --git a/dist/Checkbox/CheckboxRoot.cjs b/dist/Checkbox/CheckboxRoot.cjs
 index a30adc5167cbb1247066eee81bfe9fd089a15ada..689e6a0a56514e12d439d51f1d8141aa52b2bb35 100644
 --- a/dist/Checkbox/CheckboxRoot.cjs
@@ -123,6 +134,36 @@ index b1b56a2491b91966e2ca4a045407e9e1d912b3d3..4e1bca737e3ae8a0f9c69d7de636ef7f
  		watch(() => props.present, (val) => scrollLocked.value = val);
  		useForwardExpose();
  		return (_ctx, _cache) => {
+diff --git a/dist/FocusScope/FocusScope.cjs b/dist/FocusScope/FocusScope.cjs
+index 1eff6095346428996d87bcb2288bad1ac2db230b..8e3d9a8056ae9893ba900ab2d5cc5ea0c57a4151 100644
+--- a/dist/FocusScope/FocusScope.cjs
++++ b/dist/FocusScope/FocusScope.cjs
+@@ -119,6 +119,10 @@ var FocusScope_vue_vue_type_script_setup_true_lang_default = /* @__PURE__ */ (0,
+ 			const hasFocusedCandidate = container.contains(previouslyFocusedElement);
+ 			if (!hasFocusedCandidate && props.present !== false) dispatchMountAutoFocus(container, previouslyFocusedElement);
+ 			cleanupFn(() => {
++				if (props.present === false) {
++					focusScopesStack.remove(focusScope);
++					return;
++				}
+ 				const unmountEvent = new CustomEvent(require_FocusScope_utils.AUTOFOCUS_ON_UNMOUNT, require_FocusScope_utils.EVENT_OPTIONS);
+ 				const unmountEventHandler = (ev) => {
+ 					emits("unmountAutoFocus", ev);
+diff --git a/dist/FocusScope/FocusScope.js b/dist/FocusScope/FocusScope.js
+index d2a8488ad2ce9d3c544cafa853fe4ae7159d0abf..ad0f245c5ba1d1d078bb53264e1e26c716bb3a92 100644
+--- a/dist/FocusScope/FocusScope.js
++++ b/dist/FocusScope/FocusScope.js
+@@ -118,6 +118,10 @@ var FocusScope_vue_vue_type_script_setup_true_lang_default = /* @__PURE__ */ def
+ 			const hasFocusedCandidate = container.contains(previouslyFocusedElement);
+ 			if (!hasFocusedCandidate && props.present !== false) dispatchMountAutoFocus(container, previouslyFocusedElement);
+ 			cleanupFn(() => {
++				if (props.present === false) {
++					focusScopesStack.remove(focusScope);
++					return;
++				}
+ 				const unmountEvent = new CustomEvent(AUTOFOCUS_ON_UNMOUNT, EVENT_OPTIONS);
+ 				const unmountEventHandler = (ev) => {
+ 					emits("unmountAutoFocus", ev);
 diff --git a/dist/PinInput/PinInputInput.cjs b/dist/PinInput/PinInputInput.cjs
 index 5d14956bbc516de5ceb08ddce32262cea5092552..286f2c3f47bbe59a872f3174b32e9d041d1084ae 100644
 --- a/dist/PinInput/PinInputInput.cjs

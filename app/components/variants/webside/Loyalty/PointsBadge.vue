@@ -25,8 +25,8 @@ const shouldShow = computed(() => shouldFetch.value && productPoints.value != nu
 </script>
 
 <template>
-  <!-- Always render a container to prevent layout shift -->
-  <div v-if="shouldFetch" class="flex min-h-8 items-center gap-2">
+  <!-- As tall as the guest's line it takes the place of (`GuestLoyaltyCTA`), so what is under it stays where it was. -->
+  <div v-if="shouldFetch" class="flex min-h-12 items-center gap-2">
     <!-- Skeleton placeholder during loading -->
     <USkeleton v-if="loading" class="h-8 w-32" />
 
