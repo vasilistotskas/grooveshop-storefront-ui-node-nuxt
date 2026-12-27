@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { shopperCookie, signIn } from './accountStore'
 import { FRAMED_SAVED, PLACE, WORDS, framedFaults, framedHtml, framedStore } from './framedStore'
 import { STORE_TEXT } from './listingStore'
-import { VIEWPORTS, among, drawn, faultsOnceChanged, goInside, live, openDrawn, openLive, placeLetGo, shiftsOf, watchedVisitor, widthOf, wordsOf } from './sectionsBelow'
+import { VIEWPORTS, among, cutOf, drawn, faultsOnceChanged, goInside, live, openDrawn, openLive, placeLetGo, shiftsOf, watchedVisitor, widthOf, wordsOf } from './sectionsBelow'
 import type { Viewport } from './sectionsBelow'
 import { RESET_KEY, SIGN_IN_PAGES, TWO_STEP, WRONG_PASSWORD, halfWay, signInStoreUpstream } from './signInStore'
 import { DESIGNS } from './store'
@@ -114,12 +114,12 @@ describe.concurrent.each(DESIGNS)('the sign-in and sign-up pages in the design %
     }
   }, 90000)
 
-  it('are no wider than a phone, whatever a store\'s text holds', async () => {
-    const visitor = await visitorOf('phone')
+  it.each(['phone', 'desktop'] as const)('are no wider than a %s, whatever a store\'s texts hold', async (viewport) => {
+    const visitor = await visitorOf(viewport)
     await Promise.all([LOGIN, SIGNUP].map(async (path) => {
       const page = await openLive(visitor, at(path, 'wide'))
       await page.getByText(WORDS.last).waitFor({ state: 'attached' })
-      expect([path, await widthOf(page)]).toEqual([path, { over: 0, tables: 1 }])
+      expect([path, await widthOf(page), await cutOf(page)]).toEqual([path, { over: 0, tables: 1 }, []])
     }))
     await visitor.close()
   }, 30000)

@@ -7,7 +7,7 @@ import { NO_APP } from './accountStore'
 import { savedWith } from './listingStore'
 import type { Saved } from './listingStore'
 import { heldAnswers, mainOf } from './sectionsBelow'
-import { WIDE, documentOf, faults, sendSavedPage, wordOf } from './store'
+import { LONG_WORD, WIDE, documentOf, faults, sendSavedPage, wordOf } from './store'
 import type { Design } from './store'
 import type { Storefront } from './storefront'
 
@@ -24,7 +24,8 @@ const banner: BuilderNode = { type: 'cta_banner@1', settings: { title: WORDS.ban
 /** More than a window of text. */
 const long = text('<p>Κείμενο του καταστήματος.</p>'.repeat(60))
 /** One of every section a private page takes, with all it can hold. */
-const everything = Object.fromEntries(PRIVATE_PAGE_SECTIONS.flatMap(type => Object.entries(documentOf(type, 'page', {}, type).sections)))
+const everySection = (word?: string) => Object.fromEntries(PRIVATE_PAGE_SECTIONS.flatMap(type => Object.entries(documentOf(type, 'page', word === undefined ? {} : { word, parts: { avatar: { text: 'ΑΒ' } } }, type).sections)))
+const everything = everySection()
 
 /** What a store saved, by its word: a page's sections, or the status of an answer without them. */
 const pagesOf = (anchor: (version?: number) => BuilderNode) => new Map<string, Record<string, BuilderNode> | number>(Object.entries({
@@ -36,7 +37,7 @@ const pagesOf = (anchor: (version?: number) => BuilderNode) => new Map<string, R
   /** A section between two others, whose script the test replaces. */
   faulty: { page: anchor(), below, banner, last },
   slow: { page: anchor(), below },
-  wide: { page: anchor(), wide: text(WIDE), last },
+  wide: { page: anchor(), wide: text(WIDE), ...everySection(LONG_WORD), last },
   everything: { page: anchor(), ...everything, last },
 }))
 export const FRAMED_SAVED = Object.keys(savedWith(() => text(''))) as Saved[]

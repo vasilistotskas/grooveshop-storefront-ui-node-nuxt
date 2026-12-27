@@ -122,7 +122,7 @@ const bodyParts = computed(() => emphasisParts(props.body ?? '', props.emphasis)
       />
 
       <div
-        class="flex flex-col gap-4"
+        class="flex min-w-0 flex-col gap-4"
         :class="imageBelow ? 'mx-auto max-w-3xl items-center text-center' : imageFirst ? '' : `
           md:order-1
         `"
@@ -178,7 +178,7 @@ const bodyParts = computed(() => emphasisParts(props.body ?? '', props.emphasis)
               :name="bullet.icon || 'i-heroicons-check-circle'"
               class="mt-0.5 size-5 shrink-0 text-secondary"
             />
-            <span>
+            <span class="min-w-0">
               <strong
                 v-if="bullet.title"
                 class="block font-semibold text-highlighted"
@@ -209,7 +209,8 @@ const bodyParts = computed(() => emphasisParts(props.body ?? '', props.emphasis)
               color="secondary"
               variant="subtle"
               size="sm"
-              class="self-start"
+              class="h-auto max-w-full self-start"
+              :ui="{ label: 'wrap-anywhere whitespace-normal' }"
             />
             <p class="font-display font-semibold text-highlighted">
               {{ spec.name }}
@@ -230,10 +231,10 @@ const bodyParts = computed(() => emphasisParts(props.body ?? '', props.emphasis)
                 v-bind="mark(row)"
                 class="flex justify-between gap-3 border-t border-default pt-1"
               >
-                <dt class="text-muted">
+                <dt class="min-w-0 text-muted">
                   {{ row.label }}
                 </dt>
-                <dd class="font-mono text-highlighted tabular-nums">
+                <dd class="min-w-0 font-mono text-highlighted tabular-nums">
                   {{ row.value }}
                 </dd>
               </div>

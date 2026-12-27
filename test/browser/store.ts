@@ -147,8 +147,8 @@ export const DRESSED: Record<string, { type: string, settings: Record<string, un
   blog_posts_list_magazine: { type: 'blog_posts_list', settings: { look: 'magazine', loadMore: true } },
 }
 
-/** Every text a block has and its preset leaves empty, filled in with `words`; not the initials of the picture an element can stand beside its words (a button's `avatar`). */
-function filledTexts(definition: BlockDefinition, node: BuilderNode, words: () => string): Record<string, unknown> {
+/** Every text a block has and its preset leaves empty (or `every` one), filled in with `words`; not the initials of the picture an element can stand beside its words (a button's `avatar`). */
+function filledTexts(definition: BlockDefinition, node: BuilderNode, words: () => string, every: boolean): Record<string, unknown> {
   const settings = structuredClone(node.settings)
   for (const pointer of definition.translatable) {
     if (pointer.startsWith('/avatar/')) continue
@@ -156,7 +156,7 @@ function filledTexts(definition: BlockDefinition, node: BuilderNode, words: () =
     const last = segments.pop()!
     let holder = settings
     for (const segment of segments) holder = (holder[segment] ??= {}) as Record<string, unknown>
-    holder[last] ||= words()
+    if (every || !holder[last]) holder[last] = words()
   }
   return settings
 }
@@ -164,18 +164,19 @@ function filledTexts(definition: BlockDefinition, node: BuilderNode, words: () =
 /**
  * A document of one filled section, or of as many as it takes to hold one of every element, held to the rules the server reads it by:
  * a node the server would leave out fails here, naming why, instead of
- * leaving a page without what the test means to draw. Its section is called `id`.
+ * leaving a page without what the test means to draw. Its section is called `id`,
+ * and `word`, if given, stands in every text, the ones a preset brings too.
  */
-export function documentOf(type: string, kind: 'page' | 'group', { settings: chosen = {}, parts = {}, bare = [] }: Partial<(typeof DRESSED)[string]> = {}, id = 'section'): BuilderDocument {
+export function documentOf(type: string, kind: 'page' | 'group', { settings: chosen = {}, parts = {}, bare = [], word }: Partial<(typeof DRESSED)[string]> & { word?: string } = {}, id = 'section'): BuilderDocument {
   // Numbered, as a store's words differ: a list keyed by its labels must not get one twice. Ten letters at most, which is all the initials of a picture take.
   let texts = 0
-  const words = () => ++texts < 100 ? `Κείμενο ${texts}` : `Κείμ. ${texts}`
+  const words = () => word ? `${word}${++texts}` : ++texts < 100 ? `Κείμενο ${texts}` : `Κείμ. ${texts}`
   const sections = filledSections(blocks.get(type)!, id, {
     blocks,
     presetText,
     settings: (definition, node) => bare.includes(definition.type)
       ? node.settings
-      : { ...filledTexts(definition, node, words), ...FILL[definition.type], ...parts[definition.type], ...(definition.type === type && chosen) },
+      : { ...filledTexts(definition, node, words, word !== undefined), ...FILL[definition.type], ...parts[definition.type], ...(definition.type === type && chosen) },
   })
   const document = { sections, order: Object.keys(sections) }
   parseDocument(document, kind, blocks, {
@@ -187,8 +188,11 @@ export function documentOf(type: string, kind: 'page' | 'group', { settings: cho
   return document
 }
 
-/** A text wider than any phone: a table of many columns, and a word no line takes. */
-export const WIDE = `<table><tbody><tr>${'<td>Χαρακτηριστικά</td>'.repeat(12)}</tr></tbody></table><p>${'Ηλεκτροεγκεφαλογράφημα'.repeat(5)}</p>`
+/** A word no line of a phone takes, short enough for a label. */
+export const LONG_WORD = 'Ηλεκτροεγκεφαλογραφηματοποιημένων'
+const LONG_ADDRESS = `https://example.com/${'a-page-with-a-long-name-'.repeat(2)}${'x'.repeat(100)}`
+/** A text wider than any phone: a table of many columns, a heading and a word no line takes, and a link written as its address. */
+export const WIDE = `<table><tbody><tr>${'<td>Χαρακτηριστικά</td>'.repeat(12)}</tr></tbody></table><h2>${LONG_WORD}</h2><p>${LONG_WORD.repeat(4)}</p><p><a href="${LONG_ADDRESS}">${LONG_ADDRESS}</a></p>`
 
 /** The address of the page that holds one section, by its type or its name in `DRESSED`, and the page of the chrome alone. */
 export const sectionPath = (type: string) => `/section-${type.replaceAll('_', '-')}`

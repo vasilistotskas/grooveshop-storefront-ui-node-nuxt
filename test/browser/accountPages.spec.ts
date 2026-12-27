@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { ACCOUNT_PAGES, NO_APP, NO_APP_UNSAVED, accountStoreUpstream, shopperCookie, signIn } from './accountStore'
 import { FRAMED_SAVED, PLACE, WORDS, framedFaults, framedHtml, framedStore } from './framedStore'
 import { STORE_TEXT } from './listingStore'
-import { VIEWPORTS, among, drawn, faultsOnceChanged, goInside, live, openDrawn, openLive, placeLetGo, shiftsOf, watchedVisitor, widthOf, wordsOf } from './sectionsBelow'
+import { VIEWPORTS, among, cutOf, drawn, faultsOnceChanged, goInside, live, openDrawn, openLive, placeLetGo, shiftsOf, watchedVisitor, widthOf, wordsOf } from './sectionsBelow'
 import type { Viewport } from './sectionsBelow'
 import { DESIGNS } from './store'
 import type { Design } from './store'
@@ -126,7 +126,7 @@ describe.concurrent.each(DESIGNS)('the account in the design %s', (design) => {
     await Promise.all(PAGES.map(async (path) => {
       const page = await openLive(visitor, at(path))
       await page.getByText(WORDS.last).waitFor({ state: 'attached' })
-      expect([path, await widthOf(page)]).toEqual([path, { over: 0, tables: 1 }])
+      expect([path, await widthOf(page), await cutOf(page)]).toEqual([path, { over: 0, tables: 1 }, []])
     }))
     await visitor.close()
   }, 30000)

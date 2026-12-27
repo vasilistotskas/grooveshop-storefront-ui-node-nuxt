@@ -1,6 +1,6 @@
 import type { Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { ARTICLE_END, ARTICLE_START, AUTHOR, BLOG_PAGES, CATEGORY_FOOTER, WIDE_ARTICLE, blogStoreUpstream } from './blogStore'
+import { ARTICLE_END, ARTICLE_START, AUTHOR, BLOG_PAGES, CATEGORY_FOOTER, WIDE_TEXTS, blogStoreUpstream } from './blogStore'
 import type { BlogPage } from './blogStore'
 import { HERO_HEADING, SAVED, STORE_TEXT } from './listingStore'
 import { VIEWPORTS, openLive, widthOf } from './sectionsBelow'
@@ -135,10 +135,15 @@ describe.concurrent.each(DESIGNS)('in the design %s', (design) => {
     await page.close()
   })
 
-  it('has an article no wider than a phone, whatever a store\'s text above it, inside it and below it holds', async () => {
+  it.each([
+    // Its own text, and the sections above it, inside it and below it.
+    ['blog-post', 4],
+    // What the author says of themselves.
+    ['blog-author', 1],
+  ] as const)('has the page "%s" no wider than a phone, whatever a store\'s texts hold', async (name, tables) => {
     const context = await storefront.browser.newContext({ viewport: VIEWPORTS.phone })
-    const page = await openLive(context, storefront.url(design, BLOG_PAGES['blog-post'].address, WIDE_ARTICLE))
-    await vi.waitFor(async () => expect(await widthOf(page)).toEqual({ over: 0, tables: 3 }), waited)
+    const page = await openLive(context, storefront.url(design, BLOG_PAGES[name].address, WIDE_TEXTS))
+    await vi.waitFor(async () => expect(await widthOf(page)).toEqual({ over: 0, tables }), waited)
     await context.close()
   })
 

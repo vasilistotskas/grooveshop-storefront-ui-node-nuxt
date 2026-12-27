@@ -77,7 +77,7 @@ useSchemaOrg(
         lg:grid-cols-[1fr_1.4fr] lg:gap-16
       "
     >
-      <div class="flex flex-col gap-3">
+      <div class="flex min-w-0 flex-col gap-3">
         <h2
           class="
             font-display text-[1.75rem]/[1.1] font-bold tracking-[-0.02em]
@@ -126,11 +126,13 @@ useSchemaOrg(
         :type="multiple ? 'multiple' : 'single'"
         :default-value="multiple ? ['0'] : '0'"
         :unmount-on-hide="false"
-        class="border-t border-default"
+        class="min-w-0 border-t border-default"
         :ui="{
           item: 'border-b border-default',
           trigger: 'gap-3 py-5 text-start',
-          label: 'text-[1.0625rem] font-bold text-pretty text-highlighted',
+          label: `
+            min-w-0 text-[1.0625rem] font-bold text-pretty text-highlighted
+          `,
           body: 'pb-5 text-pretty text-muted',
         }"
       >
