@@ -17,7 +17,7 @@ const HEARTBEAT_PONG_TIMEOUT_MS = 5000
 /**
  * Every attempt that fails, whether its socket drops or its ticket cannot be
  * fetched, schedules the next after a back-off from RECONNECT_BASE_DELAY_MS,
- * doubling up to RECONNECT_MAX_DELAY_MS. Only a 401 or 403 on the ticket
+ * doubling up to RECONNECT_MAX_DELAY_MS. Only a 401 on the ticket
  * stops it: the session is gone. The back-off starts over only after a socket
  * the server answered STABLE_ANSWERED_HEARTBEATS times, about a minute of
  * proven life, however late the browser reports the close. Starting over on
@@ -234,12 +234,7 @@ export default defineNuxtPlugin({
       }
       catch (error) {
         if (!isCurrent()) return
-        const status = (error as { status?: number })?.status
-        if (status === 401 || status === 403) {
-          // Route through the canonical auth:change pipeline so Pinia stores
-          // clear, navigation happens, and the user sees the session-expired
-          // toast. Bare useUserSession().clear() would leave the UI half-stale.
-          await callAuthChangeHook(SYNTHETIC_EXPIRED_SESSION)
+        if (await endRejectedSession(error)) {
           log.error({ action: 'ws:init', error })
           return
         }
@@ -269,12 +264,11 @@ export default defineNuxtPlugin({
         }
         else if (msg?.type === 'logout') {
           closeWebSocket()
-          // Same as the WS-ticket 401 case — go through auth:change so the
-          // other tab's logout fully tears down state here. Setting
-          // explicit:false surfaces the session-expired toast, which is
-          // the right UX for a background-tab logout the user didn't
-          // initiate in this tab.
-          await callAuthChangeHook(SYNTHETIC_EXPIRED_SESSION, { explicit: false })
+          // Same as a refused ticket: through auth:change, so the other tab's
+          // sign-out fully tears down state here, and the shopper is told of
+          // what they did not do in this tab. Nobody is signed in in a guest's
+          // tab, nor in one that has found the end itself.
+          if (loggedIn.value) await callAuthChangeHook(SYNTHETIC_EXPIRED_SESSION)
         }
       })
     }

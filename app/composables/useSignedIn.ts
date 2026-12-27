@@ -40,19 +40,14 @@ export function useSignedIn(): () => Promise<boolean> {
 /**
  * The same for what takes the shopper to another page (a page's guard, on the
  * way to `at`; a component of the page `at`): `undefined` once they have gone
- * elsewhere meanwhile. Vue Router follows a redirect of a navigation that a
- * later one has replaced, so a press the shopper gave up on would pull them off
- * the page they chose next. A guard answers that with nothing, never `false`:
- * the router then cancels it, and `false` would rewind a step back.
+ * elsewhere meanwhile (`useStillHeadedTo`).
  */
 export function useSignedInAt(at: RouteLocationNormalized): () => Promise<boolean | undefined> {
   const signedIn = useSignedIn()
-  const navigation = navigationTargetOf(useNuxtApp())
-  const { currentRoute } = useRouter()
+  const stillHeadedTo = useStillHeadedTo()
 
   return async () => {
     const member = await signedIn()
-    // One request is one navigation: the server has none to give up on.
-    return import.meta.server || navigation.leadsTo(at, currentRoute.value) ? member : undefined
+    return stillHeadedTo(at) ? member : undefined
   }
 }

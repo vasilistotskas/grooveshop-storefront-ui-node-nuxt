@@ -58,7 +58,8 @@ export async function updateCartSession(event: RequestEvent, { cartId }: CartSes
  * What names the visitor's cart to Django: the guest cart's UUID
  * (`X-Cart-Id`) and the signed-in shopper's access token
  * (`Authorization`), whichever the request has. Empty for a visitor with
- * neither, whose request Django answers without a cart.
+ * neither, whose request Django answers without a cart. A sign-in that lost its
+ * token is a 401 (`getAllAuthAccessToken`).
  */
 export async function getCartIdentityHeaders(event: RequestEvent): Promise<Record<string, string>> {
   const { cartId } = await getCartSession(event)

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { acceptedQuoteChange, acceptedQuoteOf, billingSharesDelivery, buildOrderCreateBody, CHECKOUT_STEP, classifyOrderError, clearPickupPoint, describeCartChange, describeLegalTextsChanged, describeLegalTextUnavailable, describeTotalChange, describeTotalToConfirm, failedStatusOf, paymentOrderCtaLabel, placeOrderAt, quoteRequestOf, refusedResponseOf, rejectionSettlesAttempt, sameExpectedTotal, setDocumentType } from '~/utils/checkoutOrder'
+import { acceptedQuoteChange, acceptedQuoteOf, billingSharesDelivery, buildOrderCreateBody, CHECKOUT_STEP, classifyOrderError, clearPickupPoint, describeCartChange, describeLegalTextsChanged, describeLegalTextUnavailable, describeTotalChange, paymentOrderCtaLabel, placeOrderAt, quoteRequestOf, refusedResponseOf, sameExpectedTotal, setDocumentType } from '~/utils/checkoutOrder'
 import type { OrderCreateBodyContext } from '~/utils/checkoutOrder'
 import { PICKUP_POINT_CHECK_UNAVAILABLE } from '~~/shared/constants/orderRefusals'
 import { makeCheckoutForm } from '~~/test/fixtures/checkoutForm'
@@ -10,6 +10,9 @@ import { zOrderCreateFromCartRequestWritable } from '~~/shared/openapi/zod.gen'
 
 /** Echoes the key and its params, so a text names the translation it came from. */
 const t = (key: string, params?: Record<string, unknown>) => params ? `${key} ${JSON.stringify(params)}` : key
+/** The same with the labels three of the form's fields have; the others have none. */
+const LABELS: Record<string, string> = { 'form.country': 'Χώρα', 'form.zipcode': 'Ταχυδρομικός Κώδικας', 'form.street_number': 'Αριθμός Οδού' }
+const labelled = (key: string, params?: Record<string, unknown>) => LABELS[key] ?? t(key, params)
 /** Formats like the page would, so a text shows which amount it names. */
 const n = (value: number, format: string) => `${format}:${value.toFixed(2)}`
 
@@ -199,11 +202,11 @@ describe('classifyOrderError', () => {
       streetNumber: [message],
       code: 'street_number_is_postcode',
       fields: { streetNumber: [{ message, code: 'street_number_is_postcode' }] },
-    }, t, n)
+    }, labelled, n)
 
     expect(info).toEqual({
       title: 'form.submit.error.invalid_order_data',
-      description: `streetNumber: ${message}`,
+      description: `Αριθμός Οδού: ${message}`,
       shouldRetry: false,
       stepErrors: { [CHECKOUT_STEP.delivery]: [{ name: 'streetNumber', message }] },
       quoteChanged: false,
@@ -222,18 +225,19 @@ describe('classifyOrderError', () => {
     expect(info.stepErrors).toEqual({ [CHECKOUT_STEP.delivery]: [{ name: 'street', message }] })
   })
 
+  // A field without a label is never named by its key (#994).
   it('lists DRF field errors and hands each back to the step that shows it', () => {
     const info = classifyOrderError({
       zipcode: ['Enter a valid postcode.'],
       countryId: ['Select a valid country.'],
       billingFoo: ['Unknown.'],
-    }, t, n)
+    }, labelled, n)
 
     expect(info.title).toBe('form.submit.error.invalid_order_data')
     expect(info.description).toBe([
-      'zipcode: Enter a valid postcode.',
-      'countryId: Select a valid country.',
-      'billingFoo: Unknown.',
+      'Ταχυδρομικός Κώδικας: Enter a valid postcode.',
+      'Χώρα: Select a valid country.',
+      'Unknown.',
     ].join('\n'))
     expect(info.stepErrors).toEqual({
       [CHECKOUT_STEP.details]: [{ name: 'country', message: 'Select a valid country.' }],
@@ -275,7 +279,7 @@ describe('classifyOrderError', () => {
     expect(info.title).toBe('form.submit.error.pickup_point_refused')
     expect(info.description).toBe([
       'form.submit.error.pickup_point_unknown',
-      'billingVatId: Enter a valid VAT number.',
+      'Enter a valid VAT number.',
     ].join('\n'))
     expect(info.stepErrors[CHECKOUT_STEP.delivery]).toEqual([
       { name: 'boxnowLockerId', message: 'form.submit.error.pickup_point_unknown' },
@@ -762,33 +766,12 @@ describe('describeLegalTextUnavailable', () => {
   })
 })
 
-describe('describeTotalToConfirm', () => {
-  it('names the total the page had not shown, for the shopper to accept', () => {
-    expect(describeTotalToConfirm(12.5, t, n)).toEqual({
-      title: 'form.submit.error.total_confirm',
-      description: 'form.submit.error.total_confirm_description {"total":"currency:12.50"}',
-    })
-  })
-})
-
 describe('describeTotalChange', () => {
   it('names the new amount due', () => {
     expect(describeTotalChange(12.5, t, n)).toEqual({
       title: 'form.submit.error.total_changed',
       description: 'form.submit.error.total_changed_description {"total":"currency:12.50"}',
     })
-  })
-})
-
-describe('failedStatusOf', () => {
-  it.each([
-    ['an ofetch error', Object.assign(new Error('x'), { status: 422 }), 422],
-    ['an error carrying its response', Object.assign(new Error('x'), { response: { status: 503 } }), 503],
-    ['a dropped connection', new TypeError('fetch failed'), undefined],
-    ['something that is no error', 'boom', undefined],
-    ['nothing', null, undefined],
-  ])('reads the status of %s', (_label, error, status) => {
-    expect(failedStatusOf(error)).toBe(status)
   })
 })
 
@@ -806,29 +789,6 @@ describe('refusedResponseOf', () => {
     ['nothing', null],
   ])('finds no answer in %s', (_label, error) => {
     expect(refusedResponseOf(error)).toBeUndefined()
-  })
-})
-
-describe('rejectionSettlesAttempt', () => {
-  /** A refusal as ofetch rejects it: the status, and Django's body at `data`. */
-  const refused = (status: number, data: unknown = {}) =>
-    Object.assign(new Error(String(status)), { response: { status, _data: data }, data })
-
-  it.each([400, 401, 404, 422, 429])('settles the attempt on a %i, which Django replays for the same key', (status) => {
-    expect(rejectionSettlesAttempt(refused(status))).toBe(true)
-  })
-
-  it.each(['total_changed', 'legal_document_unavailable'])('settles the attempt on a 409 %s, a refusal Django replays too', (code) => {
-    expect(rejectionSettlesAttempt(refused(409, { code }))).toBe(true)
-  })
-
-  it.each([
-    ['no response', new TypeError('fetch failed')],
-    ['a 500', refused(500)],
-    ['a 503', refused(503)],
-    ['a 409 while the same key is still being processed', refused(409, { code: 'idempotency_in_flight' })],
-  ])('leaves the attempt open on %s, because the order may exist', (_label, error) => {
-    expect(rejectionSettlesAttempt(error)).toBe(false)
   })
 })
 

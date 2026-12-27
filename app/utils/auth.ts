@@ -9,16 +9,46 @@ export interface AuthChangeMeta {
   explicit?: boolean
 }
 
+/** The end of a sign-in being told, and whose it is: the tab's turn then (`useSameShopper`). */
+interface Ending {
+  turn: number
+  told: Promise<void>
+}
+/** The last one of each app, for whoever else finds that sign-in ended meanwhile. By app: the server renders many at once. */
+const endings = new WeakMap<object, Ending>()
+
+/** Whether an answer says that nobody is signed in, and no sign-in is under way. */
+const saysNobodyIsSignedIn = (answer: AllAuthResponse | AllAuthResponseError) =>
+  answer.status === 410 || (answer.status === 401 && !answer.meta?.is_authenticated && !getPendingFlow(answer))
+
+/**
+ * Tells the app what an answer says of who is signed in (`auth:change`), the one
+ * way to. A sign-in ends once however many hear of it (allauth's 410, a refused
+ * token, another tab's sign-out, the shopper's own): who does while it ends
+ * waits for that, so the shopper is told once. Another sign-in may have taken the
+ * tab while the page still moves for the one before: its end is one of its own.
+ */
 export const callAuthChangeHook = async (
   authData: AllAuthResponse | AllAuthResponseError,
   meta: AuthChangeMeta = {},
 ) => {
   const nuxtApp = useNuxtApp()
-  await nuxtApp.callHook('auth:change', { detail: authData, ...meta })
+  const tell = async () => {
+    await nuxtApp.callHook('auth:change', { detail: authData, ...meta })
+  }
+  if (!saysNobodyIsSignedIn(authData)) return await tell()
+  const turn = useState(SHOPPER_TURN_STATE, () => 0).value
+  const running = endings.get(nuxtApp)
+  if (running?.turn === turn) return await running.told
+  const ending: Ending = { turn, told: tell().finally(() => {
+    if (endings.get(nuxtApp) === ending) endings.delete(nuxtApp)
+  }) }
+  endings.set(nuxtApp, ending)
+  await ending.told
 }
 
 // Synthetic 410 response — for surfacing a server-driven session expiry
-// (e.g. WebSocket ticket 401/403, cross-tab logout) through the canonical
+// (e.g. a call Django refuses the token of, cross-tab logout) through the canonical
 // auth:change pipeline so all stores clear and navigation happens. Calling
 // useUserSession().clear() in isolation leaves Pinia stores stale and
 // skips the LOGOUT_REDIRECT_URL navigation.
@@ -27,6 +57,38 @@ export const SYNTHETIC_EXPIRED_SESSION: AllAuthResponseError = Object.freeze({
   data: { flows: [] },
   meta: { is_authenticated: false },
 }) as unknown as AllAuthResponseError
+
+/**
+ * Takes the shopper to `url` for something that happened, whoever found it out.
+ * In the browser that is the router's own push: while a page's guard waits
+ * (the checkout's reads the cart), Nuxt's `navigateTo` navigates nowhere, it only
+ * gives the guard an address to return.
+ */
+export function moveShopperTo(url: string) {
+  return import.meta.server ? navigateTo(url) : useRouter().push(url)
+}
+
+/**
+ * For whoever asked something of Django as the signed-in shopper and got
+ * `error`: when it says that Django takes their token no more (a 401: it ran out,
+ * or their password was changed elsewhere), the sign-in ends in this browser
+ * too, once however many calls find out, and the shopper is told
+ * (`callAuthChangeHook`). Says whether it did.
+ *
+ * Not for a 403, which Django gives to a shopper it knows, nor for a guest. On
+ * the server the page goes on, and the browser finds out once it is live.
+ */
+export async function endRejectedSession(error: unknown): Promise<boolean> {
+  if (import.meta.server || statusOf(error) !== 401) return false
+  if (useUserSession().loggedIn.value) {
+    await callAuthChangeHook(SYNTHETIC_EXPIRED_SESSION)
+    return true
+  }
+  // The shopper is out already: this is of the sign-in that is being ended, if one is.
+  const running = endings.get(useNuxtApp())
+  await running?.told
+  return running !== undefined
+}
 
 export const onAllAuthResponse = async (
   response: FetchResponse<AllAuthResponse>,

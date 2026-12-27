@@ -996,7 +996,8 @@ export const zCartItemUpdateRequest = z.object({
 
 /**
  * The 400 body of adding a new product to a full cart
- * (``cart.limits.CartLineLimit``), alone or with "order again".
+ * (``cart.limits.CartLineLimit``), alone or with "order again", or of a
+ * whole list longer than a cart may be.
  *
  * The same actions also refuse with a plain error and a field-error map;
  * the schema hook adds both variants.
@@ -1005,6 +1006,23 @@ export const zCartLineLimitError = z.object({
   detail: z.string(),
   code: z.string(),
   limit: z.int(),
+})
+
+/**
+ * One line of the list. What the store refuses of it is judged for the
+ * whole list at once (``CartLines.replace``), so that one answer names every
+ * refused line.
+ */
+export const zCartListLineRequest = z.object({
+  product: z.coerce.bigint().gte(BigInt(1)).lte(BigInt(9223372036854776000)),
+  quantity: z.int(),
+})
+
+/**
+ * The whole list of a cart (``PUT /cart/item``).
+ */
+export const zCartListRequest = z.object({
+  items: z.array(zCartListLineRequest),
 })
 
 /**
@@ -4809,6 +4827,8 @@ export const zCartItem = z.object({
   cartId: z.string().readonly(),
   product: zProduct,
   quantity: z.int().gte(0).lte(2147483647).optional(),
+  isPurchasable: z.boolean().readonly(),
+  availableQuantity: z.int().readonly(),
   weightInfo: z.object({
     unitWeight: z.number(),
     totalWeight: z.number(),
@@ -4925,10 +4945,13 @@ export const zCartClaim = z.object({
  * request resolved (``context["cart"]``) after the write.
  */
 export const zCartItemMutationResponse = z.object({
+  cart: zCart,
   id: z.int().readonly(),
   cartId: z.string().readonly(),
   product: zProduct,
   quantity: z.int().gte(0).lte(2147483647).optional(),
+  isPurchasable: z.boolean().readonly(),
+  availableQuantity: z.int().readonly(),
   weightInfo: z.object({
     unitWeight: z.number(),
     totalWeight: z.number(),
@@ -4947,7 +4970,6 @@ export const zCartItemMutationResponse = z.object({
   createdAt: z.iso.datetime({ offset: true }).readonly(),
   updatedAt: z.iso.datetime({ offset: true }).readonly(),
   uuid: z.uuid().readonly(),
-  cart: zCart,
 })
 
 export const zOrderItemDetail = z.object({
@@ -6452,6 +6474,19 @@ export const zStaffSessionTicketRequest = z.object({
 })
 
 /**
+ * * `PRICE` - Τιμή ενός τεμαχίου
+ * * `OUTDONE` - Μια άλλη προσφορά δίνει το ίδιο ή περισσότερο σε ένα τεμάχιο
+ * * `UNAVAILABLE` - Το προϊόν δεν μπορεί να αγοραστεί τώρα
+ * * `TERMS` - Δεν αφαιρεί τίποτα από ένα τεμάχιο ή δεν είναι τιμή
+ */
+export const zStandingEnum = z.enum([
+  'PRICE',
+  'OUTDONE',
+  'UNAVAILABLE',
+  'TERMS',
+])
+
+/**
  * Every ``TenantConfig.features`` name, with its state.
  */
 export const zStoreFeatureStates = z.object({
@@ -7068,6 +7103,7 @@ export const zProductPromotion = z.object({
   getDiscountPercent: z.number().gt(-1000).lt(1000).readonly(),
   excludeDiscountedProducts: z.boolean().readonly(),
   firstOrderOnly: z.boolean().readonly(),
+  usageLimitPerCustomer: z.int().readonly().nullable(),
   stackable: z.boolean().readonly(),
   endsAt: z.iso.datetime({ offset: true }).readonly().nullable(),
   rewardProducts: z.array(zPromotionProductRef).readonly(),
@@ -7075,6 +7111,12 @@ export const zProductPromotion = z.object({
   eligibleProductCount: z.int().readonly(),
   eligibleCategories: z.array(zPromotionCategoryRef).readonly(),
   relation: zRelationEnum,
+  standing: zStandingEnum,
+  validUntil: z.iso.datetime({ offset: true }).readonly().nullable(),
+  price: z.number().gt(-1000000000).lt(1000000000).readonly().nullable(),
+  priorPrice: z.number().gt(-1000000000).lt(1000000000).readonly().nullable(),
+  announcedDiscountPercent: z.int().readonly().nullable(),
+  pricePerUnit: zPricePerUnit.nullable(),
 })
 
 /**
@@ -7097,6 +7139,7 @@ export const zPublicPromotion = z.object({
   getDiscountPercent: z.number().gt(-1000).lt(1000).readonly(),
   excludeDiscountedProducts: z.boolean().readonly(),
   firstOrderOnly: z.boolean().readonly(),
+  usageLimitPerCustomer: z.int().readonly().nullable(),
   stackable: z.boolean().readonly(),
   endsAt: z.iso.datetime({ offset: true }).readonly().nullable(),
   rewardProducts: z.array(zPromotionProductRef).readonly(),
@@ -7209,7 +7252,8 @@ export const zBoxNowLockerDetail = z.object({
  * - ``events`` — last 20 ``BoxNowParcelEvent`` records ordered by
  * ``event_time`` descending
  * - ``label_url`` — relative URL for downloading the parcel label PDF
- * via the Django proxy route; ``None`` when ``parcel_id`` is blank
+ * via the Django proxy route; ``None`` before there is a parcel and
+ * once it is canceled
  *
  * Imports of ``BoxNowLockerSerializer`` and
  * ``BoxNowParcelEventSerializer`` are deferred to method bodies to
@@ -7349,7 +7393,7 @@ export const zOrderDetail = z.object({
     }).nullish(),
   }).readonly().nullable(),
   appliedCouponCodes: z.array(z.string()).readonly(),
-  trackingNumber: z.string().max(255).optional(),
+  trackingNumber: z.string().max(255).readonly(),
   shippingCarrier: z.string().max(255).optional(),
   customerFullName: z.string().readonly(),
   isCompleted: z.boolean().readonly(),
@@ -7379,6 +7423,7 @@ export const zPaginatedBoxNowLockerList = z.object({
 
 export const zUpdateStatusRequest = z.object({
   status: zOrderStatus,
+  dropVoucherRequest: z.boolean().optional().default(false),
 })
 
 export const zUserAddress = z.object({
@@ -8693,6 +8738,14 @@ export const zCartItemMutationResponseWritable = z.object({
   pricePerUnit: zPricePerUnit.nullish(),
 })
 
+/**
+ * The whole list of a cart (``PUT /cart/item``).
+ */
+export const zCartListRequestWritable = z.object({
+  items: z.array(zCartListLineRequest),
+  attribution: zOrderAttributionInputRequest.optional(),
+})
+
 export const zContactWriteWritable = z.object({
   name: z.string().max(100),
   email: z.email().max(254),
@@ -9049,7 +9102,6 @@ export const zOrderDetailWritable = z.object({
     zBlankEnum,
   ]).optional(),
   paymentMethod: z.string().max(50).optional(),
-  trackingNumber: z.string().max(255).optional(),
   shippingCarrier: z.string().max(255).optional(),
 })
 
@@ -9852,6 +9904,17 @@ export const zProductImageDetailWritable = z.object({
     }).optional(),
   }),
 })
+
+/**
+ * A public offer, plus why it is relevant to one product.
+ *
+ * Everything the ``/offers`` card renders, so the storefront has ONE
+ * offer shape and one headline/conditions formatter across the offers
+ * page, the product panel and the checkout picker — plus ``relation``,
+ * which the product panel needs to phrase the claim ("this product is
+ * 20% off" vs "buy two and this one is your gift").
+ */
+export const zProductPromotionWritable = z.record(z.string(), z.unknown())
 
 /**
  * The product page's own payload.
@@ -13948,6 +14011,15 @@ export const zCreateCartItemHeaders = z.object({
 
 export const zCreateCartItemResponse = zCartItemMutationResponse
 
+export const zReplaceCartItemsBody = zCartListRequestWritable
+
+export const zReplaceCartItemsHeaders = z.object({
+  'X-Cart-Id': z.uuid().optional(),
+  'X-Cart-Token': z.string().optional(),
+})
+
+export const zReplaceCartItemsResponse = zCart
+
 export const zDestroyCartItemHeaders = z.object({
   'X-Cart-Id': z.uuid().optional(),
   'X-Cart-Token': z.string().optional(),
@@ -15543,18 +15615,6 @@ export const zRestockOrderItemPath = z.object({
 })
 
 export const zRestockOrderItemResponse = zOrderItemRestockResponse
-
-export const zDestroyOrderPath = z.object({
-  id: z.union([
-    z.string().regex(/^-?\d+$/),
-    z.int(),
-  ]),
-})
-
-/**
- * No response body
- */
-export const zDestroyOrderResponse = z.void()
 
 export const zRetrieveOrderPath = z.object({
   id: z.union([

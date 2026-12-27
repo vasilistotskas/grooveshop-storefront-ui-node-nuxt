@@ -25,7 +25,7 @@ The Nuxt server acts as a **proxy** to the Django backend. Client-side code call
 - **`server/utils/cartSession.ts`**: Cart session management via `useCartSession(event)` — keeps `cartId` in a cookie of its own, `cart-id` (HttpOnly, 30 days), never in the shopper's session (#874); provides `getCartHeaders`/`handleCartResponse`/`clearCartSession`; `getCartHeaders` sets `X-Forwarded-Host` the same way as `createHeaders`
 - **`server/utils/parser.ts`**: `parseDataAs(data, zodSchema)` for runtime validation of API responses
 - **`server/utils/allAuthHandler.ts`**: `defineAllAuthHandler`, the handler of every route that asks allauth: its answer goes to the browser without the session and access tokens (`.claude/rules/auth.md`)
-- **`server/utils/error.ts`**: `handleError(event, error)` (forwards an upstream 4xx body; throws request validation, response contract, 5xx and HTTP errors), `handleAllAuthError(event, error)` (auth-specific errors with session management; always throws, and the allauth client reads its wrapper at `error.data.data`)
+- **`server/utils/error.ts`**: `handleError(event, error)` (forwards an upstream 4xx body; answers 425 for a 401 whose token was just replaced, `.claude/rules/auth.md`; throws request validation, response contract, 5xx and HTTP errors), `handleAllAuthError(event, error)` (auth-specific errors with session management; always throws, and the allauth client reads its wrapper at `error.data.data`)
 - **`server/utils/oauth.ts`**: Shared OAuth helpers (`captureOAuthProcess`, `readAndClearOAuthProcess`, `storeOAuthTokensAndRedirect`, `redirectOAuthError`) used by Google and Facebook route handlers
 - **`app/utils/auth.ts`** (client): `callAuthChangeHook` → `nuxtApp.callHook('auth:change')` — the only path for auth state changes; composable `onResponse`/`onResponseError` interceptors call this
 - **Guest order access**: Guest order API calls require a `?uuid=` query parameter for Django's `IsOwnerOrAdminOrGuest` permission check. Server routes under `server/api/orders/[id]/` forward the UUID to the backend.
@@ -60,6 +60,8 @@ Nuxt 5 runs Nitro v3, which has no server auto-imports and no global
   entry, and with swr it may itself still get the stale answer. A cached handler sees
   only the request headers its `varies` names, even on a bypassed request;
   with a custom `getKey`, `varies` does not key the entry.
+  An answer that says until when it holds names those moments in `validUntil`:
+  its entry is then never served stale and never outlives one.
 - **evlog's wide-event logger is `event.context.log`** (typed in
   `shared/types/request-context.d.ts`); evlog's `useLogger` is typed on h3's
   event only.

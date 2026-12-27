@@ -1328,6 +1328,38 @@ describe('useCheckoutForm', () => {
       expect(api.callsTo('/api/b2b/profile')).toEqual([])
     })
   })
+
+  describe('delivery availability', () => {
+    it('flags deliveryUnavailable when the store returns no shippable countries', async () => {
+      api.routes({
+        ...defaultRoutes(),
+        '/api/countries': () => ({ count: 0, results: [] }),
+      })
+
+      const { deliveryUnavailable, countryOptions, formState } = await setup()
+
+      expect(deliveryUnavailable.value).toBe(true)
+      expect(countryOptions.value).toEqual([])
+      expect(formState.country).toBe('')
+    })
+
+    it('is false when at least one shippable country exists', async () => {
+      const { deliveryUnavailable } = await setup()
+
+      expect(deliveryUnavailable.value).toBe(false)
+    })
+
+    it('is false when the countries fetch itself failed', async () => {
+      api.routes({
+        ...defaultRoutes(),
+        '/api/countries': failWith(500),
+      })
+
+      const { deliveryUnavailable } = await setup()
+
+      expect(deliveryUnavailable.value).toBe(false)
+    })
+  })
 })
 
 function baseAddress(overrides: Record<string, unknown> = {}) {

@@ -59,7 +59,7 @@ it('have a cart in each state it is shown in, with a quote of the same lines', (
   const sold = (state: PrivatePageState) => {
     const { cart, quote, suggestions } = privateSamples('cart', 'el', state)
     expect(quote.itemsSubtotal).toBe(cart.payableTotal)
-    return { surface: suggestions.surface, lines: cart.items!.map(({ quantity, product }) => [quantity, product.stock]) }
+    return { surface: suggestions.surface, lines: cart.items!.map(({ quantity, availableQuantity }) => [quantity, availableQuantity]) }
   }
   expect(sold('full')).toEqual({ surface: 'cart', lines: [[2, 20], [1, 20]] })
   expect(sold('empty')).toEqual({ surface: 'empty_cart', lines: [] })

@@ -102,7 +102,6 @@ For a public Django endpoint, drop `requireAllAuthAccessToken` and the `Authoriz
 Modelled on `server/api/cart/index.get.ts`.
 
 ```ts
-import { FetchError } from 'ofetch'
 import { defineEventHandler, useRuntimeConfig } from 'nuxt/server'
 
 export default defineEventHandler(async (event) => {
@@ -113,9 +112,9 @@ export default defineEventHandler(async (event) => {
     const sessionData = await cartSession.getSession()
     const accessToken = await getAllAuthAccessToken(event)
 
-    if (!sessionData.cartId && !accessToken) {
-      return null
-    }
+    // `null` says only that a visitor who is not signed in holds no cart: a
+    // sign-in that lost its token was a 401 just above, whatever the cookie says.
+    if (!sessionData.cartId && !accessToken) return null
     if (sessionData.cartId) {
       wideLog?.set({ cart: { id: sessionData.cartId } })
     }
@@ -131,14 +130,12 @@ export default defineEventHandler(async (event) => {
     return parsed
   }
   catch (error) {
-    if (error instanceof FetchError && (error.status === 401 || error.status === 403)) {
-      log.info('cart', `Auth expired (${error.status}), returning empty cart`)
-      return null
-    }
     return handleError(event, error)
   }
 })
 ```
+
+`getAllAuthAccessToken` (and `getCartHeaders`, which reads it) says `undefined` for a guest only: a signed-in session that lost its token is a 401 before Django is asked, or Django would answer it as a guest's, with an empty cart. A token Django rejects is an error with its status, never an empty answer: the page would show an empty cart to a shopper whose cart waits in Django. The cart store ends the sign-in on that 401 (`endRejectedSession`, `app/utils/auth.ts`), as whoever calls a signed-in route from the browser can.
 
 ### 4. `allauth-auth` — endpoints under `server/api/_allauth/app/v1/auth/...`
 
@@ -230,7 +227,7 @@ export default defineEventHandler(async (event) => {
 - `createError(...)` must be `throw`n, never `return`ed.
 - File naming: `index.get.ts`, `index.post.ts`, etc. inside the route directory; method must match suffix.
 - Route under `_allauth/` → use `config.djangoUrl` and `_allauth/app/v1/...`. Everything else → `config.apiBaseUrl`.
-- For cart-only (no auth fallback) variants, just drop the `getAllAuthAccessToken` line.
+- A cart route that always asks Django needs no token of its own: drop the `getAllAuthAccessToken` lines, `getCartHeaders` carries it.
 
 ## Checklist before writing the file
 

@@ -22,11 +22,13 @@ export type CartOverrides = Partial<Omit<Cart, 'items'>> & {
  * Defaults: id 1, quantity 1 of `makeProduct()`, in cart 1. The line's
  * money fields are the product's, and the totals are quantity times the
  * unit values — as `src/cart/models/item.py` computes them for a retail
- * (non-B2B) cart. `weightInfo` follows the product's weight. `uuid`
+ * (non-B2B) cart. `weightInfo` follows the product's weight. The store
+ * sells the product, and the cart can have all that the product has in stock
+ * (`StockReservations.units_for_cart`, with nothing held elsewhere). `uuid`
  * follows `id`. An explicit override of a derived field wins.
  *
  * ```ts
- * makeCartItem({ quantity: 3, product: { stock: 2 } }) // a stock issue
+ * makeCartItem({ quantity: 3, availableQuantity: 2 }) // fewer than it asks for
  * ```
  */
 export function makeCartItem(overrides: CartItemOverrides = {}): CartItem {
@@ -43,6 +45,8 @@ export function makeCartItem(overrides: CartItemOverrides = {}): CartItem {
     cartId: fixtureUuid(2, 1),
     product,
     quantity,
+    isPurchasable: true,
+    availableQuantity: product.stock,
     weightInfo: {
       unitWeight,
       totalWeight: unitWeight * quantity,
@@ -90,7 +94,7 @@ export function makeCartItem(overrides: CartItemOverrides = {}): CartItem {
  * explicit override wins.
  *
  * ```ts
- * makeCart({ items: [{ id: 1 }, { id: 2, product: { id: 2, stock: 0 } }] })
+ * makeCart({ items: [{ id: 1 }, { id: 2, product: { id: 2 }, availableQuantity: 0 }] })
  * ```
  */
 export function makeCart(overrides: CartOverrides = {}): Cart {

@@ -2074,7 +2074,7 @@ describe('editing the structure of a page', () => {
       const options = () => [...document.querySelectorAll<HTMLElement>('[role="option"]')]
 
       async function openHistory(wrapper: Wrapper) {
-        await wrapper.get(`button[aria-label="${historyTexts.t('title')}"]`).trigger('click')
+        await wrapper.get(`button[aria-label="${labels.windows.history}"]`).trigger('click')
         await vi.waitFor(() => expect(api.callsTo(VERSIONS('template:home'))).toHaveLength(1))
         await flushPromises()
       }
@@ -2428,7 +2428,7 @@ describe('the store\'s own pages', () => {
 
   /** Opens the new-page dialog and fills it in. */
   async function fill(wrapper: Awaited<ReturnType<typeof open>>, title: string, address: string) {
-    await wrapper.get(`button[aria-label="${newPage.t('title')}"]`).trigger('click')
+    await wrapper.get(`button[aria-label="${labels.windows.newPage}"]`).trigger('click')
     await flushPromises()
     const [titleInput, addressInput] = dialog().querySelectorAll<HTMLInputElement>('input')
     titleInput!.value = title
@@ -2549,7 +2549,7 @@ describe('the store\'s own pages', () => {
   it('offers STAFF no new page', async () => {
     const wrapper = await open('/_builder', { ...session, staff: { ...session.staff, role: 'staff' } })
 
-    expect(wrapper.find(`button[aria-label="${newPage.t('title')}"]`).exists()).toBe(false)
+    expect(wrapper.find(`button[aria-label="${labels.windows.newPage}"]`).exists()).toBe(false)
   })
 
   it('deletes a page against the revision it holds, then opens the home page', async () => {
@@ -2639,7 +2639,7 @@ describe('sharing a preview', () => {
 
   /** Opens the share dialog and answers the parts of the store it says the link shows. */
   async function covered(wrapper: Awaited<ReturnType<typeof open>>) {
-    await wrapper.get(`button[aria-label="${shareTexts.t('title')}"]`).trigger('click')
+    await wrapper.get(`button[aria-label="${labels.windows.share}"]`).trigger('click')
     await flushPromises()
     const dialog = document.querySelector('[role="dialog"]')!
     return { text: dialog.textContent!, parts: [...dialog.querySelectorAll('[data-share-covers] li')].map(item => item.textContent!.trim()) }
@@ -2705,6 +2705,51 @@ describe('sharing a preview', () => {
     expect(parts).toEqual(['Αρχική σελίδα', labels.groups.footer])
     expect(text).not.toContain(labels.groups.header)
     expect(text.toLocaleLowerCase('el')).not.toContain('κεφαλίδα')
+  })
+})
+
+// The bar keeps whether a window is open, also while the page under it is read.
+describe('a window of the bar about the page', () => {
+  const version = (number: number) => ({ id: number, number, kind: 'publish', note: '', createdAt: '2026-11-02T10:00:00+02:00', createdBy: null, sizeBytes: 10, blockTypes: [], catalogueHash: 'h', restoredFrom: null })
+  const versionsOf = (key: string) => `${documentUrl(key)}/versions`
+  const listOf = (number: number) => ({ count: 1, totalPages: 1, results: [version(number)] })
+  const { t } = componentTexts(historySource, 'VersionHistory.vue')
+  const dialog = () => document.querySelector('[role="dialog"]')
+
+  beforeEach(() => {
+    api.routes({
+      ...BRAND_GUIDE_ROUTE,
+      '/api/builder/documents': LIST,
+      '/api/builder/presence': NOBODY_ELSE,
+      '/api/builder/preview-links': [],
+      [documentUrl('template:home')]: HOME,
+      [documentUrl('group:header')]: HEADER,
+      [documentUrl('group:footer')]: FOOTER,
+      [documentUrl('page:summer-sale')]: ABOUT,
+      [versionsOf('page:summer-sale')]: listOf(4),
+      [versionsOf('template:home')]: listOf(9),
+    })
+  })
+
+  it.each([
+    ['history', t('kind.publish', { number: 4 }), t('kind.publish', { number: 9 })],
+    ['share', '/summer-sale', 'Αρχική σελίδα'],
+  ] as const)('closes with it, and is the next page\'s once it is opened there: %s', async (name, its, next) => {
+    const wrapper = await open('/_builder?doc=page:summer-sale')
+    const trigger = () => wrapper.get(`button[aria-label="${labels.windows[name]}"]`)
+    await trigger().trigger('click')
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(its))
+
+    // As the browser's Back does: the address names another page.
+    await useRouter().push('/_builder')
+    await vi.waitFor(() => expect(Object.keys(useBuilderEditorStore().opened)).toContain('template:home'))
+    await flushPromises()
+    expect(useBuilderEditorStore().status).toBe('ready')
+    await vi.waitFor(() => expect(dialog()).toBeNull())
+
+    await trigger().trigger('click')
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(next))
+    expect(dialog()!.textContent).not.toContain(its)
   })
 })
 

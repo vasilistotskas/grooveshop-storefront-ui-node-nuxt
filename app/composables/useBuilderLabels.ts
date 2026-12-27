@@ -5,6 +5,7 @@ import el from '~/builder/labels/el.json'
 import en from '~/builder/labels/en.json'
 
 type BuilderLabelMessages = typeof el
+type BuilderWindow = keyof BuilderLabelMessages['windows']
 
 /**
  * The editor's names for the block catalogue: what each block, section
@@ -86,6 +87,8 @@ export function useBuilderLabels() {
     partLabel: (slot: string) => read(`parts.${slot}.label`),
     /** What a section or block is called: its own title where it has one, else what its type is called. */
     nodeLabel: (node: BuilderNode) => builderNodeTitle(node, builderEditorBlocks) ?? blockLabel(builderBlockType(node)),
+    /** What a window of the editor's bar is called, on the control that opens it and as its title. */
+    windowLabel: (window: BuilderWindow) => read(`windows.${window}`),
     groupLabel: (group: BuilderEditorGroup) => read(`groups.${group}`),
     /** What a page type of the storefront's static routes is called (`template:<name>`; Django holds no other). */
     templateLabel: (name: StaticLayoutPageType) => read(`templates.${name}`),

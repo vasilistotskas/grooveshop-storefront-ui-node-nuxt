@@ -1,15 +1,15 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import handler from '~~/server/api/cart/index.get'
 import { makeCart } from '~~/test/fixtures/cart'
-import { backend, callRoute, jsonResponse, log, testSession, serveStore } from '~~/test/helpers/nitro'
+import { backend, callRoute, jsonResponse, testSession, serveStore } from '~~/test/helpers/nitro'
 import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 
 /**
  * GET /api/cart: the visitor's cart. A guest is known by the cart UUID in
  * their cart session (or its `cart-id` fallback cookie), a shopper by
- * their access token; with neither there is no cart to ask for. An
- * expired token answers "no cart" rather than an error page, because the
- * allauth routes clear that session in the same render.
+ * their access token; with neither there is no cart to ask for. "No cart" is
+ * never the answer to a signed-in shopper, whose cart waits in Django: a token
+ * it rejects, or a session that lost its token, is a 401.
  */
 
 const route = '/api/cart'
@@ -63,15 +63,14 @@ describe('GET /api/cart', () => {
     expect(response.headers.getSetCookie().some(cookie => cookie.startsWith(`cart-id=${MERGED_UUID};`))).toBe(true)
   })
 
-  it.each([401, 403])('answers "no cart" when Django rejects the token with %i', async (status) => {
+  it.each([401, 403])('answers with Django\'s %i, never "no cart", when it refuses the shopper', async (status) => {
     testSession.set({ secure: { accessToken: 'expired' } })
     backend.reply(jsonResponse({ detail: 'Invalid token.' }, status))
 
     const response = await getCart()
 
-    expect(response.error).toBeUndefined()
-    expect(response.body).toBeUndefined()
-    expect(log.info).toHaveBeenCalled()
+    expect(response.status).toBe(status)
+    expect(response.body).toEqual({ detail: 'Invalid token.' })
   })
 
   describe('the cart load on the wide event', () => {
@@ -109,12 +108,16 @@ describe('GET /api/cart', () => {
       expect(response.logger.level).toBe('warn')
     })
 
-    it('warns when a signed-in session carries neither a token nor a cart', async () => {
+    it.each([
+      ['no cart', undefined, false],
+      ['the cart of a guest', { cookie: `cart-id=${CART_UUID}` }, true],
+    ])('warns when a signed-in session lost its token, with %s, and takes it for no guest', async (_cart, headers, cartId) => {
       testSession.set({ user: { id: 6 } })
 
-      const response = await getCart()
+      const response = await getCart(headers)
 
-      expect(response.logger.fields).toMatchObject({ cart: { signedIn: true, accessToken: false, cartId: false, outcome: 'no-identity' } })
+      expect(response.status).toBe(401)
+      expect(response.logger.fields).toMatchObject({ cart: { signedIn: true, accessToken: false, cartId, outcome: 'no-identity' } })
       expect(response.logger.level).toBe('warn')
       expect(backend.requests).toEqual([])
     })

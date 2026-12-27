@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-defineProps<{
+const props = defineProps<{
   stockError: {
     show: boolean
     failedItems: Array<{
@@ -9,6 +9,8 @@ defineProps<{
       requested: number
     }>
   }
+  /** The order can be sent again now. The button says so and keeps the focus: it is never off. */
+  canRetry: boolean
 }>()
 
 const emit = defineEmits<{
@@ -18,6 +20,10 @@ const emit = defineEmits<{
 
 const { t } = useStoreI18n('components/variants/webside/Checkout/StockErrorAlert')
 const localePath = useLocalePath()
+
+function onRetry() {
+  if (props.canRetry) emit('retry')
+}
 </script>
 
 <template>
@@ -90,7 +96,8 @@ const localePath = useLocalePath()
             color="neutral"
             variant="outline"
             icon="i-heroicons-arrow-path"
-            @click="emit('retry')"
+            :aria-disabled="!canRetry"
+            @click="onRetry"
           >
             {{ t('stock_error.retry') }}
           </UButton>

@@ -7,10 +7,11 @@ import { APP, appLabel, parseSfc, readSource, vueFiles, withoutComments } from '
  * every file that prints one draws `ProductPricePerUnit`.
  *
  * A file prints a product's price when it reads one of its sources (the
- * shopper's price, the variants', a cart line, the checkout's offer) and
+ * shopper's price, the variants', a cart line, the checkout's offer, an offer
+ * of the product) and
  * formats money.
  */
-const SOURCES = /\b(?:useShopperPrice|useB2BPricing|useProductPage|useProductSpotlight|useProductVariants|getCartItems|cartItem|QuoteCheckoutOffer)\b/
+const SOURCES = /\b(?:useShopperPrice|useB2BPricing|useProductPage|useProductSpotlight|useProductVariants|getCartItems|cartItem|QuoteCheckoutOffer|ProductPromotion)\b/
 const MONEY = /'currency'|\bformatPrice\b/
 const LINE_PRICE = /\b(?:cartItem|item)(?:\.value)?\??\.(?:finalPrice|totalPrice)\b/
 
@@ -18,7 +19,7 @@ const printsAPrice = (source: string) => {
   const code = withoutComments(source)
   if (!MONEY.test(code) || !SOURCES.test(code)) return false
   // The cart's own figures (a total, a discount) are not a product's price.
-  return /\b(?:useShopperPrice|useB2BPricing|useProductSpotlight|useProductVariants|QuoteCheckoutOffer)\b|\bdisplayFinalPrice\b/.test(code) || LINE_PRICE.test(code)
+  return /\b(?:useShopperPrice|useB2BPricing|useProductSpotlight|useProductVariants|QuoteCheckoutOffer|ProductPromotion)\b|\bdisplayFinalPrice\b/.test(code) || LINE_PRICE.test(code)
 }
 const count = (text: string, pattern: RegExp) => text.match(pattern)?.length ?? 0
 
@@ -69,6 +70,7 @@ describe('a price stands with its price per unit', () => {
       'components/Chrome/AssistantProductCard.vue',
       'components/PageSection/HeroCarousel.vue',
       'components/Product/Card.vue',
+      'components/Product/OfferPrice.vue',
       'components/Product/RecentlyViewed.vue',
       'components/Product/Spotlight.vue',
       'components/Product/SpotlightBold.vue',

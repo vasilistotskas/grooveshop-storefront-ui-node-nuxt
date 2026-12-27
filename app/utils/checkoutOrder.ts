@@ -120,13 +120,6 @@ export interface CheckoutFailure extends DescribedApiError {
 export type StepFieldErrors = Partial<Record<CheckoutStep, FormError[]>>
 
 /**
- * The `code` of the 409 Django answers while a request with the same
- * idempotency key is still being processed (`core/middleware/idempotency.py`).
- * Not part of the OpenAPI contract: the middleware answers before any view.
- */
-const IDEMPOTENCY_IN_FLIGHT = 'idempotency_in_flight'
-
-/**
  * The `code` of the 409 Django answers when the order's `expectedTotal`
  * is not the amount due it computes under the cart lock; `error.quote`
  * is the quote the order would have been created at. Told by `code`
@@ -291,20 +284,6 @@ export function paymentOrderCtaLabel(
 }
 
 /**
- * What to tell the shopper when the order was about to be placed at a
- * total the page had not shown: the total, which the summary now shows,
- * and that placing the order again accepts it.
- */
-export function describeTotalToConfirm(amountDue: number | null, t: Translate, n: FormatNumber): { title: string, description: string } {
-  return {
-    title: t('form.submit.error.total_confirm'),
-    description: amountDue === null
-      ? t('form.submit.error.total_changed_review')
-      : t('form.submit.error.total_confirm_description', { total: n(amountDue, 'currency') }),
-  }
-}
-
-/**
  * What to tell the shopper when the total changed before the order was
  * placed: the new amount due, which the summary now shows, and that
  * placing the order again accepts it. `null` when no total came with it.
@@ -360,20 +339,33 @@ export function describeLegalTextUnavailable(t: Translate): { title: string, des
   }
 }
 
+/** An order whose outcome is not known: the shopper has nothing to put right. */
+const NOTHING_TO_CORRECT = { shouldRetry: false, stepErrors: {}, quoteChanged: false, pickupPointRefused: false } as const
+
 /**
  * What to tell the shopper while the first submit with this key is still being
  * placed (Django's 409 `idempotency_in_flight`, or an answer we stopped waiting
  * for). Its outcome is not known yet, so nothing is wrong with the order: the
- * key is kept (`rejectionSettlesAttempt`), and a later submit replays it.
+ * key is kept (`openAfter`), and a later submit replays it.
  */
 export function orderStillPlaced(t: Translate): OrderErrorInfo {
   return {
     title: t('form.submit.error.order_in_progress'),
     description: t('form.submit.error.order_in_progress_description'),
-    shouldRetry: false,
-    stepErrors: {},
-    quoteChanged: false,
-    pickupPointRefused: false,
+    ...NOTHING_TO_CORRECT,
+  }
+}
+
+/**
+ * The same when Django answered and we could not read it (`UNREADABLE_ANSWER`).
+ * Sent again with its key, the order gets that same answer for a day, so the
+ * shopper is not told to: the email says whether it was placed.
+ */
+export function orderMaybePlaced(t: Translate): OrderErrorInfo {
+  return {
+    title: t('form.submit.error.order_maybe_placed'),
+    description: t('form.submit.error.order_maybe_placed_description'),
+    ...NOTHING_TO_CORRECT,
   }
 }
 
@@ -517,7 +509,9 @@ export function classifyOrderError(errorData: any, t: Translate, n: FormatNumber
     errorTitle = t(pickupPointRefused ? 'form.submit.error.pickup_point_refused' : 'form.submit.error.invalid_order_data')
     // A refused pickup point leads, in its own words; every other field
     // Django refused follows, so the alert never hides one.
+    // The labels go by the form's own names (`country`, not `countryId`).
     const otherErrors = fieldErrors.filter(error => !isPickupRefusal(error))
+      .map(error => ({ ...error, name: ORDER_FIELD_STEPS[error.name]?.name ?? error.name }))
     errorDescription = [
       ...fieldErrors.filter(isPickupRefusal).map(error => error.message),
       ...(otherErrors.length ? [formatFieldErrors(otherErrors, t)] : []),
@@ -796,33 +790,6 @@ export function refusedResponseOf(error: unknown): RefusedResponse | undefined {
   return typeof (response as { status?: unknown }).status === 'number'
     ? response as RefusedResponse
     : undefined
-}
-
-/** The HTTP status a failed `$api` call carries, `undefined` when no response came back. */
-export function failedStatusOf(error: unknown): number | undefined {
-  if (typeof error !== 'object' || error === null) return undefined
-  const { status, response } = error as { status?: unknown, response?: { status?: unknown } }
-  const code = status ?? response?.status
-  return typeof code === 'number' ? code : undefined
-}
-
-/**
- * Whether a failed order request settles the checkout attempt, so the
- * next submit needs a new idempotency key.
- *
- * Django caches every 4xx under the key for 24 hours and replays it, so a
- * rejection is final for that key: a repeat would only be answered with
- * the same rejection. Its 409s are refusals like any other
- * (`legal_document_unavailable`, `legal_document_changed`,
- * `total_changed`). Three outcomes leave
- * the question open and keep the key, because the repeat must find the
- * order if it was created: no response at all (a dropped connection), a
- * 5xx (never cached), and the 409 `idempotency_in_flight` Django answers
- * while the same key is still being processed, before any view runs.
- */
-export function rejectionSettlesAttempt(error: unknown): boolean {
-  const status = failedStatusOf(error)
-  return status !== undefined && status < 500 && apiErrorBodyOf(error)?.code !== IDEMPOTENCY_IN_FLIGHT
 }
 
 /**

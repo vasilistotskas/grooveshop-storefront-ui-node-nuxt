@@ -14,15 +14,17 @@
  * `increment-disabled` / `decrement-disabled` reach reka's own buttons, so
  * a press held down stops repeating too; reka still adds its own limits
  * ("+" off at the most that can be asked for, "-" off at one).
+ *
+ * A line that can have none is closed: no number of it passes the checkout, so all
+ * there is to do is remove it.
  */
 
 const props = defineProps({
-  max: { type: Number, required: false, default: 1 },
+  /** The most units the line can have. */
+  max: { type: Number, required: true },
   cartItemId: { type: Number, required: true },
   /** The field's name for a screen reader: whose quantity it is. */
   label: { type: String, required: true },
-  /** The product is not sold any more, so there is no more of it to ask for: no "+", and never above what the line has. */
-  noMore: Boolean,
 })
 
 const { t } = useI18n()
@@ -35,9 +37,6 @@ const serverQuantity = computed(() => {
   const item = cart.value?.items?.find(i => i.id === props.cartItemId)
   return item?.quantity ?? 0
 })
-
-/** The most the line may ask for. */
-const most = computed(() => props.noMore ? serverQuantity.value : props.max)
 
 const quantity = ref(serverQuantity.value)
 const saving = ref(false)
@@ -56,7 +55,7 @@ async function save(value: number) {
     return
   }
   if (value === serverQuantity.value) return
-  if (value < 1 || value > most.value) {
+  if (value < 1 || value > props.max) {
     quantity.value = serverQuantity.value
     return
   }
@@ -91,14 +90,15 @@ watch(quantity, value => save(value))
   <UInputNumber
     v-model="quantity"
     :min="1"
-    :max="most"
+    :max="max"
+    :disabled="max === 0"
     :step="1"
     color="neutral"
     size="sm"
     variant="outline"
     :aria-label="label"
     :aria-busy="saving"
-    :increment="!noMore && { class: 'max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center' }"
+    :increment="{ class: 'max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center' }"
     :decrement="{ class: 'max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center' }"
     :increment-disabled="saving"
     :decrement-disabled="saving"

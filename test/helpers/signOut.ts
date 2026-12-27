@@ -11,11 +11,17 @@ export function signOutMocks() {
     const path = '/api/_allauth/app/v1/auth/session'
     const explicit = useState<boolean>('auth:userInitiatedLogout')
     explicit.value = false
-    const session: ApiRouteHandler = (_, options) => options.method === 'DELETE' ? failWith(status, { status })() : {}
+    let flagged: boolean | undefined
+    const session: ApiRouteHandler = (_, options) => {
+      if (options.method !== 'DELETE') return {}
+      flagged = explicit.value
+      return failWith(status, { status })()
+    }
     api.routes({ [path]: session })
     await click()
 
     expect(api.callsTo(path).filter(call => call.options.method === 'DELETE')).toHaveLength(1)
+    expect(flagged).toBe(true)
     if (status === 401) {
       expect(log.error).not.toHaveBeenCalled()
       expect(add).not.toHaveBeenCalled()

@@ -46,13 +46,13 @@ const MISMATCH = asProxiedError(makeBadResponse({ code: 'email_password_mismatch
 
 const SIGNED_IN = makeSessionResponse()
 
-let refreshCart: MockInstance<() => Promise<boolean>>
+let refreshCart: MockInstance<ReturnType<typeof useCartStore>['refreshCart']>
 
 beforeEach(() => {
   // A store with customer accounts: every page under /account names its gate (`customer-accounts-enabled`).
   setTenant()
   login.mockResolvedValue(SIGNED_IN)
-  refreshCart = vi.spyOn(useCartStore(), 'refreshCart').mockResolvedValue(true)
+  refreshCart = vi.spyOn(useCartStore(), 'refreshCart').mockResolvedValue('cart')
   useAuthStore().session = undefined
 })
 

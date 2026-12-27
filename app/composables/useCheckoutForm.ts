@@ -707,6 +707,13 @@ export async function useCheckoutForm() {
     })) || []
   })
 
+  // True when Django answered that this store has no shippable countries
+  // (for example, its only courier has no credentials yet). Distinguishes
+  // "delivers nowhere" from a failed countries fetch (`countries.value === null`).
+  const deliveryUnavailable = computed(() =>
+    countries.value !== null && countryOptions.value.length === 0,
+  )
+
   const regionOptions = computed(() => {
     // A new country's request that failed leaves the previous country's
     // list in place: its regions are no choice for this one.
@@ -1145,6 +1152,7 @@ export async function useCheckoutForm() {
     selectedCountry,
     payWays,
     countryOptions,
+    deliveryUnavailable,
     postcodeExample,
     regionOptions,
     retryRegions,

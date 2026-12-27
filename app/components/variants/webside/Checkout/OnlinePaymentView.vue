@@ -1,9 +1,7 @@
 <script lang="ts" setup>
 defineProps<{
-  createdOrder: OrderDetail
-  selectedPayWay: PayWay
-  isStripePayment: boolean
-  isVivaWalletPayment: boolean
+  order: OrderDetail
+  provider: PaymentProviderEnum
 }>()
 
 const emit = defineEmits<{
@@ -13,6 +11,9 @@ const emit = defineEmits<{
 
 const { t } = useStoreI18n('components/variants/webside/Checkout/OnlinePaymentView')
 const toast = useToast()
+
+const heading = useTemplateRef<HTMLElement>('heading')
+onMounted(() => focusPlace(heading.value!))
 
 const onRedirecting = () => {
   toast.add({ title: t('redirecting'), color: 'info' })
@@ -24,7 +25,10 @@ const onRedirecting = () => {
     <template #header>
       <div class="flex items-center justify-between">
         <div>
-          <h2 class="text-lg font-semibold">
+          <h2
+            ref="heading"
+            class="text-lg font-semibold"
+          >
             {{ t('complete_payment') }}
           </h2>
           <p
@@ -55,36 +59,24 @@ const onRedirecting = () => {
         <div class="space-y-1 text-sm">
           <div class="flex justify-between">
             <span>{{ t('order_number') }}:</span>
-            <span class="font-medium">#{{ createdOrder?.id }}</span>
+            <span class="font-medium">#{{ order.id }}</span>
           </div>
           <div class="flex justify-between">
             <span>{{ t('total_amount') }}:</span>
             <span class="font-medium">
-              {{ createdOrder?.pricingBreakdown?.grandTotal }}
-              {{ createdOrder?.pricingBreakdown?.currency }}
+              {{ order.pricingBreakdown?.grandTotal }}
+              {{ order.pricingBreakdown?.currency }}
             </span>
           </div>
         </div>
       </div>
 
-      <!-- Viva Wallet Hosted Checkout -->
-      <VivaWalletCheckout
-        v-if="isVivaWalletPayment"
-        :order="createdOrder"
-        :pay-way="selectedPayWay"
+      <CheckoutHostedPayment
+        :order="order"
+        :provider="provider"
         @error="(failure: DescribedApiError) => emit('payment-error', failure)"
         @redirecting="onRedirecting"
       />
-
-      <!-- Stripe Hosted Checkout -->
-      <ClientOnly v-else-if="isStripePayment">
-        <StripeCheckout
-          :order="createdOrder"
-          :pay-way="selectedPayWay"
-          @error="(failure: DescribedApiError) => emit('payment-error', failure)"
-          @redirecting="onRedirecting"
-        />
-      </ClientOnly>
     </div>
   </UCard>
 </template>

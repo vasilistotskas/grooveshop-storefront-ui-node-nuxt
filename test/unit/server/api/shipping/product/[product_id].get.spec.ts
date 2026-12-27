@@ -54,7 +54,7 @@ describe('GET /api/shipping/product/[product_id]', () => {
     expect(response.status).toBe(422)
   })
 
-  // Django's shipping, products and promotions surfaces purge `shipping.product`.
+  // Django's shipping, products, promotions and categories surfaces purge `shipping.product`.
   it('is cached per store and product under the name Django purges', async () => {
     const { name, getKey } = cacheOptionsOf(handler)
     const keyFor = (productId: string) => getKey!(createTestEvent({

@@ -17,6 +17,12 @@ interface CartLoadLog {
   lines?: number
 }
 
+/**
+ * The visitor's cart. `null` says one thing: a visitor who is not signed in and
+ * holds no cart. A signed-in shopper always has one in Django, so a sign-in it
+ * takes no more, or one that lost its token, is a 401 and never "no cart", nor
+ * the guest's cart its cookie may name.
+ */
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
   const cartSession = useCartSession(event)
@@ -31,15 +37,15 @@ export default defineEventHandler(async (event) => {
 
   try {
     const sessionData = await cartSession.getSession()
-    const accessToken = await getAllAuthAccessToken(event)
     identity = {
       id: sessionData.cartId,
       signedIn: Boolean((await readUserSession(event)).user),
-      accessToken: Boolean(accessToken),
+      accessToken: false,
       cartId: Boolean(sessionData.cartId),
     }
 
-    // Need either a guest cartId or an authenticated user to fetch the cart
+    const accessToken = await getAllAuthAccessToken(event)
+    identity.accessToken = Boolean(accessToken)
     if (!sessionData.cartId && !accessToken) {
       report({ ...identity, outcome: 'no-identity' })
       return null
@@ -70,15 +76,8 @@ export default defineEventHandler(async (event) => {
     return parsedData
   }
   catch (error) {
-    // If the auth token is expired/invalid (401/403), the user's session
-    // was likely cleared by the allauth routes during the same SSR pass.
-    // Return null (no cart) instead of throwing — the browser will get the
-    // session-clearing cookie and subsequent requests will work cleanly.
-    if (error instanceof FetchError && (error.status === 401 || error.status === 403)) {
-      log.info('cart', `Auth expired (${error.status}), returning empty cart`)
-      report({ ...identity, outcome: 'auth-rejected' })
-      return null
-    }
+    if (identity.signedIn && !identity.accessToken) report({ ...identity, outcome: 'no-identity' })
+    else if (error instanceof FetchError && error.status === 401) report({ ...identity, outcome: 'auth-rejected' })
     return handleError(event, error)
   }
 })

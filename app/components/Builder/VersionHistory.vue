@@ -5,7 +5,7 @@ const { notify } = useApiError()
 const store = useBuilderEditorStore()
 const history = useBuilderHistoryStore()
 const { documentKey } = useBuilderEditorView()
-const { documentLabel } = useBuilderLabels()
+const { documentLabel, windowLabel } = useBuilderLabels()
 
 /**
  * Whose history is shown: the page being edited, one of its section groups
@@ -31,7 +31,9 @@ const ICONS = {
   restore: 'i-lucide-history',
 } as const satisfies Record<BuilderHistoryRow['kind'], string>
 
-const open = ref(false)
+/** Opened from the bar's menu, as on a phone: it draws no button of its own. */
+const { inMenu } = defineProps<{ inMenu?: boolean }>()
+const open = defineModel<boolean>('open', { default: false })
 
 const rows = computed(() => builderHistoryRows(store.opened[historyKey.value]?.meta, history.versions))
 const days = computed(() => groupBuilderHistoryByDay(rows.value))
@@ -149,18 +151,23 @@ const panelUi = { body: 'p-0 sm:p-0' }
 <template>
   <USlideover
     v-model:open="open"
-    :title="t('title')"
+    :title="windowLabel('history')"
     :description="t('description', { document: documentLabel(historyKey) })"
     :ui="panelUi"
   >
-    <UTooltip :text="t('title')">
-      <UButton
-        icon="i-lucide-history"
-        color="neutral"
-        variant="ghost"
-        :aria-label="t('title')"
-      />
-    </UTooltip>
+    <template
+      v-if="!inMenu"
+      #default
+    >
+      <UTooltip :text="windowLabel('history')">
+        <UButton
+          icon="i-lucide-history"
+          color="neutral"
+          variant="ghost"
+          :aria-label="windowLabel('history')"
+        />
+      </UTooltip>
+    </template>
 
     <template #body>
       <div
@@ -405,7 +412,6 @@ const panelUi = { body: 'p-0 sm:p-0' }
 
 <i18n lang="yaml">
 el:
-  title: Ιστορικό εκδόσεων
   description: "Αποθηκευμένες και δημοσιευμένες εκδόσεις: {document}"
   subject: Ιστορικό για
   draft: Πρόχειρο
@@ -465,7 +471,6 @@ el:
       title: Η επαναφορά απέτυχε
       description: Δεν άλλαξε τίποτα. Δοκιμάστε ξανά σε λίγο.
 en:
-  title: Version history
   description: "Saved and published versions: {document}"
   subject: History of
   draft: Draft

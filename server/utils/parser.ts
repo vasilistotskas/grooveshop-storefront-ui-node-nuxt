@@ -82,7 +82,7 @@ const apiValidateWithSchema = <ZodSchema extends ZodType>(
 async function parseDataAs<ZodSchema extends ZodType>(
   dataOrPromise: unknown | Promise<unknown>,
   schema: ZodSchema,
-  errorCode = 422,
+  errorCode = UNREADABLE_ANSWER,
   errorMessage = 'Data parsing failed',
 ) {
   const data = await dataOrPromise

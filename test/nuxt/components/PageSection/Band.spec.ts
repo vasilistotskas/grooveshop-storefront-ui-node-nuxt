@@ -110,6 +110,7 @@ describe('PageSection/Band', () => {
   it('holds its heading row and what is under it in one narrow column for prose, and the page\'s width otherwise', async () => {
     const columns = await Promise.all([{ width: 'narrow' }, {}].map(async props => (await mountBand({ heading: 'Η ιστορία μας', ...props })).get('section').element.firstElementChild!))
 
+    // The class is the contract: the column's measure is this class alone, and nothing is laid out here to measure.
     expect(columns.map(column => column.classList.contains('max-w-3xl'))).toEqual([true, false])
     expect(columns.map(column => column.textContent)).toEqual(['Η ιστορία μαςbody', 'Η ιστορία μαςbody'])
   })
@@ -235,6 +236,8 @@ describe('PageSection/Band in its bold look', () => {
     const framed = await mountSuspended(Band, { route: false, props: { look: 'bold', heading: 'Χ' } })
     const open = await mountOpen({ look: 'bold', heading: 'Χ' })
 
+    // The classes are the contract: `band-ruled` is what `main.css` finds a ruled neighbour by (what it draws is
+    // held by test/browser/bandRules.spec.ts), and the paddings are the design's measures, one class each.
     expect(framed.get('section').classes()).toEqual(expect.arrayContaining(['band-ruled', 'py-12']))
     expect(open.get('section').classes()).not.toContain('band-ruled')
     expect(open.get('section').classes()).toEqual(expect.arrayContaining(['pt-11', 'lg:pt-22']))

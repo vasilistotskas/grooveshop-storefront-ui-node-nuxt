@@ -51,15 +51,15 @@ Specialist reviewer for the auth subsystem. Knows the architecture (django-allau
 
 ### Token usage
 
-12. **Knox access token via `requireAllAuthAccessToken()`**. Routes that require auth and call Django with a Bearer token must call `requireAllAuthAccessToken()` outside the try block (it throws a clean 401 before any Django call). Flag inline `session.secure?.accessToken` accesses that don't enforce presence.
+12. **Knox access token via `requireAllAuthAccessToken()`**. Routes that require auth and call Django with a Bearer token must call `requireAllAuthAccessToken()` outside the try block (it throws a clean 401 before any Django call). One that a guest may ask too takes it from `getAllAuthAccessToken()`, which is a 401 for a signed-in session without a token. Flag inline `session.secure?.accessToken` accesses.
 13. **Don't log tokens**. `server/utils/auth.ts`, `server/utils/error.ts`, and the OAuth helpers must not pass `sessionToken`, `accessToken`, or `oauthParams.access_token` to `log.*`, `console.*`, or response headers. Flag any structured-log call whose context object contains these keys.
 14. **Token clearing on auth error**. For a recognised allauth error, `handleAllAuthError` clears `X-Session-Token` and `Authorization` from response headers (`event.res.headers.delete(...)` in `syncAllAuthSessionFromError`, `server/utils/error.ts`); an unexpected error returns before that. New custom auth handlers must clear both on every path.
 
 ### Auth lifecycle (client)
 
-15. **`auth:change` is the only path**. Auth state transitions go through `nuxtApp.callHook('auth:change', { detail })` triggered by `onAllAuthResponse` / `onAllAuthResponseError` interceptors. Flag any other call site that mutates `useState('auth-state')` or the auth store directly without going through the hook.
+15. **`auth:change` is the only path**. Auth state transitions go through `callAuthChangeHook` (`app/utils/auth.ts`), which tells a sign-in's end once; the `onAllAuthResponse` / `onAllAuthResponseError` interceptors, `endRejectedSession` and the other tabs' sign-out call it. Flag a direct `callHook('auth:change', …)` and any call site that mutates `useState('auth-state')` or the auth store directly without going through the hook.
 16. **Plugin dependency order**. `app/plugins/setup.ts` declares `dependsOn: ['auth']`. Do not change to parallel — `setupSession` reads `useState('auth-state')` populated by the auth plugin's hook listener.
-17. **Deferred setup waits for hydration**. `app/plugins/setup.ts` loads the sessions, authenticators and notifications in `onNuxtReady`. Flag a load into the store that can land while the page hydrates (a bare `requestIdleCallback` or timer).
+17. **Deferred setup waits for hydration**. `app/plugins/setup.ts` loads the sessions, authenticators and notifications, and reads the server's cart again, in `onNuxtReady`. Flag a load into the store that can land while the page hydrates (a bare `requestIdleCallback` or timer).
 18. **Session-expired toast**. Triggered by `handleLoggedOut` only when `userInitiatedLogout.value === false`. Don't add new toasts for `LOGGED_OUT` outside this branch — they will fire on intentional logout.
 19. **`Promise.allSettled` for deferred setup**. The deferred trio (`setupSessions`, `setupAuthenticators`, `setupNotifications`) uses `allSettled` so one failing call doesn't cancel the others. Flag downgrade to `Promise.all`.
 
