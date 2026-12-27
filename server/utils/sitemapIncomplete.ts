@@ -17,11 +17,12 @@ export const SITEMAP_RETRY_AFTER_SECONDS = 300
  * be (`server/plugins/sitemap-limits.ts`).
  *
  * Such a sitemap must reach no cache. The `/sitemap.xml` route rule keeps
- * a response for a day, and Nitro keeps only one below 400, so the
- * response answers 503 with a `Retry-After`: that rule keeps the last
- * good sitemap it holds and serves it while it refreshes (the news
- * sitemap's rule serves nothing stale, and a release or a purge leaves
- * nothing to serve), the edge and the browser keep
+ * a response fresh for `SITEMAP_SWR_TTL` (12 hours) while Redis keeps it
+ * for `CACHE_STORAGE_TTL_SECONDS` (24 hours), and Nitro keeps only one
+ * below 400, so the response answers 503 with a `Retry-After`: that rule
+ * keeps the last good sitemap it holds and serves it stale while it
+ * refreshes until the storage TTL, a release, or a purge removes it (the
+ * news sitemap's rule serves nothing stale), the edge and the browser keep
  * nothing (`server/plugins/edge-cache.ts` marks an error `private,
  * no-store`), and a crawler comes back later rather than reading the
  * store's pages as gone.

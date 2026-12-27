@@ -11,7 +11,8 @@ import type { RequestEvent } from 'nuxt/server'
  * failed is known there (`complete: false`). As an HTTP source it was
  * lost inside @nuxtjs/sitemap, which builds the sitemap without a failed
  * source's URLs and answers 200, and the `/sitemap.xml` route rule then
- * kept that sitemap for a day.
+ * kept that sitemap for `SITEMAP_SWR_TTL` (12 hours, and in Redis for
+ * `CACHE_STORAGE_TTL_SECONDS`, 24 hours).
  */
 
 const SITEMAP_CACHE_AGE = 60 * 60
@@ -52,9 +53,10 @@ const listedImage = ({ mainImagePath, translations }: ProductCard) => ({
 // Callers pass the request host and locale for per-tenant,
 // per-language cache scoping.
 //
-// Stale-serving (`swr: true`): the sitemap is rebuilt once a day
-// (`/sitemap.xml`'s route rule), and a rebuild during a Django outage
-// would otherwise drop the store's pages from it for that day. Freshness
+// Stale-serving (`swr: true`): `/sitemap.xml`'s route rule keeps the
+// sitemap fresh for `SITEMAP_SWR_TTL` (12 hours) while Redis holds the
+// entry for `CACHE_STORAGE_TTL_SECONDS` (24 hours), and a rebuild during
+// a Django outage would otherwise drop the store's pages from it. Freshness
 // comes from Django's purge: its `sitemap_seo` surface removes these
 // entries when a post, product, category or content page changes or goes
 // live.

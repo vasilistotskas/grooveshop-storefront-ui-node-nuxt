@@ -4,6 +4,37 @@ import { isCustomPageSlug } from '../utils/customPageSlug.ts'
 import { BUILDER_PRIVATE_ROUTE } from './builderEditor.ts'
 
 /**
+ * How long a cache entry lives in Redis (and the memory fallback driver)
+ * when the writer passes no per-entry TTL (`runtimeConfig.redis.ttl`,
+ * overridden by `NUXT_REDIS_TTL`, 86400 s in production).
+ *
+ * Nitro gives an `swr` entry no storage TTL of its own (`setOpts` is
+ * passed to `storage.setItem` only without `swr`, in
+ * `nitropack/dist/runtime/internal/cache.mjs`), so this is the whole
+ * lifetime of every `swr` route rule. Every `swr` freshness window must
+ * stay strictly below it, or the entry is evicted the second it turns
+ * stale and nothing is ever served stale
+ * (`test/unit/source-rules/swr-freshness-below-storage-ttl.spec.ts`).
+ */
+export const CACHE_STORAGE_TTL_SECONDS = 60 * 60 * 24
+
+/**
+ * Freshness of `/sitemap.xml` in Nitro's route rule (12 hours): half of
+ * `CACHE_STORAGE_TTL_SECONDS` (24 hours), so a sitemap stays fresh for
+ * 12 hours and remains in Redis for up to 12 more hours to stand in
+ * stale if a rebuild fails (Django down, a read that failed, or a file
+ * past the limit answering 503). Django's `sitemap_seo` surface purges
+ * it on content changes.
+ */
+export const SITEMAP_SWR_TTL = 60 * 60 * 12
+
+/**
+ * Freshness of the static brand pages (`PRERENDERED_ROUTES`) in Nitro's
+ * route rules (1 hour), strictly below `CACHE_STORAGE_TTL_SECONDS`.
+ */
+export const PRERENDERED_SWR_TTL = 3600
+
+/**
  * What a cached page's key varies on: the store, the device class the
  * markup depends on (`1.device-class.ts`) and the store's tenant-config
  * epoch (`1.tenant-epoch.ts`), so a page rendered from features a purge

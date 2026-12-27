@@ -121,21 +121,22 @@ describe.concurrent.each(DESIGNS)('an order in the design %s', (design) => {
     await throughDelivery(page)
     await count()
 
-    // The confirmation lets the ordered cart go: an add pressed before it has waits for that.
+    // Back from the provider's page, the confirmation lets the ordered cart go: an add pressed before it has waits for that.
     const { promise, resolve } = Promise.withResolvers<true>()
     const changes: string[] = []
     page.on('request', request => request.method() !== 'GET' && /\/api\/cart\/(?:items|clear-session)/.test(request.url()) && changes.push(new URL(request.url()).pathname))
     await page.route('**/api/cart/clear-session', async (route) => {
-      if (new URL(page.url()).pathname !== CHECKOUT) await promise
+      await promise
       await route.continue()
     })
-    await throughPayment(page)
-    await confirmed(page)
+    await throughPayment(page, 'online')
+    await confirmed(page, ORDERS.paid)
     await page.getByText(WORDS.last).waitFor({ state: 'attached' })
     expect([orders.length, seen]).toEqual([1, [0, 0, 0]])
     // The band's own, its extra one, the picture's and the two beside it, for the cart and for the favourites.
     expect(await acting.count()).toBe(10)
     const before = changes.length
+    expect(before).toBe(1)
     await acting.first().click()
     await page.getByText('Προσθήκη στο καλάθι…').first().waitFor()
     expect(changes.slice(before)).toEqual([])
@@ -268,6 +269,51 @@ describe.concurrent.each(DESIGNS)('an order in the design %s', (design) => {
     await throughPayment(page)
     await confirmed(page)
     expect(orders).toHaveLength(2)
+    await visitor.close()
+  }, 60000)
+})
+
+/** The section's own script, which the page asks for by itself, and the one of the window a shopper opened beside the button. */
+const LATE_SCRIPTS = { 'a section': BANNER, 'the window of the guarantee': 'components/LegalGuarantee/Dialog.vue' } as const
+
+describe.concurrent.each(DESIGNS)('an order on its way in the design %s, when a script of the page is lost', (design) => {
+  it.each((['a guest', 'a signed-in shopper, who typed nothing'] as const).flatMap(who => (Object.keys(LATE_SCRIPTS) as (keyof typeof LATE_SCRIPTS)[]).map(what => [who, what] as const)))('keeps the page of %s that lost %s, and reaches its confirmation', async (who, what) => {
+    const { visitor, at, orders } = await buyerOf(storefront, design, 'faulty')
+    const [lost, answered] = [Promise.withResolvers<true>(), Promise.withResolvers<true>()]
+    await visitor.route(`**${chunkOf(LATE_SCRIPTS[what])}`, async (route) => {
+      await lost.promise
+      await route.abort('connectionfailed')
+    })
+    await visitor.route('**/api/orders', async (route) => {
+      await answered.promise
+      await route.continue()
+    })
+    if (who !== 'a guest') await signIn(visitor, at('/'))
+    const page = await openLive(visitor, at(CHECKOUT))
+    let loads = 0
+    page.on('request', request => request.isNavigationRequest() && new URL(request.url()).pathname === CHECKOUT && loads++)
+    if (who === 'a guest') {
+      await throughDetails(page)
+      await throughDelivery(page)
+    }
+    else {
+      await buttonOf(page, 'details').click()
+      await buttonOf(page, 'delivery').click()
+      await buttonOf(page, 'payment').waitFor()
+    }
+    if (what !== 'a section') await page.getByTestId('legal-guarantee-reminder').filter({ visible: true }).first().click()
+    await throughPayment(page)
+    await vi.waitFor(() => expect(orders).toHaveLength(1))
+
+    lost.resolve(true)
+    // It is told, with nothing to press that would cut the order off.
+    const notice = page.getByText('Ένα μέρος της σελίδας δεν φορτώθηκε')
+    await notice.first().waitFor()
+    expect([loads, await page.getByRole('button', { name: 'Νέα φόρτωση' }).count()]).toEqual([0, 0])
+
+    answered.resolve(true)
+    await confirmed(page)
+    expect([loads, orders.length]).toEqual([0, 1])
     await visitor.close()
   }, 60000)
 })

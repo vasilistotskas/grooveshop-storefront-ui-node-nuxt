@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { BrowserContext } from 'playwright-core'
 import { makeAllAuthSession, makeAuthenticator, makeEmailAddress, makeSessionResponse } from '../fixtures/allauth'
+import { makeAcsShipment, makeAcsStation, makeAcsTrackingEvent } from '../fixtures/acs'
 import { makeBlogPost } from '../fixtures/blog'
 import { makeBusinessProfile } from '../fixtures/business'
 import { makeCart } from '../fixtures/cart'
@@ -15,6 +16,17 @@ import type { ProductRetrieve } from '../../shared/openapi/types.gen'
 import { infoStoreUpstream } from './infoStore'
 import { PRODUCTS } from './productStore'
 import { wordOf } from './store'
+
+/** An order on its way to a pickup point, with all that its page says of a parcel. */
+const VOUCHER = '7200123456'
+const ORDER = makeOrder({
+  id: 1,
+  status: 'SHIPPED',
+  items: [makeOrderItem()],
+  shipmentProviderCode: 'acs',
+  trackingDetails: { trackingNumber: VOUCHER, shippingCarrier: 'acs', hasTracking: true, trackingUrl: `https://courier.example/${VOUCHER}`, estimatedDelivery: '2026-12-30' },
+  acsShipment: makeAcsShipment({ voucherNo: VOUCHER, labelUrl: '/label.pdf', shipmentState: 'in_transit', lastEventAt: FIXTURE_TIMESTAMP, station: makeAcsStation(), events: [makeAcsTrackingEvent()] }),
+})
 
 /**
  * Django's side of a signed-in shopper for the `browser` project: an account
@@ -64,7 +76,7 @@ const ANSWERS: Record<string, (query: URLSearchParams) => unknown> = {
   'POST /shipping/acs/address-validation': () => ({}),
   'GET /user/address': () => paged([1, 2].map(id => makeUserAddress({ id, isMain: id === 1 }))),
   'GET /user/address/1': () => makeUserAddress({ id: 1, isMain: true }),
-  'GET /order/1': () => makeOrder({ id: 1, items: [makeOrderItem()] }),
+  'GET /order/1': () => ORDER,
   // Within the period of withdrawal: the order's page offers it.
   'GET /order/1/withdrawal-eligibility': () => makeWithdrawalEligibility(),
   'GET /order/1/withdrawals': () => [],

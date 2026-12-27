@@ -210,12 +210,18 @@ export const useCartStore = defineStore('cart', () => {
    * found to be the newest. An answer that a change overtook is dropped and the
    * cart read again. One that only a later read overtook is dropped for that
    * read's answer, which the store holds already.
+   *
+   * It ends with the cart held as it is asked for, as a change does (`held`):
+   * the answer names its cart in the cookie, which would bring one back that was
+   * let go. One asked for while the session forgets a cart waits for that (`letGo`).
    */
   async function readCart(take: (read: RetrieveCartResponse | null) => void): Promise<RetrieveCartResponse | null> {
     const headers = useRequestHeaders()
+    const { signal } = held
+    await letGo
     for (;;) {
       const askedAt = ++clock
-      const read = await $api<RetrieveCartResponse | null>('/api/cart', { method: 'GET', headers }) ?? null
+      const read = await whileHeld(signal, $api<RetrieveCartResponse | null>('/api/cart', { method: 'GET', signal, headers })) ?? null
       // Before the answer may be dropped: what it tells once does not come again (`useCartNotice`).
       tell(read)
       if (askedAt > heldAsOf) {
@@ -236,35 +242,61 @@ export const useCartStore = defineStore('cart', () => {
    * missing from the screen, with no reload to put it back). One after the
    * other, the answers arrive in the order Django applied the changes. A
    * failed call leaves the queue to the next.
+   *
+   * Each is of the cart held as it is asked for (`held`), and ends with it: one
+   * still queued is not sent, and `task` gives its calls the `signal`. It then
+   * rejects as aborted (`isAborted`), which nobody is told of.
    */
   let changes: Promise<unknown> = Promise.resolve()
-  function serialized<T>(task: () => Promise<T>): Promise<T> {
+  let held = new AbortController()
+  /** The session forgetting the last cart that was let go. */
+  let letGo: Promise<unknown> = Promise.resolve()
+  function serialized<T>(task: (signal: AbortSignal) => Promise<T>): Promise<T> {
     // Pending from the call on, queued or running.
     const opId = crypto.randomUUID()
     inFlight.add(opId)
-    const run = changes.then(task)
+    const { signal } = held
+    const run = changes.then(() => {
+      signal.throwIfAborted()
+      return task(signal)
+    })
     changes = run.catch(() => {})
     return run.finally(() => inFlight.delete(opId))
   }
 
+  /** The answer to a read or a change of the cart, unless that cart was let go meanwhile: it may have come just before. */
+  async function whileHeld<T>(signal: AbortSignal, answer: Promise<T>): Promise<T> {
+    const answered = await answer
+    signal.throwIfAborted()
+    return answered
+  }
+
+  /** A change that failed, told by the store and logged; not one that ended with its cart. */
+  function noteFailure(action: string, err: unknown) {
+    if (isAborted(err)) return
+    log.error({ action, error: err })
+    error.value = serializeError(err)
+  }
+
   /** `offerPrice`: what the unit costs with the offer it is added for, for the events. */
   const createCartItem = (body: CartItemCreateRequestWritable, { offerPrice }: { offerPrice?: number } = {}) =>
-    serialized(() => addLine(body, offerPrice))
-  const updateCartItem = (id: number, body: CartItemUpdateRequest) => serialized(() => changeLine(id, body))
-  const deleteCartItem = (id: number) => serialized(() => removeLine(id))
-  const clearCart = () => serialized(() => emptyCart())
+    serialized(signal => addLine(body, offerPrice, signal))
+  const updateCartItem = (id: number, body: CartItemUpdateRequest) => serialized(signal => changeLine(id, body, signal))
+  const deleteCartItem = (id: number) => serialized(signal => removeLine(id, signal))
+  const clearCart = () => serialized(signal => emptyCart(signal))
 
   /**
    * Take the cart a cart-changing call answers with (a coupon applied or
-   * removed) as the cart, in its turn among the other changes.
+   * removed) as the cart, in its turn among the other changes. The call takes
+   * the `signal` it is given.
    */
-  async function changeCart(request: () => Promise<Cart>) {
-    await serialized(async () => {
-      takeCart(await request())
+  async function changeCart(request: (signal: AbortSignal) => Promise<Cart>) {
+    await serialized(async (signal) => {
+      takeCart(await whileHeld(signal, request(signal)))
     })
   }
 
-  async function addLine(body: CartItemCreateRequestWritable, offerPrice: number | undefined) {
+  async function addLine(body: CartItemCreateRequestWritable, offerPrice: number | undefined, signal: AbortSignal) {
     if (!cartOn()) return
     try {
       // The one choke point every add-to-cart goes through (product
@@ -277,15 +309,16 @@ export const useCartStore = defineStore('cart', () => {
       const orderSource = orderAttribution.read()
       const metaEventId = metaPixel.serverEventId()
       // Django answers with the cart the add left behind: no reload.
-      takeCart(await $api('/api/cart/items', {
+      takeCart(await whileHeld(signal, $api('/api/cart/items', {
         method: 'POST',
+        signal,
         headers: { ...useRequestHeaders(), ...metaEventHeader(metaEventId) },
         body: {
           ...body,
           ...(recommendationImpressionId ? { recommendationImpressionId } : {}),
           ...(orderSource ? { attribution: orderSource } : {}),
         },
-      }))
+      })))
       error.value = null
 
       // Analytics fire only after the cart was successfully updated
@@ -320,13 +353,12 @@ export const useCartStore = defineStore('cart', () => {
       }
     }
     catch (err) {
-      log.error({ action: 'cart:createItem', error: err })
-      error.value = serializeError(err)
+      noteFailure('cart:createItem', err)
       throw err
     }
   }
 
-  async function changeLine(id: number, body: CartItemUpdateRequest) {
+  async function changeLine(id: number, body: CartItemUpdateRequest, signal: AbortSignal) {
     if (!cartOn()) return
     // Snapshot BEFORE the PUT — the quantity delta decides whether
     // this update tracks as add_to_cart (increase) or
@@ -340,13 +372,14 @@ export const useCartStore = defineStore('cart', () => {
       : undefined
     try {
       const metaEventId = metaPixel.serverEventId()
-      takeCart(await $api(`/api/cart/items/${id}`, {
+      takeCart(await whileHeld(signal, $api(`/api/cart/items/${id}`, {
         method: 'PUT',
+        signal,
         headers: { ...useRequestHeaders(), ...metaEventHeader(metaEventId) },
         body: recommendationImpressionId
           ? { ...body, recommendationImpressionId }
           : body,
-      }))
+      })))
       error.value = null
 
       const updatedItem = getCartItemById(id)
@@ -366,8 +399,7 @@ export const useCartStore = defineStore('cart', () => {
       }
     }
     catch (err) {
-      log.error({ action: 'cart:updateItem', error: err })
-      error.value = serializeError(err)
+      noteFailure('cart:updateItem', err)
       // Django judged the product as it is now, which the line on the page may
       // not show yet: switched off, or fewer left.
       if (wasRefused(err)) await refreshCart()
@@ -375,17 +407,18 @@ export const useCartStore = defineStore('cart', () => {
     }
   }
 
-  async function removeLine(id: number) {
+  async function removeLine(id: number, signal: AbortSignal) {
     if (!cartOn()) return
     // Snapshot the item BEFORE the DELETE so the analytics event has
     // accurate price/quantity. Polling the cart afterwards would
     // miss the row entirely (it's gone).
     const removedItem = cart.value?.items?.find(item => item.id === id)
     try {
-      await $api(`/api/cart/items/${id}`, {
+      await whileHeld(signal, $api(`/api/cart/items/${id}`, {
         method: 'DELETE',
+        signal,
         headers: useRequestHeaders(),
-      })
+      }))
       cartChanged()
       await refreshCart()
       error.value = null
@@ -405,8 +438,7 @@ export const useCartStore = defineStore('cart', () => {
       }
     }
     catch (err) {
-      log.error({ action: 'cart:deleteItem', error: err })
-      error.value = serializeError(err)
+      noteFailure('cart:deleteItem', err)
       throw err
     }
   }
@@ -416,14 +448,15 @@ export const useCartStore = defineStore('cart', () => {
    * forgets it, so there is no cart until the next item starts one. Each
    * line leaves the analytics the way a single removal does.
    */
-  async function emptyCart() {
+  async function emptyCart(signal: AbortSignal) {
     if (!cartOn()) return
     const removedItems = cart.value?.items ?? []
     try {
-      await $api('/api/cart', {
+      await whileHeld(signal, $api('/api/cart', {
         method: 'DELETE',
+        signal,
         headers: useRequestHeaders(),
-      })
+      }))
       takeCart(null)
       error.value = null
       for (const item of removedItems) {
@@ -439,26 +472,22 @@ export const useCartStore = defineStore('cart', () => {
       }
     }
     catch (err) {
-      log.error({ action: 'cart:clear', error: err })
-      error.value = serializeError(err)
+      noteFailure('cart:clear', err)
       throw err
     }
   }
 
-  async function forgetCart() {
-    // Gone from the page at once: what is added meanwhile is a new line, never a
-    // change of one the next cart does not hold.
-    takeCart(null)
-    error.value = null
-    if (!cartOn()) return
+  /** Has the session forget its cart. Says whether it did. */
+  async function forgetCart(): Promise<boolean> {
+    if (!cartOn()) return true
     try {
       await $api('/api/cart/clear-session', { method: 'POST' })
+      return true
     }
     catch (err) {
       log.error({ action: 'cart:clearSession', error: err })
+      return false
     }
-    // A read sent before the session forgot it answers with it.
-    takeCart(null)
   }
 
   /** Where a cart load ran, for the logs: the page, and whether it hydrated cached markup. */
@@ -488,7 +517,7 @@ export const useCartStore = defineStore('cart', () => {
       }
     }
     catch (err) {
-      log.error({ action: 'cart:setup', error: err, ...cartLoadContext() })
+      if (!isAborted(err)) log.error({ action: 'cart:setup', error: err, ...cartLoadContext() })
     }
     finally {
       inFlight.delete(opId)
@@ -498,7 +527,7 @@ export const useCartStore = defineStore('cart', () => {
 
   /**
    * Reads the cart from Django again. Resolves whether it was read: a
-   * failure is logged and leaves the cart on the page as it was, which a
+   * failure is logged (unless the cart was let go meanwhile) and leaves the cart on the page as it was, which a
    * caller that must show the cart as it is now (checkout after a quote
    * changed) cannot accept.
    */
@@ -511,7 +540,7 @@ export const useCartStore = defineStore('cart', () => {
       return Boolean(data)
     }
     catch (err) {
-      log.error({ action: 'cart:refresh', error: err })
+      if (!isAborted(err)) log.error({ action: 'cart:refresh', error: err })
       return false
     }
   }
@@ -523,28 +552,42 @@ export const useCartStore = defineStore('cart', () => {
    */
   async function claimCart(uuid: string) {
     if (!cartOn()) return
+    const { signal } = held
+    await letGo
     try {
-      takeCart(await $api<RetrieveCartResponse>('/api/cart/claim', {
+      takeCart(await whileHeld(signal, $api<RetrieveCartResponse>('/api/cart/claim', {
         method: 'POST',
+        signal,
         body: { uuid },
-      }))
+      })))
     }
     catch (err) {
-      log.error({ action: 'cart:claim', error: err })
+      if (!isAborted(err)) log.error({ action: 'cart:claim', error: err })
     }
   }
 
   /**
-   * Let the cart go: an order was made of it, or its shopper signed out. It
-   * waits for nothing asked of the old cart, which no longer counts, and what is
-   * asked from now on waits for it: a product added while the session forgets the
-   * old cart (a button on the order's confirmation) starts the next one, and is
-   * not taken away with it.
+   * Let the cart go: an order was made of it (`letOrderedCartGo`), or its shopper
+   * signed out. Every read and change asked of it ends here, so no late answer
+   * brings it back or names it in the cookie again, and what is asked from now on
+   * waits: a product added while the session forgets the old cart (a button on the
+   * order's confirmation) starts the next one, and is not taken away with it.
+   * Says whether the session let it go; a failure is logged.
    */
-  function cleanCartState() {
+  function cleanCartState(): Promise<boolean> {
+    held.abort()
+    held = new AbortController()
+    // Gone from the page at once: what is added meanwhile is a new line, never a
+    // change of one the next cart does not hold.
+    takeCart(null)
+    error.value = null
     inFlight.clear()
-    changes = Promise.resolve()
-    return serialized(() => forgetCart())
+    const opId = crypto.randomUUID()
+    inFlight.add(opId)
+    // One after the other: the end of an earlier one must not take the next cart along.
+    const forgotten = letGo.then(forgetCart).finally(() => inFlight.delete(opId))
+    changes = letGo = forgotten
+    return forgotten
   }
 
   return {

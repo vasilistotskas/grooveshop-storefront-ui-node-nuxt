@@ -97,8 +97,9 @@ export interface OutletLayoutTemplate {
   readonly accepts?: readonly string[]
   /**
    * What no button of the store's sections does on this page, whichever section,
-   * form or window it stands in (`BuilderActionKind`): the server leaves such a
-   * button out (`pageDocumentOf`) and the editor does not offer it.
+   * form or window it stands in: the server leaves such a
+   * button out (`pageDocumentOf`) and the editor does not offer it. Each is a
+   * `BuilderActionKind`, which `pageTakesAction` holds: this file imports nothing.
    */
   readonly refusesActions?: readonly string[]
   /** As `RecordLayoutTemplate.standard`. */
@@ -266,11 +267,14 @@ export function layoutAccepts(pageType: string): readonly string[] | undefined {
   return 'accepts' in route ? route.accepts : undefined
 }
 
+/** The actions some template refuses, as they are written there. */
+type RefusedAction = Extract<(typeof STATIC_LAYOUT_ROUTES)[StaticLayoutPageType], { refusesActions: readonly string[] }>['refusesActions'][number]
+
 /** What no button of the store does on a page type (`OutletLayoutTemplate.refusesActions`). */
-export function layoutRefusesActions(pageType: string): readonly string[] {
+export function layoutRefusesActions(pageType: string): readonly RefusedAction[] {
   if (!isStaticLayoutPageType(pageType)) return []
-  const route: LayoutTemplate = STATIC_LAYOUT_ROUTES[pageType]
-  return ('refusesActions' in route ? route.refusesActions : undefined) ?? []
+  const route = STATIC_LAYOUT_ROUTES[pageType]
+  return 'refusesActions' in route ? route.refusesActions : []
 }
 
 /** Whether a section is a page's working part, by its block type. */

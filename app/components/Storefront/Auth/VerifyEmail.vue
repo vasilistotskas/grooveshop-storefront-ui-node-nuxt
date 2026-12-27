@@ -47,7 +47,7 @@ const { changing, saving: changeSaving, newEmail, schema: emailSchema, onChange:
         v-if="!codesUsedUp"
         name="key"
         :label="t('key')"
-        :ui="{ label: 'sr-only' }"
+        :ui="HIDDEN_LABEL_FIELD_UI"
       >
         <UPinInput
           ref="codeInput"

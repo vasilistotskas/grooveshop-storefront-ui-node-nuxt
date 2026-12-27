@@ -301,18 +301,15 @@ const clearRedemption = () => {
               md:flex md:items-center md:space-y-0
             "
           >
+            <!-- Hide the label visually but keep it in the a11y tree —
+                 `display: none` strips the label from the accessibility
+                 mapping, which is what axe flagged (the UInputNumber's
+                 nested native input had no programmatic label). -->
             <UFormField
               :label="t('points_to_redeem')"
               name="pointsToRedeem"
-              :ui="{
-                root: 'w-full',
-                // Hide the label visually but keep it in the a11y
-                // tree — `display: none` strips the label from the
-                // accessibility mapping, which is what axe flagged
-                // (the UInputNumber's nested native input had no
-                // programmatic label).
-                label: 'sr-only',
-              }"
+              :ui="HIDDEN_LABEL_FIELD_UI"
+              class="w-full"
             >
               <UInputNumber
                 v-model="formState.pointsToRedeem"

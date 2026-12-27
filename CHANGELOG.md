@@ -1,3 +1,15 @@
+## [3.446.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.446.1...v3.446.2) (2026-12-27)
+
+### Bug Fixes
+
+* **ui:** a field with a hidden label lines up with its button, and the last good sitemap outlives its successor ([#985](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/985)) ([893c1df](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/893c1df543323caa3f5a9e66845a605a77c20ccb)), closes [#972](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/972) [#981](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/981), references [#972](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/972) [#981](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/981)
+
+## [3.446.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.446.0...v3.446.1) (2026-12-27)
+
+### Bug Fixes
+
+* **orders:** the order's pages show the parcel that travels, in every design ([#982](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/982)) ([a94f6c7](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/a94f6c7d458c75e13ff995238bcac673328dab9f)), closes [#977](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/977), references [vasilistotskas/grooveshop-django-api#1473](https://github.com/vasilistotskas/grooveshop-django-api/issues/1473) [#1479](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/1479) [#1473](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/1473)
+
 # [3.446.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.445.1...v3.446.0) (2026-12-27)
 
 ### Features

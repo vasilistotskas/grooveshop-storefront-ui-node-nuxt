@@ -67,7 +67,8 @@ const { maxCards, cardSchema, formState, submitting, cardError, applyCard } = us
           name="code"
           :label="t('label')"
           :error="cardError ?? undefined"
-          :ui="{ root: 'flex-1', label: 'sr-only' }"
+          :ui="HIDDEN_LABEL_FIELD_UI"
+          class="flex-1"
         >
           <UInput
             v-model="formState.code"
