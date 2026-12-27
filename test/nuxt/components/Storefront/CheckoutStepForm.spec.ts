@@ -79,6 +79,7 @@ mockNuxtImport('useCheckoutForm', () => () => ({
   selectedCountry: ref(makeCountry()),
   payWays: ref({ count: 1, results: [COD] }),
   countryOptions: ref([{ label: 'Ελλάδα', value: 'GR' }]),
+  deliveryUnavailable: ref(false),
   postcodeExample: ref(''),
   regionOptions: ref([]),
   payWayOptions: ref([{ label: 'Αντικαταβολή', name: 'Αντικαταβολή', value: 1, freeThreshold: 0 }]),
