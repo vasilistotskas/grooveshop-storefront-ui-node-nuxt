@@ -191,7 +191,7 @@ const openFlow = useBandFlow() === 'open'
               <UFormField
                 name="email"
                 :label="t('email_label')"
-                :ui="{ label: 'sr-only' }"
+                :ui="HIDDEN_LABEL_FIELD_UI"
                 class="flex-1"
               >
                 <UInput
@@ -351,7 +351,7 @@ const openFlow = useBandFlow() === 'open'
               <UFormField
                 name="email"
                 :label="t('email_label')"
-                :ui="{ label: 'sr-only' }"
+                :ui="HIDDEN_LABEL_FIELD_UI"
                 class="flex-1"
               >
                 <UInput
