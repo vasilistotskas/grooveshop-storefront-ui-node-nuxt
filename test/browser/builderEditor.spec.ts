@@ -266,7 +266,7 @@ describe.concurrent.each(DESIGNS)('the contact page in the editor, in the design
 
   it('keeps the focus while its preview is drawn: the next key goes where the person is', async () => {
     editedPage(design, 'contact')
-    const draw = Promise.withResolvers<void>()
+    const draw = Promise.withResolvers()
     const { visitor, page } = await openEditor(design, 'contact', undefined, page => page.route('**/api/builder/preview', async (route) => {
       await draw.promise
       await route.continue()
@@ -277,7 +277,7 @@ describe.concurrent.each(DESIGNS)('the contact page in the editor, in the design
 
     const loading = page.getByRole('status').filter({ hasText: 'Η προεπισκόπηση σχεδιάζεται…' })
     expect(await loading.count()).toBe(1)
-    draw.resolve()
+    draw.resolve(true)
     await loading.waitFor({ state: 'detached' })
     expect(await why.evaluate(button => button === document.activeElement)).toBe(true)
     await visitor.close()
