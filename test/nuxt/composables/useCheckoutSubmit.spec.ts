@@ -1427,7 +1427,7 @@ describe('useCheckoutSubmit', () => {
 
       it.each(['cart_invalid', 'insufficient_stock'])('asks for the cart again when Django refuses one of its lines (%s), so that the cart says which', async (type) => {
         const refused = orderRejected(400, { detail: 'The cart cannot be checked out.', code: type, error: { type }, cart: ['Product is no longer available'] })
-        api.routes({ '/api/orders': refused, '/api/cart': makeCart({ items: [{ id: 1, product: { active: false } }] }) })
+        api.routes({ '/api/orders': refused, '/api/cart': makeCart({ items: [{ id: 1, isPurchasable: false, availableQuantity: 0 }] }) })
         const { onSubmit } = setup(COD)
 
         await onSubmit()

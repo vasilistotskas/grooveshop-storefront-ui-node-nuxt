@@ -2,9 +2,9 @@
  * An add-to-cart control apart from its drawing, the one every design's buy
  * button (`Button/Product/AddToCart` and the tenants' own) and a section's
  * button (`PageSection/Action/AddToCart`) share: the product's name, whether
- * another `quantity` of it can be bought (it is sold, in stock, and the cart
- * does not hold all there is), and the click (`useAddToCart`), announced as
- * every add is (`useCartAddedAnnouncement`).
+ * another `quantity` of it can be bought (it is sold, in stock, and the line it
+ * has in the cart is not up to what Django says this cart can have,
+ * `availableQuantity`), and the click (`useAddToCart`), announced as every add is (`useCartAddedAnnouncement`).
  *
  * The cart counts only once the button has mounted: the page is rendered
  * without the shopper's cart, and a button that hydrates later (a section
@@ -44,8 +44,8 @@ export function useProductAddToCart(options: {
     if (active === false || stock === 0 || (stock && quantity.value > stock)) {
       return true
     }
-    const inCart = mounted.value && getCartItemByProductId(productId.value)?.quantity
-    return Boolean(inCart && stock && inCart + quantity.value > stock)
+    const line = mounted.value && getCartItemByProductId(productId.value)
+    return Boolean(line && (line.quantity ?? 0) + quantity.value > line.availableQuantity)
   })
 
   const { announce } = useCartAddedAnnouncement({ t, product, name: productName })
