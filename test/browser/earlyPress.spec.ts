@@ -163,6 +163,58 @@ describe.concurrent.each(DESIGNS)('a press given up for another in the design %s
     await visitor.close()
   }, 30000)
 
+  it.each([true, false])('leaves whoever goes a step back where they went, with the step forward still there (signed in: %s)', async (member) => {
+    const { visitor, page } = await visitorOf(design, device, member)
+    const answer = await openedEarly(page, design, '/blog')
+    const ended = await navigations(page)
+    await page.locator(`#main-content a[href="${post}"]`).first().click()
+    await page.waitForURL(url => url.pathname === post)
+    await accountLink(page).click()
+    await drawn(page)
+    await page.goBack()
+    expect(await ended(2)).toEqual([post, '/blog'])
+    answer()
+
+    expect(await ended(3)).toEqual([post, '/blog', '/account/login given up'])
+    expect(addressOf(page)).toBe('/blog')
+    await page.goForward()
+    expect(await ended(4)).toEqual([post, '/blog', '/account/login given up', post])
+    expect(addressOf(page)).toBe(post)
+    await visitor.close()
+  }, 30000)
+
+  // Why a guard answers with nothing, never `false`: the router would take back the step it gives up, on to the page ahead.
+  it.each([true, false])('leaves whoever steps back into the account and forward again on the page they left (signed in: %s)', async (member) => {
+    const { visitor, page } = await visitorOf(design, device, member)
+    await page.goto(storefront.url(design, '/blog'))
+    await live(page)
+    const pathname = member ? '/account' : '/account/login'
+    for (const path of [pathname, post, '/blog/categories']) {
+      await page.evaluate(path => window.useNuxtApp!().$router.push(path), path)
+      await page.waitForURL(url => url.pathname === path)
+    }
+    await page.goBack()
+    await page.waitForURL(url => url.pathname === post)
+
+    // Loaded again, the page knows nobody, and has its steps still.
+    const answer = await held(page, '**/api/_auth/session')
+    await page.reload()
+    await live(page)
+    const ended = await navigations(page)
+    await page.goBack()
+    await drawn(page)
+    await page.goForward()
+    expect(await ended(1)).toEqual([post])
+    answer()
+
+    expect(await ended(2)).toEqual([post, `${pathname} given up`])
+    await page.goBack()
+    // The step before the page they are on, so nothing moved them on it.
+    expect(await ended(3)).toEqual([post, `${pathname} given up`, pathname])
+    expect(new URL(page.url()).pathname).toBe(pathname)
+    await visitor.close()
+  }, 30000)
+
   it('leaves a signed-in shopper who then pressed the page they are on where they are', async () => {
     const { visitor, page } = await visitorOf(design, device, true)
     const answer = await openedEarly(page, design, '/blog')
