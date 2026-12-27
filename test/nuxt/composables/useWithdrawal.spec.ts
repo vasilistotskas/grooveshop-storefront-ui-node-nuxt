@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { effectScope } from 'vue'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { failWith } from '~~/test/helpers/api'
 import { makeGiftCardWithdrawal, makeGiftCardWithdrawalOffer, makeWithdrawal, makeWithdrawalEligibility } from '~~/test/fixtures/withdrawal'
@@ -66,20 +67,49 @@ describe('useWithdrawal', () => {
     expect(flow.statement.value).toEqual(makeWithdrawal())
   })
 
-  it('keeps the page from being loaded again from the send until Django answered it', async () => {
-    const { held } = usePageHold()
-    api.routes({ [LOOKUP]: makeWithdrawalEligibility(), [SEND]: failWith(504) })
-    const flow = await guestAtConfirmation()
-    expect(held.value).toBe(false)
+  describe('keeps the page from being loaded again', () => {
+    // As `app.vue` calls it.
+    const app = effectScope()
+    beforeAll(() => app.run(useWithdrawalHold))
+    afterAll(() => app.stop())
 
-    const sending = flow.confirm()
-    expect(held.value).toBe(true)
-    await sending
-    expect(held.value).toBe(true)
+    it('from the send until Django answered it', async () => {
+      const { held } = usePageHold()
+      api.routes({ [LOOKUP]: makeWithdrawalEligibility(), [SEND]: failWith(504) })
+      const flow = await guestAtConfirmation()
+      expect(held.value).toBe(false)
 
-    api.routes({ [SEND]: makeWithdrawal() })
-    await flow.confirm()
-    expect([flow.step.value, held.value]).toEqual(['done', false])
+      const sending = flow.confirm()
+      expect(held.value).toBe(true)
+      await sending
+      expect(held.value).toBe(true)
+
+      api.routes({ [SEND]: makeWithdrawal() })
+      await flow.confirm()
+      expect([flow.step.value, held.value]).toEqual(['done', false])
+    })
+
+    it('no longer once Django refused it', async () => {
+      const { held } = usePageHold()
+      api.routes({ [LOOKUP]: makeWithdrawalEligibility(), [SEND]: failWith(400, { detail: 'x', code: 'invalid' }) })
+      const flow = await guestAtConfirmation()
+      await flow.confirm()
+      expect([flow.step.value, held.value]).toEqual(['confirm', false])
+    })
+
+    it('also after the dialog of a statement without an answer is closed, until it is sent again and answered', async () => {
+      const { held } = usePageHold()
+      api.routes({ [LOOKUP]: makeWithdrawalEligibility(), [SEND]: failWith(502) })
+      const dialog = effectScope()
+      const first = await dialog.run(guestAtConfirmation)!
+      await first.confirm()
+      dialog.stop()
+      expect(held.value).toBe(true)
+
+      api.routes({ [LOOKUP]: makeWithdrawalEligibility(), [SEND]: makeWithdrawal() })
+      await (await guestAtConfirmation()).confirm()
+      expect(held.value).toBe(false)
+    })
   })
 
   it('sends an owner\'s statement with no email', async () => {

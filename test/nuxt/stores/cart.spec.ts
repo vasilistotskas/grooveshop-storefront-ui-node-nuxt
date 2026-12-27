@@ -295,7 +295,7 @@ describe('Cart Store', () => {
 
       await store.setupCart()
 
-      expect(api.callsTo('/api/cart')).toEqual([{ url: '/api/cart', options: { method: 'GET', headers: {} } }])
+      expect(api.callsTo('/api/cart')).toEqual([{ url: '/api/cart', options: { method: 'GET', signal: expect.any(AbortSignal), headers: {} } }])
       expect(store.cart).toEqual(cart)
       expect(store.error).toBeNull()
     })
@@ -486,7 +486,6 @@ describe('Cart Store', () => {
       ['a quantity was changed', () => store.updateCartItem(1, { quantity: 2 }), { '/api/cart/items/1': lines(1, 2) }, [1, 2]],
       ['a coupon was applied', () => store.changeCart(() => Promise.resolve(lines(1, 2))), {}, [1, 2]],
       ['the assistant\'s cart was taken', () => store.claimCart('a-uuid'), { '/api/cart/claim': lines(1, 2) }, [1, 2]],
-      ['the session let its cart go', () => store.cleanCartState(), {}, []],
     ])('drops the older answer after %s', async (_name, change, routes, held) => {
       const old = deferred<unknown>()
       serve([old.promise, new Promise(() => {})], routes)
@@ -790,14 +789,14 @@ describe('Cart Store', () => {
 
   describe('cleanCartState', () => {
     it.each([
-      ['the server cleared the session', () => ({})],
-      ['clearing the session failed', () => { throw new Error('500') }],
-    ])('resets the cart when %s', async (_case, answer) => {
+      ['the server cleared the session', () => ({}), true],
+      ['clearing the session failed', () => { throw new Error('500') }, false],
+    ])('resets the cart when %s, and says whether the session let it go', async (_case, answer, isLetGo) => {
       store.cart = twoLineCart()
       store.error = { message: 'stale' }
       api.routes({ '/api/cart/clear-session': answer })
 
-      await expect(store.cleanCartState()).resolves.toBeUndefined()
+      await expect(store.cleanCartState()).resolves.toBe(isLetGo)
 
       expect(api.callsTo('/api/cart/clear-session')[0]!.options).toEqual({ method: 'POST' })
       expect(store.cart).toBeNull()
@@ -884,18 +883,51 @@ describe('Cart Store', () => {
       })
     })
 
-    it('does not take back the old cart from a read the session answered before it let go', async () => {
+    // Its answer names the cart in the cookie, so an old one would bring it back.
+    it.each([
+      ['refreshCart', () => store.refreshCart()],
+      ['setupCart', () => store.setupCart()],
+    ] as const)('ends a read of the old one still on its way (%s), which is no failure', async (_name, read) => {
+      const logged = vi.spyOn(log, 'error')
+      const old = deferred<unknown>()
+      api.routes({ '/api/cart/clear-session': {}, '/api/cart': () => old.promise })
+      const reading = read()
+      await flushPromises()
+      const { signal } = api.callsTo('/api/cart')[0]!.options as { signal: AbortSignal }
+
+      await store.cleanCartState()
+      old.resolve(twoLineCart())
+      await reading
+
+      expect([signal.aborted, store.cart, store.pending, logged.mock.calls]).toEqual([true, null, false, []])
+    })
+
+    it('holds a read and the assistant\'s cart back until the session has let the old one go', async () => {
       const cleared = deferred<unknown>()
-      store.cart = twoLineCart()
-      api.routes({ '/api/cart/clear-session': () => cleared.promise, '/api/cart': twoLineCart() })
+      const next = twoLineCart()
+      api.routes({ '/api/cart/clear-session': () => cleared.promise, '/api/cart': next, '/api/cart/claim': next })
 
       const cleaning = store.cleanCartState()
+      const asked = [store.refreshCart(), store.claimCart('cart-uuid')]
       await flushPromises()
-      await store.refreshCart()
-      cleared.resolve({})
-      await cleaning
+      expect([api.callsTo('/api/cart').length, api.callsTo('/api/cart/claim').length]).toEqual([0, 0])
 
-      expect(store.cart).toBeNull()
+      cleared.resolve({})
+      await Promise.all([cleaning, ...asked])
+      expect([api.callsTo('/api/cart').length, api.callsTo('/api/cart/claim').length, store.cart]).toEqual([1, 1, next])
+    })
+
+    it('lets go one after the other when it is asked twice, each of them to its end', async () => {
+      const first = deferred<unknown>()
+      const answers = [() => first.promise, () => ({})]
+      api.routes({ '/api/cart/clear-session': () => answers.shift()!() })
+
+      const both = Promise.all([store.cleanCartState(), store.cleanCartState()])
+      await flushPromises()
+      expect([api.callsTo('/api/cart/clear-session').length, store.pending]).toEqual([1, true])
+      first.resolve({})
+
+      expect([await both, api.callsTo('/api/cart/clear-session').length, store.pending]).toEqual([[true, true], 2, false])
     })
   })
 

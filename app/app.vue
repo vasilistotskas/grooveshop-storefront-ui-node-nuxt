@@ -6,6 +6,7 @@ setupPageHeader()
 setupCursorState()
 useChunkFailureBoundary()
 useLostPartNotice()
+useWithdrawalHold()
 
 // The page builder's own pages, the editor and the store page it shows as
 // its preview, are no shopper's visit (`useBuilderSurface`): no analytics,

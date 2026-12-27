@@ -34,6 +34,20 @@ export interface WithdrawalOwner {
   eligibility: OrderWithdrawalEligibility
 }
 
+/** Each statement reviewed and not yet recorded, as written: its key, and whether it was sent and no answer came. */
+const useStatementKeys = () => useState<Record<string, { key: string, unanswered: boolean }>>('withdrawal-keys', () => ({}))
+
+/**
+ * Keeps the page from being loaded again while Django may hold a statement it has
+ * not answered (`usePageHold`): the key that lets it be sent again without being
+ * recorded twice is in this page alone. For the whole app (`app.vue`), as the keys
+ * outlive the dialog the statement was written in.
+ */
+export function useWithdrawalHold(): void {
+  const keys = useStatementKeys()
+  usePageHold().holdWhile(() => Object.values(keys.value).some(({ unanswered }) => unanswered))
+}
+
 /** Reads what `subject` can still be withdrawn from. */
 function readOffer({ kind, number, email }: WithdrawalSubject): Promise<WithdrawalOffer> {
   if (kind === 'gift_card') {
@@ -90,13 +104,9 @@ export function useWithdrawal(owner?: WithdrawalOwner) {
   const details = shallowRef<WithdrawalDetails | null>(null)
   const statement = shallowRef<WithdrawalStatement | null>(null)
   const key = ref<string | null>(null)
-  /** Each statement tried and not yet answered, as written, to its key. */
-  const keys = useState<Record<string, string>>('withdrawal-keys', () => ({}))
+  const keys = useStatementKeys()
   let said: string | null = null
   const pending = ref(false)
-  /** Sent, and not answered yet. Its key is in this page alone: loaded again, it would be recorded a second time. */
-  const unanswered = ref(false)
-  usePageHold().holdWhile(() => unanswered.value)
   const error = shallowRef<DescribedApiError | null>(null)
 
   function fail(action: string, cause: unknown): DescribedApiError {
@@ -126,9 +136,8 @@ export function useWithdrawal(owner?: WithdrawalOwner) {
   function review(next: WithdrawalDetails) {
     details.value = next
     said = JSON.stringify({ kind: subject.value?.kind, number: subject.value?.number, ...next })
-    const made = keys.value[said] ?? crypto.randomUUID()
-    keys.value[said] = made
-    key.value = made
+    keys.value[said] ??= { key: crypto.randomUUID(), unanswered: false }
+    key.value = keys.value[said]!.key
     error.value = null
     step.value = 'confirm'
   }
@@ -139,7 +148,6 @@ export function useWithdrawal(owner?: WithdrawalOwner) {
     if (spent) keys.value = Object.fromEntries(Object.entries(keys.value).filter(([written]) => written !== spent))
     key.value = null
     said = null
-    unanswered.value = false
   }
 
   function back() {
@@ -152,7 +160,8 @@ export function useWithdrawal(owner?: WithdrawalOwner) {
     const written = details.value
     if (pending.value || step.value !== 'confirm' || !target || !written || !key.value) return
     pending.value = true
-    unanswered.value = true
+    const attempt = keys.value[said!]!
+    attempt.unanswered = true
     error.value = null
     try {
       statement.value = await sendStatement(target, written, key.value)
@@ -160,6 +169,7 @@ export function useWithdrawal(owner?: WithdrawalOwner) {
       step.value = 'done'
     }
     catch (cause) {
+      if (wasRefused(cause)) attempt.unanswered = false
       const refused = fail('withdrawal:confirm', cause)
       if (!refused.code || !STALE_LINES_CODES.includes(refused.code)) {
         error.value = refused

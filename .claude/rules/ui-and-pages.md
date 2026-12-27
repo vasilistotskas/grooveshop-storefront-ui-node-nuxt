@@ -293,7 +293,7 @@ publish of its template purges the preview's cached render, the only one there i
   (`pageDocumentOf`, `server/utils/builderPage.ts`: published page, preview and share link) wherever it stands, and the
   editor's `Builder/ActionField.vue` does not offer it. Never guard it in the action's component. The confirmation refuses
   nothing: the order is placed and a new cart is a new purchase, which starts once the ordered cart is let go
-  (`letOrderedCartGo`, once per order: at the checkout, else at the confirmation). `cleanCartState` ends every change
+  (`letOrderedCartGo`, once per order: at the checkout, else at the confirmation). `cleanCartState` ends every read and change
   asked of the old cart, so a new one goes through `serialized` in the store and gives its call the `signal`; what is
   asked for meanwhile waits.
 - **The page's last line is its frame's** (`Chrome/CheckoutFrame.vue`, each design's), after the sections: the withdrawal,

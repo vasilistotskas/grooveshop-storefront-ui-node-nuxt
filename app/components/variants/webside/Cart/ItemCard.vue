@@ -50,7 +50,6 @@ const deleteCartItemEvent = async ({ cartItemId }: { cartItemId: number }) => {
     await deleteCartItem(cartItemId)
   }
   catch (err) {
-    log.error({ action: 'cart:deleteItem', error: err })
     notify(CART_REMOVE_TOAST_ID, err, { title: t('toast.delete_failed') })
     return
   }
@@ -86,7 +85,6 @@ const deleteCartItemEvent = async ({ cartItemId }: { cartItemId: number }) => {
                 })
               }
               catch (err) {
-                log.error({ action: 'cart:undoRemove', error: err })
                 notify('webside-ItemCard:2', err, { title: t('toast.undo_failed') })
               }
             },

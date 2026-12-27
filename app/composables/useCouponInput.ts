@@ -120,6 +120,7 @@ export function useCouponInput(options: {
       couponError.value = null
     }
     catch (error) {
+      if (isAborted(error)) return
       log.error({ action: 'checkout:removeCoupon', error, requestId: requestIdOf(error) })
       notify('coupon:remove', error, { title: t('remove_failed') })
     }

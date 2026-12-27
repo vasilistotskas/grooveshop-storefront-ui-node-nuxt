@@ -210,12 +210,18 @@ export const useCartStore = defineStore('cart', () => {
    * found to be the newest. An answer that a change overtook is dropped and the
    * cart read again. One that only a later read overtook is dropped for that
    * read's answer, which the store holds already.
+   *
+   * It ends with the cart held as it is asked for, as a change does (`held`):
+   * the answer names its cart in the cookie, which would bring one back that was
+   * let go. One asked for while the session forgets a cart waits for that (`letGo`).
    */
   async function readCart(take: (read: RetrieveCartResponse | null) => void): Promise<RetrieveCartResponse | null> {
     const headers = useRequestHeaders()
+    const { signal } = held
+    await letGo
     for (;;) {
       const askedAt = ++clock
-      const read = await $api<RetrieveCartResponse | null>('/api/cart', { method: 'GET', headers }) ?? null
+      const read = await whileHeld(signal, $api<RetrieveCartResponse | null>('/api/cart', { method: 'GET', signal, headers })) ?? null
       // Before the answer may be dropped: what it tells once does not come again (`useCartNotice`).
       tell(read)
       if (askedAt > heldAsOf) {
@@ -243,6 +249,8 @@ export const useCartStore = defineStore('cart', () => {
    */
   let changes: Promise<unknown> = Promise.resolve()
   let held = new AbortController()
+  /** The session forgetting the last cart that was let go. */
+  let letGo: Promise<unknown> = Promise.resolve()
   function serialized<T>(task: (signal: AbortSignal) => Promise<T>): Promise<T> {
     // Pending from the call on, queued or running.
     const opId = crypto.randomUUID()
@@ -256,7 +264,7 @@ export const useCartStore = defineStore('cart', () => {
     return run.finally(() => inFlight.delete(opId))
   }
 
-  /** The answer to a change of the cart, unless that cart was let go meanwhile: it may have come just before. */
+  /** The answer to a read or a change of the cart, unless that cart was let go meanwhile: it may have come just before. */
   async function whileHeld<T>(signal: AbortSignal, answer: Promise<T>): Promise<T> {
     const answered = await answer
     signal.throwIfAborted()
@@ -469,20 +477,17 @@ export const useCartStore = defineStore('cart', () => {
     }
   }
 
-  async function forgetCart() {
-    // Gone from the page at once: what is added meanwhile is a new line, never a
-    // change of one the next cart does not hold.
-    takeCart(null)
-    error.value = null
-    if (!cartOn()) return
+  /** Has the session forget its cart. Says whether it did. */
+  async function forgetCart(): Promise<boolean> {
+    if (!cartOn()) return true
     try {
       await $api('/api/cart/clear-session', { method: 'POST' })
+      return true
     }
     catch (err) {
       log.error({ action: 'cart:clearSession', error: err })
+      return false
     }
-    // A read sent before the session forgot it answers with it.
-    takeCart(null)
   }
 
   /** Where a cart load ran, for the logs: the page, and whether it hydrated cached markup. */
@@ -512,7 +517,7 @@ export const useCartStore = defineStore('cart', () => {
       }
     }
     catch (err) {
-      log.error({ action: 'cart:setup', error: err, ...cartLoadContext() })
+      if (!isAborted(err)) log.error({ action: 'cart:setup', error: err, ...cartLoadContext() })
     }
     finally {
       inFlight.delete(opId)
@@ -522,7 +527,7 @@ export const useCartStore = defineStore('cart', () => {
 
   /**
    * Reads the cart from Django again. Resolves whether it was read: a
-   * failure is logged and leaves the cart on the page as it was, which a
+   * failure is logged (unless the cart was let go meanwhile) and leaves the cart on the page as it was, which a
    * caller that must show the cart as it is now (checkout after a quote
    * changed) cannot accept.
    */
@@ -535,7 +540,7 @@ export const useCartStore = defineStore('cart', () => {
       return Boolean(data)
     }
     catch (err) {
-      log.error({ action: 'cart:refresh', error: err })
+      if (!isAborted(err)) log.error({ action: 'cart:refresh', error: err })
       return false
     }
   }
@@ -548,6 +553,7 @@ export const useCartStore = defineStore('cart', () => {
   async function claimCart(uuid: string) {
     if (!cartOn()) return
     const { signal } = held
+    await letGo
     try {
       takeCart(await whileHeld(signal, $api<RetrieveCartResponse>('/api/cart/claim', {
         method: 'POST',
@@ -562,17 +568,26 @@ export const useCartStore = defineStore('cart', () => {
 
   /**
    * Let the cart go: an order was made of it (`letOrderedCartGo`), or its shopper
-   * signed out. Every change asked of it ends here, so no late answer brings it
-   * back or names it in the cookie again, and what is asked from now on waits: a
-   * product added while the session forgets the old cart (a button on the order's
-   * confirmation) starts the next one, and is not taken away with it.
+   * signed out. Every read and change asked of it ends here, so no late answer
+   * brings it back or names it in the cookie again, and what is asked from now on
+   * waits: a product added while the session forgets the old cart (a button on the
+   * order's confirmation) starts the next one, and is not taken away with it.
+   * Says whether the session let it go; a failure is logged.
    */
-  function cleanCartState() {
+  function cleanCartState(): Promise<boolean> {
     held.abort()
     held = new AbortController()
+    // Gone from the page at once: what is added meanwhile is a new line, never a
+    // change of one the next cart does not hold.
+    takeCart(null)
+    error.value = null
     inFlight.clear()
-    changes = Promise.resolve()
-    return serialized(() => forgetCart())
+    const opId = crypto.randomUUID()
+    inFlight.add(opId)
+    // One after the other: the end of an earlier one must not take the next cart along.
+    const forgotten = letGo.then(forgetCart).finally(() => inFlight.delete(opId))
+    changes = letGo = forgotten
+    return forgotten
   }
 
   return {
