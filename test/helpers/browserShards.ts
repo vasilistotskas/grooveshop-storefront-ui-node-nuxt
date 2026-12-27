@@ -70,6 +70,7 @@ export const SECONDS: Readonly<Record<string, number>> = {
   'failingSection': 10,
   'signupCounted': 9,
   'codePages': 9,
+  'hiddenLabelAlignment': 9,
   'ownReviews': 7,
   'checkoutOffer': 7,
   'firstStops': 7,
