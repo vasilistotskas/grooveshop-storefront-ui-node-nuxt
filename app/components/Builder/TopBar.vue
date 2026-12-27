@@ -28,6 +28,13 @@ const narrow = useMediaQuery('(width < 40rem)')
 const newPageOpen = ref(false)
 const shareOpen = ref(false)
 const historyOpen = ref(false)
+// These two are about the page and stand only while there is one: opened over
+// the next page by themselves, they would show, and put back, what is not its.
+watch(() => store.status === 'ready', (ready) => {
+  if (ready) return
+  shareOpen.value = false
+  historyOpen.value = false
+})
 /** A page that is somebody's own is not one to send. */
 const shares = computed(() => store.status === 'ready' && store.canEdit && !builderDocumentPrivate(documentKey.value))
 

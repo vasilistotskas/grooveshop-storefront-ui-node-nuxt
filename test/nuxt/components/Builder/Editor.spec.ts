@@ -2708,6 +2708,55 @@ describe('sharing a preview', () => {
   })
 })
 
+// The bar keeps whether a window is open, also while the page under it is read.
+describe('a window of the bar about the page', () => {
+  const version = (number: number) => ({ id: number, number, kind: 'publish', note: '', createdAt: '2026-11-02T10:00:00+02:00', createdBy: null, sizeBytes: 10, blockTypes: [], catalogueHash: 'h', restoredFrom: null })
+  const versionsOf = (key: string) => `${documentUrl(key)}/versions`
+  const listOf = (number: number) => ({ count: 1, totalPages: 1, results: [version(number)] })
+  const { t } = componentTexts(historySource, 'VersionHistory.vue')
+  const dialog = () => document.querySelector('[role="dialog"]')
+
+  beforeEach(() => {
+    api.routes({
+      ...BRAND_GUIDE_ROUTE,
+      '/api/builder/documents': LIST,
+      '/api/builder/presence': NOBODY_ELSE,
+      '/api/builder/preview-links': [],
+      [documentUrl('template:home')]: HOME,
+      [documentUrl('group:header')]: HEADER,
+      [documentUrl('group:footer')]: FOOTER,
+      [documentUrl('page:summer-sale')]: ABOUT,
+      [versionsOf('page:summer-sale')]: listOf(4),
+      [versionsOf('template:home')]: listOf(9),
+    })
+  })
+
+  it.each(['history', 'share'] as const)('closes with it, and is the next page\'s once it is opened there: %s', async (name) => {
+    const wrapper = await open('/_builder?doc=page:summer-sale')
+    const trigger = () => wrapper.get(`button[aria-label="${labels.windows[name]}"]`)
+    await trigger().trigger('click')
+    await vi.waitFor(() => expect(dialog()).not.toBeNull())
+    if (name === 'history') await vi.waitFor(() => expect(dialog()!.textContent).toContain(t('kind.publish', { number: 4 })))
+
+    // As the browser's Back does: the address names another page.
+    await useRouter().push('/_builder')
+    await vi.waitFor(() => expect(Object.keys(useBuilderEditorStore().opened)).toContain('template:home'))
+    await flushPromises()
+    expect(useBuilderEditorStore().status).toBe('ready')
+    await vi.waitFor(() => expect(dialog()).toBeNull())
+
+    await trigger().trigger('click')
+    await vi.waitFor(() => expect(dialog()).not.toBeNull())
+    if (name === 'history') {
+      await vi.waitFor(() => expect(dialog()!.textContent).toContain(t('kind.publish', { number: 9 })))
+      expect(dialog()!.textContent).not.toContain(t('kind.publish', { number: 4 }))
+    }
+    else {
+      expect(dialog()!.querySelector('[data-share-covers] li')!.textContent).toContain('Αρχική σελίδα')
+    }
+  })
+})
+
 describe('the assistant', () => {
   const assistantTexts = componentTexts(assistantSource, 'Assistant.vue')
   const RESETS_AT = '2026-12-01T00:00:00+02:00'
