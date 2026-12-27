@@ -230,7 +230,7 @@ fail without it:
    sign-in's configuration is the one exception, safe because rules 1 and 2 send no cookie.
 
 The address is a document of its own: a link to it inside the store's app loads it anew
-(`app/middleware/0.private-preview.global.ts`), and an encoded spelling is redirected to the
+(`app/middleware/0.private-preview.global.ts`, which has no preview of a page the store's features take away), and an encoded spelling is redirected to the
 plain one (`server/middleware/4.private-preview-address.ts`).
 
 A new private page is a key in `PRIVATE_PAGES`, the `alias` on its page file and the lines the
