@@ -1,3 +1,9 @@
+## [3.448.3](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.448.2...v3.448.3) (2026-12-27)
+
+### Bug Fixes
+
+* **checkout:** a refused order says why in view, the first wrong field takes the focus, and a store that delivers nowhere says so ([#993](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/993)) ([3062120](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/3062120a73a456635f6697935a09147d1f51fbcb)), closes [#988](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/988) [#994](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/994), references [#994](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/994)
+
 ## [3.448.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.448.1...v3.448.2) (2026-12-27)
 
 ### Bug Fixes
