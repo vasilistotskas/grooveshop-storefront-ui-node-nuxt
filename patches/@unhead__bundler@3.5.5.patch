@@ -1,0 +1,22 @@
+Local fix to @unhead/bundler 3.5.5's built file. Drop it once upstream ships a
+release that passes oxc-parser's `rawTransfer` option.
+
+oxc-parser 0.163.0 renamed `experimentalRawTransfer` to `rawTransfer` and warns
+once per process when it is given the old name
+(`OXC_PARSER_EXPERIMENTAL_RAW_TRANSFER`, storefront #699). Upstream passes the
+old one (`packages/bundler/src/unplugin/parser.ts`, `resolveRawTransferParser`).
+
+`test/unit/source-rules/unhead-raw-transfer.spec.ts` checks it.
+
+diff --git a/dist/shared/bundler.CaiXmNlc.mjs b/dist/shared/bundler.CaiXmNlc.mjs
+--- a/dist/shared/bundler.CaiXmNlc.mjs
++++ b/dist/shared/bundler.CaiXmNlc.mjs
+@@ -108,7 +108,7 @@ function resolveRawTransferParser(load) {
+     return void 0;
+   const parseSync = mod.parseSync;
+   return {
+-    parseSync: (filename, sourceText, parseOptions) => parseSync(filename, sourceText, { ...parseOptions, experimentalRawTransfer: true })
++    parseSync: (filename, sourceText, parseOptions) => parseSync(filename, sourceText, { ...parseOptions, rawTransfer: true })
+   };
+ }
+ function getRawTransferParser(load = loadParser) {

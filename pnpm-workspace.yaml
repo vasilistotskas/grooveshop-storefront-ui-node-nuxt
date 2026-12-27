@@ -72,6 +72,11 @@ allowBuilds:
 # Each patch says in its header what it fixes and when it goes. pnpm refuses to
 # install when a patched version moves without its patch.
 #
+# @unhead/bundler: passes oxc-parser's deprecated `experimentalRawTransfer`
+# option instead of `rawTransfer`, emitting OXC_PARSER_EXPERIMENTAL_RAW_TRANSFER
+# on every Vite/Vitest run with oxc-parser >= 0.163.0 (storefront #699). Drop
+# once @unhead/bundler ships a release that passes `rawTransfer`.
+#
 # @vue/runtime-core: a component whose script was lost once kept nothing of what
 # the server drew (storefront #969).
 #
@@ -85,6 +90,7 @@ allowBuilds:
 # content handled; a control with no native label keeps the copy.
 # @nuxt/ui pins reka-ui exactly.
 patchedDependencies:
+  '@unhead/bundler@3.5.5': patches/@unhead__bundler@3.5.5.patch
   '@vue/runtime-core@3.5.48': patches/@vue__runtime-core@3.5.48.patch
   reka-ui@2.11.0: patches/reka-ui@2.11.0.patch
 permissions:
