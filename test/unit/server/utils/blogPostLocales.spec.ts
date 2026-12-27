@@ -34,6 +34,18 @@ describe('blogPostsWithLocales', () => {
     expect(swr).toBe(false)
   })
 
+  it('keeps no answer of another time than the list\'s: Django can still give the text of before the save', async () => {
+    const { validate } = cacheOptionsOf(readBlogPostLocales) as unknown as { validate: (entry: { value?: unknown }) => boolean }
+    const kept = async (listed: string) => validate({ value: await readBlogPostLocales(HOST, 1, listed) })
+    backend.reply(makeBlogPostDetail({ id: 1, updatedAt: UPDATED }))
+
+    expect(await kept(UPDATED)).toBe(true)
+    expect(await kept('2026-11-01T10:00:05Z')).toBe(false)
+    expect(validate({})).toBe(false)
+    // It is used all the same: Django's purge of the sitemap follows.
+    expect((await readBlogPostLocales(HOST, 1, '2026-11-01T10:00:05Z')).locales).toEqual(['el'])
+  })
+
   it('reads ten posts at a time, and answers them in their order', async () => {
     let [open, most] = [0, 0]
     backend.reply(async ({ url }) => {

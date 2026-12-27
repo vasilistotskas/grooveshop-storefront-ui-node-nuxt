@@ -22,20 +22,24 @@ const titledLocales = (post: Pick<BlogPost, 'translations'>, served: readonly Su
 /**
  * The languages of one post, read from its own page's answer. Kept under the
  * time the post last changed, so an edit is read at once and every other
- * post is not read again; no purge has to name it.
+ * post is not read again; no purge has to name it. An answer of another time
+ * is used and not kept (`current`): Django keeps a post's answer itself and
+ * drops it some seconds after a save, so for that long the list has the new
+ * time and the post the old text.
  */
 export const readBlogPostLocales = defineCachedFunction(
-  async (tenantHost: string, id: number, _updatedAt: string): Promise<SupportedLocale[]> => {
+  async (tenantHost: string, id: number, updatedAt: string): Promise<{ locales: SupportedLocale[], current: boolean }> => {
     const post = await parseDataAs(
       backendFetchFor({ tenantHost, locale: DEFAULT_LOCALE })(`${useRuntimeConfig().apiBaseUrl}/blog/post/${id}`, { method: 'GET' }),
       zRetrieveBlogPostResponse,
     )
-    return blogPostLocales(post, SUPPORTED_LOCALES)
+    return { locales: blogPostLocales(post, SUPPORTED_LOCALES), current: post.updatedAt === updatedAt }
   },
   {
     name: 'blogPostLocales',
     maxAge: WEEK_SECONDS,
     swr: false,
+    validate: ({ value }) => value?.current === true,
     getKey: (tenantHost: string, id: number, updatedAt: string) => hashedCacheKey(`${tenantHost}:${id}:${updatedAt}`),
   },
 )
@@ -44,6 +48,11 @@ export const readBlogPostLocales = defineCachedFunction(
  * The languages of `served` each post of a list is written in. A list has
  * the titles and no body, so a post titled in more than one of them is read
  * for it; a store with one language reads none. Rejects when a read fails.
+ *
+ * A post titled in one of them alone is taken at its title and not read, as
+ * every post of a store that has just added a language is: one written only in
+ * the other is then listed where its page names that other as its canonical.
+ * With the languages in the list (grooveshop-django-api#1462) none is read.
  */
 export async function blogPostsWithLocales<Post extends Pick<BlogPost, 'id' | 'updatedAt' | 'translations'>>(
   tenantHost: string,
@@ -53,8 +62,8 @@ export async function blogPostsWithLocales<Post extends Pick<BlogPost, 'id' | 'u
   const localesOf = async (post: Post) => {
     const titled = titledLocales(post, served)
     if (titled.length < 2) return { post, locales: titled }
-    const written = await readBlogPostLocales(tenantHost, post.id, post.updatedAt)
-    return { post, locales: titled.filter(locale => written.includes(locale)) }
+    const { locales } = await readBlogPostLocales(tenantHost, post.id, post.updatedAt)
+    return { post, locales: titled.filter(locale => locales.includes(locale)) }
   }
   const found: { post: Post, locales: SupportedLocale[] }[] = []
   for (let from = 0; from < posts.length; from += READS_AT_ONCE) {
