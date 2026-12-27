@@ -145,7 +145,7 @@ describe('Cart Store', () => {
       { id: 4, product: { id: 4 } },
     ] })
 
-    expect(store.problemLines.map(({ item, problem }) => [item.id, problem])).toEqual([[1, 'short'], [2, 'sold_out'], [3, 'not_sold']])
+    expect(store.problemLines.map(({ item, problem }) => [item.id, problem])).toEqual([[1, 'short'], [2, 'none_available'], [3, 'not_sold']])
     expect(store.hasProblems).toBe(true)
 
     store.cart = makeCart({ items: [{ id: 4 }] })

@@ -83,7 +83,7 @@ describe('default Cart/CartButton', () => {
    */
   it.each([
     { case: 'a line asks for more than the cart can have', item: { quantity: 3, availableQuantity: 2 }, color: 'warning' },
-    { case: 'a product is sold out', item: { quantity: 1, availableQuantity: 0 }, color: 'warning' },
+    { case: 'the cart can have none of a product', item: { quantity: 1, availableQuantity: 0 }, color: 'warning' },
     { case: 'the cart can have every line', item: { quantity: 2, availableQuantity: 2, product: { stock: 0 } }, color: 'secondary' },
   ])('is $color when $case', async ({ item, color }) => {
     useCartStore().cart = makeCart({ items: [item] })
@@ -162,7 +162,7 @@ describe('webside Cart/CartButton', () => {
 
   it.each([
     { case: 'a line asks for more than the cart can have', item: { quantity: 3, availableQuantity: 2 }, color: 'warning' },
-    { case: 'a product is sold out', item: { quantity: 1, availableQuantity: 0 }, color: 'warning' },
+    { case: 'the cart can have none of a product', item: { quantity: 1, availableQuantity: 0 }, color: 'warning' },
     { case: 'the cart can have every line', item: { quantity: 2, availableQuantity: 2, product: { stock: 0 } }, color: 'secondary' },
   ])('is $color when $case', async ({ item, color }) => {
     useCartStore().cart = makeCart({ items: [item] })

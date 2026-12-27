@@ -6,7 +6,7 @@ requires:
   - grooveshop-django-api#1483
 el:
   title: Το καλάθι λέει ό,τι θα πει και η ολοκλήρωση αγοράς
-  body: Όποιος άφηνε απλήρωτη online παραγγελία με τα τελευταία τεμάχια έβλεπε «Εξαντλήθηκε» στο καλάθι του και δεν μπορούσε να συνεχίσει. Τώρα συνεχίζει κανονικά. Και ένα προϊόν που διαγράψατε γράφει «Δεν πωλείται πια» από το καλάθι, όχι στο τέλος της αγοράς.
+  body: Όποιος άφηνε απλήρωτη παραγγελία με τα τελευταία τεμάχια τώρα συνεχίζει κανονικά. Ένα προϊόν που διαγράψατε γράφει «Δεν πωλείται πια». Αν τα τεμάχια τα κρατά άλλος αγοραστής, το καλάθι γράφει «Δεν είναι διαθέσιμο αυτή τη στιγμή». Συνεχίζει όταν ελευθερωθούν.
 en:
   title: The cart says what the checkout will say
-  body: A shopper who left an online order unpaid with the last items saw "Sold out" in their cart and could not go on. Now they can. And a product you deleted says "No longer sold" already in the cart, not at the end of the purchase.
+  body: A shopper who left an order unpaid with the last items can now go on. A product you deleted says "No longer sold". While another shopper's checkout holds the items, the cart says "Not available right now". They can go on once the items are free.

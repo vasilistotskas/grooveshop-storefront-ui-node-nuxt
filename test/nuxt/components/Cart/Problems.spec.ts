@@ -16,9 +16,15 @@ describe('Cart/LineProblem', () => {
 
   it.each([
     ['is not sold any more', { isPurchasable: false, availableQuantity: 0 }, line.not_sold],
-    ['is sold out', { availableQuantity: 0 }, line.sold_out],
+    ['is not available now', { availableQuantity: 0 }, line.none_available],
   ])('says that a product %s, and to remove it', async (_problem, overrides, words) => {
     expect((await mount(overrides)).text()).toBe(`${words.title}${words.description}`)
+  })
+
+  // Another cart may hold it all, and give it back within minutes.
+  it.each([0, 10])('says the same of a product the cart can have none of, with %i in stock, and never that it ran out', async (stock) => {
+    expect((await mount({ availableQuantity: 0, product: { stock } })).text())
+      .toBe('Δεν είναι διαθέσιμο αυτή τη στιγμήΓια να ολοκληρώσεις τώρα την αγορά σου, αφαίρεσέ το.')
   })
 
   it('says how many there are of a product the line has more of', async () => {
@@ -35,7 +41,7 @@ describe('Cart/LineProblem', () => {
 describe('Cart/Problems', () => {
   beforeEach(() => setTenant())
 
-  it('names the products under what is wrong with them, one that is not sold beside the sold-out ones', async () => {
+  it('names the products under what is wrong with them, one that is not sold beside those not available now', async () => {
     useCartStore().cart = makeCart({ items: [
       { id: 1, product: { id: 1 } },
       { id: 2, product: { id: 2 }, availableQuantity: 0 },
@@ -48,7 +54,7 @@ describe('Cart/Problems', () => {
 
     expect(wrapper.findAll('li').map(item => item.text())).toEqual([
       'Δεν πωλείται πια: Προϊόν 3',
-      'Εξαντλήθηκαν: Προϊόν 2, Προϊόν 4',
+      'Δεν είναι διαθέσιμα αυτή τη στιγμή: Προϊόν 2, Προϊόν 4',
       'Δεν υπάρχουν τόσα τεμάχια: Προϊόν 5',
     ])
   })

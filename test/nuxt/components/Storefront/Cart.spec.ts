@@ -694,9 +694,9 @@ describe.each(trees(Cart, WebsideCart))('$tree cart with lines the checkout woul
     const wrapper = await mount()
 
     const problems = wrapper.getComponent({ name: 'CartProblems' })
-    expect(problems.findAll('li').map(item => item.text())).toEqual(['Δεν πωλείται πια: Προϊόν 1', 'Εξαντλήθηκε: Προϊόν 2'])
+    expect(problems.findAll('li').map(item => item.text())).toEqual(['Δεν πωλείται πια: Προϊόν 1', 'Δεν είναι διαθέσιμο αυτή τη στιγμή: Προϊόν 2'])
     expect(wrapper.findAllComponents({ name: 'CartLineProblem' }).map(item => item.text()))
-      .toEqual([`${line.not_sold.title}${line.not_sold.description}`, `${line.sold_out.title}${line.sold_out.description}`, ''])
+      .toEqual([`${line.not_sold.title}${line.not_sold.description}`, `${line.none_available.title}${line.none_available.description}`, ''])
     expect(heldBack(wrapper).length).toBeGreaterThan(0)
   })
 
