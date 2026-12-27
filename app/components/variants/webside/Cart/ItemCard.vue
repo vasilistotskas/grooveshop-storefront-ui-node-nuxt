@@ -22,6 +22,8 @@ const alt = computed(() => {
   return extractTranslated(cartItem?.value?.product, 'name', locale.value)
 })
 
+const notSold = computed(() => cartLineProblem(cartItem.value) === 'not_sold')
+
 // While the line is being removed its button waits (`:loading`): a second
 // tap would ask Django to delete a line that is already gone, and say it
 // failed.
@@ -36,6 +38,7 @@ const deleteCartItemEvent = async ({ cartItemId }: { cartItemId: number }) => {
     productId: cartItem.value?.product?.id,
     quantity: cartItem.value?.quantity ?? 1,
     name: alt.value,
+    notSold: notSold.value,
   }
 
   showOrUpdateToast(toast, CART_REMOVE_TOAST_ID, pendingToastContent(loadingIcon, {
@@ -66,26 +69,29 @@ const deleteCartItemEvent = async ({ cartItemId }: { cartItemId: number }) => {
     color: 'neutral',
     icon: 'i-heroicons-trash',
     duration: 8000,
-    actions: [
-      {
-        label: t('toast.undo'),
-        color: 'primary',
-        variant: 'subtle',
-        onClick: async (event?: Event) => {
-          event?.stopPropagation?.()
-          try {
-            await createCartItem({
-              product: snapshot.productId!,
-              quantity: snapshot.quantity,
-            })
-          }
-          catch (err) {
-            log.error({ action: 'cart:undoRemove', error: err })
-            notify('webside-ItemCard:2', err, { title: t('toast.undo_failed') })
-          }
-        },
-      },
-    ],
+    // Django would refuse a product that is not sold any more.
+    actions: snapshot.notSold
+      ? []
+      : [
+          {
+            label: t('toast.undo'),
+            color: 'primary',
+            variant: 'subtle',
+            onClick: async (event?: Event) => {
+              event?.stopPropagation?.()
+              try {
+                await createCartItem({
+                  product: snapshot.productId!,
+                  quantity: snapshot.quantity,
+                })
+              }
+              catch (err) {
+                log.error({ action: 'cart:undoRemove', error: err })
+                notify('webside-ItemCard:2', err, { title: t('toast.undo_failed') })
+              }
+            },
+          },
+        ],
   })
 }
 
@@ -196,6 +202,7 @@ const formattedTotal = computed(() => {
             :max="cartItem.product.stock"
             :cart-item-id="cartItem.id"
             :label="t('quantity_named', { name: alt })"
+            :no-more="notSold"
           />
         </div>
 

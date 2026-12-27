@@ -13,12 +13,12 @@ const {
   cart,
   pending,
   initialLoading,
-  hasStockIssues,
+  hasProblems,
   getOfferNearMisses,
   getCartProductIds,
 } = storeToRefs(cartStore)
 const { t } = useStoreI18n('components/Storefront/Cart')
-const { getStockStatusMessage, clearCart } = cartStore
+const { clearCart } = cartStore
 const toast = useToast()
 const { notify } = useApiError()
 // Cross-sell strip. It asks the engine, seeded with every basket line, when
@@ -33,7 +33,7 @@ useTrackViewCart()
 // We surface a one-shot welcome banner so the shopper sees affirmation
 // that their cart was preserved (stock reservations are NOT restored —
 // items may have sold out in the interim, which the existing
-// ``hasStockIssues`` alert below will flag naturally).
+// ``hasProblems`` alert below will flag naturally).
 //
 // Only render once the cart has loaded AND has at least one item —
 // otherwise the "we kept your cart" copy is actively misleading for
@@ -171,13 +171,7 @@ useSeoMeta({
         @update:open="(open: boolean) => !open && (wasRecovered = false)"
       />
 
-      <UAlert
-        v-if="!initialLoading && hasStockIssues"
-        color="warning"
-        variant="soft"
-        icon="i-lucide-triangle-alert"
-        :title="t('stock_alert.title')"
-      />
+      <CartProblems v-if="!initialLoading && hasProblems" />
 
       <LazyEmptyState
         v-if="!initialLoading && !cart?.items?.length"
@@ -225,27 +219,7 @@ useSeoMeta({
                 :key="cartItem.id"
                 class="flex flex-col gap-3 py-5"
               >
-                <UAlert
-                  v-if="getStockStatusMessage(cartItem)"
-                  :color="getStockStatusMessage(cartItem)?.severity === 'error' ? 'error' : 'warning'"
-                  variant="soft"
-                  :icon="getStockStatusMessage(cartItem)?.severity === 'error' ? 'i-lucide-circle-x' : 'i-lucide-triangle-alert'"
-                >
-                  <template #title>
-                    {{ getStockStatusMessage(cartItem)?.severity === 'error' ? t('stock_status.unavailable_title') : t('stock_status.limited_title') }}
-                  </template>
-                  <template #description>
-                    <div v-if="getStockStatusMessage(cartItem)?.type === 'limited_stock'">
-                      {{ t('stock_status.limited_stock', {
-                        available: getStockStatusMessage(cartItem)?.available,
-                        requested: getStockStatusMessage(cartItem)?.requested,
-                      }) }}
-                    </div>
-                    <div v-else>
-                      {{ t('stock_status.out_of_stock') }}
-                    </div>
-                  </template>
-                </UAlert>
+                <CartLineProblem :cart-item="cartItem" />
 
                 <CartItemCard :cart-item="cartItem" />
               </li>
@@ -325,7 +299,7 @@ useSeoMeta({
       <CartActionBar
         v-if="!initialLoading && cart?.items?.length"
         :total="total"
-        :blocked="hasStockIssues"
+        :blocked="hasProblems"
       />
     </ClientOnly>
 
@@ -380,13 +354,6 @@ el:
     cancel: Άκυρο
     confirm: Άδειασμα καλαθιού
     error_title: Το καλάθι δεν άδειασε
-  stock_status:
-    out_of_stock: Το προϊόν δεν είναι διαθέσιμο
-    limited_stock: "Διαθέσιμα μόνο {available} τεμάχια (έχετε {requested} στο καλάθι)"
-    unavailable_title: Μη Διαθέσιμο
-    limited_title: Περιορισμένη Διαθεσιμότητα
-  stock_alert:
-    title: Προβλήματα Διαθεσιμότητας
   recovered:
     title: Καλωσόρισες πίσω!
     description: Κρατήσαμε το καλάθι σου. Έλεγξε τα προϊόντα πριν κάποια εξαντληθούν.
@@ -410,13 +377,6 @@ en:
     cancel: Cancel
     confirm: Empty cart
     error_title: The cart could not be emptied
-  stock_status:
-    out_of_stock: This product is unavailable
-    limited_stock: "Only {available} in stock (you have {requested} in your cart)"
-    unavailable_title: Unavailable
-    limited_title: Limited Stock
-  stock_alert:
-    title: Stock Problems
   recovered:
     title: Welcome back
     description: We kept your cart. Check the items before any of them sell out.

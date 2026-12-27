@@ -37,6 +37,14 @@ describe('useStorePayWays', () => {
     expect(api.callsTo(PAY_WAYS_URL)).toHaveLength(1)
   })
 
+  it('takes what the server drew the footer with, also when the footer comes alive after the page (hydrate-on-visible)', async () => {
+    useNuxtApp().payload.data['footer-pay-ways'] = { count: 0, results: [] }
+
+    await mountReaders(1)
+
+    expect(api.callsTo(PAY_WAYS_URL)).toEqual([])
+  })
+
   it('asks for nothing on a store without the cart', async () => {
     setTenantFeatures({ cart: false })
 

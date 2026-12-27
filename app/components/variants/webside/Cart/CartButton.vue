@@ -9,7 +9,7 @@ import type { ButtonProps } from '#ui/types'
  * render, a page still hydrating) it is a link to the cart page.
  */
 const cartStore = useCartStore()
-const { getCartTotalItems, hasStockIssues, pending } = storeToRefs(cartStore)
+const { getCartTotalItems, hasProblems, pending } = storeToRefs(cartStore)
 const { t } = useStoreI18n('components/variants/webside/Cart/CartButton')
 const localePath = useLocalePath()
 const { ready: drawerReady, show: showDrawer } = useCartDrawer()
@@ -26,7 +26,7 @@ defineProps({
 // dark one, where white on the green read at 3.2:1 (Nuxt UI pairs a fill
 // with the inverted text, near-black in the dark scheme: 3.7:1).
 const color = computed(() => {
-  if (hasStockIssues.value) return 'warning'
+  if (hasProblems.value) return 'warning'
   return 'secondary'
 })
 
