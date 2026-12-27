@@ -43,7 +43,7 @@ mockNuxtImport('useStorePayWays', () => () => {
   return Promise.resolve({ data: ref({ results: data.payWays }) })
 })
 mockNuxtImport('useApi', () => (url: () => string, options: { enabled: MaybeRefOrGetter<boolean> }) => {
-  if (toValue(options.enabled) === false) return Promise.resolve({ data: ref(undefined) })
+  if (toValue(options.enabled) === false) return Promise.resolve({ data: ref(undefined), error: ref() })
   data.requested++
   data.shippingUrl = url()
   const answer = ref({ estimate: data.estimate })
@@ -52,7 +52,7 @@ mockNuxtImport('useApi', () => (url: () => string, options: { enabled: MaybeRefO
     answer.value = { estimate: data.refreshed }
     return Promise.resolve()
   }
-  return Promise.resolve({ data: answer, refresh })
+  return Promise.resolve({ data: answer, error: ref(), refresh })
 })
 mockNuxtImport('useStoreSettings', () => () => ({ values: computed(() => data.returnWindow === undefined ? null : makePublicValues({ returnWindowDays: data.returnWindow })) }))
 mockNuxtImport('useFooterContentPages', () => () => ({ published: computed(() => data.published), links: computed(() => []) }))

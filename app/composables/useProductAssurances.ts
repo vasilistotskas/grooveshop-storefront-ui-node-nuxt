@@ -88,7 +88,7 @@ export async function useProductAssurances(productId: MaybeRefOrGetter<number | 
   const answerExpiry = useAnswerExpiry()
   // Both start before either is awaited: a composable keeps its Nuxt context
   // only until its first `await`.
-  const [facts, { data: shipping, refresh }] = await Promise.all([
+  const [facts, answer] = await Promise.all([
     useStoreAssuranceFacts(),
     useApi(() => `/api/shipping/product/${toValue(productId)}`, {
       key: () => `shipping:product:${toValue(productId)}`,
@@ -98,7 +98,8 @@ export async function useProductAssurances(productId: MaybeRefOrGetter<number | 
   ])
 
   /** The answer's date holds only until `estimatedDeliveryValidUntil`. */
-  const hasPassed = answerExpiry(() => [shipping.value?.estimate?.estimatedDeliveryValidUntil], refresh)
+  const { data: shipping } = answer
+  const hasPassed = answerExpiry(() => [shipping.value?.estimate?.estimatedDeliveryValidUntil], answer)
 
   // Money carries its currency (Django's estimate, the cart): format in it, not the page's.
   const money = (value: number, currency: string) => $i18n.n(value, { key: 'currency', currency })

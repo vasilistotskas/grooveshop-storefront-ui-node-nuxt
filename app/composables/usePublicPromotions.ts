@@ -51,7 +51,7 @@ export async function useProductPromotions(productId: MaybeRefOrGetter<number>) 
   onMounted(() => register(toValue(productId)))
   const answerExpiry = useAnswerExpiry()
 
-  const { data: offers, refresh } = await useApi(
+  const answer = await useApi(
     () => `/api/promotions/product/${toValue(productId)}`,
     {
       key: () => `product-offers-${toValue(productId)}-${locale.value}`,
@@ -62,7 +62,8 @@ export async function useProductPromotions(productId: MaybeRefOrGetter<number>) 
     },
   )
 
-  const hasPassed = answerExpiry(() => (offers.value ?? []).map(({ validUntil }) => validUntil), refresh)
+  const { data: offers } = answer
+  const hasPassed = answerExpiry(() => (offers.value ?? []).map(({ validUntil }) => validUntil), answer)
   const holding = computed(() => (promotionsEnabled.value ? (offers.value ?? []).filter(({ validUntil }) => !hasPassed(validUntil)) : []))
 
   const rows = computed(() => isWholesale(toValue(productId))

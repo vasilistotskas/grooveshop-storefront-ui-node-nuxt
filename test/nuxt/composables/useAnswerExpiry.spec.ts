@@ -8,15 +8,19 @@ describe('useAnswerExpiry', () => {
   /** What the answer states now, and what a refetch brings. */
   let answer: Ref<(string | null)[]>
   let refetched: (string | null)[]
+  /** Set, the refetch fails, and Nuxt puts the default in the answer's place. */
+  const error = ref<Error>()
+  let fails: boolean
   const refresh = vi.fn(async () => {
-    answer.value = refetched
+    error.value = fails ? new Error('503') : undefined
+    answer.value = fails ? [] : refetched
   })
 
   const open = async () => {
     let hasPassed!: (moment: string | null) => boolean
     const wrapper = await mountSuspended(defineComponent({
       setup() {
-        hasPassed = useAnswerExpiry()(() => answer.value, refresh)
+        hasPassed = useAnswerExpiry()(() => answer.value, { data: answer, error, refresh })
         return () => null
       },
     }), { route: false })
@@ -28,9 +32,12 @@ describe('useAnswerExpiry', () => {
     refresh.mockClear()
     answer = ref([])
     refetched = []
+    fails = false
+    error.value = undefined
   })
   afterEach(() => {
     vi.useRealTimers()
+    vi.restoreAllMocks()
   })
 
   it('says so at the moment itself, not before, and asks again', async () => {
@@ -129,6 +136,48 @@ describe('useAnswerExpiry', () => {
     finally {
       nuxtApp.isHydrating = false
     }
+  })
+
+  // The clock goes on while a device sleeps; its timers do not.
+  it.each([
+    ['the tab is shown again', () => {
+      const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+      document.dispatchEvent(new Event('visibilitychange'))
+      return () => {
+        visibility.mockReturnValue('visible')
+        document.dispatchEvent(new Event('visibilitychange'))
+      }
+    }],
+    ['the browser brings the page back', () => () => window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }))],
+  ])('judges again when %s, whatever its timer had left', async (_how, away) => {
+    answer.value = [inSeconds(60), inSeconds(7200)]
+    refetched = [inSeconds(7200)]
+    const { passed } = await open()
+    const back = away()
+    await nextTick()
+
+    vi.setSystemTime(NOW + 3_600_000)
+    expect(passed()).toEqual([false, false])
+    back()
+    await vi.waitFor(() => expect(refresh).toHaveBeenCalledOnce())
+
+    expect(passed()).toEqual([false])
+  })
+
+  it('keeps what still holds when the new answer does not come, and asks once more', async () => {
+    answer.value = [inSeconds(1), null]
+    refetched = [null]
+    const { passed } = await open()
+    fails = true
+
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(answer.value).toEqual([inSeconds(1), null])
+    expect(passed()).toEqual([true, false])
+
+    fails = false
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(refresh).toHaveBeenCalledTimes(2)
+    expect(answer.value).toEqual([null])
   })
 
   it('lets go of a moment the answer no longer states', async () => {
