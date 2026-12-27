@@ -130,6 +130,20 @@ describe('Form/PhoneInput', () => {
       // The code under the flag is no text: it would be shown and not in the name (WCAG 2.5.3).
       expect(trigger.text()).toBe('')
     })
+
+    it('shows no dial code or country when neither a followed nor a pinned country exists', async () => {
+      const wrapper = await mountField({ followCountry: '', pinnedCountries: [] })
+
+      expect(picker(wrapper).props('modelValue')).toBeUndefined()
+      expect(wrapper.find('[data-slot="leading"]').exists()).toBe(false)
+      expect(wrapper.html()).not.toContain('--dial-code-length')
+      expect(picker(wrapper).find('button').attributes('aria-label')).toBe('Κωδικός χώρας τηλεφώνου')
+
+      // Typing a +code or picking a country still sets it afterwards.
+      await type(wrapper, '+30 6912345678')
+      expect(picker(wrapper).props('modelValue')).toBe('GR')
+      expect(leading(wrapper).textContent).toContain('+30')
+    })
   })
 
   describe('dropdown', () => {

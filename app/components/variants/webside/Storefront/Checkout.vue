@@ -40,6 +40,7 @@ const {
   selectedCountry,
   payWays,
   countryOptions,
+  deliveryUnavailable,
   postcodeExample,
   regionOptions,
   retryRegions,
@@ -237,18 +238,23 @@ useSeoMeta({
 </script>
 
 <template>
+  <!-- Not drawn: the steps are what the eye reads. -->
+  <WebsidePageTitle
+    :text="t('title')"
+    class="sr-only"
+  />
+  <CheckoutNoDelivery
+    v-if="deliveryUnavailable"
+    class="my-6"
+  />
   <div
+    v-else
     class="
       flex flex-col gap-8 pt-2
       md:pt-4
       lg:flex-row
     "
   >
-    <!-- Not drawn: the steps are what the eye reads. -->
-    <WebsidePageTitle
-      :text="t('title')"
-      class="sr-only"
-    />
     <!-- Main Content -->
     <div
       ref="main"

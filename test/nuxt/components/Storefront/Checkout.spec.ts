@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mountSuspended, mockNuxtImport, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
-import { defineComponent, h, reactive, ref } from 'vue'
+import { computed, defineComponent, h, reactive, ref } from 'vue'
 import Checkout from '~/components/Storefront/Checkout.vue'
 import WebsideCheckout from '~/components/variants/webside/Storefront/Checkout.vue'
 import { useCartStore } from '~/stores/cart'
@@ -35,6 +35,7 @@ const { state, submit, prevStep } = vi.hoisted(() => ({
     quotePending: false,
     quoteRefusal: null as string | null,
     legalTextsChanged: [] as CheckoutLegalDocumentEnum[],
+    deliveryUnavailable: false,
   },
   submit: vi.fn(() => Promise.resolve()),
   prevStep: vi.fn(),
@@ -78,6 +79,7 @@ mockNuxtImport('useCheckoutForm', () => () => {
     selectedCountry: ref(null),
     payWays: ref([]),
     countryOptions: ref([]),
+    deliveryUnavailable: computed(() => state.deliveryUnavailable),
     postcodeExample: ref(''),
     regionOptions: ref([]),
     payWayOptions: ref([]),
@@ -188,7 +190,7 @@ const shownStep = (wrapper: VueWrapper) => wrapper.find('[data-step]').attribute
 
 beforeEach(() => {
   newsletter.available = true
-  Object.assign(state, { step: 0, payWay: null, online: false, orderCreated: false, submitting: false, loggedIn: false, redemption: null, quote: makeCartQuote(), quotePending: false, quoteRefusal: null, legalTextsChanged: [] })
+  Object.assign(state, { step: 0, payWay: null, online: false, orderCreated: false, submitting: false, loggedIn: false, redemption: null, quote: makeCartQuote(), quotePending: false, quoteRefusal: null, legalTextsChanged: [], deliveryUnavailable: false })
 })
 
 describe('Checkout page (default)', () => {
@@ -516,6 +518,16 @@ describe.each([
 
     const second = await mountOnStep(1)
     expect(second.find('[data-testid="delivery-and-payment"]').exists()).toBe(false)
+  })
+
+  it('shows the no-delivery notice instead of the form when the store delivers nowhere', async () => {
+    state.deliveryUnavailable = true
+    const wrapper = await mountOnStep(0)
+
+    expect(wrapper.find('[data-testid="checkout-no-delivery"]').exists()).toBe(true)
+    expect(wrapper.find('[data-step]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="checkout-cta"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="checkout-sidebar-cta"]').exists()).toBe(false)
   })
 })
 
