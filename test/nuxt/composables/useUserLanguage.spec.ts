@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
+import { flushPromises } from '@vue/test-utils'
 import { setTenant } from '~~/test/helpers/tenant'
 
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
@@ -10,14 +11,19 @@ const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).c
  * That watcher is inert here on purpose: the plugin's sign-in chain is
  * not what these specs test.
  */
-const { session } = vi.hoisted(() => ({
-  session: {
-    loggedIn: { value: false },
-    user: { value: null as { id: number, languageCode?: string } | null },
-    fetch: vi.fn(() => Promise.resolve()),
-    clear: vi.fn(() => Promise.resolve()),
-  },
-}))
+const { session } = await vi.hoisted(async () => {
+  const { ref } = await import('vue')
+  return {
+    session: {
+      loggedIn: { value: false },
+      user: { value: null as { id: number, languageCode?: string } | null },
+      ready: ref(true),
+      error: ref(null),
+      fetch: vi.fn(() => Promise.resolve()),
+      clear: vi.fn(() => Promise.resolve()),
+    },
+  }
+})
 
 mockNuxtImport('$api', () => api)
 mockNuxtImport('$fetch', () => api)
@@ -45,6 +51,8 @@ describe('useUserLanguage', () => {
   beforeEach(() => {
     session.loggedIn.value = false
     session.user.value = null
+    session.ready.value = true
+    clearNuxtState('language-unsaved')
     surface.value = null
     // The real setLocale also navigates to the locale's prefix; the
     // composable's contract ends at asking for the switch.
@@ -113,6 +121,19 @@ describe('useUserLanguage', () => {
       expect(setLocale).not.toHaveBeenCalled()
     })
 
+    it('waits to know who chose it, and saves only what they chose last', async () => {
+      session.ready.value = false
+      const { saveLanguage } = useUserLanguage()
+      const chosen = [saveLanguage('en'), saveLanguage('el')]
+      await flushPromises()
+      expect(savedLanguages()).toEqual([])
+
+      signIn('en')
+      session.ready.value = true
+      await expect(Promise.all(chosen)).resolves.toEqual([true, true])
+      expect(savedLanguages()).toEqual(['el'])
+    })
+
     it('saves nothing for a visitor', async () => {
       await expect(useUserLanguage().saveLanguage('en')).resolves.toBe(true)
 
@@ -161,6 +182,39 @@ describe('useUserLanguage', () => {
 
       await useUserLanguage().syncFromUser()
 
+      expect(setLocale).toHaveBeenCalledExactlyOnceWith('en')
+    })
+
+    // A shopper chose Greek before the page knew them, or could not have it saved.
+    it('leaves the language just chosen alone until it is saved, and after a save that failed', async () => {
+      setTenant({ availableLocales: ['el', 'en'] })
+      session.ready.value = false
+      const answer = Promise.withResolvers<never>()
+      api.routes({ '/api/user/account/7': () => answer.promise })
+      const { saveLanguage, syncFromUser } = useUserLanguage()
+      const saved = saveLanguage('el')
+      signIn('en')
+      await syncFromUser()
+      session.ready.value = true
+      await vi.waitFor(() => expect(savedLanguages()).toEqual(['el']))
+      await syncFromUser()
+      answer.reject(new Error('503'))
+      await expect(saved).resolves.toBe(false)
+      await syncFromUser()
+      expect(setLocale).not.toHaveBeenCalled()
+
+      // Another shopper's saved language decides for them.
+      session.user.value = { id: 8, languageCode: 'en' }
+      await syncFromUser()
+      expect(setLocale).toHaveBeenCalledExactlyOnceWith('en')
+    })
+
+    it('follows the saved language of a visitor who chose one and then signed in', async () => {
+      setTenant({ availableLocales: ['el', 'en'] })
+      const { saveLanguage, syncFromUser } = useUserLanguage()
+      await saveLanguage('el')
+      signIn('en')
+      await syncFromUser()
       expect(setLocale).toHaveBeenCalledExactlyOnceWith('en')
     })
 

@@ -25,6 +25,13 @@ import { servedLocale } from '~~/shared/i18n/tenantLocales'
  */
 export function useUserLanguage() {
   const { user, loggedIn, fetch } = useUserSession()
+  const signedIn = useSignedIn()
+  /**
+   * The language chosen here that the account does not have: not yet, or not at
+   * all when it could not be saved. `by` is the shopper, once the page knows
+   * them. For as long as it stands the saved language does not decide.
+   */
+  const unsaved = useState<{ code: SupportedLocale, by?: number } | null>('language-unsaved', () => null)
 
   const isSupported = (code: string): code is SupportedLocale =>
     (SUPPORTED_LOCALES as readonly string[]).includes(code)
@@ -39,6 +46,8 @@ export function useUserLanguage() {
     // plugin-registered instance and is safe to read at any point in
     // the app lifecycle.
     const { $i18n } = useNuxtApp()
+    // Before the page changes: the session can arrive while it does.
+    unsaved.value = { code }
     await $i18n.setLocale(code)
 
     return saveLanguage(code)
@@ -46,10 +55,19 @@ export function useUserLanguage() {
 
   /**
    * Keeps `code` as the signed-in shopper's language, without switching the
-   * page: a switch that is a plain link saves with it. Nothing for a visitor.
+   * page: a switch that is a plain link saves with it. Nothing for a visitor,
+   * which is said only once the session is known.
    */
   const saveLanguage = async (code: SupportedLocale): Promise<boolean> => {
-    if (!loggedIn.value || !user.value?.id || user.value.languageCode === code) return true
+    unsaved.value = { code }
+    const member = await signedIn()
+    // Another language was chosen while this one waited: that one is kept.
+    if (unsaved.value?.code !== code) return true
+    if (!member || !user.value?.id || user.value.languageCode === code) {
+      unsaved.value = null
+      return true
+    }
+    unsaved.value = { code, by: user.value.id }
     try {
       const form = new FormData()
       form.append('languageCode', code)
@@ -58,6 +76,7 @@ export function useUserLanguage() {
         body: form,
       })
       await fetch()
+      unsaved.value = null
       return true
     }
     catch (error) {
@@ -84,8 +103,10 @@ export function useUserLanguage() {
    * Shows the current page in the saved language (`savedLanguageFor`), after
    * a sign-in in the browser. A server render does it with a redirect
    * instead (`middleware/saved-language.global.ts`), so nothing is redrawn.
+   * A language the shopper has just chosen here comes before the saved one.
    */
   const syncFromUser = async (): Promise<void> => {
+    if (unsaved.value && (unsaved.value.by === undefined || unsaved.value.by === user.value?.id)) return
     const code = savedLanguageFor(useRouter().currentRoute.value.path)
     if (!code) return
     // See note above — ``useNuxtApp().$i18n`` is the async-safe
