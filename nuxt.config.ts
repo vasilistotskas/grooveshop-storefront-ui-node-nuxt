@@ -1326,8 +1326,10 @@ export default defineNuxtConfig({
   sitemap: {
     // Single-sitemap mode (a plain <urlset> at /sitemap.xml). ``true``
     // produced a /sitemap_index.xml + per-locale /__sitemap__/el-GR.xml
-    // split — pointless at ~110 URLs / one locale (chunking matters
-    // near the 1k-per-sitemap default), and it broke nuxt-ai-ready's
+    // split, for every store at once (a build-time setting) and to no
+    // purpose below 50,000 addresses or 50 MB, which
+    // ``server/plugins/sitemap-limits.ts`` tells of in time (splitting a
+    // larger store's: #967), and it broke nuxt-ai-ready's
     // sitemap discovery: @nuxtjs/sitemap v8 moved the ``sitemaps`` map
     // out of runtimeConfig into a virtual module, so nuxt-ai-ready
     // falls back to probing /sitemap.xml, which in index mode is a 307

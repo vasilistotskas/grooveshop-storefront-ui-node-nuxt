@@ -22,13 +22,6 @@ export function getMimeType(filePath: string): string {
 }
 
 /**
- * The most records a list is read for: the most addresses one sitemap file may
- * hold (https://www.sitemaps.org/protocol.html). It also ends a list whose
- * `next` never does.
- */
-const MAX_RECORDS = 50_000
-
-/**
  * Re-anchor a DRF `links.next` URL onto the origin the FIRST page was
  * fetched from. Django builds `next` absolutely from X-Forwarded-Host —
  * under per-tenant host inversion that is the tenant's STOREFRONT
@@ -50,21 +43,28 @@ function rebaseNextLink(next: string, baseUrl: string): string {
 
 /**
  * Every record of a list of Django, read page by page at the largest size it
- * serves. Never a part of the list: one with more than `MAX_RECORDS` is
- * logged and thrown, as a read that failed is, so its caller cannot take what
- * it got for all there is.
+ * serves. Of each only what `keep` makes of it: a product with its texts is
+ * about 5 kB, so whole records of 10,000 are 50 MB in memory and in the cache.
+ * Never a part of the list: one with more records than a sitemap file may have
+ * addresses is logged and thrown, as a read that failed is, so its caller
+ * cannot take what it got for all there is, and a list whose `next` never ends
+ * is not read for ever.
  */
-export async function readEveryRecord<T>(source: Parameters<typeof backendFetchFor>[0], url: string): Promise<T[]> {
+export async function readEveryRecord<T, Kept>(
+  source: Parameters<typeof backendFetchFor>[0],
+  url: string,
+  keep: (record: T) => Kept,
+): Promise<Kept[]> {
   const backendFetch = backendFetchFor(source)
-  const records: T[] = []
+  const records: Kept[] = []
   let address: string | undefined = withQuery(url, { pageSize: DATA_MAX_PAGE_SIZE })
   for (let page = 0; address; page++) {
-    if (page >= MAX_RECORDS / DATA_MAX_PAGE_SIZE) {
-      log.error({ tag: 'list-too-long', message: 'A list has more records than are read, and none of them is used', host: source.tenantHost, url, max: MAX_RECORDS })
-      throw new Error(`More than ${MAX_RECORDS} records at ${url}`)
+    if (page >= SITEMAP_MAX_ADDRESSES / DATA_MAX_PAGE_SIZE) {
+      log.error({ tag: 'list-too-long', message: 'A list has more records than are read, and none of them is used', host: source.tenantHost, url, max: SITEMAP_MAX_ADDRESSES })
+      throw new Error(`More than ${SITEMAP_MAX_ADDRESSES} records at ${url}`)
     }
     const { results, links }: Pagination<T> = await backendFetch<Pagination<T>>(address, { method: 'GET' })
-    if (results) records.push(...results)
+    if (results) records.push(...results.map(record => keep(record)))
     address = links?.next ? rebaseNextLink(links.next, url) : undefined
   }
   return records
@@ -88,22 +88,24 @@ export async function readEveryRecord<T>(source: Parameters<typeof backendFetchF
  *   read again first. Stale-serving keeps the last good data through a
  *   Django outage; reading again keeps what is served no older than
  *   `maxAge`. The caller decides which matters more.
+ * @param options.keep - What the caller uses of a record, read in `locale`:
+ *   nothing else of it is cached.
  * @returns A cached function that reads every record of the list (`readEveryRecord`).
  */
-export function createCachedFetcher<T>(
+export function createCachedFetcher<T, Kept>(
   name: string,
   maxAge: number,
-  options: { swr: boolean },
-): (tenantKey: string, locale: string, url: string) => Promise<T[]> {
+  options: { swr: boolean, keep: (record: T, locale: string) => Kept },
+): (tenantKey: string, locale: string, url: string) => Promise<Kept[]> {
   return defineCachedFunction(
-    async (tenantKey: string, locale: string, url: string): Promise<T[]> => {
+    async (tenantKey: string, locale: string, url: string): Promise<Kept[]> => {
       // Forward the caller's storefront host as X-Forwarded-Host so
       // Django's TenantMainMiddleware resolves the right schema. Without
       // it the fetch falls back to the public schema and every tenant's
       // sitemap/RSS would be built from public-schema data (then cached
       // under the tenant key, so the wrong data sticks). The tenantKey
       // IS the store's host (callers pass requestTenantHost(event)).
-      return await readEveryRecord<T>({ tenantHost: tenantKey, locale }, url)
+      return await readEveryRecord({ tenantHost: tenantKey, locale }, url, (record: T) => options.keep(record, locale))
     },
     {
       maxAge,

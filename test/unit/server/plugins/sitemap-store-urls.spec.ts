@@ -15,6 +15,7 @@
 import { describe, expect, it } from 'vitest'
 import plugin from '~~/server/plugins/sitemap-store-urls'
 import { SITEMAP_RETRY_AFTER_SECONDS } from '~~/server/utils/sitemapIncomplete'
+import { cachedSitemapProducts } from '~~/server/utils/sitemapStoreUrls'
 import { makeBlogCategory, makeBlogPost } from '~~/test/fixtures/blog'
 import { makeProductCard, makeProductCategory } from '~~/test/fixtures/product'
 import { validTenantConfig } from '~~/test/fixtures/tenantConfig'
@@ -314,6 +315,22 @@ describe('server/plugins/sitemap-store-urls — product images', () => {
     expect(productUrls.map(url => url.loc)).toEqual(['https://acme.test/en/products/100/my-product'])
     expect(productUrls[0]?.images?.[0]?.title).toBe('Chair')
     expect(productUrls[0]?.images?.[0]?.caption).toBeUndefined()
+  })
+
+  it('keeps of a product its page, its picture and the caption each language gives it, not its record', async () => {
+    const description = `<p>${'Λ'.repeat(5000)}</p>`
+    serve({ products: [productWithImage({ el: { name: 'Καρέκλα', description }, en: { name: '', description: '' } })] })
+
+    expect(await cachedSitemapProducts(HOST, 'el', 'http://backend.test/api/v1/product')).toEqual([{
+      id: 100,
+      slug: 'my-product',
+      updatedAt: makeProductCard().updatedAt,
+      locales: ['el'],
+      image: {
+        path: 'media/acme/uploads/products/x.jpg',
+        texts: { el: { title: 'Καρέκλα', caption: 'Λ'.repeat(160) }, en: { title: '', caption: '' } },
+      },
+    }])
   })
 
   it('emits no image for a product without one', async () => {

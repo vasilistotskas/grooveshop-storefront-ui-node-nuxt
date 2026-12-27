@@ -9,11 +9,12 @@ import type { RequestEvent } from 'nuxt/server'
 export const SITEMAP_RETRY_AFTER_SECONDS = 300
 
 /**
- * Mark a sitemap's response as built from a read that failed: a missing
- * list of posts or products (`storeSitemapUrls`), a gate that could not
- * say which legal and brand pages the store has
+ * Mark a sitemap's response as one to keep nowhere: built from a read that
+ * failed, which is a missing list of posts or products (`storeSitemapUrls`),
+ * a gate that could not say which legal and brand pages the store has
  * (`server/plugins/sitemap-tenant-gate.ts`), or the articles of the news
- * sitemap (`server/routes/news-sitemap.xml.ts`).
+ * sitemap (`server/routes/news-sitemap.xml.ts`); or larger than one file may
+ * be (`server/plugins/sitemap-limits.ts`).
  *
  * Such a sitemap must reach no cache. The `/sitemap.xml` route rule keeps
  * a response for a day, and Nitro keeps only one below 400, so the

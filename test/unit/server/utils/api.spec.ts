@@ -33,12 +33,14 @@ describe('readEveryRecord', () => {
     }
   })
 
-  it('reads a list past what a hundred of Django\'s own pages hold, whole and in as few reads as there can be', async () => {
+  const idOf = ({ id }: { id: number }) => id
+
+  it('reads a list past what a hundred of Django\'s own pages hold, whole and in as few reads as there can be, and keeps of it what is asked', async () => {
     serveList(1_250)
 
-    const records = await readEveryRecord<{ id: number }>({ tenantHost: 'tenant-a.test', locale: 'el' }, URL)
+    const records = await readEveryRecord({ tenantHost: 'tenant-a.test', locale: 'el' }, URL, idOf)
 
-    expect(records.map(({ id }) => id)).toEqual(Array.from({ length: 1_250 }, (_, index) => index + 1))
+    expect(records).toEqual(Array.from({ length: 1_250 }, (_, index) => index + 1))
     expect(backend.requests).toHaveLength(13)
     expect(backend.requests.map(({ query }) => [query.pageSize, query.languageCode])).toEqual(backend.requests.map(() => ['100', 'el']))
     expect(log.error).not.toHaveBeenCalled()
@@ -46,15 +48,16 @@ describe('readEveryRecord', () => {
 
   it('reads as many as one sitemap file may hold, and gives none of a longer list for all of it', async () => {
     serveList(50_000)
-    expect(await readEveryRecord({ tenantHost: 'tenant-a.test' }, URL)).toHaveLength(50_000)
+    expect(await readEveryRecord({ tenantHost: 'tenant-a.test' }, URL, idOf)).toHaveLength(50_000)
 
     serveList(50_001)
-    await expect(readEveryRecord({ tenantHost: 'tenant-a.test' }, URL)).rejects.toThrow('More than 50000 records')
+    await expect(readEveryRecord({ tenantHost: 'tenant-a.test' }, URL, idOf)).rejects.toThrow('More than 50000 records')
     expect(log.error).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ tag: 'list-too-long', host: 'tenant-a.test', url: URL }))
   })
 })
 
 describe('createCachedFetcher', () => {
+  const keep = (record: { id: number }) => record
   const page = (ids: number[], next: string | null = null) => ({
     results: ids.map(id => ({ id })),
     links: { next },
@@ -63,7 +66,7 @@ describe('createCachedFetcher', () => {
   it('fetches one page as the tenant, in the caller\'s language', async () => {
     backend.reply(page([1, 2]))
 
-    const result = await createCachedFetcher('test', 60, { swr: false })('tenant-a.test', 'en', 'http://backend.test/api/v1/data')
+    const result = await createCachedFetcher('test', 60, { swr: false, keep })('tenant-a.test', 'en', 'http://backend.test/api/v1/data')
 
     expect(result).toEqual([{ id: 1 }, { id: 2 }])
     // The tenantKey is forwarded as X-Forwarded-Host so Django resolves
@@ -78,7 +81,7 @@ describe('createCachedFetcher', () => {
     backend.replyOnce(page([1, 2], 'http://backend.test/api/v1/data?page=2'))
     backend.replyOnce(page([3]))
 
-    const result = await createCachedFetcher('test', 60, { swr: false })('tenant-a.test', 'el', 'http://backend.test/api/v1/data')
+    const result = await createCachedFetcher('test', 60, { swr: false, keep })('tenant-a.test', 'el', 'http://backend.test/api/v1/data')
 
     expect(result).toEqual([{ id: 1 }, { id: 2 }, { id: 3 }])
     expect(backend.requests.map(request => request.url.href)).toEqual([
@@ -93,27 +96,35 @@ describe('createCachedFetcher', () => {
     backend.replyOnce(page([1], 'https://tenant-a.test/api/v1/blog/post?languageCode=el&page=2'))
     backend.replyOnce(page([2]))
 
-    await createCachedFetcher('test', 60, { swr: false })('tenant-a.test', 'el', 'http://backend-service:8000/api/v1/blog/post?languageCode=el')
+    await createCachedFetcher('test', 60, { swr: false, keep })('tenant-a.test', 'el', 'http://backend-service:8000/api/v1/blog/post?languageCode=el')
 
     expect(backend.requests[1]!.url.href).toBe('http://backend-service:8000/api/v1/blog/post?languageCode=el&page=2')
+  })
+
+  it('caches of a record what its caller keeps of it in the entry\'s language, and nothing else', async () => {
+    backend.reply({ results: [{ name: { el: 'Ένα', en: 'One' }, description: 'long' }], links: { next: null } })
+    const names = createCachedFetcher('test', 60, { swr: false, keep: ({ name }: { name: Record<string, string> }, locale) => name[locale] })
+
+    expect(await names('tenant-a.test', 'en', 'http://backend.test/api/v1/data')).toEqual(['One'])
+    expect(await names('tenant-a.test', 'el', 'http://backend.test/api/v1/data')).toEqual(['Ένα'])
   })
 
   it('treats a page without results as empty', async () => {
     backend.reply({ links: { next: null } })
 
-    await expect(createCachedFetcher('test', 60, { swr: false })('tenant-a.test', 'el', 'http://backend.test/api/v1/data')).resolves.toEqual([])
+    await expect(createCachedFetcher('test', 60, { swr: false, keep })('tenant-a.test', 'el', 'http://backend.test/api/v1/data')).resolves.toEqual([])
   })
 
   it('is cached under its name and maxAge', () => {
-    expect(cacheOptionsOf(createCachedFetcher('sitemap-products', 3600, { swr: false }))).toMatchObject({ name: 'sitemap-products', maxAge: 3600 })
+    expect(cacheOptionsOf(createCachedFetcher('sitemap-products', 3600, { swr: false, keep }))).toMatchObject({ name: 'sitemap-products', maxAge: 3600 })
   })
 
   it.each([true, false])('serves stale while refreshing only when its caller says so (swr: %s)', (swr) => {
-    expect(cacheOptionsOf(createCachedFetcher('test', 60, { swr })).swr).toBe(swr)
+    expect(cacheOptionsOf(createCachedFetcher('test', 60, { swr, keep })).swr).toBe(swr)
   })
 
   it('keys by tenant, locale and url, and a store-scoped purge still finds the entry', () => {
-    const { getKey } = cacheOptionsOf(createCachedFetcher('test', 60, { swr: false }))
+    const { getKey } = cacheOptionsOf(createCachedFetcher('test', 60, { swr: false, keep }))
     const key = getKey!('tenant-a.test', 'el', '/product')
 
     expect(new Set([
