@@ -80,7 +80,8 @@ export default defineNuxtConfig({
       // line: the same payload the transport sends (`serializeClientError`).
       pretty: false,
       sampling: {
-        rates: { info: 10, warn: 50, debug: 0, error: 100 },
+        // Every warning: an alert may live on one line a day (`sitemap-near-limit`).
+        rates: { info: 10, warn: 100, debug: 0, error: 100 },
         keep: [
           { status: 400 },
           { duration: 1000 },
