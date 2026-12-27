@@ -1382,6 +1382,15 @@ export type BlogPost = {
       subtitle?: string
     }
   }
+  /**
+     * The languages the post is written in: its body shows something
+     * (``has_visible_content``), sorted.
+     *
+     * A translation row is no evidence of an article (a title with an
+     * emptied body is still a row), so the storefront's sitemap and
+     * hreflang read this instead of fetching every post's detail.
+     */
+  readonly translatedLocales: Array<string>
   author: number
   category: number
   tags: Array<number>
@@ -1525,6 +1534,15 @@ export type BlogPostDetail = {
       body?: string
     }
   }
+  /**
+     * The languages the post is written in: its body shows something
+     * (``has_visible_content``), sorted.
+     *
+     * A translation row is no evidence of an article (a title with an
+     * emptied body is still a row), so the storefront's sitemap and
+     * hreflang read this instead of fetching every post's detail.
+     */
+  readonly translatedLocales: Array<string>
   author: BlogAuthorDetail
   category: BlogPostCategory
   readonly tags: Array<BlogTagDetail>

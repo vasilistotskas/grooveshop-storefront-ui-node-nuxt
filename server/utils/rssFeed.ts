@@ -93,7 +93,30 @@ export const cachedRssProductCategory = defineCachedFunction(
   },
 )
 
-const cachedProducts = createCachedFetcher<ProductCard>('rss:products', RSS_CACHE_SECONDS, { swr: false })
+/** What an item says of a product, its texts in the feed's language alone (or in the one it has). */
+const feedProduct = (product: ProductCard, locale: SupportedLocale) => {
+  const { id, uuid, slug, active, category, createdAt, updatedAt, mainImagePath, pricePerUnit, stock, reviewCount, reviewAverage, translations } = product
+  const translation = translations[locale] || Object.values(translations)[0]
+  return {
+    id,
+    uuid,
+    slug,
+    active,
+    category,
+    createdAt,
+    updatedAt,
+    mainImagePath,
+    price: productCurrentPrice(product),
+    announcement: productAnnouncement(product),
+    pricePerUnit,
+    stock,
+    reviewCount,
+    reviewAverage,
+    translation: translation && { name: translation.name, description: translation.description },
+  }
+}
+
+export const cachedRssProducts = createCachedFetcher('rss:products', RSS_CACHE_SECONDS, { swr: false, keep: feedProduct })
 
 /** What one feed is built from: the store, its language and its addresses. */
 interface RssFeedSource {
@@ -145,7 +168,7 @@ export const generateRssFeed = defineCachedFunction(
     const [blogPosts, allProducts] = await Promise.all([
       cachedRssBlogPosts(tenantKey, locale, `${apiBaseUrl}/blog/post/feed`),
       source.withProducts
-        ? cachedProducts(tenantKey, locale, `${apiBaseUrl}/product`)
+        ? cachedRssProducts(tenantKey, locale, `${apiBaseUrl}/product`)
         : Promise.resolve([]),
     ])
 
@@ -337,7 +360,7 @@ async function processBlogPosts(
 }
 
 async function processProducts(
-  products: ProductCard[],
+  products: ReturnType<typeof feedProduct>[],
   locale: SupportedLocale,
   baseUrl: string,
   apiBaseUrl: string,
@@ -360,7 +383,7 @@ async function processProducts(
   )
 
   for (const product of products) {
-    const translation = product.translations?.[locale] || Object.values(product.translations || {})[0]
+    const { translation } = product
 
     if (!translation) {
       log.warn('rss', `Product with ID ${product.id} has no translations available.`)
@@ -389,7 +412,7 @@ async function processProducts(
 
     const customElements: Array<Record<string, unknown>> = [
       { 'atom:updated': new Date(product.updatedAt).toISOString() },
-      { 'product:price': productCurrentPrice(product) },
+      { 'product:price': product.price },
       { 'product:currency': currency },
     ]
     // The feed offers the product at a price, so the law asks for the price
@@ -405,7 +428,7 @@ async function processProducts(
     }
 
     // A reduction is announced only with its Omnibus prior price.
-    const announcement = productAnnouncement(product)
+    const { announcement } = product
     if (announcement) {
       customElements.push({ 'product:discount': `${announcement.percent}%` })
       customElements.push({ 'product:originalPrice': announcement.priorPrice })

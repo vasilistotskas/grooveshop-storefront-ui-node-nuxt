@@ -15,7 +15,8 @@
 import { describe, expect, it } from 'vitest'
 import plugin from '~~/server/plugins/sitemap-store-urls'
 import { SITEMAP_RETRY_AFTER_SECONDS } from '~~/server/utils/sitemapIncomplete'
-import { makeBlogCategory, makeBlogPost, makeBlogPostDetail } from '~~/test/fixtures/blog'
+import { cachedSitemapProducts } from '~~/server/utils/sitemapStoreUrls'
+import { makeBlogCategory, makeBlogPost } from '~~/test/fixtures/blog'
 import { makeProductCard, makeProductCategory } from '~~/test/fixtures/product'
 import { validTenantConfig } from '~~/test/fixtures/tenantConfig'
 import { backend, createRequestEvent, jsonResponse, log, runNitroPlugin } from '~~/test/helpers/nitro'
@@ -27,8 +28,6 @@ const UPDATED = '2026-01-01T00:00:00Z'
 interface Catalogue {
   tenant?: Record<string, unknown> | null
   posts?: BlogPost[] | 'down'
-  /** The body of a post by id and language, which only its own read has; `'down'` for reads of it that fail. */
-  bodies?: Record<number, Partial<Record<'el' | 'en', string>>> | 'down'
   blogCategories?: unknown[]
   /** `'endless'` for a list whose every page has another. */
   products?: unknown[] | 'endless'
@@ -45,7 +44,6 @@ function serve(catalogue: Catalogue = {}) {
   const {
     tenant = null,
     posts = [makeBlogPost({ id: 1, slug: 'my-post', updatedAt: UPDATED })],
-    bodies = {},
     blogCategories = [makeBlogCategory({ id: 10, slug: 'tech', updatedAt: UPDATED })],
     products = [makeProductCard({ id: 100, slug: 'my-product' })],
     productCategories = [makeProductCategory({ id: 200, slug: 'electronics', updatedAt: UPDATED })],
@@ -54,13 +52,6 @@ function serve(catalogue: Catalogue = {}) {
   } = catalogue
   backend.reply(({ url }: BackendRequest) => {
     const path = url.pathname.replace('/api/v1', '')
-    const post = posts !== 'down' && posts.find(({ id }) => path === `/blog/post/${id}`)
-    if (post) {
-      if (bodies === 'down') return jsonResponse({ detail: 'upstream down' }, 500)
-      const { id, slug, updatedAt } = post
-      const translations = Object.fromEntries((['el', 'en'] as const).map(locale => [locale, { ...post.translations[locale], body: bodies[id]?.[locale] ?? '' }]))
-      return makeBlogPostDetail({ id, slug, updatedAt, translations })
-    }
     switch (path) {
       case '/tenant/resolve':
         return tenant ?? jsonResponse({ detail: 'Not found.' }, 404)
@@ -326,6 +317,22 @@ describe('server/plugins/sitemap-store-urls — product images', () => {
     expect(productUrls[0]?.images?.[0]?.caption).toBeUndefined()
   })
 
+  it('keeps of a product its page, its picture and the caption each language gives it, not its record', async () => {
+    const description = `<p>${'Λ'.repeat(5000)}</p>`
+    serve({ products: [productWithImage({ el: { name: 'Καρέκλα', description }, en: { name: '', description: '' } })] })
+
+    expect(await cachedSitemapProducts(HOST, 'el', 'http://backend.test/api/v1/product')).toEqual([{
+      id: 100,
+      slug: 'my-product',
+      updatedAt: makeProductCard().updatedAt,
+      locales: ['el'],
+      image: {
+        path: 'media/acme/uploads/products/x.jpg',
+        texts: { el: { title: 'Καρέκλα', caption: 'Λ'.repeat(160) }, en: { title: '', caption: '' } },
+      },
+    }])
+  })
+
   it('emits no image for a product without one', async () => {
     serve()
 
@@ -426,20 +433,20 @@ describe('server/plugins/sitemap-store-urls — a record in each language it is 
   const seo = { seoTitle: '', seoDescription: '', seoKeywords: '' }
   const named = (names: Partial<Record<'el' | 'en', string>>) =>
     Object.fromEntries(Object.entries(names).map(([locale, name]) => [locale, { name, description: '', footerText: '', ...seo }]))
-  const post = (titles: Partial<Record<'el' | 'en', string>>, id = 1) => makeBlogPost({
-    id, slug: 'my-post', updatedAt: UPDATED, translations: Object.fromEntries(Object.entries(titles).map(([locale, title]) => [locale, { title, subtitle: '' }])),
+  const writtenIn = (names: Partial<Record<'el' | 'en', string>>) => Object.entries(names).filter(([, name]) => name.trim()).map(([locale]) => locale)
+  /** A post with these titles, and a text in the languages of `translatedLocales`. */
+  const post = (titles: Partial<Record<'el' | 'en', string>>, translatedLocales = writtenIn(titles)) => makeBlogPost({
+    id: 1, slug: 'my-post', updatedAt: UPDATED, translatedLocales, translations: Object.fromEntries(Object.entries(titles).map(([locale, title]) => [locale, { title, subtitle: '' }])),
   })
   /** One record of each kind, named and written as given. */
   const records = (names: Partial<Record<'el' | 'en', string>>) => ({
     posts: [post(names)],
-    bodies: { 1: Object.fromEntries(Object.keys(names).filter(locale => names[locale as 'el' | 'en']?.trim()).map(locale => [locale, '<p>Κείμενο</p>'])) },
     blogCategories: [makeBlogCategory({ id: 10, slug: 'tech', updatedAt: UPDATED, translations: named(names) })],
     products: [makeProductCard({ id: 100, slug: 'my-product', updatedAt: UPDATED, mainImagePath: undefined, translations: named(names) })],
     productCategories: [makeProductCategory({ id: 200, slug: 'electronics', updatedAt: UPDATED, translations: named(names) })],
-    contentPages: [{ slug: 'shipping', updatedAt: UPDATED, translatedLocales: Object.entries(names).filter(([, name]) => name.trim()).map(([locale]) => locale) }],
+    contentPages: [{ slug: 'shipping', updatedAt: UPDATED, translatedLocales: writtenIn(names) }],
   })
   const PATHS = ['/blog/category/10/tech', '/blog/post/1/my-post', '/products/category/200/electronics', '/info/shipping', '/products/100/my-product']
-  const postReads = () => backend.requests.filter(({ url }) => /\/blog\/post\/\d+$/.test(url.pathname)).length
 
   it('lists it in both on a store that serves both, each with the alternates of the static pages', async () => {
     serve(records({ el: 'Ένα', en: 'One' }))
@@ -463,24 +470,30 @@ describe('server/plugins/sitemap-store-urls — a record in each language it is 
 
     expect(locs(urls)).toEqual(PATHS.map(path => `https://acme.test${prefix}${path}`))
     expect(urls.filter(url => 'alternatives' in url)).toEqual([])
-    expect(postReads()).toBe(0)
   })
 
-  it('leaves out the language a post has a title in and no text: its page names the other as its own', async () => {
-    serve({ posts: [post({ el: 'Ένα', en: 'One' })], bodies: { 1: { el: '<p>Κείμενο</p>', en: '<p></p>' } } })
+  it.each([
+    // Its page names the other language's as its own.
+    ['a title in and no text', { el: 'Ένα', en: 'One' }, ['el']],
+    ['a text in and no title', { el: 'Ένα', en: ' ' }, ['el', 'en']],
+  ])('leaves out the language a post has %s, and reads no post for it', async (_what, titles, translatedLocales) => {
+    serve({ posts: [post(titles, translatedLocales)] })
 
     const urls = await sitemap(tenantContext(BILINGUAL))
 
     expect(urls.filter(({ loc }) => loc.includes('/blog/post/')).map(({ loc, alternatives }) => [loc, alternatives])).toEqual([['https://acme.test/blog/post/1/my-post', undefined]])
+    expect(backend.requests.filter(({ url }) => url.pathname.includes('/blog/post')).map(({ url }) => url.pathname)).toEqual(['/api/v1/blog/post'])
   })
 
-  it('makes the sitemap incomplete when the text of a post cannot be read', async () => {
-    serve({ posts: [post({ el: 'Ένα', en: 'One' })], bodies: 'down' })
+  it.each([
+    ['Greek alone and titled in English', { en: 'One' }, ['el'], ''],
+    ['English alone and titled in Greek', { el: 'Ένα' }, ['en'], '/en'],
+  ])('lists a post written in %s where its text is, which its page calls canonical', async (_what, titles, translatedLocales, prefix) => {
+    serve({ posts: [post(titles, translatedLocales)] })
 
-    const { urls, response } = await build(tenantContext(BILINGUAL))
+    const urls = await sitemap(tenantContext(BILINGUAL))
 
-    expect(response.status).toBe(503)
-    expect(locs(urls).some(loc => loc.includes('/blog/post/'))).toBe(false)
+    expect(locs(urls).filter(loc => loc.includes('/blog/post/'))).toEqual([`https://acme.test${prefix}/blog/post/1/my-post`])
   })
 
   it.each([
@@ -501,6 +514,5 @@ describe('server/plugins/sitemap-store-urls — a record in each language it is 
       { loc: `https://acme.test${PATHS[3]}`, changefreq: 'monthly', priority: 0.4, lastmod },
       { loc: `https://acme.test${PATHS[4]}`, changefreq: 'daily', priority: 0.9, lastmod, images: undefined },
     ])
-    expect(postReads()).toBe(0)
   })
 })
