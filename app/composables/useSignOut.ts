@@ -6,13 +6,13 @@
  * races the logout and bounces through the sign-in page. Marks the
  * logout as the shopper's own synchronously, before the request, so a
  * 410 from a background call racing it still reads as explicit and the
- * "session expired" toast stays quiet.
+ * "session expired" toast stays quiet. The mark goes with the sign-out, whatever
+ * ends it: left behind, it would keep a later real expiry from being told.
  *
  * allauth answers a sign-out with 401 or 410 (no session left), so `$api`
  * rejects at the end of every one, after the LOGGED_OUT cascade has run:
  * that is the sign-out succeeding. Any other failure left the shopper
- * signed in — the flag is put back, so a later real session expiry still
- * says so, and the shopper is told.
+ * signed in, and they are told.
  *
  * Nothing else: the `auth:change` LOGGED_OUT cascade clears the auth,
  * account and notification state (auth plugin) and the cart
@@ -45,11 +45,11 @@ export function useSignOut() {
     catch (error) {
       const status = (error as { status?: number } | null)?.status
       if (status === 401 || status === 410) return
-      userInitiatedLogout.value = false
       log.error({ action: 'auth:logout', error })
       notify('auth:sign-out', error, { title: $i18n.t('account_nav.sign_out_error') })
     }
     finally {
+      userInitiatedLogout.value = false
       signingOut.value = false
     }
   }

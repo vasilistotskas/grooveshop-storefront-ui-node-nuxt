@@ -61,9 +61,9 @@ export const SESSION_ARRIVES_MS = 1_000
  *   no cache may keep it (`markDegradedRender`), whichever read it was.
  * - A 504 says Django let the time run out (`server/utils/djangoLimits.ts`):
  *   ofetch would ask the same again, and the visitor would wait twice.
- * - `SESSION_REPLACED`: the browser asks a read again a moment later, with the
- *   new session (ofetch does it for a 425, and never sends a change twice). The
- *   server that renders a page has the old one to the end, so it asks no more.
+ * - `SESSION_REPLACED`: the browser asks a read (`isReadCall`) once more, a
+ *   moment later, with the new session; a change is never sent twice. The server
+ *   that renders a page has the old one to the end, so it asks no more.
  */
 export function onFailedCall(nuxtApp: NuxtApp) {
   const event = nuxtApp.ssrContext?.event
@@ -72,7 +72,11 @@ export function onFailedCall(nuxtApp: NuxtApp) {
     options.onResponseError = [
       ({ response, options }) => {
         if (response.status === GATEWAY_TIMEOUT || (event && response.status === SESSION_REPLACED)) options.retry = false
-        if (response.status === SESSION_REPLACED) options.retryDelay = SESSION_ARRIVES_MS
+        else if (response.status === SESSION_REPLACED) {
+          options.retryDelay = SESSION_ARRIVES_MS
+          // Of itself ofetch asks no POST again. It counts the tries down here, so the second finds a number.
+          if (isReadCall(request, options.method)) options.retry ??= 1
+        }
         if (event && response.status >= 500) markDegradedRender(event)
       },
       ...[options.onResponseError ?? []].flat(),

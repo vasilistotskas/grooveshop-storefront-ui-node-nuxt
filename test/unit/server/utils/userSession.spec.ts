@@ -2,7 +2,7 @@ import type { RequestEvent } from 'nuxt/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { processAllAuthSession } from '~~/server/utils/auth'
 import { NOTE_LIMIT_MS } from '~~/server/utils/noteInTime'
-import { endUserSession, requestBeganAt, writeUserSession } from '~~/server/utils/userSession'
+import { endUserSession, requestBeganAt, sessionJustReplaced, whileSessionMayChange, writeUserSession } from '~~/server/utils/userSession'
 import { makeSessionResponse } from '~~/test/fixtures/allauth'
 import { makeUserDetails } from '~~/test/fixtures/user'
 import { backend, createRequestEvent, testSession, useStorage } from '~~/test/helpers/nitro'
@@ -271,6 +271,8 @@ describe.each([
     testSession.set(ANNA)
     vi.spyOn(useStorage(), 'getItem').mockImplementation(answer)
     vi.spyOn(useStorage(), 'setItem').mockImplementation(answer)
+    vi.spyOn(useStorage(), 'removeItem').mockImplementation(answer)
+    vi.spyOn(useStorage(), 'getKeys').mockImplementation(answer)
   })
 
   /** What `run` answers, once both notes it may ask for have had their time. */
@@ -289,6 +291,14 @@ describe.each([
   it('a sign-out still works', async () => {
     expect(await inTime(signOut())).toBe(true)
     expect(testSession.data).toEqual({})
+  })
+
+  it('a change of the session is still made, and answers as it does', async () => {
+    expect(await inTime(whileSessionMayChange(sent('POST').event, async () => 'changed'))).toBe('changed')
+  })
+
+  it('a refused token is taken at its word: nothing says that it was replaced', async () => {
+    expect(await inTime(sessionJustReplaced(sent().event))).toBe(false)
   })
 
   it('an answer that starts nothing leaves the session as it is: it may be a late one', async () => {

@@ -82,6 +82,13 @@ export function statusOf(error: unknown): number | undefined {
 /** The app's `/api` calls that are a POST only because what they ask does not fit an address: they order and change nothing. */
 const READS_BY_POST = /\/(?:cart\/quote|giftcard\/check|withdrawal\/lookup|address-validation|favourites-by-products|liked-comments|liked-posts|builder\/preview|publish\/check)$/
 
+const isGet = (method: unknown) => typeof method !== 'string' || ['GET', 'HEAD'].includes(method.toUpperCase())
+
+/** Whether a call to `/api` only reads, sent as a GET or as a POST (`READS_BY_POST`): asked twice, it does nothing twice. */
+export function isReadCall(request: unknown, method: unknown): boolean {
+  return isGet(method) || (typeof request === 'string' && READS_BY_POST.test(request.split('?')[0]!))
+}
+
 /**
  * What a call that ended because its time was up was: a `read` sent as a POST,
  * or a `write`; undefined for any other failure, and for a GET, whose caller says
@@ -93,19 +100,19 @@ function leftUnanswered(error: unknown): 'read' | 'write' | undefined {
   const call = isRecord(error.options) ? error : error.cause
   if (!isRecord(call) || !isRecord(call.options)) return undefined
   const { method } = call.options
-  if (typeof method !== 'string' || ['GET', 'HEAD'].includes(method.toUpperCase())) return undefined
-  return typeof call.request === 'string' && READS_BY_POST.test(call.request.split('?')[0]!) ? 'read' : 'write'
+  if (isGet(method)) return undefined
+  return isReadCall(call.request, method) ? 'read' : 'write'
 }
 
 /**
  * Whether Django answered the call with a refusal: there is no such thing, or
  * it is not this visitor's. Any other failure says nothing about what was asked
  * for: no answer, a 5xx, too many requests (429), an answer we could not read
- * (422).
+ * (422), a session replaced while the call was out (`SESSION_REPLACED`).
  */
 export function wasRefused(error: unknown): boolean {
   const status = statusOf(error)
-  return status !== undefined && status >= 400 && status < 500 && ![422, 429].includes(status)
+  return status !== undefined && status >= 400 && status < 500 && ![422, SESSION_REPLACED, 429].includes(status)
 }
 
 /**

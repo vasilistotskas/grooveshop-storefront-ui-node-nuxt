@@ -57,6 +57,13 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+/** The shopper types a wrong code. */
+async function wrongCode() {
+  backend.replyOnce(jsonResponse({ status: 400, errors: [{ code: 'incorrect_code', param: 'key', message: 'Incorrect code.' }] }, 400))
+  const response = await callRoute(verifyEmail, { route: '/api/_allauth/app/v1/auth/email/verify', method: 'POST', body: { key: '000000' } })
+  expect(response.status).toBe(400)
+}
+
 describe.each(Object.entries(calls))('%s whose token was replaced', (_what, call) => {
   it('while it was on its way is not told that the sign-in has ended', async () => {
     const response = await refusedCall(call, confirmAddress)
@@ -67,6 +74,16 @@ describe.each(Object.entries(calls))('%s whose token was replaced', (_what, call
   it('is not told so either before Django has answered the change', async () => {
     let status: number | undefined
     await confirmAddress(async () => {
+      status = (await refusedCall(call)).status
+    })
+
+    expect(status).toBe(425)
+  })
+
+  it('nor when another change, begun later in another tab, has ended first', async () => {
+    let status: number | undefined
+    await confirmAddress(async () => {
+      await wrongCode()
       status = (await refusedCall(call)).status
     })
 
@@ -93,9 +110,7 @@ describe('a sign-in Django takes no more', () => {
   })
 
   it('is said so after a change that changed nothing', async () => {
-    backend.replyOnce(jsonResponse({ status: 400, errors: [{ code: 'incorrect_code', param: 'key', message: 'Incorrect code.' }] }, 400))
-    const wrongCode = await callRoute(verifyEmail, { route: '/api/_allauth/app/v1/auth/email/verify', method: 'POST', body: { key: '000000' } })
-    expect(wrongCode.status).toBe(400)
+    await wrongCode()
 
     expect((await refusedCall(calls['a read'])).status).toBe(401)
   })

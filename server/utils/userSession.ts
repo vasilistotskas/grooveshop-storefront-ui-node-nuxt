@@ -54,7 +54,8 @@ const ANSWER_ARRIVES_MS = 10_000
 const endingKey = (generation: string) => `session-ending:${generation}`
 /** As long as a change may wait for Django: a note that could not be taken back goes with it. */
 const CHANGE_KEPT_S = WRITE_LIMIT_MS / 1000
-const changeKey = (generation: string) => `session-change:${generation}`
+/** The notes of the changes under way: one for each, so that one that ends leaves the others' standing. */
+const changesOf = (generation: string) => `session-change:${generation}`
 
 /** When the request began: `server/middleware/0.anonymous-session.ts` asks first. */
 export const requestBeganAt = (event: RequestEvent): number => (event.context.beganAt ??= Date.now())
@@ -103,7 +104,7 @@ async function noteEnding(generation: string, by: Ending['by']): Promise<void> {
  */
 export async function whileSessionMayChange<T>(event: RequestEvent, change: () => Promise<T>): Promise<T> {
   if (!(await readUserSession(event)).secure?.accessToken) return change()
-  const key = changeKey((await sessionOf(event)).generation)
+  const key = `${changesOf((await sessionOf(event)).generation)}:${randomUUID()}`
   await noteChange(() => useStorage('cache').setItem(key, true, { ttl: CHANGE_KEPT_S }))
   try {
     return await change()
@@ -125,7 +126,7 @@ async function noteChange(write: () => Promise<void>): Promise<void> {
 
 async function changeUnderWay(generation: string): Promise<boolean> {
   try {
-    return await noteInTime(useStorage('cache').hasItem(changeKey(generation)))
+    return (await noteInTime(useStorage('cache').getKeys(changesOf(generation)))).length > 0
   }
   catch (error) {
     log.error({ action: 'session:change-unread', error })

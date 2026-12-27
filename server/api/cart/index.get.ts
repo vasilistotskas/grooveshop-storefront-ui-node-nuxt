@@ -37,15 +37,15 @@ export default defineEventHandler(async (event) => {
 
   try {
     const sessionData = await cartSession.getSession()
-    const { user, secure } = await readUserSession(event)
     identity = {
       id: sessionData.cartId,
-      signedIn: Boolean(user),
-      accessToken: Boolean(secure?.accessToken),
+      signedIn: Boolean((await readUserSession(event)).user),
+      accessToken: false,
       cartId: Boolean(sessionData.cartId),
     }
 
     const accessToken = await getAllAuthAccessToken(event)
+    identity.accessToken = Boolean(accessToken)
     if (!sessionData.cartId && !accessToken) {
       report({ ...identity, outcome: 'no-identity' })
       return null

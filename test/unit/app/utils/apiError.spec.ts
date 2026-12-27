@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { apiErrorBodyOf, apiFieldErrorsOf, describeApiErrorWith, isAborted, wasRefused } from '~/utils/apiError'
+import { SESSION_REPLACED } from '~~/shared/constants'
 
 const MESSAGES: Record<string, string> = {
   'error.default': 'Σφάλμα',
@@ -95,7 +96,7 @@ describe('a call that ended in 504', () => {
 })
 
 describe('wasRefused', () => {
-  it.each([[400, true], [403, true], [404, true], [422, false], [429, false], [500, false], [504, false], [undefined, false]])('of %s is %s', (status, refused) => {
+  it.each([[400, true], [403, true], [404, true], [422, false], [SESSION_REPLACED, false], [429, false], [500, false], [504, false], [undefined, false]])('of %s is %s', (status, refused) => {
     expect(wasRefused({ status })).toBe(refused)
   })
 })

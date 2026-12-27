@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { registerEndpoint } from '@nuxt/test-utils/runtime'
-import { getRequestHeaders, setResponseStatus } from 'h3'
+import { getRequestHeaders, readBody, setResponseStatus } from 'h3'
 import type { SupportedLocale } from '~~/i18n/locales'
 
 /**
@@ -108,25 +108,56 @@ describe('onFailedCall', () => {
     expect(event.context.degradedRender).toBe(degraded)
   })
 
-  // The browser gets its new session a moment later; a server's page has the old one to the end.
-  it('asks a read again a moment after a 425 in the browser, and not while the server renders', async () => {
-    status = SESSION_REPLACED
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
-    try {
-      const read = call(useNuxtApp())
+  describe('on a 425, the session replaced while the call was out', () => {
+    const sent: unknown[] = []
+    for (const path of ['/api/cart/quote', '/api/cart/items'] as const) {
+      registerEndpoint(path, { method: 'POST', handler: async (event) => {
+        sent.push(await readBody(event))
+        setResponseStatus(event, SESSION_REPLACED)
+        return {}
+      } })
+    }
+    const post = (path: string) => () => $fetch(path, { method: 'POST', body: { countryCode: 'GR' }, onRequest: apiRequestHooks(useNuxtApp()) }).catch(() => undefined)
+
+    beforeEach(() => {
+      status = SESSION_REPLACED
+      sent.length = 0
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    })
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    // The browser gets its new session a moment later.
+    it.each([
+      ['a read', () => call(useNuxtApp()), () => asked],
+      ['a read sent as a POST', post('/api/cart/quote'), () => sent.length],
+    ])('asks %s once more, a moment later', async (_what, ask, times) => {
+      const read = ask()
       await vi.waitFor(() => expect(vi.getTimerCount()).toBe(1))
-      expect(asked).toBe(1)
+      expect(times()).toBe(1)
       await vi.advanceTimersByTimeAsync(SESSION_ARRIVES_MS)
       await read
-      expect(asked).toBe(2)
-    }
-    finally {
-      vi.useRealTimers()
-    }
+      expect(times()).toBe(2)
+    })
 
-    asked = 0
-    await call(rendering({ context: {} }))
-    expect(asked).toBe(1)
+    it('asks the same again', async () => {
+      const read = post('/api/cart/quote')()
+      await vi.waitFor(() => expect(vi.getTimerCount()).toBe(1))
+      await vi.advanceTimersByTimeAsync(SESSION_ARRIVES_MS)
+      await read
+      expect(sent).toEqual([{ countryCode: 'GR' }, { countryCode: 'GR' }])
+    })
+
+    it('never sends a change twice', async () => {
+      await post('/api/cart/items')()
+      expect(sent).toHaveLength(1)
+    })
+
+    it('asks no more while the server renders, which has the old session to the end', async () => {
+      await call(rendering({ context: {} }))
+      expect(asked).toBe(1)
+    })
   })
 
   it('still runs the hook of the call itself', async () => {
