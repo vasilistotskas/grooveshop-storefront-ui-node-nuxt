@@ -57,7 +57,7 @@ afterAll(async () => {
 })
 
 /** The product's page, once live, in a browser that `prepare` has changed. */
-async function open(design: Design, word: string, prepare: (visitor: BrowserContext) => Promise<void>): Promise<Page> {
+async function open(design: Design, word: string, prepare: (visitor: BrowserContext) => Promise<unknown>): Promise<Page> {
   const visitor = await storefront.browser.newContext()
   await prepare(visitor)
   const page = await visitor.newPage()
