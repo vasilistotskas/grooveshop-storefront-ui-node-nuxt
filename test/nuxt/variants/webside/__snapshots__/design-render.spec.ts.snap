@@ -115,6 +115,7 @@ exports[`webside design render > auth frame > is what the default layout draws a
         </aside>
         <div class="min-w-0">
           <p>page</p>
+          <!--v-if-->
         </div>
       </div>
     </section>
@@ -195,7 +196,10 @@ exports[`webside design render > auth frame > is what the default layout draws a
 </div>"
 `;
 
-exports[`webside design render > auth frame > leaves the page alone for a store with no photo 1`] = `"<p>page</p>"`;
+exports[`webside design render > auth frame > leaves the page alone for a store with no photo 1`] = `
+"<p>page</p>
+<!--v-if-->"
+`;
 
 exports[`webside design render > auth frame > shows the photo and line the store set beside the page 1`] = `
 "<div class="mx-auto w-full max-w-8xl lg:grid lg:grid-cols-2 lg:gap-8 lg:px-8">
@@ -205,6 +209,7 @@ exports[`webside design render > auth frame > shows the photo and line the store
   </aside>
   <div class="min-w-0">
     <p>page</p>
+    <!--v-if-->
   </div>
 </div>"
 `;
