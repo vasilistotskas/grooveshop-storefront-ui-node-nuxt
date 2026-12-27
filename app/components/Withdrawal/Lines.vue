@@ -141,7 +141,7 @@ function onSubmit(event: FormSubmitEvent<z.output<typeof schema>>) {
                 :max="line.max"
                 :disabled="!line.selected"
                 :aria-label="t('quantity_of', { name: line.name })"
-                class="w-28"
+                class="w-32"
               />
             </UFormField>
           </li>

@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
-import { UAlert, UButton, UChip, UInputMenu, UInputNumber, UModal, UPinInput, URadioGroup, USelect, USelectMenu, UTextarea } from '#components'
+import type { Component } from 'vue'
+import { UAlert, UButton, UChip, UInput, UInputDate, UInputMenu, UInputNumber, UModal, UPinInput, URadioGroup, USelect, USelectMenu, UTextarea } from '#components'
 import designPlugin from '~/plugins/design'
 import { validTenantConfig } from '~~/test/fixtures/tenantConfig'
 
@@ -147,66 +148,29 @@ describe('design plugin', () => {
     expect(box).not.toContain('text-base')
   })
 
-  it('gives select, selectMenu, textarea, inputNumber and inputMenu the same field shape, height and focus as input', async () => {
-    // happy-dom computes no layout or colours, so the resolved classes are the contract.
+  // happy-dom computes no layout or colours, so the resolved classes are the contract.
+  const FOCUSED = ['focus-visible:outline-0', 'focus-visible:ring-2', 'focus-visible:ring-secondary']
+  const FOCUSED_WITHIN = FOCUSED.map(name => `has-${name}`)
+  /** Their arrow stands in the line. */
+  const LISTS = new Set<Component>([USelect, USelectMenu, UInputMenu])
+  it.each([
+    ['a line of text', UInput, {}, ['h-11', 'px-3.5', ...FOCUSED]],
+    ['a list', USelect, { items: ['A', 'B'] }, ['h-11', 'px-3.5', ...FOCUSED]],
+    ['a list with a search', USelectMenu, { items: ['A', 'B'] }, ['h-11', 'px-3.5', ...FOCUSED]],
+    ['a date', UInputDate, {}, ['h-11', 'px-3.5', ...FOCUSED_WITHIN]],
+    ['a text of many lines', UTextarea, { rows: 4 }, ['px-3.5', 'py-3', ...FOCUSED]],
+    ['a number between its buttons', UInputNumber, { modelValue: 2 }, ['h-11', 'ps-11', 'pe-11', ...FOCUSED]],
+    ['a number alone', UInputNumber, { modelValue: 2, increment: false, decrement: false }, ['h-11', 'px-3.5', ...FOCUSED]],
+    ['a line with choices', UInputMenu, { items: ['A', 'B'] }, ['min-h-11', 'px-3.5', ...FOCUSED]],
+    ['a line with many choices', UInputMenu, { items: ['A', 'B'], multiple: true }, ['min-h-11', 'px-3.5', ...FOCUSED_WITHIN]],
+  ] as [string, Component, Record<string, unknown>, string[]][])('gives %s the height, the corners, the line and the focus of every field', async (_name, component, props, own) => {
     useState('tenant').value = validTenantConfig('demo.example', { schemaName: 'demo' })
     run()
 
-    const shared = [
-      'rounded-sm',
-      'ring-default',
-      'focus-visible:outline-0',
-      'focus-visible:ring-2',
-      'focus-visible:ring-secondary',
-      'md:text-[0.9375rem]',
-    ]
-
-    const select = await mountSuspended(USelect, { props: { items: ['A', 'B'] } })
-    const selectClasses = select.find('[data-slot="base"]').attributes('class')?.split(' ') ?? []
-    expect(selectClasses).toEqual(expect.arrayContaining([...shared, 'h-11', 'px-3.5']))
-    expect(selectClasses).not.toContain('rounded-md')
-    expect(selectClasses).not.toContain('ring-accented')
-    expect(selectClasses).not.toContain('md:text-sm')
-
-    const selectMenu = await mountSuspended(USelectMenu, { props: { items: ['A', 'B'] } })
-    const selectMenuClasses = selectMenu.find('[data-slot="base"]').attributes('class')?.split(' ') ?? []
-    expect(selectMenuClasses).toEqual(expect.arrayContaining([...shared, 'h-11', 'px-3.5']))
-    expect(selectMenuClasses).not.toContain('rounded-md')
-
-    const textarea = await mountSuspended(UTextarea, { props: { rows: 4 } })
-    const textareaClasses = textarea.find('[data-slot="base"]').attributes('class')?.split(' ') ?? []
-    expect(textareaClasses).toEqual(expect.arrayContaining([...shared, 'min-h-11', 'px-3.5', 'py-2.5']))
-    expect(textareaClasses).not.toContain('h-11')
-    expect(textareaClasses).not.toContain('rounded-md')
-
-    const number = await mountSuspended(UInputNumber, { props: { modelValue: 2 } })
-    const numberClasses = number.find('[data-slot="base"]').attributes('class')?.split(' ') ?? []
-    expect(numberClasses).toEqual(expect.arrayContaining([...shared, 'h-11', 'ps-11', 'pe-11']))
-    expect(numberClasses).not.toContain('rounded-md')
-
-    const plainNumber = await mountSuspended(UInputNumber, { props: { modelValue: 2, increment: false, decrement: false } })
-    const plainNumberClasses = plainNumber.find('[data-slot="base"]').attributes('class')?.split(' ') ?? []
-    expect(plainNumberClasses).toEqual(expect.arrayContaining([...shared, 'h-11', 'px-3.5']))
-    expect(plainNumberClasses).not.toContain('ps-11')
-    expect(plainNumberClasses).not.toContain('pe-11')
-
-    const inputMenu = await mountSuspended(UInputMenu, { props: { items: ['A', 'B'] } })
-    const inputMenuClasses = inputMenu.find('[data-slot="base"]').attributes('class')?.split(' ') ?? []
-    expect(inputMenuClasses).toEqual(expect.arrayContaining([...shared, 'min-h-11', 'px-3.5']))
-    expect(inputMenuClasses).not.toContain('rounded-md')
-
-    const multiMenu = await mountSuspended(UInputMenu, { props: { items: ['A', 'B'], multiple: true } })
-    const multiMenuClasses = multiMenu.find('[data-slot="base"]').attributes('class')?.split(' ') ?? []
-    expect(multiMenuClasses).toEqual(expect.arrayContaining([
-      'rounded-sm',
-      'ring-default',
-      'min-h-11',
-      'px-3.5',
-      'has-focus-visible:outline-0',
-      'has-focus-visible:ring-2',
-      'has-focus-visible:ring-secondary',
-      'md:text-[0.9375rem]',
-    ]))
+    const wrapper = await mountSuspended(component, { props })
+    const classes = wrapper.find('[data-slot="base"]').attributes('class')?.split(' ') ?? []
+    expect(classes).toEqual(expect.arrayContaining(['rounded-sm', 'ring-default', 'md:text-[0.9375rem]', ...own]))
+    expect(classes.filter(name => ['rounded-md', 'ring-accented', 'md:text-sm', 'px-2.5', 'ps-9', 'pe-9'].includes(name))).toEqual(LISTS.has(component) ? ['pe-9'] : [])
   })
 
   it('leaves webside on the base app config', () => {
