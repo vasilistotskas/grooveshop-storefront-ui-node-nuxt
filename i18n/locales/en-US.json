@@ -372,15 +372,9 @@
   },
   "tracking": {
     "boxnow": {
-      "title": "BOX NOW tracking",
-      "voucher": "Voucher number",
-      "locker": "Collection locker",
-      "last_update": "Last update",
-      "open_tracking": "Open in BOX NOW",
-      "label_download": "Download label",
-      "no_events": "There are no tracking events yet",
+      "name": "BOX NOW",
       "state": {
-        "pending_creation": "Awaiting creation",
+        "pending_creation": "Not sent yet",
         "new": "Registered",
         "in_depot": "At a BOX NOW depot",
         "final_destination": "In the locker, ready for collection",
@@ -392,24 +386,12 @@
         "accepted_to_locker": "In transit",
         "missing": "Not found",
         "lost": "Lost"
-      },
-      "notification": {
-        "at_locker_title": "Your parcel has arrived!",
-        "at_locker_body": "Your parcel is waiting in the locker at {address}. Voucher: {voucher}",
-        "delivered_title": "Parcel collected",
-        "delivered_body": "You collected your parcel from the BOX NOW locker"
       }
     },
     "acs": {
-      "title": "ACS tracking",
-      "voucher": "Voucher number",
-      "station": "Collection point",
-      "last_update": "Last update",
-      "open_tracking": "Open in ACS",
-      "label_download": "Download label",
-      "no_events": "There are no tracking events yet",
+      "name": "ACS",
       "state": {
-        "pending_creation": "Awaiting voucher creation",
+        "pending_creation": "Not sent yet",
         "new": "Registered",
         "in_transit": "In transit",
         "at_destination": "At the destination branch",
@@ -419,12 +401,6 @@
         "returned": "Returned",
         "canceled": "Cancelled",
         "lost": "Not found"
-      },
-      "notification": {
-        "out_for_delivery_title": "Your parcel is on its way",
-        "out_for_delivery_body": "Voucher: {voucher}. The courier will be in touch shortly.",
-        "delivered_title": "Parcel collected",
-        "delivered_body": "You collected your parcel from ACS"
       }
     }
   },

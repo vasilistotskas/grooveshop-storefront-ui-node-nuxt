@@ -21,7 +21,7 @@ const { reorder, reordering } = useReorder()
 // Buying an order again needs a cart: a browse-only store has none.
 const cartEnabled = useStoreFeature('cart')
 const { getPaymentMethodName } = usePaymentMethod()
-const { presentationFor: boxNowPresentation } = useBoxNowParcelState()
+const { parcel } = useOrderParcel(order)
 
 const HISTORY_TITLE_KEYS: Record<string, string> = {
   CREATED: 'history.created',
@@ -64,75 +64,17 @@ const timeline = computed<TimelineEntry[]>(() => {
         description: entry.description ?? '',
       }
     })
-  const boxNow = (value.boxnowShipment?.events ?? []).map((event, index) => ({
-    key: `boxnow-${index}`,
-    date: event.eventTime,
-    title: boxNowPresentation(event.eventType).label,
-    description: event.displayName || event.postalCode || '',
-  }))
-  const acs = (value.acsShipment?.events ?? []).map((event, index) => ({
-    key: `acs-${index}`,
-    date: event.eventTime,
-    title: event.checkpointAction,
-    description: event.checkpointLocation || event.notes || '',
-  }))
-  return [...history, ...boxNow, ...acs]
+  return [...history, ...(parcel.value?.scans ?? [])]
     .sort((a, b) => Date.parse(b.date) - Date.parse(a.date))
 })
 
-/** The date Django promised at placement, while the order is still coming. */
-const estimatedDelivery = computed(() =>
-  awaitsDelivery(order.value?.status) ? order.value?.trackingDetails?.estimatedDelivery : null,
-)
+const estimatedDelivery = computed(() => estimatedDeliveryOf(order.value))
 
-/** Where the parcel is going: a locker, a station, or the address. */
-const destination = computed(() => {
+/** Where the parcel is delivered; one that is collected says where itself. */
+const deliveryAddress = computed(() => {
   const value = order.value
-  if (!value) return null
-  const locker = value.boxnowShipment?.locker
-  if (locker) {
-    return {
-      kind: 'pickup' as const,
-      name: `BOX NOW · ${locker.name}`,
-      address: [locker.addressLine1, locker.postalCode].filter(Boolean).join(', '),
-    }
-  }
-  const station = value.acsShipment?.station
-  if (station) {
-    return {
-      kind: 'pickup' as const,
-      name: `ACS · ${station.name}`,
-      address: [station.addressLine1, station.postalCode].filter(Boolean).join(', '),
-    }
-  }
-  const address = addressLine(value)
-  return address
-    ? { kind: 'address' as const, name: `${value.firstName} ${value.lastName}`, address }
-    : null
-})
-
-/** The carrier's own tracking page, and the shipping label where there is one. */
-const tracking = computed(() => {
-  const value = order.value
-  if (!value) return null
-  const parcelId = value.boxnowShipment?.parcelId
-  if (parcelId) {
-    return {
-      label: t('track', { carrier: 'BOX NOW' }),
-      url: `https://boxnow.gr/en?track=${parcelId}`,
-      labelUrl: `/api/orders/${value.id}/shipment-label`,
-    }
-  }
-  const voucher = value.acsShipment?.voucherNo
-  if (voucher) {
-    return {
-      label: t('track', { carrier: 'ACS' }),
-      url: `https://webapp.acscourier.net/track-shipment/${voucher}`,
-      labelUrl: `/api/orders/${value.id}/shipment-label`,
-    }
-  }
-  const url = value.trackingDetails?.trackingUrl
-  return url ? { label: t('track_generic'), url, labelUrl: null } : null
+  const address = value && !parcel.value?.point ? addressLine(value) : ''
+  return value && address ? { name: `${value.firstName} ${value.lastName}`, address } : null
 })
 
 const totals = computed(() => {
@@ -357,7 +299,7 @@ const CARD = 'rounded-[1.25rem] bg-default p-6 ring ring-default'
       />
       <div
         class="
-          grid gap-6
+          grid grid-cols-[minmax(0,1fr)] gap-6
           lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]
         "
       >
@@ -376,7 +318,7 @@ const CARD = 'rounded-[1.25rem] bg-default p-6 ring ring-default'
               aria-hidden="true"
             />
             <p class="min-w-0 flex-1 font-semibold text-highlighted">
-              {{ t(destination?.kind === 'pickup' ? 'estimated_pickup' : 'estimated_delivery') }}
+              {{ t(parcel?.point ? 'estimated_pickup' : 'estimated_delivery') }}
             </p>
             <ShopTime
               :datetime="estimatedDelivery"
@@ -419,52 +361,34 @@ const CARD = 'rounded-[1.25rem] bg-default p-6 ring ring-default'
           </li>
         </ol>
         <div
-          v-if="destination || tracking"
-          class="flex flex-col items-start gap-3"
+          v-if="deliveryAddress || parcel"
+          class="flex flex-col gap-3"
         >
           <div
-            v-if="destination"
-            class="
-              flex w-full flex-col gap-1 rounded-[0.875rem] bg-elevated p-4
-            "
+            v-if="deliveryAddress"
+            class="flex flex-col gap-1 rounded-[0.875rem] bg-elevated p-4"
           >
             <p
               class="
                 text-xs font-semibold tracking-[0.08em] text-toned uppercase
               "
             >
-              {{ t(destination.kind === 'pickup' ? 'pickup_point' : 'delivery_address') }}
+              {{ t('delivery_address') }}
             </p>
             <p class="font-semibold text-highlighted">
-              {{ destination.name }}
+              {{ deliveryAddress.name }}
             </p>
             <p class="text-sm text-toned">
-              {{ destination.address }}
+              {{ deliveryAddress.address }}
             </p>
           </div>
           <div
-            v-if="tracking"
-            class="flex flex-wrap gap-2"
+            v-if="parcel"
+            class="rounded-[0.875rem] bg-elevated p-4"
           >
-            <UButton
-              :label="tracking.label"
-              :to="tracking.url"
-              target="_blank"
-              rel="noopener noreferrer"
-              icon="i-lucide-truck"
-              color="neutral"
-              variant="outline"
-              size="sm"
-            />
-            <UButton
-              v-if="tracking.labelUrl"
-              :label="t('shipping_label')"
-              :to="tracking.labelUrl"
-              target="_blank"
-              icon="i-lucide-download"
-              color="neutral"
-              variant="ghost"
-              size="sm"
+            <OrderParcel
+              :parcel="parcel"
+              with-label
             />
           </div>
         </div>
@@ -665,13 +589,9 @@ el:
     payment: Πληρωμή
     shipping: Αποστολή
     refund: Επιστροφή χρημάτων
-  pickup_point: Σημείο παραλαβής
   estimated_delivery: Εκτιμώμενη παράδοση
   estimated_pickup: Εκτιμώμενη ετοιμότητα για παραλαβή
   delivery_address: Διεύθυνση αποστολής
-  track: Παρακολούθηση στο {carrier}
-  track_generic: Παρακολούθηση αποστολής
-  shipping_label: Ετικέτα αποστολής
   items: Προϊόντα
   quantity: "Ποσ. {quantity}"
   points_to_earn: "Θα κερδίσεις {points} πόντο | Θα κερδίσεις {points} πόντους"
@@ -724,13 +644,9 @@ en:
     payment: Payment
     shipping: Shipping
     refund: Refund
-  pickup_point: Pickup point
   estimated_delivery: Estimated delivery
   estimated_pickup: Estimated ready for pickup
   delivery_address: Delivery address
-  track: Track on {carrier}
-  track_generic: Track the parcel
-  shipping_label: Shipping label
   items: Items
   quantity: "Qty {quantity}"
   points_to_earn: "You'll earn {points} point | You'll earn {points} points"
