@@ -96,6 +96,11 @@ export const AuthFlowRoutes = [
 
 export const AuthFlowRoutesSet = new Set<keyof RouteMapI18n>(AuthFlowRoutes)
 
+/** Those that make an account: they share the `sign-up` template, every other sign-in page the `sign-in` one (`Storefront/AuthPage.vue`). */
+const SignUpRoutes: ReadonlySet<string> = new Set<AuthFlowRoute>(['account-signup', 'account-signup-passkey', 'account-signup-passkey-create', 'account-provider-signup'])
+
+export const isSignUpRoute = (route: string): boolean => SignUpRoutes.has(route)
+
 /** A page of the sign-in and sign-up flows. */
 export type AuthFlowRoute = (typeof AuthFlowRoutes)[number]
 

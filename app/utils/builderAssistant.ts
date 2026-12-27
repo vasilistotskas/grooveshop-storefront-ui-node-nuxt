@@ -162,8 +162,11 @@ function staticPartIds(copy: BuilderWorkingCopy, id: string, blocks: ReadonlyMap
  * below them), and the order of the nodes both copies list under one parent.
  * Nothing for what is the same, nor for the working part of the page or the
  * section group `documentKey` (`builderDocumentAnchor`) hidden, taken out, put in
- * again or put inside another section: Django refuses a document without it once
- * and shown, so it is no offer to make. A setting is `translatable` when its
+ * again, put inside another section, or moved where it stays first: Django
+ * refuses a document without it once and shown, so it is no offer to make.
+ * What is not taken from the proposal is not taken in part either: nothing in a
+ * second working part, nor under an id the proposal gives another block, is a
+ * change, and what a working part it leaves out holds stays. A setting is `translatable` when its
  * block (or the document's root) writes it per language: only those carry
  * translations; any other is one value, the same in every language.
  */
@@ -186,6 +189,19 @@ export function builderAssistantChanges(
   const partsOf = (copy: BuilderWorkingCopy, nodes: typeof before) => new Set([...nodes.keys()].flatMap(id => staticPartIds(copy, id, blocks)))
   const partsBefore = partsOf(current, before)
   const partsAfter = partsOf(proposed, after)
+
+  /** Whether the proposal has another block under the id of one of the person's. */
+  const isAnother = (id: string): boolean => before.has(id) && after.has(id) && builderBlockType(before.get(id)!.node) !== builderBlockType(after.get(id)!.node)
+  /** Whether nothing is taken of a node the proposal holds: a second working part, another block under a known id, or one inside either. */
+  const isRefused = (id: string | undefined): boolean => {
+    const entry = id === undefined ? undefined : after.get(id)
+    return entry !== undefined && (isAnother(entry.id) || (isAnchor(entry.node) && !before.has(entry.id)) || isRefused(entry.parentId))
+  }
+  /** Whether a node of the person's stays as it is though the proposal lacks it: a working part, one the proposal has another block for, or one inside either. */
+  const isKept = (id: string | undefined): boolean => {
+    const entry = id === undefined ? undefined : before.get(id)
+    return entry !== undefined && (isAnother(entry.id) || (isAnchor(entry.node) && !after.has(entry.id)) || isKept(entry.parentId))
+  }
 
   /** The added section a node is put under through one of its static parts, which come with the section and are no change of their own. */
   const sectionOf = (parentId: string | undefined): string | undefined => {
@@ -218,12 +234,12 @@ export function builderAssistantChanges(
 
   changes.push(...settingChanges(BUILDER_DOCUMENT_NODE_ID))
   for (const [id, entry] of after) {
+    if (isRefused(id)) continue
     const was = before.get(id)
     const index = childIds(proposed, entry.parentId).indexOf(id)
     if (!was) {
       // A part of an added section comes with it (`applyBuilderAssistantChanges`).
       if (partsAfter.has(id) && entry.parentId !== undefined && !before.has(entry.parentId)) continue
-      if (isAnchor(entry.node)) continue
       changes.push({ kind: 'added', id: `added:${id}`, nodeId: id, parentId: entry.parentId, index, section: sectionOf(entry.parentId) })
       continue
     }
@@ -233,16 +249,18 @@ export function builderAssistantChanges(
       changes.push({ kind: 'visibility', id: `visibility:${id}`, nodeId: id, hidden: entry.node.disabled === true })
     }
   }
-  for (const [id, { node }] of before) {
-    // A part goes with its section and is never taken out of one that stays; an anchor never goes.
-    if (!after.has(id) && !partsBefore.has(id) && !isAnchor(node)) changes.push({ kind: 'removed', id: `removed:${id}`, nodeId: id })
+  for (const id of before.keys()) {
+    // A part goes with its section and is never taken out of one that stays.
+    if (!after.has(id) && !partsBefore.has(id) && !isKept(id)) changes.push({ kind: 'removed', id: `removed:${id}`, nodeId: id })
   }
 
   const parents = [undefined, ...new Set([...before.values(), ...after.values()].flatMap(({ parentId }) => parentId === undefined ? [] : [parentId]))]
   for (const parentId of parents) {
     const was = childIds(current, parentId)
     const now = childIds(proposed, parentId)
-    const common = (list: readonly string[], other: readonly string[]) => list.filter(id => other.includes(id) && before.get(id)?.parentId === after.get(id)?.parentId)
+    if (isRefused(parentId)) continue
+    const common = (list: readonly string[], other: readonly string[]) => list.filter(id => other.includes(id)
+      && before.get(id)?.parentId === after.get(id)?.parentId && !builderAnchorRule(documentKey, current.draft, id).staysFirst)
     const wasCommon = common(was, now)
     const nowCommon = common(now, was)
     if (wasCommon.join() !== nowCommon.join()) {
@@ -288,9 +306,12 @@ function withDocumentSetting(copy: BuilderWorkingCopy, name: string, value: unkn
  * - a parent that gained nodes, or whose order is kept, is arranged as the
  *   proposal lists it: kept order changes as proposed (a node only the
  *   person's copy has stays after the one it followed), arrivals after their
- *   proposed predecessor among the nodes already there.
+ *   proposed predecessor among the nodes already there;
+ * - a working part that leads its page stays first (`withLeadingAnchor`), as the
+ *   page draws it and the editor holds it, wherever the proposal has it.
  */
 export function applyBuilderAssistantChanges(
+  documentKey: string,
   current: BuilderWorkingCopy,
   proposed: BuilderWorkingCopy,
   changes: readonly BuilderAssistantChange[],
@@ -357,7 +378,7 @@ export function applyBuilderAssistantChanges(
   for (const parentId of new Set([...arrivals.keys(), ...orderKept])) {
     copy = arrangeChildren(copy, proposed, parentId, arrivals.get(parentId) ?? new Set(), orderKept.has(parentId))
   }
-  return copy
+  return withLeadingAnchor(documentKey, copy)
 }
 
 /**

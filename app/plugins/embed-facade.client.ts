@@ -26,7 +26,6 @@ export default defineNuxtPlugin(() => {
     if (embedTitle) player.title = embedTitle
     player.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share'
     player.allowFullscreen = true
-    player.referrerPolicy = 'strict-origin-when-cross-origin'
 
     facade.replaceWith(player)
     // The pressed button is gone; keep a keyboard visitor where they were.

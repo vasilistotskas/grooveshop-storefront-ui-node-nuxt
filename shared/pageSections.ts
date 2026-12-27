@@ -9,6 +9,8 @@
  * and a zod import here shipped 67KB of minified zod to every visitor
  * (2026-08-29 eager-graph audit).
  */
+import { isPrivateUrl } from './utils/privateUrls'
+import type { PRIVATE_PAGE_SECTIONS } from './utils/staticLayoutRoutes'
 
 /**
  * Section types that render the page's ``<h1>``.
@@ -216,6 +218,7 @@ export function sectionDrawsBand(section: SectionLike): boolean {
     case 'cart_main':
     case 'account_overview':
     case 'account_page':
+    case 'auth_form':
     case 'product_main':
     case 'product_reviews':
     case 'product_suggestions':
@@ -224,6 +227,17 @@ export function sectionDrawsBand(section: SectionLike): boolean {
       return false
   }
 }
+
+/** Those that ask the store for something as they are drawn: its shipping rates, its ways to pay. */
+const ASKING_SECTIONS: ReadonlySet<string> = new Set<(typeof PRIVATE_PAGE_SECTIONS)[number]>(['store_assurances'])
+
+/**
+ * The store's sections of a private page as the browser draws them under
+ * `address`: one that holds a key (`isPrivateUrl`) takes none that asks for
+ * something, so nothing is asked on behalf of whoever opened it.
+ */
+export const sectionsUnder = <Section extends Pick<BuilderSection, 'componentType'>>(address: string, sections: readonly Section[]): readonly Section[] =>
+  isPrivateUrl(address) ? sections.filter(({ componentType }) => !ASKING_SECTIONS.has(componentType)) : sections
 
 /**
  * The sections with every video in their texts left a link: for a page whose

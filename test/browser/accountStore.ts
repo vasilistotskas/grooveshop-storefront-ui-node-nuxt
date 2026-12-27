@@ -75,8 +75,9 @@ const ANSWERS: Record<string, (query: URLSearchParams) => unknown> = {
   'GET /loyalty/transactions': () => makeTransactionPage([makeTransaction({ id: 1 })]),
 }
 
-/** The store, by its first word, whose shopper has no app for the second step yet: the page that sets one up is theirs alone. */
+/** The stores, by their first word, whose shopper has no app for the second step yet: the page that sets one up is theirs alone. One saved its account's pages (`framedStore`), the other did not. */
 export const NO_APP = 'no-app'
+export const NO_APP_UNSAVED = `${NO_APP}-unsaved`
 
 /** Every page of the account that its frame holds, the overview first. The one that sets up an app is drawn in the store of `NO_APP`. */
 export const ACCOUNT_PAGES = [
@@ -91,7 +92,7 @@ export const ACCOUNT_PAGES = [
 /** The signed-in shopper's reads, and for the rest the store's own. */
 export function accountStoreUpstream(req: IncomingMessage, res: ServerResponse, url: URL): void {
   const path = url.pathname.replace('/api/v1', '')
-  if (wordOf(req) === NO_APP) {
+  if ([NO_APP, NO_APP_UNSAVED].includes(wordOf(req))) {
     if (path === '/_allauth/app/v1/account/authenticators/totp/svg') return sendJson(res, { status: 404, meta: { secret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', totp_url: 'otpauth://totp/store', totp_svg: '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200"/></svg>' } }, 404)
     if (path === '/_allauth/app/v1/account/authenticators' && req.method === 'GET') return sendJson(res, { status: 200, data: [makeAuthenticator('webauthn')] })
   }

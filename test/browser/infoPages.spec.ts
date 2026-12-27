@@ -1,8 +1,10 @@
 import type { Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { WIDE_TEXTS } from './blogStore'
 import { INFO_PAGES, inDesign, infoPage, infoStoreUpstream, pressed } from './infoStore'
 import type { InfoPageName } from './infoStore'
 import { HERO_HEADING, SAVED, STORE_TEXT } from './listingStore'
+import { VIEWPORTS, openLive, widthOf } from './sectionsBelow'
 import { DESIGNS, faults, hostOf } from './store'
 import type { Design } from './store'
 import { startStorefront } from './storefront'
@@ -141,6 +143,13 @@ describe.concurrent.each(DESIGNS)('in the design %s', (design) => {
       expect(mine()).toHaveLength(1)
       await page.close()
     }))
+  })
+
+  it.each(['the terms', 'a text of the store'] as const)('has %s no wider than a phone, whatever it holds', async (name) => {
+    const context = await storefront.browser.newContext({ viewport: VIEWPORTS.phone })
+    const page = await openLive(context, storefront.url(design, infoPage(name).address, WIDE_TEXTS))
+    await vi.waitFor(async () => expect(await widthOf(page)).toEqual({ over: 0, tables: 1 }), waited)
+    await context.close()
   })
 
   it('shows the opening hours on the page of an address nobody serves as the server drew them, once they are scrolled to', async () => {

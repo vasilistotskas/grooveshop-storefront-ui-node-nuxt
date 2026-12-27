@@ -5,7 +5,7 @@ import { sendJson } from '../helpers/e2e'
 import { realBlocks } from '../helpers/realBlocks'
 import { STORE_TEXT, listingStoreUpstream, savedWith } from './listingStore'
 import type { Saved } from './listingStore'
-import { sendSavedPage, wordOf } from './store'
+import { WIDE, sendSavedPage, wordOf } from './store'
 
 /**
  * Django's side of the blog for the `browser` project: thirty posts in two
@@ -54,13 +54,13 @@ export const ARTICLE_START = 'Αρχή του άρθρου'
 export const ARTICLE_END = 'Τέλος του άρθρου'
 /** The states of a post, by its id: a plain one, and one of a series with a quiz. */
 export const POST_IDS = { plain: 1, series: 2 } as const
-function postOf(id: number) {
+function postOf(id: number, extra: string) {
   const { author: _author, tags: _tags, category, ...post } = POSTS[id - 1]!
   return makeBlogPostDetail({
     ...post,
     author,
     category: detailOf(category),
-    translations: { el: { title: `Άρθρο ${id}`, subtitle: `Περίληψη ${id}`, body: `<p>${ARTICLE_START}</p>${['Πρώτα', 'Μετά', 'Στο τέλος'].map(title => `<h2>${title}</h2>${PARAGRAPH}${PARAGRAPH}`).join('')}<p>${ARTICLE_END}</p>` } },
+    translations: { el: { title: `Άρθρο ${id}`, subtitle: `Περίληψη ${id}`, body: `<p>${ARTICLE_START}</p>${extra}${['Πρώτα', 'Μετά', 'Στο τέλος'].map(title => `<h2>${title}</h2>${PARAGRAPH}${PARAGRAPH}`).join('')}<p>${ARTICLE_END}</p>` } },
     ...(id === POST_IDS.series && {
       quiz: [makeBlogQuizQuestion()],
     }),
@@ -81,7 +81,8 @@ function posts(query: URLSearchParams) {
     .filter(post => !search || post.translations.el!.title!.toLowerCase().includes(search.toLowerCase())), query)
 }
 
-function answerOf(path: string, query: URLSearchParams): unknown {
+/** What Django answers at `path`; `extra` stands in the texts a store writes itself: a post's, its author's. */
+function answerOf(path: string, query: URLSearchParams, extra: string): unknown {
   const [, kind, id, rest] = path.match(/^\/blog\/(post|category|author|tag)(?:\/(\d+))?(?:\/(.+))?$/) ?? []
   const record = Number(id)
   switch (kind) {
@@ -91,14 +92,14 @@ function answerOf(path: string, query: URLSearchParams): unknown {
       if (rest === 'related_posts') return POSTS.slice(10, 13)
       if (rest === 'comments') return pageOf([], query)
       if (rest === 'update_view_count') return { viewsCount: 41 }
-      return rest ? undefined : postOf(record)
+      return rest ? undefined : postOf(record, extra)
     case 'category':
       if (!id) return pageOf(CATEGORIES, query)
       if (record > CATEGORIES.length) return undefined
       return rest ? pageOf(POSTS.filter(({ category }) => category === record), query) : detailOf(record)
     case 'author':
       if (!id) return pageOf([{ ...author, user: author.user.id }], query)
-      return rest ? pageOf(POSTS, query) : author
+      return rest ? pageOf(POSTS, query) : { ...author, translations: { el: { bio: `${author.translations.el!.bio}${extra}` } } }
     case 'tag':
       return pageOf([1, 2].map(tag => makeBlogTag({ id: tag })), query)
     default:
@@ -122,6 +123,10 @@ const middle = { inside: section('rich_text', { content: '<p>Μέσα στο ά�
 const bands = { carousel: section('hero_banner', { heading: 'Ζώνη κάτω από το άρθρο' }), text: section('rich_text', { content: `<p>${STORE_TEXT}</p>` }) }
 export const PUBLISHED_BEFORE = { 'was-below': { bands }, 'was-inside': { middle }, 'was-both': { bands, middle } } as const
 
+/** The word of the store whose texts are wider than a phone: its articles, the sections above, inside and below them, and its authors'. */
+export const WIDE_TEXTS = 'wide'
+const wide = section('rich_text', { content: WIDE })
+
 /** The blog's reads, and for the rest the shop's and the store's own. */
 export function blogStoreUpstream(req: IncomingMessage, res: ServerResponse, url: URL): void {
   const path = url.pathname.replace('/api/v1', '')
@@ -129,6 +134,8 @@ export function blogStoreUpstream(req: IncomingMessage, res: ServerResponse, url
   if (template) {
     const word = wordOf(req)
     const before: { bands?: Record<string, BuilderNode>, middle?: Record<string, BuilderNode> } | undefined = PUBLISHED_BEFORE[word as keyof typeof PUBLISHED_BEFORE]
+    if (word === WIDE_TEXTS && template === 'blog-post') return sendSavedPage(res, template, { above: wide, article: section('article'), below: wide })
+    if (word === WIDE_TEXTS && template === 'blog-post-middle') return sendSavedPage(res, template, { inside: wide })
     if (template === 'blog-post-middle') return sendSavedPage(res, template, before?.middle ?? 404)
     if (template === 'blog-post' && before) return sendSavedPage(res, template, before.bands ?? 404)
     if (Object.hasOwn(BLOG_PAGES, template)) {
@@ -137,7 +144,7 @@ export function blogStoreUpstream(req: IncomingMessage, res: ServerResponse, url
     }
   }
   const ownList = ['/blog/post', '/blog/category', '/blog/tag'].includes(path) && String(req.headers['x-forwarded-host']).split('.').length < 3
-  const answer = ownList ? undefined : answerOf(path, url.searchParams)
+  const answer = ownList ? undefined : answerOf(path, url.searchParams, wordOf(req) === WIDE_TEXTS ? WIDE : '')
   if (answer === undefined) return listingStoreUpstream(req, res, url)
   sendJson(res, answer)
 }

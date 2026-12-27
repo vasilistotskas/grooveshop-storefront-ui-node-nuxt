@@ -3,10 +3,10 @@ import { makeContentPage } from '../fixtures/contentPage'
 import { makePromotion } from '../fixtures/promotion'
 import { sendJson } from '../helpers/e2e'
 import { realBlocks } from '../helpers/realBlocks'
-import { blogStoreUpstream } from './blogStore'
+import { WIDE_TEXTS, blogStoreUpstream } from './blogStore'
 import { savedWith } from './listingStore'
 import type { Saved } from './listingStore'
-import { sendSavedPage, wordOf } from './store'
+import { WIDE, sendSavedPage, wordOf } from './store'
 import type { Design } from './store'
 
 /**
@@ -95,7 +95,7 @@ export function infoStoreUpstream(req: IncomingMessage, res: ServerResponse, url
   // The store of a design's own host keeps the texts and the offers it has.
   if (String(req.headers['x-forwarded-host']).split('.').length > 2) {
     const text = TEXTS.find(({ slug }) => path === `/content-page/${slug}`)
-    if (text) return sendJson(res, text)
+    if (text) return sendJson(res, wordOf(req) === WIDE_TEXTS ? { ...text, translations: { el: { ...text.translations.el, body: `${text.translations.el!.body}${WIDE}` } } } : text)
     if (path === '/content-page') return sendJson(res, listOf(TEXTS))
     if (path === '/promotion') return sendJson(res, [makePromotion({ id: 1, name: OFFER, trigger: 'AUTOMATIC', code: null })])
   }

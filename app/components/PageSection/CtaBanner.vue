@@ -145,7 +145,7 @@ const bandStyle = computed(() => props.backgroundColor ? { backgroundColor: prop
           md:flex-row md:items-center md:justify-between md:gap-10
         "
       >
-        <div class="flex max-w-2xl flex-col gap-2">
+        <div class="flex max-w-2xl min-w-0 flex-col gap-2">
           <h2
             v-if="heading"
             :class="[

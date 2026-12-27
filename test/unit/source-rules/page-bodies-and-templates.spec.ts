@@ -2,7 +2,7 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { PageKey } from '~/utils/variantRegistry'
 import { STATIC_LAYOUT_ROUTES } from '~~/shared/utils/staticLayoutRoutes'
-import type { StaticLayoutPageType } from '~~/shared/utils/staticLayoutRoutes'
+import type { FramedPageType, StaticLayoutPageType } from '~~/shared/utils/staticLayoutRoutes'
 import { APP, appLabel, readSource, vueFiles } from '../../helpers/sourceText'
 
 /**
@@ -48,26 +48,27 @@ const TEMPLATES: Record<PageKey, readonly StaticLayoutPageType[] | typeof NOT_MO
   'checkout': NOT_MOVED,
   'checkout-success': NOT_MOVED,
 
-  'login': NOT_MOVED,
-  'login-code': NOT_MOVED,
-  'login-code-confirm': NOT_MOVED,
-  'signup': NOT_MOVED,
-  'signup-passkey': NOT_MOVED,
-  'signup-passkey-create': NOT_MOVED,
-  'password-reset': NOT_MOVED,
-  'password-reset-key': NOT_MOVED,
-  'verify-email': NOT_MOVED,
-  'provider-callback': NOT_MOVED,
-  'provider-signup': NOT_MOVED,
-  '2fa-authenticate-totp': NOT_MOVED,
-  '2fa-authenticate-webauthn': NOT_MOVED,
-  '2fa-authenticate-recovery-codes': NOT_MOVED,
-  'reauthenticate': NOT_MOVED,
-  'reauthenticate-code': NOT_MOVED,
-  'reauthenticate-code-confirm': NOT_MOVED,
-  '2fa-reauthenticate-totp': NOT_MOVED,
-  '2fa-reauthenticate-webauthn': NOT_MOVED,
-  '2fa-reauthenticate-recovery-codes': NOT_MOVED,
+  // Their frame draws each page as it is, with the sections below it (`Storefront/AuthPage.vue`).
+  'login': ['sign-in'],
+  'login-code': ['sign-in'],
+  'login-code-confirm': ['sign-in'],
+  'signup': ['sign-up'],
+  'signup-passkey': ['sign-up'],
+  'signup-passkey-create': ['sign-up'],
+  'password-reset': ['sign-in'],
+  'password-reset-key': ['sign-in'],
+  'verify-email': ['sign-in'],
+  'provider-callback': ['sign-in'],
+  'provider-signup': ['sign-up'],
+  '2fa-authenticate-totp': ['sign-in'],
+  '2fa-authenticate-webauthn': ['sign-in'],
+  '2fa-authenticate-recovery-codes': ['sign-in'],
+  'reauthenticate': ['sign-in'],
+  'reauthenticate-code': ['sign-in'],
+  'reauthenticate-code-confirm': ['sign-in'],
+  '2fa-reauthenticate-totp': ['sign-in'],
+  '2fa-reauthenticate-webauthn': ['sign-in'],
+  '2fa-reauthenticate-recovery-codes': ['sign-in'],
 
   // The account's frame draws each page as it is, with the sections below it (`Storefront/AccountPage.vue`).
   'account': ['account'],
@@ -100,10 +101,14 @@ const TEMPLATES: Record<PageKey, readonly StaticLayoutPageType[] | typeof NOT_MO
   'account-subscriptions': ['account-page'],
 }
 /** How many wait. Lower it with the pull request that moves one; never raise it. */
-const WAITING = 22
+const WAITING = 2
 
-/** The bodies of the messages and each design's cart stand inside `message-page` and `cart-page`, and the account's inside its frame, which read the sections. */
+/** The bodies of the messages and each design's cart stand inside `message-page` and `cart-page`, and the account's, the sign-in's and the sign-up's inside a frame (`FRAMED`), which read the sections. */
 const OUTLETS: ReadonlySet<string> = new Set(['newsletter-confirm', 'product-alert-confirm', 'email-unsubscribe', 'gift-cards-success', 'cart'])
+
+/** Whether a page stands in a frame of its design that draws the sections (`Storefront/FramedPage.vue`). */
+const FRAMED: ReadonlySet<StaticLayoutPageType> = new Set<FramedPageType>(['account', 'account-page', 'sign-in', 'sign-up'])
+const isFramed = (key: string) => (TEMPLATES[key as PageKey] || []).some(template => FRAMED.has(template))
 
 const registry = readSource(resolve(APP, 'utils/variantRegistry.ts'))
 /** The page bodies of the registry that have a file of their own, in every design: `[page key, file]`. */
@@ -130,20 +135,26 @@ describe('page bodies and templates', () => {
       .toEqual(['account-2fa', 'account-2fa-webauthn', 'account-email', 'account-providers', 'account-security', 'account-sessions'])
     const wrong = bodies
       // The product's page is a file of its own beside its anchor's (`Product/Main.vue`, `ProductPage`).
-      .filter(([key]) => key !== 'product' && !OUTLETS.has(key) && !/^account(?:-|$)/.test(key))
+      .filter(([key]) => key !== 'product' && !OUTLETS.has(key) && !isFramed(key))
       .filter(([key, file]) => readsSections(file) !== (TEMPLATES[key as PageKey] !== NOT_MOVED))
       .map(([key, file]) => `${key} in ${file}`)
     expect(wrong).toEqual([])
   })
 
-  it('draws the sections of an account page in its frame, in every design, never in the page, and loads their code once there are some', () => {
-    const frames = [...registry.matchAll(/\baccount_shell(?:@\w+)?'?: lazy\(\(\) => import\('~\/(components\/[^']+)'\)/g)].map(([, file]) => file!)
-    expect(frames.map(file => [file, /<StorefrontAccountPage>\s*<slot \/>\s*<\/StorefrontAccountPage>/.test(readSource(resolve(APP, file)))])).toEqual([
-      ['components/Chrome/AccountShell.vue', true],
-      ['components/variants/webside/Chrome/AccountShell.vue', true],
+  it('draws the sections of the account, the sign-in and the sign-up in their frame, in every design, never in the page, and loads their code once there are some', () => {
+    const frames = [...registry.matchAll(/\b(?:account_shell|auth_frame)(?:@\w+)?'?: lazy\(\(\) => import\('~\/(components\/[^']+)'\)/g)].map(([, file]) => file!)
+    /** How many slots a file has, and how many of them stand in the frame's page. */
+    const slotsOf = (file: string) => [/<slot \/>/g, /<Storefront(?:Account|Auth)Page[^>]*>(?:(?!<\/Storefront)[\s\S])*<slot \/>/g].map(pattern => readSource(resolve(APP, file)).match(pattern)?.length)
+    expect([...frames, 'layouts/auth.vue', 'layouts/auth-split.vue'].map(file => [file, slotsOf(file)])).toEqual([
+      ['components/Chrome/AccountShell.vue', [1, 1]],
+      ['components/Chrome/AuthFrame.vue', [1, 1]],
+      ['components/variants/webside/Chrome/AccountShell.vue', [1, 1]],
+      ['components/variants/webside/Chrome/AuthFrame.vue', [2, 2]],
+      ['layouts/auth.vue', [1, 1]],
+      ['layouts/auth-split.vue', [1, 1]],
     ])
-    expect(bodies.filter(([key, file]) => /^account(?:-|$)/.test(key) && readsSections(file))).toEqual([])
-    expect(readSource(resolve(APP, 'components/Storefront/AccountSections.vue')).match(/<(?:Lazy)?PageSection\w+/g)).toEqual(['<LazyPageSectionStack'])
+    expect(bodies.filter(([key, file]) => isFramed(key) && readsSections(file))).toEqual([])
+    expect(readSource(resolve(APP, 'components/Storefront/FrameSections.vue')).match(/<(?:Lazy)?PageSection\w+/g)).toEqual(['<LazyPageSectionStack'])
   })
 
   // Every visitor of every page downloads what a page file imports (`route-boot`, `shared/constants/clientChunks.ts`).

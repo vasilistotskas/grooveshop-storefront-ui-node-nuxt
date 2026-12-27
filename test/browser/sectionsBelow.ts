@@ -2,6 +2,7 @@ import type { IncomingMessage } from 'node:http'
 import { devices } from 'playwright-core'
 import type { BrowserContext, Page } from 'playwright-core'
 import { expect } from 'vitest'
+import { PAGE_LIMIT_MS, followRequests, inTime } from './inTime'
 import { hostOf } from './store'
 import type { Design } from './store'
 import type { Storefront } from './storefront'
@@ -82,26 +83,41 @@ export async function watchedVisitor(storefront: Storefront, viewport: Viewport,
 }
 
 export const live = (page: Page) => page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
-export async function openLive(visitor: BrowserContext, address: string): Promise<Page> {
+/** How long one thing is waited for on a page. */
+const STEP_LIMIT_MS = 15_000
+/** What `run` finds in the page, or an error that names the page and what it was at: Playwright waits for an `evaluate` without a limit. */
+const evaluated = <T>(page: Page, step: string, run: () => Promise<T>) => inTime(page.url(), STEP_LIMIT_MS, ({ at }) => {
+  at(step)
+  return run()
+})
+async function openTab(visitor: BrowserContext, open: Set<string>): Promise<Page> {
   const page = await visitor.newPage()
-  page.setDefaultTimeout(15000)
-  const response = await page.goto(address)
-  expect(response!.status()).toBe(200)
-  await live(page)
+  page.setDefaultTimeout(STEP_LIMIT_MS)
+  followRequests(page, open)
   return page
 }
+
+export const openLive = (visitor: BrowserContext, address: string): Promise<Page> => inTime(address, PAGE_LIMIT_MS, async ({ at, open }) => {
+  const page = await openTab(visitor, open)
+  at('loading')
+  const response = await page.goto(address)
+  expect(response!.status()).toBe(200)
+  at('hydrating')
+  await live(page)
+  return page
+})
 /**
  * Opens the page and starts to count what moves once the browser has drawn all the server sent: its scripts wait till
  * then, since a line drawn while its last part is still on the way moves by itself, with no script and no section.
  */
-export async function openDrawn(visitor: BrowserContext, address: string): Promise<Page> {
+export const openDrawn = (visitor: BrowserContext, address: string): Promise<Page> => inTime(address, PAGE_LIMIT_MS, async ({ at, open }) => {
   const { promise, resolve } = Promise.withResolvers<true>()
   await visitor.route('**/_nuxt/*.js', async (route) => {
     await promise
     await route.fallback()
   })
-  const page = await visitor.newPage()
-  page.setDefaultTimeout(15000)
+  const page = await openTab(visitor, open)
+  at('loading')
   await page.goto(address, { waitUntil: 'commit' })
   await page.waitForFunction(() => document.readyState === 'interactive')
   await drawn(page)
@@ -112,23 +128,36 @@ export async function openDrawn(visitor: BrowserContext, address: string): Promi
     counted.shifts.length = 0
   })
   resolve(true)
+  at('hydrating')
   await live(page)
   return page
-}
+})
 /** Goes to `path` from a link of the store. */
-export const goInside = (page: Page, path: string) => page.evaluate(path => void window.useNuxtApp!().$router.push(path), path)
+export const goInside = (page: Page, path: string) => evaluated(page, `going to ${path}`, () => page.evaluate(path => void window.useNuxtApp!().$router.push(path), path))
 /** Once what was just done to the page is drawn, and the frame's layout shifts are told. */
-export const drawn = (page: Page) => page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve)))))
+export const drawn = (page: Page) => evaluated(page, 'drawing', () => page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve))))))
 /** Once the room kept for the sections is let go. */
 export const placeLetGo = (page: Page) => page.locator('.h-lvh').waitFor({ state: 'detached' })
 export async function shiftsOf(page: Page): Promise<string[]> {
   await drawn(page)
-  return page.evaluate(() => (window as unknown as Counted).counted.shifts)
+  return evaluated(page, 'telling what moved', () => page.evaluate(() => (window as unknown as Counted).counted.shifts))
 }
+/** By how much the page is wider than its window, and how many of its texts' tables scroll in their own box. */
+export const widthOf = (page: Page) => evaluated(page, 'measuring', () => page.evaluate(() => ({
+  over: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
+  tables: [...document.querySelectorAll('.rich-table')].filter(box => box.scrollWidth > box.clientWidth).length,
+})))
+/** The texts that end past the window's edge, but in a box a visitor can scroll (a table, a row of badges): one that clips them hides it from the page's width. */
+export const cutOf = (page: Page) => evaluated(page, 'looking for words cut off', () => page.evaluate(() => {
+  const scrolls = (box: Element | null): boolean => box !== null && (['auto', 'scroll'].includes(getComputedStyle(box).overflowX) || scrolls(box.parentElement))
+  return [...document.querySelectorAll('#main-content :is(h1, h2, h3, p, li, dt, dd, a, span)')]
+    .filter(text => text.textContent!.trim() && text.checkVisibility() && !text.closest('.sr-only') && text.getBoundingClientRect().right > window.innerWidth + 1 && !scrolls(text.parentElement))
+    .map(text => text.outerHTML.slice(0, 120))
+}))
 /** What the page's main part says, a line each. */
 export const wordsOf = async (page: Page) => (await page.locator('#main-content').innerText()).split('\n').map(line => line.trim()).filter(Boolean)
 /** The words of `wanted` the page has, in its order. */
 export const among = (words: string[], wanted: readonly string[]) => words.filter(word => wanted.includes(word))
 /** The main part of the server's HTML, without what is made anew for every answer: the ids Vue and Reka UI count. */
-export const mainOf = (html: string) => html.slice(html.indexOf('id="main-content"'), html.indexOf('</main>'))
+export const mainOf = (html: string) => html.slice(html.indexOf('<main'), html.indexOf('</main>'))
   .replace(/\bv-\d+(?:-\d+)*/g, 'v-0')

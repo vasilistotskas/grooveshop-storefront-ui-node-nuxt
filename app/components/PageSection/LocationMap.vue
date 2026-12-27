@@ -79,7 +79,6 @@ const showCanvas = computed(
         :title="t('title')"
         class="size-full border-0"
         loading="lazy"
-        referrerpolicy="no-referrer-when-downgrade"
         allowfullscreen
       />
     </div>
