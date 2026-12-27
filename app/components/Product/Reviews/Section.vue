@@ -38,7 +38,10 @@ const { accountSession } = useUserStore()
 const route = useRoute()
 const localePath = useLocalePath()
 const { authLink } = useAuthLinks()
-const { user, loggedIn, ready } = useUserSession()
+const { user, loggedIn } = useUserSession()
+const { currentRoute } = useRouter()
+// The page as it opened: the link of an email moves nobody who has gone on to another.
+const signedIn = useSignedInAt(currentRoute.value)
 const reviewsEnabled = useStoreFeature('productReviews')
 
 const WRITE_REVIEW_HASH = '#write-review'
@@ -112,11 +115,9 @@ const signInToReview = computed(() => signInThenTo('#reviews'))
 
 onMounted(() => {
   if (route.hash !== WRITE_REVIEW_HASH || !reviewsEnabled.value) return
-  // A cached page knows no shopper: wait for the session before deciding
-  // between the sheet and the sign-in.
-  until(ready).toBe(true).then(async () => {
-    if (loggedIn.value) await openSheet()
-    else await navigateTo(signInThenTo(WRITE_REVIEW_HASH))
+  signedIn().then(async (member) => {
+    if (member) await openSheet()
+    else if (member === false) await navigateTo(signInThenTo(WRITE_REVIEW_HASH))
   }).catch(() => {})
 })
 </script>

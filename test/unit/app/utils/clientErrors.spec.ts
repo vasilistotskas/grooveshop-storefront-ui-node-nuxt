@@ -424,6 +424,22 @@ describe('createNavigationTarget', () => {
     expect(target.pattern()).toBe('/cart/recover/:uuid()')
   })
 
+  it('leads to the latest navigation, else to the page on screen, and nowhere else once the visitor stays', () => {
+    const target = createNavigationTarget()
+    const here = route('/blog', '/blog')
+    const earlier = route('/cart', '/cart')
+    const later = route('/cart', '/cart')
+    const leads = () => [here, earlier, later].map(at => target.leadsTo(at, here))
+    expect(leads()).toEqual([true, false, false])
+
+    target.start(earlier)
+    expect(leads()).toEqual([false, true, false])
+    target.start(later)
+    expect(leads()).toEqual([false, false, true])
+    target.stay()
+    expect(leads()).toEqual([true, false, false])
+  })
+
   it('tells two navigations to the same URL apart', () => {
     const target = createNavigationTarget()
     const earlier = route('/cart', '/cart')

@@ -62,7 +62,6 @@ const cartEnabled = useStoreFeature('cart')
 const savedServing = useGatedRoute('/account/favourites/products')
 const offersServing = useGatedRoute('/offers')
 const searchServing = useGatedRoute('/search')
-const { signIn } = useAuthLinks()
 // Sign-in and the account menu: a store without customer accounts has neither.
 const accountServing = useGatedRoute('/account')
 
@@ -365,7 +364,7 @@ const appTitle = computed(() => tenantStore.storeName || '')
 
           <UButton
             v-if="savedServing && !hideFavourites"
-            :to="loggedIn ? localePath('account-favourites-products') : localePath(signIn)"
+            :to="localePath('account-favourites-products')"
             :aria-label="t('favourites')"
             icon="i-heroicons-heart"
             color="neutral"

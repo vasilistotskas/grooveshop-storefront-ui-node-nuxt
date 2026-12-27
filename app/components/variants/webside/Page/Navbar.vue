@@ -385,7 +385,7 @@ const items = computed(() => [
           >
             <UButton
               :aria-label="t('favourites')"
-              :to="loggedIn ? localePath('account-favourites-posts') : localePath(signIn)"
+              :to="localePath('account-favourites-posts')"
               class="p-0"
               color="neutral"
               icon="i-heroicons-heart"

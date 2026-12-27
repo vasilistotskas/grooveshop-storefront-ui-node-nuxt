@@ -64,7 +64,8 @@ export function useProductFavouriteToggle(options: {
   const { t } = options
   const toast = useToast()
   const { notify } = useApiError()
-  const { loggedIn, ready } = useUserSession()
+  const { loggedIn } = useUserSession()
+  const signedIn = useSignedIn()
   const userStore = useUserStore()
   const { addFavouriteProduct, markFavouriteProduct, removeFavouriteProduct, lookUpFavourites, resolveFavouriteId } = userStore
   const favouritesEnabled = useStoreFeature('favourites')
@@ -96,12 +97,7 @@ export function useProductFavouriteToggle(options: {
     }
 
     isLoading.value = true
-    if (!ready.value) {
-      await until(ready).toBe(true)
-      // The caller's `userId` follows the session on its next render.
-      await nextTick()
-    }
-    if (!loggedIn.value || !options.userId()) {
+    if (!await signedIn() || !options.userId()) {
       isLoading.value = false
       askToSignIn()
       return
