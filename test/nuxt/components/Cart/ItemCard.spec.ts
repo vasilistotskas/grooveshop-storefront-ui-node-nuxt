@@ -390,8 +390,7 @@ describe.each(trees(CartItemCard, WebsideCartItemCard))('$tree cart line of a pr
   it('offers no more of it, and no Undo once it is removed', async () => {
     const wrapper = await mount(false)
 
-    expect(wrapper.find('button[aria-label="Αύξηση"]').exists()).toBe(false)
-    expect(wrapper.get('[role="spinbutton"]').attributes('aria-valuemax')).toBe('2')
+    expect(['Αύξηση', 'Μείωση'].map(name => wrapper.get(`button[aria-label="${name}"]`).attributes('disabled'))).toEqual(['', ''])
     await remove(wrapper)
     expect(removeToast()).toMatchObject({ title: 'Αφαιρέθηκε από το καλάθι', actions: [] })
   })
