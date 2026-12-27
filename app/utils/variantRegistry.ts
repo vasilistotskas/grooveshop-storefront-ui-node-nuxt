@@ -50,6 +50,7 @@ export type PageKey
     | 'gift-cards'
     | 'gift-cards-success'
     | 'loyalty-program'
+    | 'cart-page'
     | 'cart'
     | 'checkout'
     | 'checkout-success'
@@ -150,6 +151,7 @@ const pageDefaults: Record<PageKey, Component> = {
   'gift-cards': lazy(() => import('~/components/Storefront/GiftCards.vue')),
   'gift-cards-success': lazy(() => import('~/components/Storefront/GiftCardsSuccess.vue')),
   'loyalty-program': lazy(() => import('~/components/Storefront/LoyaltyProgram.vue')),
+  'cart-page': lazy(() => import('~/components/Storefront/CartPage.vue')),
   'cart': lazy(() => import('~/components/Storefront/Cart.vue')),
   'checkout': lazy(() => import('~/components/Storefront/Checkout.vue')),
   'checkout-success': lazy(() => import('~/components/Storefront/CheckoutSuccess.vue')),

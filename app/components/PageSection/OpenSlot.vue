@@ -1,31 +1,17 @@
 <script lang="ts" setup>
-import ElementGroup from '~/components/PageSection/ElementGroup.vue'
-
 /**
- * The open slot of a page's anchor: what a merchant put there takes only
- * itself away when it fails, as a section of the page would. The anchor has no
- * boundary around it, so without one here a fault in a badge would take the
- * product off its page. The editor's preview says so in its place, where a
- * click still picks the slot.
+ * The open slot of a page's anchor, where a merchant put elements of their own.
+ * It waits for its scripts alone: each element is loaded by itself, and without
+ * a `Suspense` of its own the page it stands on is not live, or not even opened
+ * from a link, before the last of them has come. One that never comes left a
+ * product and a cart that nobody could buy from. What the server drew stays
+ * until then; a page opened from a link has the elements when they come.
  */
-const props = defineProps<{ group: ElementGroupProps }>()
-
-const onCanvas = useBuilderSurface() === 'canvas'
-const mark = useBuilderMark()
-const section = computed<BuilderSection>(() =>
-  ({ id: props.group.nodeId ?? '', componentType: 'element_group', props: { group: props.group }, embeddedVideos: [] }))
+defineProps<{ group: ElementGroupProps }>()
 </script>
 
 <template>
-  <PageSectionBoundary
-    :component="ElementGroup"
-    :section="section"
-  >
-    <template
-      v-if="onCanvas"
-      #error
-    >
-      <PageSectionFailedNote v-bind="mark(group)" />
-    </template>
-  </PageSectionBoundary>
+  <Suspense>
+    <LazyPageSectionOpenSlotElements :group="group" />
+  </Suspense>
 </template>

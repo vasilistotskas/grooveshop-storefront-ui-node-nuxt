@@ -9,16 +9,11 @@ definePageMeta({
   middleware: ['cart-enabled'],
 })
 const tenantStore = useTenantStore()
-const body = computed(() => resolvePage('cart', tenantStore.schemaName))
-const previewed = usePrivatePreview()
+const body = computed(() => resolvePage('cart-page', tenantStore.schemaName))
 </script>
 
 <template>
   <component
     :is="body"
-  />
-  <LazyStorefrontPrivateSections
-    v-if="previewed"
-    :page-type="previewed"
   />
 </template>

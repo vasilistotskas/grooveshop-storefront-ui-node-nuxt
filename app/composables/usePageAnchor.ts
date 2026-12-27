@@ -9,6 +9,7 @@ import type { ComputedRef, InjectionKey } from 'vue'
  * gives way to a band with the opening hours too.
  */
 interface PageAnchorPlace {
+  pageType: AnchoredPageType | undefined
   sections: ComputedRef<BuilderSection[]>
   position: ComputedRef<number>
   heading: ComputedRef<'h1' | 'h2' | undefined>
@@ -25,6 +26,7 @@ export function providePageAnchor(sections: () => readonly BuilderSection[], pag
   const drawn = computed(() => withPageAnchor(sections().filter(({ componentType }) => componentType === anchor || accepts?.includes(componentType) !== false), anchor))
   const position = computed(() => drawn.value.findIndex(({ componentType }) => componentType === anchor))
   provide(PAGE_ANCHOR, {
+    pageType,
     sections: drawn,
     position,
     heading: computed(() => ownsHeading ? 'h1' : anchorHeading(drawn.value, position.value)),
@@ -49,6 +51,11 @@ export function useSectionsAroundAnchor(sections: () => readonly BuilderSection[
 
 const isAnchorOf = (place: PageAnchorPlace, section: BuilderSection) => place.sections.value[place.position.value]?.id === section.id
 
+/** The page type a section is drawn on, when that page has an anchor. */
+export function useAnchoredPageType(): AnchoredPageType | undefined {
+  return inject(PAGE_ANCHOR, undefined)?.pageType
+}
+
 /** Whether a section is the anchor of the page it is drawn on, and not another page's. */
 export function useIsPageAnchor(section: () => BuilderSection): ComputedRef<boolean> {
   const place = inject(PAGE_ANCHOR, undefined)
@@ -62,6 +69,7 @@ export function useIsPageAnchor(section: () => BuilderSection): ComputedRef<bool
  */
 export function usePageAnchor(): PageAnchorPlace {
   const place = inject(PAGE_ANCHOR, () => ({
+    pageType: undefined,
     sections: computed(() => []),
     position: computed(() => 0),
     heading: computed(() => 'h1' as const),

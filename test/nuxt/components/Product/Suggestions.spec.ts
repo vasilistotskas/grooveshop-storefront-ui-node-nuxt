@@ -5,12 +5,24 @@ import Suggestions from '~/components/Product/Suggestions.vue'
 import WebsideSuggestions from '~/components/variants/webside/Product/Suggestions.vue'
 import type { SurfaceEnum } from '~~/shared/openapi/types.gen'
 import { makeProduct } from '~~/test/fixtures/product'
+import { createViewportMock } from '~~/test/helpers/intersection'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 import { wholesalePricing } from '~~/test/helpers/wholesale'
 
 // What Django answers the impression with: the id it minted for the showing
 // (the suggestions body names none).
 const SHOWING_ID = '7c4f1e2a-9b3d-4a5c-8e6f-1a2b3c4d5e6f'
+
+const viewport = createViewportMock()
+beforeEach(() => {
+  viewport.reset()
+  vi.stubGlobal('IntersectionObserver', viewport.Observer)
+})
+/** Scrolls whatever waits to be seen into the visitor's sight. */
+async function scrollToIt() {
+  viewport.observed().forEach(viewport.enter)
+  await flushPromises()
+}
 
 /** The strip's `useApi` key for `{ surface: 'pdp', seedId: 1 }`. */
 const PDP_KEY = 'recommendations:pdp:1:'
@@ -84,9 +96,10 @@ const money = (value: number) => useNuxtApp().$i18n.n(value, 'currency')
 
 /** The webside copy, pinned as it renders on webside.gr: a carousel strip. */
 describe('webside Product/Suggestions', () => {
-  const mountStrip = async (props: StripProps = { surface: 'pdp', seedId: 1 }) => {
+  const mountStrip = async (props: StripProps = { surface: 'pdp', seedId: 1 }, inSight = true) => {
     const wrapper = await mountSuspended(WebsideSuggestions, { props, global: { stubs: websideStubs }, route: false })
     await flushPromises()
+    if (inSight) await scrollToIt()
     return wrapper
   }
 
@@ -269,6 +282,15 @@ describe('webside Product/Suggestions', () => {
     expect(events()).toHaveLength(0)
   })
 
+  it('reports nothing while it is drawn out of sight, and one impression once it is seen', async () => {
+    const wrapper = await mountStrip({ surface: 'cart', seedIds: [4] }, false)
+    expect(wrapper.findAll('article')).toHaveLength(2)
+    expect(events()).toEqual([])
+
+    await scrollToIt()
+    expect(events()).toHaveLength(1)
+  })
+
   it('reports the impression when its own fetch answers after mount (a client-side navigation)', async () => {
     await mountStrip()
 
@@ -328,9 +350,10 @@ describe('default Product/Suggestions', () => {
     template: '<li class="card"><h3>{{ product.translations.el.name }}</h3></li>',
   }
 
-  const mountGrid = async (props: StripProps = { surface: 'pdp', seedId: 1 }) => {
+  const mountGrid = async (props: StripProps = { surface: 'pdp', seedId: 1 }, inSight = true) => {
     const wrapper = await mountSuspended(Suggestions, { props, global: { stubs: { ProductCard: CardStub } }, route: false })
     await flushPromises()
+    if (inSight) await scrollToIt()
     return wrapper
   }
   const names = (wrapper: Awaited<ReturnType<typeof mountGrid>>) => wrapper.findAll('ul > li.card h3').map(h3 => h3.text())
@@ -406,6 +429,15 @@ describe('default Product/Suggestions', () => {
     expect(events()).toHaveLength(1)
     expect(events()[0]!.options.body).toMatchObject({ impressionId: SHOWING_ID, kind: 'click' })
     expect(events()[0]!.options.body.items).toEqual([{ productId: 3, strategy: 'category', position: 1 }])
+  })
+
+  it.each([true, false])('reports nothing while it is drawn out of sight, and one impression once it is seen (a band: %s)', async (band) => {
+    const wrapper = await mountGrid({ surface: 'cart', seedIds: [4], band }, false)
+    expect(names(wrapper)).toEqual(['Γλάστρα', 'Χώμα'])
+    expect(events()).toEqual([])
+
+    await scrollToIt()
+    expect(events()).toHaveLength(1)
   })
 
   it('reports the impression when its own fetch answers after mount (a client-side navigation)', async () => {

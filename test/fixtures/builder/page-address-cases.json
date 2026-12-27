@@ -163,7 +163,10 @@
   },
   {
     "slug": "cart",
-    "servedOn": []
+    "servedOn": [
+      "default",
+      "webside"
+    ]
   },
   {
     "slug": "checkout",

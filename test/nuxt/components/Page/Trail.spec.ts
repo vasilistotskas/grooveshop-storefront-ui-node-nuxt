@@ -17,7 +17,7 @@ const HOLDS = holding(true)
 const KEEPS_BACK = holding(false)
 const page = shallowRef<BuilderPage | null>(null)
 
-async function mountPage({ leads = true, shown = true } = {}) {
+async function mountPage({ pageKey = 'contact', shown = true } = {}) {
   const draws = ref<boolean>()
   const Place = defineComponent({
     setup() {
@@ -31,7 +31,7 @@ async function mountPage({ leads = true, shown = true } = {}) {
   })
   const wrapper = await mountSuspended(defineComponent({
     setup() {
-      providePageTrail(() => page.value, leads)
+      providePageTrail(() => page.value, pageKey)
       return () => [h(PageTrail, { contained: true, shown, class: 'pt-6' }, { default: () => [h('nav', 'Αρχική')] }), h(Place)]
     },
   }), { route: false })
@@ -77,8 +77,13 @@ describe('the place of a page\'s trail', () => {
     expect((await mountPage({ shown: false })).places()).toEqual(['section'])
   })
 
+  it('stays at the top of a page that does not take the section it was put in', async () => {
+    page.value = { sections: [HOLDS] }
+    expect((await mountPage({ pageKey: 'cart' })).top()).toBe(true)
+  })
+
   it('is not said by a band that leads no page', async () => {
     page.value = { settings: { hideTrail: true }, sections: [] }
-    expect((await mountPage({ leads: false })).places()).toEqual(['top'])
+    expect((await mountPage({ pageKey: 'blog-post-middle' })).places()).toEqual(['top'])
   })
 })

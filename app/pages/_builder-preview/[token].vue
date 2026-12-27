@@ -23,6 +23,8 @@ definePageMeta({
       const path = [to.path, encodeURIComponent(slug)].join('/')
       return navigateTo({ path, query }, { replace: true })
     }
+    // No link shows a page that is somebody's own.
+    if (isPrivatePageKey(String(to.params.page))) throw pageError({ status: 404 })
     // Read BEFORE the layout draws: the header and footer call `useNavigation`,
     // which reads `useBuilderCanvasPreview`. Setting it in the page's setup ran
     // after the layout's navbar had already rendered the published menu on the

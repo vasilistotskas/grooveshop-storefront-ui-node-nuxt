@@ -445,7 +445,7 @@ const productAccordionItems = computed<AccordionItem[]>(() => [
             :label="assurances.label.value"
           />
 
-          <LazyPageSectionOpenSlot
+          <PageSectionOpenSlot
             v-if="extras"
             :group="extras"
           />

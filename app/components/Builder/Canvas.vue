@@ -54,6 +54,13 @@ watch(recordKind, () => {
  * editor asks for the preview itself and sends the answer.
  */
 const isPrivate = computed(() => builderDocumentPrivate(props.documentKey))
+/** The states that page can be looked at in (a cart with products, an empty one), and the one it is in: the first, on every page opened. */
+const pageStates = computed(() => isPrivate.value ? privatePageStates(parseBuilderDocumentKey(props.documentKey).name ?? '') : [])
+const pageState = ref<PrivatePageState>('full')
+const pageStateItems = computed(() => pageStates.value.map(value => ({ value, label: t(`states.${value}`) })))
+watch(() => props.documentKey, () => {
+  pageState.value = 'full'
+})
 
 /**
  * The store page that draws the document, asked for as the preview
@@ -67,7 +74,10 @@ const src = computed(() => {
   if (!path || findingWord.value) return undefined
   // As it is written: `localePath` knows the page by its name, and would open a
   // private page at its own address, with the person's own data.
-  if (isPrivate.value) return `${localizedPath(locale.value, path)}?${BUILDER_CANVAS_QUERY}`
+  if (isPrivate.value) {
+    const asked = pageState.value === 'full' ? '' : `${new URLSearchParams({ [BUILDER_PRIVATE_STATE_QUERY]: pageState.value })}&`
+    return `${localizedPath(locale.value, path)}?${asked}${BUILDER_CANVAS_QUERY}`
+  }
   const search = searches.value && newestRecord.value?.name ? `${new URLSearchParams({ query: builderPreviewWord(newestRecord.value.name) })}&` : ''
   return `${localePath(pathLocation(path), locale.value)}?${search}${BUILDER_CANVAS_QUERY}`
 })
@@ -418,6 +428,14 @@ const notDrawn = computed(() => props.preview !== undefined && state.value !== '
           variant="subtle"
           class="shrink-0"
         />
+        <USelect
+          v-if="pageStateItems.length"
+          v-model="pageState"
+          :items="pageStateItems"
+          :aria-label="t('states.label')"
+          size="sm"
+          class="shrink-0"
+        />
       </div>
       <UFieldGroup
         role="group"
@@ -658,6 +676,11 @@ el:
     title: Κάποια στοιχεία δεν φορτώθηκαν
     description: Μια ενότητα της σελίδας, της κεφαλίδας ή του υποσέλιδου μπορεί να λείπει ή να φαίνεται άδεια. Δεν άλλαξε τίποτα σε όσα έχετε φτιάξει.
   sample: Δεδομένα δείγματος
+  states:
+    label: Τι δείχνει η σελίδα
+    full: Με προϊόντα
+    empty: Άδειο
+    sold-out: Με εξαντλημένα
   unanswered:
     title: Κάτι λείπει από την προεπισκόπηση
     description: "Η σελίδα ζήτησε στοιχεία που τα δείγματα δεν έχουν. Στο κατάστημα εμφανίζεται κανονικά. Αν μας γράψετε, στείλτε και αυτό:"
@@ -740,6 +763,11 @@ en:
     title: Some content didn't load
     description: A section of the page, the header or the footer may be missing or look empty. Nothing you made has changed.
   sample: Sample data
+  states:
+    label: What the page shows
+    full: With products
+    empty: Empty
+    sold-out: With sold out products
   unanswered:
     title: Something is missing from the preview
     description: "The page asked for data the samples don't have. Your store shows it as usual. If you write to us, include this:"

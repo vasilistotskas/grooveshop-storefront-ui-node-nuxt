@@ -2,7 +2,7 @@ import type { Locator, Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { HERO_HEADING, SAVED, STORE_TEXT, productAddress, productStoreUpstream } from './productStore'
 import { DESIGNS, faults, hostOf } from './store'
-import { startStorefront } from './storefront'
+import { holdBack, startStorefront } from './storefront'
 import type { Storefront } from './storefront'
 
 /**
@@ -79,6 +79,28 @@ describe.concurrent.each(DESIGNS)('the product page in the design %s', (design) 
     const tops = await Promise.all(places.map(top))
     expect(tops).toEqual(tops.toSorted((a, b) => a - b))
     await page.close()
+  })
+
+  it.each(['components/PageSection/OpenSlotElements.vue', 'components/PageSection/Element/Ui.vue'])('buys, and opens from a link, while the open slot\'s script has not come: %s', async (script) => {
+    const visitor = await healthy.browser.newContext()
+    const { arrives } = await holdBack(visitor, script)
+    const page = await visitor.newPage()
+    await page.goto(healthy.url(design, productAddress('offered'), 'fails-slot'), { waitUntil: 'commit' })
+    await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
+    const added = page.waitForRequest(request => request.method() === 'POST' && request.url().includes('/api/cart/items'))
+    await buy(page).click()
+    expect((await added).postDataJSON()).toMatchObject({ product: 1, quantity: 1 })
+
+    const inside = await visitor.newPage()
+    await inside.goto(healthy.url(design, '/contact', 'fails-slot'))
+    await inside.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
+    await inside.evaluate(path => void window.useNuxtApp!().$router.push(path), productAddress('offered'))
+    await inside.locator('h1', { hasText: 'Προϊόν 1' }).waitFor()
+    expect(await whole(inside)).toEqual(WHOLE)
+    expect(await inside.getByText('Νέο', { exact: true }).count()).toBe(0)
+    arrives()
+    await inside.getByText('Νέο', { exact: true }).waitFor()
+    await visitor.close()
   })
 
   it('draws the element a merchant put in the open slot, and reports a slot that failed', async () => {

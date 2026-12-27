@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { PageKey } from '~/utils/variantRegistry'
 import { STATIC_LAYOUT_ROUTES } from '~~/shared/utils/staticLayoutRoutes'
 import type { StaticLayoutPageType } from '~~/shared/utils/staticLayoutRoutes'
-import { APP, readSource } from '../../helpers/sourceText'
+import { APP, appLabel, readSource, vueFiles } from '../../helpers/sourceText'
 
 /**
  * Every page of every store is built in the page builder: each page body
@@ -42,7 +42,9 @@ const TEMPLATES: Record<PageKey, readonly StaticLayoutPageType[] | typeof NOT_MO
   'email-unsubscribe': ['message'],
   'gift-cards-success': ['message'],
 
-  'cart': NOT_MOVED,
+  // `cart-page` draws the design's cart inside the template.
+  'cart-page': ['cart'],
+  'cart': ['cart'],
   'checkout': NOT_MOVED,
   'checkout-success': NOT_MOVED,
 
@@ -97,10 +99,10 @@ const TEMPLATES: Record<PageKey, readonly StaticLayoutPageType[] | typeof NOT_MO
   'account-subscriptions': NOT_MOVED,
 }
 /** How many wait. Lower it with the pull request that moves one; never raise it. */
-const WAITING = 51
+const WAITING = 50
 
-/** The bodies of the messages stand inside `message-page`, which reads the sections. */
-const OUTLETS: ReadonlySet<string> = new Set(['newsletter-confirm', 'product-alert-confirm', 'email-unsubscribe', 'gift-cards-success'])
+/** The bodies of the messages and each design's cart stand inside `message-page` and `cart-page`, which read the sections. */
+const OUTLETS: ReadonlySet<string> = new Set(['newsletter-confirm', 'product-alert-confirm', 'email-unsubscribe', 'gift-cards-success', 'cart'])
 
 const registry = readSource(resolve(APP, 'utils/variantRegistry.ts'))
 /** The page bodies of the registry that have a file of their own, in every design: `[page key, file]`. */
@@ -131,5 +133,12 @@ describe('page bodies and templates', () => {
       .filter(([key, file]) => readsSections(file) !== (TEMPLATES[key as PageKey] !== NOT_MOVED))
       .map(([key, file]) => `${key} in ${file}`)
     expect(wrong).toEqual([])
+  })
+
+  // Every visitor of every page downloads what a page file imports (`route-boot`, `shared/constants/clientChunks.ts`).
+  it('loads a page\'s body through the registry, never with the page file', () => {
+    const files = vueFiles(resolve(APP, 'pages'))
+    expect(files.length).toBeGreaterThan(50)
+    expect(files.filter(file => /<(?:Storefront|Webside)[A-Z]|import [^\n]+components\/(?:Storefront|variants)\//.test(readSource(file))).map(appLabel)).toEqual([])
   })
 })

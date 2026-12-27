@@ -1,5 +1,5 @@
 {
-  "hash": "d4c8c03aa1c40a62",
+  "hash": "28fb7aacc36ceac9",
   "blocks": [
     {
       "type": "about_content",
@@ -2105,6 +2105,46 @@
               "type": "card"
             }
           ]
+        }
+      ]
+    },
+    {
+      "type": "cart_main",
+      "version": 1,
+      "purpose": "The working part of the cart: the products in it with their stock warnings, the total, the checkout button with how the store delivers and is paid, the reminder of an order that waits for its payment, and what an empty cart says. The page always draws it once and first; other sections go below it. Its extras slot takes a few small elements under the products, such as a badge or a notice; an empty cart does not draw them.",
+      "accepts": [
+        1
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "translatable": [],
+      "refs": {},
+      "linkRefs": [],
+      "limits": {
+        "maxPerTemplate": 1
+      },
+      "children": {
+        "allowed": []
+      },
+      "static": {
+        "extras": "element_group"
+      },
+      "kinds": [
+        "section"
+      ],
+      "templates": [
+        "cart"
+      ],
+      "anchorOf": [
+        "cart"
+      ],
+      "presets": [
+        {
+          "id": "default"
         }
       ]
     },
@@ -8048,7 +8088,7 @@
     {
       "type": "product_suggestions",
       "version": 1,
-      "purpose": "Products suggested beside the one the visitor opened, chosen by the store's suggestion settings: related products, or replacements when it is sold out (webside shows the replacements beside the price instead). Only on the product page, once. It draws nothing while the store has suggestions turned off or there is nothing to suggest.",
+      "purpose": "Products suggested beside the one the visitor opened, chosen by the store's suggestion settings: related products, or replacements when it is sold out (webside shows the replacements beside the price instead). On the cart, products that go with what is in it, or popular ones when it is empty. Only on the product page and the cart, once. It draws nothing while the store has suggestions turned off or there is nothing to suggest.",
       "accepts": [
         1
       ],
@@ -8071,7 +8111,8 @@
         "section"
       ],
       "templates": [
-        "product"
+        "product",
+        "cart"
       ],
       "presets": [
         {
@@ -12771,6 +12812,7 @@
     "blog-category",
     "blog-post",
     "blog-post-middle",
+    "cart",
     "contact",
     "content-page",
     "feedback",
@@ -12794,6 +12836,7 @@
     "blog-category",
     "blog-post",
     "blog-post-middle",
+    "cart",
     "content-page",
     "message",
     "not-found",
@@ -12948,6 +12991,31 @@
       },
       "order": [
         "article"
+      ]
+    },
+    "cart": {
+      "sections": {
+        "cart_main": {
+          "type": "cart_main@1",
+          "settings": {},
+          "blocks": {
+            "cart_main-extras": {
+              "type": "element_group@1",
+              "settings": {}
+            }
+          },
+          "blockOrder": [
+            "cart_main-extras"
+          ]
+        },
+        "product_suggestions": {
+          "type": "product_suggestions@1",
+          "settings": {}
+        }
+      },
+      "order": [
+        "cart_main",
+        "product_suggestions"
       ]
     },
     "contact": {
@@ -13115,12 +13183,24 @@
   },
   "templatesAnchorFirst": [
     "blog-post",
+    "cart",
     "content-page",
     "message",
     "not-found",
     "product"
   ],
   "templateAccepts": {
+    "cart": [
+      "cta_banner",
+      "divider",
+      "faq",
+      "media_text",
+      "product_suggestions",
+      "rich_text",
+      "spacer",
+      "store_assurances",
+      "trust_badges"
+    ],
     "message": [
       "cta_banner",
       "divider",

@@ -1,3 +1,9 @@
+# [3.440.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.439.0...v3.440.0) (2026-12-26)
+
+### Features
+
+* **builder:** the cart is a template of the page builder ([#959](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/959)) ([f396b71](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/f396b711877a8dbdc78b78c59cbcc222c50aa3a4))
+
 # [3.439.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.438.1...v3.439.0) (2026-12-26)
 
 ### Features

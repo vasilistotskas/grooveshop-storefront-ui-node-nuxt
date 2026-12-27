@@ -32,7 +32,7 @@ export function builderUnsavedPages(stored: readonly string[], tenant: Pick<Tena
   const blocked = blockedFeaturePaths(tenant)
   return staticLayoutPageTypesFor(tenant?.schemaName ?? '')
     .filter(page => !stored.includes(builderDocumentKey('template', page)) && !stored.includes(builderDocumentKey('page', page)))
-    .filter(page => !isFeaturePathBlocked(staticLayoutAddress(page) ?? '/', blocked))
+    .filter(page => !isFeaturePathBlocked(staticLayoutAddress(page) ?? layoutOutletPreview(page) ?? '/', blocked))
     .map(page => builderDocumentKey('template', page))
 }
 

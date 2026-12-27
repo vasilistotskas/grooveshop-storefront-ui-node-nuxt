@@ -283,8 +283,8 @@ function readRegistries(appDir: string): Registries {
   const sectionVariants = new Map<string, Map<string, string>>()
   for (const [key, file] of sections) {
     const [type, schema, ...rest] = key.split('@') as [string, string | undefined, ...string[]]
-    if (rest.length > 0 || !/^\w+$/.test(type) || (schema !== undefined && !/^\w+$/.test(schema))) {
-      throw new Error(`${COMPONENT_REGISTRY}: section key '${key}' is not <type> or <type>@<schema>`)
+    if (rest.length > 0 || !/^\w+(?::[\w-]+)?$/.test(type) || (schema !== undefined && !/^\w+$/.test(schema))) {
+      throw new Error(`${COMPONENT_REGISTRY}: section key '${key}' is not <type>[:<page>][@<schema>]`)
     }
     if (schema === undefined) sectionBase.set(type, file)
     else addVariant(sectionVariants, schema, type, file)

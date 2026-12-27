@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs'
 import { createInterface } from 'node:readline'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright-core'
-import type { Browser } from 'playwright-core'
+import type { Browser, BrowserContext } from 'playwright-core'
 import { BROWSER_ACCEPT, requestAs, startFakeDjango } from '../helpers/e2e'
 import type { FakeDjangoHandler, HostResponse } from '../helpers/e2e'
 import { browserStoreUpstream, faults, hostOf } from './store'
@@ -130,6 +130,16 @@ export function chunkOfPackage(path: string): string {
   const module = Object.keys(manifest).find(key => key.endsWith(`/node_modules/${path}`))
   if (!module) throw new Error(`The build has no script of ${path}`)
   return chunkOf(module)
+}
+
+/** Holds back the script of the module at `path` under `app/`, on every page of `visitor`, until `arrives` is called. */
+export async function holdBack(visitor: BrowserContext, path: string): Promise<{ arrives: () => void }> {
+  const { promise, resolve } = Promise.withResolvers<true>()
+  await visitor.route(`**${chunkOf(path)}`, async (route) => {
+    await promise
+    await route.continue()
+  })
+  return { arrives: () => resolve(true) }
 }
 
 const componentChunks = new Set(Object.entries(manifest).filter(([path]) => path.startsWith('components/')).map(([, { file }]) => chunkUrl(file)))

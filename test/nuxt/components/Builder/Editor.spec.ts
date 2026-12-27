@@ -257,7 +257,16 @@ describe('the page editor', () => {
     const options = [...document.querySelectorAll('[role="option"]')].map(option => option.textContent?.trim())
 
     // Every template of the design is there though the store has saved none of them.
-    expect(options).toEqual(['Σχετικά με εμάς', 'Επικοινωνία', 'Σελίδα κειμένου', 'Feedback', 'Αρχική σελίδα', 'Σελίδα μηνύματος', 'Η σελίδα δεν βρέθηκε', 'Σελίδα προϊόντος', 'Προϊόντα', 'Σελίδα κατηγορίας', 'Αναζήτηση', 'Όραμα', 'Υπαναχώρηση', '/summer-sale'])
+    expect(options).toEqual(['Σχετικά με εμάς', 'Καλάθι', 'Επικοινωνία', 'Σελίδα κειμένου', 'Feedback', 'Αρχική σελίδα', 'Σελίδα μηνύματος', 'Η σελίδα δεν βρέθηκε', 'Σελίδα προϊόντος', 'Προϊόντα', 'Σελίδα κατηγορίας', 'Αναζήτηση', 'Όραμα', 'Υπαναχώρηση', '/summer-sale'])
+  })
+
+  it('offers a link to send of a page, and of none that is somebody\'s own', async () => {
+    const offered = async (route: string) => (await open(route)).find('button[aria-label="Κοινή προεπισκόπηση"]').exists()
+
+    expect(await offered('/_builder?doc=template:home')).toBe(true)
+    // Nobody has saved the cart: the editor opens it as the store draws it.
+    expect(await offered('/_builder?doc=template:cart')).toBe(false)
+    expect(useBuilderEditorStore().status).toBe('ready')
   })
 
   describe('for STAFF, who may look but not change', () => {

@@ -10,6 +10,7 @@ import Summary from '~/components/Cart/Summary.vue'
 import { useCartStore } from '~/stores/cart'
 import { makeCart } from '~~/test/fixtures/cart'
 import { makeProduct } from '~~/test/fixtures/product'
+import { createViewportMock } from '~~/test/helpers/intersection'
 import { setTenant, setTenantFeatures, setTenantPreferences } from '~~/test/helpers/tenant'
 import { REPO, parseSfc } from '~~/test/helpers/sourceText'
 import { wholesalePricing } from '~~/test/helpers/wholesale'
@@ -214,6 +215,19 @@ describe('Cart/Drawer', () => {
       'Προσθήκη του «Προϊόν 7» στο καλάθι',
       'Προσθήκη του «Προϊόν 8» στο καλάθι',
     ])
+  })
+
+  it('counts them as shown once they are in sight in the drawer', async () => {
+    const viewport = createViewportMock()
+    vi.stubGlobal('IntersectionObserver', viewport.Observer)
+    api.routes({ ...NO_POLICY, '/api/recommendations': () => suggestions([makeProduct({ id: 7 })]), '/api/analytics/recommendation-event': () => ({ detail: 'ok', impressionId: '7c4f1e2a-9b3d-4a5c-8e6f-1a2b3c4d5e6f' }) })
+    await mountDrawer()
+    expect(api.callsTo('/api/analytics/recommendation-event')).toEqual([])
+
+    viewport.enter(panel().querySelector('[data-add]')!.closest('section')!)
+    await flushPromises()
+    expect(api.callsTo('/api/analytics/recommendation-event')).toHaveLength(1)
+    vi.unstubAllGlobals()
   })
 
   it('does not ask while the drawer is closed, and asks once it opens', async () => {

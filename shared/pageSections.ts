@@ -213,6 +213,7 @@ export function sectionDrawsBand(section: SectionLike): boolean {
     case 'message_result':
     case 'not_found':
     case 'search_results':
+    case 'cart_main':
     case 'product_main':
     case 'product_reviews':
     case 'product_suggestions':
@@ -220,6 +221,15 @@ export function sectionDrawsBand(section: SectionLike): boolean {
     default:
       return false
   }
+}
+
+/**
+ * The sections with every video in their texts left a link: for a page whose
+ * address holds a key, or that is somebody's own, where no other site is asked
+ * for anything.
+ */
+export function videosAsLinks(sections: readonly BuilderSection[]): BuilderSection[] {
+  return sections.map(section => ({ ...section, embeddedVideos: [] }))
 }
 
 /**

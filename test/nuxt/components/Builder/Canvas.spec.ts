@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { defineComponent, h, ref } from 'vue'
-import { UApp } from '#components'
+import { UApp, USelect } from '#components'
 // The page at the route of these mounts, loaded before a test waits for one.
 import '~/components/Builder/Shell.vue'
 import BuilderCanvas from '~/components/Builder/Canvas.vue'
@@ -201,10 +201,34 @@ describe('the canvas of a private page', () => {
     wrapper.unmount()
   })
 
+  it('is shown in the state the person picks, and as it opens again on another page', async () => {
+    api.routes({ '/api/builder/preview': PREVIEW })
+    const documentKey = ref('template:cart')
+    const wrapper = await mountSuspended(defineComponent({
+      setup: () => () => h(UApp, null, { default: () => h(BuilderCanvas, { documentKey: documentKey.value }) }),
+    }), { route: '/_builder' })
+    const src = () => wrapper.get('iframe').attributes('src')
+    const picker = wrapper.getComponent(USelect)
+    expect((picker.props() as { items: unknown }).items).toEqual([{ value: 'full', label: 'Με προϊόντα' }, { value: 'empty', label: 'Άδειο' }, { value: 'sold-out', label: 'Με εξαντλημένα' }])
+
+    picker.vm.$emit('update:modelValue', 'sold-out')
+    await flushPromises()
+    expect(src()).toBe(`/_builder/template/cart?state=sold-out&${BUILDER_CANVAS_QUERY}`)
+
+    documentKey.value = 'template:checkout'
+    await flushPromises()
+    expect(src()).toBe(`/_builder/template/checkout?${BUILDER_CANVAS_QUERY}`)
+    expect(wrapper.findComponent(USelect).exists()).toBe(false)
+    documentKey.value = 'template:cart'
+    await flushPromises()
+    expect(src()).toBe(`/_builder/template/cart?${BUILDER_CANVAS_QUERY}`)
+  })
+
   it('is no other page: that one draws its own copies and is no sample', async () => {
     api.routes({})
     const wrapper = await mount('template:contact')
     await flushPromises()
     expect(wrapper.text()).not.toContain('Δεδομένα δείγματος')
+    expect(wrapper.findComponent(USelect).exists()).toBe(false)
   })
 })

@@ -176,6 +176,7 @@ const UDrawer = resolveComponent('UDrawer')
 
         <section
           v-if="suggestions.length"
+          ref="suggestionStrip"
           class="flex flex-col gap-3"
         >
           <h3 class="text-sm font-semibold text-highlighted">
