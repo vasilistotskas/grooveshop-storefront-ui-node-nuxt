@@ -29,11 +29,6 @@ export const HEADING_SECTION_TYPES: ReadonlySet<string> = new Set([
   'hero_banner',
   // Its `heading` and `headingAccent` are the two lines of one h1.
   'hero_showcase',
-  // The full pages of webside's own design open with a hero of fixed copy.
-  'about_content',
-  'vision_content',
-  'what_is_microlearning',
-  'why_microlearning',
 ])
 
 /**

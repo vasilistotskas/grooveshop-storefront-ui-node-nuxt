@@ -57,7 +57,7 @@ describe('a second trail', () => {
   const copy = { draft: page({ a: node('free_section', { one: crumb() }) }), i18n: {} }
 
   it('is refused by the editor\'s library, and by a copy of what holds the first', () => {
-    const offer = builderLibraryOffers(copy, 'template:contact', { parentId: 'a' }, registry, () => true, 'default').find(({ definition }) => definition.type === TRAIL_TYPE)
+    const offer = builderLibraryOffers(copy, 'template:contact', { parentId: 'a' }, registry, () => true).find(({ definition }) => definition.type === TRAIL_TYPE)
     expect(offer?.refusal).toBe('perTemplate')
     expect([canDuplicateNode(copy, 'one', registry), canDuplicateNode(copy, 'a', registry)]).toEqual([false, false])
   })
@@ -66,7 +66,7 @@ describe('a second trail', () => {
 describe('pageTakesTrail', () => {
   it.each([
     ['contact', 'default', true], ['offers', 'default', true], ['offers', 'webside', false], ['search', 'webside', true],
-    ['home', 'default', false], ['blog-post', 'default', true], ['blog-post-middle', 'default', false], ['summer-sale', 'default', false], [undefined, 'default', false],
+    ['home', 'default', false], ['blog-post', 'default', true], ['blog-post-middle', 'default', false], ['summer-sale', 'default', true], ['summer-sale', 'webside', true], [undefined, 'default', false],
   ])('%s in the design %s: %s', (name, design, takes) => {
     expect(pageTakesTrail(name, design)).toBe(takes)
   })

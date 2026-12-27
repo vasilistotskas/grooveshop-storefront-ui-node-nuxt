@@ -92,23 +92,6 @@ describe('defineBlock', () => {
     expect(() => define({ version })).toThrow(/integer of 1 or more/)
   })
 
-  describe('designs', () => {
-    const base = { type: 'only', purpose: 'A block for a test.', version: 1, kinds: ['section'] as ['section'], schema: z.object({}) }
-
-    it('keeps the designs a block exists for, and none when it names none', () => {
-      expect(defineBlock({ ...base, designs: ['webside'] }).designs).toEqual(['webside'])
-      expect(defineBlock(base).designs).toBeUndefined()
-    })
-
-    it.each([
-      ['an empty list', []],
-      ['a repeated design', ['webside', 'webside']],
-      ['a name that is no tenant schema', ['web-side']],
-    ])('refuses %s', (_case, designs) => {
-      expect(() => defineBlock({ ...base, designs })).toThrow('defineBlock(only): designs')
-    })
-  })
-
   it('refuses a repeated kind', () => {
     expect(() => define({ kinds: ['section', 'section'] })).toThrow(/distinct/)
   })
@@ -270,10 +253,6 @@ describe('defineBlock', () => {
       ['a design that leaves out a required setting', { webside: ['subtitle'] }, /leaves out the required title/],
     ])('refuses %s', (_case, designSettings, message) => {
       expect(() => define({ schema: designSchema, editor: { designSettings } })).toThrow(message)
-    })
-
-    it('refuses a design the block is not drawn in', () => {
-      expect(() => define({ schema: designSchema, designs: ['webside'], editor: { designSettings: { other: ['title'] } } })).toThrow(/names "other", which is not a design that draws the block/)
     })
   })
 

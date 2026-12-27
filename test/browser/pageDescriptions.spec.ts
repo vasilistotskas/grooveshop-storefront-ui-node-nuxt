@@ -23,14 +23,13 @@ const WRITTEN = 'Πώς επιστρέφεις μια παραγγελία, όπ
 
 const section = (type: string, settings: Record<string, unknown> = {}) => ({ type: `${type}@${realBlocks.find(block => block.type === type)!.version}`, settings })
 const text = (words: string) => section('rich_text', { content: `<p>${words}</p>` })
-/** webside's about and vision pages are sections of its own design with fixed copy; another store writes its own. */
-const PAGES = (design: Design): Record<string, { settings?: Record<string, string>, section: ReturnType<typeof section> }> => ({
+const PAGES: Record<string, { settings?: Record<string, string>, section: ReturnType<typeof section> }> = {
   'home': { section: text('Κείμενο της αρχικής.') },
-  'about': { section: design === 'webside' ? section('about_content') : text('Ποιοι είμαστε.') },
-  'vision': { section: design === 'webside' ? section('vision_content') : text('Τι θέλουμε να πετύχουμε.') },
+  'about': { section: text('Ποιοι είμαστε.') },
+  'vision': { section: text('Τι θέλουμε να πετύχουμε.') },
   'weekly-mail': { settings: { seoTitle: TITLE }, section: section('newsletter_signup', { heading: 'Στο email σου', description: 'Οι νέοι οδηγοί, μία φορά την εβδομάδα.' }) },
   'described': { settings: { seoDescription: WRITTEN }, section: text('Το κείμενο της σελίδας.') },
-})
+}
 const DOCUMENTS = ['terms', 'privacy', 'cookies', 'return-policy'].map((slug, index) => makeContentPage({
   id: index + 1,
   slug,
@@ -45,7 +44,7 @@ function upstream(req: IncomingMessage, res: ServerResponse, url: URL): void {
     return sendJson(res, { ...storeWithFeatures([], host), schemaName: SCHEMA[design], storeName: 'Κατάστημα', storeDescription: GENERAL })
   }
   const key = path.match(/^\/builder\/published\/(.+)$/)?.[1]
-  const page = design && key ? PAGES(design)[key] : undefined
+  const page = design && key ? PAGES[key] : undefined
   if (page) {
     return sendJson(res, { release: 1, locale: 'el', embeddedVideos: [], theme: null, groups: {}, page: { key: `page:${key}`, version: 1, settings: page.settings ?? {}, sections: { own: page.section }, order: ['own'] } })
   }

@@ -8,7 +8,7 @@ import BuilderInspector from '~/components/Builder/Inspector.vue'
 import BuilderOutline from '~/components/Builder/Outline.vue'
 import outlineSource from '~/components/Builder/Outline.vue?raw'
 import pageSettingsSource from '~/components/Builder/PageSettings.vue?raw'
-import { PAGE_ANCHORS, standardPageTypes, staticLayoutPageTypesFor } from '~~/shared/utils/staticLayoutRoutes'
+import { PAGE_ANCHORS, STATIC_LAYOUT_PAGE_TYPES, standardPageTypes } from '~~/shared/utils/staticLayoutRoutes'
 import type { AnchoredPageType } from '~~/shared/utils/staticLayoutRoutes'
 import { makeBuilderDocumentInvalidError, makeBuilderDocumentRow, makeBuilderProblem } from '~~/test/fixtures/builderDocument'
 import { failWith } from '~~/test/helpers/api'
@@ -172,7 +172,7 @@ describe.each(['test', 'webside', 'ekfyseosfyteias'])('the way to the page setti
   const label = ({ texts, trail, standard }: { texts: boolean, trail: boolean, standard: boolean }) =>
     texts ? outline.t(standard ? 'pageSettings.textsAndStandard' : 'pageSettings.texts') : trail ? outline.t(standard ? 'pageSettings.trailAndStandard' : 'pageSettings.trail') : standard ? outline.t('pageSettings.standard') : undefined
 
-  it.each(staticLayoutPageTypesFor(schemaName))('is there on %s exactly when they hold something, and says what', async (page) => {
+  it.each(STATIC_LAYOUT_PAGE_TYPES)('is there on %s exactly when they hold something, and says what', async (page) => {
     for (const role of ['admin', 'staff'] as const) {
       resetBuilderEditorStores()
       const { button, pane } = await edit(`template:${page}`, role)

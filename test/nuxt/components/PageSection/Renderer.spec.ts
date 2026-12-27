@@ -2,7 +2,6 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import Renderer from '~/components/PageSection/Renderer.vue'
 import CtaBanner from '~/components/PageSection/CtaBanner.vue'
-import AboutContent from '~/components/variants/webside/PageSection/AboutContent.vue'
 import { makeBuilderSection } from '~~/test/fixtures/builderPage'
 import { setTenant } from '~~/test/helpers/tenant'
 import { makeResolvedImage } from '~~/test/fixtures/media'
@@ -57,17 +56,6 @@ describe('PageSection/Renderer', () => {
 
     await vi.waitFor(() => expect(wrapper.findComponent(CtaBanner).exists()).toBe(true))
     expect(wrapper.find(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`).exists()).toBe(false)
-  })
-
-  it('draws a section only one design has in that design, and nothing of it in the others', async () => {
-    setTenant({ schemaName: 'webside' })
-    const own = await mountSection(section('about_content'))
-    await vi.waitFor(() => expect(own.findComponent(AboutContent).exists()).toBe(true))
-
-    setTenant({ schemaName: 'test' })
-    const other = await mountSection(section('about_content'))
-    await vi.dynamicImportSettled()
-    expect(other.findComponent(AboutContent).exists()).toBe(false)
   })
 
   describe.each([

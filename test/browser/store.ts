@@ -1,7 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import el from '../../app/builder/labels/el.json'
-import { definitionsForDesign } from '../../server/utils/builderCatalogue'
 import { parseDocument } from '../../shared/builder/document'
 import { parsePointer } from '../../shared/builder/pointers'
 import { builderShareBody } from '../../app/utils/builderShare'
@@ -62,10 +61,9 @@ const blocks: ReadonlyMap<string, BlockDefinition> = new Map(realBlocks.map(bloc
 const presetText = (type: string, preset: string) =>
   (el.presets as Record<string, Record<string, Record<string, string>> | undefined>)[type]?.[preset]
 
-/** The sections a page of this design can hold; the menus (`groups`) are the chrome's, and what shows what its page loads is drawn there (`productStore.ts`, `listingStore.ts`, `blogStore.ts`). */
-export const pageSections = (design: Design): BlockDefinition[] =>
-  definitionsForDesign(realBlocks, SCHEMA[design])
-    .filter(block => block.kinds.includes('section') && !block.groups && !block.deprecated && !block.templates?.some(layoutRecordKind) && !block.anchorOf?.some(page => builderShareBody(page).key !== 'template-page'))
+/** The sections a page can hold; the menus (`groups`) are the chrome's, and what shows what its page loads is drawn there (`productStore.ts`, `listingStore.ts`, `blogStore.ts`). */
+export const PAGE_SECTIONS: readonly BlockDefinition[] = realBlocks
+  .filter(block => block.kinds.includes('section') && !block.groups && !block.deprecated && !block.templates?.some(layoutRecordKind) && !block.anchorOf?.some(page => builderShareBody(page).key !== 'template-page'))
 
 const LINK = { route: '/products' }
 /** Where the moving trust badges lead: someone else's page, which the store has nothing to answer for. */

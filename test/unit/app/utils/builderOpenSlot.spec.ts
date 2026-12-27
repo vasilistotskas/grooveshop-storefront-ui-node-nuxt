@@ -33,7 +33,7 @@ const withBadges = (count: number) => Array.from({ length: count }, (_, index) =
   (copy, index) => insertNode(copy, { parentId: SLOT_ID, index }, `b${index}`, badge),
   fresh(),
 )
-const offers = (copy: BuilderWorkingCopy) => builderLibraryOffers(copy, 'page:any', { parentId: SLOT_ID }, blocks, () => true, 'default')
+const offers = (copy: BuilderWorkingCopy) => builderLibraryOffers(copy, 'page:any', { parentId: SLOT_ID }, blocks, () => true)
 const slotChildren = (copy: BuilderWorkingCopy) => copy.draft.sections.hero!.blocks![SLOT_ID]!.blockOrder
 
 describe('an open slot of a section', () => {

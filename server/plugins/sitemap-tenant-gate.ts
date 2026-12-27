@@ -100,11 +100,8 @@ const GATED_ROUTES: readonly GatedRoute[] = [
     contentSlug: slug,
   })),
   // The layout-backed static routes that throw a hard 404 until the
-  // store publishes their layout (`requiresLayout`), and only webside
-  // has any of them: `seed_brand_pages` publishes its brand pages with
-  // the footer menu that links them. Every other tenant was advertising
-  // three 404s: demo and fyteia listed /vision,
-  // /what-is-microlearning and /why-microlearning. The others (home,
+  // store publishes their layout (`requiresLayout`), such as /vision,
+  // which stores that never made it were advertising. The others (home,
   // products, blog, contact, feedback) render a fallback and answer 200
   // without one, so they belong in every sitemap. A template every blog
   // post draws has no address of its own, and requires no layout.

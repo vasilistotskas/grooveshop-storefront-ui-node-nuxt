@@ -1,10 +1,5 @@
 {
   "blocks": {
-    "about_content": {
-      "label": "About us",
-      "description": "Who you are: a headline, your logo and links, with ready-made text.",
-      "words": "company who we are"
-    },
     "alert": {
       "label": "Alert",
       "description": "A coloured notice that catches the eye.",
@@ -774,21 +769,6 @@
         }
       }
     },
-    "vision_content": {
-      "label": "Our vision",
-      "description": "The company’s vision, with ready-made text.",
-      "words": "mission goal values"
-    },
-    "what_is_microlearning": {
-      "label": "What is microlearning",
-      "description": "Explains what microlearning is, with ready-made text.",
-      "words": "learning education"
-    },
-    "why_microlearning": {
-      "label": "Why microlearning",
-      "description": "Explains why microlearning works, with ready-made text.",
-      "words": "learning education benefits"
-    },
     "withdrawal_form": {
       "label": "Withdrawal form"
     },
@@ -1345,9 +1325,7 @@
     "feedback": "Feedback",
     "withdrawal": "Withdrawal",
     "about": "About us",
-    "vision": "Vision",
-    "what-is-microlearning": "What is microlearning",
-    "why-microlearning": "Why microlearning"
+    "vision": "Vision"
   },
   "settings": {
     "action": {

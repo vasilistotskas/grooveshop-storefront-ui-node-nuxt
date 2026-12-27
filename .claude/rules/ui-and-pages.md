@@ -399,7 +399,8 @@ takes as its class). A page's body draws its breadcrumb inside one, in every des
 `useBuilderSections` says where the store has it (`usePageTrail`): at the top of a page
 that says nothing of it, nowhere with the page setting `hideTrail` (a hidden section never
 reaches the storefront, so the choice is the page's), or in the section that shows the
-`page_trail` element, which draws the same breadcrumb. The server says which one that is
+`page_trail` element, which draws the same breadcrumb. A page the store made has a trail
+only there: home, then the page (`useCustomPage`). The server says which one that is
 (`shared/builder/trail.ts: withPlacedTrail`, one for each page): never one in a window, a
 tab, a slide or anything else that keeps it from someone, nor in a document that has no
 trail of its own (the band inside an article, a header). It draws nothing there and the

@@ -17,6 +17,8 @@
 const props = defineProps<{
   /** Override the route base name used to look the label up. */
   routeName?: string
+  /** The current page's name, for a page the catalogue cannot know: one the store made. */
+  label?: string
 }>()
 
 const { t, te } = useI18n()
@@ -42,13 +44,12 @@ const storeName = computed(
 const name = computed(
   () => props.routeName ?? ($routeBaseName(route) as string | undefined) ?? '',
 )
-const hasEntry = computed(
-  () => !!name.value && te(`breadcrumb.items.${name.value}.label`),
-)
+const key = computed(() => `breadcrumb.items.${name.value}`)
+const label = computed(() => props.label
+  ?? (name.value && te(`${key.value}.label`) ? t(`${key.value}.label`, { storeName: storeName.value }) : undefined))
 
 const items = computed(() => {
-  if (!hasEntry.value) return []
-  const key = `breadcrumb.items.${name.value}`
+  if (label.value === undefined) return []
   return [
     {
       to: localePath('index'),
@@ -57,8 +58,8 @@ const items = computed(() => {
     },
     {
       to: route.path,
-      label: t(`${key}.label`, { storeName: storeName.value }),
-      icon: te(`${key}.icon`) ? t(`${key}.icon`) : undefined,
+      label: label.value,
+      icon: te(`${key.value}.icon`) ? t(`${key.value}.icon`) : undefined,
       current: true,
     },
   ]
