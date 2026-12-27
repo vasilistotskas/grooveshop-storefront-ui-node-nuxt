@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
-import { UAlert, UButton, UChip, UModal, UPinInput, URadioGroup } from '#components'
+import { UAlert, UButton, UChip, UInputMenu, UInputNumber, UModal, UPinInput, URadioGroup, USelect, USelectMenu, UTextarea } from '#components'
 import designPlugin from '~/plugins/design'
 import { validTenantConfig } from '~~/test/fixtures/tenantConfig'
 
@@ -145,6 +145,68 @@ describe('design plugin', () => {
     const box = wrapper.find('[data-slot="base"]').attributes('class')?.split(' ') ?? []
     expect(box).toEqual(expect.arrayContaining(['h-14', 'w-12', 'font-mono', 'ring-default']))
     expect(box).not.toContain('text-base')
+  })
+
+  it('gives select, selectMenu, textarea, inputNumber and inputMenu the same field shape, height and focus as input', async () => {
+    // happy-dom computes no layout or colours, so the resolved classes are the contract.
+    useState('tenant').value = validTenantConfig('demo.example', { schemaName: 'demo' })
+    run()
+
+    const shared = [
+      'rounded-sm',
+      'ring-default',
+      'focus-visible:outline-0',
+      'focus-visible:ring-2',
+      'focus-visible:ring-secondary',
+      'md:text-[0.9375rem]',
+    ]
+
+    const select = await mountSuspended(USelect, { props: { items: ['A', 'B'] } })
+    const selectClasses = select.find('[data-slot="base"]').attributes('class')?.split(' ') ?? []
+    expect(selectClasses).toEqual(expect.arrayContaining([...shared, 'h-11', 'px-3.5']))
+    expect(selectClasses).not.toContain('rounded-md')
+    expect(selectClasses).not.toContain('ring-accented')
+    expect(selectClasses).not.toContain('md:text-sm')
+
+    const selectMenu = await mountSuspended(USelectMenu, { props: { items: ['A', 'B'] } })
+    const selectMenuClasses = selectMenu.find('[data-slot="base"]').attributes('class')?.split(' ') ?? []
+    expect(selectMenuClasses).toEqual(expect.arrayContaining([...shared, 'h-11', 'px-3.5']))
+    expect(selectMenuClasses).not.toContain('rounded-md')
+
+    const textarea = await mountSuspended(UTextarea, { props: { rows: 4 } })
+    const textareaClasses = textarea.find('[data-slot="base"]').attributes('class')?.split(' ') ?? []
+    expect(textareaClasses).toEqual(expect.arrayContaining([...shared, 'min-h-11', 'px-3.5', 'py-2.5']))
+    expect(textareaClasses).not.toContain('h-11')
+    expect(textareaClasses).not.toContain('rounded-md')
+
+    const number = await mountSuspended(UInputNumber, { props: { modelValue: 2 } })
+    const numberClasses = number.find('[data-slot="base"]').attributes('class')?.split(' ') ?? []
+    expect(numberClasses).toEqual(expect.arrayContaining([...shared, 'h-11', 'ps-11', 'pe-11']))
+    expect(numberClasses).not.toContain('rounded-md')
+
+    const plainNumber = await mountSuspended(UInputNumber, { props: { modelValue: 2, increment: false, decrement: false } })
+    const plainNumberClasses = plainNumber.find('[data-slot="base"]').attributes('class')?.split(' ') ?? []
+    expect(plainNumberClasses).toEqual(expect.arrayContaining([...shared, 'h-11', 'px-3.5']))
+    expect(plainNumberClasses).not.toContain('ps-11')
+    expect(plainNumberClasses).not.toContain('pe-11')
+
+    const inputMenu = await mountSuspended(UInputMenu, { props: { items: ['A', 'B'] } })
+    const inputMenuClasses = inputMenu.find('[data-slot="base"]').attributes('class')?.split(' ') ?? []
+    expect(inputMenuClasses).toEqual(expect.arrayContaining([...shared, 'min-h-11', 'px-3.5']))
+    expect(inputMenuClasses).not.toContain('rounded-md')
+
+    const multiMenu = await mountSuspended(UInputMenu, { props: { items: ['A', 'B'], multiple: true } })
+    const multiMenuClasses = multiMenu.find('[data-slot="base"]').attributes('class')?.split(' ') ?? []
+    expect(multiMenuClasses).toEqual(expect.arrayContaining([
+      'rounded-sm',
+      'ring-default',
+      'min-h-11',
+      'px-3.5',
+      'has-focus-visible:outline-0',
+      'has-focus-visible:ring-2',
+      'has-focus-visible:ring-secondary',
+      'md:text-[0.9375rem]',
+    ]))
   })
 
   it('leaves webside on the base app config', () => {

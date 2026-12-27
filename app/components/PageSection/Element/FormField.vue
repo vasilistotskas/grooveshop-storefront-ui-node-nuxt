@@ -50,15 +50,8 @@ const autocomplete = computed(() => (props.part.autocomplete ?? props.part.type)
 const longest = computed(() => longestAnswer(props))
 const bounds = computed(() => storeFormBounds(props.part, props.today))
 
-/** What the design gives a line of text, for the fields its theme leaves out: a form's stand side by side, as tall and as round as each other. */
-const { ui } = useAppConfig()
-const LIKE_AN_INPUT = [themeClasses(ui, 'input', 'slots', 'base'), themeClasses(ui, 'input', 'variants', 'size', 'md', 'base')]
-const SELECT = { base: LIKE_AN_INPUT }
-const TEXTAREA = { base: [LIKE_AN_INPUT, 'h-auto'] }
 /** The browser's own parts of it: dark on a dark ground, a band's too, and no taller than a line of text. */
 const PICKED = { base: 'dark:scheme-dark [&::-webkit-calendar-picker-indicator]:p-0 [&::-webkit-datetime-edit]:leading-5' }
-/** Its two buttons stand in it, one at each end. */
-const NUMBER = { base: [LIKE_AN_INPUT, 'px-11'] }
 
 /** That it must be answered is a word here, not a star. */
 const LEGEND = { legend: 'mb-2 after:hidden', label: 'wrap-anywhere', description: 'whitespace-pre-line text-toned' }
@@ -116,7 +109,6 @@ const picked = computed({ get: () => text.value, set: next => text.value = next 
       :required="required"
       :disabled="disabled"
       autoresize
-      :ui="TEXTAREA"
       class="w-full"
     />
     <UInput
@@ -142,7 +134,6 @@ const picked = computed({ get: () => text.value, set: next => text.value = next 
       disable-wheel-change
       :required="required"
       :disabled="disabled"
-      :ui="NUMBER"
       class="w-full"
     />
     <USelect
@@ -153,7 +144,6 @@ const picked = computed({ get: () => text.value, set: next => text.value = next 
       :placeholder="(part.placeholder as string | undefined) || t('choose')"
       :required="required"
       :disabled="disabled"
-      :ui="SELECT"
       class="w-full"
     />
     <UInputRating

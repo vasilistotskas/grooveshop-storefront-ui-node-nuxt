@@ -18,6 +18,45 @@
  * badges are pills, inputs have a 12 px radius (`rounded-sm` on a
  * 0.75 rem `--ui-radius`) and cards 18 px (`rounded-md`).
  */
+const FIELD_FOCUS = {
+  // Focus is the line turning accent, two pixels wide, rather than
+  // an outline floating off a field.
+  color: 'secondary' as const,
+  variant: ['outline' as const, 'subtle' as const],
+  class: 'focus-visible:outline-0 focus-visible:ring-2',
+}
+
+const FIELD_MD_TEXT = {
+  // 15px from `md` up. Phones keep Nuxt UI's 16px: anything smaller
+  // makes iOS zoom into the field on focus.
+  fixed: false,
+  size: 'md' as const,
+  class: 'md:text-[0.9375rem]',
+}
+
+/**
+ * The shared Volt shape for single-line fields (`input`, `select`, `selectMenu`):
+ * 44px tall at `md`, 12px corners (`rounded-sm` on a 0.75rem `--ui-radius`),
+ * plain `ring-default` at rest, and a 2px accent ring on focus.
+ */
+const VOLT_FIELD = {
+  slots: {
+    base: 'rounded-sm',
+  },
+  variants: {
+    size: {
+      md: { base: 'h-11 px-3.5 gap-2', leading: 'ps-3.5', trailing: 'pe-3.5' },
+    },
+    variant: {
+      outline: 'ring-default',
+    },
+  },
+  compoundVariants: [FIELD_FOCUS, FIELD_MD_TEXT],
+  defaultVariants: {
+    color: 'secondary' as const,
+  },
+}
+
 export const VOLT_UI = {
   container: {
     base: 'lg:px-12',
@@ -142,25 +181,71 @@ export const VOLT_UI = {
     },
   },
 
-  input: {
+  input: VOLT_FIELD,
+  select: VOLT_FIELD,
+  selectMenu: VOLT_FIELD,
+
+  textarea: {
     slots: {
       base: 'rounded-sm',
     },
     variants: {
       size: {
-        md: { base: 'h-11 px-3.5 gap-2', leading: 'ps-3.5', trailing: 'pe-3.5' },
+        // Multi-line fields grow with their rows; a one-row textarea still matches `h-11`.
+        md: { base: 'min-h-11 px-3.5 py-2.5 gap-2', leading: 'ps-3.5 inset-y-2.5', trailing: 'pe-3.5 inset-y-2.5' },
+      },
+      variant: {
+        outline: 'ring-default',
+      },
+    },
+    compoundVariants: [FIELD_FOCUS, FIELD_MD_TEXT],
+    defaultVariants: {
+      color: 'secondary',
+    },
+  },
+
+  inputNumber: {
+    slots: {
+      base: 'rounded-sm',
+    },
+    variants: {
+      size: {
+        md: 'h-11 px-3.5 gap-2',
       },
       variant: {
         outline: 'ring-default',
       },
     },
     compoundVariants: [
-      // Focus is the line turning accent, two pixels wide, rather than
-      // an outline floating off a field.
-      { color: 'secondary', variant: ['outline', 'subtle'], class: 'focus-visible:outline-0 focus-visible:ring-2' },
-      // 15px from `md` up. Phones keep Nuxt UI's 16px: anything smaller
-      // makes iOS zoom into the field on focus.
-      { fixed: false, size: 'md', class: 'md:text-[0.9375rem]' },
+      FIELD_FOCUS,
+      FIELD_MD_TEXT,
+      // Step buttons are Volt's 44px square `UButton`s, wider than Nuxt UI's 32px
+      // default, so `md` reserves room on whichever end carries a button.
+      { decrement: true, size: 'md', class: 'ps-11' },
+      { increment: true, size: 'md', class: 'pe-11' },
+    ],
+    defaultVariants: {
+      color: 'secondary',
+    },
+  },
+
+  inputMenu: {
+    slots: {
+      base: 'rounded-sm',
+    },
+    variants: {
+      size: {
+        // `min-h-11` keeps a single-value combobox at 44px while letting `multiple` tags wrap.
+        md: { base: 'min-h-11 px-3.5 gap-2', leading: 'ps-3.5', trailing: 'pe-3.5' },
+      },
+      variant: {
+        outline: 'ring-default',
+      },
+    },
+    compoundVariants: [
+      FIELD_FOCUS,
+      { color: 'secondary', multiple: true, variant: ['outline', 'subtle'], class: 'has-focus-visible:outline-0 has-focus-visible:ring-2' },
+      FIELD_MD_TEXT,
     ],
     defaultVariants: {
       color: 'secondary',
