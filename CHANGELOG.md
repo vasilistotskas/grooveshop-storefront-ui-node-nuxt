@@ -1,3 +1,9 @@
+# [3.450.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.449.0...v3.450.0) (2026-12-27)
+
+### Features
+
+* **builder:** tables in a Text section, with a button to add and edit them ([#996](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/996)) ([8875d5b](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/8875d5bb4c263f7f3061ea8511420aaa7c88ecda)), closes [#989](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/989)
+
 # [3.449.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.448.4...v3.449.0) (2026-12-27)
 
 ### Features
