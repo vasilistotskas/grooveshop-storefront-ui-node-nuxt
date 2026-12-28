@@ -18,8 +18,9 @@
  *  - Prices and the fetched-set are per-IDENTITY: the
  *    b2b-pricing.client.ts plugin resets them on every login/logout/
  *    user switch, so a shared device can never show the previous
- *    customer's tier (and a new login re-fetches for already-mounted
- *    surfaces).
+ *    customer's tier, and the mounted surfaces are asked for again for
+ *    whoever signs in or takes the tab. A lookup's late answer is
+ *    dropped (`useSameShopper`).
  *  - Only 404/403 (feature dark / caller not in the program) halt for
  *    the session. A 401 is a transient session race — the ids stay
  *    wanted and re-fetch on the next auth transition.
@@ -50,24 +51,19 @@ function wantedState() {
   // surfaces display, not WHO is looking.
   return useState<Record<number, boolean>>('b2b-prices-wanted', () => ({}))
 }
-function sessionState() {
-  // Counts identity resets: an in-flight lookup whose answer arrives
-  // after a reset belongs to the previous shopper and writes nothing.
-  return useState<number>('b2b-prices-session', () => 0)
-}
 
 /** Reset the per-identity state (called by b2b-pricing.client.ts on
  * every auth transition). `wanted` is kept — the next activation
  * re-fetches it under the new identity. */
 export function resetB2BPricing(): void {
-  sessionState().value++
   pricesState().value = {}
   fetchedState().value = {}
   haltedState().value = false
 }
 
 export function useB2BPricing() {
-  const { loggedIn } = useUserSession()
+  const { loggedIn, user } = useUserSession()
+  const askedByShopper = useSameShopper()
   const wholesaleEnabled = useStoreFeature('wholesale')
   const { cart } = storeToRefs(useCartStore())
 
@@ -75,7 +71,6 @@ export function useB2BPricing() {
   const wanted = wantedState()
   const fetched = fetchedState()
   const halted = haltedState()
-  const session = sessionState()
 
   const active = computed(
     () => loggedIn.value && wholesaleEnabled.value && !halted.value,
@@ -92,7 +87,7 @@ export function useB2BPricing() {
     if (ids.length === 0) {
       return
     }
-    const askedIn = session.value
+    const sameShopper = askedByShopper()
     for (const id of ids) {
       fetched.value[id] = true
     }
@@ -100,7 +95,7 @@ export function useB2BPricing() {
       const rows = await $api('/api/b2b/prices', {
         query: { ids: ids.join(',') },
       })
-      if (session.value !== askedIn) {
+      if (!sameShopper()) {
         return
       }
       for (const row of rows ?? []) {
@@ -108,7 +103,7 @@ export function useB2BPricing() {
       }
     }
     catch (error) {
-      if (session.value !== askedIn) {
+      if (!sameShopper()) {
         return
       }
       const status = (error as { status?: number })?.status
@@ -150,11 +145,13 @@ export function useB2BPricing() {
     }
   }
 
-  // Late activation (session restored after mount on cached pages, or
-  // a login without navigation): replay everything the mounted
-  // surfaces already asked for.
-  watch(active, (value) => {
-    if (value) {
+  // Late activation (session restored after mount on cached pages, or a
+  // login without navigation), or another customer taking the tab without a
+  // sign-out: replay everything the mounted surfaces already asked for. The
+  // flush waits on a timer, so the plugin's reset of the previous shopper's
+  // state has landed by then.
+  watch([active, () => user.value?.id], ([isActive]) => {
+    if (isActive) {
       scheduleFlush()
     }
   })

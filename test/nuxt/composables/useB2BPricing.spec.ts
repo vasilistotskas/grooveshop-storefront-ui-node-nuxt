@@ -10,27 +10,31 @@ import { makeCart } from '~~/test/fixtures/cart'
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
 
 const { session } = vi.hoisted(() => ({
-  // Holder for a REACTIVE session flag — created inside the mock
-  // factory (Vue isn't importable in vi.hoisted). A plain object here
-  // would cache `active` as a dep-less computed and the composable's
-  // activation watcher (the late-session-restore path under test)
-  // would never fire.
-  session: { state: null as { loggedIn: boolean } | null },
+  // Holder for a REACTIVE session — created inside the mock factory
+  // (Vue isn't importable in vi.hoisted). A plain object here would
+  // cache `active` as a dep-less computed and the composable's watcher
+  // (the late-session-restore path under test) would never fire.
+  session: { state: null as { userId: number | null } | null },
 }))
 
-function setLoggedIn(value: boolean) {
+/** Who holds the tab: `null` is a guest. The app's own plugins watch it. */
+function setShopper(userId: number | null) {
   if (session.state) {
-    session.state.loggedIn = value
+    session.state.userId = userId
   }
+}
+
+function setLoggedIn(value: boolean) {
+  setShopper(value ? 1 : null)
 }
 
 mockNuxtImport('$api', () => api)
 mockNuxtImport('useUserSession', () => {
-  session.state ??= reactive({ loggedIn: false })
+  session.state ??= reactive({ userId: null })
   const state = session.state
   return () => ({
-    loggedIn: computed(() => state.loggedIn),
-    user: computed(() => (state.loggedIn ? { id: 1 } : null)),
+    loggedIn: computed(() => state.userId !== null),
+    user: computed(() => (state.userId === null ? null : { id: state.userId })),
     fetch: vi.fn().mockResolvedValue(undefined),
   })
 })
@@ -45,7 +49,7 @@ const PRICE_ROW = {
   discountPercent: 10,
 }
 
-const NEXT_IDENTITY_ROW = {
+const NEXT_SHOPPER_ROW = {
   productId: 1,
   netPrice: 80,
   finalPrice: 99.2,
@@ -248,87 +252,88 @@ describe('useB2BPricing', () => {
     expect(pricingOf(1, { finalPrice: 124 }).price).toBe(111.6)
   })
 
-  describe('late answers after resetB2BPricing', () => {
-    it('drops a late success after a reset and shows the next identity\'s own lookup', async () => {
-      setLoggedIn(true)
-      setTenantFeatures({ wholesale: true })
-      const first = deferred<B2bPrice[]>()
-      api.routes({ '/api/b2b/prices': () => first.promise })
+  it('asks for the mounted products again when another customer takes the tab', async () => {
+    setLoggedIn(true)
+    setTenantFeatures({ wholesale: true })
 
-      const { register, pricingOf, isWholesale } = b2bPricing()
-      register(1)
-      await vi.advanceTimersByTimeAsync(FLUSH_DELAY_MS)
-      expect(priceRequests().map(call => call.options.query.ids)).toEqual(['1'])
+    const { register, pricingOf } = b2bPricing()
+    register(1)
+    await vi.advanceTimersByTimeAsync(FLUSH_DELAY_MS)
+    expect(pricingOf(1, { finalPrice: 124 }).price).toBe(111.6)
 
-      resetB2BPricing()
-      first.resolve([PRICE_ROW])
-      await flushPromises()
+    api.routes({ '/api/b2b/prices': [NEXT_SHOPPER_ROW] })
+    setShopper(2) // no sign-out between the two
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(FLUSH_DELAY_MS)
 
-      expect(useState('b2b-prices').value).toEqual({})
-      expect(pricingOf(1, { finalPrice: 124 }).price).toBe(124)
-      expect(isWholesale(1)).toBe(false)
+    expect(priceRequests().map(call => call.options.query.ids)).toEqual(['1', '1'])
+    expect(pricingOf(1, { finalPrice: 124 }).price).toBe(99.2)
+  })
 
-      api.routes({ '/api/b2b/prices': [NEXT_IDENTITY_ROW] })
-      setLoggedIn(false)
-      await nextTick()
-      setLoggedIn(true)
-      await nextTick()
-      await vi.advanceTimersByTimeAsync(FLUSH_DELAY_MS)
-
-      expect(priceRequests().map(call => call.options.query.ids)).toEqual(['1', '1'])
-      expect(pricingOf(1, { finalPrice: 124 }).price).toBe(99.2)
-    })
-
-    it.each([
-      [403, 'program refusal'],
-      [404, 'feature dark'],
-      [401, 'transient error'],
-    ])('drops a late %i (%s) after a reset without halting or un-marking', async (status) => {
-      setLoggedIn(true)
-      setTenantFeatures({ wholesale: true })
-      const first = deferred<B2bPrice[]>()
-      api.routes({ '/api/b2b/prices': () => first.promise })
-
-      const { register, active, pricingOf } = b2bPricing()
-      register(1)
-      await vi.advanceTimersByTimeAsync(FLUSH_DELAY_MS)
-
-      resetB2BPricing()
-      first.reject(httpError(status))
-      await flushPromises()
-
-      expect(active.value).toBe(true)
-      expect(useState('b2b-prices-fetched').value).toEqual({})
-
-      api.routes({ '/api/b2b/prices': [NEXT_IDENTITY_ROW] })
-      setLoggedIn(false)
-      await nextTick()
-      setLoggedIn(true)
-      await nextTick()
-      await vi.advanceTimersByTimeAsync(FLUSH_DELAY_MS)
-
-      expect(pricingOf(1, { finalPrice: 124 }).price).toBe(99.2)
-    })
-
-    it.each([401, 403])('keeps the next identity\'s pending marks when an earlier lookup fails late with %i', async (status) => {
+  describe('an answer that comes once the shopper who asked is gone', () => {
+    /** The first customer's lookup of product 1 is out; the next one waits. */
+    async function askedByTheFirstCustomer() {
       setLoggedIn(true)
       setTenantFeatures({ wholesale: true })
       const first = deferred<B2bPrice[]>()
       const second = deferred<B2bPrice[]>()
-      const replies = [() => first.promise, () => second.promise, () => []]
-      api.routes({ '/api/b2b/prices': () => replies.shift()!() })
+      const replies = [() => first.promise, () => second.promise]
+      api.routes({ '/api/b2b/prices': () => replies.shift()?.() ?? [] })
 
-      const { register, active, pricingOf } = b2bPricing()
-      register(1)
+      const pricing = b2bPricing()
+      pricing.register(1)
       await vi.advanceTimersByTimeAsync(FLUSH_DELAY_MS)
+      return { ...pricing, first, second }
+    }
 
-      resetB2BPricing()
-      setLoggedIn(false)
-      await nextTick()
-      setLoggedIn(true)
+    async function takeTheTab(userId: number | null) {
+      setShopper(userId)
       await nextTick()
       await vi.advanceTimersByTimeAsync(FLUSH_DELAY_MS)
+    }
+
+    it('writes no price once they have signed out', async () => {
+      const { first } = await askedByTheFirstCustomer()
+      await takeTheTab(null)
+
+      first.resolve([PRICE_ROW])
+      await flushPromises()
+
+      expect(useState('b2b-prices').value).toEqual({})
+    })
+
+    it.each([401, 403, 404])('neither halts nor marks anything on a %i once they have signed out', async (status) => {
+      const { first } = await askedByTheFirstCustomer()
+      await takeTheTab(null)
+
+      first.reject(httpError(status))
+      await flushPromises()
+
+      expect(useState('b2b-prices-halted').value).toBe(false)
+      expect(useState('b2b-prices-fetched').value).toEqual({})
+    })
+
+    it.each([
+      ['another customer', 2],
+      ['the same account signed in again', 1],
+    ])('writes no price of theirs for %s, who signed in after them', async (_case, userId) => {
+      const { first, second, pricingOf } = await askedByTheFirstCustomer()
+      await takeTheTab(null)
+      await takeTheTab(userId)
       expect(priceRequests().map(call => call.options.query.ids)).toEqual(['1', '1'])
+
+      first.resolve([PRICE_ROW])
+      await flushPromises()
+      expect(useState('b2b-prices').value).toEqual({})
+
+      second.resolve([NEXT_SHOPPER_ROW])
+      await flushPromises()
+      expect(pricingOf(1, { finalPrice: 124 }).price).toBe(99.2)
+    })
+
+    it.each([401, 403, 404])('keeps the next customer\'s pending lookup on a late %i', async (status) => {
+      const { first, second, register, active, pricingOf } = await askedByTheFirstCustomer()
+      await takeTheTab(2)
 
       first.reject(httpError(status))
       await flushPromises()
@@ -340,36 +345,7 @@ describe('useB2BPricing', () => {
       await vi.advanceTimersByTimeAsync(FLUSH_DELAY_MS)
       expect(priceRequests().map(call => call.options.query.ids)).toEqual(['1', '1', '2'])
 
-      second.resolve([NEXT_IDENTITY_ROW])
-      await flushPromises()
-      expect(pricingOf(1, { finalPrice: 124 }).price).toBe(99.2)
-    })
-
-    it('ignores a late success that arrives while the next identity is already asking for the same product', async () => {
-      setLoggedIn(true)
-      setTenantFeatures({ wholesale: true })
-      const first = deferred<B2bPrice[]>()
-      const second = deferred<B2bPrice[]>()
-      const replies = [() => first.promise, () => second.promise]
-      api.routes({ '/api/b2b/prices': () => replies.shift()!() })
-
-      const { register, pricingOf } = b2bPricing()
-      register(1)
-      await vi.advanceTimersByTimeAsync(FLUSH_DELAY_MS)
-
-      resetB2BPricing()
-      setLoggedIn(false)
-      await nextTick()
-      setLoggedIn(true)
-      await nextTick()
-      await vi.advanceTimersByTimeAsync(FLUSH_DELAY_MS)
-
-      first.resolve([PRICE_ROW])
-      await flushPromises()
-      expect(useState('b2b-prices').value).toEqual({})
-      expect(pricingOf(1, { finalPrice: 124 }).price).toBe(124)
-
-      second.resolve([NEXT_IDENTITY_ROW])
+      second.resolve([NEXT_SHOPPER_ROW])
       await flushPromises()
       expect(pricingOf(1, { finalPrice: 124 }).price).toBe(99.2)
     })
