@@ -84,7 +84,7 @@ Pinia stores in `app/stores/`:
 - `auth` — Session, config, authenticators, 2FA state, social providers, has_usable_password detection
 - `cart` — Cart items, totals, stock validation (out-of-stock, limited stock detection, stock status messages)
 - `user` — User account data, addresses, favorites, reviews, orders
-- `user-notification` — The account notification list (the unseen count lives in `useUserNotification`)
+- `userNotification` — The account notification list (the unseen count lives in `useUserNotification`)
 - `tenant` — the resolved `TenantConfig` (hydrated by the `tenant` plugin; see `.claude/rules/multi-tenant.md`)
 
 ### Key Composables
@@ -114,7 +114,8 @@ GitHub Actions CI, the Docker publish workflow, semantic-release and the Dockerf
 ## Conventions
 
 - **Component structure**: `<script setup lang="ts">` → Types → Props → Composables → Constants → Computed → Methods → Lifecycle, then `<template>`, then `<style scoped>` (prefer Tailwind classes). Supports generics: `<script lang="ts" generic="T extends string | number">`
-- **Naming**: Components PascalCase, files kebab-case, functions camelCase, constants UPPER_SNAKE_CASE, types/interfaces PascalCase, composables `use[Feature].ts`, custom events kebab-case
+- **Naming**: Components are PascalCase; modules are camelCase after their exports, helpers inside `modules/<name>/` too; pages, layouts, middleware, plugins, `server/api` and `server/routes`, scripts and module entries are kebab-case. A block is `app/blocks/<snake_type>.block.ts`, and a spec takes the style of its source. The table of folders is `test/unit/source-rules/file-names.spec.ts`: a file in a folder it does not list fails.
+- **Identifiers**: Functions camelCase, constants UPPER_SNAKE_CASE, types/interfaces PascalCase, composables `use[Feature].ts`, custom events kebab-case
 - **Linting**: ESLint via `@nuxt/eslint` with stylistic rules + `eslint-plugin-better-tailwindcss` (with NuxtUI class ignores). Key relaxed rules: `no-explicit-any: off`, `ban-ts-comment: off`, `vue/no-v-html: off`, `vue/multi-word-component-names: off`, `vue/attribute-hyphenation: off`, `nuxt/prefer-import-meta: off`. Warns on: `vue/no-watch-after-await`, `vue/no-lifecycle-after-await`, and the `better-tailwindcss` recommended set over template `class` attributes, `:class` bindings, the `ui` prop and class-building calls (`tv`, `cn`, …). A class styled by plain CSS (a component's `<style>` rule) is unknown to the plugin: add it to the `no-unknown-classes` ignore list in `eslint.config.mjs`. The lint keeps `leading-*` apart from a text size on purpose (the config says why).
 - **TypeScript**: Strict mode with type checking enabled. Typed pages (`experimental.typedPages: true`). `RouteMapI18n` used for type-safe route names. Vite hoisted.
 - **Releases**: Semantic release on `main` branch with conventional commits (e.g., `feat:`, `fix:`, `chore:`)

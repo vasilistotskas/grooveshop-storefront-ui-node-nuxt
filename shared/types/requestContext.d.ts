@@ -3,7 +3,7 @@ import type { AuditableLogger } from 'evlog'
 import type { SupportedLocale } from '~~/i18n/locales'
 import type { TenantConfig } from '~~/shared/openapi/types.gen'
 import type { ThemeSettings } from '~~/shared/theme/settings'
-import type { TenantResult } from '~~/shared/types/TenantResult'
+import type { TenantResult } from '~~/shared/types/tenantResult'
 
 /**
  * What this app's server middleware and the evlog plugin put on every

@@ -40,7 +40,7 @@ export interface CheckoutShippingStepInputs {
 }
 
 // Brand metadata (icon, optional badge tagline) lives in
-// ``app/utils/shipping-methods.ts``. ``description`` is kept out of the item
+// ``app/utils/shippingMethods.ts``. ``description`` is kept out of the item
 // objects as ``descriptionText``: the cards render it in their own label
 // slot, and URadioGroup would otherwise ALSO render it as a separate
 // ``data-slot="description"`` paragraph.

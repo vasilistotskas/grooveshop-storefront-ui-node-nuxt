@@ -5,7 +5,7 @@
  * image on every store to the service again.
  */
 import { describe, it, expect } from 'vitest'
-import provider from '../../../../app/providers/media-stream'
+import provider from '../../../../app/providers/mediaStream'
 import { MEDIA_STREAM_AVIF_QUALITY } from '../../../../shared/utils/mediaStream'
 
 const BASE = 'https://assets.shop.test/media_stream-image'

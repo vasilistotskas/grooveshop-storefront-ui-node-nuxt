@@ -5,7 +5,7 @@ import type {
   PointsTransaction,
   ProductPoints,
 } from '~~/shared/openapi/types.gen'
-import type { LoyaltySettings } from '~~/shared/types/LoyaltySettings'
+import type { LoyaltySettings } from '~~/shared/types/loyaltySettings'
 import { FIXTURE_TIMESTAMP } from './product'
 
 /**
@@ -105,7 +105,7 @@ export function makeProductPoints(overrides: Partial<ProductPoints> = {}): Produ
 }
 
 /**
- * The storefront's own `LoyaltySettings` (`shared/types/LoyaltySettings.ts`),
+ * The storefront's own `LoyaltySettings` (`shared/types/loyaltySettings.ts`),
  * which `useLoyaltySettings` parses from the public settings payload, so
  * there is no generated schema to parse it against; the interface is the
  * contract. `makePublicValues` carries the same figures in the payload.

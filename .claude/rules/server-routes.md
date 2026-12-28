@@ -63,7 +63,7 @@ Nuxt 5 runs Nitro v3, which has no server auto-imports and no global
   An answer that says until when it holds names those moments in `validUntil`:
   its entry is then never served stale and never outlives one.
 - **evlog's wide-event logger is `event.context.log`** (typed in
-  `shared/types/request-context.d.ts`); evlog's `useLogger` is typed on h3's
+  `shared/types/requestContext.d.ts`); evlog's `useLogger` is typed on h3's
   event only.
 - **h3 handlers remain only where a module or h3 itself requires them**:
   the OAuth routes (nuxt-auth-utils' factories),
@@ -115,7 +115,7 @@ Commit `openapi/schema.json`, both `schema.yml` files, `openapi/allauth-schema.y
 ## Shared Code (`shared/`)
 
 Auto-imported in both app and server contexts (via `imports.dirs` and `nitro.imports.dirs`). Contains:
-- `types/` — Hand-written types organized by domain: `allAuth.ts` (the storefront's names over the generated allauth types), plus `pagination.ts`, `search.ts`, `meilisearch.ts`, `LoyaltySettings.ts`, `enum/`, `utility/`
+- `types/` — Hand-written types organized by domain: `allAuth.ts` (the storefront's names over the generated allauth types), plus `pagination.ts`, `search.ts`, `meilisearch.ts`, `loyaltySettings.ts`, `enum/`, `utility/`
 - `schemas/` — Hand-written Zod schemas for what no generated schema describes (`allAuthTotpSvg.ts`: Django's own TOTP setup view, not in either document)
 - Nothing in `shared/` imports Vue or Nuxt UI (`#ui/types`): Nuxt forbids it, and with typed `$fetch` it pulls the app's whole type graph into the shared context. UI-only types live in `app/types/` (the dynamic form schema, ordering options).
 - `openapi/`, `openapi-allauth/` — Auto-generated `types.gen.ts` and `zod.gen.ts` (Django's API, allauth's API). `types.gen.ts` is auto-imported everywhere; `zod.gen.ts` is auto-imported on the server (`nitro.imports.dirs`) and excluded from app auto-imports (`hooks['imports:extend']` in `nuxt.config.ts`, #987) so its ~1,930 Zod schemas are not added to Vue's `ComponentCustomProperties`. App and shared code import the few generated Zod schemas they need explicitly from `~~/shared/openapi/zod.gen` or `~~/shared/openapi-allauth/zod.gen`.

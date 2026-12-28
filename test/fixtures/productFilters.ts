@@ -11,7 +11,7 @@ import type {
   ProductMeiliSearchResponse,
   ProductMeiliSearchResult,
 } from '~~/shared/openapi/types.gen'
-import type { ListingFilterChip, ProductFilters } from '~~/shared/types/product-filters'
+import type { ListingFilterChip, ProductFilters } from '~~/shared/types/productFilters'
 import { FIXTURE_TIMESTAMP, fixtureUuid } from './product'
 
 /**

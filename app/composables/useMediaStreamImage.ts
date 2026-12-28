@@ -3,7 +3,7 @@ import { hasProtocol, joinURL } from 'ufo'
 /**
  * Tenant-aware Media Stream base URL.
  *
- * ``image.providers.mediaStream.options.baseURL`` (``app/providers/media-stream.ts``)
+ * ``image.providers.mediaStream.options.baseURL`` (``app/providers/mediaStream.ts``)
  * is baked from ``NUXT_PUBLIC_MEDIA_STREAM_PATH`` at Nuxt build/init time —
  * @nuxt/image's provider layer has no per-request/per-tenant hook (verified
  * against @nuxt/image 2.1.0: ``resolveImage()`` only forwards ``{ provider,
@@ -14,7 +14,7 @@ import { hasProtocol, joinURL } from 'ufo'
  * effective base URL (tenant ``assetsDomain`` when present, else the
  * platform env origin — an infra endpoint, not a merchant credential, so
  * the env fallback is intentional) and callers absolutize ``src`` BEFORE
- * handing it to ``$img()``/``NuxtImg``. ``app/providers/media-stream.ts``
+ * handing it to ``$img()``/``NuxtImg``. ``app/providers/mediaStream.ts``
  * skips its own ``baseURL`` whenever ``src`` already carries a protocol, so
  * pre-absolutized URLs never get double-prefixed.
  */

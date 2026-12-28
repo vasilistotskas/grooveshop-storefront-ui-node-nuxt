@@ -1,6 +1,6 @@
 import { computed, shallowRef } from 'vue'
 import type { ComputedRef, ShallowRef } from 'vue'
-import type { LoyaltySettings } from '~~/shared/types/LoyaltySettings'
+import type { LoyaltySettings } from '~~/shared/types/loyaltySettings'
 
 export interface LoyaltySettingsMock {
   /** What the store's settings say: assign `null` for "cannot be read". */

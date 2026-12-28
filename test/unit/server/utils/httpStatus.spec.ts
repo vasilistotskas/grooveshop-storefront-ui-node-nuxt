@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { isClientError } from '../../../../server/utils/http-status'
+import { isClientError } from '../../../../server/utils/httpStatus'
 
 describe('isClientError', () => {
   it('treats 4xx as client errors (→ warn)', () => {

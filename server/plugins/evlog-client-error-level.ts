@@ -15,7 +15,7 @@ import { defineNitroPlugin } from 'nitropack/runtime'
  * `useLogger(event).setLevel()` on the request's wide-event logger, called
  * inside Nitro's `error` hook — which fires before the wide event is emitted
  * at request end, so the downgraded level takes effect. `isClientError` is
- * auto-imported from `server/utils/http-status`.
+ * auto-imported from `server/utils/httpStatus`.
  *
  * One 4xx is exempt: a response that failed its own schema. `parseDataAs`
  * raises those as 422, so `isClientError` matched and the wide event was
