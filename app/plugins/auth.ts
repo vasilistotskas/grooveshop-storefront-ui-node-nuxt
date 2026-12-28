@@ -43,11 +43,11 @@ export default defineNuxtPlugin({
       authState.value,
     )
 
-    // The account menus' standing (tier, points, business account), the
-    // loyalty balance and history and the referral code. Their keys hold no
-    // user id, so they are dropped whenever the shopper they were read for is
-    // gone.
-    const ACCOUNT_DATA_KEYS = ['account-quick-menu-summary', 'loyalty-summary', 'loyalty-transactions', 'loyalty-referral']
+    // The account menus' standing (tier, points, business account), the unseen
+    // notifications' count, the loyalty balance and history and the referral
+    // code. Their keys hold no user id, so they are dropped whenever the
+    // shopper they were read for is gone.
+    const ACCOUNT_DATA_KEYS = ['account-quick-menu-summary', 'unseenNotificationsCount', 'loyalty-summary', 'loyalty-transactions', 'loyalty-referral']
 
     // At once, so an answer in the same tick is already told (`useSameShopper`).
     const shopperTurn = useState(SHOPPER_TURN_STATE, () => 0)
@@ -200,20 +200,21 @@ export default defineNuxtPlugin({
       const wasExplicit = userInitiatedLogout.value
       userInitiatedLogout.value = false
       try {
-        clearAuthState()
-        clearAccountState()
-        clearNotificationsState()
-        // The next shopper must not read the signed-out one's.
-        clearNuxtData(ACCOUNT_DATA_KEYS)
-        clearNuxtState(MARKETING_OPT_OUT_STATE)
-        clearNuxtState([ADDED_EMAIL_STATE, STORE_FORMS_STATE])
         // No `loggedIn.value` guard — when this fires from a server-driven
         // 410, the session.delete.ts finally block has already cleared
         // the server cookie, but the client `loggedIn` ref may not have
         // synced yet. `clear()` is idempotent, so calling it unconditionally
         // is safe and ensures the client state catches up.
         log.info('auth', 'Clearing user session')
-        await clear()
+        try {
+          await clear()
+        }
+        finally {
+          // Only once the session has gone: what a read answers while it is
+          // going is cleared with the rest, and what answers later is dropped
+          // by the read itself (`useSameShopper`).
+          await nuxtApp.runWithContext(forgetShopper)
+        }
         if (!wasExplicit && import.meta.client) {
           // Session was killed by the server (410/401) — surface it so the
           // user isn't silently redirected mid-task. Composables need the
@@ -240,6 +241,17 @@ export default defineNuxtPlugin({
       catch (error) {
         log.error({ action: 'auth:loggedOut', error })
       }
+    }
+
+    /** Drops what the tab keeps of the signed-in shopper; the cart is `setup.ts`'s. */
+    function forgetShopper() {
+      clearAuthState()
+      clearAccountState()
+      clearNotificationsState()
+      // The next shopper must not read the signed-out one's.
+      clearNuxtData(ACCOUNT_DATA_KEYS)
+      clearNuxtState(MARKETING_OPT_OUT_STATE)
+      clearNuxtState([ADDED_EMAIL_STATE, STORE_FORMS_STATE])
     }
 
     async function handleLoggedIn() {

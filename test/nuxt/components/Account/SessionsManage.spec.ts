@@ -219,6 +219,22 @@ describe.each(trees(SessionsManage, WebsideSessionsManage))('$tree Account/Sessi
     expect(button(wrapper, OTHERS)).toBeUndefined()
   })
 
+  it('drops the sessions of an answer asked before a sign-out', async () => {
+    const answered = Promise.withResolvers<GetAllauthAppV1AuthSessionsResponse>()
+    deleteSession.mockReturnValue(answered.promise)
+    const wrapper = await mountSessions()
+    await button(wrapper, OTHERS)!.trigger('click')
+
+    // What a sign-out does meanwhile: the tab's turn moves and the list is dropped.
+    useState(SHOPPER_TURN_STATE, () => 0).value++
+    useAuthStore().sessions = []
+    answered.resolve(answer([CURRENT]))
+    await flushPromises()
+
+    expect(deleteSession).toHaveBeenCalledExactlyOnceWith({ sessions: [2, 3] })
+    expect(useAuthStore().sessions).toEqual([])
+  })
+
   it('keeps the sessions and says why when allauth refuses', async () => {
     deleteSession.mockRejectedValue(asProxiedError(makeBadResponse({ code: 'invalid', message: 'Refused.' })))
     const wrapper = await mountSessions()

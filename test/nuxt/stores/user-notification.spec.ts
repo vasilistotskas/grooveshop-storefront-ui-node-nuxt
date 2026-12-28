@@ -79,6 +79,21 @@ describe('useUserNotificationStore', () => {
     expect(store.notificationIds).toEqual([101])
   })
 
+  it('drops an answer asked before a sign-out', async () => {
+    signIn(7)
+    const answer = Promise.withResolvers<unknown>()
+    getNotifications.mockReturnValueOnce(answer.promise)
+
+    const reading = store.setupNotifications()
+    session.loggedIn.value = false
+    session.user.value = null
+    answer.resolve(page([101]))
+    await reading
+
+    expect(getNotifications).toHaveBeenCalledWith(7)
+    expect(store.notifications).toBeUndefined()
+  })
+
   it('swallows a failed fetch and keeps the previous notifications', async () => {
     signIn(7)
     store.notifications = page([101])

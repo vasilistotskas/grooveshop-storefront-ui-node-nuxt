@@ -4,6 +4,7 @@ import { effectScope, ref, type EffectScope } from 'vue'
 import authPlugin from '~/plugins/auth'
 import { setTenant } from '~~/test/helpers/tenant'
 import { setAnalyticsConsent } from '~~/test/helpers/consent'
+import { makeAllAuthSession } from '~~/test/fixtures/allauth'
 
 const { gtag, metaPixel, tiktokPixel } = vi.hoisted(() => ({
   gtag: vi.fn(),
@@ -404,6 +405,44 @@ describe('auth plugin', () => {
       expect(useNuxtData('loyalty-summary').data.value).toBeUndefined()
       expect(useNuxtData('loyalty-transactions').data.value).toBeUndefined()
       expect(useNuxtData('loyalty-referral').data.value).toBeUndefined()
+    })
+
+    it('forgets the count of unseen notifications, which was the signed-out shopper\'s', async () => {
+      useNuxtData('unseenNotificationsCount').data.value = { count: 3 }
+      const change = await install()
+      await change(SIGNED_IN)
+
+      await change(SESSION_GONE, true)
+
+      expect(useNuxtData('unseenNotificationsCount').data.value).toBeUndefined()
+    })
+
+    it('clears what a read writes while the session is being ended', async () => {
+      const auth = useAuthStore()
+      const change = await install()
+      await change(SIGNED_IN)
+      // A read asked before the sign-out answers while the session is still there.
+      clearSession.mockImplementationOnce(async () => {
+        auth.sessions = [makeAllAuthSession({ id: 2 })]
+      })
+
+      await change(SESSION_GONE, true)
+
+      expect(clearSession).toHaveBeenCalledTimes(1)
+      expect(auth.sessions).toEqual([])
+    })
+
+    it('clears what the tab keeps also when the session could not be ended', async () => {
+      const auth = useAuthStore()
+      auth.sessions = [makeAllAuthSession({ id: 2 })]
+      const change = await install()
+      await change(SIGNED_IN)
+      clearSession.mockRejectedValueOnce(new Error('offline'))
+
+      await change(SESSION_GONE, true)
+
+      expect(clearSession).toHaveBeenCalledTimes(1)
+      expect(auth.sessions).toEqual([])
     })
 
     it('forgets the refusal of marketing email ticked on a sign-up form', async () => {
