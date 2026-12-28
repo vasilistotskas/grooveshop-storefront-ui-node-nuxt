@@ -1,3 +1,9 @@
+## [3.450.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.450.0...v3.450.1) (2026-12-28)
+
+### Bug Fixes
+
+* **b2b:** wholesale prices that arrive late no longer show to the next shopper ([#998](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/998)) ([469e49d](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/469e49dd7496ad68065aef1f30d059c8fd33a357)), closes [#997](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/997)
+
 # [3.450.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.449.0...v3.450.0) (2026-12-27)
 
 ### Features
