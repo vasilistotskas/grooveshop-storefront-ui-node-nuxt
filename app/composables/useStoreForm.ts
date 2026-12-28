@@ -157,9 +157,8 @@ export function useStoreForm(form: () => UiPart | undefined, { t, unread }: { t:
       const described = describe(error, { title: t('failed') })
       if (described.code === FORM_OTHER_CUSTOMER) {
         clearNuxtState(STORE_FORMS_STATE)
+        // A tab that knew another customer is loaded anew by this (`plugins/auth.ts`).
         await readSession()
-        // The tab forgets the customer it knew first (`plugins/auth.ts`).
-        await nextTick()
         // Where the form stands, whoever has it open by now: the window it was sent from may have closed.
         kept(place).failure = { title: t('other.title'), description: t('other.description') }
         return

@@ -10,6 +10,7 @@ export function useSessionsManage(options: { signedOut: (count: number) => Toast
   const toast = useToast()
   const authStore = useAuthStore()
   const { sessions, otherSessions } = storeToRefs(authStore)
+  const askedByShopper = useSameShopper()
 
   onMounted(() => {
     authStore.setupSessions()
@@ -19,9 +20,10 @@ export function useSessionsManage(options: { signedOut: (count: number) => Toast
 
   async function signOut(targets: AllAuthSession[], key: number | 'others'): Promise<boolean> {
     busy.value = key
+    const sameShopper = askedByShopper()
     try {
       const remaining = await deleteSession({ sessions: targets.map(session => session.id) })
-      if (remaining) sessions.value = remaining.data
+      if (remaining && sameShopper()) sessions.value = remaining.data
       toast.add(options.signedOut(targets.length))
       return true
     }

@@ -53,6 +53,46 @@ interface ChatDoneEvent extends ChatTurnCart {
 }
 
 /**
+ * The conversation, one for the whole tab, with the turn under way. A turn
+ * is only ever sent from the browser.
+ */
+function useShopChatState() {
+  return {
+    messages: useState<ShopChatMessage[]>('shop-chat-messages', () => []),
+    conversationId: useState<string>('shop-chat-conversation', () => ''),
+    status: useState<ShopChatStatus>('shop-chat-status', () => 'ready'),
+    errorMessage: useState<string>('shop-chat-error', () => ''),
+    cartMutated: useState<boolean>('shop-chat-cart-mutated', () => false),
+    // The turn that failed and can be sent again; null when there is none.
+    failedTurn: useState<ShopChatFailedTurn | null>('shop-chat-failed-turn', () => null),
+    // Never persisted or rendered server-side: it is set from a client turn.
+    cartPass: useState<{ token: string, userId: number } | null>('shop-chat-cart-pass', () => null),
+    // Aborts the turn under way; a reset from anywhere ends it.
+    turn: useState<AbortController | null>('shop-chat-turn', () => null),
+  }
+}
+
+/**
+ * Returns what ends the turn under way and forgets the conversation: the next
+ * message starts a new one, and what the ended turn still hears is dropped.
+ */
+export function useShopChatReset() {
+  const state = useShopChatState()
+
+  return () => {
+    state.turn.value?.abort()
+    state.turn.value = null
+    state.messages.value = []
+    state.conversationId.value = ''
+    state.status.value = 'ready'
+    state.errorMessage.value = ''
+    state.cartMutated.value = false
+    state.failedTurn.value = null
+    state.cartPass.value = null
+  }
+}
+
+/**
  * First-party shopping chatbot client.
  *
  * Talks to the agent gateway's same-origin `POST /chat` SSE endpoint
@@ -90,7 +130,8 @@ interface ChatDoneEvent extends ChatTurnCart {
  * captured), so a cart the assistant fills has the visit's source.
  *
  * State lives in `useState` so the conversation survives panel
- * close/reopen and route changes within the session.
+ * close/reopen and route changes, a visitor's sign-in included. A sign-out
+ * forgets it (`useShopChatReset`, from the auth plugin).
  */
 export const useShopChat = () => {
   const cartStore = useCartStore()
@@ -99,34 +140,13 @@ export const useShopChat = () => {
   const cartEnabled = useStoreFeature('cart')
   const orderAttribution = useOrderAttribution()
 
-  const messages = useState<ShopChatMessage[]>('shop-chat-messages', () => [])
-  const conversationId = useState<string>('shop-chat-conversation', () => '')
-  const status = useState<ShopChatStatus>('shop-chat-status', () => 'ready')
-  const errorMessage = useState<string>('shop-chat-error', () => '')
-  const cartMutated = useState<boolean>('shop-chat-cart-mutated', () => false)
-  // The turn that failed and can be sent again; null when there is none.
-  const failedTurn = useState<ShopChatFailedTurn | null>('shop-chat-failed-turn', () => null)
+  const { messages, conversationId, status, errorMessage, cartMutated, failedTurn, cartPass, turn: underWay } = useShopChatState()
   // Whether the assistant is on screen: the launcher and its panel share it.
   const open = useState<boolean>('shop-chat-open', () => false)
-  // Never persisted or rendered server-side: it is set from a client turn.
-  const cartPass = useState<{ token: string, userId: number } | null>('shop-chat-cart-pass', () => null)
-
-  let controller: AbortController | null = null
-
-  const reset = () => {
-    controller?.abort()
-    controller = null
-    messages.value = []
-    conversationId.value = ''
-    status.value = 'ready'
-    errorMessage.value = ''
-    cartMutated.value = false
-    failedTurn.value = null
-    cartPass.value = null
-  }
+  const reset = useShopChatReset()
 
   /** The signed-in shopper's cart token, minted once and reused; none for a visitor. */
-  const cartTokenFor = async (): Promise<string | undefined> => {
+  const cartTokenFor = async (dropped: () => boolean): Promise<string | undefined> => {
     const userId = user.value?.id
     // A store without the cart has no cart for the assistant to act on.
     if (!userId || !cartEnabled.value) {
@@ -135,6 +155,8 @@ export const useShopChat = () => {
     }
     if (cartPass.value?.userId !== userId) {
       const { token } = await $api<CartAgentTokenResponse>('/api/cart/agent-token', { method: 'POST' })
+      // The conversation it was for is gone, and the pass with it.
+      if (dropped()) return undefined
       cartPass.value = { token, userId }
     }
     return cartPass.value.token
@@ -147,6 +169,12 @@ export const useShopChat = () => {
       : $i18n.t('chat.error.rateLimitedSoon')
 
   const run = async (message: string, turnId: string) => {
+    // This run's own, under way until it ends or a reset takes it, with the
+    // conversation: nothing is written from then on. `stop()` only aborts it.
+    const runController = new AbortController()
+    underWay.value = runController
+    const dropped = () => underWay.value !== runController
+
     errorMessage.value = ''
     failedTurn.value = null
     status.value = 'streaming'
@@ -211,6 +239,7 @@ export const useShopChat = () => {
     }
 
     const failTurn = (msg: string, retryable = true) => {
+      if (dropped()) return
       // A step still running when the turn died never finished. Drop an
       // assistant bubble left with nothing in it so the error state is
       // clean.
@@ -239,11 +268,9 @@ export const useShopChat = () => {
       }
     }
 
-    // This run's own: reset() drops the shared one when it aborts.
-    const runController = new AbortController()
-    controller = runController
     try {
-      const cartToken = await cartTokenFor()
+      const cartToken = await cartTokenFor(dropped)
+      if (dropped()) return
       // A turn with a token acts on the shopper's own cart: the id is
       // only for a visitor, whose cart the browser names.
       const sentCartId = cartToken ? undefined : cartStore.cart?.uuid || undefined
@@ -334,6 +361,8 @@ export const useShopChat = () => {
         }
         parser.feed(decoder.decode(value, { stream: true }))
       }
+      // The stream can have ended just as the conversation was forgotten.
+      if (dropped()) return
 
       if (streamError !== null) {
         const failure = streamError as ChatErrorEvent
@@ -360,20 +389,19 @@ export const useShopChat = () => {
       const turn = done as ChatDoneEvent
       conversationId.value = turn.conversationId
       await applyTurnCart(turn, cartToken, sentCartId)
-      status.value = 'ready'
+      if (!dropped()) status.value = 'ready'
     }
     catch (error) {
       if (runController.signal.aborted) {
-        // stop() leaves the conversation as it was; reset() already
-        // started a new one, which this run must not touch.
-        if (controller === runController) status.value = 'ready'
+        // stop() leaves the conversation as it was.
+        if (!dropped()) status.value = 'ready'
         return
       }
       log.error({ action: 'shopChat:send', error })
       failTurn($i18n.t('chat.error.generic'))
     }
     finally {
-      if (controller === runController) controller = null
+      if (!dropped()) underWay.value = null
     }
   }
 
@@ -402,7 +430,7 @@ export const useShopChat = () => {
   }
 
   const stop = () => {
-    controller?.abort()
+    underWay.value?.abort()
   }
 
   return {

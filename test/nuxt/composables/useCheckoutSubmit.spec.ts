@@ -344,7 +344,7 @@ describe('useCheckoutSubmit', () => {
       await letOrderedCartGo('order-free')
       expect(api.callsTo('/api/cart/clear-session')).toEqual([{ url: '/api/cart/clear-session', options: { method: 'POST' } }])
       expect(cart.cart).toBeNull()
-      expect(m.sessionFetch).toHaveBeenCalled()
+      expect(m.sessionFetch).not.toHaveBeenCalled()
       expect(m.navigateTo).toHaveBeenCalledWith({ name: 'checkout-success' })
       expect(readCheckoutArrival()).toEqual({ orderUuid: 'order-free', placed: true })
       expect(m.toastAdd).not.toHaveBeenCalledWith(expect.objectContaining({ title: t('order_created_payment_required') }))
@@ -550,7 +550,7 @@ describe('useCheckoutSubmit', () => {
       expect(api.callsTo('/api/orders')[0]!.options.headers['Idempotency-Key']).toBe('0000-idem-key')
       expect(api.callsTo('/api/cart/clear-session')).toEqual([{ url: '/api/cart/clear-session', options: { method: 'POST' } }])
       expect(cart.cart).toBeNull()
-      expect(m.sessionFetch).toHaveBeenCalled()
+      expect(m.sessionFetch).not.toHaveBeenCalled()
       // ``placed`` gates the success page's purchase pixels and cart
       // cleanup; offline pay-ways have no provider redirect param.
       expect(m.navigateTo).toHaveBeenCalledWith({ name: 'checkout-success' })

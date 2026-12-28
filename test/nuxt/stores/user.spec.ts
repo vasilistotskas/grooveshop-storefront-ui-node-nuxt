@@ -83,6 +83,22 @@ describe('useUserStore', () => {
       await expect(store.setupAccount()).resolves.toBeUndefined()
       expect(store.account).toBeNull()
     })
+
+    it('drops an answer asked before a sign-out', async () => {
+      session.loggedIn.value = true
+      session.user.value = { id: 7 }
+      const answer = Promise.withResolvers<unknown>()
+      getUserAccount.mockReturnValueOnce(answer.promise)
+
+      const reading = store.setupAccount()
+      session.loggedIn.value = false
+      session.user.value = null
+      answer.resolve(ACCOUNT)
+      await reading
+
+      expect(getUserAccount).toHaveBeenCalledWith(7)
+      expect(store.account).toBeNull()
+    })
   })
 
   describe('favourite products', () => {

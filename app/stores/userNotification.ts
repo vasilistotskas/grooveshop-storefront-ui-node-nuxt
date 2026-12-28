@@ -20,11 +20,13 @@ export const useUserNotificationStore = defineStore('userNotification', () => {
       return
     }
 
+    const sameShopper = useSameShopper()()
+
     try {
       const { getNotifications } = useUserNotification()
       const data = await getNotifications(user.value?.id)
 
-      if (data) {
+      if (data && sameShopper()) {
         notifications.value = data
       }
     }

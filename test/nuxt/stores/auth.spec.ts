@@ -16,7 +16,7 @@ const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).c
 const { session, allauth } = vi.hoisted(() => ({
   session: {
     loggedIn: { value: false },
-    user: { value: null },
+    user: { value: null as { id: number } | null },
     clear: vi.fn(() => Promise.resolve()),
     fetch: vi.fn(() => Promise.resolve()),
   },
@@ -66,6 +66,7 @@ describe('useAuthStore', () => {
     setTenant()
     store = useAuthStore()
     session.loggedIn.value = false
+    session.user.value = null
   })
 
   it('starts with no config, session, sessions or authenticators, and an idle config request', () => {
@@ -250,6 +251,22 @@ describe('useAuthStore', () => {
       await expect(store[action]()).resolves.toBeUndefined()
 
       expect(session.clear).not.toHaveBeenCalled()
+      expect(stored(store)).toEqual(initial)
+    })
+
+    it('drops an answer asked before a sign-out', async () => {
+      session.loggedIn.value = true
+      session.user.value = { id: 1 }
+      const answer = Promise.withResolvers<unknown>()
+      fetcher.mockReturnValueOnce(answer.promise)
+
+      const reading = store[action]()
+      session.loggedIn.value = false
+      session.user.value = null
+      answer.resolve(response)
+      await reading
+
+      expect(fetcher).toHaveBeenCalledTimes(1)
       expect(stored(store)).toEqual(initial)
     })
   })
