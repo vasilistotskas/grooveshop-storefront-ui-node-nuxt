@@ -7,7 +7,7 @@ import setupPlugin from '~/plugins/setup'
 import { useAuthStore } from '~/stores/auth'
 import { useCartStore } from '~/stores/cart'
 import { useUserStore } from '~/stores/user'
-import { useUserNotificationStore } from '~/stores/user-notification'
+import { useUserNotificationStore } from '~/stores/userNotification'
 
 /**
  * The client half of the session bootstrap.

@@ -84,7 +84,7 @@ Pinia stores in `app/stores/`:
 - `auth` — Session, config, authenticators, 2FA state, social providers, has_usable_password detection
 - `cart` — Cart items, totals, stock validation (out-of-stock, limited stock detection, stock status messages)
 - `user` — User account data, addresses, favorites, reviews, orders
-- `user-notification` — The account notification list (the unseen count lives in `useUserNotification`)
+- `userNotification` — The account notification list (the unseen count lives in `useUserNotification`)
 - `tenant` — the resolved `TenantConfig` (hydrated by the `tenant` plugin; see `.claude/rules/multi-tenant.md`)
 
 ### Key Composables

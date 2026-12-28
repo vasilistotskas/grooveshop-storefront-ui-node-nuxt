@@ -4,7 +4,7 @@ import type { VueWrapper } from '@vue/test-utils'
 import { isRef, nextTick, unref } from 'vue'
 import List from '~/components/Products/List.vue'
 import WebsideList from '~/components/variants/webside/Products/List.vue'
-import type { ProductFilters } from '~~/shared/types/product-filters'
+import type { ProductFilters } from '~~/shared/types/productFilters'
 import { makeProductSearchHit, makeProductSearchResponse } from '~~/test/fixtures/productFilters'
 import { trees } from '~~/test/helpers/trees'
 

@@ -30,7 +30,7 @@ import type { Composer } from 'vue-i18n'
  */
 export default defineNuxtPlugin({
   name: 'zod-messages',
-  // `jitless` is set by app/vendor/zod-jitless.ts at module scope,
+  // `jitless` is set by app/vendor/zodJitless.ts at module scope,
   // before any plugin. This only adds to the same config; the error map
   // is consulted at PARSE time, so arriving later is fine.
   setup(nuxtApp) {

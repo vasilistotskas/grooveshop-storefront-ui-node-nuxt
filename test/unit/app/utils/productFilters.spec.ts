@@ -11,7 +11,7 @@ import {
   countListingFilters,
   parseProductFilters,
 } from '~/utils/productFilters'
-import type { FilterChip, ListingFilterChip, ProductFilters } from '~~/shared/types/product-filters'
+import type { FilterChip, ListingFilterChip, ProductFilters } from '~~/shared/types/productFilters'
 
 /** No filter set — what an empty listing URL parses to. */
 const NONE: ProductFilters = {

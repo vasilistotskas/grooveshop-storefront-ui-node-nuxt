@@ -97,7 +97,7 @@ export default defineEventHandler(async (event) => {
   records the thrown error on the wide event; where it returns an upstream 4xx body,
   nothing is thrown, so the helper's line is the record. The route adds no
   `log.error` of its own.
-- `event.context.log` is typed as optional (`shared/types/request-context.d.ts`):
+- `event.context.log` is typed as optional (`shared/types/requestContext.d.ts`):
   call it with `?.`.
 
 ## Best Practices

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { setActivePinia, createPinia } from 'pinia'
-import { useUserNotificationStore } from '~/stores/user-notification'
+import { useUserNotificationStore } from '~/stores/userNotification'
 import { makeNotificationUserDetail } from '~~/test/fixtures/user'
 
 /**

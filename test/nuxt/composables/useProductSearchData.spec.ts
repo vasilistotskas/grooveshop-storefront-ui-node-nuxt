@@ -5,7 +5,7 @@ import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { effectScope, nextTick, ref } from 'vue'
 import type { EffectScope } from 'vue'
-import type { ProductFilters } from '~~/shared/types/product-filters'
+import type { ProductFilters } from '~~/shared/types/productFilters'
 import type { ProductSearchScope } from '~/composables/useProductSearchData'
 
 /**

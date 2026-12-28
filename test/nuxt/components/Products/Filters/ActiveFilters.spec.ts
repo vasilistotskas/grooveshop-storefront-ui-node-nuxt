@@ -3,7 +3,7 @@ import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import type { VueWrapper } from '@vue/test-utils'
 import ActiveFilters from '~/components/Products/Filters/ActiveFilters.vue'
 import WebsideActiveFilters from '~/components/variants/webside/Products/Filters/ActiveFilters.vue'
-import type { FilterChip, ListingFilterChip } from '~~/shared/types/product-filters'
+import type { FilterChip, ListingFilterChip } from '~~/shared/types/productFilters'
 
 /**
  * The chip list's output is the filter it removes. The chips themselves

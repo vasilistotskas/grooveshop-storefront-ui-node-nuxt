@@ -14,7 +14,7 @@
  *   have saved on, where this run takes something from an element (`upgrades.ts`).
  *
  * Run it after a Nuxt UI upgrade, a theme change or a change of a decision, and
- * review the diff. `test/unit/app/builder/nuxt-ui-table.spec.ts` fails until
+ * review the diff. `test/unit/app/builder/nuxtUiTable.spec.ts` fails until
  * the four are what it writes.
  */
 import { readFileSync, writeFileSync } from 'node:fs'

@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { ref } from 'vue'
 import { useProductFilters } from '~/composables/useProductFilters'
-import type { ProductFilters } from '~~/shared/types/product-filters'
+import type { ProductFilters } from '~~/shared/types/productFilters'
 
 /**
  * The wiring of `useProductFilters`: route query in, `router.push` out,

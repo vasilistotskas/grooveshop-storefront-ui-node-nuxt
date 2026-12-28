@@ -19,7 +19,7 @@ import { parseUrl } from './url'
  * ``NuxtPicture`` render on the server (``onerror="this.setAttribute('data-error', 1)"``),
  * which records an image that failed before hydration so the component can
  * emit ``error`` once it mounts. Pinned by
- * ``test/unit/shared/utils/csp-nuxt-image-handler.spec.ts``, which recomputes
+ * ``test/unit/shared/utils/cspNuxtImageHandler.spec.ts``, which recomputes
  * it from the installed module, so a handler change fails CI.
  */
 /**

@@ -508,7 +508,7 @@ export default defineNuxtConfig({
     // default rolldown writes such a file relative when the first import it
     // reaches is relative, and that path points outside the project, so
     // Nitro failed the build whenever the load order fell that way
-    // (app/providers/media-stream.ts imports it relatively; storefront #377).
+    // (app/providers/mediaStream.ts imports it relatively; storefront #377).
     $server: {
       build: { rolldownOptions: { makeAbsoluteExternalsRelative: false } },
     },
@@ -517,7 +517,7 @@ export default defineNuxtConfig({
       // the jitless wrapper so its `z.config({ jitless: true })` becomes a
       // module dependency of each schema module — the only ordering that
       // survives Rollup's cross-chunk import hoisting (a Nuxt plugin runs
-      // too late; see app/vendor/zod-jitless.ts). A resolveId plugin is
+      // too late; see app/vendor/zodJitless.ts). A resolveId plugin is
       // used because Vite's per-environment config ($client) cannot carry
       // `resolve.alias`, and an exact-match redirect must not catch the
       // wrapper's own `zod/v4` import. SSR keeps Zod's JIT fast path.
@@ -526,7 +526,7 @@ export default defineNuxtConfig({
         enforce: 'pre',
         resolveId(id, _importer, options) {
           if (id === 'zod' && !options?.ssr) {
-            return fileURLToPath(new URL('./app/vendor/zod-jitless.ts', import.meta.url))
+            return fileURLToPath(new URL('./app/vendor/zodJitless.ts', import.meta.url))
           }
           return null
         },
@@ -1185,7 +1185,7 @@ export default defineNuxtConfig({
     providers: {
       mediaStream: {
         name: 'mediaStream',
-        provider: '~/providers/media-stream',
+        provider: '~/providers/mediaStream',
         options: {
           baseURL: process.env.NUXT_PUBLIC_MEDIA_STREAM_PATH,
           width: 100,
