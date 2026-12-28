@@ -1,3 +1,9 @@
+## [3.450.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.450.1...v3.450.2) (2026-12-28)
+
+### Bug Fixes
+
+* **auth:** another account in the tab loads the page anew, and a sign-out drops what the tab keeps ([#1000](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/1000)) ([620f913](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/620f91396e20c74c45332cc5278e0265054bf11e)), closes [#999](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/999)
+
 ## [3.450.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.450.0...v3.450.1) (2026-12-28)
 
 ### Bug Fixes
