@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { effectScope, nextTick } from 'vue'
 import type { EffectScope } from 'vue'
@@ -44,6 +45,32 @@ const PRICE_ROW = {
   discountPercent: 10,
 }
 
+const NEXT_IDENTITY_ROW = {
+  productId: 1,
+  netPrice: 80,
+  finalPrice: 99.2,
+  discountPercent: 20,
+}
+
+function deferred<T>() {
+  let resolve!: (value: T) => void
+  let reject!: (reason?: unknown) => void
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res
+    reject = rej
+  })
+  return { promise, resolve, reject }
+}
+
+function httpError(status: number): unknown {
+  try {
+    failWith(status)()
+  }
+  catch (error) {
+    return error
+  }
+}
+
 /** The composable's own batching delay (`FLUSH_DELAY_MS`). */
 const FLUSH_DELAY_MS = 50
 
@@ -66,10 +93,8 @@ describe('useB2BPricing', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     setLoggedIn(false)
-    useState('b2b-prices').value = {}
+    resetB2BPricing()
     useState('b2b-prices-wanted').value = {}
-    useState('b2b-prices-fetched').value = {}
-    useState('b2b-prices-halted').value = false
     setTenant()
     api.routes({ '/api/b2b/prices': [PRICE_ROW] })
   })
@@ -221,6 +246,133 @@ describe('useB2BPricing', () => {
 
     expect(priceRequests().at(-1)?.options.query.ids).toBe('1,2')
     expect(pricingOf(1, { finalPrice: 124 }).price).toBe(111.6)
+  })
+
+  describe('late answers after resetB2BPricing', () => {
+    it('drops a late success after a reset and shows the next identity\'s own lookup', async () => {
+      setLoggedIn(true)
+      setTenantFeatures({ wholesale: true })
+      const first = deferred<B2bPrice[]>()
+      api.routes({ '/api/b2b/prices': () => first.promise })
+
+      const { register, pricingOf, isWholesale } = b2bPricing()
+      register(1)
+      await vi.advanceTimersByTimeAsync(FLUSH_DELAY_MS)
+      expect(priceRequests().map(call => call.options.query.ids)).toEqual(['1'])
+
+      resetB2BPricing()
+      first.resolve([PRICE_ROW])
+      await flushPromises()
+
+      expect(useState('b2b-prices').value).toEqual({})
+      expect(pricingOf(1, { finalPrice: 124 }).price).toBe(124)
+      expect(isWholesale(1)).toBe(false)
+
+      api.routes({ '/api/b2b/prices': [NEXT_IDENTITY_ROW] })
+      setLoggedIn(false)
+      await nextTick()
+      setLoggedIn(true)
+      await nextTick()
+      await vi.advanceTimersByTimeAsync(FLUSH_DELAY_MS)
+
+      expect(priceRequests().map(call => call.options.query.ids)).toEqual(['1', '1'])
+      expect(pricingOf(1, { finalPrice: 124 }).price).toBe(99.2)
+    })
+
+    it.each([
+      [403, 'program refusal'],
+      [404, 'feature dark'],
+      [401, 'transient error'],
+    ])('drops a late %i (%s) after a reset without halting or un-marking', async (status) => {
+      setLoggedIn(true)
+      setTenantFeatures({ wholesale: true })
+      const first = deferred<B2bPrice[]>()
+      api.routes({ '/api/b2b/prices': () => first.promise })
+
+      const { register, active, pricingOf } = b2bPricing()
+      register(1)
+      await vi.advanceTimersByTimeAsync(FLUSH_DELAY_MS)
+
+      resetB2BPricing()
+      first.reject(httpError(status))
+      await flushPromises()
+
+      expect(active.value).toBe(true)
+      expect(useState('b2b-prices-fetched').value).toEqual({})
+
+      api.routes({ '/api/b2b/prices': [NEXT_IDENTITY_ROW] })
+      setLoggedIn(false)
+      await nextTick()
+      setLoggedIn(true)
+      await nextTick()
+      await vi.advanceTimersByTimeAsync(FLUSH_DELAY_MS)
+
+      expect(pricingOf(1, { finalPrice: 124 }).price).toBe(99.2)
+    })
+
+    it.each([401, 403])('keeps the next identity\'s pending marks when an earlier lookup fails late with %i', async (status) => {
+      setLoggedIn(true)
+      setTenantFeatures({ wholesale: true })
+      const first = deferred<B2bPrice[]>()
+      const second = deferred<B2bPrice[]>()
+      const replies = [() => first.promise, () => second.promise, () => []]
+      api.routes({ '/api/b2b/prices': () => replies.shift()!() })
+
+      const { register, active, pricingOf } = b2bPricing()
+      register(1)
+      await vi.advanceTimersByTimeAsync(FLUSH_DELAY_MS)
+
+      resetB2BPricing()
+      setLoggedIn(false)
+      await nextTick()
+      setLoggedIn(true)
+      await nextTick()
+      await vi.advanceTimersByTimeAsync(FLUSH_DELAY_MS)
+      expect(priceRequests().map(call => call.options.query.ids)).toEqual(['1', '1'])
+
+      first.reject(httpError(status))
+      await flushPromises()
+
+      expect(active.value).toBe(true)
+      expect(useState('b2b-prices-fetched').value).toEqual({ 1: true })
+
+      register(2)
+      await vi.advanceTimersByTimeAsync(FLUSH_DELAY_MS)
+      expect(priceRequests().map(call => call.options.query.ids)).toEqual(['1', '1', '2'])
+
+      second.resolve([NEXT_IDENTITY_ROW])
+      await flushPromises()
+      expect(pricingOf(1, { finalPrice: 124 }).price).toBe(99.2)
+    })
+
+    it('ignores a late success that arrives while the next identity is already asking for the same product', async () => {
+      setLoggedIn(true)
+      setTenantFeatures({ wholesale: true })
+      const first = deferred<B2bPrice[]>()
+      const second = deferred<B2bPrice[]>()
+      const replies = [() => first.promise, () => second.promise]
+      api.routes({ '/api/b2b/prices': () => replies.shift()!() })
+
+      const { register, pricingOf } = b2bPricing()
+      register(1)
+      await vi.advanceTimersByTimeAsync(FLUSH_DELAY_MS)
+
+      resetB2BPricing()
+      setLoggedIn(false)
+      await nextTick()
+      setLoggedIn(true)
+      await nextTick()
+      await vi.advanceTimersByTimeAsync(FLUSH_DELAY_MS)
+
+      first.resolve([PRICE_ROW])
+      await flushPromises()
+      expect(useState('b2b-prices').value).toEqual({})
+      expect(pricingOf(1, { finalPrice: 124 }).price).toBe(124)
+
+      second.resolve([NEXT_IDENTITY_ROW])
+      await flushPromises()
+      expect(pricingOf(1, { finalPrice: 124 }).price).toBe(99.2)
+    })
   })
 
   describe('a product a promotion takes below its wholesale price', () => {

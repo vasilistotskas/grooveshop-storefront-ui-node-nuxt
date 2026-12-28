@@ -50,11 +50,17 @@ function wantedState() {
   // surfaces display, not WHO is looking.
   return useState<Record<number, boolean>>('b2b-prices-wanted', () => ({}))
 }
+function sessionState() {
+  // Counts identity resets: an in-flight lookup whose answer arrives
+  // after a reset belongs to the previous shopper and writes nothing.
+  return useState<number>('b2b-prices-session', () => 0)
+}
 
 /** Reset the per-identity state (called by b2b-pricing.client.ts on
  * every auth transition). `wanted` is kept — the next activation
  * re-fetches it under the new identity. */
 export function resetB2BPricing(): void {
+  sessionState().value++
   pricesState().value = {}
   fetchedState().value = {}
   haltedState().value = false
@@ -69,6 +75,7 @@ export function useB2BPricing() {
   const wanted = wantedState()
   const fetched = fetchedState()
   const halted = haltedState()
+  const session = sessionState()
 
   const active = computed(
     () => loggedIn.value && wholesaleEnabled.value && !halted.value,
@@ -85,6 +92,7 @@ export function useB2BPricing() {
     if (ids.length === 0) {
       return
     }
+    const askedIn = session.value
     for (const id of ids) {
       fetched.value[id] = true
     }
@@ -92,11 +100,17 @@ export function useB2BPricing() {
       const rows = await $api('/api/b2b/prices', {
         query: { ids: ids.join(',') },
       })
+      if (session.value !== askedIn) {
+        return
+      }
       for (const row of rows ?? []) {
         prices.value[row.productId] = row
       }
     }
     catch (error) {
+      if (session.value !== askedIn) {
+        return
+      }
       const status = (error as { status?: number })?.status
       if (status === 404 || status === 403) {
         // Feature dark or caller outside the program — stop asking
