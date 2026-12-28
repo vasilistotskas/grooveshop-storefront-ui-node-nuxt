@@ -240,7 +240,7 @@ describe('useAuthStore', () => {
     /**
      * A 401/410 from allauth already fires `auth:change`, which routes
      * through `handleLoggedOut` → `clear()`. A second `clear()` here would
-     * fire the setup plugin's watch of who is signed in twice and clean the cart
+     * fire the setup plugin's `loggedIn` watcher twice and clean the cart
      * twice (the comment in `setupSession`).
      */
     it('swallows a failure without clearing the user session itself', async () => {

@@ -53,8 +53,8 @@ const describe = (session: AllAuthSession) => ({
     </template>
 
     <!-- Rows only on the client: the store fills the sessions from a
-         watch of who is signed in that fires at the hydration boundary
-         itself, so the server would render none and the client every one. -->
+         `watch(loggedIn)` that fires at the hydration boundary itself,
+         so the server would render none and the client every one. -->
     <ClientOnly>
       <ul class="flex flex-col divide-y divide-default">
         <li

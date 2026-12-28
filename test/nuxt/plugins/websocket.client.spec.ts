@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
-import { computed, effectScope, nextTick, ref } from 'vue'
+import { effectScope, nextTick, ref } from 'vue'
 import type { Ref } from 'vue'
 import type { UseWebSocketOptions } from '@vueuse/core'
 import websocketPlugin from '~/plugins/websocket.client'
@@ -36,13 +36,7 @@ interface SocketOptions {
 }
 
 const { session, channel, sockets, callAuthChangeHookMock, endRejectedSessionMock, mockLog } = vi.hoisted(() => ({
-  session: {
-    loggedIn: undefined as undefined | Ref<boolean>,
-    userId: undefined as undefined | Ref<number>,
-    /** Moved to give the session's user anew, as `fetch()` does. */
-    refreshed: undefined as undefined | Ref<number>,
-    fetch: undefined as undefined | (() => Promise<void>),
-  },
+  session: { loggedIn: undefined as undefined | Ref<boolean>, fetch: undefined as undefined | (() => Promise<void>) },
   /** The tabs' `notifications` BroadcastChannel: unsupported unless a test turns it on. */
   channel: { supported: false, post: undefined as undefined | ((message: Record<string, unknown>) => void), data: undefined as undefined | Ref<Record<string, unknown> | null> },
   sockets: [] as Array<{ url: string, options: SocketOptions, close: ReturnType<typeof vi.fn>, status: Ref<string> }>,
@@ -54,12 +48,9 @@ mockNuxtImport('log', () => mockLog)
 
 mockNuxtImport('useUserSession', () => () => {
   session.loggedIn ??= ref(false)
-  session.userId ??= ref(7)
-  session.refreshed ??= ref(0)
-  const { loggedIn, userId, refreshed } = session
   return {
-    loggedIn,
-    user: computed(() => loggedIn.value ? { id: userId.value, refreshed: refreshed.value } : null),
+    loggedIn: session.loggedIn,
+    user: ref(null),
     session: ref({}),
     ready: ref(true),
     fetch: session.fetch ?? vi.fn(() => Promise.resolve()),
@@ -118,8 +109,6 @@ describe('websocket plugin', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
     setTenant({ apiDomain: 'api.test.local' })
     session.loggedIn = ref(true)
-    session.userId = ref(7)
-    session.refreshed = ref(0)
     sockets.length = 0
     tickets = 0
     api.routes({ [TICKET]: () => ({ ticket: `t${++tickets}`, expiresIn: 60 }) })
@@ -157,32 +146,6 @@ describe('websocket plugin', () => {
     await flushPromises()
 
     expect(sockets).toHaveLength(1)
-  })
-
-  // A tab that missed the sign-out: the socket's ticket was the other shopper's.
-  it('gives another shopper who takes the tab a socket of their own', async () => {
-    await install()
-
-    session.userId!.value = 8
-    await nextTick()
-    await flushPromises()
-
-    expect(sockets[0]!.close).toHaveBeenCalled()
-    expect(sockets.map(socket => socket.url)).toEqual([
-      'ws://api.test.local/ws/notifications/?ticket=t1',
-      'ws://api.test.local/ws/notifications/?ticket=t2',
-    ])
-  })
-
-  it('keeps its socket when the session is read again for the same shopper', async () => {
-    await install()
-
-    session.refreshed!.value++
-    await nextTick()
-    await flushPromises()
-
-    expect(sockets).toHaveLength(1)
-    expect(sockets[0]!.close).not.toHaveBeenCalled()
   })
 
   it('backs off 1s, 2s, 4s … up to 30s, with a new ticket for every attempt', async () => {
@@ -414,7 +377,7 @@ class FakeSocket {
  * posted to the others, which reset; a sign-in is posted too, so a tab that
  * acted signed out (every heart outline, `/account` sending the shopper to sign
  * in) asks the session again and becomes the new shopper without a reload
- * (storefront #461). `setup.ts` restores the account once the tab has a shopper.
+ * (storefront #461). `setup.ts` restores the account on the `loggedIn` flip.
  */
 describe('websocket plugin, the other tabs', () => {
   beforeEach(() => {
@@ -464,20 +427,6 @@ describe('websocket plugin, the other tabs', () => {
     expect(callAuthChangeHookMock.mock.calls).toEqual(told)
   })
 
-  // The other tabs signed that shopper in: they are not told again.
-  it('says nothing when another shopper takes the tab', async () => {
-    session.loggedIn = ref(true)
-    session.userId = ref(7)
-    await install()
-
-    session.userId.value = 8
-    await nextTick()
-    await flushPromises()
-
-    expect(sockets).toHaveLength(2)
-    expect(channel.post).not.toHaveBeenCalled()
-  })
-
   it('says nothing of a session the tab opened with', async () => {
     session.loggedIn = ref(true)
 
@@ -523,8 +472,6 @@ describe('websocket plugin heartbeat', () => {
     vi.stubGlobal('WebSocket', FakeSocket)
     setTenant({ apiDomain: 'api.test.local' })
     session.loggedIn = ref(true)
-    session.userId = ref(7)
-    session.refreshed = ref(0)
     sockets.length = 0
     tickets = 0
     api.routes({ [TICKET]: () => ({ ticket: `t${++tickets}`, expiresIn: 60 }) })

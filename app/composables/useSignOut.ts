@@ -16,7 +16,7 @@
  *
  * Nothing else: the `auth:change` LOGGED_OUT cascade clears the auth,
  * account and notification state (auth plugin) and the cart
- * (`setup.ts`, on who is signed in), and `session.delete.ts` clears the
+ * (`setup.ts`'s loggedIn watcher), and `session.delete.ts` clears the
  * server's cart session in its `finally`. Refreshing the cart here as
  * well raced that cleanup and created a phantom anonymous cart.
  */

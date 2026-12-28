@@ -1,6 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
-import { ref } from 'vue'
+import { effectScope, ref, type EffectScope } from 'vue'
 import authPlugin from '~/plugins/auth'
 import { setTenant } from '~~/test/helpers/tenant'
 import { setAnalyticsConsent } from '~~/test/helpers/consent'
@@ -32,7 +32,8 @@ const { sessionUser, signedInSession } = await vi.hoisted(async () => {
   const { ref } = await import('vue')
   return { sessionUser: ref<{ id: number } | null>(null), signedInSession: ref(false) }
 })
-const { moveShopperToMock, fetchSession, clearSession, toastAdd } = vi.hoisted(() => ({
+const { moveShopperToMock, fetchSession, clearSession, toastAdd, reload } = vi.hoisted(() => ({
+  reload: vi.fn(),
   moveShopperToMock: vi.fn(),
   fetchSession: vi.fn(() => Promise.resolve()),
   clearSession: vi.fn(() => Promise.resolve()),
@@ -51,6 +52,7 @@ mockNuxtImport('useUserSession', () => () => ({
   fetch: fetchSession,
   clear: clearSession,
 }))
+mockNuxtImport('reloadNuxtApp', () => reload)
 mockNuxtImport('useToast', () => () => ({ add: toastAdd, remove: vi.fn(), update: vi.fn(), clear: vi.fn(), toasts: ref([]) }))
 
 // `visit()` navigates for real, and vue-router loads a lazy page component
@@ -74,6 +76,9 @@ vi.mock('~/pages/account/index.vue', () => ({ default: PageStub }))
 
 type AuthChange = (detail: unknown, explicit?: boolean) => Promise<void>
 
+/** What a copy installed by a test watches ends with that test: the app's own copy is the only one left. */
+let installed: EffectScope
+
 /** Install the plugin on a stand-in app and return its `auth:change` handler. */
 async function install(): Promise<AuthChange> {
   const hooks: Record<string, (payload: unknown) => Promise<void>> = {}
@@ -83,7 +88,7 @@ async function install(): Promise<AuthChange> {
     runWithContext: (fn: () => unknown) => fn(),
     $i18n: useNuxtApp().$i18n,
   }
-  await (authPlugin as unknown as (app: unknown) => Promise<void>)(app)
+  await installed.run(() => (authPlugin as unknown as (app: unknown) => Promise<void>)(app))
   return (detail, explicit) => hooks['auth:change']!({ detail, explicit })
 }
 
@@ -120,11 +125,16 @@ describe('auth plugin', () => {
   beforeEach(async () => {
     // A store with customer accounts: every page under /account names its gate (`customer-accounts-enabled`).
     setTenant()
+    installed = effectScope()
     sessionUser.value = null
     signedInSession.value = false
     useState('auth-state').value = undefined
     useState('auth:userInitiatedLogout').value = false
     await visit('/')
+  })
+
+  afterEach(() => {
+    installed.stop()
   })
 
   describe('analytics', () => {
@@ -396,19 +406,6 @@ describe('auth plugin', () => {
       expect(useNuxtData('loyalty-referral').data.value).toBeUndefined()
     })
 
-    it.each([
-      ['the figures of the account pages', 'account-summary'],
-      ['the count of unseen notifications', 'unseenNotificationsCount'],
-    ])('forgets %s, which were the signed-out shopper\'s', async (_what, key) => {
-      useNuxtData(key).data.value = { count: 3 }
-      const change = await install()
-      await change(SIGNED_IN)
-
-      await change(SESSION_GONE, true)
-
-      expect(useNuxtData(key).data.value).toBeUndefined()
-    })
-
     it('forgets the refusal of marketing email ticked on a sign-up form', async () => {
       const refused = useState<boolean | undefined>(MARKETING_OPT_OUT_STATE)
       refused.value = true
@@ -457,9 +454,47 @@ describe('auth plugin', () => {
   })
 
   // A tab that missed another tab's sign-out can take the next shopper's
-  // session from an allauth answer, with no sign-out event of its own. What the
-  // tab then drops and reads is `setup.ts`'s (`setup.spec.ts`).
+  // session from an allauth answer, with no sign-out event of its own: all it
+  // holds in memory is the previous shopper's, so the page is loaded anew.
   describe('when the session turns into another user', () => {
+    it('loads the page anew, once', async () => {
+      sessionUser.value = { id: 7 }
+      await nextTick()
+
+      sessionUser.value = { id: 8 }
+      await nextTick()
+
+      expect(reload.mock.calls).toEqual([[{ force: true }]])
+    })
+
+    it('loads it anew when an allauth answer brings the other session', async () => {
+      sessionUser.value = { id: 1 }
+      signedInSession.value = true
+      await nextTick()
+      fetchSession.mockImplementationOnce(() => {
+        sessionUser.value = { id: 2 }
+        return Promise.resolve()
+      })
+
+      await useNuxtApp().callHook('auth:change', { detail: { ...SIGNED_IN, data: { ...SIGNED_IN.data, user: { id: 2, email: 'other@example.com' } } } as never })
+
+      expect(reload.mock.calls).toEqual([[{ force: true }]])
+    })
+
+    it.each([
+      ['a guest signing in', null, { id: 7 }],
+      ['a shopper signing out', { id: 7 }, null],
+      ['the same shopper\'s session read again', { id: 7 }, { id: 7 }],
+    ])('does not load the page for %s', async (_case, before, after) => {
+      sessionUser.value = before
+      await nextTick()
+
+      sessionUser.value = after
+      await nextTick()
+
+      expect(reload).not.toHaveBeenCalled()
+    })
+
     it('lets no answer asked for the shopper before be taken for the new one\'s', async () => {
       sessionUser.value = { id: 7 }
       await install()

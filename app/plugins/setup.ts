@@ -36,9 +36,7 @@ export default defineNuxtPlugin({
       return
     }
 
-    const { loggedIn, user } = useUserSession()
-    const askedByShopper = useSameShopper()
-    const forgetShopper = useForgetShopper()
+    const { loggedIn } = useUserSession()
     const userStore = useUserStore()
     const { setupAccount } = userStore
     const cartStore = useCartStore()
@@ -55,45 +53,31 @@ export default defineNuxtPlugin({
     // client vdom diverges from the SSR DOM. nuxt-auth-utils re-fetches
     // the session on app:suspense:resolve (its hook registers first and
     // hooks run serially, so ``loggedIn`` is accurate here); the
-    // shopper watch below then restores account/cart/sessions for
+    // loggedIn watcher below then restores account/cart/sessions for
     // logged-in users. Only two things fall through the cracks and are
     // done explicitly: the allauth config (needed by auth UI regardless)
-    // and GUEST carts (cookie-bound, no sign-in to trigger the watch).
+    // and GUEST carts (cookie-bound, no loggedIn flip to trigger the
+    // watcher).
+    const registerLoggedInWatcher = () => {
+      watch(loggedIn, async (value, oldValue) => {
+        if (value === oldValue) return
+        if (value) {
+          await setupSession()
 
-    // By WHO is signed in, not by whether somebody is: another account can
-    // take the tab with no sign-out between (a tab that missed the logout
-    // broadcast gets it from its next allauth answer). A new session of the
-    // same account changes nothing. Registered before the first await, so a
-    // change while the app boots is seen too.
-    watch(() => user.value?.id, async (id, previous) => {
-      // What was the one before's goes at once, before anything is awaited.
-      // A guest's cart stays: Django's sign-in takes it over.
-      if (previous !== undefined) {
-        // It says itself when it fails, and never rejects; a cart read waits for it.
-        void cleanCartState()
-        if (id !== undefined) {
-          forgetShopper()
-          // The page stays, so what it shows is read again for the new shopper.
-          void refreshNuxtData(ACCOUNT_DATA_KEYS)
+          await Promise.allSettled([
+            setupAccount(),
+            setupSessions(),
+            setupAuthenticators(),
+            setupNotifications(),
+          ])
+          await setupCart()
+          await syncLanguageFromUser()
         }
-      }
-      if (id === undefined) return
-
-      // Once another has the tab, or none, the rest is theirs to run.
-      const sameShopper = askedByShopper()
-      await setupSession()
-      if (!sameShopper()) return
-      await Promise.allSettled([
-        setupAccount(),
-        setupSessions(),
-        setupAuthenticators(),
-        setupNotifications(),
-      ])
-      if (!sameShopper()) return
-      await setupCart()
-      if (!sameShopper()) return
-      await syncLanguageFromUser()
-    })
+        else {
+          await cleanCartState()
+        }
+      }, { immediate: false })
+    }
 
     const hydratesAnonymousMarkup = nuxtApp.payload.serverRendered
       && (Boolean(nuxtApp.payload.isCached) || Boolean(nuxtApp.payload.prerenderedAt))
@@ -109,6 +93,8 @@ export default defineNuxtPlugin({
           log.error({ action: 'setup:cached-page-restore:failed', error })
         }
       })
+
+      registerLoggedInWatcher()
       return
     }
 
@@ -162,5 +148,7 @@ export default defineNuxtPlugin({
     catch (error) {
       log.error({ action: 'setup:failed', error })
     }
+
+    registerLoggedInWatcher()
   },
 })

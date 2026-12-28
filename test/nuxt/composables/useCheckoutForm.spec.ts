@@ -9,10 +9,10 @@
  *   `useRequestApi` / `useApi` (`$fetch`), all answered by one
  *   `createApiMock` routed per test in `beforeEach`.
  * - The cart and tenant stores are the REAL ones, written directly.
- *   Toggling the mocked session fires app/plugins/setup.ts's watch of who
- *   is signed in (setupCart / cleanCartState), so `/api/cart` answers the
- *   test's own cart and each test settles that watch before it writes the
- *   store.
+ *   Toggling the mocked session fires app/plugins/setup.ts's loggedIn
+ *   watcher (setupCart / cleanCartState), so `/api/cart` answers the
+ *   test's own cart and each test settles that watcher before it writes
+ *   the store.
  * - The composable runs outside a component, so its watchers are
  *   collected in an effect scope stopped after each test — otherwise
  *   every earlier test's instance would keep reacting to the shared
@@ -185,7 +185,7 @@ async function setup() {
   return (await scope.run(() => useCheckoutForm()))!
 }
 
-/** Log in (or out) and let the setup plugin's watch of who is signed in finish before the test writes the cart. */
+/** Log in (or out) and let the setup plugin's loggedIn watcher finish before the test writes the cart. */
 async function setLoggedIn(value: boolean) {
   mockUserSession.loggedIn.value = value
   mockUserSession.user.value = value ? { id: 1, email: 'shopper@example.com' } : null

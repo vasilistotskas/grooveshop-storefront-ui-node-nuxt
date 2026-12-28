@@ -78,13 +78,12 @@ export const useAuthStore = defineStore('auth', () => {
     if (!loggedIn.value) {
       return
     }
-    const sameShopper = useSameShopper()()
 
     try {
       const { getSession } = useAllAuthAuthentication()
       const data = await getSession()
 
-      if (data && sameShopper()) {
+      if (data) {
         session.value = data.data
       }
     }
@@ -93,7 +92,7 @@ export const useAuthStore = defineStore('auth', () => {
       // No clear() here on 401/410 — getSession's onAllAuthResponseError
       // already fires auth:change which routes through handleLoggedOut →
       // clear(). Calling clear() a second time triggers the setup.ts
-      // watch of who is signed in twice and double-fires cleanCartState.
+      // loggedIn watcher twice and double-fires cleanCartState.
     }
   }
 
@@ -102,13 +101,12 @@ export const useAuthStore = defineStore('auth', () => {
     if (!loggedIn.value) {
       return
     }
-    const sameShopper = useSameShopper()()
 
     try {
       const { getSessions } = useAllAuthSessions()
       const data = await getSessions()
 
-      if (data && sameShopper()) {
+      if (data) {
         sessions.value = data.data
       }
     }
@@ -122,13 +120,12 @@ export const useAuthStore = defineStore('auth', () => {
     if (!loggedIn.value) {
       return
     }
-    const sameShopper = useSameShopper()()
 
     try {
       const { getAuthenticators } = useAllAuthAccount()
       const data = await getAuthenticators()
 
-      if (data && sameShopper()) {
+      if (data) {
         authenticators.value = data.data
       }
     }
