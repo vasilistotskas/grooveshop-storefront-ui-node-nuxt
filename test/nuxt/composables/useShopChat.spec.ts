@@ -489,6 +489,83 @@ describe('useShopChat', () => {
     expect(chat.status.value).toBe('ready')
   })
 
+  describe('forgotten while a turn is out', () => {
+    const expectFresh = () => {
+      const chat = useShopChat()
+      expect(chat.messages.value).toEqual([])
+      expect(chat.conversationId.value).toBe('')
+      expect(chat.errorMessage.value).toBe('')
+      expect(chat.canRetry.value).toBe(false)
+      expect(chat.status.value).toBe('ready')
+    }
+
+    it('stops the stream another caller opened', async () => {
+      const stream = openStream()
+      vi.stubGlobal('fetch', stream.fetchMock)
+
+      const turn = useShopChat().send('γεια')
+      await vi.waitFor(() => expect(stream.fetchMock).toHaveBeenCalledTimes(1), { interval: 1 })
+      useShopChatReset()()
+
+      expect(stream.fetchMock.mock.calls[0]![1].signal!.aborted).toBe(true)
+      await turn
+      expectFresh()
+    })
+
+    it('takes nothing from a stream that had already ended', async () => {
+      const stream = openStream()
+      vi.stubGlobal('fetch', stream.fetchMock)
+
+      const turn = useShopChat().send('γεια')
+      await vi.waitFor(() => expect(stream.fetchMock).toHaveBeenCalledTimes(1), { interval: 1 })
+      stream.push('done', { conversationId: 'c1', cartMutated: false })
+      stream.close()
+      useShopChatReset()()
+      await turn
+
+      expectFresh()
+    })
+
+    it('says nothing of a refusal that is read afterwards', async () => {
+      const refusal = Promise.withResolvers<unknown>()
+      const json = vi.fn(() => refusal.promise)
+      vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ ok: false, status: 409, body: {}, json })))
+
+      const turn = useShopChat().send('γεια')
+      await vi.waitFor(() => expect(json).toHaveBeenCalledTimes(1), { interval: 1 })
+      useShopChatReset()()
+      refusal.resolve({})
+      await turn
+
+      expectFresh()
+    })
+
+    it('leaves the next turn streaming when the forgotten one ends late', async () => {
+      const cart = Promise.withResolvers<unknown>()
+      api.routes({ '/api/cart': () => cart.promise })
+      const next = openStream()
+      vi.stubGlobal('fetch', vi.fn()
+        .mockImplementationOnce(() => Promise.resolve(sseResponse('event: done\ndata: {"conversationId":"c1","cartMutated":true}\n\n')))
+        .mockImplementationOnce(next.fetchMock))
+
+      const chat = useShopChat()
+      const first = chat.send('βάλε το στο καλάθι')
+      await vi.waitFor(() => expect(api.callsTo('/api/cart')).toHaveLength(1), { interval: 1 })
+      chat.reset()
+      const second = chat.send('νέα ερώτηση')
+      await vi.waitFor(() => expect(next.fetchMock).toHaveBeenCalledTimes(1), { interval: 1 })
+      cart.resolve(makeCart())
+      await first
+
+      expect(chat.status.value).toBe('streaming')
+
+      next.push('done', { conversationId: 'c2', cartMutated: false })
+      next.close()
+      await second
+      expect(chat.conversationId.value).toBe('c2')
+    })
+  })
+
   it('shares whether the assistant is open between every caller', () => {
     useShopChat().open.value = true
 
@@ -759,6 +836,21 @@ data: {"message":"Η συνομιλία διακόπηκε.",${members}}
 
       expect(tokenCalls()).toEqual([])
       expect(bodyOf(chatCalls(fetchMock)[0]!)).toEqual({ message: 'γεια', cartId: cart.uuid, locale: 'el', turnId: expect.any(String) })
+    })
+
+    it('keeps no cart token minted for a conversation forgotten meanwhile', async () => {
+      const minted = Promise.withResolvers<unknown>()
+      api.routes({ '/api/cart/agent-token': () => minted.promise })
+      const fetchMock = stubStream(DONE)
+
+      const turn = useShopChat().send('πρώτο')
+      await vi.waitFor(() => expect(tokenCalls()).toHaveLength(1), { interval: 1 })
+      useShopChatReset()()
+      minted.resolve(MINTED('pass-1'))
+      await turn
+
+      expect(useState('shop-chat-cart-pass').value).toBeNull()
+      expect(chatCalls(fetchMock)).toEqual([])
     })
 
     it('adopts done.cartId on an anonymous turn', async () => {

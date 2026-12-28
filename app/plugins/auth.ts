@@ -206,6 +206,9 @@ export default defineNuxtPlugin({
         // synced yet. `clear()` is idempotent, so calling it unconditionally
         // is safe and ensures the client state catches up.
         log.info('auth', 'Clearing user session')
+        // A guest's own 401 ends here too, and nobody signed out: their
+        // conversation with the assistant stays.
+        const signedOut = loggedIn.value
         try {
           await clear()
         }
@@ -213,7 +216,7 @@ export default defineNuxtPlugin({
           // Only once the session has gone: what a read answers while it is
           // going is cleared with the rest, and what answers later is dropped
           // by the read itself (`useSameShopper`).
-          await nuxtApp.runWithContext(forgetShopper)
+          await nuxtApp.runWithContext(() => forgetShopper(signedOut))
         }
         if (!wasExplicit && import.meta.client) {
           // Session was killed by the server (410/401) — surface it so the
@@ -244,7 +247,8 @@ export default defineNuxtPlugin({
     }
 
     /** Drops what the tab keeps of the signed-in shopper; the cart is `setup.ts`'s. */
-    function forgetShopper() {
+    function forgetShopper(signedOut: boolean) {
+      if (signedOut) useShopChatReset()()
       clearAuthState()
       clearAccountState()
       clearNotificationsState()

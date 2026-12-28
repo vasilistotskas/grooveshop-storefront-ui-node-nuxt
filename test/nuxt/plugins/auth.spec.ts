@@ -445,6 +445,23 @@ describe('auth plugin', () => {
       expect(auth.sessions).toEqual([])
     })
 
+    it.each([
+      ['forgets the conversation with the assistant', true, SESSION_GONE, [], ''],
+      // A guest's own 401 (a password reset answers one) signs nobody out.
+      ['keeps a guest\'s conversation with the assistant', false, SIGNED_OUT, [{ id: 'm1', role: 'user', text: 'γεια' }], 'c1'],
+    ])('%s', async (_name, signedIn, answer, messages, conversation) => {
+      useState('shop-chat-messages').value = [{ id: 'm1', role: 'user', text: 'γεια' }]
+      useState('shop-chat-conversation').value = 'c1'
+      signedInSession.value = signedIn
+      const change = await install()
+
+      await change(answer, true)
+
+      expect(clearSession).toHaveBeenCalledTimes(1)
+      expect(useState('shop-chat-messages').value).toEqual(messages)
+      expect(useState('shop-chat-conversation').value).toBe(conversation)
+    })
+
     it('forgets the refusal of marketing email ticked on a sign-up form', async () => {
       const refused = useState<boolean | undefined>(MARKETING_OPT_OUT_STATE)
       refused.value = true
