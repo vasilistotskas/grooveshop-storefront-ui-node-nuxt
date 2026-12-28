@@ -20,7 +20,6 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
    */
   onOrderCreated: (order: OrderDetail) => Promise<void>
 }) {
-  const { fetch } = useUserSession()
   const localePath = useLocalePath()
   const { $i18n } = useNuxtApp()
   const t = $i18n.t.bind($i18n)
@@ -731,7 +730,6 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
         retryCount.value = 0
         // No "order created" toast here — see the offline flow below.
         await letOrderedCartGo(order.uuid)
-        await fetch()
         if (order.uuid) {
           writeCheckoutArrival({ orderUuid: order.uuid, placed: true })
           await navigateTo(localePath({ name: 'checkout-success' }))
@@ -786,7 +784,6 @@ export function useCheckoutSubmit({ formState, selectedPayWay, payWays, selected
       // success page, which states the outcome in full.
       // Clear the cart, server-side and local, once the order is confirmed.
       await letOrderedCartGo(order.uuid)
-      await fetch()
       if (!order.uuid) {
         log.error({ action: 'checkout:offlinePayment', error: 'No order UUID' })
         return

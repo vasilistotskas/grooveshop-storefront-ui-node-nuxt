@@ -345,6 +345,25 @@ describe.each(trees(Privacy, WebsidePrivacy))('$tree Storefront/Account/Privacy'
       expect(push).toHaveBeenCalledOnce()
     })
 
+    it('leaves nothing of the account in the tab, and says only that the deletion is scheduled', async () => {
+      vi.spyOn(useRouter(), 'push').mockResolvedValue(undefined)
+      api.routes({ [EXPORTS]: () => ({ results: [] }), [SUMMARY]: () => makeSummary(), [DELETE]: () => ({}) })
+      useState('shop-chat-messages').value = [{ id: 'm1', role: 'user', text: 'γεια' }]
+      useState('shop-chat-conversation').value = 'c1'
+      useUserStore().blogLikedPosts = [5]
+      const wrapper = await mountPage()
+      await openModal(wrapper)
+      await typeConfirmation('DELETE')
+
+      confirmButton().click()
+      await flushPromises()
+
+      expect(useState('shop-chat-messages').value).toEqual([])
+      expect(useState('shop-chat-conversation').value).toBe('')
+      expect(useUserStore().blogLikedPosts).toEqual([])
+      expect(toastAdd).toHaveBeenCalledTimes(1)
+    })
+
     it('hands a refusal for want of a confirmation to the auth flow, as allauth\'s own', async () => {
       const callHook = vi.spyOn(useNuxtApp(), 'callHook').mockResolvedValue(undefined as never)
       const refusal = { detail: 'Confirm it is you.', code: 'reauthentication_required', flows: [{ id: 'reauthenticate' }] }

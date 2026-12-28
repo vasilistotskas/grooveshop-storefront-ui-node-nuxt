@@ -235,6 +235,8 @@ export const useUserStore = defineStore('user', () => {
       return
     }
 
+    const sameShopper = useSameShopper()()
+
     try {
       if (!user.value || !user.value.id) {
         throw new Error('User is not logged in')
@@ -243,7 +245,7 @@ export const useUserStore = defineStore('user', () => {
       const { getUserAccount } = useAllAuthAccount()
       const data = await getUserAccount(user.value.id)
 
-      if (data) {
+      if (data && sameShopper()) {
         account.value = data
       }
     }

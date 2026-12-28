@@ -79,11 +79,13 @@ export const useAuthStore = defineStore('auth', () => {
       return
     }
 
+    const sameShopper = useSameShopper()()
+
     try {
       const { getSession } = useAllAuthAuthentication()
       const data = await getSession()
 
-      if (data) {
+      if (data && sameShopper()) {
         session.value = data.data
       }
     }
@@ -102,11 +104,13 @@ export const useAuthStore = defineStore('auth', () => {
       return
     }
 
+    const sameShopper = useSameShopper()()
+
     try {
       const { getSessions } = useAllAuthSessions()
       const data = await getSessions()
 
-      if (data) {
+      if (data && sameShopper()) {
         sessions.value = data.data
       }
     }
@@ -121,11 +125,13 @@ export const useAuthStore = defineStore('auth', () => {
       return
     }
 
+    const sameShopper = useSameShopper()()
+
     try {
       const { getAuthenticators } = useAllAuthAccount()
       const data = await getAuthenticators()
 
-      if (data) {
+      if (data && sameShopper()) {
         authenticators.value = data.data
       }
     }

@@ -43,32 +43,31 @@ export default defineNuxtPlugin({
       authState.value,
     )
 
-    // The account menus' standing (tier, points, business account), the
-    // loyalty balance and history and the referral code. Their keys hold no
-    // user id, so they are dropped whenever the shopper they were read for is
-    // gone.
-    const ACCOUNT_DATA_KEYS = ['account-quick-menu-summary', 'loyalty-summary', 'loyalty-transactions', 'loyalty-referral']
+    // The account menus' standing (tier, points, business account), the unseen
+    // notifications' count, the loyalty balance and history and the referral
+    // code. Their keys hold no user id, so they are dropped whenever the
+    // shopper they were read for is gone.
+    const ACCOUNT_DATA_KEYS = ['account-quick-menu-summary', 'unseenNotificationsCount', 'loyalty-summary', 'loyalty-transactions', 'loyalty-referral']
 
     // At once, so an answer in the same tick is already told (`useSameShopper`).
     const shopperTurn = useState(SHOPPER_TURN_STATE, () => 0)
     if (import.meta.client) watch(() => user.value?.id, () => shopperTurn.value++, { flush: 'sync' })
 
-    // The account state (favourites, likes, the account) belongs to the user
-    // it was built for. A sign-out resets it (`handleLoggedOut`), here or,
-    // through the logout broadcast (`websocket.client.ts`), in another tab.
-    // A tab that missed that broadcast (no BroadcastChannel, or asleep) can
-    // still take another user's session from an allauth answer: `fetch()`
-    // below swaps the user with no sign-out event, so the swap itself resets
-    // the state. Not on a sign-in from a guest or on a sign-out: those have
-    // their own handlers.
-    watch(() => user.value?.id, (id, previous) => {
-      if (id === undefined || previous === undefined || id === previous) return
-      clearAccountState()
-      clearNuxtState([ADDED_EMAIL_STATE, STORE_FORMS_STATE])
-      // The page stays, so what it shows is read again for the new shopper.
-      clearNuxtData(ACCOUNT_DATA_KEYS)
-      void refreshNuxtData(ACCOUNT_DATA_KEYS)
-    })
+    // Another account took the tab with no sign-out between: a tab that missed
+    // the logout broadcast (`websocket.client.ts`) gets its session with the
+    // next allauth answer. All the tab holds in memory is the one before's, so
+    // the page is loaded anew and nothing is cleared piece by piece. Never from
+    // or to nobody, and the watch is not immediate, so the id a page starts with
+    // does not set it off: it cannot repeat itself. Forced: a second swap within
+    // `reloadNuxtApp`'s ten seconds would be ignored. `usePageHold` is not
+    // asked: an order or a form under way would go on under the new session.
+    // The page editor has a staff session of its own, and an upload under way
+    // there is lost with the page (its drafts are saved on `pagehide`).
+    if (import.meta.client) {
+      watch(() => user.value?.id, (id, previous) => {
+        if (id !== undefined && previous !== undefined) reloadNuxtApp({ force: true })
+      })
+    }
 
     const reportedSignups = new WeakSet<object>()
     // An answer that arrives on a page whose address holds a secret (a
@@ -203,20 +202,24 @@ export default defineNuxtPlugin({
       const wasExplicit = userInitiatedLogout.value
       userInitiatedLogout.value = false
       try {
-        clearAuthState()
-        clearAccountState()
-        clearNotificationsState()
-        // The next shopper must not read the signed-out one's.
-        clearNuxtData(ACCOUNT_DATA_KEYS)
-        clearNuxtState(MARKETING_OPT_OUT_STATE)
-        clearNuxtState([ADDED_EMAIL_STATE, STORE_FORMS_STATE])
         // No `loggedIn.value` guard — when this fires from a server-driven
         // 410, the session.delete.ts finally block has already cleared
         // the server cookie, but the client `loggedIn` ref may not have
         // synced yet. `clear()` is idempotent, so calling it unconditionally
         // is safe and ensures the client state catches up.
         log.info('auth', 'Clearing user session')
-        await clear()
+        // A guest's own 401 ends here too, and nobody signed out: their
+        // conversation with the assistant stays.
+        const signedOut = loggedIn.value
+        try {
+          await clear()
+        }
+        finally {
+          // Only once the session has gone: what a read answers while it is
+          // going is cleared with the rest, and what answers later is dropped
+          // by the read itself (`useSameShopper`).
+          await nuxtApp.runWithContext(() => forgetShopper(signedOut))
+        }
         if (!wasExplicit && import.meta.client) {
           // Session was killed by the server (410/401) — surface it so the
           // user isn't silently redirected mid-task. Composables need the
@@ -243,6 +246,18 @@ export default defineNuxtPlugin({
       catch (error) {
         log.error({ action: 'auth:loggedOut', error })
       }
+    }
+
+    /** Drops what the tab keeps of the signed-in shopper; the cart is `setup.ts`'s. */
+    function forgetShopper(signedOut: boolean) {
+      if (signedOut) useShopChatReset()()
+      clearAuthState()
+      clearAccountState()
+      clearNotificationsState()
+      // The next shopper must not read the signed-out one's.
+      clearNuxtData(ACCOUNT_DATA_KEYS)
+      clearNuxtState(MARKETING_OPT_OUT_STATE)
+      clearNuxtState([ADDED_EMAIL_STATE, STORE_FORMS_STATE])
     }
 
     async function handleLoggedIn() {
