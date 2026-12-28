@@ -19,8 +19,8 @@ const EXPORT_POLL_MS = 3000
  *   saved with `openDownload` once it is ready (`isReady`), fetched through
  *   the session so a refusal is told on this page;
  * - deleting the account: a dialog (`isDeleteModalOpen`) the shopper
- *   confirms by typing `DELETE` (`canConfirmDelete`); the session is
- *   cleared and the shopper goes to the home page. Django asks a shopper
+ *   confirms by typing `DELETE` (`canConfirmDelete`); the tab then signs
+ *   out as any sign-out does, to the home page. Django asks a shopper
  *   who has not confirmed it is them lately to do so first (403
  *   `reauthentication_required` with the ways this account has): that
  *   refusal goes through `auth:change` as allauth's own 401 does
@@ -41,9 +41,7 @@ export function useAccountPrivacy(options: {
 }) {
   const toast = useToast()
   const { notify } = useApiError()
-  const router = useRouter()
-  const localePath = useLocalePath()
-  const { user, loggedIn, clear: clearSession } = useUserSession()
+  const { user, loggedIn } = useUserSession()
 
   const uid = computed(() => user.value?.id)
 
@@ -165,8 +163,9 @@ export function useAccountPrivacy(options: {
       })
       toast.add(options.toasts.deletionScheduled())
       isDeleteModalOpen.value = false
-      await clearSession()
-      await router.push(localePath('index'))
+      // The server ended the session with the deletion. The tab ends it as any
+      // sign-out: what it keeps goes, and the shopper is taken home.
+      await callAuthChangeHook(SYNTHETIC_EXPIRED_SESSION, { explicit: true })
     }
     catch (error) {
       const confirmFirst = reauthenticationRequiredFrom(error)

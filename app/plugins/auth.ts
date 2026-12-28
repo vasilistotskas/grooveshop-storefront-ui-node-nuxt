@@ -57,10 +57,12 @@ export default defineNuxtPlugin({
     // the logout broadcast (`websocket.client.ts`) gets its session with the
     // next allauth answer. All the tab holds in memory is the one before's, so
     // the page is loaded anew and nothing is cleared piece by piece. Never from
-    // or to nobody, and a load begins with no id to come from, so it cannot
-    // repeat itself. Forced: a second swap within `reloadNuxtApp`'s ten seconds
-    // would be ignored. `usePageHold` is not asked: what it keeps the page for
-    // is the one before's, and would go on under the new one's session.
+    // or to nobody, and the watch is not immediate, so the id a page starts with
+    // does not set it off: it cannot repeat itself. Forced: a second swap within
+    // `reloadNuxtApp`'s ten seconds would be ignored. `usePageHold` is not
+    // asked: an order or a form under way would go on under the new session.
+    // The page editor has a staff session of its own, and an upload under way
+    // there is lost with the page (its drafts are saved on `pagehide`).
     if (import.meta.client) {
       watch(() => user.value?.id, (id, previous) => {
         if (id !== undefined && previous !== undefined) reloadNuxtApp({ force: true })
