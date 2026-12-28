@@ -21,6 +21,7 @@ paths:
   - "server/utils/userSession.ts"
   - "app/composables/useAuthChange.ts"
   - "app/composables/useSameShopper.ts"
+  - "app/composables/useForgetShopper.ts"
   - "server/utils/error.ts"
   - "server/middleware/0.anonymous-session.ts"
   - "server/api/websocket/**"
@@ -42,6 +43,8 @@ Uses [django-allauth](https://docs.allauth.org/) headless API via `nuxt-auth-uti
 - **Auth store** (`app/stores/auth.ts`): Holds config, session, authenticators (TOTP, WebAuthn, recovery codes), provides `setupConfig`/`setupSession`/etc.
 - **Auth plugin** (`app/plugins/auth.ts`): Listens to `auth:change` Nuxt hook, determines auth event type (LOGGED_IN/LOGGED_OUT/REAUTHENTICATED/FLOW_UPDATED), handles navigation. Depends on nothing, runs in parallel. It is also the one place a sign-up is counted (GA4, Meta, TikTok): on the answer with `meta.signed_up`, once the account exists, never when a form is sent. Django reports the same sign-up to Meta where the visitor allows advertising and says its event's id there (`meta.signed_up_event_id`), and the pixel's event carries it. The page keeps no id: a reload before the code loses it (`test/browser/signupCounted.spec.ts`).
 - **Setup plugin** (`app/plugins/setup.ts`): Depends on `auth` plugin. SSR-critical: fetches config + session, then account + cart. Loads sessions/authenticators/notifications on the client once the page has hydrated (`onNuxtReady`), and reads again the cart the server read: in the store any earlier, a page that draws them hydrates over markup made without them.
+- **The tab's shopper is who is signed in (`user.id`), never whether somebody is**: another account can take the tab with `loggedIn` true throughout (a tab that missed the logout broadcast). The setup plugin's one watch on it says what each change does: a guest signing in runs the sign-in reads and keeps the cart (Django's sign-in takes it over); a sign-out lets the cart go; another account lets the cart go, drops the rest (`useForgetShopper`) and then runs the sign-in reads. The same account's session read again changes nothing. A read the sign-in runs writes nothing for a shopper who has gone (`useSameShopper`), and the notifications socket (`websocket.client.ts`) is opened anew for the new one.
+- **What the tab keeps of a shopper is listed once, in `useForgetShopper`**, run at a sign-out (the auth plugin) and at a swap (the setup plugin). New per-shopper state goes there, a `useAsyncData` key with no user id in `ACCOUNT_DATA_KEYS`.
 - **On a private page's preview** (`usePrivatePreview`, `.claude/rules/ui-and-pages.md`) the auth, setup and WebSocket plugins do not start: nobody is signed in there, and the sample visitor comes with the page.
 - **WebSocket plugin** (`app/plugins/websocket.client.ts`): Client-only, connects to Django WebSocket at `/ws/notifications/` for real-time notifications. Uses BroadcastChannel and Web Notification API.
 - **Auth middleware** (`app/middleware/auth.global.ts`): Global — redirects unauthenticated users from protected routes to `account-login?next=<original-path>`; uses `isRouteProtected` and `AuthenticatedRoutes`/`AuthenticatedRoutesSet` from `app/utils/route.ts`

@@ -234,6 +234,7 @@ export const useUserStore = defineStore('user', () => {
     if (!loggedIn.value || !user.value) {
       return
     }
+    const sameShopper = useSameShopper()()
 
     try {
       if (!user.value || !user.value.id) {
@@ -243,7 +244,7 @@ export const useUserStore = defineStore('user', () => {
       const { getUserAccount } = useAllAuthAccount()
       const data = await getUserAccount(user.value.id)
 
-      if (data) {
+      if (data && sameShopper()) {
         account.value = data
       }
     }

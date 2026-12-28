@@ -32,8 +32,10 @@ mockNuxtImport('useRequestApi', () => () => api)
 // The bootstrap plugin chain calls useUserSession too, so the mock
 // carries its whole surface.
 const session = await vi.hoisted(async () => {
-  const { ref } = await import('vue')
-  return { loggedIn: ref(true), user: ref<unknown>({ id: 1 }), session: ref({}), ready: ref(true) }
+  const { computed, ref } = await import('vue')
+  const user = ref<unknown>({ id: 1 })
+  // As nuxt-auth-utils: signed in is having a user.
+  return { loggedIn: computed(() => Boolean(user.value)), user, session: ref({}), ready: ref(true) }
 })
 mockNuxtImport('useUserSession', () => () => ({
   ...session,
@@ -66,7 +68,7 @@ describe.each(trees(PointsEarned, WebsidePointsEarned))('$tree Checkout/PointsEa
           return points === undefined ? [] : [makeProductPoints({ productId, potentialPoints: points })]
         }),
     })
-    session.loggedIn.value = true
+    session.user.value = { id: 1 }
     await flushPromises()
     lines({ id: 1, quantity: 2, product: { id: 3 } })
   })
@@ -174,7 +176,7 @@ describe.each(trees(PointsEarned, WebsidePointsEarned))('$tree Checkout/PointsEa
 
   describe('never promises, or fetches, a reward the backend will not grant', () => {
     it.each([
-      ['a guest', () => { session.loggedIn.value = false }],
+      ['a guest', () => { session.user.value = null }],
       ['a store without loyalty', storeWithoutLoyalty],
     ])('for %s', async (_case, arrange) => {
       arrange()

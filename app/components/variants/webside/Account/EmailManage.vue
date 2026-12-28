@@ -96,8 +96,8 @@ const actionItems = (row: { email: string, verified: boolean, primary: boolean }
     icon="i-heroicons-envelope"
   >
     <!-- ClientOnly: this table's rows come from the auth store,
-         which `plugins/setup.ts` fills from a `watch(loggedIn)`
-         that fires when nuxt-auth-utils re-fetches the session on
+         which `plugins/setup.ts` fills from its watch of who is signed
+         in. That fires when nuxt-auth-utils re-fetches the session on
          `app:suspense:resolve` — the hydration boundary itself.
          The server therefore renders the empty state and the
          client renders the real rows in the same pass, which Vue

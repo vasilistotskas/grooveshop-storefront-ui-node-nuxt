@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
-import { defineComponent, h, ref } from 'vue'
+import { mockNuxtImport } from '@nuxt/test-utils/runtime'
+import { ref } from 'vue'
 import authPlugin from '~/plugins/auth'
 import { setTenant } from '~~/test/helpers/tenant'
 import { setAnalyticsConsent } from '~~/test/helpers/consent'
@@ -396,6 +396,19 @@ describe('auth plugin', () => {
       expect(useNuxtData('loyalty-referral').data.value).toBeUndefined()
     })
 
+    it.each([
+      ['the figures of the account pages', 'account-summary'],
+      ['the count of unseen notifications', 'unseenNotificationsCount'],
+    ])('forgets %s, which were the signed-out shopper\'s', async (_what, key) => {
+      useNuxtData(key).data.value = { count: 3 }
+      const change = await install()
+      await change(SIGNED_IN)
+
+      await change(SESSION_GONE, true)
+
+      expect(useNuxtData(key).data.value).toBeUndefined()
+    })
+
     it('forgets the refusal of marketing email ticked on a sign-up form', async () => {
       const refused = useState<boolean | undefined>(MARKETING_OPT_OUT_STATE)
       refused.value = true
@@ -444,20 +457,9 @@ describe('auth plugin', () => {
   })
 
   // A tab that missed another tab's sign-out can take the next shopper's
-  // session from an allauth answer, with no sign-out event of its own: the
-  // account state it holds is the previous shopper's, so the swap resets it.
+  // session from an allauth answer, with no sign-out event of its own. What the
+  // tab then drops and reads is `setup.ts`'s (`setup.spec.ts`).
   describe('when the session turns into another user', () => {
-    it('forgets the previous shopper\'s favourites', async () => {
-      sessionUser.value = { id: 7 }
-      await install()
-      useUserStore().addFavouriteProduct({ id: 100, product: 1 } as CreateProductFavouriteResponse)
-
-      sessionUser.value = { id: 8 }
-      await nextTick()
-
-      expect(useUserStore().favouriteProductIds).toEqual({})
-    })
-
     it('lets no answer asked for the shopper before be taken for the new one\'s', async () => {
       sessionUser.value = { id: 7 }
       await install()
@@ -468,60 +470,6 @@ describe('auth plugin', () => {
 
       expect(before()).toBe(false)
       expect(useSameShopper()()()).toBe(true)
-    })
-
-    it('forgets the address the previous shopper was adding', async () => {
-      sessionUser.value = { id: 7 }
-      await install()
-      useAddedEmail().value = 'added@example.com'
-
-      sessionUser.value = { id: 8 }
-      await nextTick()
-
-      expect(useAddedEmail().value).toBe('')
-    })
-
-    it('forgets what the previous shopper typed in a form of the store', async () => {
-      sessionUser.value = { id: 7 }
-      await install()
-      const typed = useState<object | undefined>(STORE_FORMS_STATE, () => ({}))
-      typed.value = { 'page:quote#form': { values: { name: 'Μαρία' } } }
-
-      sessionUser.value = { id: 8 }
-      await nextTick()
-
-      expect(typed.value ?? {}).toEqual({})
-    })
-
-    it('reads the data on the page again for the new shopper', async () => {
-      sessionUser.value = { id: 7 }
-      // A reader of one of the account's keys, as the loyalty page has.
-      const Reader = defineComponent({
-        async setup() {
-          const { data } = await useAsyncData('loyalty-referral', () => Promise.resolve(`code of ${sessionUser.value?.id}`))
-          return () => h('p', data.value)
-        },
-      })
-      const page = await mountSuspended(Reader, { route: false })
-      await install()
-
-      sessionUser.value = { id: 8 }
-
-      await vi.waitFor(() => expect(page.text()).toBe('code of 8'))
-    })
-
-    it.each([
-      ['a guest signing in', null, { id: 7 }],
-      ['a shopper signing out', { id: 7 }, null],
-    ])('leaves %s to its own handler', async (_case, before, after) => {
-      sessionUser.value = before
-      await install()
-      useUserStore().addFavouriteProduct({ id: 100, product: 1 } as CreateProductFavouriteResponse)
-
-      sessionUser.value = after
-      await nextTick()
-
-      expect(useUserStore().favouriteProductIds).toEqual({ 1: 100 })
     })
   })
 

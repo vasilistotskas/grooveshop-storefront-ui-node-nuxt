@@ -38,7 +38,7 @@ export default defineNuxtPlugin({
     const config = useRuntimeConfig()
     const locale = (nuxtApp.$i18n as Composer).locale
     const toast = useToast()
-    const { loggedIn, fetch: fetchSession } = useUserSession()
+    const { loggedIn, user, fetch: fetchSession } = useUserSession()
     const tenantStore = useTenantStore()
     const userNotificationStore = useUserNotificationStore()
     const { setupNotifications } = userNotificationStore
@@ -248,9 +248,9 @@ export default defineNuxtPlugin({
     // Cross-tab logout: when another tab logs out, close the WS here too.
     // Cross-tab sign-in: when another tab signs in, a tab that is signed out
     // asks the session again; the cookie is shared, so it is the new
-    // shopper's, and `setup.ts` restores the account on the `loggedIn` flip.
+    // shopper's, and `setup.ts` restores the account once it has one.
     // Without it a tab acted signed out until it was reloaded (#461).
-    // This tab posts each when its own loggedIn flips.
+    // This tab posts each when its own sign-in starts or ends.
     if (isBroadcastChannelSupported.value) {
       watch(broadcastData, async (msg) => {
         if (msg?.type === 'login' && !loggedIn.value) {
@@ -273,19 +273,22 @@ export default defineNuxtPlugin({
       })
     }
 
+    // By who is signed in: the socket's ticket is one shopper's, so another
+    // taking the tab with no sign-out between gets a socket of their own.
     watch(
-      () => loggedIn.value,
-      (isLoggedIn, previous) => {
-        if (!previous && isLoggedIn) {
+      () => user.value?.id ?? null,
+      (id, previous) => {
+        if (id !== null) {
           reconnectAttempt = 0
           initializeWebSocket()
           // A sign-in in this tab, not the session it opened with
-          // (`previous` is undefined on the first run).
-          if (previous === false && !adoptingOtherTabSignIn && isBroadcastChannelSupported.value) {
+          // (`previous` is undefined on the first run) nor another account's
+          // session taking the tab.
+          if (previous === null && !adoptingOtherTabSignIn && isBroadcastChannelSupported.value) {
             post({ type: 'login' })
           }
         }
-        else if (previous && !isLoggedIn) {
+        else if (previous) {
           closeWebSocket()
           if (isBroadcastChannelSupported.value) {
             post({ type: 'logout' })
