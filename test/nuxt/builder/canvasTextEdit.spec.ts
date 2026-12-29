@@ -84,11 +84,12 @@ function type(text: string) {
   box().textContent = text
   box().dispatchEvent(new InputEvent('input', { bubbles: true }))
 }
-/** Puts text in, over `from`–`to` of the box, as a paste or a key asks to. */
-function insert(data: string, { from = box().textContent!.length, to = from, inputType = 'insertFromPaste' } = {}) {
+/** Puts text in, over what is selected (`from`–`to`), as a paste or a key asks to: Chromium names no range of its own, a corrected word is `named`. */
+function insert(data: string, { from = box().textContent!.length, to = from, inputType = 'insertFromPaste', named }: { from?: number, to?: number, inputType?: string, named?: [number, number] } = {}) {
   const event = new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType, data })
   const node = box().firstChild ?? box()
-  Object.defineProperty(event, 'getTargetRanges', { value: () => [{ startContainer: node, startOffset: from, endContainer: node, endOffset: to }] })
+  getSelection()!.setBaseAndExtent(node, from, node, to)
+  Object.defineProperty(event, 'getTargetRanges', { value: () => named ? [{ startContainer: node, startOffset: named[0], endContainer: node, endOffset: named[1] }] : [] })
   box().dispatchEvent(event)
   return event
 }
@@ -220,7 +221,8 @@ describe('what is typed', () => {
     await rest()
     expect(said()).toEqual([{ type: 'edit', ...HEADING, value: 'Καλησπέρα' }])
     await rest()
-    expect(said()).toHaveLength(1)
+    key('Enter')
+    expect(said().slice(1)).toEqual([{ type: 'editing', ...HEADING, state: 'end' }])
   })
 
   it('is sent whole at the end, before the end is told', () => {
@@ -296,6 +298,14 @@ describe('what is typed', () => {
     box().textContent = 'abcάά'
     box().dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }))
     expect(box().textContent).toBe('abcά')
+  })
+
+  it('takes the place of what is selected, or of the word a correction names', () => {
+    typeOver()
+    insert('Καλη\nσπέρα', { from: 0, to: 8 })
+    expect(box().textContent).toBe('Καλη σπέρα')
+    insert('\nνύχτα', { from: 10, named: [4, 10], inputType: 'insertReplacementText' })
+    expect(box().textContent).toBe('Καλη νύχτα')
   })
 
   it('has spaces for the line breaks of a paste into one line, and one kind of them into several', () => {

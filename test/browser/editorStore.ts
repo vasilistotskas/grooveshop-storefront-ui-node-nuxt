@@ -1,5 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import type { BuilderDocument } from '../../shared/types/builder'
+import { builderTranslatedSettings } from '../../app/utils/builderTranslation'
+import type { BuilderDocument, BuilderNode } from '../../shared/types/builder'
+import type { BuilderOverlay } from '../../shared/types/builderEditor'
 import { groupAnchor } from '../../shared/utils/sectionGroups'
 import { PAGE_ANCHORS, STATIC_LAYOUT_PAGE_TYPES } from '../../shared/utils/staticLayoutRoutes'
 import type { AnchoredPageType, StaticLayoutPageType } from '../../shared/utils/staticLayoutRoutes'
@@ -36,6 +38,8 @@ interface EditedPage {
   /** 0 until the first save creates it. */
   revision: number
   draft?: BuilderDocument
+  /** The draft's texts in another language, as the editor saved them. */
+  i18n: BuilderOverlay
   published?: BuilderDocument
   /** The orders of the drafts saved, first to last. */
   saves: string[][]
@@ -48,14 +52,14 @@ export function editedPage(design: Design, name: StaticLayoutPageType): EditedPa
   const id = `${hostOf(design)}/${name}`
   const stored = name === 'contact' ? { revision: 1, draft: OLD_PAGE, published: OLD_PAGE } : { revision: 0 }
   const form = Object.hasOwn(PAGE_ANCHORS, name) ? PAGE_ANCHORS[name as AnchoredPageType] : undefined
-  if (!pages.has(id)) pages.set(id, { key: `template:${name}`, form, saves: [], ...stored })
+  if (!pages.has(id)) pages.set(id, { key: `template:${name}`, form, saves: [], i18n: {}, ...stored })
   return pages.get(id)!
 }
 
 export function editedGroup(design: Design, group: Group): EditedPage {
   const key = `group:${group}`
   const id = `${hostOf(design)}/${key}`
-  if (!pages.has(id)) pages.set(id, { key, form: groupAnchor(group), saves: [], revision: 0 })
+  if (!pages.has(id)) pages.set(id, { key, form: groupAnchor(group), saves: [], i18n: {}, revision: 0 })
   return pages.get(id)!
 }
 
@@ -69,7 +73,13 @@ const row = (page: EditedPage) => ({
   publishedVersion: page.published ? 1 : null,
   hasUnpublishedChanges: JSON.stringify(page.draft) !== JSON.stringify(page.published),
 })
-const detail = (page: EditedPage) => ({ ...row(page), draft: page.draft, i18n: {}, draftCatalogueHash: 'h' })
+const detail = (page: EditedPage) => ({ ...row(page), draft: page.draft, i18n: page.i18n, draftCatalogueHash: 'h' })
+/** A document in the language asked for, as Django resolves it: each text its translation, else the draft's own. */
+function inLanguage({ draft, i18n }: { draft: BuilderDocument, i18n: BuilderOverlay }, locale: string): BuilderDocument {
+  const read = (nodes: Record<string, BuilderNode>): Record<string, BuilderNode> => Object.fromEntries(Object.entries(nodes).map(([id, node]) =>
+    [id, { ...node, settings: builderTranslatedSettings(node.settings, i18n[locale]?.[id]), ...(node.blocks && { blocks: read(node.blocks) }) }]))
+  return { ...draft, sections: read(draft.sections) }
+}
 const release = (key: string, document: BuilderDocument, groups: Record<string, BuilderDocument> = {}) => ({
   release: 1,
   locale: 'el',
@@ -135,9 +145,9 @@ async function answer(req: IncomingMessage, res: ServerResponse, url: URL): Prom
     return true
   }
   if (call === 'POST /builder/preview/resolve') {
-    const { documents } = await bodyOf<{ documents: Record<string, { draft: BuilderDocument }> }>(req)
-    const [key, { draft }] = Object.entries(documents).find(([key]) => !isGroup(key))!
-    sendJson(res, release(key, draft, Object.fromEntries(Object.entries(documents).filter(([key]) => isGroup(key)).map(([key, { draft }]) => [key, draft]))))
+    const { documents, locale } = await bodyOf<{ documents: Record<string, { draft: BuilderDocument, i18n: BuilderOverlay }>, locale: string }>(req)
+    const [key, copy] = Object.entries(documents).find(([key]) => !isGroup(key))!
+    sendJson(res, release(key, inLanguage(copy, locale), Object.fromEntries(Object.entries(documents).filter(([key]) => isGroup(key)).map(([key, group]) => [key, inLanguage(group, locale)]))))
     return true
   }
   if (call === 'POST /builder/publish') {
@@ -156,7 +166,7 @@ async function answer(req: IncomingMessage, res: ServerResponse, url: URL): Prom
       return true
     }
     if (call !== `PUT /builder/documents/${page.key}/draft`) continue
-    const { draft } = await bodyOf<{ draft: BuilderDocument }>(req)
+    const { draft, i18n } = await bodyOf<{ draft: BuilderDocument, i18n: BuilderOverlay }>(req)
     const refusal = refusalOf(page, draft)
     if (refusal) {
       sendJson(res, invalid(page, refusal), 400)
@@ -166,7 +176,7 @@ async function answer(req: IncomingMessage, res: ServerResponse, url: URL): Prom
       sendJson(res, { detail: 'Someone saved it.', code: 'revision_conflict', currentRevision: page.revision, updatedBy: null, updatedAt: WHEN }, 409)
       return true
     }
-    Object.assign(page, { draft, revision: page.revision + 1 })
+    Object.assign(page, { draft, i18n, revision: page.revision + 1 })
     page.saves.push(draft.order)
     sendJson(res, detail(page))
     return true

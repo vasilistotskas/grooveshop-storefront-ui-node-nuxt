@@ -50,7 +50,7 @@ export function useBuilderTextEditing(
   /** Gives the canvas what is stored, for it to be typed over; a text that is none is left as it is. */
   function begin(node: string, pointer: SettingsPointer): void {
     const text = textOf(node, pointer)
-    if (!store.canEdit || !text) return
+    if (!text) return
     const { documentKey, copy, field } = text
     const type = builderBlockType(findBuilderNode(copy.draft, node)!)
     full.value = false

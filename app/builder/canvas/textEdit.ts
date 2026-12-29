@@ -163,9 +163,7 @@ export function startTextEdit(mark: HTMLElement, text: BuilderCanvasText, listen
     }
     const given = breaks ? '\n' : event.data ?? event.dataTransfer?.getData('text/plain') ?? ''
     const next = plain(given)
-    const [target] = event.getTargetRanges()
-    const start = target ? charactersOf(target.startContainer, target.startOffset) : readText(box).length
-    const end = target ? charactersOf(target.endContainer, target.endOffset) : start
+    const [start, end] = replacedBy(event)
     const value = readText(box)
     const room = most - (value.length - (end - start))
     if (next === given && next.length <= room) return
@@ -176,6 +174,15 @@ export function startTextEdit(mark: HTMLElement, text: BuilderCanvasText, listen
     typed()
     if (fits.length < next.length) tellFull(true)
   }, { signal })
+
+  /**
+   * What an insertion takes the place of: the range it names, as a corrected
+   * word does, else what is selected. Chromium names none in plain text (161).
+   */
+  function replacedBy(event: InputEvent): [number, number] {
+    const range = event.getTargetRanges()[0] ?? getSelection()!.getRangeAt(0)
+    return [charactersOf(range.startContainer, range.startOffset), charactersOf(range.endContainer, range.endOffset)]
+  }
 
   /** A place in the box as a number of its characters. */
   function charactersOf(container: Node, offset: number): number {
