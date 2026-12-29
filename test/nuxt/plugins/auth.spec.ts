@@ -33,12 +33,13 @@ const { sessionUser, signedInSession } = await vi.hoisted(async () => {
   const { ref } = await import('vue')
   return { sessionUser: ref<{ id: number } | null>(null), signedInSession: ref(false) }
 })
-const { moveShopperToMock, fetchSession, clearSession, toastAdd, reload } = vi.hoisted(() => ({
+const { moveShopperToMock, fetchSession, clearSession, toastAdd, toastRemove, reload } = vi.hoisted(() => ({
   reload: vi.fn(),
   moveShopperToMock: vi.fn(),
   fetchSession: vi.fn(() => Promise.resolve()),
   clearSession: vi.fn(() => Promise.resolve()),
   toastAdd: vi.fn(),
+  toastRemove: vi.fn(),
 }))
 
 // The guards of the pages `visit()` goes through.
@@ -54,7 +55,7 @@ mockNuxtImport('useUserSession', () => () => ({
   clear: clearSession,
 }))
 mockNuxtImport('reloadNuxtApp', () => reload)
-mockNuxtImport('useToast', () => () => ({ add: toastAdd, remove: vi.fn(), update: vi.fn(), clear: vi.fn(), toasts: ref([]) }))
+mockNuxtImport('useToast', () => () => ({ add: toastAdd, remove: toastRemove, update: vi.fn(), clear: vi.fn(), toasts: ref([]) }))
 
 // `visit()` navigates for real, and vue-router loads a lazy page component
 // before it resolves the navigation — so the first visit to the account
@@ -443,6 +444,112 @@ describe('auth plugin', () => {
 
       expect(clearSession).toHaveBeenCalledTimes(1)
       expect(auth.sessions).toEqual([])
+    })
+
+    it.each([
+      ['a network error', new TypeError('Failed to fetch')],
+      ['a 502 from the server', Object.assign(new Error('Bad Gateway'), { status: 502 })],
+    ])('drops tab state and offers a page reload when clearing the session fails with %s', async (_kind, error) => {
+      const auth = useAuthStore()
+      const user = useUserStore()
+      auth.sessions = [makeAllAuthSession({ id: 2 })]
+      user.blogLikedPosts = [5]
+      useNuxtData('unseenNotificationsCount').data.value = { count: 3 }
+      useState('shop-chat-messages').value = [{ id: 'm1', role: 'user', text: 'γεια' }]
+      signedInSession.value = true
+      const change = await install()
+      await change(SIGNED_IN)
+      moveShopperToMock.mockClear()
+      clearSession.mockRejectedValueOnce(error)
+
+      await change(SESSION_GONE, true)
+
+      const { t } = useNuxtApp().$i18n
+      expect(clearSession).toHaveBeenCalledTimes(1)
+      expect(auth.sessions).toEqual([])
+      expect(user.blogLikedPosts).toEqual([])
+      expect(useNuxtData('unseenNotificationsCount').data.value).toBeUndefined()
+      expect(useState('shop-chat-messages').value).toEqual([])
+      expect(moveShopperToMock).not.toHaveBeenCalled()
+      expect(toastAdd).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+        id: 'auth:signed-out-reload',
+        title: t('auth.signed_out_reload_title'),
+        description: t('auth.signed_out_reload_description'),
+        color: 'warning',
+        duration: 0,
+        actions: [expect.objectContaining({
+          label: t('error.part_lost.reload'),
+          onClick: expect.any(Function),
+        })],
+      }))
+
+      toastAdd.mock.calls[0]![0].actions[0].onClick()
+      expect(reload.mock.calls).toEqual([[{ force: true }]])
+    })
+
+    it('takes the reload offer back once a later end of the session gets through', async () => {
+      signedInSession.value = true
+      const change = await install()
+      await change(SIGNED_IN)
+      clearSession.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      await change(SESSION_GONE)
+      expect(toastAdd.mock.calls.map(([toast]) => toast.id)).toEqual(['auth:signed-out-reload'])
+      toastRemove.mockClear()
+
+      await change(SESSION_GONE)
+
+      expect(toastRemove).toHaveBeenCalledExactlyOnceWith('auth:signed-out-reload')
+    })
+
+    it('takes the reload offer back when the shopper turns out to be signed in again', async () => {
+      signedInSession.value = true
+      const change = await install()
+      await change(SIGNED_IN)
+      clearSession.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      await change(SESSION_GONE)
+      toastRemove.mockClear()
+
+      await change(SIGNED_IN)
+
+      expect(toastRemove).toHaveBeenCalledExactlyOnceWith('auth:signed-out-reload')
+    })
+
+    it('tells a guest nothing when their own refusal cannot clear a session', async () => {
+      const change = await install()
+      clearSession.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+
+      await change(SESSION_GONE)
+
+      expect(clearSession).toHaveBeenCalledTimes(1)
+      expect(toastAdd).not.toHaveBeenCalled()
+    })
+
+    it('handles the end of a second shopper while navigation is still running for the first', async () => {
+      const auth = useAuthStore()
+      signedInSession.value = true
+      const change = await install()
+      await change(SIGNED_IN)
+      moveShopperToMock.mockClear()
+
+      let finishFirstNavigation!: () => void
+      moveShopperToMock.mockImplementationOnce(() => new Promise<void>((resolve) => {
+        finishFirstNavigation = resolve
+      }))
+
+      const firstSignOut = change(SESSION_GONE, true)
+      await vi.waitFor(() => expect(moveShopperToMock).toHaveBeenCalledTimes(1))
+
+      // A second shopper's state is present and their session ends while the
+      // first sign-out's navigation has not settled yet.
+      auth.sessions = [makeAllAuthSession({ id: 9 })]
+      await change(SESSION_GONE, true)
+
+      expect(clearSession).toHaveBeenCalledTimes(2)
+      expect(auth.sessions).toEqual([])
+      expect(moveShopperToMock).toHaveBeenCalledTimes(2)
+
+      finishFirstNavigation()
+      await firstSignOut
     })
 
     it.each([

@@ -2,6 +2,8 @@
   "auth": {
     "session_expired_title": "Η συνεδρία έληξε",
     "session_expired_description": "Η συνεδρία σου έληξε. Παρακαλώ συνδέσου ξανά για να συνεχίσεις.",
+    "signed_out_reload_title": "Αποσυνδέθηκες",
+    "signed_out_reload_description": "Αυτή η σελίδα δεν μπόρεσε να ενημερωθεί. Φόρτωσέ την ξανά.",
     "login": {
       "success": "Συνδεθείτε με επιτυχία",
       "error": {
