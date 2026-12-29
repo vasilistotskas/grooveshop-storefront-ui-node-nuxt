@@ -228,15 +228,18 @@ export default defineNuxtPlugin({
           const toast = useToast()
           const { t } = nuxtApp.$i18n as Composer
           failureToastShown = true
+          // Only a shopper who pressed "Sign out" is still signed in. The other
+          // two are signed in nowhere: their session is left in this tab only.
+          const [title, description] = options.accountDeleted
+            ? [t('auth.account_deleted_sign_out_failed_title'), t('auth.account_deleted_sign_out_failed_description')]
+            : options.explicit
+              ? [t('auth.sign_out_failed_title'), t('auth.sign_out_failed_description')]
+              : [t('auth.session_expired_title'), t('auth.session_expired_sign_out_failed_description')]
           toast.add({
             id: SIGN_OUT_FAILED_TOAST_ID,
             ...TOAST_RESET,
-            title: t(options.accountDeleted
-              ? 'auth.account_deleted_sign_out_failed_title'
-              : 'auth.sign_out_failed_title'),
-            description: t(options.accountDeleted
-              ? 'auth.account_deleted_sign_out_failed_description'
-              : 'auth.sign_out_failed_description'),
+            title,
+            description,
             color: 'error',
             duration: 0,
             actions: [{
@@ -279,8 +282,8 @@ export default defineNuxtPlugin({
         }
         // Only once the session has gone: what a read answers while it is
         // going is cleared with the rest, and what answers later is dropped
-        // by the read itself (`useSameShopper`). On failure the shopper is
-        // still signed in, so their lists and notifications stay intact.
+        // by the read itself (`useSameShopper`). On failure the tab still
+        // holds the session, so the lists and notifications stay with it.
         await nuxtApp.runWithContext(() => forgetShopper(signedOut))
         if (failureToastShown && import.meta.client) {
           failureToastShown = false

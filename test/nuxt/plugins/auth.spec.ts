@@ -511,6 +511,21 @@ describe('auth plugin', () => {
       expect(navigatedTo().path).toBe('/')
     })
 
+    it('says the session expired, not that the shopper is signed in, when the server had ended it', async () => {
+      signedInSession.value = true
+      const change = await install()
+      await change(SIGNED_IN)
+      clearSession.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+
+      await change(SESSION_GONE)
+
+      const { t } = useNuxtApp().$i18n
+      expect(toastAdd).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+        title: t('auth.session_expired_title'),
+        description: t('auth.session_expired_sign_out_failed_description'),
+      }))
+    })
+
     it.each([401, 410])('treats a %i from clearing the session as already signed out', async (status) => {
       const auth = useAuthStore()
       auth.sessions = [makeAllAuthSession({ id: 2 })]
