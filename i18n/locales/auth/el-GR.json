@@ -2,6 +2,11 @@
   "auth": {
     "session_expired_title": "Η συνεδρία έληξε",
     "session_expired_description": "Η συνεδρία σου έληξε. Παρακαλώ συνδέσου ξανά για να συνεχίσεις.",
+    "sign_out_failed_title": "Δεν έγινε αποσύνδεση",
+    "sign_out_failed_description": "Δεν καταφέραμε να επικοινωνήσουμε με τον διακομιστή. Παραμένεις συνδεδεμένος.",
+    "account_deleted_sign_out_failed_title": "Η συνεδρία αυτής της καρτέλας έμεινε ανοιχτή",
+    "account_deleted_sign_out_failed_description": "Ο λογαριασμός σου διαγράφηκε, αλλά δεν καταφέραμε να κλείσουμε τη συνεδρία σε αυτή την καρτέλα.",
+    "sign_out_retry": "Δοκίμασε ξανά",
     "login": {
       "success": "Συνδεθείτε με επιτυχία",
       "error": {
