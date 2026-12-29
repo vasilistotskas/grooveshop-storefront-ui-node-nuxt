@@ -3,7 +3,7 @@
     "session_expired_title": "Session expired",
     "session_expired_description": "Your session has expired. Please sign in again to continue.",
     "signed_out_reload_title": "You have been signed out",
-    "signed_out_reload_description": "This page could not be updated because there is no connection. Load the page again.",
+    "signed_out_reload_description": "This page could not be updated. Load it again.",
     "login": {
       "success": "Signed in successfully",
       "error": {

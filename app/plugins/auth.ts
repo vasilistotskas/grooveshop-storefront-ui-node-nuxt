@@ -211,47 +211,19 @@ export default defineNuxtPlugin({
         // A guest's own 401 ends here too, and nobody signed out: their
         // conversation with the assistant stays.
         const signedOut = loggedIn.value
-        let cleared = false
+        let ended = true
         try {
           await clear()
-          cleared = true
         }
         catch (error) {
+          ended = false
           log.error({ action: 'auth:loggedOut', error })
         }
-        finally {
-          // Only once the session has gone: what a read answers while it is
-          // going is cleared with the rest, and what answers later is dropped
-          // by the read itself (`useSameShopper`).
-          await nuxtApp.runWithContext(() => forgetShopper(signedOut))
-        }
-        if (!cleared) {
-          if (import.meta.client) {
-            try {
-              nuxtApp.runWithContext(() => {
-                const toast = useToast()
-                const { t } = nuxtApp.$i18n as Composer
-                toast.add({
-                  id: 'auth:signed-out-reload',
-                  title: t('auth.signed_out_reload_title'),
-                  description: t('auth.signed_out_reload_description'),
-                  color: 'warning',
-                  duration: 0,
-                  actions: [{
-                    label: t('error.part_lost.reload'),
-                    color: 'neutral' as const,
-                    variant: 'outline' as const,
-                    onClick: () => reloadNuxtApp({ force: true }),
-                  }],
-                })
-              })
-            }
-            catch (toastError) {
-              log.warn({ tag: 'auth', message: 'Failed to surface signed-out-reload toast', error: toastError })
-            }
-          }
-          return
-        }
+        // Only once the session has gone: what a read answers while it is
+        // going is cleared with the rest, and what answers later is dropped
+        // by the read itself (`useSameShopper`).
+        await nuxtApp.runWithContext(() => forgetShopper(signedOut))
+        if (!ended) return offerReload()
         if (!wasExplicit && import.meta.client) {
           // Session was killed by the server (410/401) — surface it so the
           // user isn't silently redirected mid-task. Composables need the
@@ -278,6 +250,30 @@ export default defineNuxtPlugin({
       catch (error) {
         log.error({ action: 'auth:loggedOut', error })
       }
+    }
+
+    /**
+     * The server has ended the session, but this tab could not be told: it
+     * still counts the shopper as signed in. A reload asks who the cookie names.
+     */
+    function offerReload() {
+      if (!import.meta.client) return
+      nuxtApp.runWithContext(() => {
+        const { t } = nuxtApp.$i18n as Composer
+        useToast().add({
+          id: 'auth:signed-out-reload',
+          title: t('auth.signed_out_reload_title'),
+          description: t('auth.signed_out_reload_description'),
+          color: 'warning',
+          duration: 0,
+          actions: [{
+            label: t('error.part_lost.reload'),
+            color: 'neutral',
+            variant: 'outline',
+            onClick: () => reloadNuxtApp({ force: true }),
+          }],
+        })
+      })
     }
 
     /** Drops what the tab keeps of the signed-in shopper; the cart is `setup.ts`'s. */
