@@ -1,3 +1,9 @@
+## [3.450.3](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.450.2...v3.450.3) (2026-12-29)
+
+### Bug Fixes
+
+* **auth:** a tab that missed the end of a sign-out says so and offers a reload ([#1004](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/1004)) ([b25f144](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/b25f144ff6f79032c6bcf06fd03b10c611597c26)), closes [#1003](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/1003), references [#1000](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/1000)
+
 ## [3.450.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.450.1...v3.450.2) (2026-12-28)
 
 ### Bug Fixes
