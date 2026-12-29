@@ -9,7 +9,7 @@ interface SearchField {
  * The search shortcuts (Ctrl+K / Cmd+K and "/") for ONE search field of the
  * page at a time. Every field registers here; the owner is the header's field
  * when there is one, else the first other field, and only the owner answers
- * the keys and advertises them. Before, every field registered its own, so a
+ * the keys and advertises them, on a Greek keyboard too (`withGreekKeys`). Before, every field registered its own, so a
  * page with the header's field and a section's (the search band, a hero)
  * opened one palette per field, stacked; with a single owner it opens one,
  * and a page whose header has no search field (a design of a store's own)
@@ -45,10 +45,10 @@ export function useSearchShortcut(header: boolean, open: () => void) {
   const owner = computed(() => !onCanvas && (header || mounted.value) && (fields.value.find(field => field.header) ?? fields.value[0])?.id === id)
 
   defineShortcuts(computed(() => owner.value
-    ? {
+    ? withGreekKeys({
         'meta_k': { handler: open },
         '/': { usingInput: false, handler: open },
-      }
+      })
     : {}))
 
   return { owner }

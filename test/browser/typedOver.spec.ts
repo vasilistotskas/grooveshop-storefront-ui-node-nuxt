@@ -52,19 +52,24 @@ const HOME: BuilderDocument = {
 /** The section's own words for its link to the contact page, drawn while the button has none. */
 const CONTACT = 'Επικοινώνησε μαζί μας'
 
-/** Opens the editor on a home page as it was saved, once its preview shows it. */
-async function openHome(design: Design, query = '', home = HOME) {
-  const saved = Object.assign(editedPage(design, 'home'), { revision: 1, draft: home, published: home, i18n: {}, saves: [] })
+/** Opens the editor on the home page of a store, once its preview is drawn. */
+async function openEditor(design: Design, query: string) {
   const visitor = await storefront.browser.newContext({ locale: 'el-GR', viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
   await visitor.grantPermissions(['clipboard-read', 'clipboard-write'])
   const page = await visitor.newPage()
   page.setDefaultTimeout(15000)
   await page.goto(storefront.url(design, `/_builder?ticket=once&doc=template:home${query}`))
-  const canvas = page.frameLocator('iframe')
   await page.getByText('Η προεπισκόπηση σχεδιάζεται…').waitFor({ state: 'detached' })
-  const heading = canvas.locator('[data-builder-node="hero"] h1')
+  return { visitor, page, canvas: page.frameLocator('iframe') }
+}
+
+/** Opens it on a home page as it was saved, with the title of its hero. */
+async function openHome(design: Design, query = '', home = HOME) {
+  const saved = Object.assign(editedPage(design, 'home'), { revision: 1, draft: home, published: home, i18n: {}, saves: [] })
+  const opened = await openEditor(design, query)
+  const heading = opened.canvas.locator('[data-builder-node="hero"] h1')
   await heading.waitFor()
-  return { visitor, page, canvas, heading, saved }
+  return { ...opened, heading, saved }
 }
 
 const box = (canvas: FrameLocator) => canvas.locator('[data-builder-edited]')
@@ -259,6 +264,43 @@ describe.concurrent.each(DESIGNS)('a text of the home page typed over, in the de
       const body = canvas.locator('[data-builder-node="story"] p[data-builder-text="/body"]').last()
       const [line] = await heights(body)
       expect((await empty(body))[0]).toBe(line)
+      await visitor.close()
+    }, 60000)
+
+    it('is a stop of the keyboard at the width that draws it, the words of a form\'s button at the button', async () => {
+      const home: BuilderDocument = {
+        sections: {
+          posts: {
+            type: 'blog_posts_grid@5',
+            settings: { look: 'bold', heading: 'Τα νέα μας', subheading: 'Κάθε εβδομάδα', posts: { mode: 'filter', ordering: 'newest', limit: 3 } },
+            blocks: { 'posts-seeAllButton': { type: 'button@1', settings: {} } },
+            blockOrder: ['posts-seeAllButton'],
+          },
+          news: { type: 'newsletter_signup@3', settings: { heading: 'Newsletter μας', buttonText: 'Εγγραφή' } },
+        },
+        order: ['posts', 'news'],
+      }
+      const saved = Object.assign(editedPage(design, 'home'), { revision: 1, draft: home, published: home, i18n: {}, saves: [] })
+      const { visitor, page, canvas } = await openEditor(design, '&device=phone&node=template:home/posts')
+      const stops = () => canvas.locator('[data-builder-node="posts"] [data-builder-text][tabindex="0"]').evaluateAll(texts => texts.map(text => text.getAttribute('data-builder-text')))
+      // A phone draws no line under the heading of a bold band.
+      await soon(async () => expect(await stops()).toEqual(['/heading']))
+      await page.getByRole('button', { name: 'Υπολογιστής' }).click()
+      await soon(async () => expect(await stops()).toEqual(['/heading', '/subheading']))
+      await page.getByRole('button', { name: 'Κινητό' }).click()
+      await soon(async () => expect(await stops()).toEqual(['/heading']))
+
+      const send = canvas.locator('[data-builder-node="news"] button[type="submit"]')
+      await send.focus()
+      await page.keyboard.press('Enter')
+      await canvas.locator('[data-builder-node="news"] h2[tabindex="0"]').waitFor()
+      await page.keyboard.press('Enter')
+      await box(canvas).waitFor()
+      expect(await box(canvas).textContent()).toBe('Εγγραφή')
+      await page.keyboard.press('Control+a')
+      await page.keyboard.type('Γράψε με')
+      await page.keyboard.press('Enter')
+      await soon(() => expect(settingsOf(saved.draft, 'news')).toEqual({ heading: 'Newsletter μας', buttonText: 'Γράψε με' }))
       await visitor.close()
     }, 60000)
 

@@ -2,6 +2,9 @@ import type { NuxtApp } from '#app'
 import { TEXT_EDIT_STYLE, startTextEdit, takesPlainText } from './textEdit'
 import type { TextEdit } from './textEdit'
 
+/** What the Tab key stops at by itself. */
+const CONTROLS = 'a[href], button'
+
 /**
  * The canvas's half of the editor's preview: a store page, framed by the
  * editor on the same origin (`builderFraming`), that draws the working
@@ -127,11 +130,16 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
 
   const boxOf = (node: string | null) => drawnMark(node)?.box ?? null
 
-  /** Says where the sections are, once per frame however many changes ask for it. */
+  /**
+   * Says where the sections are, once per frame however many changes ask for
+   * it. What moves them may show another text or hide one (another width, a
+   * section whose script has come), so the stops of the Tab key follow here.
+   */
   function measure(): void {
     if (measuring) return
     measuring = requestAnimationFrame(() => {
       measuring = 0
+      placeStops()
       tell({
         channel: BUILDER_CANVAS_CHANNEL,
         type: 'boxes',
@@ -222,10 +230,14 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
     return texts.filter(({ pointer }, at) => texts.findIndex(text => text.pointer === pointer) === at)
   }
 
-  /** The text Enter types over: the one the focus is on, else the one last pressed, else the first. */
+  /**
+   * The text Enter types over: the one last pressed, else the first; with the
+   * focus on a text, or on a link or a button, only what is written there.
+   */
   function chosenText(focused: EventTarget | null) {
-    const texts = selectedTexts()
-    return texts.find(({ mark }) => mark === focused)
+    const at = focused instanceof Element && focused.matches(`${CONTROLS}, [${BUILDER_CANVAS_TEXT_ATTRIBUTE}]`) ? focused : null
+    const texts = selectedTexts().filter(({ mark }) => !at || at.contains(mark) || mark.contains(at))
+    return texts.find(({ mark }) => mark === at)
       ?? texts.find(({ node, pointer }) => pressed?.node === node && pressed.pointer === pointer)
       ?? texts[0] ?? null
   }
@@ -233,11 +245,12 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
   /**
    * The texts of the selected node are stops of the Tab key, so that one is
    * reached with the keyboard alone: chosen in the outline, then Tab into the
-   * page, and Enter. The words of a link or a button have its own stop.
+   * page, and Enter. The words of a link or a button are reached at its own
+   * stop (`chosenText`).
    */
   let stops: HTMLElement[] = []
   function placeStops(): void {
-    const next = selectedTexts().map(({ mark }) => mark).filter(mark => !mark.closest('a[href], button'))
+    const next = selectedTexts().map(({ mark }) => mark).filter(mark => !mark.closest(CONTROLS))
     // One that stays a stop is left alone: it may have the focus.
     for (const stop of stops) if (!next.includes(stop)) stop.removeAttribute('tabindex')
     for (const stop of next) stop.tabIndex = 0
@@ -310,10 +323,7 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
     selected = node
     selection.value = node === null ? null : { node }
     // What holds it may open for it (a tab) before it has a place.
-    void nextTick(() => {
-      placeStops()
-      showSelected()
-    })
+    void nextTick(showSelected)
   }
 
   async function show(answer: BuilderPreviewResponse): Promise<void> {
@@ -329,7 +339,6 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
     preview.value = answer
     await nextTick()
     tell({ channel: BUILDER_CANVAS_CHANNEL, type: 'drawn', readFailed: previewReadFailed(answer) })
-    placeStops()
     // A move or a duplicate redraws the page: the selection stays in view.
     showSelected()
   }

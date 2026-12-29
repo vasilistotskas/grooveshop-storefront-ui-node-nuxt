@@ -217,10 +217,10 @@ describe('Enter on the selected node', () => {
 
   it('types over the text the focus is on, each text of the node a stop of the Tab key while it is selected', async () => {
     command('select', { node: 'hero' })
-    await nextTick()
+    const soon = (expected: string[]) => vi.waitFor(() => expect(stops()).toEqual(expected))
     // One for a text in two paragraphs; the button is another node, and has its own.
     const stops = () => [...document.querySelectorAll('[tabindex]')].map(stop => stop.getAttribute('data-builder-text'))
-    expect(stops()).toEqual(['/heading', '/headingAccent', '/body'])
+    await soon(['/heading', '/headingAccent', '/body'])
 
     tells.mockClear()
     find('p').focus()
@@ -228,13 +228,48 @@ describe('Enter on the selected node', () => {
     expect(said()).toEqual([{ type: 'editing', node: 'hero', pointer: '/body', state: 'begin' }])
 
     command('select', { node: 'hero-primaryButton' })
-    await nextTick()
-    expect(stops()).toEqual([])
+    await soon([])
     command('select', { node: 'grid' })
-    await nextTick()
-    expect(stops()).toEqual(['/heading'])
+    await soon(['/heading'])
     stop()
     expect(document.body.innerHTML).toBe(PAGE)
+  })
+
+  it('types over the title the focus is on, whatever part of it was pressed before', () => {
+    press('[data-builder-text="/headingAccent"]', 'click')
+    command('select', { node: 'hero' })
+    tells.mockClear()
+
+    key('Enter', find('h1'))
+    expect(said()).toEqual([{ type: 'editing', node: 'hero', pointer: '/heading', state: 'begin' }])
+  })
+
+  it('types over the words of the button the focus is on, not the first text of its section, and nothing at a link of other words', () => {
+    find('[data-builder-node=grid]').insertAdjacentHTML('beforeend', '<button><i></i><span data-builder-text="/buttonText">Εγγραφή</span></button><a id="product" href="/products/1">Κούπα</a>')
+    press('[data-builder-node=grid] h2', 'click')
+    command('select', { node: 'grid' })
+    tells.mockClear()
+
+    key('Enter', find('[data-builder-node=grid] button'))
+    expect(said()).toEqual([{ type: 'editing', node: 'grid', pointer: '/buttonText', state: 'begin' }])
+    tells.mockClear()
+    expect(key('Enter', find('#product')).defaultPrevented).toBe(false)
+    expect(said()).toEqual([])
+  })
+
+  it('stops at the texts drawn now, as the width shows one and hides another', async () => {
+    const stops = () => [...document.querySelectorAll('[tabindex]')].map(stop => stop.getAttribute('data-builder-text'))
+    let hidden = '/body'
+    vi.mocked(Element.prototype.getBoundingClientRect).mockImplementation(function (this: Element) {
+      return this.getAttribute('data-builder-text') === hidden ? new DOMRect() : new DOMRect(0, 0, 100, 20)
+    })
+    vi.spyOn(Range.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect())
+    command('select', { node: 'hero' })
+    await vi.waitFor(() => expect(stops()).toEqual(['/heading', '/headingAccent']))
+
+    hidden = '/headingAccent'
+    window.dispatchEvent(new Event('resize'))
+    await vi.waitFor(() => expect(stops()).toEqual(['/heading', '/body']))
   })
 
   it.each([
