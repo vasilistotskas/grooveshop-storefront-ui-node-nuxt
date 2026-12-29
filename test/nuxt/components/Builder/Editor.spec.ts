@@ -512,7 +512,7 @@ describe('the preview', () => {
 
   describe('a text typed over in the preview', () => {
     const HEADING = { node: 'hero', pointer: '/heading' }
-    const texts = componentTexts(canvasSource)
+    const texts = componentTexts(canvasSource, 'Canvas.vue')
     const commands = () => sent.mock.calls.map(([command]) => command)
     /** The texts the preview was given to be typed over, `null` for an end. */
     const givenTexts = () => commands().filter(({ type }) => type === 'text').map(({ text }) => text)

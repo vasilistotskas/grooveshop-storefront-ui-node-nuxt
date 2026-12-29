@@ -8,8 +8,7 @@ import { sectionProps } from '~~/shared/builder/props'
 import { makeBlogCategory, makeBlogPost } from '~~/test/fixtures/blog'
 import { makeLoyaltySettings, makeTier } from '~~/test/fixtures/loyalty'
 import { makeResolvedAsset } from '~~/test/fixtures/media'
-import { makeProductCard } from '~~/test/fixtures/product'
-import { makeCategory } from '~~/test/fixtures/productFilters'
+import { makeProductCard, makeProductCategory } from '~~/test/fixtures/product'
 import { makePromotion } from '~~/test/fixtures/promotion'
 import { filledSections, nodeType } from '~~/test/helpers/filledNode'
 import { createLoyaltySettingsMock } from '~~/test/helpers/loyaltySettings'
@@ -79,9 +78,9 @@ const picture = { status: 'ok', value: makeResolvedAsset() }
 const FILL: Record<string, Record<string, unknown>> = {
   button: { to: '/products' },
   image: { image: picture },
-  products_grid: { products: read([makeProductCard()]), categoryTile: read([makeCategory(1, 'Κούπες', 0)], { limit: 5 }) },
+  products_grid: { products: read([makeProductCard()]), categoryTile: read([makeProductCategory()], { limit: 5 }) },
   featured_products: { products: read([makeProductCard()]) },
-  product_categories: { categories: read([makeCategory(1, 'Κούπες', 0)], { limit: 5 }) },
+  product_categories: { categories: read([makeProductCategory()], { limit: 5 }) },
   offers_preview: { offers: read([makePromotion()], { limit: 3 }) },
   blog_posts_grid: { posts: read([makeBlogPost()]) },
   blog_categories: { categories: read([makeBlogCategory()], { limit: 5 }) },

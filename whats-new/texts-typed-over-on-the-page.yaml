@@ -1,0 +1,11 @@
+kind: new
+area: content
+audience: admin
+feature: null
+guide: /admin/content/page-builder
+el:
+  title: Γράψτε τα κείμενα της αρχικής πάνω στην ίδια τη σελίδα
+  body: Στην προεπισκόπηση του Page Builder, διπλό κλικ σε έναν τίτλο, ένα κείμενο ή ένα κουμπί και γράφετε επί τόπου, στη γλώσσα που επεξεργάζεστε. Με Enter τελειώνετε, με Esc μένει όπως ήταν. Ισχύει για τις ενότητες της αρχικής. Οι ρυθμίσεις δεξιά δουλεύουν όπως πριν.
+en:
+  title: Write the home page's texts on the page itself
+  body: In the Page Builder's preview, double-click a title, a text or a button and type in place, in the language you are editing. Enter finishes, Esc leaves it as it was. It works in the sections of the home page. The settings on the right work as before.
