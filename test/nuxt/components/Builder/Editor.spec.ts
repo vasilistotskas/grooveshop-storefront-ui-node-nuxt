@@ -710,12 +710,13 @@ describe('the preview', () => {
 
     it('is not ended by a save of the theme, and is by another theme', async () => {
       const theme = themeDefaultsFor('volt')
+      const themeDocument = (settings: ThemeSettings) => ({ ...detail(BUILDER_THEME_DOCUMENT, 'theme', { settings, sections: {}, order: [] }), kind: 'theme' as const })
       api.routes({
         ...BRAND_GUIDE_ROUTE,
         '/api/builder/documents': [...LIST, row(BUILDER_THEME_DOCUMENT, 'theme')],
         '/api/builder/presence': NOBODY_ELSE,
         '/api/builder/whats-new': { unread: 0, url: 'https://api.example.com/whats-new/' },
-        ...Object.fromEntries([HOME, HEADER, FOOTER, detail(BUILDER_THEME_DOCUMENT, 'theme', { settings: theme, sections: {}, order: [] })].map(document => [documentUrl(document.key), document])),
+        ...Object.fromEntries([HOME, HEADER, FOOTER, themeDocument(theme)].map(document => [documentUrl(document.key), document])),
       })
       await openWithCanvas()
       const store = useBuilderEditorStore()
@@ -723,14 +724,14 @@ describe('the preview', () => {
       begin()
 
       // As the autosave does: the same copy, in a new object.
-      store.acceptSaved(BUILDER_THEME_DOCUMENT, detail(BUILDER_THEME_DOCUMENT, 'theme', { settings: theme, sections: {}, order: [] }), structuredClone(store.opened[BUILDER_THEME_DOCUMENT]!.copy))
+      store.acceptSaved(BUILDER_THEME_DOCUMENT, themeDocument(theme), structuredClone(store.opened[BUILDER_THEME_DOCUMENT]!.copy))
       store.rebase(BUILDER_THEME_DOCUMENT, 9)
       await flushPromises()
       expect(themes()).toEqual([])
 
       const other = structuredClone(theme)
       other.colors.light.accent = '#B3694B'
-      store.takeTheirs(BUILDER_THEME_DOCUMENT, detail(BUILDER_THEME_DOCUMENT, 'theme', { settings: other, sections: {}, order: [] }))
+      store.takeTheirs(BUILDER_THEME_DOCUMENT, themeDocument(other))
       await flushPromises()
       expect(themes().map(({ settings }) => settings.colors.light.accent)).toEqual(['#B3694B'])
       // A preview that starts anew has none yet.
