@@ -12,6 +12,8 @@ interface AuthEvent {
   metaEventId?: string
 }
 
+const RELOAD_TOAST_ID = 'auth:signed-out-reload'
+
 export default defineNuxtPlugin({
   name: 'auth',
   parallel: true,
@@ -223,7 +225,9 @@ export default defineNuxtPlugin({
         // going is cleared with the rest, and what answers later is dropped
         // by the read itself (`useSameShopper`).
         await nuxtApp.runWithContext(() => forgetShopper(signedOut))
-        if (!ended) return offerReload()
+        // A guest signed nowhere out, and nothing of theirs is out of date.
+        if (!ended) return signedOut ? offerReload() : undefined
+        if (import.meta.client) nuxtApp.runWithContext(() => useToast().remove(RELOAD_TOAST_ID))
         if (!wasExplicit && import.meta.client) {
           // Session was killed by the server (410/401) — surface it so the
           // user isn't silently redirected mid-task. Composables need the
@@ -253,15 +257,15 @@ export default defineNuxtPlugin({
     }
 
     /**
-     * The server has ended the session, but this tab could not be told: it
-     * still counts the shopper as signed in. A reload asks who the cookie names.
+     * The sign-in is over, but this tab could not be told: it still counts the
+     * shopper as signed in. A reload asks who the cookie names.
      */
     function offerReload() {
       if (!import.meta.client) return
       nuxtApp.runWithContext(() => {
         const { t } = nuxtApp.$i18n as Composer
         useToast().add({
-          id: 'auth:signed-out-reload',
+          id: RELOAD_TOAST_ID,
           title: t('auth.signed_out_reload_title'),
           description: t('auth.signed_out_reload_description'),
           color: 'warning',
