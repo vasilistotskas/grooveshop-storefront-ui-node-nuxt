@@ -23,10 +23,13 @@ let editings = 0
  * writes it: the setting in the draft's language, its translation in another.
  *
  * `documents` are the copies the canvas draws; `tell` gives the canvas the
- * text to type over, or ends it.
+ * text to type over, or ends it, and `named` is what the text is called there,
+ * from the name of its setting.
  */
-export function useBuilderTextEditing(documents: Readonly<Ref<BuilderCanvasDocuments>>, tell: (text: BuilderCanvasText | null) => void) {
-  const { t } = useStoreI18n('components/Builder/Canvas')
+export function useBuilderTextEditing(
+  documents: Readonly<Ref<BuilderCanvasDocuments>>,
+  { tell, named }: { tell: (text: BuilderCanvasText | null) => void, named: (setting: string) => string },
+) {
   const { settingLabel } = useBuilderLabels()
   const store = useBuilderEditorStore()
   const publish = useBuilderPublishProblems()
@@ -58,7 +61,7 @@ export function useBuilderTextEditing(documents: Readonly<Ref<BuilderCanvasDocum
       value: builderTextValue(copy, node, pointer, locale.value),
       maxLength: field.maxLength ?? null,
       multiline: field.kind === 'textarea',
-      name: t('editing.name', { name: settingLabel(type, field.path) }),
+      name: named(settingLabel(type, field.path)),
     })
   }
 

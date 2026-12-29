@@ -29,6 +29,8 @@ beforeEach(() => {
   vi.spyOn(parent, 'postMessage').mockImplementation(tells)
   Object.defineProperty(window, 'parent', { value: parent, configurable: true })
   api.routes({ '/api/builder/preview': ANSWER })
+  // happy-dom lays nothing out, so nothing is under a pointer.
+  document.elementsFromPoint = () => []
   preview = ref(null)
   selection = ref(null)
   stop = startBuilderCanvas(useNuxtApp(), preview, selection, 'volt')
@@ -37,6 +39,7 @@ beforeEach(() => {
 afterEach(() => {
   stop()
   Reflect.deleteProperty(window, 'parent')
+  Reflect.deleteProperty(document, 'elementsFromPoint')
   document.body.replaceChildren()
   vi.useRealTimers()
 })

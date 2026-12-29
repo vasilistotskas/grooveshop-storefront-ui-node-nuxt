@@ -7,6 +7,7 @@ import {
   builderTranslationAt,
   setNodeTranslation,
   upgradeNodeTranslations,
+  writeNodeSetting,
 } from '~/utils/builderTranslation'
 import type { BlockDefinition, BuilderNode } from '~~/shared/types/builder'
 import type { BuilderWorkingCopy } from '~~/shared/types/builderEditor'
@@ -41,6 +42,22 @@ const page = (): BuilderWorkingCopy => ({
     order: ['band'],
   },
   i18n: { en: { band: { '/title': 'Offers' } } },
+})
+
+describe('a setting written in a language', () => {
+  it('is the draft\'s own in the draft\'s language', () => {
+    const next = writeNodeSetting(page(), 'el', 'band', 'prompt.text', 'Νέα')
+
+    expect(next.draft.sections.band!.settings).toEqual({ title: 'Προσφορές', prompt: { text: 'Νέα' }, surface: 'muted' })
+    expect(next.i18n).toEqual(page().i18n)
+  })
+
+  it('is a translation in any other, and leaves the draft as it is', () => {
+    const next = writeNodeSetting(page(), 'en', 'band', 'prompt.text', 'See them')
+
+    expect(next.i18n).toEqual({ en: { band: { '/title': 'Offers', '/prompt/text': 'See them' } } })
+    expect(next.draft).toEqual(page().draft)
+  })
 })
 
 describe('a node\'s translation', () => {

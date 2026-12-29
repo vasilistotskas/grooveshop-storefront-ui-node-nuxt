@@ -142,9 +142,12 @@ function tellSelection(): void {
 watch([selectedNode, pickedAgain], tellSelection)
 
 /** A text of the page typed over where it stands: what is stored for it goes to the canvas, and what is typed comes back. */
-const { editing, full, begin, write, end, forgetFrame, openSetting } = useBuilderTextEditing(documents, (text) => {
-  const command: BuilderCanvasCommand = { channel: BUILDER_CANVAS_CHANNEL, type: 'text', text }
-  frame.value?.contentWindow?.postMessage(command, window.location.origin)
+const { editing, full, begin, write, end, forgetFrame, openSetting } = useBuilderTextEditing(documents, {
+  tell: (text) => {
+    const command: BuilderCanvasCommand = { channel: BUILDER_CANVAS_CHANNEL, type: 'text', text }
+    frame.value?.contentWindow?.postMessage(command, window.location.origin)
+  },
+  named: name => t('editing.name', { name }),
 })
 /** Whether a text of the page may be typed over: never by who may only look, nor in a version or a proposal looked at. */
 const writable = computed(() => store.canEdit && !props.preview && !proposed.value)

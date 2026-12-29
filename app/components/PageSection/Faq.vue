@@ -104,7 +104,7 @@ useSchemaOrg(
           <template #contact>
             <ULink
               v-if="ownLink"
-              v-bind="contact.mark"
+              v-bind="{ ...contact.mark, ...mark.text('/label') }"
               :to="contact.to"
               class="
                 font-semibold wrap-anywhere text-highlighted underline
