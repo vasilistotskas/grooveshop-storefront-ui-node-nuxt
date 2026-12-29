@@ -220,13 +220,13 @@ const promptTo = computed(() => props.promptButton?.to ? linkTo(props.promptButt
             v-if="mark.onCanvas"
             #title
           >
-            <span v-bind="mark.text('/prompt/title')">{{ prompt.title }}</span>
+            <span :data-builder-text="mark.text('/prompt/title')">{{ prompt.title }}</span>
           </template>
           <template
             v-if="mark.onCanvas && prompt.text"
             #description
           >
-            <span v-bind="mark.text('/prompt/text')">{{ prompt.text }}</span>
+            <span :data-builder-text="mark.text('/prompt/text')">{{ prompt.text }}</span>
           </template>
           <template
             v-if="promptAction"

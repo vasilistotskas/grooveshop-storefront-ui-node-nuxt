@@ -83,7 +83,7 @@ const drawn = computed(() => {
       <template #default="{ ui }">
         <slot :label="label">
           <span
-            v-bind="mark.text('/label')"
+            :data-builder-text="mark.text('/label')"
             data-slot="label"
             :class="ui.label({ class: labelClass })"
           >{{ label }}</span>
@@ -109,7 +109,7 @@ const drawn = computed(() => {
     >
       <slot :label="button.label">
         <span
-          v-bind="mark.text('/label')"
+          :data-builder-text="mark.text('/label')"
           data-slot="label"
           :class="ui.label({ class: labelClass })"
         >{{ words }}</span>

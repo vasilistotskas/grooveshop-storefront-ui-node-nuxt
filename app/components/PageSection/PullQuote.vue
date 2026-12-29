@@ -47,7 +47,7 @@ const ground = computed(() => bandGroundClass(props.surface ?? 'ink'))
 
       <p
         v-if="text"
-        v-bind="mark.text('/text')"
+        :data-builder-text="mark.text('/text')"
         class="max-w-[40em] text-lg/relaxed text-pretty"
       >
         {{ text }}
@@ -60,7 +60,7 @@ const ground = computed(() => bandGroundClass(props.surface ?? 'ink'))
         "
       >
         <p
-          v-bind="mark.text('/quote')"
+          :data-builder-text="mark.text('/quote')"
           class="
             before:content-[open-quote]
             after:content-[close-quote]
@@ -72,7 +72,7 @@ const ground = computed(() => bandGroundClass(props.surface ?? 'ink'))
 
       <figcaption
         v-if="attribution"
-        v-bind="mark.text('/attribution')"
+        :data-builder-text="mark.text('/attribution')"
         class="text-[15px]"
       >
         {{ attribution }}

@@ -35,7 +35,7 @@ const entries = computed(() => props.categories.map(category => categoryMenuEntr
   >
     <div>
       <p
-        v-bind="mark.text('/categoryTileEyebrow')"
+        :data-builder-text="mark.text('/categoryTileEyebrow')"
         class="
           text-[0.8125rem] font-bold tracking-[0.06em] text-muted uppercase
         "
@@ -43,7 +43,7 @@ const entries = computed(() => props.categories.map(category => categoryMenuEntr
         {{ eyebrow || t('eyebrow') }}
       </p>
       <p
-        v-bind="mark.text('/categoryTileTitle')"
+        :data-builder-text="mark.text('/categoryTileTitle')"
         class="mt-2.5 text-[1.375rem]/[1.25] font-extrabold text-balance"
       >
         {{ title || t('title') }}
@@ -69,7 +69,7 @@ const entries = computed(() => props.categories.map(category => categoryMenuEntr
       </li>
     </ul>
     <NuxtLink
-      v-bind="mark.text('/categoryTileLinkLabel')"
+      :data-builder-text="mark.text('/categoryTileLinkLabel')"
       :to="localePath('products')"
       class="
         inline-flex min-h-11 items-center gap-1.5 self-start text-[0.9375rem]

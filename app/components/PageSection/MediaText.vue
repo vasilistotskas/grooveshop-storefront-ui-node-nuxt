@@ -130,7 +130,7 @@ const bodyParts = computed(() => emphasisParts(props.body ?? '', props.emphasis)
       >
         <p
           v-if="eyebrow"
-          v-bind="mark.text('/eyebrow')"
+          :data-builder-text="mark.text('/eyebrow')"
           class="text-xs font-medium tracking-wide text-muted uppercase"
         >
           {{ eyebrow }}
@@ -138,7 +138,7 @@ const bodyParts = computed(() => emphasisParts(props.body ?? '', props.emphasis)
 
         <h2
           v-if="heading"
-          v-bind="mark.text('/heading')"
+          :data-builder-text="mark.text('/heading')"
           class="
             font-display text-2xl font-semibold tracking-tight text-balance
             text-highlighted
@@ -150,7 +150,7 @@ const bodyParts = computed(() => emphasisParts(props.body ?? '', props.emphasis)
 
         <p
           v-if="body"
-          v-bind="mark.text('/body')"
+          :data-builder-text="mark.text('/body')"
           class="text-pretty whitespace-pre-line text-muted"
         >
           <template
@@ -248,7 +248,7 @@ const bodyParts = computed(() => emphasisParts(props.body ?? '', props.emphasis)
 
         <p
           v-if="note"
-          v-bind="mark.text('/note')"
+          :data-builder-text="mark.text('/note')"
           class="text-xs text-muted"
         >
           {{ note }}

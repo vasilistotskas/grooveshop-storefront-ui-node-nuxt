@@ -79,7 +79,7 @@ useSchemaOrg(
     >
       <div class="flex min-w-0 flex-col gap-3">
         <h2
-          v-bind="mark.text('/heading')"
+          :data-builder-text="mark.text('/heading')"
           class="
             font-display text-[1.75rem]/[1.1] font-bold tracking-[-0.02em]
             text-balance text-highlighted
@@ -90,7 +90,7 @@ useSchemaOrg(
         </h2>
         <p
           v-if="subheading"
-          v-bind="mark.text('/subheading')"
+          :data-builder-text="mark.text('/subheading')"
           class="text-muted"
         >
           {{ subheading }}
@@ -104,7 +104,8 @@ useSchemaOrg(
           <template #contact>
             <ULink
               v-if="ownLink"
-              v-bind="{ ...contact.mark, ...mark.text('/label') }"
+              v-bind="contact.mark"
+              :data-builder-text="mark.text('/label')"
               :to="contact.to"
               class="
                 font-semibold wrap-anywhere text-highlighted underline

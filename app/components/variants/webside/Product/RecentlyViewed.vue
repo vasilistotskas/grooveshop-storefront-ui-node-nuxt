@@ -87,7 +87,7 @@ const selectItem = useItemListTracking(() => 'recently_viewed', () => 'Recently 
       <header v-if="!hideTitle" class="flex items-center justify-between gap-3">
         <h2
           id="recently-viewed-title"
-          v-bind="mark.text('/heading')"
+          :data-builder-text="mark.text('/heading')"
           class="
             text-xl font-semibold text-primary-950
             dark:text-primary-50

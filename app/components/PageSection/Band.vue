@@ -189,7 +189,7 @@ const lineColour = computed(() => props.surface === 'primary' ? 'text-highlighte
           >
             <p
               v-if="eyebrow"
-              v-bind="mark.text(texts?.eyebrow)"
+              :data-builder-text="mark.text(texts?.eyebrow)"
               class="text-xs font-bold tracking-[0.08em] uppercase"
               :class="surface === 'inverted' ? 'text-(--ui-volt-on-inverted)' : lineColour"
             >
@@ -197,7 +197,7 @@ const lineColour = computed(() => props.surface === 'primary' ? 'text-highlighte
             </p>
             <h2
               v-if="heading"
-              v-bind="mark.text(texts?.heading)"
+              :data-builder-text="mark.text(texts?.heading)"
               class="
                 font-display font-bold tracking-[-0.02em] text-balance
                 wrap-break-word
@@ -219,7 +219,7 @@ const lineColour = computed(() => props.surface === 'primary' ? 'text-highlighte
             </h2>
             <p
               v-if="subheading"
-              v-bind="mark.text(texts?.subheading)"
+              :data-builder-text="mark.text(texts?.subheading)"
               class="
                 max-w-2xl text-sm
                 lg:text-base

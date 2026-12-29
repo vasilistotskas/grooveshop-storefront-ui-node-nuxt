@@ -87,13 +87,13 @@ const named = computed(() => props.colorScheme || props.ownColour ? undefined : 
         <div class="flex flex-col gap-3.5">
           <PageSectionEyebrow
             v-if="eyebrow"
-            v-bind="mark.text(texts?.eyebrow)"
+            :data-builder-text="mark.text(texts?.eyebrow)"
             :text="eyebrow"
             :class="lineColour"
           />
           <PageSectionHeadline
             v-if="heading"
-            v-bind="mark.text(texts?.heading)"
+            :data-builder-text="mark.text(texts?.heading)"
             :text="heading"
           />
         </div>
@@ -104,7 +104,7 @@ const named = computed(() => props.colorScheme || props.ownColour ? undefined : 
         >
           <p
             v-if="subheading"
-            v-bind="mark.text(texts?.subheading)"
+            :data-builder-text="mark.text(texts?.subheading)"
             class="text-lg/relaxed text-pretty"
             :class="lineColour"
           >
@@ -112,7 +112,8 @@ const named = computed(() => props.colorScheme || props.ownColour ? undefined : 
           </p>
           <NuxtLink
             v-if="button && textLink"
-            v-bind="{ ...button.mark, ...mark.text('/label') }"
+            v-bind="button.mark"
+            :data-builder-text="mark.text('/label')"
             :to="button.to"
             class="
               inline-flex min-h-11 max-w-full items-center gap-2.5 text-base

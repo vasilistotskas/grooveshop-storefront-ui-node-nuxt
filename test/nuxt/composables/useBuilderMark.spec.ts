@@ -72,4 +72,25 @@ describe('useBuilderMark', () => {
 
     expect([unmarked, empty, offCanvas].map(wrapper => wrapper.get('div').attributes())).toEqual([{}, {}, {}])
   })
+
+  it.each([
+    [true, '/heading', '/heading'],
+    [true, undefined, undefined],
+    [false, '/heading', undefined],
+  ] as const)('marks a text by its setting on the canvas alone (on it: %s, %s)', async (onCanvas, pointer, marked) => {
+    const Text = defineComponent({
+      setup() {
+        const mark = useBuilderMark()
+        return () => h('p', { [BUILDER_CANVAS_TEXT_ATTRIBUTE]: mark.text(pointer) })
+      },
+    })
+    const wrapper = await mountSuspended(defineComponent({
+      setup() {
+        if (onCanvas) provideBuilderMark()
+        return () => h(Text)
+      },
+    }), { route: false })
+
+    expect(wrapper.get('p').attributes(BUILDER_CANVAS_TEXT_ATTRIBUTE)).toBe(marked)
+  })
 })

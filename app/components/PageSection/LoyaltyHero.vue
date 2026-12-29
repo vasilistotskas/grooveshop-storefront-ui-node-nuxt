@@ -125,7 +125,7 @@ const tierTerms = (tier: LoyaltyTier) =>
         >
           <div class="flex flex-col items-start gap-4">
             <p
-              v-bind="mark.text('/eyebrow')"
+              :data-builder-text="mark.text('/eyebrow')"
               class="text-xs font-bold tracking-[0.08em] uppercase"
             >
               {{ eyebrow || t('eyebrow', { store: tenantStore.storeName }) }}
