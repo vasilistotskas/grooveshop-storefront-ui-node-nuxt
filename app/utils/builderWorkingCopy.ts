@@ -43,6 +43,18 @@ function allNodes(draft: BuilderDocument): Array<{ id: string, node: BuilderNode
   return draft.order.flatMap(id => subtree(draft.sections[id]!, id))
 }
 
+/**
+ * Where a node stands: each order it is reached through, the page's first, and
+ * its own siblings last; nothing for a node that is gone. Two paths are the
+ * same exactly while neither the node nor anything around it was moved, added
+ * or removed.
+ */
+export function builderNodePath(copy: BuilderWorkingCopy, nodeId: string): readonly (readonly string[])[] {
+  const place = placeOf(copy.draft, nodeId)
+  if (!place) return []
+  return [...(place.parentId === undefined ? [] : builderNodePath(copy, place.parentId)), place.order]
+}
+
 /** The ids of a node and its siblings, in order: the sections of the document, or the blocks of its parent. */
 export function builderNodeSiblings(copy: BuilderWorkingCopy, nodeId: string): readonly string[] | undefined {
   return placeOf(copy.draft, nodeId)?.order

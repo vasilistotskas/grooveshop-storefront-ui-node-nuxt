@@ -18,6 +18,7 @@ const props = defineProps<{
   surface?: 'default' | 'muted' | 'primary'
 }>()
 
+const mark = useBuilderMark()
 const ground = computed(() => bandGroundClass(props.surface ?? 'ink'))
 </script>
 
@@ -46,6 +47,7 @@ const ground = computed(() => bandGroundClass(props.surface ?? 'ink'))
 
       <p
         v-if="text"
+        v-bind="mark.text('/text')"
         class="max-w-[40em] text-lg/relaxed text-pretty"
       >
         {{ text }}
@@ -58,6 +60,7 @@ const ground = computed(() => bandGroundClass(props.surface ?? 'ink'))
         "
       >
         <p
+          v-bind="mark.text('/quote')"
           class="
             before:content-[open-quote]
             after:content-[close-quote]
@@ -69,6 +72,7 @@ const ground = computed(() => bandGroundClass(props.surface ?? 'ink'))
 
       <figcaption
         v-if="attribution"
+        v-bind="mark.text('/attribution')"
         class="text-[15px]"
       >
         {{ attribution }}

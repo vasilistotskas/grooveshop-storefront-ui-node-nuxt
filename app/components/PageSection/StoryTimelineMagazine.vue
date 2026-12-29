@@ -35,10 +35,12 @@ const mark = useBuilderMark()
       >
         <PageSectionHeadline
           v-if="heading"
+          v-bind="mark.text('/heading')"
           :text="heading"
         />
         <p
           v-if="subheading"
+          v-bind="mark.text('/subheading')"
           class="text-lg/relaxed text-pretty text-muted"
         >
           {{ subheading }}

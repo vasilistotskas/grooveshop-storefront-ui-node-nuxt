@@ -65,6 +65,7 @@ const takesFocus = computed(() => !wide.value && !visible.value.some(item => Boo
       pt-2
       lg:pt-6
     "
+    :texts="BAND_TEXTS"
   >
     <!-- Drawn here, not by `UMarquee`: it repeats its slot without saying
          which copy it draws, and each copy of a linked badge was another tab

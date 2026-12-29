@@ -35,6 +35,7 @@ const ACTIONS = {
 
 const attrs = useAttrs()
 const linkTo = useLinkTo()
+const mark = useBuilderMark()
 const avatarPicture = { img: resolveComponent('ImgWithFallback') }
 const NO_SLOTS: ReadonlySet<string> = new Set()
 
@@ -58,6 +59,9 @@ const off = computed(() => props.button.more?.disabled === true && { disabled: t
 /** What the section and the merchant dress the label with, for one drawn here and not by `UButton`. */
 const labelClass = computed(() => (dressed.value as Pick<ButtonProps, 'ui'>).ui?.label)
 
+/** The words of a button that leads somewhere: on the canvas they are drawn here, to be marked. */
+const words = computed(() => (dressed.value as Pick<ButtonProps, 'label'>).label ?? props.button.label)
+
 const drawn = computed(() => {
   const { mark, to, label, color, variant, size, icon } = props.button
   return { ...mark, to, label, color, variant, size, icon }
@@ -79,6 +83,7 @@ const drawn = computed(() => {
       <template #default="{ ui }">
         <slot :label="label">
           <span
+            v-bind="mark.text('/label')"
             data-slot="label"
             :class="ui.label({ class: labelClass })"
           >{{ label }}</span>
@@ -99,10 +104,16 @@ const drawn = computed(() => {
     v-bind="{ ...drawn, ...dressed }"
   >
     <template
-      v-if="$slots.default"
-      #default
+      v-if="$slots.default || (mark.onCanvas && words)"
+      #default="{ ui }"
     >
-      <slot :label="button.label" />
+      <slot :label="button.label">
+        <span
+          v-bind="mark.text('/label')"
+          data-slot="label"
+          :class="ui.label({ class: labelClass })"
+        >{{ words }}</span>
+      </slot>
     </template>
   </UButton>
 </template>

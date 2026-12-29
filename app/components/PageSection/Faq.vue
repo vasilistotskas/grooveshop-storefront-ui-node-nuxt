@@ -79,6 +79,7 @@ useSchemaOrg(
     >
       <div class="flex min-w-0 flex-col gap-3">
         <h2
+          v-bind="mark.text('/heading')"
           class="
             font-display text-[1.75rem]/[1.1] font-bold tracking-[-0.02em]
             text-balance text-highlighted
@@ -89,6 +90,7 @@ useSchemaOrg(
         </h2>
         <p
           v-if="subheading"
+          v-bind="mark.text('/subheading')"
           class="text-muted"
         >
           {{ subheading }}

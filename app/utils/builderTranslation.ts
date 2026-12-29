@@ -1,3 +1,5 @@
+import { DEFAULT_LOCALE } from '~~/i18n/locales'
+
 /**
  * A document's translations, as the page editor writes them: the overlay of
  * a working copy (`i18n[locale][node id][pointer]`, `BuilderOverlay`) holds
@@ -37,6 +39,17 @@ export function setNodeTranslation(copy: BuilderWorkingCopy, locale: string, nod
   const nodes = Object.keys(entries).length === 0 ? otherNodes : { ...otherNodes, [nodeId]: entries }
   next.i18n = Object.keys(nodes).length === 0 ? without(next.i18n, locale) : { ...next.i18n, [locale]: nodes }
   return next
+}
+
+/**
+ * The copy with a node's setting written in `locale`: the draft's own in the
+ * draft's language (`DEFAULT_LOCALE`), a translation of it in any other. How
+ * the settings form and the canvas write a value.
+ */
+export function writeNodeSetting(copy: BuilderWorkingCopy, locale: string, nodeId: string, path: string, value: unknown): BuilderWorkingCopy {
+  return locale === DEFAULT_LOCALE
+    ? setNodeSetting(copy, nodeId, path, value)
+    : setNodeTranslation(copy, locale, nodeId, formatPointer(path.split('.')) as SettingsPointer, value)
 }
 
 /**

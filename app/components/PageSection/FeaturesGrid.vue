@@ -108,6 +108,7 @@ const promptTo = computed(() => props.promptButton?.to ? linkTo(props.promptButt
     :eyebrow="eyebrow"
     :heading="heading || title"
     :subheading="body"
+    :texts="{ ...BAND_TEXTS, subheading: '/body' }"
     :button="button"
     :surface="surface"
   >
@@ -215,6 +216,18 @@ const promptTo = computed(() => props.promptButton?.to ? linkTo(props.promptButt
             description: 'text-sm',
           }"
         >
+          <template
+            v-if="mark.onCanvas"
+            #title
+          >
+            <span v-bind="mark.text('/prompt/title')">{{ prompt.title }}</span>
+          </template>
+          <template
+            v-if="mark.onCanvas && prompt.text"
+            #description
+          >
+            <span v-bind="mark.text('/prompt/text')">{{ prompt.text }}</span>
+          </template>
           <template
             v-if="promptAction"
             #footer

@@ -133,6 +133,7 @@ const followsBand = useFollowsBand()
     :heading="heading"
     :surface="surface"
     padding="sm"
+    :texts="BAND_TEXTS"
   >
     <UPageGrid
       as="ul"

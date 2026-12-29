@@ -33,6 +33,7 @@ const props = defineProps<{
 }>()
 
 const { t, locale } = useStoreI18n('components/PageSection/BlogPostsFeature')
+const mark = useBuilderMark()
 const localePath = useLocalePath()
 const { blogPostUrl } = useUrls()
 const coverPosition = useBlogCoverPosition()
@@ -84,6 +85,7 @@ const items = computed(() => props.posts.map(post => ({
           </span>
           <p
             v-if="eyebrow"
+            v-bind="mark.text('/eyebrow')"
             class="
               text-xs font-bold tracking-[0.06em] text-accent uppercase
               lg:text-[0.8125rem]
@@ -92,6 +94,7 @@ const items = computed(() => props.posts.map(post => ({
             {{ eyebrow }}
           </p>
           <h2
+            v-bind="mark.text('/heading')"
             class="
               font-display text-2xl/tight font-extrabold text-balance
               wrap-break-word text-highlighted
@@ -102,6 +105,7 @@ const items = computed(() => props.posts.map(post => ({
           </h2>
           <p
             v-if="subheading"
+            v-bind="mark.text('/subheading')"
             class="
               text-[0.9375rem]/normal text-pretty text-toned
               lg:text-base/[1.55]

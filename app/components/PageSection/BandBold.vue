@@ -24,6 +24,8 @@ const props = withDefaults(defineProps<{
    * is the band's accent text link; a choice draws it as that button.
    */
   button?: ButtonElement
+  /** The settings those words are, for the editor's canvas. */
+  texts?: BandTexts
   padding?: 'none' | 'sm' | 'md'
   bleed?: boolean
   /** Where the link goes on a phone: beside the heading, under the content as a button, or nowhere. */
@@ -43,6 +45,7 @@ defineSlots<{
   header(props: object): unknown
 }>()
 
+const mark = useBuilderMark()
 const open = useBandFlow() === 'open'
 
 /** Resolved, not named as a string in `:is` (`PageSection/Band.vue`). */
@@ -98,6 +101,7 @@ const textLink = computed(() => !!props.button?.ownLook && props.button.ownSize 
           <div class="flex min-w-0 flex-col">
             <p
               v-if="eyebrow"
+              v-bind="mark.text(texts?.eyebrow)"
               class="
                 mb-1 text-xs font-bold tracking-[0.06em] uppercase
                 lg:mb-1.5 lg:text-[0.8125rem]
@@ -110,6 +114,7 @@ const textLink = computed(() => !!props.button?.ownLook && props.button.ownSize 
             </p>
             <h2
               v-if="heading"
+              v-bind="mark.text(texts?.heading)"
               class="
                 font-display text-[1.625rem]/[1.2] font-extrabold text-balance
                 wrap-break-word
@@ -123,6 +128,7 @@ const textLink = computed(() => !!props.button?.ownLook && props.button.ownSize 
             </h2>
             <p
               v-if="subheading"
+              v-bind="mark.text(texts?.subheading)"
               class="
                 mt-2 max-w-2xl text-base
                 max-sm:hidden
@@ -136,7 +142,7 @@ const textLink = computed(() => !!props.button?.ownLook && props.button.ownSize 
           <!-- A 44px target (WCAG 2.5.5), text alone with its arrow. -->
           <NuxtLink
             v-if="button && textLink"
-            v-bind="button.mark"
+            v-bind="{ ...button.mark, ...(!phoneCtaText && mark.text('/label')) }"
             :to="button.to"
             class="
               inline-flex min-h-11 max-w-full shrink-0 items-center gap-1.5 px-1
@@ -148,8 +154,14 @@ const textLink = computed(() => !!props.button?.ownLook && props.button.ownSize 
             :class="phoneCta !== 'inline' && 'max-sm:hidden'"
           >
             <template v-if="phoneCtaText">
-              <span class="sm:hidden">{{ phoneCtaText }}</span>
-              <span class="max-sm:hidden">{{ button.label }}</span>
+              <span
+                v-bind="mark.text('/label')"
+                class="sm:hidden"
+              >{{ phoneCtaText }}</span>
+              <span
+                v-bind="mark.text('/label')"
+                class="max-sm:hidden"
+              >{{ button.label }}</span>
             </template>
             <template v-else>
               {{ button.label }}
@@ -171,9 +183,19 @@ const textLink = computed(() => !!props.button?.ownLook && props.button.ownSize 
             :class="phoneCta !== 'inline' && 'max-sm:hidden'"
           >
             <template v-if="phoneCtaText && !button.action">
-              <span class="sm:hidden">{{ phoneCtaText }}</span>
-              <span class="max-sm:hidden">{{ label }}</span>
+              <span
+                v-bind="mark.text('/label')"
+                class="sm:hidden"
+              >{{ phoneCtaText }}</span>
+              <span
+                v-bind="mark.text('/label')"
+                class="max-sm:hidden"
+              >{{ label }}</span>
             </template>
+            <span
+              v-else-if="mark.onCanvas"
+              v-bind="mark.text('/label')"
+            >{{ label }}</span>
             <template v-else>
               {{ label }}
             </template>

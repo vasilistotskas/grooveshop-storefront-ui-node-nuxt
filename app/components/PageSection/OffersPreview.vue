@@ -56,6 +56,7 @@ async function onCopy(code: string) {
     :button="seeAll"
     :surface="bandSurface"
     heading-size="lg"
+    :texts="BAND_TEXTS"
   >
     <ul
       class="

@@ -96,6 +96,7 @@ const rows = computed(() => (props.bullets ?? []).map(({ title, text, icon, node
         />
         <figcaption
           v-if="note"
+          v-bind="mark.text('/note')"
           :aria-hidden="alt === note ? 'true' : undefined"
           class="text-sm text-muted"
         >
@@ -106,17 +107,20 @@ const rows = computed(() => (props.bullets ?? []).map(({ title, text, icon, node
       <div class="flex flex-col items-start gap-5">
         <PageSectionEyebrow
           v-if="eyebrow"
+          v-bind="mark.text('/eyebrow')"
           :text="eyebrow"
           class="text-muted"
         />
         <PageSectionHeadline
           v-if="heading"
+          v-bind="mark.text('/heading')"
           :text="heading"
         />
 
         <p
           v-for="(parts, index) in paragraphs"
           :key="index"
+          v-bind="mark.text('/body')"
           class="text-lg/relaxed text-pretty whitespace-pre-line text-muted"
         >
           <template
@@ -225,6 +229,7 @@ const rows = computed(() => (props.bullets ?? []).map(({ title, text, icon, node
 
         <p
           v-if="note && !shown"
+          v-bind="mark.text('/note')"
           class="text-sm text-muted"
         >
           {{ note }}

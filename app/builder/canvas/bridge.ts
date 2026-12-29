@@ -1,4 +1,10 @@
 import type { NuxtApp } from '#app'
+import { startTextEdit, takesPlainText } from './textEdit'
+import type { TextEdit } from './textEdit'
+
+/** Whether a press was on the key of a Latin letter: by its letter, or by its place on a keyboard that types another alphabet (Greek). */
+const isKey = (event: KeyboardEvent, letter: string): boolean =>
+  /^[a-z]$/i.test(event.key) ? event.key.toLowerCase() === letter : event.code === `Key${letter.toUpperCase()}`
 
 /**
  * The canvas's half of the editor's preview: a store page, framed by the
@@ -29,7 +35,18 @@ import type { NuxtApp } from '#app'
  *   and its `closes` the closing buttons of open windows, which the toolbar
  *   keeps off: what is over the frame takes the press.
  * - Ctrl+K / Cmd+K is the editor's assistant, not the store's search: the
- *   canvas tells the editor to open it.
+ *   canvas tells the editor to open it. Undo and redo are the editor's too.
+ * - A double click on a text marked with its setting (`useBuilderMark().text`),
+ *   or Enter on the selected one, types over it where it stands
+ *   (`textEdit.ts`). What is typed over is what the editor says is stored,
+ *   and what was typed is sent at a pause and at the end, never on each key.
+ *   Until it ends, what the page would be redrawn with is held: a redraw
+ *   would take the text away. It ends with Enter (in a text of one line), with
+ *   Esc, which leaves the text as it was, when the focus leaves it, when
+ *   another node is selected, the theme changes, the page takes the text
+ *   away, or the editor says so (its node was moved or removed). The editor
+ *   answers every ending with the documents as they are, and until they are
+ *   drawn the typed text stays where it is.
  *
  * Answers the function that stops it.
  */
@@ -45,6 +62,17 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
   let selected: string | null = null
   let changed: string[] = []
   let measuring = 0
+
+  /** The text asked of the editor, to be typed over once it answers. */
+  let asked: { mark: HTMLElement, node: string, pointer: SettingsPointer } | null = null
+  /** The text being typed over: what it was when it began, and what of it the editor has been sent. */
+  let typing: { edit: TextEdit, node: string, pointer: SettingsPointer, first: string, sent: string } | null = null
+  /** Texts typed over that wait, as they were left, to be drawn by the page itself. */
+  let typed: TextEdit[] = []
+  /** The newest answer that came while a text was typed over. */
+  let held: BuilderPreviewResponse | null = null
+  /** The text last pressed, which Enter types over while its node is selected. */
+  let pressed: { node: string, pointer: SettingsPointer } | null = null
 
   /**
    * The node a pointer is on: the innermost node mark around it, or the item
@@ -168,7 +196,99 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
     measure()
   }
 
+  /** The text a target is part of, and the node it is a setting of. */
+  function textAt(target: EventTarget | null): { mark: HTMLElement, node: string, pointer: SettingsPointer } | null {
+    const mark = target instanceof Element ? target.closest<HTMLElement>(`[${BUILDER_CANVAS_TEXT_ATTRIBUTE}]`) : null
+    const node = nodeAt(mark)
+    return mark && node ? { mark, node, pointer: mark.getAttribute(BUILDER_CANVAS_TEXT_ATTRIBUTE) as SettingsPointer } : null
+  }
+
+  /**
+   * The text drawn where the pointer is, whatever lies over it: a linked card's
+   * link covers all the card holds, its texts too.
+   */
+  function textUnder({ clientX, clientY }: MouseEvent) {
+    for (const element of document.elementsFromPoint(clientX, clientY)) {
+      const text = textAt(element)
+      const there = text && [...text.mark.getClientRects()].some(({ left, right, top, bottom }) => clientX >= left && clientX <= right && clientY >= top && clientY <= bottom)
+      if (there) return text
+    }
+    return null
+  }
+
+  /** The text of the selected node that Enter types over: the one last pressed, else the first drawn at this width. */
+  function selectedText() {
+    if (!selected) return null
+    const node = selected
+    const texts = marksOf(node).flatMap(mark => [mark, ...mark.querySelectorAll<HTMLElement>(`[${BUILDER_CANVAS_TEXT_ATTRIBUTE}]`)])
+      .flatMap(element => textAt(element)?.mark === element ? [textAt(element)!] : [])
+      .filter(text => text.node === node && boxOfMark(node, text.mark))
+    return texts.find(({ pointer }) => pressed?.node === node && pressed.pointer === pointer) ?? texts[0] ?? null
+  }
+
+  const tellEditing = ({ node, pointer }: { node: string, pointer: SettingsPointer }, state: Extract<BuilderCanvasEvent, { type: 'editing' }>['state']) =>
+    tell({ channel: BUILDER_CANVAS_CHANNEL, type: 'editing', node, pointer, state })
+
+  function ask(text: NonNullable<ReturnType<typeof textAt>>): void {
+    if (!takesPlainText()) {
+      tellEditing(text, 'panel')
+      return
+    }
+    asked = text
+    tellEditing(text, 'begin')
+  }
+
+  /** Sends what was typed since it was last sent. */
+  function sendTyped(value: string): void {
+    if (!typing || value === typing.sent) return
+    typing.sent = value
+    tell({ channel: BUILDER_CANVAS_CHANNEL, type: 'edit', node: typing.node, pointer: typing.pointer, value })
+  }
+
+  function typeOver(text: BuilderCanvasText): void {
+    const from = asked
+    asked = null
+    if (typing || from?.node !== text.node || from.pointer !== text.pointer || !from.mark.isConnected) {
+      tellEditing(text, 'cancel')
+      return
+    }
+    typed = typed.filter((edit) => {
+      if (edit.mark === from.mark) edit.restore()
+      return edit.mark !== from.mark
+    })
+    const edit = startTextEdit(from.mark, text, {
+      paused: sendTyped,
+      full: full => typing && tellEditing(typing, full ? 'full' : 'room'),
+      over: ({ keep, back }) => endTyping(keep, back),
+    })
+    const first = edit.read()
+    typing = { edit, node: text.node, pointer: text.pointer, first, sent: first }
+    measure()
+  }
+
+  /** Ends the typing, if a text is typed over: kept, or as it was when it began. */
+  function endTyping(keep: boolean, back = false): void {
+    if (!typing) return
+    const { edit, node, pointer, first } = typing
+    const value = edit.read()
+    const changed = keep && value !== first
+    const wasSent = typing.sent !== first
+    if (changed) sendTyped(value)
+    typing = null
+    edit.close(back)
+    // What was asked for so far has the text of a pause, not of the end: the
+    // editor answers the end with the documents as they are now.
+    clearTimeout(pending)
+    latest++
+    if (changed) typed.push(edit)
+    else edit.restore()
+    tellEditing({ node, pointer }, changed ? 'end' : 'cancel')
+    if (held && !changed && !wasSent) void show(held)
+    else measure()
+  }
+
   function select(node: string | null): void {
+    if (typing && node !== typing.node) endTyping(true)
     selected = node
     selection.value = node === null ? null : { node }
     // What holds it may open for it (a tab) before it has a place.
@@ -176,6 +296,14 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
   }
 
   async function show(answer: BuilderPreviewResponse): Promise<void> {
+    if (typing) {
+      held = answer
+      return
+    }
+    held = null
+    // The page's own nodes, for Vue to patch.
+    for (const edit of typed) edit.restore()
+    typed = []
     keepIconDrawings(nuxtApp, ...previewIconDrawings(answer))
     preview.value = answer
     await nextTick()
@@ -194,8 +322,11 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
       if (request === latest) await show(answer)
     }
     catch {
-      // The route logs its own failure; the canvas keeps what it last drew.
-      if (request === latest) tell({ channel: BUILDER_CANVAS_CHANNEL, type: 'failed' })
+      // The route logs its own failure; the canvas keeps what it last drew,
+      // or draws the newest answer a text typed over held back.
+      if (request !== latest) return
+      if (held && !typing) await show(held)
+      tell({ channel: BUILDER_CANVAS_CHANNEL, type: 'failed' })
     }
   }
 
@@ -203,6 +334,15 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
   // compiled here from settings the schema has checked, never CSS sent in.
   const themeStyle = document.createElement('style')
   themeStyle.setAttribute('data-builder-theme', '')
+
+  // How the text being typed looks: its spaces and line breaks as typed, and
+  // the words the page draws while nothing is stored as a hint.
+  const editStyle = document.createElement('style')
+  editStyle.textContent = `
+    [${BUILDER_CANVAS_EDITED_ATTRIBUTE}] { white-space: pre-wrap; cursor: text; user-select: text; }
+    [${BUILDER_CANVAS_EDITED_ATTRIBUTE}]:empty::before { content: attr(aria-placeholder); opacity: 0.6; }
+  `
+  document.head.append(editStyle)
 
   window.addEventListener('message', (event) => {
     if (event.source !== window.parent || event.origin !== origin) return
@@ -217,7 +357,13 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
       measure()
       return
     }
+    if (command.data.type === 'text') {
+      if (command.data.text) typeOver(command.data.text)
+      else endTyping(true)
+      return
+    }
     if (command.data.type === 'theme') {
+      endTyping(true)
       themeStyle.textContent = themeCss(command.data.settings, design)
       // Last in the head: same specificity as the store's own theme block, so it wins.
       document.head.append(themeStyle)
@@ -249,10 +395,17 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
   resizing.observe(document.body)
 
   document.addEventListener('click', (event) => {
+    // The press has placed the cursor: the link or the button around the text does nothing.
+    if (typing?.edit.holds(event.target)) {
+      event.preventDefault()
+      event.stopPropagation()
+      return
+    }
     const node = nodeAt(event.target)
     if (node) {
       event.preventDefault()
       event.stopPropagation()
+      pressed = textUnder(event)
       tell({ channel: BUILDER_CANVAS_CHANNEL, type: 'pick', node })
       return
     }
@@ -263,12 +416,40 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
     if (target.origin === origin) tell({ channel: BUILDER_CANVAS_CHANNEL, type: 'navigate', path: target.pathname })
   }, { capture: true, signal })
 
-  // The store's own search answers Ctrl+K / Cmd+K and does not on the canvas
-  // (`useSearchShortcut`): the editor's assistant does, wherever the focus is.
+  document.addEventListener('dblclick', (event) => {
+    if (typing?.edit.holds(event.target)) return
+    const text = textUnder(event)
+    if (text) ask(text)
+  }, { capture: true, signal })
+
+  const FIELDS = `input, textarea, select, [${BUILDER_CANVAS_EDITED_ATTRIBUTE}]`
+
   document.addEventListener('keydown', (event) => {
-    if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'k') return
+    const inField = event.target instanceof Element && event.target.closest(FIELDS) !== null
+    if (event.key === 'Enter' && !(event.metaKey || event.ctrlKey || event.altKey || event.shiftKey)) {
+      // On the selected node itself, or with the focus on nothing: elsewhere Enter is the link's or the button's.
+      const here = event.target === document.body || nodeAt(event.target) === selected
+      const text = here && !inField ? selectedText() : null
+      if (!text) return
+      event.preventDefault()
+      event.stopPropagation()
+      ask(text)
+      return
+    }
+    if (!(event.metaKey || event.ctrlKey) || event.altKey) return
+    // The store's own search answers Ctrl+K / Cmd+K and does not on the canvas
+    // (`useSearchShortcut`): the editor's assistant does, wherever the focus is.
+    if (isKey(event, 'k') && !event.shiftKey) {
+      event.preventDefault()
+      tell({ channel: BUILDER_CANVAS_CHANNEL, type: 'assistant' })
+      return
+    }
+    // A field, and the text being typed over, has its own.
+    if (inField) return
+    const step = isKey(event, 'z') ? event.shiftKey ? 'redo' : 'undo' : isKey(event, 'y') && !event.shiftKey ? 'redo' : null
+    if (!step) return
     event.preventDefault()
-    tell({ channel: BUILDER_CANVAS_CHANNEL, type: 'assistant' })
+    tell({ channel: BUILDER_CANVAS_CHANNEL, type: 'history', step })
   }, { capture: true, signal })
 
   document.addEventListener('submit', event => event.preventDefault(), { capture: true, signal })
@@ -276,6 +457,10 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
   tell({ channel: BUILDER_CANVAS_CHANNEL, type: 'ready' })
 
   return () => {
+    typing?.edit.close(false)
+    for (const edit of [...typed, ...(typing ? [typing.edit] : [])]) edit.restore()
+    typing = null
+    editStyle.remove()
     themeStyle.remove()
     listening.abort()
     resizing.disconnect()

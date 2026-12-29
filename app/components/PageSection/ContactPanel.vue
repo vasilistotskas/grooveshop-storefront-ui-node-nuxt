@@ -36,6 +36,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useStoreI18n('components/PageSection/ContactPanel')
+const mark = useBuilderMark()
 const localePath = useLocalePath()
 const { identity } = useMerchantIdentity()
 const { offices } = useStoreOffices()
@@ -113,12 +114,14 @@ const hasContent = computed(
       <div class="flex flex-col items-start gap-4.5">
         <p
           v-if="eyebrow"
+          v-bind="mark.text('/eyebrow')"
           class="text-[13px] font-bold tracking-[0.16em] uppercase"
         >
           {{ eyebrow }}
         </p>
         <h2
           v-if="heading"
+          v-bind="mark.text('/heading')"
           class="
             font-display text-[clamp(36px,3.8vw,54px)] leading-[1.04]
             font-extrabold text-balance text-highlighted
@@ -128,6 +131,7 @@ const hasContent = computed(
         </h2>
         <p
           v-if="body"
+          v-bind="mark.text('/body')"
           class="max-w-[32em] text-lg/relaxed text-pretty"
         >
           {{ body }}
@@ -183,6 +187,7 @@ const hasContent = computed(
 
         <p
           v-if="hint"
+          v-bind="mark.text('/hint')"
           class="text-[15px]/relaxed"
         >
           {{ hint }}

@@ -13,7 +13,7 @@ const store = useBuilderEditorStore()
 const autosave = useBuilderAutosaveStore()
 const assistant = useBuilderAssistantStore()
 const toast = useToast()
-const { documentKey, openDocument } = useBuilderEditorView()
+const { documentKey, settingAsked, openDocument } = useBuilderEditorView()
 const { selection, move } = useBuilderSelection()
 const { nodeLabel } = useBuilderLabels()
 
@@ -46,6 +46,12 @@ const paneTabs = computed(() => [
   { label: t('assistant'), value: 'assistant', icon: 'i-lucide-sparkles' },
 ])
 watch(() => assistant.focusRequests, () => {
+  settingsOpen.value = true
+})
+// A setting asked for on the canvas is shown in the settings, wherever they are.
+watch(settingAsked, (asked) => {
+  if (!asked) return
+  pane.value = 'settings'
   settingsOpen.value = true
 })
 onMounted(() => {
@@ -200,6 +206,7 @@ watch(() => autosave.overall, (state) => {
         <BuilderCanvas
           v-if="store.status === 'ready'"
           :document-key="documentKey"
+          @step="step"
         />
         <div
           v-else

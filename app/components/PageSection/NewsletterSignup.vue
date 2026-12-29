@@ -42,6 +42,7 @@ const props = withDefaults(defineProps<{
 })
 
 const { t } = useStoreI18n('components/PageSection/NewsletterSignup')
+const mark = useBuilderMark()
 const localePath = useLocalePath()
 
 const { available, consent, schema, state, submitting, outcome, failure, subscribe }
@@ -101,6 +102,7 @@ const openFlow = useBandFlow() === 'open'
           "
         >
           <h2
+            v-bind="mark.text('/heading')"
             class="
               font-display text-[1.375rem]/[1.25] font-extrabold text-balance
               wrap-break-word
@@ -113,6 +115,7 @@ const openFlow = useBandFlow() === 'open'
             {{ heading || t('heading') }}
           </h2>
           <p
+            v-bind="mark.text('/description')"
             class="
               text-[0.9375rem]/normal text-pretty text-muted
               lg:text-lg/normal
@@ -215,7 +218,18 @@ const openFlow = useBandFlow() === 'open'
                   min-h-12 shrink-0 justify-center px-5 text-[0.9375rem]
                   font-semibold
                 "
-              />
+              >
+                <template
+                  v-if="mark.onCanvas"
+                  #default="{ ui }"
+                >
+                  <span
+                    v-bind="mark.text('/buttonText')"
+                    data-slot="label"
+                    :class="ui.label()"
+                  >{{ buttonText || t('submit') }}</span>
+                </template>
+              </UButton>
             </div>
 
             <UFormField name="consent">
@@ -261,6 +275,7 @@ const openFlow = useBandFlow() === 'open'
       >
         <div class="flex max-w-2xl flex-col gap-2">
           <h2
+            v-bind="mark.text('/heading')"
             class="
               font-display text-2xl font-semibold tracking-tight text-balance
               wrap-break-word
@@ -273,6 +288,7 @@ const openFlow = useBandFlow() === 'open'
             {{ heading || t('heading') }}
           </h2>
           <p
+            v-bind="mark.text('/description')"
             class="
               text-base text-pretty text-muted
               md:text-lg
@@ -378,7 +394,18 @@ const openFlow = useBandFlow() === 'open'
                   min-h-11 shrink-0 justify-center
                   sm:min-h-0
                 "
-              />
+              >
+                <template
+                  v-if="mark.onCanvas"
+                  #default="{ ui }"
+                >
+                  <span
+                    v-bind="mark.text('/buttonText')"
+                    data-slot="label"
+                    :class="ui.label()"
+                  >{{ buttonText || t('submit') }}</span>
+                </template>
+              </UButton>
             </div>
 
             <UFormField name="consent">

@@ -172,6 +172,7 @@ const promotion = usePromotionTracking(() => props.heading || props.subheading |
            the carousel hero and every band use. -->
       <p
         v-if="eyebrow"
+        v-bind="mark.text('/eyebrow')"
         :class="[
           'text-sm font-medium',
           inverted ? 'text-white/85' : 'text-accent',
@@ -183,6 +184,7 @@ const promotion = usePromotionTracking(() => props.heading || props.subheading |
       <component
         :is="headingTag"
         v-if="heading"
+        v-bind="mark.text('/heading')"
         :class="[
           `
             max-w-3xl font-display text-4xl font-semibold tracking-tight
@@ -198,6 +200,7 @@ const promotion = usePromotionTracking(() => props.heading || props.subheading |
 
       <p
         v-if="subheading"
+        v-bind="mark.text('/subheading')"
         :class="[
           `
             max-w-2xl text-base text-pretty

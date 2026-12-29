@@ -40,6 +40,7 @@ const props = defineProps<{
   theme?: 'light' | 'dark' | 'auto'
 }>()
 
+const mark = useBuilderMark()
 const leadsPage = useLeadsPage()
 const place = useTrackingSection()
 const { isMobileOrTablet } = useDevice()
@@ -113,12 +114,14 @@ const promotion = usePromotionTracking(() => props.heading || props.subheading |
       >
         <PageSectionEyebrow
           v-if="eyebrow"
+          v-bind="mark.text('/eyebrow')"
           :text="eyebrow"
           class="text-muted"
         />
         <component
           :is="headingTag"
           v-if="heading"
+          v-bind="mark.text('/heading')"
           class="
             max-w-full font-display text-[clamp(32px,3.4vw,48px)] leading-[1.05]
             font-extrabold tracking-[-0.01em] wrap-break-word text-highlighted
@@ -128,6 +131,7 @@ const promotion = usePromotionTracking(() => props.heading || props.subheading |
         </component>
         <p
           v-if="subheading"
+          v-bind="mark.text('/subheading')"
           class="text-[17px]/relaxed text-muted"
         >
           {{ subheading }}
@@ -157,6 +161,7 @@ const promotion = usePromotionTracking(() => props.heading || props.subheading |
       <div class="flex min-w-0 flex-col items-start gap-5">
         <p
           v-if="eyebrow"
+          v-bind="mark.text('/eyebrow')"
           class="text-sm font-semibold text-muted"
         >
           {{ eyebrow }}
@@ -164,6 +169,7 @@ const promotion = usePromotionTracking(() => props.heading || props.subheading |
         <component
           :is="headingTag"
           v-if="heading"
+          v-bind="mark.text('/heading')"
           class="
             max-w-full font-display text-4xl font-bold tracking-tight
             text-balance wrap-break-word text-highlighted
@@ -175,6 +181,7 @@ const promotion = usePromotionTracking(() => props.heading || props.subheading |
         </component>
         <p
           v-if="subheading"
+          v-bind="mark.text('/subheading')"
           class="
             text-lg text-pretty whitespace-pre-line text-muted
             sm:text-xl/8
@@ -234,6 +241,7 @@ const promotion = usePromotionTracking(() => props.heading || props.subheading |
       >
         <p
           v-if="eyebrow && ring"
+          v-bind="mark.text('/eyebrow')"
           class="
             inline-flex items-center gap-2.5 rounded-full border-[1.5px]
             border-dashed border-current px-4 py-2 text-[13.5px] font-semibold
@@ -247,6 +255,7 @@ const promotion = usePromotionTracking(() => props.heading || props.subheading |
         </p>
         <PageSectionEyebrow
           v-else-if="eyebrow"
+          v-bind="mark.text('/eyebrow')"
           :text="eyebrow"
           class="text-muted"
         />
@@ -256,6 +265,7 @@ const promotion = usePromotionTracking(() => props.heading || props.subheading |
         <component
           :is="headingTag"
           v-if="heading"
+          v-bind="mark.text('/heading')"
           class="
             max-w-full font-display font-extrabold tracking-[-0.02em]
             text-balance wrap-break-word text-highlighted
@@ -272,6 +282,7 @@ const promotion = usePromotionTracking(() => props.heading || props.subheading |
 
         <p
           v-if="subheading"
+          v-bind="mark.text('/subheading')"
           class="text-pretty"
           :class="[
             ring

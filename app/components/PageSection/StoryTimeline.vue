@@ -51,6 +51,7 @@ const lastValue = computed(() => timelineItems.value.length - 1)
     :heading="heading"
     :subheading="subheading"
     :surface="surface"
+    :texts="BAND_TEXTS"
   >
     <!-- Flush-left with the heading above it: centred, the steps
          started ~240px right of their own h2 and read as an unrelated
