@@ -501,6 +501,19 @@ describe('auth plugin', () => {
       expect(toastRemove).toHaveBeenCalledExactlyOnceWith('auth:signed-out-reload')
     })
 
+    it('takes the reload offer back when the shopper turns out to be signed in again', async () => {
+      signedInSession.value = true
+      const change = await install()
+      await change(SIGNED_IN)
+      clearSession.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      await change(SESSION_GONE)
+      toastRemove.mockClear()
+
+      await change(SIGNED_IN)
+
+      expect(toastRemove).toHaveBeenCalledExactlyOnceWith('auth:signed-out-reload')
+    })
+
     it('tells a guest nothing when their own refusal cannot clear a session', async () => {
       const change = await install()
       clearSession.mockRejectedValueOnce(new TypeError('Failed to fetch'))

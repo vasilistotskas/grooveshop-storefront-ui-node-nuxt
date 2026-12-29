@@ -129,6 +129,7 @@ export default defineNuxtPlugin({
       // a freshly-logged-in user to /account/login?next=/account.
       if (isAllAuthResponseSuccess(newAuthState) && newAuthState.meta?.is_authenticated) {
         await fetch()
+        withdrawReload()
       }
 
       const newEvent = determineAuthChangeEvent(newAuthState, previousAuthState.value, signedInBefore)
@@ -227,7 +228,7 @@ export default defineNuxtPlugin({
         await nuxtApp.runWithContext(() => forgetShopper(signedOut))
         // A guest signed nowhere out, and nothing of theirs is out of date.
         if (!ended) return signedOut ? offerReload() : undefined
-        if (import.meta.client) nuxtApp.runWithContext(() => useToast().remove(RELOAD_TOAST_ID))
+        withdrawReload()
         if (!wasExplicit && import.meta.client) {
           // Session was killed by the server (410/401) — surface it so the
           // user isn't silently redirected mid-task. Composables need the
@@ -278,6 +279,11 @@ export default defineNuxtPlugin({
           }],
         })
       })
+    }
+
+    /** Takes the offer back: the tab knows again who is signed in. */
+    function withdrawReload() {
+      if (import.meta.client) nuxtApp.runWithContext(() => useToast().remove(RELOAD_TOAST_ID))
     }
 
     /** Drops what the tab keeps of the signed-in shopper; the cart is `setup.ts`'s. */
