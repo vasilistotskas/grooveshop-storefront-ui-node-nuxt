@@ -165,7 +165,7 @@ export function useAccountPrivacy(options: {
       isDeleteModalOpen.value = false
       // The server ended the session with the deletion. The tab ends it as any
       // sign-out: what it keeps goes, and the shopper is taken home.
-      await callAuthChangeHook(SYNTHETIC_EXPIRED_SESSION, { explicit: true, accountDeleted: true })
+      await callAuthChangeHook(SYNTHETIC_EXPIRED_SESSION, { explicit: true })
     }
     catch (error) {
       const confirmFirst = reauthenticationRequiredFrom(error)

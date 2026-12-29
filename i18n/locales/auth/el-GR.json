@@ -2,12 +2,8 @@
   "auth": {
     "session_expired_title": "Η συνεδρία έληξε",
     "session_expired_description": "Η συνεδρία σου έληξε. Παρακαλώ συνδέσου ξανά για να συνεχίσεις.",
-    "session_expired_sign_out_failed_description": "Η συνεδρία σου έληξε, αλλά δεν καταφέραμε να την κλείσουμε σε αυτή την καρτέλα.",
-    "sign_out_failed_title": "Δεν έγινε αποσύνδεση",
-    "sign_out_failed_description": "Δεν καταφέραμε να επικοινωνήσουμε με τον διακομιστή. Η σύνδεσή σου παραμένει ενεργή.",
-    "account_deleted_sign_out_failed_title": "Η συνεδρία αυτής της καρτέλας έμεινε ανοιχτή",
-    "account_deleted_sign_out_failed_description": "Ο λογαριασμός σου διαγράφηκε, αλλά δεν καταφέραμε να κλείσουμε τη συνεδρία σε αυτή την καρτέλα.",
-    "sign_out_retry": "Δοκίμασε ξανά",
+    "signed_out_reload_title": "Αποσυνδέθηκες",
+    "signed_out_reload_description": "Αυτή η σελίδα δεν μπόρεσε να ενημερωθεί επειδή δεν υπάρχει σύνδεση. Φόρτωσε ξανά τη σελίδα.",
     "login": {
       "success": "Συνδεθείτε με επιτυχία",
       "error": {

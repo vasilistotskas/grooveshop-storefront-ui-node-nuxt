@@ -2,12 +2,8 @@
   "auth": {
     "session_expired_title": "Session expired",
     "session_expired_description": "Your session has expired. Please sign in again to continue.",
-    "session_expired_sign_out_failed_description": "Your session has expired, but we could not close it in this tab.",
-    "sign_out_failed_title": "Could not sign out",
-    "sign_out_failed_description": "We could not reach the server. You are still signed in.",
-    "account_deleted_sign_out_failed_title": "This tab's session is still open",
-    "account_deleted_sign_out_failed_description": "Your account has been deleted, but we could not clear this tab's session.",
-    "sign_out_retry": "Try again",
+    "signed_out_reload_title": "You have been signed out",
+    "signed_out_reload_description": "This page could not be updated because there is no connection. Load the page again.",
     "login": {
       "success": "Signed in successfully",
       "error": {

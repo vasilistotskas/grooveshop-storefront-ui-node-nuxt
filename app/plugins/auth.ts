@@ -26,7 +26,7 @@ export default defineNuxtPlugin({
     // Nobody signs in or out on a private page's preview (`PRIVATE_PAGES`).
     if (usePrivatePreview()) return
 
-    const { fetch, clear, user, loggedIn, session } = useUserSession()
+    const { fetch, clear, user, loggedIn } = useUserSession()
     const authStore = useAuthStore()
     const userStore = useUserStore()
     const userNotificationStore = useUserNotificationStore()
@@ -116,7 +116,7 @@ export default defineNuxtPlugin({
         await reportAuthEvent(event)
       })
     }
-    nuxtApp.hook('auth:change', async ({ detail: newAuthState, explicit, accountDeleted }) => {
+    nuxtApp.hook('auth:change', async ({ detail: newAuthState, explicit }) => {
       authState.value = newAuthState
       // Read before `fetch()` moves it.
       const signedInBefore = loggedIn.value
@@ -175,7 +175,7 @@ export default defineNuxtPlugin({
       switch (newEvent) {
         case AuthChangeEvent.LOGGED_OUT:
           log.info('auth', 'Logged out')
-          await handleLoggedOut({ accountDeleted: Boolean(accountDeleted) })
+          await handleLoggedOut()
           break
         case AuthChangeEvent.LOGGED_IN:
           log.info('auth', 'Logged in')
@@ -198,73 +198,9 @@ export default defineNuxtPlugin({
 
     nuxtApp.provide('authState', authState)
 
-    const SIGN_OUT_FAILED_TOAST_ID = 'auth:sign-out'
-    let signingOut = false
-    let failureToastShown = false
-
-    async function clearSessionOnServer(): Promise<boolean> {
-      try {
-        await clear()
-        return true
-      }
-      catch (error) {
-        const status = statusOf(error)
-        // 401/410 means the server already considers the session gone.
-        // `clear()` threw before resetting the client ref, so clear it here
-        // and finish the sign-out normally.
-        if (status === 401 || status === 410) {
-          session.value = null
-          return true
-        }
-        log.error({ action: 'auth:loggedOut', error })
-        return false
-      }
-    }
-
-    function surfaceSignOutFailure(options: { explicit: boolean, accountDeleted: boolean }) {
-      if (!import.meta.client) return
-      try {
-        nuxtApp.runWithContext(() => {
-          const toast = useToast()
-          const { t } = nuxtApp.$i18n as Composer
-          failureToastShown = true
-          // Only a shopper who pressed "Sign out" is still signed in. The other
-          // two are signed in nowhere: their session is left in this tab only.
-          const [title, description] = options.accountDeleted
-            ? [t('auth.account_deleted_sign_out_failed_title'), t('auth.account_deleted_sign_out_failed_description')]
-            : options.explicit
-              ? [t('auth.sign_out_failed_title'), t('auth.sign_out_failed_description')]
-              : [t('auth.session_expired_title'), t('auth.session_expired_sign_out_failed_description')]
-          toast.add({
-            id: SIGN_OUT_FAILED_TOAST_ID,
-            ...TOAST_RESET,
-            title,
-            description,
-            color: 'error',
-            duration: 0,
-            actions: [{
-              label: t('auth.sign_out_retry'),
-              color: 'neutral' as const,
-              variant: 'outline' as const,
-              onClick: (event?: Event) => {
-                event?.stopPropagation()
-                void handleLoggedOut(options)
-              },
-            }],
-          })
-        })
-      }
-      catch (toastError) {
-        log.warn({ tag: 'auth', message: 'Failed to surface sign-out-failed toast', error: toastError })
-      }
-    }
-
-    async function handleLoggedOut(options: { explicit?: boolean, accountDeleted?: boolean } = {}) {
-      if (signingOut) return
-      signingOut = true
-      const wasExplicit = options.explicit ?? userInitiatedLogout.value
+    async function handleLoggedOut() {
+      const wasExplicit = userInitiatedLogout.value
       userInitiatedLogout.value = false
-      const accountDeleted = Boolean(options.accountDeleted)
       try {
         // No `loggedIn.value` guard — when this fires from a server-driven
         // 410, the session.delete.ts finally block has already cleared
@@ -275,24 +211,46 @@ export default defineNuxtPlugin({
         // A guest's own 401 ends here too, and nobody signed out: their
         // conversation with the assistant stays.
         const signedOut = loggedIn.value
-        const cleared = await clearSessionOnServer()
-        if (!cleared) {
-          surfaceSignOutFailure({ explicit: wasExplicit, accountDeleted })
-          return
+        let cleared = false
+        try {
+          await clear()
+          cleared = true
         }
-        // Only once the session has gone: what a read answers while it is
-        // going is cleared with the rest, and what answers later is dropped
-        // by the read itself (`useSameShopper`). On failure the tab still
-        // holds the session, so the lists and notifications stay with it.
-        await nuxtApp.runWithContext(() => forgetShopper(signedOut))
-        if (failureToastShown && import.meta.client) {
-          failureToastShown = false
-          try {
-            nuxtApp.runWithContext(() => useToast().remove(SIGN_OUT_FAILED_TOAST_ID))
+        catch (error) {
+          log.error({ action: 'auth:loggedOut', error })
+        }
+        finally {
+          // Only once the session has gone: what a read answers while it is
+          // going is cleared with the rest, and what answers later is dropped
+          // by the read itself (`useSameShopper`).
+          await nuxtApp.runWithContext(() => forgetShopper(signedOut))
+        }
+        if (!cleared) {
+          if (import.meta.client) {
+            try {
+              nuxtApp.runWithContext(() => {
+                const toast = useToast()
+                const { t } = nuxtApp.$i18n as Composer
+                toast.add({
+                  id: 'auth:signed-out-reload',
+                  title: t('auth.signed_out_reload_title'),
+                  description: t('auth.signed_out_reload_description'),
+                  color: 'warning',
+                  duration: 0,
+                  actions: [{
+                    label: t('error.part_lost.reload'),
+                    color: 'neutral' as const,
+                    variant: 'outline' as const,
+                    onClick: () => reloadNuxtApp({ force: true }),
+                  }],
+                })
+              })
+            }
+            catch (toastError) {
+              log.warn({ tag: 'auth', message: 'Failed to surface signed-out-reload toast', error: toastError })
+            }
           }
-          catch (toastError) {
-            log.warn({ tag: 'auth', message: 'Failed to remove sign-out-failed toast', error: toastError })
-          }
+          return
         }
         if (!wasExplicit && import.meta.client) {
           // Session was killed by the server (410/401) — surface it so the
@@ -319,9 +277,6 @@ export default defineNuxtPlugin({
       }
       catch (error) {
         log.error({ action: 'auth:loggedOut', error })
-      }
-      finally {
-        signingOut = false
       }
     }
 

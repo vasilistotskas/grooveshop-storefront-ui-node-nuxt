@@ -364,36 +364,6 @@ describe.each(trees(Privacy, WebsidePrivacy))('$tree Storefront/Account/Privacy'
       expect(toastAdd).toHaveBeenCalledTimes(1)
     })
 
-    it('says only this tab\'s session is left when clearing it fails after deletion, and finishes on retry', async () => {
-      const push = vi.spyOn(useRouter(), 'push').mockResolvedValue(undefined)
-      api.routes({ [EXPORTS]: () => ({ results: [] }), [SUMMARY]: () => makeSummary(), [DELETE]: () => ({}) })
-      useUserStore().blogLikedPosts = [5]
-      session.clear.mockRejectedValueOnce(new TypeError('Failed to fetch'))
-      const wrapper = await mountPage()
-      await openModal(wrapper)
-      await typeConfirmation('DELETE')
-
-      confirmButton().click()
-      await flushPromises()
-
-      const { t } = useNuxtApp().$i18n
-      expect(useUserStore().blogLikedPosts).toEqual([5])
-      expect(push).not.toHaveBeenCalled()
-      const failureToast = toastAdd.mock.calls.find(([arg]) => arg?.id === 'auth:sign-out')?.[0]
-      expect(failureToast).toEqual(expect.objectContaining({
-        title: t('auth.account_deleted_sign_out_failed_title'),
-        description: t('auth.account_deleted_sign_out_failed_description'),
-        color: 'error',
-        actions: [expect.objectContaining({ label: t('auth.sign_out_retry') })],
-      }))
-
-      failureToast.actions[0].onClick()
-      await flushPromises()
-
-      expect(useUserStore().blogLikedPosts).toEqual([])
-      expect(push).toHaveBeenCalledOnce()
-    })
-
     it('hands a refusal for want of a confirmation to the auth flow, as allauth\'s own', async () => {
       const callHook = vi.spyOn(useNuxtApp(), 'callHook').mockResolvedValue(undefined as never)
       const refusal = { detail: 'Confirm it is you.', code: 'reauthentication_required', flows: [{ id: 'reauthenticate' }] }

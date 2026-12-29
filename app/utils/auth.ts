@@ -7,7 +7,6 @@ import { zReauthenticationRequired } from '~~/shared/openapi/zod.gen'
 
 export interface AuthChangeMeta {
   explicit?: boolean
-  accountDeleted?: boolean
 }
 
 /** The end of a sign-in being told, and whose it is: the tab's turn then (`useSameShopper`). */
