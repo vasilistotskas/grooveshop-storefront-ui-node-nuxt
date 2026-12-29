@@ -210,7 +210,10 @@ export function startTextEdit(mark: HTMLElement, text: BuilderCanvasText, listen
     if (value.length > most) tellFull(true)
   }, { signal })
 
-  box.addEventListener('keydown', (event) => {
+  // At the document, where a private page's guard stops every key
+  // (`app/private-preview/guard.ts`): none reaches the box there.
+  document.addEventListener('keydown', (event) => {
+    if (!(event.target instanceof Node && box.contains(event.target))) return
     // The page's own shortcuts are not for what is being typed.
     event.stopPropagation()
     if (event.isComposing) return
@@ -222,7 +225,7 @@ export function startTextEdit(mark: HTMLElement, text: BuilderCanvasText, listen
       event.preventDefault()
       listener.over({ keep: true, back: true })
     }
-  }, { signal })
+  }, { capture: true, signal })
   box.addEventListener('blur', () => listener.over({ keep: true, back: false }), { signal })
   // The page may take the text away by itself (an offer that ends), and a box that is gone is not left.
   const watching = new MutationObserver(() => {

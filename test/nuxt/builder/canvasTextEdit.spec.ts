@@ -233,6 +233,17 @@ describe('what is typed', () => {
     expect(said()).toEqual([{ type: 'edit', ...HEADING, value: 'Καλησπέρα' }, { type: 'editing', ...HEADING, state: 'end' }])
   })
 
+  it.each([['Enter', 'end'], ['Escape', 'cancel']])('ends by %s on a private page too, whose guard lets no key past the document', (name, state) => {
+    const guard = new AbortController()
+    document.addEventListener('keydown', event => event.stopPropagation(), { capture: true, signal: guard.signal })
+    typeOver()
+    type('Καλησπέρα')
+    key(name)
+    guard.abort()
+
+    expect(said().at(-1)).toEqual({ type: 'editing', ...HEADING, state })
+  })
+
   it('is nothing when the text ends as it began', () => {
     typeOver()
     type('Καλημέρα!')
