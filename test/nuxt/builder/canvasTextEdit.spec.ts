@@ -93,6 +93,22 @@ function insert(data: string, { from = box().textContent!.length, to = from, inp
   box().dispatchEvent(event)
   return event
 }
+/** Composes `data` over `from`–`to` of the box, as an accent or a dead key does: the cursor is left after it. */
+function compose(data: string, from: number, to = from) {
+  const value = box().textContent!
+  box().dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }))
+  box().textContent = value.slice(0, from) + data + value.slice(to)
+  getSelection()!.setBaseAndExtent(box().firstChild!, from + data.length, box().firstChild!, from + data.length)
+  const event = new CompositionEvent('compositionend', { bubbles: true })
+  // happy-dom's event leaves out what was composed.
+  Object.defineProperty(event, 'data', { value: data })
+  box().dispatchEvent(event)
+}
+/** Where the cursor is, in characters of the box. */
+const cursor = () => {
+  const { startContainer, startOffset, collapsed } = getSelection()!.getRangeAt(0)
+  return collapsed && startContainer === box().firstChild ? startOffset : undefined
+}
 const rest = async () => {
   await vi.advanceTimersByTimeAsync(BUILDER_CANVAS_EDIT_PAUSE_MS)
   await flushPromises()
@@ -199,6 +215,28 @@ describe('Enter on the selected node', () => {
     expect(said()).toEqual([{ type: 'editing', node: 'grid', pointer: '/heading', state: 'begin' }])
   })
 
+  it('types over the text the focus is on, each text of the node a stop of the Tab key while it is selected', async () => {
+    command('select', { node: 'hero' })
+    await nextTick()
+    // One for a text in two paragraphs; the button is another node, and has its own.
+    const stops = () => [...document.querySelectorAll('[tabindex]')].map(stop => stop.getAttribute('data-builder-text'))
+    expect(stops()).toEqual(['/heading', '/headingAccent', '/body'])
+
+    tells.mockClear()
+    find('p').focus()
+    key('Enter', find('p'))
+    expect(said()).toEqual([{ type: 'editing', node: 'hero', pointer: '/body', state: 'begin' }])
+
+    command('select', { node: 'hero-primaryButton' })
+    await nextTick()
+    expect(stops()).toEqual([])
+    command('select', { node: 'grid' })
+    await nextTick()
+    expect(stops()).toEqual(['/heading'])
+    stop()
+    expect(document.body.innerHTML).toBe(PAGE)
+  })
+
   it.each([
     ['with nothing selected', null, 'body'],
     ['in a field of it', 'hero', 'input'],
@@ -300,15 +338,38 @@ describe('what is typed', () => {
     expect(insert('κ', { from: 0, to: 1, inputType: 'insertText' }).defaultPrevented).toBe(false)
   })
 
-  it('is cut at the limit once a composed letter passes it, never through one letter of two halves', () => {
+  it('writes nothing where nothing fits, so what the browser can undo stays', () => {
+    typeOver('[data-builder-node=hero] h1', HEADING, { value: 'abcd', maxLength: 4 })
+    const node = box().firstChild
+
+    expect(insert('?', { inputType: 'insertText' }).defaultPrevented).toBe(true)
+    expect(insert('?!')).toMatchObject({ defaultPrevented: true })
+    expect(box().firstChild).toBe(node)
+    expect(said()).toEqual([{ type: 'editing', ...HEADING, state: 'full' }])
+  })
+
+  it('is cut at the limit never through one letter of two halves', () => {
     typeOver('[data-builder-node=hero] h1', HEADING, { value: 'a', maxLength: 4 })
     insert('bc😀')
-    expect(box().textContent).toBe('abc')
 
-    box().dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }))
-    box().textContent = 'abcάά'
-    box().dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }))
-    expect(box().textContent).toBe('abcά')
+    expect(box().textContent).toBe('abc')
+  })
+
+  it.each([
+    ['in the middle of a full text', 'abcdef', 6, 'ά', [3], 'abcdef', 3],
+    ['at its start', 'abcdef', 6, 'ά', [0], 'abcdef', 0],
+    ['at its end', 'abcdef', 6, 'ά', [6], 'abcdef', 6],
+    ['where some of it fits', 'abcd', 6, 'xyz', [2], 'abxycd', 4],
+    ['over a selection, longer than it', 'abcdef', 6, 'xyz', [1, 3], 'axydef', 3],
+    ['over a selection, as long as it', 'abcdef', 6, 'xy', [1, 3], 'axydef', 3],
+    ['of two halves, with room for one', 'abcde', 6, '😀', [2], 'abcde', 2],
+    ['in a text stored longer than the limit', 'abcdefgh', 6, 'ά', [3], 'abcdefgh', 3],
+  ] as const)('gives up what does not fit of a letter composed %s, and nothing around it', (_where, value, maxLength, data, [from, to], left, at) => {
+    typeOver('[data-builder-node=hero] h1', HEADING, { value, maxLength })
+    compose(data, from, to)
+
+    expect(box().textContent).toBe(left)
+    expect(cursor()).toBe(at)
   })
 
   it('takes the place of what is selected, or of the word a correction names', () => {
@@ -374,6 +435,18 @@ describe('the page under a text typed over', () => {
     expect(preview.value).toEqual(answer('the newest'))
     // Its own nodes, for Vue to patch.
     expect(find('h1').innerHTML).toBe('Καλημέρα <span data-builder-text="/headingAccent">κόσμε</span>')
+  })
+
+  it('keeps the line of a text that was emptied until the page draws what there is instead', async () => {
+    typeOver()
+    type('')
+    key('Enter')
+    expect(said()).toEqual([{ type: 'edit', ...HEADING, value: '' }, { type: 'editing', ...HEADING, state: 'end' }])
+    expect(find('h1').textContent).toBe('\u200Bκόσμε')
+
+    send(DOCUMENTS)
+    await settle()
+    expect(find('h1').textContent).toBe('Καλημέρα κόσμε')
   })
 
   it('is free again when the page takes the text away by itself', async () => {

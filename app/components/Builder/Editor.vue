@@ -89,7 +89,7 @@ async function step(direction: 'undo' | 'redo'): Promise<void> {
 }
 
 // Not while typing: a text field keeps its own undo (`usingInput` is off).
-defineShortcuts(computed(() => ({
+defineShortcuts(computed(() => withGreekKeys({
   meta_z: store.canUndo ? () => step('undo') : undefined,
   meta_shift_z: store.canRedo ? () => step('redo') : undefined,
   meta_y: store.canRedo ? () => step('redo') : undefined,

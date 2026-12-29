@@ -53,8 +53,8 @@ const HOME: BuilderDocument = {
 const CONTACT = 'Επικοινώνησε μαζί μας'
 
 /** Opens the editor on a home page as it was saved, once its preview shows it. */
-async function openHome(design: Design, query = '') {
-  const saved = Object.assign(editedPage(design, 'home'), { revision: 1, draft: HOME, published: HOME, i18n: {}, saves: [] })
+async function openHome(design: Design, query = '', home = HOME) {
+  const saved = Object.assign(editedPage(design, 'home'), { revision: 1, draft: home, published: home, i18n: {}, saves: [] })
   const visitor = await storefront.browser.newContext({ locale: 'el-GR', viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
   await visitor.grantPermissions(['clipboard-read', 'clipboard-write'])
   const page = await visitor.newPage()
@@ -185,6 +185,130 @@ describe.concurrent.each(DESIGNS)('a text of the home page typed over, in the de
 
       await soon(() => expect(settingsOf(saved.draft, 'hero').heading).toBe('Καλημέρα'))
       expect(sent.at(-1)).toBe('Καλημέρα')
+      await visitor.close()
+    }, 60000)
+
+    it('gives up a letter composed into a full title, and none of the title', async () => {
+      const full = `${'Α'.repeat(100)}${'Ω'.repeat(100)}`
+      const home = structuredClone(HOME)
+      home.sections.hero!.settings.heading = full
+      const { visitor, page, canvas, heading, saved } = await openHome(design, '', home)
+      const keyboard = await visitor.newCDPSession(page)
+      const cursor = () => box(canvas).evaluate(() => {
+        const { startContainer, startOffset, collapsed } = getSelection()!.getRangeAt(0)
+        return collapsed && startContainer.nodeType === Node.TEXT_NODE && startOffset
+      })
+      const compose = async (text: string) => {
+        await keyboard.send('Input.imeSetComposition', { text: '΄', selectionStart: 1, selectionEnd: 1 })
+        await keyboard.send('Input.insertText', { text })
+      }
+
+      await typeOver(canvas, heading)
+      await page.keyboard.press('Control+Home')
+      for (let place = 0; place < 100; place++) await page.keyboard.press('ArrowRight')
+      await compose('ά')
+      expect(await box(canvas).textContent()).toBe(full)
+      expect(await cursor()).toBe(100)
+      await page.getByRole('region', { name: 'Προεπισκόπηση' }).getByText('Το κείμενο χωράει έως 200 χαρακτήρες.').waitFor()
+
+      // Over two letters there is room for two, and the cursor is where the next one goes.
+      await page.keyboard.press('Shift+ArrowRight')
+      await page.keyboard.press('Shift+ArrowRight')
+      await compose('άέή')
+      expect(await box(canvas).textContent()).toBe(`${'Α'.repeat(100)}άέ${'Ω'.repeat(98)}`)
+      expect(await cursor()).toBe(102)
+      await page.keyboard.press('Enter')
+      await soon(() => expect(settingsOf(saved.draft, 'hero').heading).toBe(`${'Α'.repeat(100)}άέ${'Ω'.repeat(98)}`))
+      await visitor.close()
+    }, 60000)
+
+    it('keeps the browser\'s own undo when a full title takes no more', async () => {
+      const { visitor, page, canvas, heading } = await openHome(design)
+      await typeOver(canvas, heading)
+      await page.keyboard.press('Control+End')
+      await page.keyboard.type('a'.repeat(200 - HEADING.length))
+      await page.keyboard.type('b')
+      expect(await box(canvas).textContent()).toHaveLength(200)
+
+      await page.keyboard.press('Control+z')
+      expect(await box(canvas).textContent()).toBe(HEADING)
+      await visitor.close()
+    }, 60000)
+
+    it('keeps the height of a line when it is emptied, in a title, a link and a text of several lines', async () => {
+      const { visitor, page, canvas } = await openHome(design)
+      /** How tall the text is, and the section it stands in. */
+      const heights = (text: Locator) => text.evaluate(element => [element, element.closest('section')!].map(part => part.getBoundingClientRect().height))
+      const empty = async (text: Locator) => {
+        await typeOver(canvas, text)
+        await page.keyboard.press('Control+a')
+        await page.keyboard.press('Backspace')
+        expect(await box(canvas).textContent()).toBe('')
+        const emptied = await heights(text)
+        await page.keyboard.press('Escape')
+        await box(canvas).waitFor({ state: 'detached' })
+        return emptied
+      }
+
+      // A text of one line takes the room it took, so nothing on the page moves.
+      for (const mark of ['hero"] h1', 'hero"] [data-builder-text="/subheading"]', 'hero-primaryButton"]', 'questions-contactButton"]']) {
+        const text = canvas.locator(`[data-builder-node="${mark}`)
+        const before = await heights(text)
+        expect(await empty(text)).toEqual(before)
+      }
+      const body = canvas.locator('[data-builder-node="story"] p[data-builder-text="/body"]').last()
+      const [line] = await heights(body)
+      expect((await empty(body))[0]).toBe(line)
+      await visitor.close()
+    }, 60000)
+
+    it('is reached, written and left with the keyboard alone, in Greek', async () => {
+      const { visitor, page, canvas, heading, saved } = await openHome(design)
+      const keyboard = await visitor.newCDPSession(page)
+      /** Ctrl with the key of a Latin letter, on a keyboard that types Greek. */
+      const greek = async (key: string, code: string) => {
+        for (const type of ['rawKeyDown', 'keyUp'] as const) await keyboard.send('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode: code.charCodeAt(3), modifiers: 2 })
+      }
+      /** Goes on with Tab until the focus in the page is on the text of a setting. */
+      const tabTo = async (pointer: string) => {
+        const on = () => canvas.locator('body').evaluate(() => document.activeElement?.getAttribute('data-builder-text'))
+        for (let press = 0; press < 60 && await on() !== pointer; press++) await page.keyboard.press('Tab')
+        expect(await on()).toBe(pointer)
+      }
+
+      // The section is chosen in the outline, and its texts are the stops of the page.
+      await page.getByRole('treeitem', { name: new RegExp(`^${HEADING}`) }).focus()
+      await page.keyboard.press('Enter')
+      await canvas.locator('h1[tabindex="0"]').waitFor()
+      await tabTo('/heading')
+      await page.keyboard.press('Enter')
+      await box(canvas).waitFor()
+      await page.keyboard.press('Control+a')
+      await page.keyboard.type('Νέα')
+      await page.keyboard.press('Enter')
+      await soon(() => expect(settingsOf(saved.draft, 'hero').heading).toBe('Νέα'))
+      expect(await heading.evaluate(element => element === document.activeElement)).toBe(true)
+
+      // The next text is one Tab on; it has several lines, and Tab keeps it.
+      await tabTo('/subheading')
+      await page.keyboard.press('Enter')
+      await box(canvas).waitFor()
+      await page.getByRole('region', { name: 'Προεπισκόπηση' }).getByText('Tab ή κλικ έξω από το κείμενο για τέλος').waitFor()
+      await page.keyboard.press('Control+End')
+      await page.keyboard.press('Enter')
+      await page.keyboard.type('γρήγοροι')
+      await page.keyboard.press('Tab')
+      expect(await box(canvas).count()).toBe(0)
+      await soon(() => expect(settingsOf(saved.draft, 'hero').subheading).toBe('Φορτιστές και καλώδια\nγρήγοροι'))
+
+      // Undone from the page and from the editor around it, by the key that types ζ.
+      await greek('ζ', 'KeyZ')
+      await soon(() => expect(settingsOf(saved.draft, 'hero').subheading).toBe('Φορτιστές και καλώδια'))
+      await page.getByRole('treeitem', { name: /^Νέα/ }).focus()
+      await greek('ζ', 'KeyZ')
+      await soon(() => expect(settingsOf(saved.draft, 'hero').heading).toBe(HEADING))
+      await greek('κ', 'KeyK')
+      await soon(async () => expect(await page.getByRole('tab', { name: 'Βοηθός' }).getAttribute('aria-selected')).toBe('true'))
       await visitor.close()
     }, 60000)
   })

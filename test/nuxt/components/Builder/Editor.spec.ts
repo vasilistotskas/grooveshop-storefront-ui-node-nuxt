@@ -580,6 +580,23 @@ describe('the preview', () => {
       expect(heading()).toBe('Νέα συλλογή')
     })
 
+    it('is undone and redone by the keys of a Greek keyboard, which types other letters', async () => {
+      await openWithCanvas()
+      begin()
+      typed('Νέα')
+      tell({ type: 'editing', ...HEADING, state: 'end' })
+      const press = async (key: string, code: string, shiftKey = false) => {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key, code, ctrlKey: true, shiftKey, bubbles: true }))
+        await flushPromises()
+        return heading()
+      }
+
+      expect(await press('ζ', 'KeyZ')).toBe('Ενέργεια για όλη τη μέρα')
+      expect(await press('Ζ', 'KeyZ', true)).toBe('Νέα')
+      expect(await press('ζ', 'KeyZ')).toBe('Ενέργεια για όλη τη μέρα')
+      expect(await press('υ', 'KeyY')).toBe('Νέα')
+    })
+
     it('is as if nothing was typed once it is cancelled', async () => {
       await openWithCanvas()
 
@@ -689,6 +706,36 @@ describe('the preview', () => {
       await flushPromises()
       expect(wrapper.find('[data-builder-outline="selected"]').exists()).toBe(true)
       expect(wrapper.text()).not.toContain(texts.t('editing.line'))
+    })
+
+    it('is not ended by a save of the theme, and is by another theme', async () => {
+      const theme = themeDefaultsFor('volt')
+      api.routes({
+        ...BRAND_GUIDE_ROUTE,
+        '/api/builder/documents': [...LIST, row(BUILDER_THEME_DOCUMENT, 'theme')],
+        '/api/builder/presence': NOBODY_ELSE,
+        '/api/builder/whats-new': { unread: 0, url: 'https://api.example.com/whats-new/' },
+        ...Object.fromEntries([HOME, HEADER, FOOTER, detail(BUILDER_THEME_DOCUMENT, 'theme', { settings: theme, sections: {}, order: [] })].map(document => [documentUrl(document.key), document])),
+      })
+      await openWithCanvas()
+      const store = useBuilderEditorStore()
+      const themes = () => commands().filter(({ type }) => type === 'theme')
+      begin()
+
+      // As the autosave does: the same copy, in a new object.
+      store.acceptSaved(BUILDER_THEME_DOCUMENT, detail(BUILDER_THEME_DOCUMENT, 'theme', { settings: theme, sections: {}, order: [] }), structuredClone(store.opened[BUILDER_THEME_DOCUMENT]!.copy))
+      store.rebase(BUILDER_THEME_DOCUMENT, 9)
+      await flushPromises()
+      expect(themes()).toEqual([])
+
+      const other = structuredClone(theme)
+      other.colors.light.accent = '#B3694B'
+      store.takeTheirs(BUILDER_THEME_DOCUMENT, detail(BUILDER_THEME_DOCUMENT, 'theme', { settings: other, sections: {}, order: [] }))
+      await flushPromises()
+      expect(themes().map(({ settings }) => settings.colors.light.accent)).toEqual(['#B3694B'])
+      // A preview that starts anew has none yet.
+      tell({ type: 'ready' })
+      expect(themes()).toHaveLength(2)
     })
 
     it('gives the preview the documents as they are at every end, for the page to draw them', async () => {
@@ -3141,6 +3188,14 @@ describe('the assistant', () => {
 
     expect(useBuilderAssistantStore().open).toBe(true)
     expect(wrapper.find('textarea').exists()).toBe(true)
+  })
+
+  it('opens on the same key of a Greek keyboard, which types another letter', async () => {
+    await openAssistant()
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'κ', code: 'KeyK', ctrlKey: true, bubbles: true }))
+    await flushPromises()
+
+    expect(useBuilderAssistantStore().open).toBe(true)
   })
 
   it('offers STAFF none of it: they may look, not change', async () => {

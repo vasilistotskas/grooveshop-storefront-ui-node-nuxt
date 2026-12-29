@@ -223,13 +223,20 @@ const theme = computed(() => {
   return parsed.success ? parsed.data : undefined
 })
 
+/**
+ * As it is sent, and compared: a save or a publish gives the theme a new object
+ * with the same settings, which is no other theme, and one sent anew ends a
+ * text being typed over.
+ */
+const themeText = computed(() => theme.value && JSON.stringify(theme.value))
+
 function sendTheme(): void {
   const target = frame.value?.contentWindow
-  if (!target || !theme.value) return
-  const command: BuilderCanvasCommand = { channel: BUILDER_CANVAS_CHANNEL, type: 'theme', settings: JSON.parse(JSON.stringify(theme.value)) }
+  if (!target || !themeText.value) return
+  const command: BuilderCanvasCommand = { channel: BUILDER_CANVAS_CHANNEL, type: 'theme', settings: JSON.parse(themeText.value) }
   target.postMessage(command, window.location.origin)
 }
-watch(theme, sendTheme, { deep: true })
+watch(themeText, sendTheme)
 
 /** A text was typed over, or was to be: the canvas is told what there is now, for the page itself to draw it. */
 function endEditing(how: 'end' | 'cancel'): void {
@@ -730,7 +737,7 @@ el:
   editing:
     name: "Επεξεργασία κειμένου: {name}"
     line: Γράψτε πάνω στη σελίδα. Enter για τέλος, Esc για να μείνει όπως ήταν.
-    lines: Γράψτε πάνω στη σελίδα. Enter για νέα γραμμή, κλικ έξω από το κείμενο για τέλος, Esc για να μείνει όπως ήταν.
+    lines: Γράψτε πάνω στη σελίδα. Enter για νέα γραμμή, Tab ή κλικ έξω από το κείμενο για τέλος, Esc για να μείνει όπως ήταν.
     full: "Το κείμενο χωράει έως {max} χαρακτήρες."
   loading: Η προεπισκόπηση σχεδιάζεται…
   assistantPreview: Προεπισκόπηση από τον βοηθό
@@ -826,7 +833,7 @@ en:
   editing:
     name: "Editing text: {name}"
     line: Type on the page. Enter to finish, Esc to leave it as it was.
-    lines: Type on the page. Enter for a new line, click outside the text to finish, Esc to leave it as it was.
+    lines: Type on the page. Enter for a new line, Tab or a click outside the text to finish, Esc to leave it as it was.
     full: "The text takes up to {max} characters."
   loading: Drawing the preview…
   assistantPreview: The assistant's preview

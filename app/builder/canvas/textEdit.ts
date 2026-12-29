@@ -43,6 +43,16 @@ function cut(text: string, length: number): string {
 const drawnText = (value: string): string => value.endsWith('\n') ? `${value}\n` : value
 const readText = (box: HTMLElement): string => (box.textContent ?? '').replace(/\n$/, '')
 
+/** A character that takes no room, for a text without any to keep the height of a line. */
+const EMPTY_LINE = '\u200B'
+
+/** How a text being typed looks: its spaces and line breaks as typed, and an empty one a line high, with the words the page draws while nothing is stored as a hint. */
+export const TEXT_EDIT_STYLE = `
+  [${BUILDER_CANVAS_EDITED_ATTRIBUTE}] { white-space: pre-wrap; cursor: text; user-select: text; }
+  [${BUILDER_CANVAS_EDITED_ATTRIBUTE}]:empty::before { content: "${EMPTY_LINE}"; }
+  [${BUILDER_CANVAS_EDITED_ATTRIBUTE}][aria-placeholder]:empty::before { content: attr(aria-placeholder); opacity: 0.6; }
+`
+
 export interface TextEditListener {
   /** What was typed so far, once the typing rests (`BUILDER_CANVAS_EDIT_PAUSE_MS`). */
   paused: (value: string) => void
@@ -169,6 +179,12 @@ export function startTextEdit(mark: HTMLElement, text: BuilderCanvasText, listen
     if (next === given && next.length <= room) return
     event.preventDefault()
     const fits = cut(next, Math.max(0, room))
+    // Nothing is written where nothing fits: what is written here is no step of
+    // the browser's own undo, and takes the steps before it along.
+    if (next && !fits) {
+      tellFull(true)
+      return
+    }
     write(value.slice(0, start) + fits + value.slice(end))
     select(start + fits.length)
     typed()
@@ -199,15 +215,21 @@ export function startTextEdit(mark: HTMLElement, text: BuilderCanvasText, listen
     composing = true
     clearTimeout(pause)
   }, { signal })
-  box.addEventListener('compositionend', () => {
+  box.addEventListener('compositionend', (event) => {
     composing = false
     const value = readText(box)
-    if (value.length > most) {
-      write(cut(value, most))
-      select(readText(box).length)
+    const excess = value.length - most
+    if (excess > 0) {
+      // Out of what was composed, which ends at the cursor, and never out of
+      // the text around it.
+      const { endContainer, endOffset } = getSelection()!.getRangeAt(0)
+      const cursor = charactersOf(endContainer, endOffset)
+      const kept = cut(value.slice(0, cursor), cursor - Math.min(excess, event.data.length))
+      write(kept + value.slice(cursor))
+      select(kept.length)
     }
     typed()
-    if (value.length > most) tellFull(true)
+    if (excess > 0) tellFull(true)
   }, { signal })
 
   // At the document, where a private page's guard stops every key
@@ -241,6 +263,8 @@ export function startTextEdit(mark: HTMLElement, text: BuilderCanvasText, listen
       listening.abort()
       watching.disconnect()
       clearTimeout(pause)
+      // Emptied, it keeps its line until the page draws what there is instead.
+      if (!readText(box)) box.textContent = EMPTY_LINE
       for (const name of [BUILDER_CANVAS_EDITED_ATTRIBUTE, 'contenteditable', 'role', 'aria-label', 'aria-multiline', 'aria-placeholder']) box.removeAttribute(name)
       if (!back) return
       box.blur()
