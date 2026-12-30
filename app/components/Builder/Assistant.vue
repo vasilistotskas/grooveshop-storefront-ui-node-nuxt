@@ -17,7 +17,6 @@ const tenantStore = useTenantStore()
 const { selection } = useBuilderSelection()
 const { documentKey, openDocument, openPanel } = useBuilderEditorView()
 const { documentLabel, nodeLabel, settingLabel, documentSettingLabel, designAsk } = useBuilderLabels()
-const announcer = useAnnouncer()
 
 onMounted(() => {
   void brandGuide.ensureLoaded()
@@ -87,9 +86,8 @@ function send(text: string, mode: BuilderAssistantMode = 'change'): void {
 }
 
 /** A design to plan the open page from, while the person puts it together. */
-const reference = useBuilderReference()
-const designOpen = ref(false)
-const choosing = computed(() => designOpen.value && assistant.readsDesigns)
+const reference = assistant.given
+const choosing = computed(() => assistant.giving && assistant.readsDesigns)
 const planReview = useTemplateRef('planReview')
 /** Whether the plan is for the page the editor shows: it is built only while the person looks at it. */
 const planInView = computed(() => assistant.review?.documentKey === documentKey.value)
@@ -105,21 +103,21 @@ async function focusPrompt(): Promise<void> {
 }
 
 async function openDesign(): Promise<void> {
-  designOpen.value = true
+  assistant.giving = true
   await nextTick()
   root.value?.querySelector<HTMLElement>('[data-design] [role="button"]')?.focus()
 }
 
 function closeDesign(): void {
-  designOpen.value = false
-  reference.clear()
+  assistant.dropGiven()
   void focusPrompt()
 }
 
 async function sendDesign(): Promise<void> {
   const page = documentKey.value
   const prepared = await reference.prepare()
-  if (!prepared) return
+  // The files stay where another turn began meanwhile (a new page's design).
+  if (!prepared || assistant.working) return
   closeDesign()
   await assistant.readDesign(page, prepared, designAsk('read'))
 }
@@ -130,17 +128,15 @@ function buildPlan(): void {
 }
 
 function cancelPlan(): void {
-  assistant.dropDesign()
+  assistant.cancelPlan()
   void focusPrompt()
 }
 
-// The plan takes the prompt's place: whoever was in the panel goes on from its title, anybody else is told.
+// The plan takes the prompt's place: whoever was in the panel goes on from its title (`Builder/Editor.vue` tells anybody else).
 watch(() => assistant.review !== undefined, async (arrived) => {
-  if (!arrived) return
-  const inPanel = root.value?.contains(document.activeElement)
+  if (!arrived || !root.value?.contains(document.activeElement)) return
   await nextTick()
-  if (inPanel) planReview.value?.focus()
-  else announcer.polite(t('plan.ready'))
+  planReview.value?.focus()
 })
 
 /** An ask's own words are what the assistant receives, as the shopping chat's suggestions are. */
@@ -149,7 +145,7 @@ const ask = (key: string, mode: BuilderAssistantMode) => send(t(`asks.${key}.mes
 // The shortcut and the buttons that open the assistant put the cursor in its prompt. The panel may
 // mount after them, and after the plan of a new page came.
 watch(() => assistant.focusRequests, () => {
-  designOpen.value = false
+  assistant.giving = false
   void focusPrompt()
 })
 onMounted(focusPrompt)
@@ -277,7 +273,7 @@ const failureText = computed(() => {
   return t(`error.codes.${failure.code}`)
 })
 /** Refusals that asking the same again cannot change. */
-const FINAL_CODES: readonly string[] = ['session_expired', 'cannot_edit', 'assistant_unavailable', 'budget_exhausted', 'bad_request', 'reference_rejected', 'reference_unreadable'] satisfies BuilderAssistantErrorCode[]
+const FINAL_CODES: readonly string[] = ['session_expired', 'cannot_edit', 'assistant_unavailable', 'budget_exhausted', 'bad_request', 'turn_too_large', 'reference_rejected', 'reference_unreadable'] satisfies BuilderAssistantErrorCode[]
 
 /** What the person can do about it from here. */
 const failureActions = computed<ButtonProps[]>(() => {
@@ -286,6 +282,7 @@ const failureActions = computed<ButtonProps[]>(() => {
   return [
     // A plan that did not get built is back under review, with its own button to build it.
     ...(FINAL_CODES.includes(code) || assistant.review ? [] : [{ ...look, label: t('error.retry'), icon: 'i-lucide-rotate-ccw', onClick: assistant.retryOnCurrent }]),
+    ...(code === 'turn_too_large' ? [{ ...look, label: t('new'), icon: 'i-lucide-square-pen', onClick: assistant.reset }] : []),
     ...(code === 'reference_unreadable' && state.value?.settingsUrl ? [{ ...look, label: t('noProfile.action'), icon: 'i-lucide-external-link', to: state.value.settingsUrl, target: '_blank' as const }] : []),
     ...(assistant.design && canGiveDesign.value ? [{ ...look, label: t('design.another'), icon: 'i-lucide-images', onClick: openDesign }] : []),
   ]
@@ -295,6 +292,7 @@ const failureActions = computed<ButtonProps[]>(() => {
 <template>
   <div
     ref="root"
+    data-builder-assistant
     class="flex h-full min-h-0 flex-col"
   >
     <div
@@ -865,7 +863,6 @@ el:
     another: Άλλο σχέδιο
   plan:
     build: Φτιάξτε τη σελίδα
-    ready: Το πλάνο της σελίδας είναι έτοιμο στον βοηθό.
     elsewhere: "Αυτό το πλάνο είναι για: {page}"
     elsewhereHelp: Ανοίξτε εκείνη τη σελίδα για να φτιαχτεί.
   error:
@@ -882,6 +879,7 @@ el:
       assistant_unavailable: Το κατάστημα δεν έχει ρυθμίσει AI.
       bad_request: Ο βοηθός δεν δέχτηκε το αίτημα. Η σελίδα δεν άλλαξε. Ανανεώστε τον επεξεργαστή και δοκιμάστε ξανά.
       budget_exhausted: Ο μηνιαίος προϋπολογισμός AI εξαντλήθηκε.
+      turn_too_large: Η σελίδα μαζί με τη συζήτηση είναι πολύ μεγάλη για τον βοηθό. Η σελίδα δεν άλλαξε. Ξεκινήστε νέα συζήτηση· αν δεν αρκεί, μοιράστε το περιεχόμενο σε δύο σελίδες.
       reference_rejected: Δώστε το σχέδιο αλλιώς, π.χ. ως εικόνα PNG της σελίδας.
       plan_invalid: Ο βοηθός δεν έβγαλε πλάνο από αυτό το σχέδιο. Η σελίδα δεν άλλαξε. Δοκιμάστε ξανά ή δώστε πιο καθαρή εικόνα, με λιγότερα μέρη.
       provider_error: Ο πάροχος AI του καταστήματος δεν απάντησε. Η σελίδα δεν άλλαξε. Δοκιμάστε ξανά σε λίγο.
@@ -1009,7 +1007,6 @@ en:
     another: Another design
   plan:
     build: Build the page
-    ready: The page's plan is ready in the assistant.
     elsewhere: "This plan is for {page}"
     elsewhereHelp: Open that page to build it.
   error:
@@ -1026,6 +1023,7 @@ en:
       assistant_unavailable: This store hasn't set up AI.
       bad_request: The assistant did not accept the request. The page is unchanged. Reload the editor and try again.
       budget_exhausted: This month's AI budget is used up.
+      turn_too_large: The page and the conversation together are too large for the assistant. The page is unchanged. Start a new conversation; if that is not enough, split the content over two pages.
       reference_rejected: Give the design another way, for example as a PNG picture of the page.
       plan_invalid: The assistant could not make a plan of this design. The page is unchanged. Try again, or give a clearer picture with fewer parts.
       provider_error: The store's AI provider didn't answer. The page is unchanged. Try again in a moment.

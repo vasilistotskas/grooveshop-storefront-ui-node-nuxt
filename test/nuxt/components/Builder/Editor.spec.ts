@@ -24,6 +24,7 @@ import historySource from '~/components/Builder/VersionHistory.vue?raw'
 import previewSource from '~/components/Builder/VersionPreview.vue?raw'
 import labels from '~/builder/labels/el.json'
 import { componentTexts } from '~~/test/helpers/componentTexts'
+import editorSource from '~/components/Builder/Editor.vue?raw'
 import assistantSource from '~/components/Builder/Assistant.vue?raw'
 import newPageSource from '~/components/Builder/NewPage.vue?raw'
 import fieldSource from '~/components/Builder/ReferenceField.vue?raw'
@@ -2907,7 +2908,7 @@ describe('the store\'s own pages', () => {
       dialogButton(newPage.t('create')).click()
       await navigated(() => expect(useRoute().query.doc).toBe(KEY))
       await vi.waitFor(() => expect(wrapper.text()).toContain(words.t('error.codes.provider_error')))
-      expect(useBuilderEditorStore().opened[KEY]!.copy.draft.order).toEqual([])
+      await vi.waitFor(() => expect(useBuilderEditorStore().opened[KEY]?.copy.draft.order).toEqual([]))
 
       fetchMock.mockResolvedValueOnce(reads(['plan', plan], ['done', {}]))
       await wrapper.findAll('button').find(item => item.text() === words.t('error.retry'))!.trigger('click')
@@ -2928,6 +2929,162 @@ describe('the store\'s own pages', () => {
 
       expect(writes()).toEqual([])
       expect(fetchMock).not.toHaveBeenCalled()
+    })
+
+    const create = () => dialogButton(newPage.t('create'))
+    /** A picture whose drawing waits until the dialog lets it go. */
+    const drawsForEver = () => draw.mockImplementation((_file: File, _tiles: unknown, signal: AbortSignal) => new Promise(resolve => signal.addEventListener('abort', () => resolve(undefined))))
+
+    it.each([
+      ['Cancel', () => dialogButton(newPage.t('cancel')).click()],
+      ['the cross', () => dialog().querySelector<HTMLButtonElement>('[data-slot="close"]')!.click()],
+      ['Escape', () => dialog().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))],
+      ['a press outside', () => document.querySelector('[data-slot="overlay"]')!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }))],
+    ])('makes no page and sends nothing when closed by %s while the pictures are drawn', async (_how, close) => {
+      const wrapper = await choose()
+      await give()
+      drawsForEver()
+      create().click()
+      await vi.waitFor(() => expect(draw).toHaveBeenCalled())
+
+      close()
+      await vi.waitFor(() => expect(wrapper.findComponent({ name: 'BuilderNewPage' }).props('open')).toBe(false))
+      await flushPromises()
+
+      expect(draw.mock.calls[0]![2].aborted).toBe(true)
+      expect(writes()).toEqual([])
+      expect(fetchMock).not.toHaveBeenCalled()
+    })
+
+    it('makes no page when closed in the very moment the last picture is drawn', async () => {
+      await choose()
+      await give()
+      const drawing = Promise.withResolvers<unknown>()
+      draw.mockReturnValue(drawing.promise)
+      create().click()
+      await vi.waitFor(() => expect(draw).toHaveBeenCalled())
+
+      drawing.resolve([{ mediaType: 'image/png', data: 'AAAA' }])
+      dialogButton(newPage.t('cancel')).click()
+      await flushPromises()
+
+      expect(writes()).toEqual([])
+      expect(fetchMock).not.toHaveBeenCalled()
+    })
+
+    it('stays open from when the store is asked to make the page until it answers', async () => {
+      await choose()
+      await give()
+      const answer = Promise.withResolvers<typeof created>()
+      serve({ ...made, [`${documentUrl(KEY)}/draft`]: () => answer.promise })
+      fetchMock.mockResolvedValueOnce(reads(['plan', plan], ['done', {}]))
+      create().click()
+      await vi.waitFor(() => expect(writes()).toHaveLength(1))
+      await flushPromises()
+
+      expect(dialogButton(newPage.t('cancel')).disabled).toBe(true)
+      expect(dialog().querySelector<HTMLButtonElement>('[data-slot="close"]')!.disabled).toBe(true)
+      answer.resolve(created)
+      await navigated(() => expect(useRoute().query.doc).toBe(KEY))
+    })
+
+    it('says before "Create" which page of the assistant loses its plan, and only for a page from a design', async () => {
+      const wrapper = await choose()
+      const assistant = useBuilderAssistantStore()
+      const words = newPage.t('unfinished.title', { page: labels.templates.home })
+      expect(dialog().textContent).not.toContain(words)
+      fetchMock.mockResolvedValueOnce(reads(['plan', plan], ['done', {}]))
+      await assistant.readDesign('template:home', { images: [], html: '<p>x</p>', textsAreMine: false }, 'x')
+      await flushPromises()
+
+      expect(dialog().textContent).toContain(words)
+      expect(dialog().textContent!.indexOf(words)).toBeLessThan(dialog().textContent!.lastIndexOf(newPage.t('create')))
+      ;[...dialog().querySelectorAll<HTMLElement>('[role="radio"]')][0]!.click()
+      await flushPromises()
+      expect(dialog().textContent).not.toContain(words)
+      wrapper.unmount()
+    })
+
+    it('stops asking for a design once there is one', async () => {
+      await choose()
+      create().click()
+      await vi.waitFor(() => expect(dialog().textContent).toContain(newPage.t('errors.referenceRequired')))
+
+      await give()
+
+      expect(dialog().textContent).not.toContain(newPage.t('errors.referenceRequired'))
+    })
+
+    it('goes back to an empty page when the month\'s budget runs out meanwhile', async () => {
+      await choose()
+
+      useBuilderAssistantStore().state = { ...READY, budget: { ...READY.budget, exhausted: true } }
+      await flushPromises()
+
+      expect(start()).toBeUndefined()
+      expect(dialog().querySelector('[role="radio"]')!.getAttribute('aria-checked')).toBe('true')
+    })
+
+    it('takes a paste alone while the assistant\'s own field is under it', async () => {
+      serve(made)
+      // In the page itself: an open dialog puts the rest of it out of reach.
+      const wrapper = await mountSuspended(framed(session), { route: '/_builder', attachTo: document.body })
+      await vi.waitFor(() => expect(useBuilderEditorStore().status).toBe('ready'))
+      const words = componentTexts(assistantSource, 'Assistant.vue')
+      useBuilderAssistantStore().show()
+      await flushPromises()
+      await wrapper.findAll('button').find(item => item.text() === words.t('design.start'))!.trigger('click')
+      await flushPromises()
+      await fill(wrapper, 'Η ιστορία μας', 'our-story')
+      start()!.querySelector<HTMLElement>('[role="radio"]')!.click()
+      await flushPromises()
+
+      await give()
+
+      expect(dialog().textContent).toContain('σχέδιο.png')
+      expect(wrapper.get('[data-builder-assistant]').text()).not.toContain('σχέδιο.png')
+      wrapper.unmount()
+    })
+
+    describe('a plan that comes', () => {
+      const editorTexts = componentTexts(editorSource, 'Editor.vue')
+      const waits = editorTexts.t('planWaits.title')
+      const told = () => useToast().toasts.value.filter(({ title, open }) => open && title === waits)
+      const read = async () => {
+        fetchMock.mockResolvedValueOnce(reads(['plan', plan], ['done', {}]))
+        await useBuilderAssistantStore().readDesign('template:home', { images: [], html: '<p>x</p>', textsAreMine: false }, 'x')
+        await flushPromises()
+      }
+
+      it('while the assistant is closed is told once, with the way to it, until it is opened', async () => {
+        serve(made)
+        const wrapper = await open()
+
+        await read()
+
+        expect(told()).toHaveLength(1)
+        expect(told()[0]!.description).toContain(labels.templates.home)
+        expect(wrapper.get('.nuxt-announcer').text()).not.toContain(waits)
+        expect(wrapper.find('button[aria-label="Βοηθός: ένα πλάνο περιμένει"]').exists()).toBe(true)
+
+        ;(told()[0]!.actions![0]!.onClick as () => void)()
+        await flushPromises()
+        expect(useBuilderAssistantStore().open).toBe(true)
+        expect(told()).toEqual([])
+      })
+
+      it('while the person is elsewhere in the editor, with the assistant open, is said to a screen reader alone', async () => {
+        serve(made)
+        const wrapper = await open()
+        useBuilderAssistantStore().open = true
+        await flushPromises()
+        ;(document.activeElement as HTMLElement | null)?.blur()
+
+        await read()
+
+        await vi.waitFor(() => expect(wrapper.get('.nuxt-announcer').text()).toBe(waits))
+        expect(told()).toEqual([])
+      })
     })
 
     it.each([

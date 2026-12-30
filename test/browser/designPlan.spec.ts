@@ -154,8 +154,8 @@ describe.concurrent.each(DESIGNS)('a page from a design, in the design %s', (des
       { name: 'home.jpg', mimeType: 'image/jpeg', buffer: await screenshot(9000) },
       { name: 'home.html', mimeType: 'text/html', buffer: Buffer.from(html) },
     ])
-    // 4492 of the 7200 rows the picture is drawn with at its narrowest.
-    await dialog.getByText(/Στέλνεται το πάνω 62\s?%\. Το κάτω 38\s?% δεν χωράει/).waitFor()
+    // 4492 of the 5400 rows the picture is drawn with at its narrowest.
+    await dialog.getByText(/Στέλνεται το πάνω 83\s?%\. Το κάτω 17\s?% δεν χωράει/).waitFor()
     await accessible(page, '[role=dialog]')
     await dialog.getByRole('button', { name: 'Δημιουργία' }).click()
 
@@ -173,9 +173,9 @@ describe.concurrent.each(DESIGNS)('a page from a design, in the design %s', (des
     expect(references.images.map(({ data }) => Buffer.from(data, 'base64').includes('GPS'))).toEqual([false, false, false])
     const height = BUILDER_REFERENCE_CAPS.imageEdge
     expect(await Promise.all(references.images.map(({ data }) => look(page, data)))).toEqual([
-      { width: 960, height, starts: 'red' },
-      { width: 960, height, starts: 'blue' },
-      { width: 960, height, starts: 'blue' },
+      { width: 720, height, starts: 'red' },
+      { width: 720, height, starts: 'blue' },
+      { width: 720, height, starts: 'blue' },
     ])
 
     // By keyboard alone: the last section up, the first one out.
@@ -230,6 +230,34 @@ describe.concurrent.each(DESIGNS)('a page from a design, in the design %s', (des
     await page.close()
 
     await vi.waitFor(() => expect(reading()).toEqual({ ended: true }), { timeout: 15_000 })
+    await visitor.close()
+  })
+
+  it('takes the good file of a drop beside a refused one, and gives a paste to the dialog alone', async () => {
+    const { visitor, page } = await openEditor(design, 'desk')
+    await page.getByRole('button', { name: 'Βοηθός', exact: true }).first().click()
+    await page.getByRole('button', { name: 'Σελίδα από σχέδιο' }).last().click()
+    // By its mark: the open dialog takes it away from every role.
+    const panel = page.locator('[data-design]')
+    await panel.waitFor()
+    const dialog = await newPageFrom(page, 'desk', 'dropped', [])
+    const picture = (await screenshot(900)).toString('base64')
+    const give = (type: 'drop' | 'paste') => dialog.getByRole('button', { name: /^Προσθέστε εικόνες/ }).evaluate((area, { type, picture }) => {
+      const files = new DataTransfer()
+      files.items.add(new File([Uint8Array.from(atob(picture), char => char.charCodeAt(0))], `${type}.jpg`, { type: 'image/jpeg' }))
+      if (type === 'drop') files.items.add(new File(['%PDF'], 'page.pdf', { type: 'application/pdf' }))
+      area.dispatchEvent(type === 'drop'
+        ? new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: files })
+        : new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: files }))
+    }, { type, picture })
+
+    await give('drop')
+    await dialog.getByText('drop.jpg').waitFor()
+    await dialog.getByText(/^page\.pdf: Δεκτά είναι μόνο/).waitFor()
+    await give('paste')
+    await dialog.getByText('paste.jpg').waitFor()
+
+    expect(await panel.textContent()).not.toContain('paste.jpg')
     await visitor.close()
   })
 

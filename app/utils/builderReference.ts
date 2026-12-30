@@ -10,6 +10,17 @@ export const REFERENCE_TILE_OVERLAP = 64
 /** The least a picture is drawn at, as a share of the width it could have, so that more of it fits: its small print stays readable. */
 export const REFERENCE_LEAST_WIDTH = 0.8
 
+/**
+ * How many times as tall as it is wide a page is. A desk's page seldom passes
+ * the first; past the second it is taken for one drawn narrow, as a phone
+ * draws it, where every part stands under the last one and the letters are
+ * large for the picture's width. In between it is taken for some of both.
+ */
+export const REFERENCE_PROPORTIONS = { desk: 6, phone: 8 } as const
+
+/** The least pixels a page drawn narrow is given in width: one about 400 points wide keeps more than one and a half to a point. */
+export const REFERENCE_NARROW_WIDTH = 640
+
 /** A picture's size, in its own pixels. */
 export interface ReferenceSize {
   width: number
@@ -34,22 +45,32 @@ const STEP = EDGE - REFERENCE_TILE_OVERLAP
 /** The height, as drawn, that `tiles` tiles reach. */
 const reach = (tiles: number) => EDGE + (tiles - 1) * STEP
 const tilesFor = (height: number) => height <= EDGE ? 1 : 1 + Math.ceil((height - EDGE) / STEP)
+/** The tiles a picture is worth: one that passes the last by no more than the overlap is narrowed by those few rows instead. */
+const tilesWorth = (height: number) => tilesFor(height - REFERENCE_TILE_OVERLAP)
+
+/** The least share of its size a picture is drawn at, `widest` being the most. */
+function leastScale({ width, height }: ReferenceSize, widest: number): number {
+  const { desk, phone } = REFERENCE_PROPORTIONS
+  const least = widest * REFERENCE_LEAST_WIDTH
+  const narrow = Math.min(1, Math.max(0, (height / width - desk) / (phone - desk)))
+  return least - narrow * (least - Math.min(least, REFERENCE_NARROW_WIDTH / width))
+}
 
 /**
  * The tiles of each of `pictures`. Every picture has one at least, and those
  * left go to the first that need more. A picture that still does not fit is
- * drawn narrower, down to `REFERENCE_LEAST_WIDTH`; what is past that is left
- * out at its bottom, which `shown` says. More pictures than there are tiles
+ * drawn narrower, down to `leastScale`; what is past that is left out at its
+ * bottom, which `shown` says. More pictures than there are tiles
  * is the caller's to refuse.
  */
 export function cutReference(pictures: readonly ReferenceSize[]): ReferenceCut[] {
   let spare = MOST_TILES - pictures.length
   return pictures.map((picture) => {
     const widest = Math.min(1, EDGE / picture.width)
-    const extra = Math.min(tilesFor(picture.height * widest) - 1, spare)
+    const extra = Math.min(tilesWorth(picture.height * widest) - 1, spare)
     spare -= extra
     const room = reach(1 + extra)
-    const scale = Math.max(Math.min(widest, room / picture.height), widest * REFERENCE_LEAST_WIDTH)
+    const scale = Math.max(Math.min(widest, room / picture.height), leastScale(picture, widest))
     const width = Math.max(1, Math.round(picture.width * scale))
     const whole = Math.max(1, Math.round(picture.height * scale))
     const drawn = Math.min(room, whole)

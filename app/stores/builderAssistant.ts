@@ -41,6 +41,9 @@ interface BuilderAssistantPlanFor {
   plan: BuilderAssistantPlan
 }
 
+/** What a refusal of our own server says, by its status: it has no code. */
+const ROUTE_REFUSALS: Readonly<Record<number, BuilderAssistantErrorCode>> = { 401: 'session_expired', 413: 'turn_too_large' }
+
 /** A section of a plan under review, told apart from another of its type by its id. */
 export type BuilderAssistantPlanSection = BuilderAssistantPlan['sections'][number] & { id: string }
 
@@ -48,6 +51,8 @@ export type BuilderAssistantPlanSection = BuilderAssistantPlan['sections'][numbe
 export interface BuilderAssistantPlanReview extends Omit<BuilderAssistantPlan, 'sections'> {
   documentKey: string
   sections: BuilderAssistantPlanSection[]
+  /** How many messages the conversation had when the plan came: what follows them are builds that came to nothing. */
+  after: number
 }
 
 /** Why the last turn did not give a result. */
@@ -110,6 +115,9 @@ export const useBuilderAssistantStore = defineStore('builderAssistant', () => {
   const proposal = shallowRef<BuilderWorkingCopy>()
   const ideas = shallowRef<readonly BuilderAssistantIdea[]>()
   const chosen = ref(0)
+  /** The design the person puts together for the open page, and whether the panel shows it: here, so that closing the panel loses none of it. */
+  const given = markRaw(useBuilderReference())
+  const giving = ref(false)
   /** The design the last turn read, while it has given no plan: what a retry sends again. */
   const design = shallowRef<BuilderAssistantDesign>()
   const review = shallowRef<BuilderAssistantPlanReview>()
@@ -163,6 +171,13 @@ export const useBuilderAssistantStore = defineStore('builderAssistant', () => {
     return { documentKey: ask.documentKey, copy, sections }
   })
 
+  /** The page whose turn, plan or changes a new conversation would take with it, while there is one. */
+  const unfinished = computed(() => {
+    if (working.value) return working.value.documentKey
+    if (review.value) return review.value.documentKey
+    return changes.value.length > 0 || ideas.value ? asked.value?.documentKey : undefined
+  })
+
   /** The node the assistant is working on, or the page it reads a design for, while it does. */
   const working = computed<BuilderAssistantScope | undefined>(() => {
     if (status.value !== 'working') return undefined
@@ -213,6 +228,12 @@ export const useBuilderAssistantStore = defineStore('builderAssistant', () => {
     dropResult()
   }
 
+  /** Lets go of the design being put together. */
+  function dropGiven(): void {
+    giving.value = false
+    given.clear()
+  }
+
   /** Lets go of a design and of the plan read off it, whatever the person made of it. */
   function dropDesign(): void {
     design.value = undefined
@@ -248,7 +269,7 @@ export const useBuilderAssistantStore = defineStore('builderAssistant', () => {
     const body = ZodBuilderAssistantRefusal.safeParse(await response.json().catch(() => undefined))
     // The turn was let go while its answer was read: another may have started.
     if (signal.aborted) return
-    const code = body.success ? body.data.code : response.status === 401 ? 'session_expired' : 'turn_failed'
+    const code = body.success ? body.data.code : ROUTE_REFUSALS[response.status] ?? 'turn_failed'
     const retryAfter = Number(response.headers.get('Retry-After')) || undefined
     fail({ code, message: body.success ? body.data.error : undefined, retryAfter }, body.success ? body.data.resetsAt : undefined)
   }
@@ -412,7 +433,7 @@ export const useBuilderAssistantStore = defineStore('builderAssistant', () => {
     const plan = await converse(message, '/api/builder/assistant/plan', { documentKey, mode: 'plan', message, references: reference, locale: $i18n.locale.value })
     // Another conversation started meanwhile.
     if (design.value !== reading) return
-    if (plan) review.value = { documentKey, ...plan, sections: plan.sections.map(section => ({ ...section, id: crypto.randomUUID() })) }
+    if (plan) review.value = { documentKey, after: messages.value.length, ...plan, sections: plan.sections.map(section => ({ ...section, id: crypto.randomUUID() })) }
     // Read, or stopped by the person: the pictures are let go.
     if (!failure.value) design.value = undefined
   }
@@ -422,6 +443,15 @@ export const useBuilderAssistantStore = defineStore('builderAssistant', () => {
     if (review.value) review.value = { ...review.value, sections }
   }
 
+  /** Lets go of the plan under review, with the builds of it that came to nothing: nothing of it is asked again. */
+  function cancelPlan(): void {
+    if (!review.value) return
+    messages.value = messages.value.slice(0, review.value.after)
+    failure.value = undefined
+    asked.value = undefined
+    dropDesign()
+  }
+
   /**
    * Asks for the changes that build the reviewed plan. The plan comes back to
    * be reviewed when nothing came of it, so it can be cut down and built again.
@@ -429,10 +459,11 @@ export const useBuilderAssistantStore = defineStore('builderAssistant', () => {
   async function buildPlan(message: string): Promise<void> {
     const reviewed = review.value
     if (!reviewed || reviewed.sections.length === 0 || status.value === 'working' || !editor.opened[reviewed.documentKey]) return
-    const { documentKey, sections, ...rest } = reviewed
+    const { documentKey, sections, after, ...rest } = reviewed
     const plan = { documentKey, plan: { ...rest, sections: sections.map(({ id: _, ...section }) => section) } }
     review.value = undefined
     confirmed.value = plan
+    messages.value = messages.value.slice(0, after)
     await ask(message, { documentKey, nodeId: null })
     if (confirmed.value === plan && !proposal.value) review.value = reviewed
   }
@@ -526,6 +557,8 @@ export const useBuilderAssistantStore = defineStore('builderAssistant', () => {
     status,
     failure,
     asked,
+    given,
+    giving,
     design,
     review,
     ideas,
@@ -534,14 +567,16 @@ export const useBuilderAssistantStore = defineStore('builderAssistant', () => {
     preview,
     stale,
     working,
+    unfinished,
     keeping,
     keepRefused,
     load,
     show,
     ask,
+    dropGiven,
     readDesign,
     planSections,
-    dropDesign,
+    cancelPlan,
     buildPlan,
     stop,
     reset,

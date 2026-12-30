@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import plan from '~~/test/fixtures/gateway/builderPlan.json'
-import { BUILDER_REFERENCE_CAPS } from '~~/shared/constants/builderAssistant'
+import { BUILDER_ASSISTANT_BODY_MAX_BYTES, BUILDER_REFERENCE_CAPS } from '~~/shared/constants/builderAssistant'
 import { ZodBuilderAssistantEvent, ZodBuilderAssistantPlanRequest, ZodBuilderAssistantRequest, ZodBuilderReference } from '~~/shared/schemas/builderAssistant'
 
 /**
@@ -15,10 +15,11 @@ const reference = { images: [picture], html: '', textsAreMine: false }
 const request = { documentKey: 'page:about', mode: 'plan', message: 'Read it', references: reference, locale: 'el' }
 const accepts = (references: unknown) => ZodBuilderReference.safeParse(references).success
 
-describe('what a design may hold', () => {
+describe('what a turn and a design may hold', () => {
   it('is what the gateway takes', () => {
     const lines = readFileSync(new URL('../../../fixtures/gateway/builderReferenceCaps.txt', import.meta.url), 'utf8').trim().split('\n')
     expect(Object.fromEntries(lines.map(line => line.split('=')).map(([name, value]) => [name, Number(value)]))).toEqual({
+      BUILDER_ASSISTANT_MAX_BODY_BYTES: BUILDER_ASSISTANT_BODY_MAX_BYTES,
       BUILDER_REFERENCE_MAX_IMAGES: BUILDER_REFERENCE_CAPS.images,
       BUILDER_REFERENCE_MAX_IMAGE_BYTES: BUILDER_REFERENCE_CAPS.imageBytes,
       BUILDER_REFERENCE_MAX_IMAGE_EDGE: BUILDER_REFERENCE_CAPS.imageEdge,

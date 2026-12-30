@@ -23,7 +23,7 @@ const store = useBuilderEditorStore()
 const assistant = useBuilderAssistantStore()
 const tenantStore = useTenantStore()
 const { openDocument } = useBuilderEditorView()
-const { pageDesignLabel, pageDesignDescription, windowLabel, designAsk } = useBuilderLabels()
+const { pageDesignLabel, pageDesignDescription, windowLabel, designAsk, documentLabel } = useBuilderLabels()
 // On a phone the dialog takes the whole screen, as the library's: a centred one taller than the screen clips its own title.
 const { isMobile } = useDevice()
 const { notify } = useApiError()
@@ -32,6 +32,8 @@ const { notify } = useApiError()
 const { inMenu } = defineProps<{ inMenu?: boolean }>()
 const open = defineModel<boolean>('open', { default: false })
 const creating = ref(false)
+/** Whether the store was asked to make the page: from here on the dialog stays until it answers. */
+const making = ref(false)
 /** No design: the page starts empty. */
 const EMPTY = 'empty'
 /** From pictures or an HTML file, by the assistant. */
@@ -40,6 +42,11 @@ const state = reactive({ title: '', address: '', design: EMPTY })
 
 const reference = useBuilderReference()
 const fromReference = computed(() => state.design === REFERENCE)
+const form = useTemplateRef<{ setErrors: (errors: FormError[], name?: string) => void }>('form')
+// What the form asked for is there.
+watch(reference.empty, (empty) => {
+  if (!empty) form.value?.setErrors([], 'design')
+})
 // The month's budget can run out while the dialog is open.
 watch(() => assistant.readsDesigns, (reads) => {
   if (!reads && fromReference.value) state.design = EMPTY
@@ -103,32 +110,39 @@ function onCloseAutoFocus(event: Event): void {
   event.preventDefault()
   assistant.show()
 }
+// However the dialog closes while the pictures are drawn, it ends there.
+watch(open, (opened) => {
+  if (opened) toAssistant = false
+  else reference.stop()
+})
 
 async function create(event: FormSubmitEvent<typeof state>): Promise<void> {
   creating.value = true
   try {
     // Drawn before the page is made: a picture that cannot be sent leaves the form as it is, with why.
     const design = fromReference.value ? await reference.prepare() : undefined
-    if (fromReference.value && !design) return
+    if (fromReference.value && !(design && open.value)) return
+    making.value = true
     const key = await store.createPage(event.data.address, event.data.title.trim(), start.value)
+    if (design) {
+      assistant.reset()
+      void assistant.readDesign(key, design, designAsk('read'))
+      assistant.open = true
+      toAssistant = true
+    }
     open.value = false
     state.title = ''
     state.address = ''
     state.design = EMPTY
     reference.clear()
     await openDocument(key)
-    if (design) {
-      assistant.reset()
-      assistant.open = true
-      toAssistant = true
-      void assistant.readDesign(key, design, designAsk('read'))
-    }
   }
   catch (error) {
     notify('builder:create_page', error, { title: t('failed'), reason: builderRefusalOf(error) })
   }
   finally {
     creating.value = false
+    making.value = false
   }
 }
 </script>
@@ -140,7 +154,9 @@ async function create(event: FormSubmitEvent<typeof state>): Promise<void> {
     :description="t('description')"
     :fullscreen="isMobile"
     :content="{ onCloseAutoFocus }"
-    :ui="{ content: 'sm:max-w-3xl' }"
+    :dismissible="!making"
+    :close="{ disabled: making }"
+    :ui="{ content: 'sm:max-w-3xl', footer: 'flex-wrap' }"
   >
     <template
       v-if="!inMenu"
@@ -160,6 +176,7 @@ async function create(event: FormSubmitEvent<typeof state>): Promise<void> {
     <template #body>
       <UForm
         id="builder-new-page"
+        ref="form"
         :state="state"
         :validate="validate"
         class="flex flex-col gap-4"
@@ -263,10 +280,21 @@ async function create(event: FormSubmitEvent<typeof state>): Promise<void> {
     </template>
 
     <template #footer="{ close }">
+      <!-- In the footer, so that it is on the screen beside the button however far the form is scrolled. -->
+      <UAlert
+        v-if="fromReference && assistant.unfinished"
+        icon="i-lucide-triangle-alert"
+        color="warning"
+        variant="subtle"
+        class="w-full"
+        :title="t('unfinished.title', { page: documentLabel(assistant.unfinished) })"
+        :description="t('unfinished.description')"
+      />
       <UButton
         :label="t('cancel')"
         color="neutral"
         variant="ghost"
+        :disabled="making"
         @click="close"
       />
       <UButton
@@ -308,6 +336,9 @@ el:
     open: Δείτε το στο κατάστημά σας
     description: Στα δικά σας χρώματα, με δικά μας κείμενα. Δεν έχει δημιουργηθεί ακόμη τίποτα.
     close: Πίσω στη νέα σελίδα
+  unfinished:
+    title: "Ο βοηθός δεν έχει τελειώσει με τη σελίδα: {page}"
+    description: Αν δημιουργήσετε τη νέα σελίδα από σχέδιο, χάνονται το πλάνο και οι αλλαγές που δεν έχετε κρατήσει εκεί.
   failed: Η σελίδα δεν δημιουργήθηκε
   cancel: Ακύρωση
   create: Δημιουργία
@@ -339,6 +370,9 @@ en:
     open: See it in your store
     description: In your own colours, with our texts. Nothing has been created yet.
     close: Back to the new page
+  unfinished:
+    title: "The assistant is not finished with {page}"
+    description: If you create the new page from a design, the plan and the changes you have not kept there are lost.
   failed: The page was not created
   cancel: Cancel
   create: Create

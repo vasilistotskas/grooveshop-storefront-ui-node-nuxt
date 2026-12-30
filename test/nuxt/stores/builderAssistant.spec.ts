@@ -207,6 +207,10 @@ describe('asking the assistant', () => {
     await assistant.ask('Πιο σύντομο', hero)
     expect(assistant.failure).toEqual({ code: 'session_expired', message: undefined, retryAfter: undefined })
 
+    fetchMock.mockResolvedValueOnce(new Response('{"statusMessage":"The request is too large"}', { status: 413 }))
+    await assistant.ask('Πιο σύντομο', hero)
+    expect(assistant.failure).toEqual({ code: 'turn_too_large', message: undefined, retryAfter: undefined })
+
     fetchMock.mockResolvedValueOnce(json(404, { code: 'assistant_unavailable', error: 'x' }))
     await assistant.ask('Πιο σύντομο', hero)
     expect(assistant.state!.available).toBe(false)
@@ -718,6 +722,97 @@ describe('a page planned from a design', () => {
 
     expect(assistant.failure?.code).toBe(code)
     expect(assistant.review).toEqual(reviewed)
+  })
+
+  it('asks nothing of a cancelled plan again, after a build that failed', async () => {
+    const { assistant } = await planned()
+    const said = assistant.messages
+    for (const _ of [1, 2]) {
+      fetchMock.mockResolvedValueOnce(refuses('provider_error'))
+      await assistant.buildPlan('Φτιάξ\' τη')
+    }
+    expect(assistant.messages).toHaveLength(4)
+
+    assistant.cancelPlan()
+
+    expect(assistant.failure).toBeUndefined()
+    expect(assistant.messages).toEqual(said)
+    const asked = fetchMock.mock.calls.length
+    await assistant.retryOnCurrent()
+    expect(fetchMock).toHaveBeenCalledTimes(asked)
+    fetchMock.mockResolvedValueOnce(turn())
+    await assistant.ask('Πιο σύντομο', hero)
+    expect(requestBody()).not.toHaveProperty('plan')
+    expect(JSON.stringify(requestBody().history)).not.toContain('Φτιάξ')
+  })
+
+  it('takes a built plan out of the asks of a new conversation', async () => {
+    const { assistant } = await planned()
+    fetchMock.mockResolvedValueOnce(built())
+    await assistant.buildPlan('Φτιάξ\' τη')
+
+    assistant.reset()
+    fetchMock.mockResolvedValueOnce(turn())
+    await assistant.ask('Πιο σύντομο', hero)
+
+    expect(requestBody()).not.toHaveProperty('plan')
+  })
+
+  it('names the page a new conversation would take work from: a turn, a plan or changes not kept', async () => {
+    const { assistant } = await open()
+    expect(assistant.unfinished).toBeUndefined()
+    const answer = Promise.withResolvers<Response>()
+    fetchMock.mockReturnValueOnce(answer.promise)
+    const reading = assistant.readDesign('page:new', REFERENCE, 'Διάβασε το')
+    expect(assistant.unfinished).toBe('page:new')
+    answer.resolve(plans())
+    await reading
+    expect(assistant.unfinished).toBe('page:new')
+    assistant.cancelPlan()
+    expect(assistant.unfinished).toBeUndefined()
+
+    fetchMock.mockResolvedValueOnce(turn())
+    await assistant.ask('Πιο σύντομο', hero)
+    expect(assistant.unfinished).toBe(HOME)
+    assistant.undo()
+    expect(assistant.unfinished).toBeUndefined()
+  })
+
+  it('leaves the reading that follows alone when the one before it ends late', async () => {
+    const { assistant } = await open()
+    const late = Promise.withResolvers<Response>()
+    fetchMock.mockReturnValueOnce(late.promise)
+    const first = assistant.readDesign(HOME, REFERENCE, 'Διάβασε το')
+    assistant.reset()
+    fetchMock.mockImplementationOnce(() => new Promise(() => undefined))
+    void assistant.readDesign('page:new', REFERENCE, 'Διάβασε το')
+
+    late.resolve(plans())
+    await first
+
+    expect(assistant.review).toBeUndefined()
+    expect(assistant.working).toEqual({ documentKey: 'page:new', nodeId: null })
+    expect(assistant.design?.documentKey).toBe('page:new')
+  })
+
+  it('says nothing of a refusal whose conversation was let go while it was read', async () => {
+    const { assistant } = await open()
+    let body: ReadableStreamDefaultController<Uint8Array> | undefined
+    fetchMock.mockResolvedValueOnce(new Response(new ReadableStream({
+      start(controller) {
+        body = controller
+      },
+    }), { status: 503 }))
+    const first = assistant.readDesign(HOME, REFERENCE, 'Διάβασε το')
+    await vi.waitFor(() => expect(body).toBeDefined())
+    await Promise.resolve()
+    assistant.reset()
+
+    body!.enqueue(new TextEncoder().encode('{"code":"unavailable","error":"x"}'))
+    body!.close()
+    await first
+
+    expect(assistant.failure).toBeUndefined()
   })
 
   it('builds nothing of a plan with no section left, and takes no ask while a plan waits', async () => {

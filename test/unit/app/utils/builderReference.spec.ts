@@ -38,12 +38,12 @@ describe('cutting a design into tiles', () => {
   })
 
   it('never narrows it past what can be read, and says how much is sent instead', () => {
-    const [cut] = cutReference([{ width: 1000, height: 11230 }])
+    const [cut] = cutReference([{ width: 1500, height: 9000 }])
 
-    expect(cut!.tiles.map(({ width }) => width)).toEqual([800, 800, 800])
-    expect(800 / 1000).toBe(REFERENCE_LEAST_WIDTH)
-    // 4492 of the 8984 rows it is drawn with.
-    expect(cut!.shown).toBe(0.5)
+    expect(cut!.tiles.map(({ width }) => width)).toEqual([1200, 1200, 1200])
+    expect(1200 / 1500).toBe(REFERENCE_LEAST_WIDTH)
+    // 4492 of the 7200 rows it is drawn with.
+    expect(cut!.shown).toBeCloseTo(4492 / 7200)
   })
 
   it('gives every picture a tile and the first that needs more the rest', () => {
@@ -53,6 +53,34 @@ describe('cutting a design into tiles', () => {
     const three = cutReference([{ width: 1000, height: 9000 }, { width: 1000, height: 9000 }, { width: 390, height: 844 }])
     expect(three.map(({ tiles }) => tiles.length)).toEqual([1, 1, 1])
     expect(three.map(({ shown }) => shown < 1)).toEqual([true, true, false])
+  })
+
+  it.each([1540, 1541])('gives no tile to the few rows a picture %i tall has past one, which the next picture needs', (height) => {
+    const [first, second] = cutReference([{ width: 1280, height }, { width: 1280, height: 3000 }])
+
+    expect([first!.tiles.length, first!.shown]).toEqual([1, 1])
+    expect(first!.tiles[0]!.rows).toBeCloseTo(height)
+    expect(second).toMatchObject({ shown: 1, tiles: [{ width: 1280 }, { width: 1280 }] })
+  })
+
+  // 390 points at three pixels to a point.
+  it('draws a long phone page narrower than a desk\'s, never under what its letters need', () => {
+    const [phone] = cutReference([{ width: 1170, height: 11950 }])
+    expect(phone!.tiles.map(({ width }) => width)).toEqual([640, 640, 640])
+    expect(phone!.shown).toBeCloseTo(4492 / 6537)
+  })
+
+  it('takes a page for a phone\'s the taller it is, from six times its width to eight, and never enlarges one', () => {
+    const drawn = (width: number, height: number) => cutReference([{ width, height }])[0]!.tiles[0]!.width
+
+    expect([6000, 7000, 8000, 9000].map(height => drawn(1000, height))).toEqual([800, 720, 640, 640])
+    expect(drawn(390, 9000)).toBe(312)
+  })
+
+  it('never sends fewer rows of a taller page', () => {
+    const rows = Array.from({ length: 200 }, (_, index) => cutReference([{ width: 1170, height: 1000 + index * 100 }])[0]!.shown * (1000 + index * 100))
+
+    expect(rows.every((sent, index) => index === 0 || sent > rows[index - 1]! - 20)).toBe(true)
   })
 
   // Any size at all: the gateway refuses the whole design for one pixel too many.

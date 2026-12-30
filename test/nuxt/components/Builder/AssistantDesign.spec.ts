@@ -131,7 +131,7 @@ describe('giving a design', () => {
 
     await paste(PICTURE)
 
-    expect(wrapper.text().replaceAll('\u00A0', ' ')).toContain(fieldTexts.t('leftOut', { sent: '50%', left: '50%' }))
+    expect(wrapper.text().replaceAll('\u00A0', ' ')).toContain(fieldTexts.t('leftOut', { sent: '62%', left: '38%' }))
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
@@ -158,6 +158,51 @@ describe('giving a design', () => {
     await paste(new File(['%PDF'], 'σελίδα.pdf', { type: 'application/pdf' }))
 
     expect(wrapper.get('[data-design] [role="alert"]').text()).toContain(`σελίδα.pdf: ${fieldTexts.t('problems.kind')}`)
+  })
+
+  it('keeps the keyboard in the list when a file is taken out: the next file, else where files are added', async () => {
+    const { wrapper } = await mountPanel()
+    await press(wrapper, texts.t('design.start'))
+    await paste(PICTURE, new File(['x'], 'β.png', { type: 'image/png' }))
+    const remove = (name: string) => fieldTexts.t('remove', { name })
+
+    await press(wrapper, remove('σχέδιο.png'))
+    expect(focused()).toBe(remove('β.png'))
+    await press(wrapper, remove('β.png'))
+
+    expect(document.activeElement?.getAttribute('role')).toBe('button')
+    expect(document.activeElement?.textContent).toContain(fieldTexts.t('add'))
+  })
+
+  it('keeps the files, and sends them, though the panel is closed meanwhile', async () => {
+    const { wrapper, assistant } = await mountPanel()
+    await press(wrapper, texts.t('design.start'))
+    await paste(PICTURE)
+    const drawing = Promise.withResolvers<unknown>()
+    draw.mockReturnValue(drawing.promise)
+    fetchMock.mockResolvedValueOnce(answers(['plan', plan], ['done', {}]))
+    await press(wrapper, texts.t('design.send'))
+
+    wrapper.unmount()
+    expect(assistant.given.items.value).toHaveLength(1)
+    drawing.resolve([{ mediaType: 'image/png', data: 'AAAA' }])
+
+    await vi.waitFor(() => expect(assistant.review).toBeDefined())
+    expect(assistant.given.empty.value).toBe(true)
+  })
+
+  it('leaves a paste to the text field it is made in', async () => {
+    const { wrapper } = await mountPanel()
+    await press(wrapper, texts.t('design.start'))
+    const field = document.body.appendChild(document.createElement('input'))
+    const event = Object.assign(new Event('paste', { cancelable: true, bubbles: true }), { clipboardData: { files: [PICTURE] } })
+
+    field.dispatchEvent(event)
+    await flushPromises()
+    field.remove()
+
+    expect(event.defaultPrevented).toBe(false)
+    expect(wrapper.text()).not.toContain('σχέδιο.png')
   })
 
   it('is offered to no store whose month\'s budget is used up', async () => {
@@ -254,6 +299,29 @@ describe('reviewing the plan', () => {
     expect(document.activeElement?.tagName).toBe('TEXTAREA')
   })
 
+  it('is not built before the editor has its page', async () => {
+    const { wrapper } = await reviewed()
+    const build = () => button(wrapper, texts.t('plan.build'))!.attributes('disabled')
+    expect(build()).toBeUndefined()
+
+    useBuilderEditorStore().status = 'loading'
+    await flushPromises()
+
+    expect(build()).toBeDefined()
+  })
+
+  it('leaves nothing to try again once it is cancelled after a failed build', async () => {
+    const { wrapper } = await reviewed()
+    fetchMock.mockResolvedValueOnce(answers(['error', { message: 'x', code: 'provider_error' }]))
+    await press(wrapper, texts.t('plan.build'))
+    await vi.waitFor(() => expect(wrapper.text()).toContain(texts.t('error.codes.provider_error')))
+
+    await press(wrapper, texts.t('design.cancel'))
+
+    expect(button(wrapper, texts.t('error.retry'))).toBeUndefined()
+    expect(wrapper.text()).not.toContain(texts.t('error.codes.provider_error'))
+  })
+
   it('is built only on its own page, which it names', async () => {
     const { wrapper } = await reviewed()
 
@@ -303,6 +371,20 @@ describe('a refusal', () => {
 
     expect(wrapper.text()).toContain(texts.t(`error.unreadable.${words}`))
     expect(wrapper.find(`a[href="${SETTINGS_URL}"]`).exists()).toBe(linked)
+  })
+
+  it('of a turn too large offers a new conversation, not the same again', async () => {
+    const { wrapper, assistant } = await mountPanel()
+    fetchMock.mockResolvedValueOnce(new Response('{}', { status: 413 }))
+    await assistant.ask('Πιο σύντομο', { documentKey: HOME, nodeId: null })
+    await flushPromises()
+    expect(wrapper.text()).toContain(texts.t('error.codes.turn_too_large'))
+    expect(button(wrapper, texts.t('error.retry'))).toBeUndefined()
+
+    await wrapper.findAll('button').find(item => item.text() === texts.t('new'))!.trigger('click')
+
+    expect(assistant.messages).toEqual([])
+    expect(assistant.failure).toBeUndefined()
   })
 
   it('that may pass reads the same design again', async () => {

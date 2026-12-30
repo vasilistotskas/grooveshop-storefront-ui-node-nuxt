@@ -35,7 +35,7 @@ describe('adding files', () => {
       { kind: 'image', name: 'phone.webp', shown: 1 },
       { kind: 'html', name: 'page.html' },
     ])
-    expect((reference.items.value[0] as { shown: number }).shown).toBeCloseTo(3016 / 16000)
+    expect((reference.items.value[0] as { shown: number }).shown).toBeCloseTo(3016 / 12800)
   })
 
   it.each([
@@ -80,6 +80,19 @@ describe('adding files', () => {
     expect(reference.items.value.map(({ name }) => name)).toEqual(['2.png', '3.png', '4.png'])
   })
 
+  // One drop comes in two calls, the refused files first (`UFileUpload`).
+  it('takes the files given while others are still looked at, and keeps what it said of those', async () => {
+    const reference = build()
+
+    const both = [reference.add([new File(['%PDF'], 'page.pdf', { type: 'application/pdf' })]), reference.add([picture('a.png')])]
+    expect(reference.busy.value).toBe(true)
+    await Promise.all(both)
+
+    expect(reference.items.value.map(({ name }) => name)).toEqual(['a.png'])
+    expect(reference.problems.value).toEqual([{ name: 'page.pdf', problem: 'kind' }])
+    expect(reference.busy.value).toBe(false)
+  })
+
   it('takes no picture that was still being looked at when the design was let go', async () => {
     const reference = build()
     const looked = Promise.withResolvers<{ width: number, height: number }>()
@@ -118,6 +131,28 @@ describe('sending it', () => {
     expect(reference.problems.value).toEqual([{ name: 'b.png', problem: 'imageBroken' }])
     expect(reference.items.value).toHaveLength(2)
     expect(reference.busy.value).toBe(false)
+  })
+
+  it('waits for a file still being looked at', async () => {
+    const reference = build()
+
+    void reference.add([picture('a')])
+
+    expect(await reference.prepare()).toMatchObject({ images: [{ data: 'a0' }] })
+  })
+
+  it('ends the drawing on request and keeps the files', async () => {
+    const reference = build()
+    await reference.add([picture('a.png')])
+    draw.mockImplementationOnce((_file: File, _tiles: unknown, signal: AbortSignal) => new Promise(resolve => signal.addEventListener('abort', () => resolve(undefined))))
+
+    const drawing = reference.prepare()
+    await vi.waitFor(() => expect(draw).toHaveBeenCalled())
+    reference.stop()
+
+    expect(await drawing).toBeUndefined()
+    expect(reference.items.value).toHaveLength(1)
+    expect(await reference.prepare()).toMatchObject({ images: [{ data: 'a.png0' }] })
   })
 
   it('stops the drawing when the person lets it go or leaves', async () => {

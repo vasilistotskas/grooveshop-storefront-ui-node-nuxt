@@ -19,13 +19,27 @@ function add(files: readonly unknown[] | null | undefined): void {
   void reference.add((files ?? []).filter(file => file instanceof File))
 }
 
-// Wherever on the page it is pasted: the design is what the person is on.
+const root = useTemplateRef<HTMLElement>('root')
+
+/** Whether the person can get to this field: not under an open dialog (`aria-hidden`), nor in the pane a phone hides and draws again in its drawer. */
+const reachable = () => Boolean(root.value?.checkVisibility() && !root.value.closest('[aria-hidden="true"]'))
+
+// Wherever on the page it is pasted, but in a text field, which keeps what is pasted in it.
 useEventListener('paste', (event: ClipboardEvent) => {
   const files = [...event.clipboardData?.files ?? []]
-  if (off.value || files.length === 0) return
+  if (off.value || files.length === 0 || !reachable()) return
+  if (event.target instanceof Element && event.target.closest('input, textarea, [contenteditable]')) return
   event.preventDefault()
   add(files)
 })
+
+/** Takes a file out, the keyboard going to the next one, or to where files are added. */
+async function remove(id: string): Promise<void> {
+  const next = items.value[items.value.findIndex(item => item.id === id) + 1]
+  reference.remove(id)
+  await nextTick()
+  root.value?.querySelector<HTMLElement>(next ? `[data-file="${next.id}"] button` : '[role="button"]')?.focus()
+}
 
 const percent = (share: number) => n(share, { style: 'percent' })
 /** At most 99%, so that a sliver left out never reads as all of it sent. */
@@ -39,7 +53,10 @@ const LIMITS = {
 </script>
 
 <template>
-  <div class="flex flex-col gap-3">
+  <div
+    ref="root"
+    class="flex flex-col gap-3"
+  >
     <UFileUpload
       multiple
       :accept="BUILDER_REFERENCE_ACCEPT"
@@ -62,6 +79,7 @@ const LIMITS = {
       <li
         v-for="item in items"
         :key="item.id"
+        :data-file="item.id"
         class="flex items-start gap-2"
       >
         <UIcon
@@ -96,7 +114,7 @@ const LIMITS = {
           size="sm"
           :aria-label="t('remove', { name: item.name })"
           :disabled="off"
-          @click="() => reference.remove(item.id)"
+          @click="() => remove(item.id)"
         />
       </li>
     </ul>

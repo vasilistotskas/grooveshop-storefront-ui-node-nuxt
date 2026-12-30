@@ -44,8 +44,11 @@ export function useBuilderReference() {
   const html = shallowRef<Attached & { text: string }>()
   const textsAreMine = ref(false)
   const problems = shallowRef<{ name: string, problem: BuilderReferenceProblem }[]>([])
+  const drawing = ref(false)
+  /** How many times files were given that are not all looked at yet. */
+  const waiting = ref(0)
   /** Whether files are being looked at, or the pictures drawn. */
-  const busy = ref(false)
+  const busy = computed(() => drawing.value || waiting.value > 0)
 
   const cuts = computed(() => cutReference(images.value))
   const items = computed<BuilderReferenceItem[]>(() => [
@@ -54,13 +57,18 @@ export function useBuilderReference() {
   ])
   const empty = computed(() => items.value.length === 0)
 
+  /** Ends when the design is let go: what was still being looked at then is not taken. */
   let left = new AbortController()
-  onScopeDispose(() => left.abort())
+  /** Ends when nobody waits for the pictures being drawn any more. */
+  let drawn = new AbortController()
+  onScopeDispose(() => {
+    left.abort()
+    drawn.abort()
+  })
 
-  async function addImage(file: File): Promise<BuilderReferenceProblem | undefined> {
+  async function addImage(file: File, signal: AbortSignal): Promise<BuilderReferenceProblem | undefined> {
     if (images.value.length >= BUILDER_REFERENCE_CAPS.images) return 'tooManyImages'
     if (file.size > IMAGE_MOST_BYTES) return 'imageTooLarge'
-    const { signal } = left
     const size = await measureReferenceImage(file)
     if (signal.aborted) return undefined
     if (!size?.width || !size.height) return 'imageBroken'
@@ -68,10 +76,9 @@ export function useBuilderReference() {
     images.value = [...images.value, { id: crypto.randomUUID(), name: file.name, file, ...size }]
   }
 
-  async function addHtml(file: File): Promise<BuilderReferenceProblem | undefined> {
+  async function addHtml(file: File, signal: AbortSignal): Promise<BuilderReferenceProblem | undefined> {
     if (html.value) return 'oneHtml'
     if (file.size > BUILDER_REFERENCE_CAPS.htmlBytes) return 'htmlTooLarge'
-    const { signal } = left
     let text: string
     try {
       // Another encoding read as UTF-8 would be sent as nonsense, Greek first of all.
@@ -85,21 +92,33 @@ export function useBuilderReference() {
     html.value = { id: crypto.randomUUID(), name: file.name, text }
   }
 
-  function addOne(file: File): Promise<BuilderReferenceProblem | undefined> | BuilderReferenceProblem {
-    if (IMAGE_TYPES.includes(file.type)) return addImage(file)
-    return file.type === 'text/html' || HTML_NAME.test(file.name) ? addHtml(file) : 'kind'
+  function addOne(file: File, signal: AbortSignal): Promise<BuilderReferenceProblem | undefined> | BuilderReferenceProblem {
+    if (IMAGE_TYPES.includes(file.type)) return addImage(file, signal)
+    return file.type === 'text/html' || HTML_NAME.test(file.name) ? addHtml(file, signal) : 'kind'
   }
 
-  /** Takes the files that can be sent, in their order, and says why of each other one. */
-  async function add(files: readonly File[]): Promise<void> {
-    if (busy.value || files.length === 0) return
-    busy.value = true
-    problems.value = []
+  let looked: Promise<void> = Promise.resolve()
+
+  async function look(files: readonly File[], signal: AbortSignal): Promise<void> {
     for (const file of files) {
-      const problem = await addOne(file)
-      if (problem) problems.value = [...problems.value, { name: file.name, problem }]
+      if (signal.aborted) return
+      const problem = await addOne(file, signal)
+      if (problem && !signal.aborted) problems.value = [...problems.value, { name: file.name, problem }]
     }
-    busy.value = false
+  }
+
+  /**
+   * Takes the files that can be sent, in their order, and says why of each
+   * other one. Files given while others are looked at wait for them: one drop
+   * comes in two parts, what the field's kinds refuse and the rest.
+   */
+  function add(files: readonly File[]): Promise<void> {
+    if (files.length === 0) return looked
+    if (waiting.value === 0) problems.value = []
+    waiting.value++
+    const { signal } = left
+    looked = looked.then(() => look(files, signal)).finally(() => waiting.value--)
+    return looked
   }
 
   function remove(id: string): void {
@@ -108,7 +127,13 @@ export function useBuilderReference() {
     problems.value = []
   }
 
+  /** Ends the drawing under way, if any: `prepare` gives nothing, and the files stay. */
+  function stop(): void {
+    drawn.abort()
+  }
+
   function clear(): void {
+    stop()
     left.abort()
     left = new AbortController()
     images.value = []
@@ -119,15 +144,18 @@ export function useBuilderReference() {
 
   /**
    * The design as it is sent, its pictures drawn now; nothing when one of
-   * them cannot be drawn, which `problems` then says, or when it was let go.
+   * them cannot be drawn, which `problems` then says, or when it was stopped.
    */
   async function prepare(): Promise<BuilderReference | undefined> {
-    if (busy.value || empty.value) return undefined
-    busy.value = true
-    problems.value = []
-    const { signal } = left
+    if (drawing.value) return undefined
+    drawing.value = true
+    drawn = new AbortController()
+    const { signal } = drawn
     try {
-      const drawn: BuilderReference['images'] = []
+      await looked
+      if (signal.aborted || empty.value) return undefined
+      problems.value = []
+      const parts: BuilderReference['images'] = []
       for (const [index, { file, name }] of images.value.entries()) {
         const tiles = await drawReferenceTiles(file, cuts.value[index]!.tiles, signal)
         if (signal.aborted) return undefined
@@ -135,14 +163,14 @@ export function useBuilderReference() {
           problems.value = [{ name, problem: 'imageBroken' }]
           return undefined
         }
-        drawn.push(...tiles)
+        parts.push(...tiles)
       }
-      return { images: drawn, html: html.value?.text ?? '', textsAreMine: textsAreMine.value }
+      return { images: parts, html: html.value?.text ?? '', textsAreMine: textsAreMine.value }
     }
     finally {
-      busy.value = false
+      drawing.value = false
     }
   }
 
-  return { items, textsAreMine, problems, busy, empty, add, remove, clear, prepare }
+  return { items, textsAreMine, problems, busy, empty, add, remove, stop, clear, prepare }
 }
