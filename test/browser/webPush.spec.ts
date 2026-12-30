@@ -125,22 +125,32 @@ async function deliver(page: Page, data: string) {
   await cdp.send('ServiceWorker.deliverPushMessage', { origin, registrationId: await registered.promise, data })
 }
 
-/** Presses the one notification the worker shows, and waits for what that does. */
-async function press(visitor: BrowserContext) {
+/**
+ * Presses the one notification the worker shows, waits for what that does and
+ * answers the addresses a window was asked for: opening one needs the press of
+ * a real user, so the worker's `openWindow` only takes note.
+ */
+async function press(visitor: BrowserContext): Promise<string[]> {
   const worker = visitor.serviceWorkers()[0] ?? await visitor.waitForEvent('serviceworker')
-  await worker.evaluate(async () => {
+  return await worker.evaluate(async () => {
     const scope = globalThis as unknown as EventTarget & { registration: ServiceWorkerRegistration }
     const NotificationEvent = Reflect.get(globalThis, 'NotificationEvent') as new (type: string, init: { notification: Notification }) => Event
     const [notification] = await scope.registration.getNotifications()
     const event = new NotificationEvent('notificationclick', { notification: notification! })
+    const opened: string[] = []
+    const clients = Reflect.get(globalThis, 'clients') as { openWindow: (url: string) => Promise<null> }
+    clients.openWindow = async (url) => {
+      opened.push(url)
+      return null
+    }
     let work: Promise<unknown> | undefined
     // The browser keeps the worker alive for an event of its own alone.
     Object.assign(event, { waitUntil: (promise: Promise<unknown>) => {
       work = promise
     } })
     scope.dispatchEvent(event)
-    // Bringing a tab to the front needs the press of a real user; where the tab was sent does not.
-    await work?.catch(() => {})
+    await work
+    return opened
   })
 }
 
@@ -173,7 +183,7 @@ describe('notices on a customer\'s device', () => {
     await visitor.close()
   }, 30_000)
 
-  it.each(['default', 'webside'] as const)('switches on, shows a message and opens its address when pressed, in the design %s', async (design) => {
+  it.each(['default', 'webside'] as const)('switches on, shows a message and opens its address in a window of its own when pressed, in the design %s', async (design) => {
     told.length = 0
     const { visitor, at } = await shopper(design)
     const page = await openLive(visitor, at('/account/notifications'))
@@ -197,12 +207,38 @@ describe('notices on a customer\'s device', () => {
     await vi.waitFor(async () => expect(await shown(page)).toEqual([
       { title: 'Η παραγγελία σου στάλθηκε', body: '', lang: 'el', tag: 'order-1', data: { navigate: address } },
     ]), { timeout: 10_000 })
-    await press(visitor)
-    await page.waitForURL(address)
+    const opened = await press(visitor)
+    expect(opened).toEqual([address])
+    // The open tab stays where the shopper is.
+    expect(page.url()).toBe(at('/account/notifications'))
     expect(await shown(page)).toEqual([])
     expect([...faults]).toEqual([])
     await visitor.close()
   }, 60_000)
+
+  // Signed in, the notifications socket is set up on every page, once it has its ticket.
+  it.each(['default', 'webside'] as const)('asks the browser nothing on a page load in the design %s', async (design) => {
+    const visitor = await storefront.browser.newContext({ locale: 'el-GR' })
+    const at = (path: string) => storefront.url(design, path, 'push')
+    await signIn(visitor, at('/'))
+    await visitor.addInitScript(() => {
+      const ask = Notification.requestPermission.bind(Notification)
+      Notification.requestPermission = () => {
+        localStorage.setItem('asked-for-notices', 'yes')
+        return ask()
+      }
+    })
+    const page = await visitor.newPage()
+    const ticket = page.waitForResponse(response => new URL(response.url()).pathname === '/api/websocket/user/ticket')
+
+    await page.goto(at('/account/notifications'))
+    expect((await ticket).status()).toBe(200)
+    await atRest(page)
+
+    expect(await page.evaluate(() => [Notification.permission, localStorage.getItem('asked-for-notices')])).toEqual(['default', null])
+    expect([...faults]).toEqual([])
+    await visitor.close()
+  }, 30_000)
 
   // A sign-in that ran out, or was ended from another device, while no page
   // was open: the next page is a guest's from the start. `/` is drawn for

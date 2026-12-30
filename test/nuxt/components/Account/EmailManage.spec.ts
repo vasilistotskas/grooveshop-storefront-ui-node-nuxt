@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
@@ -10,6 +10,9 @@ import type { AllAuthEmailAddress } from '~~/shared/openapi-allauth/types.gen'
 import { asProxiedError, makeBadResponse, makeEmailAddress } from '~~/test/fixtures/allauth'
 import { REPO, parseSfc } from '~~/test/helpers/sourceText'
 import { trees } from '~~/test/helpers/trees'
+import { setTenant } from '~~/test/helpers/tenant'
+import { validTenantConfig } from '~~/test/fixtures/tenantConfig'
+import { PUSH_KEY, fakePush, removeFakePush } from '~~/test/helpers/webPush'
 import { ADDED_EMAIL_STATE } from '~/composables/useAddedEmail'
 import { AUTH_ADDRESS_STATE } from '~/composables/useAuthAddress'
 
@@ -39,9 +42,8 @@ mockNuxtImport('useAllAuthAccount', () => () => ({
   changePrimaryEmailAddress,
 }))
 mockNuxtImport('useToast', () => () => ({ add: toastAdd }))
-// This browser's notices: `useWebPush.spec.ts` holds what a resend does.
-const { resendPush } = vi.hoisted(() => ({ resendPush: vi.fn(() => Promise.resolve()) }))
-mockNuxtImport('useWebPush', () => () => ({ resend: resendPush }))
+const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
+mockNuxtImport('$api', () => api)
 const session = await vi.hoisted(async () => {
   const { ref } = await import('vue')
   return { loggedIn: ref(false), user: ref<{ id: number } | null>({ id: 5 }), session: ref({}), ready: ref(true) }
@@ -77,7 +79,10 @@ const NEW = makeEmailAddress({ email: 'new@example.com', primary: false, verifie
 
 const REFUSED = asProxiedError(makeBadResponse({ code: 'email_taken', param: 'email', message: 'A user is already registered with this email address.' }))
 
+afterEach(removeFakePush)
+
 beforeEach(() => {
+  session.loggedIn.value = false
   session.user.value = { id: 5 }
   clearNuxtState([ADDED_EMAIL_STATE, AUTH_ADDRESS_STATE])
   clearNuxtData('emailAddresses')
@@ -306,24 +311,19 @@ describe.each(trees(EmailManage, WebsideEmailManage))('$tree Account/EmailManage
     })
   })
 
-  it('sends no subscription again when allauth refuses the change of address', async () => {
-    changePrimaryEmailAddress.mockRejectedValue(REFUSED)
-    const wrapper = await mountEmails()
+  // Django keeps this sign-in's device, and one it removed stays removed.
+  it('sends this browser\'s subscription nowhere when the email changes', async () => {
+    fakePush().seed()
+    setTenant({ vapidPublicKey: PUSH_KEY, features: { ...validTenantConfig('test.local').features, webPush: true } })
+    session.loggedIn.value = true
+    vi.spyOn(useAuthStore(), 'setupSession').mockResolvedValue(undefined)
+    const emails = await useEmailAddresses({ messages: copy })
 
-    if (tree === 'default') {
-      await button(wrapper, 'Ορισμός ως κύριο: work@example.com').trigger('click')
-    }
-    else {
-      await wrapper.findAll('tbody tr').find(row => row.text().includes(WORK.email))!
-        .get('button[aria-haspopup="menu"]').trigger('keydown', { key: 'Enter' })
-      await flushPromises()
-      const label = useNuxtApp().$i18n.t('email.mark_as_primary')
-      ;[...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(item => item.textContent?.includes(label))!.click()
-    }
+    await emails.makePrimary(WORK.email)
     await flushPromises()
 
-    expect(changePrimaryEmailAddress).toHaveBeenCalledOnce()
-    expect(resendPush).not.toHaveBeenCalled()
+    expect(changePrimaryEmailAddress).toHaveBeenCalledExactlyOnceWith({ email: WORK.email, primary: true })
+    expect(api.callsTo('/api/notification/push/subscribe')).toEqual([])
   })
 
   it('lists every address the account has', async () => {
@@ -395,8 +395,6 @@ describe.each(trees(EmailManage, WebsideEmailManage))('$tree Account/EmailManage
       expect(toastAdd).toHaveBeenCalledExactlyOnceWith({ title: copy().madePrimary, color: 'success' })
       // The account's email changed with it.
       expect(readSession).toHaveBeenCalledOnce()
-      // And with it Django removed the account's devices, this one's too.
-      expect(resendPush).toHaveBeenCalledOnce()
     })
   })
 
@@ -443,8 +441,6 @@ describe.each(trees(EmailManage, WebsideEmailManage))('$tree Account/EmailManage
       expect(toastAdd).toHaveBeenCalledExactlyOnceWith({ title: copy().madePrimary, color: 'success' })
       // The account's email changed with it.
       expect(readSession).toHaveBeenCalledOnce()
-      // And with it Django removed the account's devices, this one's too.
-      expect(resendPush).toHaveBeenCalledOnce()
     })
 
     it('takes one change at a time', async () => {

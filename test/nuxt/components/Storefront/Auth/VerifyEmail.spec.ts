@@ -6,6 +6,8 @@ import VerifyEmail from '~/components/Storefront/Auth/VerifyEmail.vue'
 import WebsideVerifyEmail from '~/components/variants/webside/Storefront/Auth/VerifyEmail.vue'
 import { asProxiedError, makeBadResponse, makeDailyLimitError } from '~~/test/fixtures/allauth'
 import { setTenant } from '~~/test/helpers/tenant'
+import { validTenantConfig } from '~~/test/fixtures/tenantConfig'
+import { PUSH_KEY, fakePush, removeFakePush } from '~~/test/helpers/webPush'
 import { trees } from '~~/test/helpers/trees'
 import { fillBeforeHydration } from '~~/test/helpers/hydration'
 import { boxedCode, codeBoxes, typeInBoxes } from '~~/test/helpers/codeBoxes'
@@ -28,9 +30,8 @@ const { emailVerify, resendEmailVerificationCode, addEmailAddress, toastAdd } = 
 mockNuxtImport('useAllAuthAuthentication', () => () => ({ emailVerify, resendEmailVerificationCode }))
 mockNuxtImport('useAllAuthAccount', () => () => ({ addEmailAddress }))
 mockNuxtImport('useToast', () => () => ({ add: toastAdd }))
-// This browser's notices: `useWebPush.spec.ts` holds what a resend does.
-const { resendPush } = vi.hoisted(() => ({ resendPush: vi.fn(() => Promise.resolve()) }))
-mockNuxtImport('useWebPush', () => () => ({ resend: resendPush }))
+const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
+mockNuxtImport('$api', () => api)
 
 const session = await vi.hoisted(async () => {
   const { ref } = await import('vue')
@@ -81,6 +82,7 @@ const ENDED = {
 
 afterEach(() => {
   vi.useRealTimers()
+  removeFakePush()
 })
 
 beforeEach(() => {
@@ -154,8 +156,6 @@ describe.each(trees(VerifyEmail, WebsideVerifyEmail))('$tree Storefront/Auth/Ver
       color: 'success',
     }))
     expect(push).toHaveBeenCalledExactlyOnceWith(useLocalePath()('account'))
-    // A sign-up's own address: no device was removed.
-    expect(resendPush).not.toHaveBeenCalled()
   })
 
   it('counts allauth\'s 401 (confirmed, but no pending session) as confirmed', async () => {
@@ -454,14 +454,17 @@ describe.each(trees(VerifyEmail, WebsideVerifyEmail))('$tree Storefront/Auth/Ver
       expect(useAddedEmail().value).toBe('')
     })
 
-    // The account's email changed, so Django removed its devices.
-    it('sends this browser\'s subscription again once the new address is confirmed', async () => {
+    // Django keeps this sign-in's device, and one it removed stays removed.
+    it('sends this browser\'s subscription nowhere once the new address is confirmed', async () => {
       vi.spyOn(useRouter(), 'push').mockResolvedValue(undefined)
+      fakePush().seed()
+      setTenant({ vapidPublicKey: PUSH_KEY, features: { ...validTenantConfig('test.local').features, webPush: true } })
       const wrapper = await mountPage()
 
       await typeCode(wrapper, '482913')
 
-      expect(resendPush).toHaveBeenCalledOnce()
+      expect(emailVerify).toHaveBeenCalledOnce()
+      expect(api.callsTo('/api/notification/push/subscribe')).toEqual([])
     })
 
     // allauth's 409: the code expired, or its attempts are spent.

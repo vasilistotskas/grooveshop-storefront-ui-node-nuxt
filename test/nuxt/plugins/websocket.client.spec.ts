@@ -8,6 +8,8 @@ import websocketPlugin from '~/plugins/websocket.client'
 import { SYNTHETIC_EXPIRED_SESSION } from '~/utils/auth'
 import { setTenant } from '~~/test/helpers/tenant'
 import { failWith } from '~~/test/helpers/api'
+import { validTenantConfig } from '~~/test/fixtures/tenantConfig'
+import { PUSH_KEY, fakePush, removeFakePush } from '~~/test/helpers/webPush'
 
 /**
  * The notifications socket. It authenticates with a single-use ticket
@@ -32,6 +34,7 @@ interface SocketOptions {
   onConnected: (ws: Conn) => void
   onDisconnected: (ws: unknown, event?: { code?: number, reason?: string }) => void
   onError?: () => void
+  onMessage: (ws: unknown, event: { data: string }) => Promise<void>
   autoReconnect: boolean
 }
 
@@ -63,7 +66,6 @@ mockNuxtImport('useWebSocket', () => (url: string, options: SocketOptions) => {
   sockets.push(socket)
   return socket
 })
-mockNuxtImport('useWebNotification', () => () => ({ isSupported: ref(false), show: vi.fn() }))
 mockNuxtImport('useBroadcastChannel', () => () => ({
   isSupported: ref(channel.supported),
   post: channel.post ?? vi.fn(),
@@ -117,6 +119,52 @@ describe('websocket plugin', () => {
 
   afterEach(() => {
     vi.useRealTimers()
+    removeFakePush()
+  })
+
+  /** A signed-in shopper's socket in a browser with web push, at a store that offers it. */
+  async function installWithPush(prepare: (push: ReturnType<typeof fakePush>) => void) {
+    const push = fakePush()
+    prepare(push)
+    setTenant({ apiDomain: 'api.test.local', vapidPublicKey: PUSH_KEY, features: { ...validTenantConfig('test.local').features, webPush: true } })
+    await install()
+    return push
+  }
+
+  async function notify() {
+    await sockets[0]!.options.onMessage(null, {
+      data: JSON.stringify({ translations: { el: { title: 'Η παραγγελία σου στάλθηκε', message: '' } }, notification_type: 'order_shipped' }),
+    })
+    await flushPromises()
+  }
+
+  const titles = (push: ReturnType<typeof fakePush>) => push.shown.filter(title => title !== '')
+
+  it('asks the browser nothing on a page load', async () => {
+    const push = await installWithPush(() => {})
+
+    expect(sockets).toHaveLength(1)
+    expect(push.permission).toBe('default')
+    expect(push.requestPermission).not.toHaveBeenCalled()
+  })
+
+  it('shows no system notice of its own while this browser has push on', async () => {
+    const push = await installWithPush(browser => browser.seed())
+
+    await notify()
+
+    expect(titles(push)).toEqual([])
+    expect(useToast().toasts.value.map(toast => toast.title)).toContain('Η παραγγελία σου στάλθηκε')
+  })
+
+  it('shows a system notice where the permission is given and push is off', async () => {
+    const push = await installWithPush((browser) => {
+      browser.permission = 'granted'
+    })
+
+    await notify()
+
+    expect(titles(push)).toEqual(['Η παραγγελία σου στάλθηκε'])
   })
 
   it('connects with a fresh ticket, not a token, and leaves reconnecting to the plugin', async () => {

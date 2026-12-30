@@ -44,21 +44,15 @@ function ownAddress(navigate) {
   }
 }
 
-/** Bring a tab of the store to the address, or open one. */
+/**
+ * Bring forward the tab that is at the address, or open one. No open tab is
+ * sent elsewhere: it may be sending an order, taking a payment or holding the
+ * page editor's work.
+ */
 async function show(address) {
-  // A tab open since before the worker was registered can only be sent to
-  // another address once the worker controls it.
-  await self.clients.claim()
-  const tabs = (await self.clients.matchAll({ type: 'window' }))
-    .filter(tab => tab.frameType !== 'nested')
-  const there = tabs.find(tab => tab.url === address)
-  if (there) return there.focus()
-  // `matchAll` lists the tab used last first.
-  if (tabs[0]) {
-    const moved = await tabs[0].navigate(address)
-    return moved?.focus()
-  }
-  return self.clients.openWindow(address)
+  const tabs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+  const there = tabs.find(tab => tab.frameType !== 'nested' && tab.url === address)
+  return there ? there.focus() : self.clients.openWindow(address)
 }
 
 // A changed worker takes over at once, not once every tab of the store has

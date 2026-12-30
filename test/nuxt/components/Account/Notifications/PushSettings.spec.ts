@@ -157,13 +157,16 @@ describe('Account/Notifications/PushSettings', () => {
     expect(wrapper.findAll('li')).toHaveLength(0)
   })
 
-  it('sends a subscription the store no longer holds again as the page opens', async () => {
+  it('shows off a browser whose device was removed elsewhere, and registers nothing', async () => {
     const push = fakePush()
-    const held = push.seed()
+    push.seed()
+    api.routes({ [DEVICES]: [PHONE] })
 
-    await mountSettings()
+    const wrapper = await mountSettings()
 
-    expect(api.callsTo(SUBSCRIBE).map(call => call.options.body.endpoint)).toEqual([held.endpoint])
+    expect(theSwitch(wrapper).attributes('aria-checked')).toBe('false')
+    expect(push.subscription).toBeNull()
+    expect(api.callsTo(SUBSCRIBE)).toEqual([])
     expect(push.requestPermission).not.toHaveBeenCalled()
   })
 

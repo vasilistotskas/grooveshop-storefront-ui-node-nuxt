@@ -43,9 +43,11 @@ export function fakePush({ answer = 'granted' }: { answer?: NotificationPermissi
     return held
   })
   let onScreen: { close: ReturnType<typeof vi.fn> }[] = []
+  const getSubscription = vi.fn(async () => held)
+  const getNotifications = vi.fn(async () => [...onScreen])
   const registration = {
-    pushManager: { getSubscription: vi.fn(async () => held), subscribe },
-    getNotifications: vi.fn(async () => [...onScreen]),
+    pushManager: { getSubscription, subscribe },
+    getNotifications,
   }
   const getRegistration = vi.fn(async () => registered ? registration : undefined)
   const register = vi.fn(async (_path: string, _options: RegistrationOptions) => {
@@ -66,14 +68,27 @@ export function fakePush({ answer = 'granted' }: { answer?: NotificationPermissi
     },
   })
   vi.stubGlobal('PushManager', {})
-  vi.stubGlobal('Notification', {
-    get permission() {
+  const shown: string[] = []
+  // A constructor, as the browser's is: what asks whether notices can be shown makes one.
+  vi.stubGlobal('Notification', class {
+    static get permission() {
       return permission
-    },
-    requestPermission,
+    }
+
+    static requestPermission = requestPermission
+
+    constructor(title: string) {
+      shown.push(title)
+    }
+
+    close() {}
   })
 
   return {
+    getNotifications,
+    getSubscription,
+    /** The titles of the notices a page made itself. */
+    shown,
     register,
     getRegistration,
     requestPermission,

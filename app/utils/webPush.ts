@@ -45,23 +45,23 @@ async function inTime<T>(work: Promise<T>, limit: number, failure: string): Prom
   ])
 }
 
+async function takeBack(keeps: (endpoint: string) => Promise<boolean>): Promise<void> {
+  const registration = await pushRegistration()
+  if (!registration) return
+  for (const notice of await registration.getNotifications()) notice.close()
+  const subscription = await registration.pushManager.getSubscription()
+  if (!subscription || await keeps(subscription.endpoint)) return
+  await subscription.unsubscribe()
+}
+
 /**
  * Closes the notices on screen, then takes the subscription back unless `keeps`
- * says it stays. Never rejects. An unsubscribe waits for the browser's push
- * service: past `PUSH_DROP_TIMEOUT_MS` it is left to finish by itself.
+ * says it stays. Never rejects, and answers within `PUSH_DROP_TIMEOUT_MS`
+ * whatever the browser or its push service does: a sign-in's navigation and an
+ * account swap's reload wait for it. Past that it is left to finish by itself.
  */
 async function emptyBrowser(keeps: (endpoint: string) => Promise<boolean>): Promise<void> {
-  try {
-    const registration = await pushRegistration()
-    if (!registration) return
-    for (const notice of await registration.getNotifications()) notice.close()
-    const subscription = await registration.pushManager.getSubscription()
-    if (!subscription || await keeps(subscription.endpoint)) return
-    await inTime(subscription.unsubscribe(), PUSH_DROP_TIMEOUT_MS, 'Could not unsubscribe')
-  }
-  catch (error) {
-    log.warn({ tag: 'web-push', message: 'Could not drop the subscription', error })
-  }
+  await inTime(takeBack(keeps), PUSH_DROP_TIMEOUT_MS, 'Could not drop the subscription')
 }
 
 const keepNone = async () => false
@@ -71,7 +71,7 @@ async function heldForSession(endpoint: string): Promise<boolean> {
   const devices = await inTime($api<PushDevice[]>('/api/notification/push/devices', {
     method: 'POST',
     body: { endpoint },
-  }), PUSH_FORGET_TIMEOUT_MS, 'Django was not asked about this device')
+  }), PUSH_ASK_TIMEOUT_MS, 'Django was not asked about this device')
   return devices?.some(device => device.current) ?? false
 }
 

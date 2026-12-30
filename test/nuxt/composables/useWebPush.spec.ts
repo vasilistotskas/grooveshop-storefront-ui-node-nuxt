@@ -305,60 +305,53 @@ describe('useWebPush: switching off and removing', () => {
   })
 })
 
-describe('useWebPush: sending a held subscription again', () => {
-  it('sends it without asking anything', async () => {
+describe('useWebPush: the settings page opening', () => {
+  it.each([
+    ['the store\'s key', PUSH_KEY],
+    ['a key the store has replaced', OLD_PUSH_KEY],
+  ])('drops a subscription with %s that Django no longer lists, and registers nothing', async (_case, key) => {
     const push = fakePush()
-    const { endpoint } = push.seed()
+    push.seed(key)
+    // Removed from another device: the list holds the others alone.
+    api.routes({ [DEVICES]: [device(2, false)] })
+    const { state, sync } = useWebPush()
 
-    await useWebPush().resend()
+    await sync()
 
-    expect(api.callsTo(SUBSCRIBE).map(call => call.options.body.endpoint)).toEqual([endpoint])
-    expect(push.requestPermission).not.toHaveBeenCalled()
-  })
-
-  it('sends nothing for a browser that holds nothing', async () => {
-    const push = fakePush()
-    push.permission = 'granted'
-
-    await useWebPush().resend()
-
-    expect(api).not.toHaveBeenCalled()
-    expect(push.register).not.toHaveBeenCalled()
-  })
-
-  it('takes the subscription back when Django fails, without rejecting', async () => {
-    const push = fakePush()
-    push.seed()
-    api.routes({ [SUBSCRIBE]: failWith(502) })
-    const { state, resend } = useWebPush()
-
-    await resend()
-
+    expect(api.callsTo(SUBSCRIBE)).toEqual([])
     expect(push.subscription).toBeNull()
     expect(state.value).toBe('off')
   })
 
-  it('happens as the settings page opens, when Django does not hold this browser', async () => {
+  it('registers nobody who did not press after an unsubscribe that failed', async () => {
     const push = fakePush()
-    const { endpoint } = push.seed()
-    api.routes({ [DEVICES]: [device(2, false)] })
+    push.seed().unsubscribe.mockRejectedValue(new Error('the push service is down'))
+    await forgetPushDevice()
+    // The next shopper of this browser, whose devices do not hold it.
+    user.value = { id: 8 }
+    useState<number>(SHOPPER_TURN_STATE).value++
+    const { state, sync } = useWebPush()
 
-    await useWebPush().sync()
-
-    expect(api.callsTo(SUBSCRIBE).map(call => call.options.body.endpoint)).toEqual([endpoint])
-    expect(api.callsTo(DEVICES).map(call => call.options.body)).toEqual([{ endpoint }, { endpoint }])
-  })
-
-  it('does not happen as the settings page opens when Django holds this browser', async () => {
-    fakePush().seed()
-    api.routes({ [DEVICES]: [device(1, true)] })
-
-    await useWebPush().sync()
+    await sync()
 
     expect(api.callsTo(SUBSCRIBE)).toEqual([])
+    expect(state.value).toBe('off')
   })
 
-  it('replaces a subscription made with another key as the settings page opens', async () => {
+  it('leaves a device Django lists with the store\'s key as it is', async () => {
+    const push = fakePush()
+    const held = push.seed()
+    api.routes({ [DEVICES]: [device(1, true)] })
+    const { state, sync } = useWebPush()
+
+    await sync()
+
+    expect(api.callsTo(SUBSCRIBE)).toEqual([])
+    expect(push.subscription).toBe(held)
+    expect(state.value).toBe('on')
+  })
+
+  it('replaces the subscription of a listed device whose key the store has replaced', async () => {
     const push = fakePush()
     const old = push.seed(OLD_PUSH_KEY)
     api.routes({ [DEVICES]: [device(1, true)] })
@@ -368,11 +361,74 @@ describe('useWebPush: sending a held subscription again', () => {
 
     expect(old.unsubscribe).toHaveBeenCalledOnce()
     expect(api.callsTo(SUBSCRIBE).map(call => call.options.body.endpoint)).toEqual([push.subscription!.endpoint])
+    expect(push.requestPermission).not.toHaveBeenCalled()
     expect(state.value).toBe('on')
   })
 
+  it('takes the new subscription back when Django fails it, without rejecting', async () => {
+    const push = fakePush()
+    push.seed(OLD_PUSH_KEY)
+    api.routes({ [DEVICES]: [device(1, true)], [SUBSCRIBE]: failWith(502) })
+    const { state, sync } = useWebPush()
+
+    await sync()
+
+    expect(push.subscription).toBeNull()
+    expect(state.value).toBe('off')
+  })
+
+  it('keeps the subscription a press made while the list was out', async () => {
+    const push = fakePush()
+    push.seed(OLD_PUSH_KEY)
+    const list = Promise.withResolvers<PushDevice[]>()
+    api.routes({ [SUBSCRIBE]: {}, [DEVICES]: () => list.promise })
+    const { state, sync, enable } = useWebPush()
+    const opening = sync()
+    await vi.waitFor(() => expect(api.callsTo(DEVICES)).toHaveLength(1))
+
+    await enable()
+    const made = push.subscription
+    list.resolve([])
+    await opening
+
+    expect(push.subscription).toBe(made)
+    expect(state.value).toBe('on')
+  })
+
+  it('leaves a press still under way alone', async () => {
+    const push = fakePush()
+    const held = push.seed(OLD_PUSH_KEY)
+    const list = Promise.withResolvers<PushDevice[]>()
+    api.routes({ [SUBSCRIBE]: {}, [DEVICES]: () => list.promise })
+    const answer = Promise.withResolvers<NotificationPermission>()
+    push.requestPermission.mockImplementation(() => answer.promise)
+    const { state, sync, enable } = useWebPush()
+    const opening = sync()
+    await vi.waitFor(() => expect(api.callsTo(DEVICES)).toHaveLength(1))
+
+    const press = enable()
+    list.resolve([])
+    await opening
+
+    expect(held.unsubscribe).not.toHaveBeenCalled()
+    expect(state.value).toBe('busy')
+    answer.resolve('default')
+    await press
+  })
+
+  it('leaves the browser alone in the private preview, whose list is a sample', async () => {
+    const push = fakePush()
+    const held = push.seed()
+    preview.page = 'account'
+
+    await useWebPush().sync()
+
+    expect(push.subscription).toBe(held)
+  })
+
   it('does not guess when the devices could not be read', async () => {
-    fakePush().seed()
+    const push = fakePush()
+    const held = push.seed()
     api.routes({ [DEVICES]: failWith(502) })
     const { devicesFailed, sync } = useWebPush()
 
@@ -380,6 +436,7 @@ describe('useWebPush: sending a held subscription again', () => {
 
     expect(devicesFailed.value).toBe(true)
     expect(api.callsTo(SUBSCRIBE)).toEqual([])
+    expect(push.subscription).toBe(held)
   })
 })
 
@@ -527,9 +584,40 @@ describe('dropFormerShopperPush', () => {
     void dropFormerShopperPush({ signedIn: true }).then(() => {
       heldWhenDone = push.subscription
     })
-    await vi.advanceTimersByTimeAsync(PUSH_FORGET_TIMEOUT_MS)
+    await vi.advanceTimersByTimeAsync(PUSH_DROP_TIMEOUT_MS)
 
     expect(heldWhenDone).toBeNull()
+  })
+
+  // A sign-in's navigation and an account swap's reload wait for this.
+  it.each(['getRegistration', 'getNotifications', 'getSubscription'] as const)('answers within its limit when the browser never answers %s', async (call) => {
+    vi.useFakeTimers()
+    const push = fakePush()
+    push.seed()
+    push[call].mockImplementation(() => new Promise<never>(() => {}))
+    let done = false
+
+    void dropFormerShopperPush({ signedIn: true }).then(() => {
+      done = true
+    })
+    await vi.advanceTimersByTimeAsync(PUSH_DROP_TIMEOUT_MS)
+
+    expect(done).toBe(true)
+  })
+
+  it('holds its caller for one limit at most, Django and the push service both silent', async () => {
+    vi.useFakeTimers()
+    const push = fakePush()
+    push.seed().unsubscribe.mockImplementation(() => new Promise(() => {}))
+    api.routes({ [DEVICES]: () => new Promise(() => {}) })
+    let done = false
+
+    void dropFormerShopperPush({ signedIn: true }).then(() => {
+      done = true
+    })
+    await vi.advanceTimersByTimeAsync(PUSH_DROP_TIMEOUT_MS)
+
+    expect(done).toBe(true)
   })
 
   it.each(['default', 'denied'] as const)('looks no worker up in a browser whose permission is %s', async (permission) => {

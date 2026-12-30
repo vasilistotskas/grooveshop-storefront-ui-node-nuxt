@@ -41,7 +41,6 @@ export function useVerifyEmail(options: {
   // Read once: a confirmed sign-up signs the shopper in.
   const addsAddress = useUserSession().loggedIn.value
   const added = useAddedEmail()
-  const { resend: resendPushSubscription } = useWebPush()
 
   const ended = ref(false)
   const taken = ref(false)
@@ -77,9 +76,6 @@ export function useVerifyEmail(options: {
         })
 
         added.value = ''
-        // The account's email has changed, so Django has removed every device
-        // from its notices; this one's session goes on.
-        if (addsAddress && data.status === 200) void resendPushSubscription()
         await router.push(localePath(addsAddress ? 'account-email' : 'account'))
       }
       return false

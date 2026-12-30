@@ -27,7 +27,6 @@ const tab = (url: string, frameType: Tab['frameType'] = 'top-level'): Tab => {
 let listeners: Record<string, (event: object) => void>
 let tabs: Tab[]
 const showNotification = vi.fn(async () => {})
-const claim = vi.fn(async () => {})
 const openWindow = vi.fn(async () => {})
 const close = vi.fn()
 const skipWaiting = vi.fn(async () => {})
@@ -40,7 +39,11 @@ function load(language = 'el-GR') {
       location: { origin: ORIGIN },
       navigator: { language },
       registration: { showNotification },
-      clients: { claim, openWindow, matchAll: async () => tabs },
+      // As a browser does: a tab open since before the worker is listed only when asked for.
+      clients: {
+        openWindow,
+        matchAll: async ({ includeUncontrolled }: { includeUncontrolled?: boolean }) => includeUncontrolled ? tabs : [],
+      },
       skipWaiting,
       addEventListener: (name: string, listener: (event: object) => void) => {
         listeners[name] = listener
@@ -124,16 +127,14 @@ describe('public/push-sw.js', () => {
     expect(openWindow).not.toHaveBeenCalled()
   })
 
-  it('takes the tab used last to the address, claiming it first', async () => {
-    tabs = [tab(`${ORIGIN}/cart`), tab(`${ORIGIN}/`)]
+  // A tab may be sending an order, taking a payment or holding the page editor's work.
+  it('opens a tab rather than send an open one elsewhere', async () => {
+    tabs = [tab(`${ORIGIN}/checkout`), tab(`${ORIGIN}/`)]
 
     await press(ORDER)
 
-    expect(claim).toHaveBeenCalledOnce()
-    expect(tabs[0]!.navigate).toHaveBeenCalledExactlyOnceWith(ORDER)
-    expect(tabs[0]!.focus).toHaveBeenCalledOnce()
-    expect(tabs[1]!.navigate).not.toHaveBeenCalled()
-    expect(openWindow).not.toHaveBeenCalled()
+    expect(openWindow).toHaveBeenCalledExactlyOnceWith(ORDER)
+    expect(tabs.map(open => [open.navigate.mock.calls.length, open.focus.mock.calls.length])).toEqual([[0, 0], [0, 0]])
   })
 
   it('opens a tab when the store has none, a frame inside another page not counting', async () => {

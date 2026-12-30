@@ -10,9 +10,9 @@
  * - `off` / `on`: whether this browser holds a subscription with the store's key
  * - `busy`: a change is on its way
  *
- * The worker is registered, and the browser's question asked, only from
- * `enable` (a press), and again for a subscription the browser already holds
- * (`resend`). Signing out takes the subscription back (`app/utils/webPush.ts`).
+ * The browser's question is asked only from `enable` (a press), and the worker
+ * registered only there and where `sync` replaces the key of a device Django
+ * lists. Signing out takes the subscription back (`app/utils/webPush.ts`).
  */
 export type WebPushState = 'unavailable' | 'homeScreen' | 'refused' | 'off' | 'on' | 'busy'
 
@@ -156,21 +156,16 @@ export function useWebPush() {
   }
 
   /**
-   * Sends the subscription this browser already holds again, after a change
-   * that made Django remove the account's devices. Asks nothing and never
-   * rejects.
+   * A subscription with the store's key in place of one made with a key the
+   * store has replaced. Asks nothing and never rejects.
    */
-  async function resend(): Promise<void> {
-    if (!import.meta.client || preview || busy.value || !offered.value) return
-    if (!pushSupported() || Notification.permission !== 'granted') return
-    const sameShopper = askedByShopper()
+  async function replaceKey(sameShopper: () => boolean): Promise<void> {
     busy.value = true
     try {
-      if (!await currentPushSubscription()) return
       status.value = await register(sameShopper) ? 'on' : 'off'
     }
     catch (error) {
-      log.warn({ tag: 'web-push', message: 'Could not send the subscription again', error })
+      log.warn({ tag: 'web-push', message: 'Could not replace the subscription', error })
       await dropPushSubscription()
       status.value = 'off'
     }
@@ -201,19 +196,33 @@ export function useWebPush() {
   }
 
   /**
-   * The settings page opening. A subscription Django does not hold (a changed
-   * email removes every device), or one made with a key the store no longer
-   * uses, is sent again.
+   * The settings page opening. Django ends a device on its own (removed from
+   * another one, or the sign-in that added it is over) and the browser keeps
+   * its subscription. Where Django does not list this browser as `current`, the
+   * subscription is dropped: sending it again would switch notices on without a
+   * press. One it lists, made with a key the store has replaced, is made again.
    */
   async function sync(): Promise<void> {
+    const sameShopper = askedByShopper()
     await refresh()
+    const held = await currentPushSubscription()
     await loadDevices()
-    // A list that could not be read says nothing about what Django holds.
-    if (devices.value === null) return
+    const listed = devices.value?.some(device => device.current)
+    // A list that could not be read says nothing about what Django holds, and
+    // the private preview's is a sample, about no browser.
+    if (preview || !held || listed === undefined) return
+    // A press meanwhile has made a subscription of its own, which the list does not know yet.
     const subscription = await currentPushSubscription()
-    if (!subscription) return
-    if (usesKey(subscription, vapidPublicKey.value) && devices.value.some(device => device.current)) return
-    await resend()
+    if (busy.value || subscription?.endpoint !== held.endpoint) return
+    if (!listed) {
+      busy.value = true
+      await dropPushSubscription()
+      status.value = 'off'
+      busy.value = false
+      return
+    }
+    if (usesKey(subscription, vapidPublicKey.value)) return
+    await replaceKey(sameShopper)
     await loadDevices()
   }
 
@@ -233,5 +242,5 @@ export function useWebPush() {
     devices.value = devices.value?.filter(({ id }) => id !== device.id) ?? null
   }
 
-  return { state, devices, devicesFailed, refresh, enable, disable, resend, sync, loadDevices, remove }
+  return { state, devices, devicesFailed, refresh, enable, disable, sync, loadDevices, remove }
 }
