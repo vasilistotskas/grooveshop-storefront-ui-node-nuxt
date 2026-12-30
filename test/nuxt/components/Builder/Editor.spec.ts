@@ -3151,6 +3151,28 @@ describe('the store\'s own pages', () => {
         expect(told()).toEqual([])
       })
 
+      // A notice taken back is off the list 200 ms later: one that came meanwhile is another.
+      it('right after the assistant was closed is told for as long as any notice', async () => {
+        serve(made)
+        await open()
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+        try {
+          useBuilderAssistantStore().show()
+          await flushPromises()
+          useBuilderAssistantStore().open = false
+          await flushPromises()
+          await read()
+          expect(told()).toHaveLength(1)
+
+          await vi.advanceTimersByTimeAsync(1000)
+
+          expect(told()).toHaveLength(1)
+        }
+        finally {
+          vi.useRealTimers()
+        }
+      })
+
       it('while the person is elsewhere in the editor, with the assistant open, is said to a screen reader alone', async () => {
         serve(made)
         const wrapper = await open()
