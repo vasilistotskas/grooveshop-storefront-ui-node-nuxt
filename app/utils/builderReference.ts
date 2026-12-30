@@ -12,14 +12,20 @@ export const REFERENCE_LEAST_WIDTH = 0.8
 
 /**
  * How many times as tall as it is wide a page is. A desk's page seldom passes
- * the first; past the second it is taken for one drawn narrow, as a phone
- * draws it, where every part stands under the last one and the letters are
- * large for the picture's width. In between it is taken for some of both.
+ * the first; past the second a phone-wide picture is taken for one drawn
+ * narrow, as a phone draws it, where every part stands under the last one and
+ * the letters are large for the picture's width. In between it is taken for
+ * some of both.
  */
 export const REFERENCE_PROPORTIONS = { desk: 6, phone: 8 } as const
 
 /** The least pixels a page drawn narrow is given in width: one about 400 points wide keeps more than one and a half to a point. */
 export const REFERENCE_NARROW_WIDTH = 640
+
+/** Only a picture in the phone screenshot width band (excluding 1280, which is a common desktop width too) may be narrowed past `REFERENCE_LEAST_WIDTH`. */
+export const REFERENCE_PHONE_MIN_WIDTH = 1080
+export const REFERENCE_PHONE_MAX_WIDTH = 1320
+export const REFERENCE_PHONE_EXCLUDED_WIDTH = 1280
 
 /** A picture's size, in its own pixels. */
 export interface ReferenceSize {
@@ -52,6 +58,7 @@ const tilesWorth = (height: number) => tilesFor(height - REFERENCE_TILE_OVERLAP)
 function leastScale({ width, height }: ReferenceSize, widest: number): number {
   const { desk, phone } = REFERENCE_PROPORTIONS
   const least = widest * REFERENCE_LEAST_WIDTH
+  if (width < REFERENCE_PHONE_MIN_WIDTH || width > REFERENCE_PHONE_MAX_WIDTH || width === REFERENCE_PHONE_EXCLUDED_WIDTH) return least
   const narrow = Math.min(1, Math.max(0, (height / width - desk) / (phone - desk)))
   return least - narrow * (least - Math.min(least, REFERENCE_NARROW_WIDTH / width))
 }

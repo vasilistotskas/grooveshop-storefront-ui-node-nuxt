@@ -70,10 +70,30 @@ describe('cutting a design into tiles', () => {
     expect(phone!.shown).toBeCloseTo(4492 / 6537)
   })
 
-  it('takes a page for a phone\'s the taller it is, from six times its width to eight, and never enlarges one', () => {
+  it.each([
+    [1080, 9000],
+    [1290, 11000],
+  ])('draws a long %ix%i phone screenshot at the phone width', (width, height) => {
+    const [phone] = cutReference([{ width, height }])
+    expect(phone!.tiles.map(tile => tile.width)).toEqual([640, 640, 640])
+  })
+
+  it.each([
+    [1440, 10080, 1152],
+    [1440, 11520, 1152],
+    [1280, 10240, 1024],
+    [1920, 15360, 1232],
+  ])('keeps a long %ix%i desktop page at the readable width floor', (width, height, expectedWidth) => {
+    const [desk] = cutReference([{ width, height }])
+    expect(desk!.tiles.map(tile => tile.width)).toEqual([expectedWidth, expectedWidth, expectedWidth])
+    expect(desk!.tiles[0]!.width).toBeGreaterThanOrEqual(Math.round(Math.min(width, EDGE) * REFERENCE_LEAST_WIDTH))
+    expect(desk!.shown).toBeLessThan(1)
+  })
+
+  it('takes a phone-wide page for a phone\'s the taller it is, from six times its width to eight, and never enlarges one', () => {
     const drawn = (width: number, height: number) => cutReference([{ width, height }])[0]!.tiles[0]!.width
 
-    expect([6000, 7000, 8000, 9000].map(height => drawn(1000, height))).toEqual([800, 720, 640, 640])
+    expect([6600, 7700, 8800, 9900].map(height => drawn(1100, height))).toEqual([880, 760, 640, 640])
     expect(drawn(390, 9000)).toBe(312)
   })
 

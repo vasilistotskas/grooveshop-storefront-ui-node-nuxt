@@ -131,7 +131,7 @@ describe('giving a design', () => {
 
     await paste(PICTURE)
 
-    expect(wrapper.text().replaceAll('\u00A0', ' ')).toContain(fieldTexts.t('leftOut', { sent: '62%', left: '38%' }))
+    expect(wrapper.text().replaceAll('\u00A0', ' ')).toContain(fieldTexts.t('leftOut', { sent: '50%', left: '50%' }))
     expect(fetchMock).not.toHaveBeenCalled()
   })
 

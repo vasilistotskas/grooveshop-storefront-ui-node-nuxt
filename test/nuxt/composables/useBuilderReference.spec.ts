@@ -35,7 +35,7 @@ describe('adding files', () => {
       { kind: 'image', name: 'phone.webp', shown: 1 },
       { kind: 'html', name: 'page.html' },
     ])
-    expect((reference.items.value[0] as { shown: number }).shown).toBeCloseTo(3016 / 12800)
+    expect((reference.items.value[0] as { shown: number }).shown).toBeCloseTo(3016 / 16000)
   })
 
   it.each([
