@@ -1,3 +1,15 @@
+# [3.455.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.454.0...v3.455.0) (2026-12-30)
+
+### Features
+
+* **builder:** the assistant builds a page from a design ([#1007](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/1007)) ([b7abdc2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/b7abdc28a9f5180461082d2a656bb98a380ce2ca)), closes [#604](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/604), references [vasilistotskas/grooveshop-agent-gateway#273](https://github.com/vasilistotskas/grooveshop-agent-gateway/issues/273)
+
+# [3.454.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.453.1...v3.454.0) (2026-12-30)
+
+### Features
+
+* **loyalty:** a daily reading streak, and a badge beside a reader's comments ([#1013](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/1013)) ([963446d](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/963446d7eeacbc63937965278ec9f9735be2bc01)), closes [vasilistotskas/grooveshop-django-api#1091](https://github.com/vasilistotskas/grooveshop-django-api/issues/1091)
+
 ## [3.453.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.453.0...v3.453.1) (2026-12-30)
 
 ### Bug Fixes

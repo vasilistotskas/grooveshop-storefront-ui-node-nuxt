@@ -1,0 +1,11 @@
+kind: new
+area: content
+audience: admin
+feature: null
+guide: /admin/content/page-builder
+el:
+  title: Μια σελίδα από εικόνα ή αρχείο HTML
+  body: Ο Βοηθός διαβάζει εικόνες ή ένα αρχείο HTML της σελίδας που θέλετε, από τη «Νέα σελίδα» ή σε μια ανοιχτή, και προτείνει ενότητες. Αλλάζετε το πλάνο και μόνο τότε τη φτιάχνει. Κρατάτε ό,τι θέλετε πριν από τη Δημοσίευση. Χρειάζεται ρυθμισμένο AI.
+en:
+  title: A page from a picture or an HTML file
+  body: The Assistant reads pictures or an HTML file of the page you want, from "New page" or on an open page, and proposes sections. You change the plan, and only then does it build. You keep what you like before you Publish. Your store needs AI set up.

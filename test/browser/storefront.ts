@@ -35,10 +35,11 @@ export interface Storefront {
 
 /**
  * `preload` is a module the server loads before it starts, to change what it runs without changing the build.
- * `upstream` is the Django behind it. `channel` is the Chromium to open it in: by default the headless shell, or
- * `chromium` for the whole browser in its new headless mode, which alone can show a notification.
+ * `upstream` is the Django behind it, `gateway` the address of the agent gateway (none answers by default).
+ * `channel` is the Chromium to open it in: by default the headless shell, or `chromium` for the whole browser in its
+ * new headless mode, which alone can show a notification.
  */
-export async function startStorefront({ preload, upstream = browserStoreUpstream, channel }: { preload?: URL, upstream?: FakeDjangoHandler, channel?: 'chromium' } = {}): Promise<Storefront> {
+export async function startStorefront({ preload, upstream = browserStoreUpstream, gateway = 'http://127.0.0.1:1', channel }: { preload?: URL, upstream?: FakeDjangoHandler, gateway?: string, channel?: 'chromium' } = {}): Promise<Storefront> {
   if (!existsSync(SERVER)) throw new Error(`No production build at ${SERVER}: run \`pnpm build\` first`)
 
   const django = await startFakeDjango(upstream)
@@ -55,7 +56,7 @@ export async function startStorefront({ preload, upstream = browserStoreUpstream
       PORT: '0',
       NUXT_API_BASE_URL: `${djangoUrl}/api/v1`,
       NUXT_DJANGO_URL: djangoUrl,
-      NUXT_AGENT_GATEWAY_URL: 'http://127.0.0.1:1',
+      NUXT_AGENT_GATEWAY_URL: gateway,
       NUXT_CACHE_BASE: 'memory',
       NUXT_APP_SECRET: 'browser-test-app-secret-32-chars-minimum-abcdef',
       NUXT_PUBLIC_MEDIA_STREAM_ORIGIN: pictures,

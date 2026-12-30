@@ -61,11 +61,14 @@ function entry(label: string, icon: string, open: () => void): DropdownMenuItem 
     },
   }
 }
+/** The assistant's entry, which also says while a plan of its own waits for the person's answer. */
+const assistantName = computed(() => assistant.review ? t('assistantPlan') : t('assistant'))
+
 /** What the bar has no room for on a phone. */
 const tools = computed(() => [
   ...(store.canEdit
     ? [
-        entry(t('assistant'), 'i-lucide-sparkles', () => assistant.show()),
+        entry(assistantName.value, 'i-lucide-sparkles', () => assistant.show()),
         entry(windowLabel('newPage'), 'i-lucide-file-plus', () => {
           newPageOpen.value = true
         }),
@@ -182,32 +185,38 @@ const menu = computed<DropdownMenuItem[][]>(() => [
       />
       <BuilderHistory />
       <!-- The assistant's entry: labelled, with its shortcut, before Share so Publish stays the rightmost action. -->
-      <UTooltip
+      <UChip
         v-if="store.canEdit && !narrow"
-        :text="t('assistant')"
-        :kbds="['meta', 'k']"
-        :content="{ side: 'bottom' }"
+        :show="Boolean(assistant.review)"
+        color="warning"
+        inset
       >
-        <UButton
-          icon="i-lucide-sparkles"
-          color="neutral"
-          variant="soft"
-          aria-keyshortcuts="Meta+K Control+K"
-          :aria-label="t('assistant')"
-          @click="() => assistant.show()"
+        <UTooltip
+          :text="assistantName"
+          :kbds="['meta', 'k']"
+          :content="{ side: 'bottom' }"
         >
-          <span class="max-xl:sr-only">{{ t('assistant') }}</span>
-          <span
-            class="
-              flex items-center gap-0.5
-              max-xl:hidden
-            "
+          <UButton
+            icon="i-lucide-sparkles"
+            color="neutral"
+            variant="soft"
+            aria-keyshortcuts="Meta+K Control+K"
+            :aria-label="assistantName"
+            @click="() => assistant.show()"
           >
-            <UKbd value="meta" />
-            <UKbd value="k" />
-          </span>
-        </UButton>
-      </UTooltip>
+            <span class="max-xl:sr-only">{{ assistantName }}</span>
+            <span
+              class="
+                flex items-center gap-0.5
+                max-xl:hidden
+              "
+            >
+              <UKbd value="meta" />
+              <UKbd value="k" />
+            </span>
+          </UButton>
+        </UTooltip>
+      </UChip>
       <BuilderShareDialog
         v-if="shares"
         v-model:open="shareOpen"
@@ -229,39 +238,45 @@ const menu = computed<DropdownMenuItem[][]>(() => [
         @click="() => emit('openSettings')"
       />
 
-      <UDropdownMenu
-        :items="menu"
-        :content="{ align: 'end', onCloseAutoFocus: onMenuClosed }"
+      <UChip
+        :show="narrow && Boolean(assistant.review)"
+        color="warning"
+        inset
       >
-        <UButton
-          v-if="narrow"
-          ref="more"
-          icon="i-lucide-ellipsis-vertical"
-          color="neutral"
-          variant="ghost"
-          :aria-label="t('more')"
-        />
-        <UButton
-          v-else
-          color="neutral"
-          variant="ghost"
-          :aria-label="t('account', { name: session.staff.name })"
+        <UDropdownMenu
+          :items="menu"
+          :content="{ align: 'end', onCloseAutoFocus: onMenuClosed }"
         >
-          <UAvatar
-            :alt="session.staff.name"
-            size="sm"
+          <UButton
+            v-if="narrow"
+            ref="more"
+            icon="i-lucide-ellipsis-vertical"
+            color="neutral"
+            variant="ghost"
+            :aria-label="t('more')"
           />
-          <span
-            class="
-              hidden min-w-0 text-start
-              lg:block
-            "
+          <UButton
+            v-else
+            color="neutral"
+            variant="ghost"
+            :aria-label="t('account', { name: session.staff.name })"
           >
-            <span class="block truncate text-sm font-medium">{{ session.staff.name }}</span>
-            <span class="block truncate text-xs text-muted">{{ t(`role.${session.staff.role}`) }}</span>
-          </span>
-        </UButton>
-      </UDropdownMenu>
+            <UAvatar
+              :alt="session.staff.name"
+              size="sm"
+            />
+            <span
+              class="
+                hidden min-w-0 text-start
+                lg:block
+              "
+            >
+              <span class="block truncate text-sm font-medium">{{ session.staff.name }}</span>
+              <span class="block truncate text-xs text-muted">{{ t(`role.${session.staff.role}`) }}</span>
+            </span>
+          </UButton>
+        </UDropdownMenu>
+      </UChip>
     </div>
   </header>
 </template>
@@ -272,6 +287,7 @@ el:
   outline: Δομή σελίδας
   assistant: Βοηθός
   more: Περισσότερα
+  assistantPlan: "Βοηθός: ένα πλάνο περιμένει"
   assistantWorking: Ο βοηθός δουλεύει στη σελίδα
   settings: Ρυθμίσεις
   account: "Λογαριασμός: {name}"
@@ -289,6 +305,7 @@ en:
   outline: Page outline
   assistant: Assistant
   more: More
+  assistantPlan: "Assistant: a plan waits"
   assistantWorking: The assistant is working on the page
   settings: Settings
   account: "Account: {name}"

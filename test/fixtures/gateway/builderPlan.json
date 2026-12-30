@@ -1,0 +1,8 @@
+{
+  "textsAreMine": true,
+  "sections": [
+    { "type": "hero_banner", "intent": "The opening banner", "textsSeen": ["Summer sale"], "layoutNotes": "Full width picture" },
+    { "type": "faq", "intent": "Common questions", "textsSeen": [], "layoutNotes": "One column" }
+  ],
+  "unmatched": [{ "what": "A video", "why": "No block plays video" }]
+}

@@ -1293,6 +1293,10 @@
     "share": "Share a preview",
     "history": "Version history"
   },
+  "designAsks": {
+    "read": "Read the design I am giving you and propose a plan for this page.",
+    "build": "Build the page from the plan I approved."
+  },
   "documents": {
     "theme": "Theme: colours, corners, fonts"
   },
