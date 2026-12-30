@@ -73,6 +73,8 @@ async function openEditor(design: Design, picked: string, query = '') {
   const page = await visitor.newPage()
   page.setDefaultTimeout(15000)
   await page.goto(storefront.url(design, `/_builder?ticket=once&doc=template:home&node=${picked}${query}`))
+  // The preview comes with that notice over it, and nothing is there yet as the editor starts.
+  await page.locator('iframe').waitFor()
   await page.getByText('Η προεπισκόπηση σχεδιάζεται…').waitFor({ state: 'detached' })
   const canvas = page.frameLocator('iframe')
   await canvas.locator('[data-builder-node="questions"]').waitFor()

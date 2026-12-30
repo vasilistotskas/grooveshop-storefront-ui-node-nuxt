@@ -21,7 +21,8 @@ describe('builderToolbarTop', () => {
     ['above it still when the button is higher than the toolbar', { top: 443, height: 30 }, { top: 300, height: 32 }, 443 - height - gap],
     ['above it still when the button is under it', { top: 443, height: 30 }, { top: 500, height: 32 }, 443 - height - gap],
     ['under the button in a window as high as the pane', { top: 0, height: 800 }, { top: 16, height: 32 }, 48 + gap],
-  ])('stands %s, never over the button that closes a window', (_, selected, close, top) => {
+    ['under the title just pressed of a section higher than the pane', { top: -300, height: 2000 }, { top: 40, height: 24 }, 64 + gap],
+  ])('stands %s, never over what is to be pressed', (_, selected, close, top) => {
     expect(builderToolbarTop(selected, 800, [close])).toBe(top)
   })
 
@@ -31,6 +32,8 @@ describe('builderToolbarTop', () => {
     ['with no room in it either', 720, { top: 690, height: 30 }, [{ top: 680, height: 32 }], 680 - height - gap],
     ['with a window in a window, whose button is above that place', 800, { top: 752, height: 24 }, [{ top: 680, height: 32 }, { top: 580, height: 32 }], 580 - height - gap],
     ['with the buttons of two windows at its top', 300, { top: 0, height: 300 }, [{ top: 16, height: 32 }, { top: 60, height: 32 }], 92 + gap],
+    ['right over the button, with the place just pressed too near for a gap', 200, { top: 0, height: 50 }, [{ top: 146, height: 32 }, { top: 37, height: 24 }], 146 - height],
+    ['right over the place just pressed, with no room for a gap at the pane\'s edges', 180, { top: 0, height: 180 }, [{ top: 84, height: 24 }], 84 - height],
   ])('stays whole in the pane, off every closing button, %s', (_, room, selected, closes, top) => {
     expect(builderToolbarTop(selected, room, closes)).toBe(top)
   })
@@ -42,6 +45,17 @@ describe('builderToolbarTop', () => {
       const at = builderToolbarTop({ top, height: tall }, room, closes)
       return at >= 0 && at + height <= room && closes.every(button => at + height <= button.top || at >= button.top + button.height) ? [] : [{ room, close, other, top, tall, at }]
     })))))
+    expect(wrong).toEqual([])
+  })
+
+  it('finds a place in a low pane wherever there is one', () => {
+    const upTo = (end: number, by = 1) => Array.from({ length: Math.ceil(end / by) }, (_, at) => at * by)
+    const wrong = [100, 180, 200, 260].flatMap(room => upTo(room, 7).flatMap(close => upTo(room, 5).flatMap(pressed => [0, 40, room - 30].flatMap((top) => {
+      const presses = [{ top: close, height: 32 }, { top: pressed, height: 24 }]
+      const free = (at: number) => at >= 0 && at + height <= room && presses.every(place => at + height <= place.top || at >= place.top + place.height)
+      const at = builderToolbarTop({ top, height: 50 }, room, presses)
+      return free(at) || !upTo(room).some(free) ? [] : [{ room, close, pressed, top, at }]
+    }))))
     expect(wrong).toEqual([])
   })
 })
