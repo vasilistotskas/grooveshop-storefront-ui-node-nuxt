@@ -65,7 +65,7 @@ const HEADER: BuilderDocument = {
       type: 'header_menu@1',
       settings: {},
       blocks: {
-        hl1: { type: 'nav_link@1', settings: { label: HEADER_LABEL, to: { route: '/contact' } } },
+        hl1: { type: 'nav_link@3', settings: { label: HEADER_LABEL, to: { route: '/contact' } } },
       },
       blockOrder: ['hl1'],
     },
@@ -83,7 +83,7 @@ const FOOTER: BuilderDocument = {
           type: 'footer_column@3',
           settings: { label: FOOTER_COL },
           blocks: {
-            fl1: { type: 'nav_link@1', settings: { label: FOOTER_LINK, to: { route: '/about' } } },
+            fl1: { type: 'nav_link@3', settings: { label: FOOTER_LINK, to: { route: '/contact' } } },
           },
           blockOrder: ['fl1'],
         },
@@ -107,7 +107,7 @@ async function openStore(design: Design, query = '') {
   const home = Object.assign(editedPage(design, 'home'), { revision: 1, draft: structuredClone(PAGE), published: structuredClone(PAGE), i18n: {}, saves: [] })
   const header = Object.assign(editedGroup(design, 'header'), { revision: 1, draft: structuredClone(HEADER), published: structuredClone(HEADER), i18n: {}, saves: [] })
   const footer = Object.assign(editedGroup(design, 'footer'), { revision: 1, draft: structuredClone(FOOTER), published: structuredClone(FOOTER), i18n: {}, saves: [] })
-  const visitor = await storefront.browser.newContext({ locale: 'el-GR', viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
+  const visitor = await storefront.browser.newContext({ locale: 'el-GR', viewport: { width: 1920, height: 1080 }, reducedMotion: 'reduce' })
   const page = await visitor.newPage()
   page.setDefaultTimeout(15000)
   await page.goto(storefront.url(design, `/_builder?ticket=once&doc=template:home${query}`))
@@ -137,18 +137,18 @@ describe.concurrent.each(DESIGNS)('every other text typed over, in the design %s
       await page.keyboard.press('Enter')
       await soon(() => expect(home.draft!.sections.questions!.blocks!.q1!.settings.question).toBe('Χρόνος παράδοσης;'))
 
-      // 2. Table cell (table_row /cells/c1)
+      // 2. Table cell (table_row /cells/c1 — multiline field, so Tab finishes it)
       const cell = canvas.locator('[data-builder-node="row1"][data-builder-text="/cells/c1"]').first()
       await typeOver(canvas, cell)
       await page.keyboard.press('Control+a')
       await page.keyboard.type('3 €')
-      await page.keyboard.press('Enter')
+      await page.keyboard.press('Tab')
       await soon(() => expect((home.draft!.sections.free!.blocks!.tbl!.blocks!.row1!.settings.cells as Record<string, string>).c1).toBe('3 €'))
       await page.keyboard.press('Control+z')
       await soon(() => expect((home.draft!.sections.free!.blocks!.tbl!.blocks!.row1!.settings.cells as Record<string, string>).c1).toBe(CELL))
 
       // 3. Header menu entry (nav_link /label in group:header)
-      const headerLink = canvas.locator('[data-builder-node="hl1"] [data-builder-text="/label"], [data-builder-node="hl1"][data-builder-text="/label"]').first()
+      const headerLink = canvas.locator('[data-builder-node="hl1"] [data-builder-text="/label"], [data-builder-node="hl1"][data-builder-text="/label"]').locator('visible=true').first()
       await typeOver(canvas, headerLink)
       await page.keyboard.press('Control+a')
       await page.keyboard.type('Μίλησέ μας')
@@ -160,8 +160,8 @@ describe.concurrent.each(DESIGNS)('every other text typed over, in the design %s
       // 4. Footer column title (or footer link in ekfyseosfyteias, whose footer has one fixed column heading)
       const isEkf = design === 'ekfyseosfyteias'
       const footerTarget = isEkf
-        ? canvas.locator('[data-builder-node="fl1"] [data-builder-text="/label"]').first()
-        : canvas.locator('[data-builder-node="fc1"][data-builder-text="/label"], [data-builder-node="fc1"] > [data-builder-text="/label"]').first()
+        ? canvas.locator('[data-builder-node="fl1"] [data-builder-text="/label"], [data-builder-node="fl1"][data-builder-text="/label"]').locator('visible=true').first()
+        : canvas.locator('[data-builder-node="fc1"][data-builder-text="/label"], [data-builder-node="fc1"] > [data-builder-text="/label"]').locator('visible=true').first()
       const readFooterGreek = () => isEkf
         ? footer.draft!.sections.ftr!.blocks!.fc1!.blocks!.fl1!.settings.label
         : footer.draft!.sections.ftr!.blocks!.fc1!.settings.label
@@ -190,11 +190,11 @@ describe.concurrent.each(DESIGNS)('every other text typed over, in the design %s
       const cell = canvas.locator('[data-builder-node="row1"][data-builder-text="/cells/c1"]').first()
       await typeOver(canvas, cell)
       await page.keyboard.type('Free')
-      await page.keyboard.press('Enter')
+      await page.keyboard.press('Tab')
       await soon(() => expect(home.i18n.en?.row1?.['/cells/c1']).toBe('Free'))
       expect((home.draft!.sections.free!.blocks!.tbl!.blocks!.row1!.settings.cells as Record<string, string>).c1).toBe(CELL)
 
-      const headerLink = canvas.locator('[data-builder-node="hl1"] [data-builder-text="/label"], [data-builder-node="hl1"][data-builder-text="/label"]').first()
+      const headerLink = canvas.locator('[data-builder-node="hl1"] [data-builder-text="/label"], [data-builder-node="hl1"][data-builder-text="/label"]').locator('visible=true').first()
       await typeOver(canvas, headerLink)
       await page.keyboard.type('Contact')
       await page.keyboard.press('Enter')
@@ -203,8 +203,8 @@ describe.concurrent.each(DESIGNS)('every other text typed over, in the design %s
 
       const isEkf = design === 'ekfyseosfyteias'
       const footerTarget = isEkf
-        ? canvas.locator('[data-builder-node="fl1"] [data-builder-text="/label"]').first()
-        : canvas.locator('[data-builder-node="fc1"][data-builder-text="/label"], [data-builder-node="fc1"] > [data-builder-text="/label"]').first()
+        ? canvas.locator('[data-builder-node="fl1"] [data-builder-text="/label"], [data-builder-node="fl1"][data-builder-text="/label"]').locator('visible=true').first()
+        : canvas.locator('[data-builder-node="fc1"][data-builder-text="/label"], [data-builder-node="fc1"] > [data-builder-text="/label"]').locator('visible=true').first()
       const footerNodeId = isEkf ? 'fl1' : 'fc1'
       const nextFooterEn = isEkf ? 'About us' : 'Company'
       const origFooterGreek = isEkf ? FOOTER_LINK : FOOTER_COL
