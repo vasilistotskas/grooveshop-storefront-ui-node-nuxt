@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { json } from 'node:stream/consumers'
-import type { Page } from 'playwright-core'
+import type { BrowserContext, Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { staticChildId } from '../../shared/builder/staticParts'
 import type { BuilderDocument, BuilderNode } from '../../shared/types/builder'
@@ -11,9 +11,10 @@ import { atRest } from './atRest'
 import { editedGroup, editorStoreUpstream } from './editorStore'
 import { answering, node, opening, section, under } from './elementPages'
 import { TOKEN, infoStoreUpstream } from './infoStore'
+import { chooseByKeyboard } from './keyboardLanguage'
 import { DESIGNS, faults, wordOf } from './store'
 import type { Design } from './store'
-import { startStorefront } from './storefront'
+import { holdBack, startStorefront } from './storefront'
 import type { Storefront } from './storefront'
 
 /**
@@ -22,6 +23,7 @@ import type { Storefront } from './storefront'
  * and the header whatever its document holds or whether it can be read.
  */
 const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
+const PHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
 // Short, as words over a header should be: a line that wraps moves the page as the store's font arrives.
 const WORDS = { above: 'Δωρεάν αποστολή', below: 'Νέα συλλογή' }
 const LABELS = ['Πάνω από την κεφαλίδα', 'Κάτω από την κεφαλίδα']
@@ -90,9 +92,10 @@ afterAll(async () => {
   await storefront?.stop()
 })
 
-async function onPage<T>(design: Design, store: string, { width = 390, colorScheme = 'light' as 'light' | 'dark', path = '/contact' }, look: (page: Page) => Promise<T>): Promise<T> {
-  const visitor = await storefront.browser.newContext({ locale: 'el-GR', viewport: { width, height: 800 }, colorScheme, reducedMotion: 'reduce' })
+async function onPage<T>(design: Design, store: string, { width = 390, userAgent = undefined as string | undefined, colorScheme = 'light' as 'light' | 'dark', path = '/contact', before = undefined as ((visitor: BrowserContext) => Promise<void>) | undefined }, look: (page: Page) => Promise<T>): Promise<T> {
+  const visitor = await storefront.browser.newContext({ userAgent, locale: 'el-GR', viewport: { width, height: 800 }, colorScheme, reducedMotion: 'reduce' })
   try {
+    await before?.(visitor)
     const page = await visitor.newPage()
     page.setDefaultTimeout(15000)
     await page.addInitScript(() => {
@@ -117,6 +120,53 @@ function served(design: Design, store: string, path: string) {
 /** The addresses the page links before its content, in the server's own HTML. */
 const linksIn = (html: string) => [...html.slice(html.indexOf('<body'), html.indexOf('<main')).matchAll(/<a[^>]* href="([^"]+)"/g)].map(([, href]) => href!)
 const topOf = (page: Page, selector: string) => page.locator(selector).first().evaluate(element => Math.round(element.getBoundingClientRect().top))
+
+// The header's language control, in the designs and widths that have one that is
+// a list: ekfyseosfyteias's are links, and the default phone header has none.
+describe.each([
+  { design: 'default', width: 1440, store: 'today', userAgent: undefined, script: undefined, greek: 'el, Αλλαγή γλώσσας', english: 'en, Change language' },
+  { design: 'webside', width: 1440, store: 'today', userAgent: undefined, script: 'components/variants/webside/Language/Switcher.vue', greek: 'Ελληνικά, Αλλαγή γλώσσας', english: 'English, Change language' },
+  { design: 'webside', width: 390, store: 'empty', userAgent: PHONE, script: 'components/variants/webside/Language/Switcher.vue', greek: 'Ελληνικά, Αλλαγή γλώσσας', english: 'English, Change language' },
+] as const)('the header\'s language control, $design at $width px', ({ design, width, store, userAgent, script, greek, english }) => {
+  const control = (page: Page, name: string | RegExp) => page.locator('header').getByRole('button', { name, exact: true }).filter({ visible: true })
+
+  it('keeps the keyboard\'s focus as it changes the language', async () => {
+    await onPage(design, store, { width, userAgent }, async (page) => {
+      const focused = () => page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.tagName)
+
+      await chooseByKeyboard(page, control(page, greek), 'ArrowDown', /^en$|English/i)
+      await page.waitForURL('**/en/contact')
+      await control(page, english).waitFor()
+      await atRest(page)
+      expect(await focused()).toBe(english)
+
+      await chooseByKeyboard(page, control(page, english), 'ArrowUp', /^el$|Ελληνικά/i)
+      await page.waitForURL(url => url.pathname === '/contact')
+      await control(page, greek).waitFor()
+      await atRest(page)
+      expect(await focused()).toBe(greek)
+    })
+  })
+
+  // A saved language changes the page's without the control (`syncFromUser`). The
+  // default switcher's script comes with its footer, so it is never waited for.
+  it.runIf(script)('stays while the script that draws it in the new language is on its way', async () => {
+    let arrives = () => {}
+    const before = async (visitor: BrowserContext) => {
+      arrives = (await holdBack(visitor, script!)).arrives
+    }
+    await onPage(design, store, { width, userAgent, before }, async (page) => {
+      await page.evaluate(() => void window.useNuxtApp!().$i18n.setLocale('en'))
+      await page.waitForURL('**/en/contact')
+      await page.waitForFunction(() => document.documentElement.lang.startsWith('en'))
+      await atRest(page)
+      expect(await control(page, /Change language|Αλλαγή γλώσσας/).count()).toBe(1)
+
+      arrives()
+      await control(page, english).waitFor()
+    })
+  })
+})
 
 describe.concurrent.each(DESIGNS)('the header in the design %s', (design) => {
   it('takes the answers of a form over it, under the header\'s own document', async () => {
