@@ -2026,6 +2026,12 @@ export const zInvoiceDownloadResponse = z.object({
 })
 
 /**
+ * * `el` - Ελληνικά
+ * * `en` - Αγγλικά
+ */
+export const zLanguageEnum = z.enum(['el', 'en'])
+
+/**
  * * `product` - Προϊόν
  * * `category` - Κατηγορία
  * * `blogPost` - Άρθρο Blog
@@ -4040,6 +4046,32 @@ export const zPublishedPageEntry = z.object({
   key: z.string(),
   kind: zBuilderPageKindEnum,
   updatedAt: z.iso.datetime({ offset: true }),
+})
+
+export const zPushDevice = z.object({
+  id: z.int().readonly(),
+  family: z.string().readonly(),
+  language: z.string().readonly(),
+  created: z.iso.datetime({ offset: true }).readonly(),
+  lastDelivered: z.iso.datetime({ offset: true }).readonly().nullable(),
+  current: z.boolean().readonly(),
+})
+
+export const zPushEndpointRequest = z.object({
+  endpoint: z.string().min(1).max(8192),
+})
+
+export const zPushKeysRequest = z.object({
+  p256dh: z.string().min(1).max(87).regex(/^[A-Za-z0-9_-]+$/),
+  auth: z.string().min(1).max(22).regex(/^[A-Za-z0-9_-]+$/),
+})
+
+export const zPushListRequest = z.object({
+  endpoint: z.string().min(1).max(8192).optional(),
+})
+
+export const zPushSubscribeRequest = z.object({
+  language: zLanguageEnum,
 })
 
 export const zQuoteAppliedPromotion = z.object({
@@ -6553,6 +6585,7 @@ export const zStoreFeatureStates = z.object({
   customerAccounts: zFeatureState,
   blog: zFeatureState,
   blogComments: zFeatureState,
+  webPush: zFeatureState,
   productReviews: zFeatureState,
   accountReviews: zFeatureState,
   favourites: zFeatureState,
@@ -6586,6 +6619,7 @@ export const zStoreFeatures = z.object({
   customerAccounts: z.boolean().readonly(),
   blog: z.boolean().readonly(),
   blogComments: z.boolean().readonly(),
+  webPush: z.boolean().readonly(),
   productReviews: z.boolean().readonly(),
   accountReviews: z.boolean().readonly(),
   favourites: z.boolean().readonly(),
@@ -6922,6 +6956,7 @@ export const zTenantConfig = z.object({
   googleAdsBeginCheckoutLabel: z.string().readonly(),
   googleAdsAddPaymentInfoLabel: z.string().optional(),
   googleAdsPageViewLabel: z.string().readonly(),
+  vapidPublicKey: z.string().optional(),
   indexnowKey: z.string().optional(),
   totpIssuer: z.string().readonly(),
   socialsDiscord: z.string().readonly(),
@@ -10146,6 +10181,12 @@ export const zPublishedPageWritable = z.object({
   embeddedVideos: z.array(z.unknown()),
 })
 
+export const zPushSubscribeRequestWritable = z.object({
+  endpoint: z.string().min(1).max(8192),
+  language: zLanguageEnum,
+  keys: zPushKeysRequest,
+})
+
 export const zQuoteAppliedPromotionWritable = z.object({
   promotionId: z.int(),
   code: z.string().nullable(),
@@ -10507,6 +10548,7 @@ export const zTenantConfigWritable = z.object({
   openaiPixelId: z.string().optional(),
   clarityProjectId: z.string().optional(),
   googleAdsAddPaymentInfoLabel: z.string().optional(),
+  vapidPublicKey: z.string().optional(),
   indexnowKey: z.string().optional(),
 })
 
@@ -14960,6 +15002,36 @@ export const zGetNotificationsByIdsQuery = z.object({
 })
 
 export const zGetNotificationsByIdsResponse = z.array(zNotification)
+
+export const zApiV1NotificationPushDevicesCreateBody = zPushListRequest
+
+export const zApiV1NotificationPushDevicesCreateResponse = z.array(zPushDevice)
+
+export const zApiV1NotificationPushDevicesDestroyPath = z.object({
+  id: z.union([
+    z.string().regex(/^-?\d+$/),
+    z.int(),
+  ]),
+})
+
+/**
+ * No response body
+ */
+export const zApiV1NotificationPushDevicesDestroyResponse = z.void()
+
+export const zApiV1NotificationPushSubscribeCreateBody = zPushSubscribeRequestWritable
+
+/**
+ * No response body
+ */
+export const zApiV1NotificationPushSubscribeCreateResponse = z.void()
+
+export const zApiV1NotificationPushUnsubscribeCreateBody = zPushEndpointRequest
+
+/**
+ * No response body
+ */
+export const zApiV1NotificationPushUnsubscribeCreateResponse = z.void()
 
 export const zListNotificationUserQuery = z.object({
   createdAfter: z.iso.datetime({ offset: true }).optional(),
