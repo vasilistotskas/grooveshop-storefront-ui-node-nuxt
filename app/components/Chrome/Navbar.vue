@@ -42,7 +42,8 @@ defineProps<{
   scrollsAway?: boolean
 }>()
 
-const { locale, t } = useStoreI18n('components/Chrome/Navbar')
+const { t } = useStoreI18n('components/Chrome/Navbar')
+const { partKey: languageKey, onPartHydrated: onLanguageHydrated } = useLocaleKeyUntilHydrated()
 const route = useRoute()
 const localePath = useLocalePath()
 const { $routeBaseName } = useNuxtApp()
@@ -349,16 +350,23 @@ const appTitle = computed(() => tenantStore.storeName || '')
             class="lg:me-1"
           />
 
-          <LazyLanguageSwitcher
+          <!-- A new key draws the switcher anew, which may first have to fetch
+               its script: `Suspense` keeps the old one until the new is drawn. -->
+          <Suspense
             v-if="!hideLanguages && tenantStore.availableLocales.length > 1"
-            :key="locale"
-            compact
-            hydrate-on-interaction
-            class="
-              hidden
-              lg:flex
-            "
-          />
+            suspensible
+          >
+            <LazyLanguageSwitcher
+              :key="languageKey"
+              compact
+              hydrate-on-interaction
+              class="
+                hidden
+                lg:flex
+              "
+              @hydrated="onLanguageHydrated"
+            />
+          </Suspense>
 
           <UColorModeButton
             v-if="!hideColorMode"

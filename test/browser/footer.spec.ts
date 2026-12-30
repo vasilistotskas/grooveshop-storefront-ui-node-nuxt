@@ -7,9 +7,11 @@ import { staticChildId } from '../../shared/builder/staticParts'
 import type { BuilderDocument, BuilderNode } from '../../shared/types/builder'
 import { BROWSER_ACCEPT, requestAs, sendJson } from '../helpers/e2e'
 import type { FakeDjangoHandler } from '../helpers/e2e'
+import { atRest } from './atRest'
 import { editedGroup, editorStoreUpstream } from './editorStore'
 import { answering, node, opening, section, under } from './elementPages'
 import { TOKEN, infoStoreUpstream } from './infoStore'
+import { chooseByKeyboard, live } from './keyboardLanguage'
 import { DESIGNS, faults, wordOf } from './store'
 import type { Design } from './store'
 import { startStorefront } from './storefront'
@@ -126,6 +128,31 @@ it.each([
     await page.locator('header nav[aria-label="Πλοήγηση"]').waitFor({ state: 'attached' })
     expect(await page.locator('footer').textContent()).toContain('Με επιφύλαξη παντός δικαιώματος')
     expect(await page.locator('[data-footer-newsletter]').first().textContent()).toContain('Μείνε ενημερωμένος')
+  })
+})
+
+// A live footer translates itself, so what was typed in it stays. The default
+// design's phone header has no language control: its footer has one.
+it.each([
+  { design: 'default', width: 1440, store: 'today', userAgent: undefined, chooser: 'header' },
+  { design: 'default', width: 390, store: 'empty', userAgent: PHONE, chooser: 'footer' },
+  { design: 'webside', width: 1440, store: 'today', userAgent: undefined, chooser: 'header' },
+  { design: 'webside', width: 390, store: 'empty', userAgent: PHONE, chooser: 'header' },
+] as const)('keeps what was typed in the newsletter as the keyboard changes the language, $design at $width px', async ({ design, width, store, userAgent, chooser }) => {
+  await onPage(design, store, { width, userAgent }, async (page) => {
+    const email = page.locator('[data-footer-newsletter] input[type="email"]')
+    await email.scrollIntoViewIfNeeded()
+    await live(page, email)
+    await email.focus()
+    await page.keyboard.type('shopper@example.com')
+
+    await chooseByKeyboard(page, page.locator(chooser).getByRole('button', { name: /Αλλαγή γλώσσας/ }).filter({ visible: true }), 'ArrowDown', /^en$|English/i)
+    await page.waitForURL('**/en/contact')
+
+    const translated = page.locator('[data-footer-newsletter]').getByRole('textbox', { name: 'Email address' })
+    await translated.waitFor()
+    await atRest(page)
+    expect(await translated.inputValue()).toBe('shopper@example.com')
   })
 })
 

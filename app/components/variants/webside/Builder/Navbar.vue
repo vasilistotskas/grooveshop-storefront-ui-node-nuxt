@@ -29,7 +29,8 @@ const searchServing = useGatedRoute('/search')
 const tabBarCart = useTabBarCart()
 const savedPostsServing = useGatedRoute('/account/favourites/posts')
 const localePath = useLocalePath()
-const { locale, t } = useStoreI18n('components/variants/webside/Builder/Navbar')
+const { t } = useStoreI18n('components/variants/webside/Builder/Navbar')
+const { partKey: languageKey, onPartHydrated: onLanguageHydrated } = useLocaleKeyUntilHydrated()
 
 const handleScroll = () => {
   isScrolled.value = window.scrollY > 0
@@ -145,17 +146,23 @@ onMounted(() => {
                    a phone that squeezed the logo to nothing and, with the
                    notifications bell of a signed-in shopper, pushed the
                    row past the viewport. Below `sm` it keeps only the
-                   flag, which the aria-label names. -->
-              <LazyWebsideLanguageSwitcher
+                   flag, which the aria-label names. `Suspense`: as in
+                   `Page/Navbar`. -->
+              <Suspense
                 v-if="tenantStore.isMultilingual"
-                :key="locale"
-                hydrate-on-interaction
-                class="
-                  max-sm:pe-3
-                  max-sm:*:data-[slot=trailing]:hidden
-                  max-sm:*:data-[slot=value]:hidden
-                "
-              />
+                suspensible
+              >
+                <LazyWebsideLanguageSwitcher
+                  :key="languageKey"
+                  hydrate-on-interaction
+                  class="
+                    max-sm:pe-3
+                    max-sm:*:data-[slot=trailing]:hidden
+                    max-sm:*:data-[slot=value]:hidden
+                  "
+                  @hydrated="onLanguageHydrated"
+                />
+              </Suspense>
               <ClientOnly>
                 <LazyWebsideUserNotificationsBell v-if="loggedIn" />
                 <template #fallback>
