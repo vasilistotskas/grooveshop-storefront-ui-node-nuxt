@@ -86,6 +86,24 @@ describe('PageSection/Faq', () => {
     expect([link.text(), link.attributes('href')]).toEqual([texts.t('contact'), '/contact'])
   })
 
+  it('opens the bare link as the merchant set it, with its own look', async () => {
+    const wrapper = await mountFaq({ contactButton: { target: true, rel: true } })
+
+    expect(wrapper.findComponent({ name: 'UButton' }).exists()).toBe(false)
+    const link = wrapper.find('h2 + p a')
+    expect([link.text(), link.attributes('target'), link.attributes('rel')]).toEqual([texts.t('contact'), '_blank', 'sponsored noopener noreferrer'])
+  })
+
+  it.each([
+    ['a switch that is off', { block: false, target: false }],
+    ['a picture that is gone', { avatar: { src: { status: 'missing' } } }],
+  ])('keeps the bare link for %s', async (_, contactButton) => {
+    const wrapper = await mountFaq({ contactButton })
+
+    expect(wrapper.findComponent({ name: 'UButton' }).exists()).toBe(false)
+    expect(wrapper.find('h2 + p a').attributes('target')).toBeUndefined()
+  })
+
   it('draws the button when only an avatar is set on the contact part', async () => {
     const wrapper = await mountFaq({ contactButton: { avatar: { text: 'GS' } } })
 

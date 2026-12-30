@@ -279,6 +279,8 @@ beforeEach(() => {
 const dress = (node: BuilderNode, type: string, look: Look, ownPart?: Record<string, unknown>): BuilderNode => {
   const { parts, ...own } = look
   const isTarget = nodeType(node) === type
+  const unknown = isTarget ? Object.keys(parts ?? {}).filter(slot => !Object.keys(node.blocks ?? {}).some(id => id.endsWith(`-${slot}`))) : []
+  if (unknown.length > 0) throw new Error(`${type} has no part ${unknown.join(', ')}`)
   return {
     ...node,
     settings: { ...node.settings, ...FILL[nodeType(node)], ...(isTarget && own), ...ownPart },

@@ -16,10 +16,11 @@ import type { AccordionItem } from '@nuxt/ui'
  *
  * The link to the contact page is the `contactButton` part
  * (`useButtonElement`): it stays the sentence's own link, in the text's
- * place, while the merchant chooses no colour, style, size, icon or other
- * button setting. The sentence is the part's: hide the part and the whole
- * sentence goes, so no text is left that points nowhere. A subheading takes
- * the sentence's place.
+ * place, while the merchant sets nothing of it that shows (a colour, a style,
+ * a size, an icon, a picture, a width); how it opens is the link's as well.
+ * The sentence is the part's: hide the part and the whole sentence goes, so
+ * no text is left that points nowhere. A subheading takes the sentence's
+ * place.
  */
 const props = defineProps<{
   heading?: string
@@ -44,8 +45,18 @@ const contact = computed(() => buttonElement(
   { label: t('contact'), to: localePath('contact') },
 ))
 
-/** The sentence's own link: the merchant chose no colour, style, size, icon or other button setting, and it leads somewhere. */
-const ownLink = computed(() => !!contact.value && contact.value.ownLook && contact.value.ownSize && !contact.value.icon && !contact.value.action && !contact.value.more)
+/** What the merchant set of it besides, that shows: how it opens (`target`, `rel`) and what is off or empty do not. */
+const dressed = computed(() => Object.entries(contact.value?.more ?? {}).some(([name, value]) => name !== 'target' && name !== 'rel' && (value === true || hasContent(value))))
+
+/** The sentence's own link: the merchant set nothing of it that shows, and it leads somewhere. */
+const ownLink = computed(() => !!contact.value && contact.value.ownLook && contact.value.ownSize && !contact.value.icon && !contact.value.action && !dressed.value)
+
+/** How that link opens, as the button would. */
+const linkTo = useLinkTo()
+const opening = computed(() => {
+  const { target, rel } = contact.value?.more ?? {}
+  return settingProps('button', { target, rel }, { linkTo, avatarPicture: undefined, slots: new Set() })
+})
 
 /**
  * On the editor's preview the question that is picked opens, as the canvas
@@ -123,7 +134,7 @@ useSchemaOrg(
           <template #contact>
             <ULink
               v-if="ownLink"
-              v-bind="contact.mark"
+              v-bind="{ ...contact.mark, ...opening }"
               :data-builder-text="mark.text('/label')"
               :to="contact.to"
               class="
