@@ -190,14 +190,15 @@ describe('the presence notice', () => {
     api.routes({ '/api/builder/presence': () => ({ documents: { 'template:home': [entry(9, 'Nikos'), entry(9, 'Nikos', 'Claude')] } }) })
     const wrapper = await mountSuspended(BuilderPresenceNotice, { route: false })
     await flushPromises()
-    const observer = new MutationObserver(() => {})
+    const changes: MutationRecord[] = []
+    const observer = new MutationObserver(records => changes.push(...records))
     observer.observe(wrapper.find('[role="status"]').element, { subtree: true, childList: true, characterData: true, attributes: true })
 
     await vi.advanceTimersByTimeAsync(BUILDER_PRESENCE_HEARTBEAT_MS)
     await flushPromises()
 
     expect(api.callsTo('/api/builder/presence')).toHaveLength(2)
-    expect(observer.takeRecords()).toEqual([])
+    expect([...changes, ...observer.takeRecords()]).toEqual([])
     observer.disconnect()
   })
 
