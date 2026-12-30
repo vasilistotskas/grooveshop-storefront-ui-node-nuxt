@@ -1,3 +1,9 @@
+## [3.455.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.455.0...v3.455.1) (2026-12-30)
+
+### Bug Fixes
+
+* **builder:** a double click in the preview opens the text it was made on ([#1017](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/1017)) ([cfd4a49](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/cfd4a49ba96d5a42015d6a8808038b05dc8ea0a5))
+
 # [3.455.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.454.0...v3.455.0) (2026-12-30)
 
 ### Features
