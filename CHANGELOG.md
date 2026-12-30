@@ -1,3 +1,10 @@
+## [3.455.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.455.1...v3.455.2) (2026-12-30)
+
+### Bug Fixes
+
+* **builder:** the editor's top bar fits a laptop and a tablet ([#1020](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/1020)) ([0df368f](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/0df368fca3bea44aee3032beb9463e77cb3be283)), closes [#1016](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/1016)
+* **header:** the language button follows a language change made elsewhere ([#1015](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/1015)) ([369b874](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/369b8743b659d2c10dd6531fd68352476f66a9da)), closes [#1014](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/1014)
+
 ## [3.455.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.455.0...v3.455.1) (2026-12-30)
 
 ### Bug Fixes

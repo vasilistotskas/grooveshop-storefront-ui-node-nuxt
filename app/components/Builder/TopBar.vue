@@ -86,9 +86,9 @@ const tools = computed(() => [
     : []),
 ])
 const menu = computed<DropdownMenuItem[][]>(() => [
-  ...(narrow.value
-    ? [...(tools.value.length ? [tools.value] : []), [{ type: 'label' as const, label: `${props.session.staff.name}, ${t(`role.${props.session.staff.role}`)}` }]]
-    : []),
+  ...(narrow.value && tools.value.length ? [tools.value] : []),
+  // The bar lets go of the name where it has no room for it, so the menu always says it.
+  [{ type: 'label' as const, label: `${props.session.staff.name}, ${t(`role.${props.session.staff.role}`)}` }],
   [{ label: t('signOut'), icon: 'i-lucide-log-out', onSelect: () => emit('signOut') }],
 ])
 </script>
@@ -116,7 +116,9 @@ const menu = computed<DropdownMenuItem[][]>(() => [
     <span
       class="
         hidden truncate font-semibold
+        max-lg:max-w-48
         sm:inline
+        lg:max-w-max lg:shrink-0 lg:grow-100 lg:basis-32
       "
     >
       {{ tenantStore.storeName }}
@@ -139,7 +141,7 @@ const menu = computed<DropdownMenuItem[][]>(() => [
     <div
       class="
         flex min-w-0 flex-1 items-center gap-1
-        lg:w-64 lg:flex-none
+        lg:min-w-40 lg:shrink-100 lg:grow-0 lg:basis-64
       "
     >
       <BuilderDocumentSwitcher class="min-w-0" />
@@ -151,11 +153,30 @@ const menu = computed<DropdownMenuItem[][]>(() => [
     </div>
     <BuilderLocaleSwitcher />
 
+    <!--
+      The bar is one line from `lg`. This half asks for 44rem, so that the save status is whole (offline, with
+      the assistant's word and its mark, it needs 43.9rem): the page picker gives way for it, then the store's
+      name down to 8rem, then the half itself, down to 28rem. It
+      lets go of the rest by the room it has, and the person's name takes only what is left over. Who only
+      looks has few controls, and keeps the name.
+
+      Its thresholds, here and in `Builder/History.vue`, measured in Greek, whose texts are the longest:
+      Each figure includes the 2.25rem of the assistant's mark while it works.
+      33rem, the status's text: the bar with "saved" needs 32.4rem.
+      48rem (`3xl`), the shortcut's keys: with them, the bar offline needs 47.9rem.
+      53rem, Retry's word: after a failed save, with it and the keys, the bar needs 52.8rem.
+      52rem, the person's name and role: under it, too little is left over to read them.
+    -->
     <div
       class="
-        ms-auto flex flex-wrap items-center gap-1
-        max-lg:w-full max-lg:justify-end
+        ms-auto flex flex-wrap items-center justify-end gap-1
+        max-lg:w-full
+        lg:flex-nowrap
       "
+      :class="store.canEdit ? `
+        @container/actions
+        lg:min-w-md lg:grow lg:basis-176
+      ` : 'min-w-0'"
     >
       <UPopover v-if="!store.canEdit">
         <UButton
@@ -163,7 +184,10 @@ const menu = computed<DropdownMenuItem[][]>(() => [
           color="neutral"
           variant="soft"
           size="sm"
-          class="max-lg:me-auto"
+          class="
+            max-lg:me-auto
+            lg:shrink-0
+          "
           :label="t('viewOnly.label')"
         />
         <template #content>
@@ -204,11 +228,17 @@ const menu = computed<DropdownMenuItem[][]>(() => [
             :aria-label="assistantName"
             @click="() => assistant.show()"
           >
-            <span class="max-xl:sr-only">{{ assistantName }}</span>
+            <span
+              class="
+                max-lg:sr-only
+                @max-xl/actions:sr-only
+              "
+            >{{ t('assistant') }}</span>
             <span
               class="
                 flex items-center gap-0.5
-                max-xl:hidden
+                max-lg:hidden
+                @max-3xl/actions:hidden
               "
             >
               <UKbd value="meta" />
@@ -242,6 +272,9 @@ const menu = computed<DropdownMenuItem[][]>(() => [
         :show="narrow && Boolean(assistant.review)"
         color="warning"
         inset
+        :ui="narrow ? undefined : { root: store.canEdit ? `
+          max-w-max min-w-12 grow basis-12
+        ` : `min-w-12 shrink-100` }"
       >
         <UDropdownMenu
           :items="menu"
@@ -259,6 +292,7 @@ const menu = computed<DropdownMenuItem[][]>(() => [
             v-else
             color="neutral"
             variant="ghost"
+            class="min-w-0"
             :aria-label="t('account', { name: session.staff.name })"
           >
             <UAvatar
@@ -269,6 +303,7 @@ const menu = computed<DropdownMenuItem[][]>(() => [
               class="
                 hidden min-w-0 text-start
                 lg:block
+                @max-[52rem]/actions:hidden
               "
             >
               <span class="block truncate text-sm font-medium">{{ session.staff.name }}</span>
