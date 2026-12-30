@@ -168,7 +168,7 @@ const LOOKS: Record<string, readonly Record<string, unknown>[]> = {
   blog_posts_list: [{ look: 'magazine' }],
   blog_categories: [{ layout: 'tiles' }, { layout: 'tiles', look: 'bold' }],
   // Its link to the contact page stands where the line under the heading would.
-  faq: [{ subheading: undefined }],
+  faq: [{ subheading: undefined }, { multiple: true }],
   store_assurances: [{ layout: 'card' }],
   newsletter_signup: [{ look: 'bold' }],
   features_grid: [{ look: 'magazine' }, { layout: 'uneven' }],
@@ -183,6 +183,10 @@ const NOT_DRAWN: Readonly<Record<string, readonly string[]>> = {
   faq: ['button /avatar/text (sec-contactButton)'],
   form: ['button /avatar/text (el-submitButton)'],
 }
+/** What shows the panel of one of its items at a time: the item that is picked opens. */
+const OPENS_THE_PICKED = ['faq', 'accordion', 'stepper', 'tabs']
+/** What to pick to see all a node holds: each of its items, where it shows one at a time. */
+const picksOf = (type: string, node: BuilderNode): (string | null)[] => OPENS_THE_PICKED.includes(type) ? [null, ...node.blockOrder!] : [null]
 const DESIGNS = { default: 'test', webside: 'webside', ekfyseosfyteias: 'ekfyseosfyteias' } as const
 
 const wordsOf = (id: string, pointer: SettingsPointer) => `«${id}${pointer}»`
@@ -213,6 +217,8 @@ function textsOf(node: BuilderNode, id: string): Text[] {
   ]
 }
 
+/** In a panel that is closed (`hidden`, whichever way). */
+const closed = (element: Element) => element.closest('[hidden]') !== null
 const unheard = (element: Element) => element.closest('[aria-hidden="true"]') !== null
 /**
  * Where each text shows, and whether a press there types that text over. What
@@ -221,7 +227,7 @@ const unheard = (element: Element) => element.closest('[aria-hidden="true"]') !=
  */
 const placesOf = (texts: readonly Text[]) => texts.flatMap(text =>
   [...document.body.querySelectorAll('*')]
-    .filter(element => !['SCRIPT', 'STYLE'].includes(element.tagName) && !unheard(element) && !element.closest('.sr-only')
+    .filter(element => !['SCRIPT', 'STYLE'].includes(element.tagName) && !unheard(element) && !closed(element) && !element.closest('.sr-only')
       && [...element.childNodes].some(child => child instanceof globalThis.Text && child.data.includes(wordsOf(text.id, text.pointer))))
     .map((place) => {
       const found = textAt(place)
@@ -395,11 +401,14 @@ describe('every translatable text of every block is typed over where it stands',
       for (const loggedIn of type === 'loyalty_hero' ? [false, true] : [false]) {
         for (const look of [{}, ...(LOOKS[type] ?? [])]) {
           session.loggedIn = loggedIn
-          const { wrapper, texts, places } = await draw(design, sectionNode(type, look))
-          expect(markedUnheard(), JSON.stringify(look)).toEqual([])
-          drawn.push(...places)
-          wanted.push(...texts)
-          wrapper.unmount()
+          const node = sectionNode(type, look)
+          for (const pick of picksOf(type, node)) {
+            const { wrapper, texts, places } = await draw(design, node, { pick })
+            expect(markedUnheard(), JSON.stringify(look)).toEqual([])
+            drawn.push(...places)
+            wanted.push(...texts)
+            wrapper.unmount()
+          }
         }
       }
       expectEveryText(wanted, drawn, NOT_DRAWN[type])
@@ -410,7 +419,7 @@ describe('every translatable text of every block is typed over where it stands',
       const wanted: Text[] = []
       for (const look of entry.looks ?? [{}]) {
         // What opens is drawn closed too, as its button is then.
-        for (const pick of entry.opens ? [null, 'el'] : [null]) {
+        for (const pick of entry.opens ? [null, 'el'] : picksOf(entry.type, elementNode(entry, look).blocks!.el!)) {
           const { wrapper, texts, places } = await drawElement(design, entry, look, pick)
           expect(markedUnheard(), JSON.stringify(look)).toEqual([])
           drawn.push(...places)
