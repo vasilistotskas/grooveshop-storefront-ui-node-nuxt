@@ -123,7 +123,7 @@ async function onSubmit() {
                   v-for="(req, index) in passwordStrengthRequirements"
                   :key="index"
                   class="flex items-center gap-2 text-xs"
-                  :class="req.met ? 'text-success' : `
+                  :class="req.met ? 'text-toned' : `
                     text-gray-500
                     dark:text-gray-200
                   `"
@@ -131,6 +131,7 @@ async function onSubmit() {
                   <UIcon
                     :name="req.met ? 'i-heroicons-check-circle' : 'i-heroicons-x-circle'"
                     class="size-4 shrink-0"
+                    :class="{ 'text-success': req.met }"
                   />
                   <span>{{ req.text }}</span>
                 </li>

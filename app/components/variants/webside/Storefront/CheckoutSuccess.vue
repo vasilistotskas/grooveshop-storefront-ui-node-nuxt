@@ -285,9 +285,15 @@ const orderItemColumns: TableColumn<OrderItemDetail>[] = [
             </div>
           </template>
 
+          <!-- Wider than a phone, so the box that scrolls takes the
+               keyboard and says what it holds, as the Blog's tables do
+               (`wrapTables`, `shared/utils/html.ts`). -->
           <UTable
             :data="orderItems"
             :columns="orderItemColumns"
+            role="group"
+            tabindex="0"
+            :aria-label="t('order.items')"
             :ui="{
               root: 'overflow-auto',
               base: 'min-w-full overflow-auto',

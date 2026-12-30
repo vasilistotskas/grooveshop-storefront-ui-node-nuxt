@@ -1,3 +1,22 @@
+## [3.455.3](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.455.2...v3.455.3) (2026-12-30)
+
+### Bug Fixes
+
+* **a11y:** read and reach webside's account and order confirmation ([#1021](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/1021)) ([682dce1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/682dce1e6b4f22badc87b177907e636a4a361933)), closes [#1019](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/1019)
+
+## [3.455.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.455.1...v3.455.2) (2026-12-30)
+
+### Bug Fixes
+
+* **builder:** the editor's top bar fits a laptop and a tablet ([#1020](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/1020)) ([0df368f](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/0df368fca3bea44aee3032beb9463e77cb3be283)), closes [#1016](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/1016)
+* **header:** the language button follows a language change made elsewhere ([#1015](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/1015)) ([369b874](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/369b8743b659d2c10dd6531fd68352476f66a9da)), closes [#1014](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/1014)
+
+## [3.455.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.455.0...v3.455.1) (2026-12-30)
+
+### Bug Fixes
+
+* **builder:** a double click in the preview opens the text it was made on ([#1017](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/1017)) ([cfd4a49](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/cfd4a49ba96d5a42015d6a8808038b05dc8ea0a5))
+
 # [3.455.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.454.0...v3.455.0) (2026-12-30)
 
 ### Features

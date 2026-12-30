@@ -3,11 +3,14 @@ import { createRequire } from 'node:module'
 import type { AxeResults, RunOptions } from 'axe-core'
 import type { BrowserContext, Locator, Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import type { ExpectStatic } from 'vitest'
 import el from '../../app/builder/labels/el.json'
-import { accountStoreUpstream, signIn } from './accountStore'
+import { ACCOUNT_PAGES, ARRIVAL, FILLED, FILLED_PAGES, NO_APP, signIn } from './accountStore'
 import { BLOG_PAGES } from './blogStore'
+import { CONFIRMATION } from './checkoutStore'
 import { KNOWN_FINDINGS, MENUS } from './knownFindings'
 import { INFO_PAGES } from './infoStore'
+import { RESET_KEY, signInStoreUpstream } from './signInStore'
 import { LISTINGS } from './listingStore'
 import { productAddress } from './productStore'
 import { BADGE_LINK, CHROME_PATH, DRESSED, SCHEMA, faults, PAGE_SECTIONS, sectionPath, startPath, starts } from './store'
@@ -142,7 +145,7 @@ export async function show(page: Page, viewport: { width: number, height: number
 }
 
 /** What axe finds in high contrast (`accessibility.css`), in the designs that offer it, light and dark. */
-async function checkHighContrast(page: Page, design: Design, scope: Scope): Promise<Checked[]> {
+async function checkHighContrast(expect: ExpectStatic, page: Page, design: Design, scope: Scope): Promise<Checked[]> {
   if (!WITH_HIGH_CONTRAST.includes(design)) return []
   await page.evaluate(() => document.documentElement.classList.add('a11y-contrast'))
   const checked: Checked[] = []
@@ -224,8 +227,86 @@ function expectOnlyKnown(design: Design, section: string, checked: Checked[]) {
 
 const undecidedContrast = (checked: Checked[]) => checked.map(({ state, undecided }) => `${state} ${undecided}`).join(', ')
 
-/** What a signed-in shopper has: the cart, the checkout and the account's pages, as a store that saved none of them has them. */
-const SHOPPER_PAGES = ['/cart', '/checkout', '/account', '/account/orders', '/account/addresses', '/account/addresses/new', '/account/favourites/products', '/account/favourites/posts', '/account/reviews', '/account/email']
+/**
+ * What a page shows once it has what it asked Django for, or once it is drawn, where its answer is an empty list
+ * that shows nothing. The scan waits for all of it: what has not come is not read.
+ */
+type Shows = (main: Locator, design: Design) => Locator[]
+
+const words = (...wanted: (string | RegExp)[]): Shows => main => wanted.map(text => main.getByText(text).filter({ visible: true }))
+
+/** For the pages whose words differ in webside's design. */
+const inWebside = (webside: Shows, others: Shows): Shows => (main, design) => (design === 'webside' ? webside : others)(main, design)
+
+const CHECKOUT_PAGES = ['/cart', '/checkout', CONFIRMATION] as const
+
+const SHOWS: Record<(typeof CHECKOUT_PAGES)[number] | (typeof ACCOUNT_PAGES)[number], Shows> = {
+  '/cart': words('Προϊόν 1'),
+  '/checkout': words('Μαρία Παπαδοπούλου'),
+  [CONFIRMATION]: words('7200123456'),
+  '/account': inWebside(words(/XP μέχρι την επόμενη βαθμίδα/), words('#1')),
+  '/account/orders': words('#2'),
+  '/account/orders/1': words('Η παραγγελία στάλθηκε', 'Υπαναχώρηση από τη σύμβαση εδώ', '7200123456'),
+  '/account/addresses': words('Ερμού 12'),
+  // The countries are in the list of the closed picker alone.
+  '/account/addresses/new': main => [main.locator('option', { hasText: 'Ελλάδα' })],
+  '/account/addresses/1/edit': words('Κύρια'),
+  '/account/favourites/products': words('Προϊόν 2'),
+  '/account/favourites/posts': words('Άρθρο 2'),
+  '/account/reviews': words('Κριτική 2'),
+  '/account/notifications': words('Καμία ειδοποίηση'),
+  '/account/loyalty': inWebside(words(/Δείτε 3 βαθμίδες/), words('Πόντοι από την παραγγελία #1001')),
+  '/account/gift-cards': words(/Δεν (έχεις ακόμα|έχετε συνδεδεμένες) δωροκάρτες/),
+  '/account/business': words(/Χονδρική/),
+  '/account/subscriptions': words('Δεν υπάρχουν διαθέσιμα θέματα'),
+  '/account/settings': words('Ελλάδα'),
+  // No export yet: an empty list draws nothing of its own.
+  '/account/settings/privacy': words(/αντίγραφο σε JSON/),
+  '/account/security': words('YubiKey 5C', 'new@example.com'),
+  '/account/email': words('new@example.com'),
+  '/account/password/change': words('Τρέχων κωδικός'),
+  '/account/providers': main => [main.getByRole('button', { name: /λογαριασμού Google/ })],
+  '/account/sessions': words(/Chrome/),
+  '/account/2fa': words('YubiKey 5C'),
+  '/account/2fa/totp/activate': inWebside(words('Σάρωσε τον κωδικό QR'), words(/JBSW/)),
+  '/account/2fa/totp/deactivate': words(/Η απενεργοποίηση του TOTP/),
+  '/account/2fa/recovery-codes': inWebside(words('10 διαθέσιμοι κωδικοί'), words('12345670')),
+  '/account/2fa/recovery-codes/generate': words(/10 (διαθέσιμους )?κωδικ/),
+  '/account/2fa/webauthn': words('YubiKey 5C'),
+  '/account/2fa/webauthn/add': main => [main.getByRole('textbox').first()],
+}
+
+const FILLED_SHOWS: Record<(typeof FILLED_PAGES)[number], Shows> = {
+  '/account': inWebside(words('Μέγιστη βαθμίδα!'), words('#1')),
+  '/account/notifications': words('Ειδοποίηση 2'),
+  '/account/gift-cards': words('GC-TEST-0001'),
+  '/account/subscriptions': words('Θέμα 2'),
+  '/account/settings/privacy': words('Λήψη αρχείου'),
+  '/account/providers': main => [main.getByRole('button', { name: /Google shopper@example\.com/ })],
+}
+
+interface Visit {
+  path: string
+  /** The store it is opened at, by its first word. */
+  under?: string
+  shows: Shows
+}
+
+/**
+ * What a signed-in shopper has, as a store that saved none of them has them: the cart, the checkout, the order's
+ * confirmation and every page of the account; the lists with nothing in them again with something (`FILLED`).
+ */
+const SHOPPER_PAGES: readonly Visit[] = [
+  // The page that sets an app up is there for who has none.
+  ...[...CHECKOUT_PAGES, ...ACCOUNT_PAGES].map(path => ({ path, under: path === '/account/2fa/totp/activate' ? NO_APP : undefined, shows: SHOWS[path] })),
+  ...FILLED_PAGES.map(path => ({ path, under: FILLED, shows: FILLED_SHOWS[path] })),
+]
+
+/** The pages a visitor who is not signed in has: where they sign in, and where the link of a password-reset mail leads. */
+const GUEST_PAGES: readonly Visit[] = [
+  { path: '/account/login', shows: main => [main.getByRole('button', { name: /Google/ })] },
+  { path: `/account/password/reset/key/${RESET_KEY}`, shows: main => [main.locator('input[autocomplete="new-password"]').first()] },
+]
 
 /**
  * The whole check of one design. Each design has a spec file of its own
@@ -234,7 +315,8 @@ const SHOPPER_PAGES = ['/cart', '/checkout', '/account', '/account/orders', '/ac
  */
 export function describeAccessibility(design: Design): void {
   beforeAll(async () => {
-    storefront = await startStorefront({ upstream: accountStoreUpstream })
+    // The account's store, which also knows the key of a password-reset link.
+    storefront = await startStorefront({ upstream: signInStoreUpstream })
     visitor = await returningVisitor(design)
   })
 
@@ -257,7 +339,7 @@ export function describeAccessibility(design: Design): void {
       const drawn = await page.locator('main#main-content').evaluate((main, wordless) => wordless
         ? [...main.querySelectorAll(wordless)].some(element => element.getBoundingClientRect().height > 0)
         : (main as HTMLElement).innerText.trim() !== '' || main.querySelector('img') !== null, WORDLESS[type])
-      const highContrast = await checkHighContrast(page, design, '#main-content')
+      const highContrast = await checkHighContrast(expectHere, page, design, '#main-content')
       await page.close()
 
       expect(drawn, 'the section draws something').toBe(true)
@@ -284,7 +366,7 @@ export function describeAccessibility(design: Design): void {
       await page.close()
       const plain = await open(visitor, storefront.url(design, CHROME_PATH))
       await plain.evaluate(AXE)
-      const highContrast = await checkHighContrast(plain, design, { exclude: ['#main-content'] })
+      const highContrast = await checkHighContrast(expectHere, plain, design, { exclude: ['#main-content'] })
       await plain.close()
 
       expectOnlyKnown(design, MENUS, [...checked, ...highContrast])
@@ -338,7 +420,7 @@ export function describeAccessibility(design: Design): void {
 
   /** The product's picture viewer, which the product page's check looks at closed: light and dark, on a desktop and a phone. */
   describe.concurrent.each([design])('the picture viewer of %s, open', (design) => {
-    it('has no finding', async () => {
+    it('has no finding', async ({ expect: expectHere }) => {
       const page = await open(visitor, storefront.url(design, productAddress('offered')))
       await page.evaluate(AXE)
       await show(page, DEVICES[0][1], 'light')
@@ -351,7 +433,7 @@ export function describeAccessibility(design: Design): void {
           checked.push(await check(page, `${device} ${scheme}`, '[role=dialog]'))
         }
       }
-      checked.push(...await checkHighContrast(page, design, '[role=dialog]'))
+      checked.push(...await checkHighContrast(expectHere, page, design, '[role=dialog]'))
       await page.close()
 
       expect([
@@ -362,42 +444,90 @@ export function describeAccessibility(design: Design): void {
   })
 
   describe.concurrent.each([design])('the pages of a shopper of %s', (design) => {
-    /** Every state of a page, each finding with where it is. */
-    async function wrongIn(page: Page, path: string): Promise<string[]> {
-      const response = await page.goto(storefront.url(design, path))
+    /** Every state of the whole page, each finding with where it is. */
+    async function wrongIn(expect: ExpectStatic, page: Page, { path, under, shows }: Visit): Promise<string[]> {
+      const where = [under, path].filter(Boolean).join(' ')
+      const response = await page.goto(storefront.url(design, path, under))
       expect([response!.status(), new URL(page.url()).pathname], 'the shopper is let in').toEqual([200, path])
       await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
+      // One at a time: a page may draw its parts in any order, and each is waited for until it is there.
+      for (const part of shows(page.locator('#main-content'), design)) await part.first().waitFor({ state: 'attached' })
+      // What says how strong a new password is shows once one is typed: some of what it asks met, some not.
+      if (path === '/account/password/change' || path.startsWith('/account/password/reset/key/')) {
+        await page.locator('#main-content input[autocomplete="new-password"]').first().fill('abcdefgh')
+      }
       await page.evaluate(AXE)
       const checked: Checked[] = []
       for (const [device, viewport] of DEVICES) {
         for (const scheme of SCHEMES) {
           await show(page, viewport, scheme)
-          checked.push(await check(page, `${device} ${scheme}`, '#main-content'))
+          checked.push(await check(page, `${device} ${scheme}`, 'html'))
         }
       }
-      checked.push(...await checkHighContrast(page, design, '#main-content'))
+      checked.push(...await checkHighContrast(expect, page, design, 'html'))
       await page.close()
-      return checked.flatMap(({ state, findings }) => findings.map(({ detail }) => `${path}, ${state}: ${detail}`))
+      return checked.flatMap(({ state, findings }) => findings.map(({ detail }) => `${where}, ${state}: ${detail}`))
     }
 
-    it('have no finding', async () => {
+    const pages = SHOPPER_PAGES.map(visit => ({ ...visit, named: visit.under ? `${visit.path}, ${visit.under}` : visit.path }))
+
+    it.for(pages)('have no finding at $named', async (visit, { expect: expectHere }) => {
+      // A context of its own: a page may write what the next would read, a cart let go among it.
       const shopper = await storefront.browser.newContext({ locale: 'el-GR', timezoneId: 'Europe/Athens', reducedMotion: 'reduce' })
       await shopper.addInitScript(savesData)
-      await signIn(shopper, storefront.url(design, '/'))
-      const wrong: string[] = []
-      for (const path of SHOPPER_PAGES) wrong.push(...await wrongIn(await shopper.newPage(), path))
+      await shopper.addInitScript(arrival => sessionStorage.setItem('checkout-arrival', arrival), JSON.stringify(ARRIVAL))
+      await signIn(shopper, storefront.url(design, '/', visit.under))
+      const wrong = await wrongIn(expectHere, await shopper.newPage(), visit)
       await shopper.close()
 
-      expect(wrong).toEqual([])
+      expectHere(wrong).toEqual([])
     })
 
-    it('have no finding where they sign in', async () => {
+    it.for(GUEST_PAGES)('have no finding for a visitor at $path', async (visit, { expect: expectHere }) => {
       const guest = await storefront.browser.newContext({ locale: 'el-GR', timezoneId: 'Europe/Athens', reducedMotion: 'reduce' })
       await guest.addInitScript(savesData)
-      const wrong = await wrongIn(await guest.newPage(), '/account/login')
+      const wrong = await wrongIn(expectHere, await guest.newPage(), visit)
       await guest.close()
 
-      expect(wrong).toEqual([])
+      expectHere(wrong).toEqual([])
+    })
+
+    // axe leaves the contrast of a text over a gradient undecided, which passes: webside's loyalty hero is one,
+    // and the line under its bar, said in another colour at the highest level, is read here against every stop.
+    it.runIf(design === 'webside')('reads the highest level on the gradient of the loyalty hero', async ({ expect: expectHere }) => {
+      const shopper = await storefront.browser.newContext({ locale: 'el-GR', reducedMotion: 'reduce' })
+      await shopper.addInitScript(savesData)
+      await signIn(shopper, storefront.url(design, '/', FILLED))
+      const page = await open(shopper, storefront.url(design, '/account', FILLED))
+      const line = page.locator('#main-content').getByText('Μέγιστη βαθμίδα!')
+      await line.waitFor()
+      const unreadable: string[] = []
+      for (const scheme of SCHEMES) {
+        await show(page, DEVICES[0][1], scheme)
+        const { text, grounds } = await line.evaluate((element) => {
+          let card = element
+          while (!getComputedStyle(card).backgroundImage.startsWith('linear-gradient')) card = card.parentElement!
+          const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true })!
+          const painted = (...layers: string[]) => {
+            for (const layer of layers) {
+              canvas.fillStyle = layer
+              canvas.fillRect(0, 0, 1, 1)
+            }
+            return `#${[...canvas.getImageData(0, 0, 1, 1).data.slice(0, 3)].map(channel => channel.toString(16).padStart(2, '0')).join('')}`
+          }
+          const { backgroundImage, backgroundColor } = getComputedStyle(card)
+          const under = [getComputedStyle(document.body).backgroundColor, backgroundColor]
+          return {
+            text: painted(getComputedStyle(element).color),
+            grounds: backgroundImage.match(/(?:rgba?|oklab|oklch|color)\([^()]*\)/g)!.map(stop => painted(...under, stop)),
+          }
+        })
+        expectHere(grounds.length, 'the gradient has stops').toBeGreaterThan(1)
+        unreadable.push(...grounds.filter(ground => contrastRatio(text, ground) < WCAG_AA_TEXT_CONTRAST).map(ground => `${scheme}: ${text} on ${ground}`))
+      }
+      await shopper.close()
+
+      expectHere(unreadable).toEqual([])
     })
 
     it('keeps saved accessibility preferences and the toolbar on checkout and sign-in', async () => {
@@ -566,7 +696,7 @@ export function describeAccessibility(design: Design): void {
           checked.push(await check(page, `${device} ${scheme}`, '#main-content'))
         }
       }
-      const contrast = await checkHighContrast(page, design, '#main-content')
+      const contrast = await checkHighContrast(expect, page, design, '#main-content')
       const black = contrast.length ? await painted(band, 'backgroundColor') : '#000000'
       await page.close()
 

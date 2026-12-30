@@ -3,6 +3,9 @@ const emit = defineEmits(['activateTotp'])
 
 const { t } = useStoreI18n('components/variants/webside/Account/2Fa/Totp/ActivateForm')
 
+// Ties the secret's label to its field.
+const secretId = useId()
+
 const { status, totpSecret, totpSvg, code, loading, isCodeComplete, copySecret: onSecretClick, activate } = await useTotpActivation({
   messages: {
     copied: () => t('copied'),
@@ -81,6 +84,7 @@ const { status, totpSecret, totpSvg, code, loading, isCodeComplete, copySecret: 
 
           <div class="grid w-full gap-3">
             <label
+              :for="secretId"
               class="
                 text-sm font-medium text-primary-950
                 dark:text-primary-50
@@ -90,6 +94,7 @@ const { status, totpSecret, totpSvg, code, loading, isCodeComplete, copySecret: 
             </label>
 
             <UInput
+              :id="secretId"
               :model-value="totpSecret"
               :ui="{
                 root: 'w-full',

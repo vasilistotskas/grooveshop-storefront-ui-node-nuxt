@@ -96,10 +96,8 @@ describe.each(trees(Notifications, WebsideNotifications))('$tree Storefront/Acco
       : `button[aria-label="${to === 'seen' ? messages.actions.mark_seen : messages.actions.mark_unseen}"]`,
   )
 
-  /** The row's button that opens the notification: named by its text in the default, by the title in the webside row. */
-  const openButton = (wrapper: VueWrapper, title: string) => tree === 'default'
-    ? rowOf(wrapper, title).findAll('button').find(button => button.text().includes(title))!
-    : rowOf(wrapper, title).get(`button[aria-label="${title}"]`)
+  /** The row's button that opens the notification, named by its text. */
+  const openButton = (wrapper: VueWrapper, title: string) => rowOf(wrapper, title).findAll('button').find(button => button.text().includes(title))!
 
   async function mountPage() {
     const wrapper = await mountSuspended(C)
@@ -180,6 +178,19 @@ describe.each(trees(Notifications, WebsideNotifications))('$tree Storefront/Acco
     await tabs(wrapper).find(tab => tab.text().includes(messages.filters.seen))!.trigger('mousedown')
 
     expect(replace).toHaveBeenCalledWith({ query: { page: undefined, filter: 'seen' } })
+  })
+
+  it('names a row\'s button in words that are apart, as the row shows them', async () => {
+    const wrapper = await mountPage()
+    const button = openButton(wrapper, 'Η παραγγελία στάλθηκε')
+
+    // What a reader of the markup alone joins: nothing may run into the next word.
+    const walker = document.createTreeWalker(button.element, NodeFilter.SHOW_TEXT)
+    const words: string[] = []
+    while (walker.nextNode()) words.push(walker.currentNode.textContent!.trim())
+    const shown = words.filter(Boolean)
+    expect(shown[0]).toBe('Η παραγγελία στάλθηκε')
+    expect(button.text().replace(/\s+/g, ' ')).toBe(shown.join(' '))
   })
 
   it('opening an unread notification marks it read, refetches, and follows its link', async () => {

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { UAlert, UBadge, UBanner, UButton, UCalendar, UCheckbox, UChip, URadioGroup, UStepper, USwitch, UTabs, UTimeline } from '#components'
+import { UAlert, UBadge, UBanner, UButton, UCalendar, UCheckbox, UChip, URadioGroup, UStepper, USwitch, UTable, UTabs, UTimeline } from '#components'
 
 /**
  * The Nuxt UI theme overrides in `app/app.config.ts`, as rendered —
@@ -199,6 +199,48 @@ describe('a tinted badge', () => {
 
     expect(wrapper.classes().filter(name => /^text-(?:toned|primary|secondary|success|info|warning|error)$/.test(name))).toEqual(['text-toned'])
     expect(wrapper.get('[data-slot=leadingIcon]').classes()).toContain(`text-${color}`)
+  })
+})
+
+/**
+ * Nor a tinted button: in the store's action colour it read 4.05:1, in info
+ * 4.35:1 and in error 3.82:1. It writes in a shade of its colour that reads on
+ * the tint, and its icon has no colour of its own, so a button that colours
+ * itself keeps it. A tinted accent button has a text colour of its own, held
+ * above.
+ */
+describe('a tinted button', () => {
+  const pairs = (['primary', 'success', 'info', 'warning', 'error'] as const).flatMap(color =>
+    (['soft', 'subtle'] as const).map(variant => [color, variant] as const))
+  const colourOf = (classes: string[]) => classes.filter(name => /^(?:dark:)?!?text-(?!(?:xs|sm|base|lg|xl)$)/.test(name))
+
+  it.each(pairs)('writes %s/%s in the colour\'s shade that reads, its icon with it', async (color, variant) => {
+    const wrapper = await mountSuspended(UButton, { props: { color, variant, icon: 'i-lucide-house', label: 'Πίσω' } })
+
+    expect(colourOf(wrapper.get('button').classes())).toEqual([`text-(--ui-${color}-on-tint)`])
+    expect(colourOf(wrapper.get('[data-slot=leadingIcon]').classes())).toEqual([])
+  })
+
+  it.each(pairs)('leaves a %s/%s button that colours itself its own colour, icon and words', async (color, variant) => {
+    const wrapper = await mountSuspended(UButton, { props: { color, variant, trailingIcon: 'i-lucide-x', label: 'Πίσω', class: 'text-error-700 dark:text-error-400' } })
+
+    expect(colourOf(wrapper.get('button').classes())).toEqual(['text-error-700', 'dark:text-error-400'])
+    expect(colourOf(wrapper.get('[data-slot=trailingIcon]').classes())).toEqual([])
+  })
+})
+
+describe('the date of a timeline\'s point', () => {
+  it('is in a text colour that reads, not the dimmed one', async () => {
+    const wrapper = await mountSuspended(UTimeline, { props: { items: [{ date: '1 Ιαν', title: 'Παραλαβή' }] } })
+
+    expect(wrapper.get('[data-slot=date]').classes().filter(name => /^text-(?:dimmed|toned|muted)$/.test(name))).toEqual(['text-toned'])
+  })
+})
+
+describe('the focus ring of a table that scrolls', () => {
+  it('is as strong as a Blog table\'s', async () => {
+    const wrapper = await mountSuspended(UTable, { props: { data: [{ name: 'Προϊόν' }] } })
+    expect(wrapper.get('[data-slot=root]').classes().filter(name => name.startsWith('outline-primary'))).toEqual(['outline-primary'])
   })
 })
 

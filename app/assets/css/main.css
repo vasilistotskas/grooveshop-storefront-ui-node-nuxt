@@ -217,7 +217,7 @@
   --ui-primary-hover: color-mix(in srgb, var(--ui-primary) 85%, black);
   /* The action colour used AS SMALL TEXT (e.g. newsletter band links). A
      store's theme computes it per scheme so it reads at 4.5:1 on the page and
-     on the muted ground (`actionTextOn`, `shared/theme/compile.ts`), not on
+     on the muted ground (`colourTextOn`, `shared/theme/compile.ts`), not on
      a tint or a band of the action or the accent colour,
      keeping the action colour unchanged wherever it already reads; this
      fallback draws the page editor and a page with no store. */
@@ -226,6 +226,15 @@
   --ui-info: var(--ui-color-info-600);
   --ui-warning: var(--ui-color-warning-600);
   --ui-error: var(--ui-color-error-600);
+  /* The words and icon of a tinted (soft, subtle) button, on its own tint,
+     where the colour itself reads under 4.5:1. A store's theme computes each
+     (`colourTextOnTint`, `shared/theme/compile.ts`); these draw the page
+     editor and a page with no store. */
+  --ui-primary-on-tint: color-mix(in oklab, var(--ui-primary) 70%, black);
+  --ui-success-on-tint: color-mix(in oklab, var(--ui-success) 70%, black);
+  --ui-info-on-tint: color-mix(in oklab, var(--ui-info) 70%, black);
+  --ui-warning-on-tint: color-mix(in oklab, var(--ui-warning) 70%, black);
+  --ui-error-on-tint: color-mix(in oklab, var(--ui-error) 70%, black);
   /* The filled stars of a rating: ONE warm amber in every theme, never
      the page's ink or grey. 3.3:1 on the warm Volt ground (a graphic needs 3:1); the
      `.dark` block lightens it. Volt does not redefine it, so both
@@ -400,6 +409,12 @@
   --ui-info: var(--ui-color-info-400);
   --ui-warning: var(--ui-color-warning-400);
   --ui-error: var(--ui-color-error-400);
+  /* The lighter shades read on their own tint over the dark grounds. */
+  --ui-primary-on-tint: var(--ui-primary);
+  --ui-success-on-tint: var(--ui-success);
+  --ui-info-on-tint: var(--ui-info);
+  --ui-warning-on-tint: var(--ui-warning);
+  --ui-error-on-tint: var(--ui-error);
   --ui-rating: #fbbf24;
 }
 

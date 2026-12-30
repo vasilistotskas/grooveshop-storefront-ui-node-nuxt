@@ -1,0 +1,10 @@
+kind: fixed
+area: content
+audience: admin
+feature: null
+el:
+  title: Η πάνω μπάρα του Page Builder χωράει στο λάπτοπ
+  body: Σε οθόνη λάπτοπ, τα κουμπιά πάνω στον Page Builder δεν κόβονται πια. Όταν δεν υπάρχει χώρος, συντομεύει πρώτα ένα μεγάλο όνομα καταστήματος, μετά κρύβεται το όνομά σας και οι λεζάντες κάποιων κουμπιών. Το κουμπί «Δημοσίευση» μένει ολόκληρο.
+en:
+  title: The Page Builder's top bar fits on a laptop
+  body: On a laptop screen, the buttons at the top of the Page Builder are no longer cut off. When room is short, a long store name is shortened first, then your name and the texts of some buttons give way. The Publish button keeps its text.

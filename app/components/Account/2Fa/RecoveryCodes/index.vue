@@ -83,8 +83,8 @@ const epoch = (seconds: number) => new Date(seconds * 1000).toISOString()
         v-for="(code, index) in codes"
         :key="code"
       >
+        <!-- Named by what it shows, so that "click 1 …" finds it. The spaces keep its words apart for a reader of the markup alone. -->
         <button
-          :aria-label="t('copy_code', { code })"
           type="button"
           class="
             flex w-full cursor-pointer items-center gap-2 rounded-[0.75rem]
@@ -97,7 +97,8 @@ const epoch = (seconds: number) => new Date(seconds * 1000).toISOString()
           @click="() => copyCode(code)"
         >
           <span class="text-xs text-toned">{{ index + 1 }}</span>
-          <span>{{ code }}</span>
+          {{ ' ' }}<span>{{ code }}</span>
+          {{ ' ' }}<span class="sr-only">{{ t('copy_code') }}</span>
         </button>
       </li>
     </ol>
@@ -152,7 +153,7 @@ el:
   low:
     title: "Δεν απομένει κανένας κωδικός | Απομένει μόνο {n} κωδικός | Απομένουν μόνο {n} κωδικοί"
     description: Δημιούργησε νέους πριν τελειώσουν, για να μη χάσεις την πρόσβαση στον λογαριασμό σου.
-  copy_code: Αντιγραφή του κωδικού {code}
+  copy_code: Αντιγραφή του κωδικού
   copied_all: Οι κωδικοί αντιγράφηκαν
   copied_one: Ο κωδικός αντιγράφηκε
   actions:
@@ -172,7 +173,7 @@ en:
   low:
     title: "No codes left | Only {n} code left | Only {n} codes left"
     description: Make new ones before they run out, so you never lose access to your account.
-  copy_code: Copy the code {code}
+  copy_code: Copy the code
   copied_all: Codes copied
   copied_one: Code copied
   actions:

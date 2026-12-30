@@ -124,7 +124,6 @@ const filterItems = computed(() => [
             <button
               type="button"
               class="grid min-w-0 flex-1 cursor-pointer gap-1 text-left"
-              :aria-label="extractTranslated(row.notification, 'title', locale)"
               @click="onRowClick(row)"
             >
               <div class="flex items-center gap-2">
@@ -136,7 +135,8 @@ const filterItems = computed(() => [
                 >
                   {{ extractTranslated(row.notification, 'title', locale) }}
                 </h3>
-                <UBadge
+                <!-- The spaces keep the button's name in words: it is made of what the row shows. -->
+                {{ ' ' }}<UBadge
                   v-if="!row.seen"
                   :label="t('badge.new')"
                   color="primary"
@@ -144,7 +144,7 @@ const filterItems = computed(() => [
                   size="xs"
                 />
               </div>
-              <p
+              {{ ' ' }}<p
                 class="
                   text-sm text-neutral-700
                   dark:text-neutral-300
@@ -152,7 +152,7 @@ const filterItems = computed(() => [
               >
                 {{ extractTranslated(row.notification, 'message', locale) }}
               </p>
-              <div
+              {{ ' ' }}<div
                 class="
                   flex flex-wrap items-center gap-2 text-xs text-neutral-700
                   dark:text-neutral-200
@@ -164,7 +164,7 @@ const filterItems = computed(() => [
                   relative
                   numeric="auto"
                 />
-                <span
+                {{ ' ' }}<span
                   v-if="row.notification?.link" class="
                     inline-flex items-center gap-1
                   "

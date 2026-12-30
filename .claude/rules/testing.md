@@ -263,8 +263,14 @@ footer, light and dark, desktop and phone.
 - A new block is covered without a change here. It fails when it draws nothing:
   give it what it needs to show in `FILL` (`store.ts`), as a merchant would.
 - The product filters and the product picture viewer are checked open, on a wide and on a narrow screen, and the pages no section draws
-  (`SHOPPER_PAGES`: the cart, the checkout, the account) as a
-  signed-in shopper has them (`signIn`, `accountStore.ts`), and the sign-in as a guest: all held to every rule.
+  (`SHOPPER_PAGES`: the cart, the checkout, the order's confirmation, every page of the account, and the lists
+  again with something in them) as a signed-in shopper has them (`signIn`, `accountStore.ts`), whole page, one test
+  each, and the sign-in and the new password of a reset link as a guest (`GUEST_PAGES`): all held to every rule. A
+  state a shopper makes (a typed password) is made in `wrongIn`.
+- Each of these pages names what it shows once what it asked for has come (`shows`, a type error without it): the
+  scan waits for that, since it reads only what is drawn. A new state gets its data in the store first.
+- axe leaves a text over a gradient undecided, so a colour that has to read on one needs a test of its own (webside's
+  loyalty hero).
 - `test/unit/source-rules/controls-are-named.spec.ts` holds the names on every page: an icon alone has an
   `aria-label`, and a name of its own keeps the words the control shows. A control beside another needs a 24px
   target: the slider's handle has it in the theme (`app.config.ts`), drawn as before.

@@ -4,6 +4,13 @@ const loyalty = useLoyalty()
 
 const open = ref(false)
 
+const titleButton = useTemplateRef<HTMLButtonElement>('titleButton')
+/** The title opens the slideover through `open`: it has no trigger of its own to give the focus back to. */
+function focusTitle(event: Event) {
+  event.preventDefault()
+  titleButton.value?.focus()
+}
+
 const { data: summary, status: summaryStatus } = loyalty.fetchSummary()
 const { data: tiers, status: tiersStatus } = loyalty.fetchTiers()
 const settings = useLoyaltySettings()
@@ -96,21 +103,12 @@ const ready = computed(() => !loading.value && !error.value && tiers.value && ti
     <!-- Loading State -->
     <USkeleton v-if="loading && !tiers" class="h-24 rounded-xl" />
 
-    <!-- Trigger Card + Slideover -->
-    <USlideover
-      v-else-if="ready"
-      v-model:open="open"
-      :title="t('tier_journey')"
-      :description="t('slideover_description')"
-      side="right"
-      :ui="{
-        content: 'max-w-lg',
-        body: 'space-y-6',
-      }"
-    >
+    <template v-else-if="ready">
+      <!-- `tap-press`: the whole card dips while its title is pressed. -->
       <UCard
         class="
-          group cursor-pointer transition-all duration-200
+          tap-press group relative isolate cursor-pointer transition-all
+          duration-200
           hover:-translate-y-0.5 hover:shadow-lg
         "
         :ui="{
@@ -143,7 +141,28 @@ const ready = computed(() => !loading.value && !error.value && tiers.value && ti
                 dark:text-primary-50
               "
             >
-              {{ t('tier_journey') }}
+              <!--
+                The card's one action, laid over all of it (as `PageSection/CardTitle`'s link is).
+                It must not dip or darken itself while pressed (`main.css` does that to every
+                button): either makes it the box of its own overlay, and the release lands beside it.
+              -->
+              <button
+                ref="titleButton"
+                type="button"
+                aria-haspopup="dialog"
+                class="
+                  cursor-pointer text-left
+                  after:absolute after:inset-0 after:z-1 after:rounded-lg
+                  after:outline-primary
+                  focus-visible:outline-none
+                  focus-visible:after:outline-3
+                  focus-visible:after:-outline-offset-4
+                  active:transform-none! active:filter-none!
+                "
+                @click="() => { open = true }"
+              >
+                {{ t('tier_journey') }}
+              </button>
             </h3>
             <p
               class="
@@ -164,319 +183,331 @@ const ready = computed(() => !loading.value && !error.value && tiers.value && ti
         </div>
       </UCard>
 
-      <template #body>
-        <!-- Tier Progression Stepper -->
-        <div class="space-y-3">
-          <div class="flex items-center gap-2">
-            <UIcon
-              name="i-heroicons-map" class="
-                size-5 text-primary-600
-                dark:text-primary-400
-              "
+      <USlideover
+        v-model:open="open"
+        :title="t('tier_journey')"
+        :description="t('slideover_description')"
+        side="right"
+        :ui="{
+          content: 'max-w-lg',
+          body: 'space-y-6',
+        }"
+        :content="{ onCloseAutoFocus: focusTitle }"
+      >
+        <template #body>
+          <!-- Tier Progression Stepper -->
+          <div class="space-y-3">
+            <div class="flex items-center gap-2">
+              <UIcon
+                name="i-heroicons-map" class="
+                  size-5 text-primary-600
+                  dark:text-primary-400
+                "
+              />
+              <h4
+                class="
+                  font-semibold text-primary-950
+                  dark:text-primary-50
+                "
+              >
+                {{ t('tier_progression') }}
+              </h4>
+            </div>
+
+            <!-- Where the shopper stands, which a press does not change: the tiers' details are the list under it. -->
+            <Steps
+              v-if="tierStepperItems.length > 0"
+              :items="tierStepperItems"
+              :model-value="currentTierIndex"
+              disabled
+              orientation="vertical"
+              color="secondary"
+              size="lg"
+              class="w-full"
             />
-            <h4
-              class="
-                font-semibold text-primary-950
-                dark:text-primary-50
-              "
-            >
-              {{ t('tier_progression') }}
-            </h4>
           </div>
 
-          <!-- Where the shopper stands, which a press does not change: the tiers' details are the list under it. -->
-          <Steps
-            v-if="tierStepperItems.length > 0"
-            :items="tierStepperItems"
-            :model-value="currentTierIndex"
-            disabled
-            orientation="vertical"
-            color="secondary"
-            size="lg"
-            class="w-full"
-          />
-        </div>
+          <USeparator />
 
-        <USeparator />
+          <!-- Tier Details Accordion -->
+          <div class="space-y-3">
+            <div class="flex items-center gap-2">
+              <UIcon
+                name="i-heroicons-information-circle" class="
+                  size-5 text-secondary-600
+                  dark:text-secondary-400
+                "
+              />
+              <h4
+                class="
+                  font-semibold text-primary-950
+                  dark:text-primary-50
+                "
+              >
+                {{ t('tier_details') }}
+              </h4>
+            </div>
 
-        <!-- Tier Details Accordion -->
-        <div class="space-y-3">
-          <div class="flex items-center gap-2">
-            <UIcon
-              name="i-heroicons-information-circle" class="
-                size-5 text-secondary-600
-                dark:text-secondary-400
-              "
-            />
-            <h4
-              class="
-                font-semibold text-primary-950
-                dark:text-primary-50
-              "
+            <UAccordion
+              v-if="tierAccordionItems.length > 0"
+              :items="tierAccordionItems"
+              :default-value="summary?.tier?.id.toString()"
+              type="single"
+              :collapsible="true"
             >
-              {{ t('tier_details') }}
-            </h4>
-          </div>
+              <template #default="{ item }">
+                <div class="flex items-center gap-3">
+                  <ImgWithFallback
+                    v-if="hasTierImage(item.tier)"
+                    :src="getTierImageUrl(item.tier)"
+                    :alt="item.label"
+                    :width="24"
+                    :height="24"
+                    fit="contain"
+                    :background="'transparent'"
+                    class="size-6 shrink-0 object-contain"
+                  />
+                  <span class="font-medium">{{ item.label }}</span>
+                  <UBadge
+                    v-if="isCurrentTier(item.tier)"
+                    :label="t('current')"
+                    color="secondary"
+                    size="sm"
+                    variant="soft"
+                  />
+                  <UBadge
+                    v-else-if="isTierUnlocked(item.tier)"
+                    :label="t('unlocked')"
+                    color="success"
+                    size="sm"
+                    variant="soft"
+                  />
+                  <UBadge
+                    v-else
+                    :label="t('locked')"
+                    color="neutral"
+                    size="sm"
+                    variant="soft"
+                  />
+                </div>
+              </template>
 
-          <UAccordion
-            v-if="tierAccordionItems.length > 0"
-            :items="tierAccordionItems"
-            :default-value="summary?.tier?.id.toString()"
-            type="single"
-            :collapsible="true"
-          >
-            <template #default="{ item }">
-              <div class="flex items-center gap-3">
-                <ImgWithFallback
-                  v-if="hasTierImage(item.tier)"
-                  :src="getTierImageUrl(item.tier)"
-                  :alt="item.label"
-                  :width="24"
-                  :height="24"
-                  fit="contain"
-                  :background="'transparent'"
-                  class="size-6 shrink-0 object-contain"
-                />
-                <span class="font-medium">{{ item.label }}</span>
-                <UBadge
-                  v-if="isCurrentTier(item.tier)"
-                  :label="t('current')"
-                  color="secondary"
-                  size="sm"
-                  variant="soft"
-                />
-                <UBadge
-                  v-else-if="isTierUnlocked(item.tier)"
-                  :label="t('unlocked')"
-                  color="success"
-                  size="sm"
-                  variant="soft"
-                />
-                <UBadge
-                  v-else
-                  :label="t('locked')"
-                  color="neutral"
-                  size="sm"
-                  variant="soft"
-                />
-              </div>
-            </template>
-
-            <template #content="{ item }">
-              <div class="space-y-4 py-2">
-                <p
-                  class="
-                    text-sm text-neutral-700
-                    dark:text-neutral-300
-                  "
-                >
-                  {{ getTierDescription(item.tier) }}
-                </p>
-
-                <!-- Requirements -->
-                <div
-                  class="
-                    rounded-lg bg-neutral-50 p-4
-                    dark:bg-neutral-900
-                  "
-                >
-                  <h5
+              <template #content="{ item }">
+                <div class="space-y-4 py-2">
+                  <p
                     class="
-                      mb-3 flex items-center gap-2 text-sm font-semibold
-                      text-primary-950
-                      dark:text-primary-50
+                      text-sm text-neutral-700
+                      dark:text-neutral-300
                     "
                   >
-                    <UIcon name="i-heroicons-key" class="size-4" />
-                    {{ t('requirements') }}
-                  </h5>
-                  <div class="space-y-2 text-sm">
-                    <div class="flex items-center justify-between">
-                      <span
-                        class="
-                          text-neutral-600
-                          dark:text-neutral-300
-                        "
-                      >{{ t('required_level') }}</span>
-                      <span class="font-semibold">{{ t('level_value', { level: item.tier.requiredLevel }) }}</span>
-                    </div>
-                    <div class="flex items-center justify-between">
-                      <span
-                        class="
-                          text-neutral-600
-                          dark:text-neutral-300
-                        "
-                      >{{ t('min_xp') }}</span>
-                      <span class="font-semibold">{{ item.tier.minXp.toLocaleString(locale) }} XP</span>
-                    </div>
-                    <div
-                      v-if="item.tier.maxXp !== null" class="
-                        flex items-center justify-between
+                    {{ getTierDescription(item.tier) }}
+                  </p>
+
+                  <!-- Requirements -->
+                  <div
+                    class="
+                      rounded-lg bg-neutral-50 p-4
+                      dark:bg-neutral-900
+                    "
+                  >
+                    <h5
+                      class="
+                        mb-3 flex items-center gap-2 text-sm font-semibold
+                        text-primary-950
+                        dark:text-primary-50
                       "
                     >
-                      <span
-                        class="
-                          text-neutral-600
-                          dark:text-neutral-300
+                      <UIcon name="i-heroicons-key" class="size-4" />
+                      {{ t('requirements') }}
+                    </h5>
+                    <div class="space-y-2 text-sm">
+                      <div class="flex items-center justify-between">
+                        <span
+                          class="
+                            text-neutral-600
+                            dark:text-neutral-300
+                          "
+                        >{{ t('required_level') }}</span>
+                        <span class="font-semibold">{{ t('level_value', { level: item.tier.requiredLevel }) }}</span>
+                      </div>
+                      <div class="flex items-center justify-between">
+                        <span
+                          class="
+                            text-neutral-600
+                            dark:text-neutral-300
+                          "
+                        >{{ t('min_xp') }}</span>
+                        <span class="font-semibold">{{ item.tier.minXp.toLocaleString(locale) }} XP</span>
+                      </div>
+                      <div
+                        v-if="item.tier.maxXp !== null" class="
+                          flex items-center justify-between
                         "
-                      >{{ t('max_xp') }}</span>
-                      <span class="font-semibold">{{ item.tier.maxXp.toLocaleString(locale) }} XP</span>
+                      >
+                        <span
+                          class="
+                            text-neutral-600
+                            dark:text-neutral-300
+                          "
+                        >{{ t('max_xp') }}</span>
+                        <span class="font-semibold">{{ item.tier.maxXp.toLocaleString(locale) }} XP</span>
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                <!-- Benefits: the tier's multiplier, while the store runs them. -->
-                <div
-                  v-if="getMultiplierBonus(item.tier.pointsMultiplier)"
-                  class="
-                    rounded-lg bg-success-50 p-4
-                    dark:bg-success-950
-                  "
-                >
-                  <h5
+                  <!-- Benefits: the tier's multiplier, while the store runs them. -->
+                  <div
+                    v-if="getMultiplierBonus(item.tier.pointsMultiplier)"
                     class="
-                      mb-3 flex items-center gap-2 text-sm font-semibold
-                      text-primary-950
-                      dark:text-primary-50
+                      rounded-lg bg-success-50 p-4
+                      dark:bg-success-950
                     "
                   >
-                    <UIcon name="i-heroicons-gift" class="size-4" />
-                    {{ t('benefits') }}
-                  </h5>
-                  <div class="space-y-2">
-                    <div class="flex items-start gap-2 text-sm">
-                      <UIcon
-                        name="i-heroicons-check-circle" class="
-                          mt-0.5 size-4 shrink-0 text-success-600
-                          dark:text-success-400
-                        "
-                      />
-                      <span
-                        class="
-                          text-neutral-700
-                          dark:text-neutral-300
-                        "
-                      >
-                        {{ t('points_multiplier', { bonus: getMultiplierBonus(item.tier.pointsMultiplier) }) }}
-                      </span>
-                    </div>
-                    <div class="flex items-start gap-2 text-sm">
-                      <UIcon
-                        name="i-heroicons-check-circle" class="
-                          mt-0.5 size-4 shrink-0 text-success-600
-                          dark:text-success-400
-                        "
-                      />
-                      <span
-                        class="
-                          text-neutral-700
-                          dark:text-neutral-300
-                        "
-                      >
-                        {{ t('faster_earning') }}
-                      </span>
+                    <h5
+                      class="
+                        mb-3 flex items-center gap-2 text-sm font-semibold
+                        text-primary-950
+                        dark:text-primary-50
+                      "
+                    >
+                      <UIcon name="i-heroicons-gift" class="size-4" />
+                      {{ t('benefits') }}
+                    </h5>
+                    <div class="space-y-2">
+                      <div class="flex items-start gap-2 text-sm">
+                        <UIcon
+                          name="i-heroicons-check-circle" class="
+                            mt-0.5 size-4 shrink-0 text-success-600
+                            dark:text-success-400
+                          "
+                        />
+                        <span
+                          class="
+                            text-neutral-700
+                            dark:text-neutral-300
+                          "
+                        >
+                          {{ t('points_multiplier', { bonus: getMultiplierBonus(item.tier.pointsMultiplier) }) }}
+                        </span>
+                      </div>
+                      <div class="flex items-start gap-2 text-sm">
+                        <UIcon
+                          name="i-heroicons-check-circle" class="
+                            mt-0.5 size-4 shrink-0 text-success-600
+                            dark:text-success-400
+                          "
+                        />
+                        <span
+                          class="
+                            text-neutral-700
+                            dark:text-neutral-300
+                          "
+                        >
+                          {{ t('faster_earning') }}
+                        </span>
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
-            </template>
-          </UAccordion>
-        </div>
-
-        <USeparator />
-
-        <!-- How It Works -->
-        <div class="space-y-3">
-          <div class="flex items-center gap-2">
-            <UIcon
-              name="i-heroicons-question-mark-circle" class="
-                size-5 text-info-600
-                dark:text-info-400
-              "
-            />
-            <h4
-              class="
-                font-semibold text-primary-950
-                dark:text-primary-50
-              "
-            >
-              {{ t('how_it_works_title') }}
-            </h4>
+              </template>
+            </UAccordion>
           </div>
 
-          <ul
-            class="
-              space-y-2 text-sm text-neutral-700
-              dark:text-neutral-300
-            "
-          >
-            <li class="flex items-start gap-2">
-              <UIcon
-                name="i-heroicons-check" class="
-                  mt-0.5 size-4 shrink-0 text-primary-600
-                  dark:text-primary-400
-                "
-              />
-              <span>{{ t('how_it_works_1', { xp: xpPerLevelText }) }}</span>
-            </li>
-            <li class="flex items-start gap-2">
-              <UIcon
-                name="i-heroicons-check" class="
-                  mt-0.5 size-4 shrink-0 text-primary-600
-                  dark:text-primary-400
-                "
-              />
-              <span>{{ t('how_it_works_2') }}</span>
-            </li>
-            <li class="flex items-start gap-2">
-              <UIcon
-                name="i-heroicons-check" class="
-                  mt-0.5 size-4 shrink-0 text-primary-600
-                  dark:text-primary-400
-                "
-              />
-              <span>{{ t('how_it_works_3') }}</span>
-            </li>
-          </ul>
+          <USeparator />
 
-          <!-- Level Formula -->
-          <div
-            class="
-              rounded-lg bg-secondary-50 p-4
-              dark:bg-secondary-950
-            "
-          >
-            <p
+          <!-- How It Works -->
+          <div class="space-y-3">
+            <div class="flex items-center gap-2">
+              <UIcon
+                name="i-heroicons-question-mark-circle" class="
+                  size-5 text-info-600
+                  dark:text-info-400
+                "
+              />
+              <h4
+                class="
+                  font-semibold text-primary-950
+                  dark:text-primary-50
+                "
+              >
+                {{ t('how_it_works_title') }}
+              </h4>
+            </div>
+
+            <ul
               class="
-                mb-2 text-sm font-medium text-primary-950
-                dark:text-primary-50
-              "
-            >
-              {{ t('formula') }}:
-            </p>
-            <code
-              class="
-                block rounded-[0.25rem] bg-neutral-900 p-2 text-xs
-                text-neutral-100
-                dark:bg-neutral-800
-              "
-            >
-              Level = 1 + (Total XP / {{ xpPerLevelText }})
-            </code>
-            <div
-              class="
-                mt-3 space-y-1 text-xs text-neutral-600
+                space-y-2 text-sm text-neutral-700
                 dark:text-neutral-300
               "
             >
-              <div>0 XP = {{ t('level_value', { level: 1 }) }}</div>
-              <div>{{ xpPerLevelText }} XP = {{ t('level_value', { level: 2 }) }}</div>
-              <div>{{ xpPerFiveLevelsText }} XP = {{ t('level_value', { level: 6 }) }}</div>
+              <li class="flex items-start gap-2">
+                <UIcon
+                  name="i-heroicons-check" class="
+                    mt-0.5 size-4 shrink-0 text-primary-600
+                    dark:text-primary-400
+                  "
+                />
+                <span>{{ t('how_it_works_1', { xp: xpPerLevelText }) }}</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <UIcon
+                  name="i-heroicons-check" class="
+                    mt-0.5 size-4 shrink-0 text-primary-600
+                    dark:text-primary-400
+                  "
+                />
+                <span>{{ t('how_it_works_2') }}</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <UIcon
+                  name="i-heroicons-check" class="
+                    mt-0.5 size-4 shrink-0 text-primary-600
+                    dark:text-primary-400
+                  "
+                />
+                <span>{{ t('how_it_works_3') }}</span>
+              </li>
+            </ul>
+
+            <!-- Level Formula -->
+            <div
+              class="
+                rounded-lg bg-secondary-50 p-4
+                dark:bg-secondary-950
+              "
+            >
+              <p
+                class="
+                  mb-2 text-sm font-medium text-primary-950
+                  dark:text-primary-50
+                "
+              >
+                {{ t('formula') }}:
+              </p>
+              <code
+                class="
+                  block rounded-[0.25rem] bg-neutral-900 p-2 text-xs
+                  text-neutral-100
+                  dark:bg-neutral-800
+                "
+              >
+                Level = 1 + (Total XP / {{ xpPerLevelText }})
+              </code>
+              <div
+                class="
+                  mt-3 space-y-1 text-xs text-neutral-600
+                  dark:text-neutral-300
+                "
+              >
+                <div>0 XP = {{ t('level_value', { level: 1 }) }}</div>
+                <div>{{ xpPerLevelText }} XP = {{ t('level_value', { level: 2 }) }}</div>
+                <div>{{ xpPerFiveLevelsText }} XP = {{ t('level_value', { level: 6 }) }}</div>
+              </div>
             </div>
           </div>
-        </div>
-      </template>
-    </USlideover>
+        </template>
+      </USlideover>
+    </template>
   </div>
 </template>
 
