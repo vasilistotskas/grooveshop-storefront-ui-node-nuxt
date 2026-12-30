@@ -23,6 +23,8 @@ useHead({ title: () => t('title') })
       <!-- Loyalty Summary Card -->
       <WebsideLoyaltySummary />
 
+      <LoyaltyReadingStreak />
+
       <WebsideLoyaltyReferral />
 
       <!-- Tier System Information -->

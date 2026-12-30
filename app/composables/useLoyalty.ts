@@ -42,14 +42,15 @@ export const useLoyalty = () => {
    */
   const fetchSummary = () => {
     const ask = () => loyaltyOn.value && loggedIn.value
-    return useAsyncData<LoyaltySummary>(
+    return useAsyncData<CustomerLoyaltySummary>(
       'loyalty-summary',
-      () => requestFetch<LoyaltySummary>('/api/loyalty/summary', {
+      () => requestFetch<CustomerLoyaltySummary>('/api/loyalty/summary', {
         method: 'GET',
       }),
       // `enabled` blocks a fetch but never starts one when it turns
-      // true; the watch does (a sign-in on the same page).
-      { enabled: ask, watch: [ask] },
+      // true; the watch does (a sign-in on the same page). Several parts of
+      // one page read this key: one request between them.
+      { enabled: ask, watch: [ask], dedupe: 'defer', ...serverRenderCachedData() },
     )
   }
 
