@@ -57,12 +57,7 @@ const asks = computed(() => {
 })
 
 const state = computed(() => assistant.state)
-/** Why nothing can be asked, when so: the store has no AI profile, or this month's budget is used up. */
-const blocked = computed<'noProfile' | 'budget' | undefined>(() => {
-  if (!state.value) return undefined
-  if (!state.value.available) return 'noProfile'
-  return state.value.budget.exhausted ? 'budget' : undefined
-})
+const blocked = computed(() => assistant.blocked)
 const renewsOn = computed(() => state.value ? builderAssistantRenewalDate(state.value.budget.resetsAt, locale.value) : '')
 
 const working = computed(() => assistant.status === 'working')
@@ -277,10 +272,12 @@ const FINAL_CODES: readonly string[] = ['session_expired', 'cannot_edit', 'assis
 /** What the person can do about it from here. */
 const failureActions = computed<ButtonProps[]>(() => {
   const code = assistant.failure?.code ?? ''
+  // The budget came back since: what it stopped can be asked again.
+  const final = FINAL_CODES.includes(code) && !(code === 'budget_exhausted' && assistant.canAsk)
   const look = { color: 'error', variant: 'outline', size: 'xs' } as const
   return [
     // A plan that did not get built is back under review, with its own button to build it.
-    ...(FINAL_CODES.includes(code) || assistant.review ? [] : [{ ...look, label: t('error.retry'), icon: 'i-lucide-rotate-ccw', onClick: assistant.retryOnCurrent }]),
+    ...(final || assistant.review ? [] : [{ ...look, label: t('error.retry'), icon: 'i-lucide-rotate-ccw', onClick: assistant.retryOnCurrent }]),
     ...(code === 'turn_too_large' ? [{ ...look, label: t('new'), icon: 'i-lucide-square-pen', onClick: assistant.reset }] : []),
     ...(code === 'reference_unreadable' && state.value?.settingsUrl ? [{ ...look, label: t('noProfile.action'), icon: 'i-lucide-external-link', to: state.value.settingsUrl, target: '_blank' as const }] : []),
     ...(assistant.design && canGiveDesign.value ? [{ ...look, label: t('design.another'), icon: 'i-lucide-images', onClick: openDesign }] : []),
@@ -389,6 +386,7 @@ const failureActions = computed<ButtonProps[]>(() => {
           variant="subtle"
           :title="t('budget.title')"
           :description="t('budget.description', { date: renewsOn })"
+          :actions="[{ label: t('unreachable.retry'), color: 'warning', variant: 'outline', size: 'xs', icon: 'i-lucide-rotate-ccw', onClick: assistant.load }]"
         />
 
         <div
@@ -726,7 +724,7 @@ const failureActions = computed<ButtonProps[]>(() => {
         size="sm"
         block
         class="flex-1"
-        :disabled="!planInView || editor.status !== 'ready' || assistant.review?.sections.length === 0"
+        :disabled="!assistant.canAsk || !planInView || editor.status !== 'ready' || assistant.review?.sections.length === 0"
         @click="buildPlan"
       />
     </div>

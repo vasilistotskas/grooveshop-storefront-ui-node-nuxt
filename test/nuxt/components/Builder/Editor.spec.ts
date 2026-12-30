@@ -2973,6 +2973,51 @@ describe('the store\'s own pages', () => {
       expect(fetchMock).not.toHaveBeenCalled()
     })
 
+    it('makes no page when closed after the budget ran out while the pictures were drawn', async () => {
+      await choose()
+      await give()
+      drawsForEver()
+      create().click()
+      await vi.waitFor(() => expect(draw).toHaveBeenCalled())
+      useBuilderAssistantStore().state = { ...READY, budget: { ...READY.budget, exhausted: true } }
+      await flushPromises()
+
+      dialogButton(newPage.t('cancel')).click()
+      await flushPromises()
+
+      expect(writes()).toEqual([])
+      expect(useRoute().query.doc).toBeUndefined()
+    })
+
+    it('keeps the design when the budget runs out as the page is made, says why it was not read, and reads it for that page later', async () => {
+      const wrapper = await choose()
+      await give()
+      const words = componentTexts(assistantSource, 'Assistant.vue')
+      const press = async (name: string) => {
+        await wrapper.findAll('button').find(item => item.text() === name)!.trigger('click')
+        await flushPromises()
+      }
+      const answer = Promise.withResolvers<typeof created>()
+      serve({ ...made, [`${documentUrl(KEY)}/draft`]: () => answer.promise }, [...LIST, row(KEY, 'page')])
+      create().click()
+      await vi.waitFor(() => expect(writes()).toHaveLength(1))
+      useBuilderAssistantStore().state = { ...READY, budget: { ...READY.budget, exhausted: true } }
+      answer.resolve(created)
+
+      await navigated(() => expect(useRoute().query.doc).toBe(KEY))
+      await vi.waitFor(() => expect(wrapper.text()).toContain(words.t('design.failed')))
+      expect(wrapper.text()).toContain(words.t('error.codes.budget_exhausted'))
+      expect(fetchMock).not.toHaveBeenCalled()
+
+      await press(words.t('unreachable.retry'))
+      fetchMock.mockResolvedValueOnce(reads(['plan', plan], ['done', {}]))
+      await press(words.t('error.retry'))
+
+      await vi.waitFor(() => expect(useBuilderAssistantStore().review?.documentKey).toBe(KEY))
+      expect(JSON.parse(String(fetchMock.mock.calls[0]![1]!.body))).toMatchObject({ documentKey: KEY, references: { images: [{ data: 'AAAA' }] } })
+      expect(writes()).toHaveLength(1)
+    })
+
     it('stays open from when the store is asked to make the page until it answers', async () => {
       await choose()
       await give()

@@ -1,7 +1,7 @@
 import { request as httpRequest } from 'node:http'
 import type { IncomingMessage } from 'node:http'
 import { request as httpsRequest } from 'node:https'
-import { Readable } from 'node:stream'
+import { PassThrough, Readable } from 'node:stream'
 import { createError } from 'nuxt/server'
 
 /** What one of the gateway's editor endpoints is called with. */
@@ -50,6 +50,19 @@ async function documentedFault(answer: IncomingMessage): Promise<string | undefi
 }
 
 /**
+ * The answer's bytes until it ends or the browser goes away, which is no
+ * fault: the stream just ends, and nothing is logged. One the gateway cuts
+ * off is.
+ */
+function untilLeft(answer: IncomingMessage, signal: AbortSignal): Readable {
+  const bytes = new PassThrough()
+  answer.on('error', error => signal.aborted ? bytes.end() : bytes.destroy(error))
+  // No longer read: the gateway's request ends with it.
+  bytes.on('close', () => answer.destroy())
+  return answer.pipe(bytes)
+}
+
+/**
  * Calls one of the agent gateway's editor endpoints and answers its reply
  * as it comes: status, `Content-Type` and body, the SSE stream unbuffered.
  *
@@ -91,7 +104,7 @@ export function callGatewayAssistant(call: GatewayAssistantCall): Promise<Respon
       })
       const retryAfter = answer.headers['retry-after']
       if (typeof retryAfter === 'string') headers.set('Retry-After', retryAfter)
-      resolve(new Response(Readable.toWeb(answer) as ReadableStream<Uint8Array>, { status, headers }))
+      resolve(new Response(Readable.toWeb(untilLeft(answer, call.signal)) as ReadableStream<Uint8Array>, { status, headers }))
     })
     upstream.on('error', (error) => {
       reject(call.signal.aborted ? error : createError({ status: 502, statusText: 'Assistant unreachable', cause: error }))

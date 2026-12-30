@@ -155,4 +155,16 @@ describe('leaving while the design is read', () => {
 
     await vi.waitFor(() => expect(closed).toBe(true))
   })
+  it('ends its own answer quietly, and fails it when the gateway is the one to cut it off', async () => {
+    const leave = new AbortController()
+    const left = await call(leave.signal)
+    const read = left.text()
+    leave.abort()
+    expect(await read).toBe('event: tool\ndata: {"name":"propose_page_plan","status":"running"}\n\n')
+
+    const cut = await call(new AbortController().signal)
+    const lost = cut.text()
+    gateway.closeAllConnections()
+    await expect(lost).rejects.toThrow()
+  })
 })

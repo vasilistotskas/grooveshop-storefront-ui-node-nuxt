@@ -129,9 +129,16 @@ export const useBuilderAssistantStore = defineStore('builderAssistant', () => {
   const keepRefused = ref(false)
   let controller: AbortController | undefined
 
-  const available = computed(() => editor.canEdit && state.value?.available === true)
+  /** Why nothing can be asked, when so: the store has no AI profile, or this month's budget is used up. */
+  const blocked = computed<'noProfile' | 'budget' | undefined>(() => {
+    if (!state.value) return undefined
+    if (!state.value.available) return 'noProfile'
+    return state.value.budget.exhausted ? 'budget' : undefined
+  })
   /** Whether a page can be planned from a design now: not without an AI profile, nor once the month's budget is used up. */
-  const readsDesigns = computed(() => available.value && state.value?.budget.exhausted === false)
+  const readsDesigns = computed(() => editor.canEdit && state.value !== undefined && !blocked.value)
+  /** The one rule every turn passes, whatever it asks for: an ask, a design to read, a plan to build, any of them again. */
+  const canAsk = computed(() => readsDesigns.value && status.value !== 'working')
 
   /** The copy the editor holds of the document the last ask was about. */
   const current = computed(() => asked.value && editor.opened[asked.value.documentKey]?.copy)
@@ -403,7 +410,7 @@ export const useBuilderAssistantStore = defineStore('builderAssistant', () => {
   async function ask(message: string, scope: BuilderAssistantScope, mode: BuilderAssistantMode = 'change'): Promise<void> {
     const text = message.trim()
     const document = editor.opened[scope.documentKey]
-    if (!text || !document || status.value === 'working' || review.value || !available.value) return
+    if (!text || !document || review.value || !canAsk.value) return
     const turns = history()
     design.value = undefined
     asked.value = { ...scope, message: text, mode, base: document.copy, snapshot: builderAssistantSnapshot(document.copy, scope.nodeId) }
@@ -423,14 +430,20 @@ export const useBuilderAssistantStore = defineStore('builderAssistant', () => {
    * Has the assistant read a design into a plan for `documentKey`, which
    * `review` then holds. Nothing is written, and whatever happens the page is
    * as it was: a failure keeps the design, so `retryOnCurrent` reads it again
-   * for the same page.
+   * for the same page. So does a store that can ask nothing now: whoever hands
+   * a design over between turns may let go of it, and the panel says why it
+   * was not read.
    */
   async function readDesign(documentKey: string, reference: BuilderReference, message: string): Promise<void> {
-    if (status.value === 'working' || !readsDesigns.value) return
+    if (status.value === 'working') return
     dropDesign()
     asked.value = undefined
     const reading = { documentKey, reference, message }
     design.value = reading
+    if (!canAsk.value) {
+      fail({ code: blocked.value === 'budget' ? 'budget_exhausted' : 'assistant_unavailable' })
+      return
+    }
     const plan = await converse(message, '/api/builder/assistant/plan', { documentKey, mode: 'plan', message, references: reference, locale: $i18n.locale.value })
     // Another conversation started meanwhile.
     if (design.value !== reading) return
@@ -459,7 +472,7 @@ export const useBuilderAssistantStore = defineStore('builderAssistant', () => {
    */
   async function buildPlan(message: string): Promise<void> {
     const reviewed = review.value
-    if (!reviewed || reviewed.sections.length === 0 || status.value === 'working' || !editor.opened[reviewed.documentKey]) return
+    if (!reviewed || reviewed.sections.length === 0 || !canAsk.value || !editor.opened[reviewed.documentKey]) return
     const { documentKey, sections, after, ...rest } = reviewed
     const plan = { documentKey, plan: { ...rest, sections: sections.map(({ id: _, ...section }) => section) } }
     review.value = undefined
@@ -473,7 +486,7 @@ export const useBuilderAssistantStore = defineStore('builderAssistant', () => {
   async function retryOnCurrent(): Promise<void> {
     const unread = design.value
     const last = asked.value
-    if (status.value === 'working' || review.value || (!unread && !last)) return
+    if (!canAsk.value || review.value || (!unread && !last)) return
     const lastUser = messages.value.findLastIndex(message => message.role === 'user')
     messages.value = messages.value.slice(0, Math.max(lastUser, 0))
     if (unread) await readDesign(unread.documentKey, unread.reference, unread.message)
@@ -549,8 +562,9 @@ export const useBuilderAssistantStore = defineStore('builderAssistant', () => {
   return {
     state,
     stateFailed,
-    available,
+    blocked,
     readsDesigns,
+    canAsk,
     open,
     focusRequests,
     wholePage,

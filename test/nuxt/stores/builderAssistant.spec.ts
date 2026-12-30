@@ -886,6 +886,40 @@ describe('a page planned from a design', () => {
     expect(assistant.review).toBeUndefined()
   })
 
+  it('builds nothing once the budget is used up, and keeps the plan as the person left it for when it is back', async () => {
+    const { assistant } = await planned()
+    assistant.planSections(assistant.review!.sections.toReversed())
+    const reviewed = assistant.review
+    fetchMock.mockResolvedValueOnce(stream(sse([['error', { message: 'x', code: 'budget_exhausted', resetsAt: RESETS_AT }]])))
+    await assistant.buildPlan('Φτιάξ\' τη')
+    const sent = fetchMock.mock.calls.length
+    expect(assistant.canAsk).toBe(false)
+
+    await assistant.buildPlan('Φτιάξ\' τη')
+
+    expect(fetchMock).toHaveBeenCalledTimes(sent)
+    expect(assistant.review).toEqual(reviewed)
+
+    assistant.state = { ...assistant.state!, budget: { exhausted: false, resetsAt: RESETS_AT } }
+    fetchMock.mockResolvedValueOnce(built())
+    await assistant.buildPlan('Φτιάξ\' τη')
+    expect(fetchMock).toHaveBeenCalledTimes(sent + 1)
+  })
+
+  it('sends no ask, new or again, once the budget is used up, and loses none of the conversation', async () => {
+    const { assistant } = await open()
+    fetchMock.mockResolvedValueOnce(refuses('provider_error'))
+    await assistant.ask('Πιο σύντομο', hero)
+    const said = assistant.messages
+    assistant.state = { ...assistant.state!, budget: { exhausted: true, resetsAt: RESETS_AT } }
+
+    await assistant.ask('Πιο ζεστό', hero)
+    await assistant.retryOnCurrent()
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(assistant.messages).toEqual(said)
+  })
+
   it('reads no design for a store without AI or whose month\'s budget is used up', async () => {
     const { assistant } = await open()
     expect(assistant.readsDesigns).toBe(true)
@@ -893,10 +927,14 @@ describe('a page planned from a design', () => {
     assistant.state = { ...assistant.state!, budget: { exhausted: true, resetsAt: RESETS_AT } }
     expect(assistant.readsDesigns).toBe(false)
     await assistant.readDesign(HOME, REFERENCE, 'Διάβασε το')
+    expect(assistant.failure).toEqual({ code: 'budget_exhausted' })
     assistant.state = { ...assistant.state!, available: false, budget: { exhausted: false, resetsAt: RESETS_AT } }
     expect(assistant.readsDesigns).toBe(false)
     await assistant.readDesign(HOME, REFERENCE, 'Διάβασε το')
 
     expect(fetchMock).not.toHaveBeenCalled()
+    // Kept, with why, for when the store can read it.
+    expect(assistant.failure).toEqual({ code: 'assistant_unavailable' })
+    expect(assistant.design).toMatchObject({ documentKey: HOME, reference: REFERENCE })
   })
 })

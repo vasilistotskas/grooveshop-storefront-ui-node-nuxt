@@ -372,6 +372,21 @@ describe('reviewing the plan', () => {
     expect(build()).toBeDefined()
   })
 
+  it('is not built again while the month\'s budget is used up, and waits until the store has some', async () => {
+    const { wrapper, assistant } = await reviewed()
+    fetchMock.mockResolvedValueOnce(answers(['error', { message: 'x', code: 'budget_exhausted', resetsAt: '2027-01-01T00:00:00+02:00' }]))
+    const build = () => button(wrapper, texts.t('plan.build'))!.attributes('disabled')
+    await press(wrapper, texts.t('plan.build'))
+    await vi.waitFor(() => expect(wrapper.text()).toContain(texts.t('budget.title')))
+
+    expect(build()).toBeDefined()
+    expect(order(wrapper)).toEqual([NAMES.hero, NAMES.faq, NAMES.features])
+
+    api.routes({ '/api/builder/assistant': { ...assistant.state, budget: { exhausted: false, resetsAt: '2027-02-01T00:00:00+02:00' } } })
+    await press(wrapper, texts.t('unreachable.retry'))
+    expect(build()).toBeUndefined()
+  })
+
   it('leaves nothing to try again once it is cancelled after a failed build', async () => {
     const { wrapper } = await reviewed()
     fetchMock.mockResolvedValueOnce(answers(['error', { message: 'x', code: 'provider_error' }]))

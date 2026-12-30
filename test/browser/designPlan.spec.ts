@@ -10,7 +10,7 @@ import { BUILDER_REFERENCE_CAPS } from '../../shared/constants/builderAssistant'
 import type { BuilderAssistantPlan, BuilderAssistantPlanRequest, BuilderAssistantRequest } from '../../shared/schemas/builderAssistant'
 import { sendJson } from '../helpers/e2e'
 import { editorStoreUpstream, madePage } from './editorStore'
-import { DESIGNS } from './store'
+import { DESIGNS, faults } from './store'
 import { startStorefront } from './storefront'
 import type { Storefront } from './storefront'
 
@@ -116,6 +116,8 @@ const SCREENS = {
 
 async function openEditor(design: (typeof DESIGNS)[number], screen: keyof typeof SCREENS) {
   const visitor = await storefront.browser.newContext({ locale: 'el-GR', viewport: SCREENS[screen], reducedMotion: 'reduce' })
+  visitor.on('response', response => response.status() >= 400 && faults.add(`browser: ${response.status()} ${response.url()}`))
+  visitor.on('weberror', error => faults.add(`browser: ${error.error()}`))
   const page = await visitor.newPage()
   page.setDefaultTimeout(15_000)
   await page.goto(storefront.url(design, '/_builder?ticket=once&doc=template:contact'))
@@ -274,4 +276,8 @@ describe.concurrent.each(DESIGNS)('a page from a design, in the design %s', (des
     expect(madePage(design, 'broken').revision).toBe(0)
     await visitor.close()
   })
+})
+
+it('asks the store for nothing it cannot answer, and nothing fails', () => {
+  expect([...faults]).toEqual([])
 })

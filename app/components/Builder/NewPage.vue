@@ -118,13 +118,16 @@ watch(open, (opened) => {
 
 async function create(event: FormSubmitEvent<typeof state>): Promise<void> {
   creating.value = true
+  // What the person pressed "Create" on: the choice can fall back to an empty page while the pictures are drawn.
+  const chosen = { fromReference: fromReference.value, start: start.value }
   try {
     // Drawn before the page is made: a picture that cannot be sent leaves the form as it is, with why.
-    const design = fromReference.value ? await reference.prepare() : undefined
-    if (fromReference.value && !(design && open.value)) return
+    const design = chosen.fromReference ? await reference.prepare() : undefined
+    if (chosen.fromReference && !(design && open.value)) return
     making.value = true
-    const key = await store.createPage(event.data.address, event.data.title.trim(), start.value)
+    const key = await store.createPage(event.data.address, event.data.title.trim(), chosen.start)
     if (design) {
+      // From here the design is the assistant's, read now or not: a new conversation has no turn that keeps it from taking one.
       assistant.reset()
       void assistant.readDesign(key, design, designAsk('read'))
       assistant.open = true
