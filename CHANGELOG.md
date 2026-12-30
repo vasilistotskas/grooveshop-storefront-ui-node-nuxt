@@ -1,3 +1,9 @@
+# [3.452.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.451.0...v3.452.0) (2026-12-30)
+
+### Features
+
+* **builder:** the editor says when an AI app writes to the page ([#1009](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/1009)) ([0d1479c](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/0d1479c8b1916afb43fd552684c03617c8b5c10d)), closes [vasilistotskas/grooveshop-django-api#1102](https://github.com/vasilistotskas/grooveshop-django-api/issues/1102)
+
 # [3.451.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.450.3...v3.451.0) (2026-12-30)
 
 ### Features
