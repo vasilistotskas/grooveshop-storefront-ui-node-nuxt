@@ -87,10 +87,8 @@ const tools = computed(() => [
 ])
 const menu = computed<DropdownMenuItem[][]>(() => [
   ...(narrow.value && tools.value.length ? [tools.value] : []),
-  // The bar lets go of the name where it has no room for it, so the menu says it too.
-  ...(narrow.value || store.canEdit
-    ? [[{ type: 'label' as const, label: `${props.session.staff.name}, ${t(`role.${props.session.staff.role}`)}` }]]
-    : []),
+  // The bar lets go of the name where it has no room for it, so the menu always says it.
+  [{ type: 'label' as const, label: `${props.session.staff.name}, ${t(`role.${props.session.staff.role}`)}` }],
   [{ label: t('signOut'), icon: 'i-lucide-log-out', onSelect: () => emit('signOut') }],
 ])
 </script>
@@ -120,6 +118,7 @@ const menu = computed<DropdownMenuItem[][]>(() => [
         hidden truncate font-semibold
         max-lg:max-w-48
         sm:inline
+        lg:max-w-max lg:shrink-0 lg:grow-100 lg:basis-32
       "
     >
       {{ tenantStore.storeName }}
@@ -155,10 +154,18 @@ const menu = computed<DropdownMenuItem[][]>(() => [
     <BuilderLocaleSwitcher />
 
     <!--
-      The bar is one line from `lg`. This half is at least what its icons and Publish need: the page picker
-      gives way for it, then the store's name. It lets go of the rest by the room it has, the person's name
-      first, then the shortcut's keys, then the texts of buttons. What still is too long shortens, the name
-      before the save status. Who only looks has few controls, and keeps the name.
+      The bar is one line from `lg`. This half asks for 44rem, so that the save status is whole (offline, with
+      the assistant's word and its mark, it needs 43.9rem): the page picker gives way for it, then the store's
+      name down to 8rem, then the half itself, down to 28rem. It
+      lets go of the rest by the room it has, and the person's name takes only what is left over. Who only
+      looks has few controls, and keeps the name.
+
+      Its thresholds, here and in `Builder/History.vue`, measured in Greek, whose texts are the longest:
+      Each figure includes the 2.25rem of the assistant's mark while it works.
+      33rem, the status's text: the bar with "saved" needs 32.4rem.
+      48rem (`3xl`), the shortcut's keys: with them, the bar offline needs 47.9rem.
+      53rem, Retry's word: after a failed save, with it and the keys, the bar needs 52.8rem.
+      52rem, the person's name and role: under it, too little is left over to read them.
     -->
     <div
       class="
@@ -168,7 +175,7 @@ const menu = computed<DropdownMenuItem[][]>(() => [
       "
       :class="store.canEdit ? `
         @container/actions
-        lg:shrink-0 lg:grow lg:basis-md
+        lg:min-w-md lg:grow lg:basis-176
       ` : 'min-w-0'"
     >
       <UPopover v-if="!store.canEdit">
@@ -221,11 +228,17 @@ const menu = computed<DropdownMenuItem[][]>(() => [
             :aria-label="assistantName"
             @click="() => assistant.show()"
           >
-            <span class="@max-[36rem]/actions:sr-only">{{ t('assistant') }}</span>
+            <span
+              class="
+                max-lg:sr-only
+                @max-xl/actions:sr-only
+              "
+            >{{ t('assistant') }}</span>
             <span
               class="
                 flex items-center gap-0.5
-                @max-[46rem]/actions:hidden
+                max-lg:hidden
+                @max-3xl/actions:hidden
               "
             >
               <UKbd value="meta" />
@@ -259,7 +272,9 @@ const menu = computed<DropdownMenuItem[][]>(() => [
         :show="narrow && Boolean(assistant.review)"
         color="warning"
         inset
-        :ui="narrow ? undefined : { root: 'min-w-12 shrink-100' }"
+        :ui="narrow ? undefined : { root: store.canEdit ? `
+          max-w-max min-w-12 grow basis-12
+        ` : `min-w-12 shrink-100` }"
       >
         <UDropdownMenu
           :items="menu"

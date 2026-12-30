@@ -22,7 +22,7 @@ let gateway: Server
 const PERSON = 'Μαρία-Ελένη Παπαδοπούλου Χατζηαναστασίου'
 const STORE = 'Παπαδόπουλος Ηλεκτρικά Είδη και Φωτισμός'
 
-const WIDTHS = [640, 1024, 1280, 1366, 1440, 1920]
+const WIDTHS = [640, 768, 800, 834, 1024, 1280, 1366, 1440, 1680, 1920]
 
 /** What Django answers a save with; unset, it takes it. */
 const saveAnswers = new Map<string, number>()
@@ -156,9 +156,11 @@ const bar = (page: Page, picker: string, shortens: string[]) => page.locator('he
     return rect ? [(rect.top + rect.bottom) / 2] : []
   }).sort((a, b) => a - b)
   const storeName = texts.find(node => node.textContent!.trim() === store && box(node))
+  const status = header.querySelector('[role="status"] span:last-child')
   return {
     rows: middles.filter((middle, index) => index === 0 || middle - middles[index - 1]! > 16).length,
     store: storeName ? box(storeName)!.width : undefined,
+    status: Boolean(status && box(status) && status.scrollWidth <= status.clientWidth),
     outside: outside.map(where),
     over,
     cut: cut.map(name),
@@ -176,12 +178,16 @@ async function expectFits(page: Page, language: keyof typeof LANGUAGES, state: s
   const wrong: string[] = []
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 })
-    const { rows, store, outside, over, cut, person, keys, assistant } = await bar(page, texts.picker, shortens)
+    const { rows, store, status, outside, over, cut, person, keys, assistant } = await bar(page, texts.picker, shortens)
     const say = (problem: string) => wrong.push(`${width}: ${problem}`)
     // One line on a laptop or a desk; narrower, the buttons that change the page have a line of their own.
     if (rows !== (width < 1024 ? 2 : 1)) say(`the bar is ${rows} rows`)
     // Enough of the store's name to know it by.
     if (store !== undefined && store < 128) say(`the store's name has ${Math.round(store)}px`)
+    // On one line, the save status is whole for as long as the store's name has room to give.
+    if (width >= 1024 && !staff && !status && store! > 129) say(`the save status gave way before the store's name, which has ${Math.round(store!)}px`)
+    // Narrower, the assistant is its icon: the buttons' line has no room for more.
+    if (width < 1024 && (keys || assistant.length)) say('the assistant shows its text or its shortcut')
     outside.forEach(item => say(`outside the bar: ${item}`))
     over.forEach(pair => say(`one over another: ${pair}`))
     cut.forEach(text => say(`cut: ${text}`))
@@ -230,6 +236,15 @@ describe.each(DESIGNS)('the editor\'s top bar in the design %s', (design) => {
     await status(page, texts.failed).waitFor({ state: 'attached' })
     await expectFits(page, language, 'after a failed save')
 
+    // Where their texts are cut short or left to the icons, the status and Retry say them in a tooltip.
+    await page.setViewportSize({ width: 1024, height: 900 })
+    await status(page, texts.failed).hover()
+    await page.getByRole('tooltip').filter({ hasText: texts.failed }).waitFor({ state: 'attached' })
+    // Moved there, not jumped: one event is lost while the pointer counts as on its way to the open tooltip.
+    const retry = (await header.getByRole('button', { name: texts.retry }).boundingBox())!
+    await page.mouse.move(retry.x + retry.width / 2, retry.y + retry.height / 2, { steps: 12 })
+    await page.getByRole('tooltip').filter({ hasText: texts.retry }).waitFor({ state: 'attached' })
+
     saveAnswers.delete(design)
     await header.getByRole('button', { name: texts.retry }).click()
     await status(page, texts.saved).waitFor({ state: 'attached' })
@@ -270,6 +285,11 @@ describe.each(DESIGNS)('the editor\'s top bar in the design %s', (design) => {
     const { visitor, page } = await openEditor(design, language, LOOKS_ONLY)
     await page.locator('header').first().getByRole('button', { name: LANGUAGES[language].account }).waitFor()
     await expectFits(page, language, 'looking', true)
+
+    // On a tablet the bar has no name, so the account's menu says it.
+    await page.setViewportSize({ width: 768, height: 900 })
+    await page.locator('header').first().getByRole('button', { name: LANGUAGES[language].account }).click()
+    await page.getByRole('menu').getByText(PERSON).waitFor()
     await visitor.close()
   })
 })
