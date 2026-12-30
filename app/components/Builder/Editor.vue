@@ -120,11 +120,10 @@ watch(() => store.moved, async (moved) => {
 // A plan that waits for the person's answer is said once, as it comes, here where something always
 // stands: the panel that shows it may be closed. Whoever is in the panel is taken to the plan by it.
 // The notice passes, or it would cover a phone's menu; the bar's button goes on saying it (`TopBar`).
-// Each notice has an id of its own: a removed one leaves a moment later, with whatever has its id by then.
 let planNotice: string | number | undefined
-function removePlanNotice() {
-  if (planNotice === undefined) return
-  toast.remove(planNotice)
+/** Takes back the notice this editor put up, and no other: `remove` takes away what has the id 200 ms later, a notice made since too. */
+function takeBackPlanNotice(): void {
+  if (planNotice !== undefined) toast.remove(planNotice)
   planNotice = undefined
 }
 const assistantShown = computed(() => assistant.open && (!drawers.value || settingsOpen.value))
@@ -144,9 +143,9 @@ watch(() => assistant.review !== undefined, (arrived) => {
   }
 })
 watch(() => assistantShown.value || !assistant.review, (answered) => {
-  if (answered) removePlanNotice()
+  if (answered) takeBackPlanNotice()
 })
-onBeforeUnmount(removePlanNotice)
+onBeforeUnmount(takeBackPlanNotice)
 
 // Moving a section is no typing: work Django does not hold yet keeps the page from loading again by itself.
 usePageHold().holdWhile(() => autosave.overall !== 'saved')

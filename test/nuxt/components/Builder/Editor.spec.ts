@@ -335,7 +335,8 @@ describe('the preview', () => {
   }
 
   const sentKeys = () => sent.mock.calls.map(([command]) => command).filter(command => command.type === 'documents').map(command => Object.keys(command.documents))
-  const selections = () => sent.mock.calls.map(([command]) => command).filter(command => command.type === 'select').map(command => command.node)
+  const selected = () => sent.mock.calls.map(([command]) => command).filter(command => command.type === 'select')
+  const selections = () => selected().map(command => command.node)
   const box = (node: string) => ({ node, x: 0, y: 120, width: 800, height: 300 })
 
   it('draws the page at its own address, asked for as the preview', async () => {
@@ -516,6 +517,25 @@ describe('the preview', () => {
     // Picked once more, since the preview may have closed what holds it.
     await wrapper.findAll('[role="treeitem"]').find(item => item.text().startsWith('Πλέγμα προϊόντων'))!.trigger('click')
     await vi.waitFor(() => expect(selections()).toEqual(['hero', 'grid', 'grid']))
+  })
+
+  // The preview stays where it was pressed as the press is answered, and shows whatever else is selected.
+  it('says of a selection whether it answers a press on the preview, the same node picked in the outline after it', async () => {
+    const wrapper = await openWithCanvas('/_builder?node=template:home/hero')
+    const row = () => wrapper.findAll('[role="treeitem"]').find(item => item.text().startsWith('Πλέγμα προϊόντων'))!
+    const told = async (...answers: [string, boolean][]) => {
+      await flushPromises()
+      expect(selected().map(({ node, answersPress }) => [node, answersPress])).toEqual(answers)
+    }
+
+    tell({ type: 'ready' })
+    tell({ type: 'pick', node: 'grid' })
+    await navigated(() => expect(useRoute().query.node).toBe('template:home/grid'))
+    await told(['hero', false], ['grid', true])
+    await row().trigger('click')
+    await told(['hero', false], ['grid', true], ['grid', false])
+    tell({ type: 'pick', node: 'grid' })
+    await told(['hero', false], ['grid', true], ['grid', false], ['grid', true])
   })
 
   describe('a text typed over in the preview', () => {
@@ -735,7 +755,7 @@ describe('the preview', () => {
 
     it('has nothing of the editor over it, and says how it ends and that it is full', async () => {
       const wrapper = await openWithCanvas('/_builder?node=template:home/hero')
-      tell({ type: 'boxes', hover: box('grid'), selected: box('hero'), changed: [], closes: [] })
+      tell({ type: 'boxes', hover: box('grid'), selected: box('hero'), changed: [], closes: [], pressed: null })
       begin()
       await flushPromises()
 
@@ -824,14 +844,14 @@ describe('the preview', () => {
   it('outlines the section under the pointer and the selected one, with the selection\'s toolbar', async () => {
     const wrapper = await openWithCanvas('/_builder?node=template:home/hero')
 
-    tell({ type: 'boxes', hover: box('grid'), selected: box('hero'), changed: [], closes: [] })
+    tell({ type: 'boxes', hover: box('grid'), selected: box('hero'), changed: [], closes: [], pressed: null })
     await flushPromises()
 
     expect(wrapper.find('[data-builder-outline="hover"]').exists()).toBe(true)
     expect(wrapper.find('[data-builder-outline="selected"]').exists()).toBe(true)
     expect(wrapper.findAll('[role="toolbar"]')).toHaveLength(2)
 
-    tell({ type: 'boxes', hover: null, selected: null, changed: [], closes: [] })
+    tell({ type: 'boxes', hover: null, selected: null, changed: [], closes: [], pressed: null })
     await flushPromises()
     expect(wrapper.find('[data-builder-outline]').exists()).toBe(false)
   })
@@ -845,7 +865,7 @@ describe('the preview', () => {
     pane.size = { width: 1200, height: 800 }
     try {
       const wrapper = await openWithCanvas('/_builder?node=template:home/hero&device=full')
-      tell({ type: 'boxes', hover: null, selected: { node: 'hero', x: 100, y: 443, width: 500, height: 30 }, changed: [], closes: [{ node: 'w-trigger', width: 32, height: 32, ...close }] })
+      tell({ type: 'boxes', hover: null, selected: { node: 'hero', x: 100, y: 443, width: 500, height: 30 }, changed: [], closes: [{ node: 'w-trigger', width: 32, height: 32, ...close }], pressed: null })
       await flushPromises()
 
       const outline = wrapper.get('[data-builder-outline="selected"]').element
@@ -857,10 +877,26 @@ describe('the preview', () => {
     }
   })
 
+  // The second press of a double click would be the toolbar's, which copies, hides or removes the section.
+  it('stands the selection\'s toolbar off the place just pressed, in a section as high as the pane', async () => {
+    pane.size = { width: 1200, height: 800 }
+    try {
+      const wrapper = await openWithCanvas('/_builder?node=template:home/hero&device=full')
+      tell({ type: 'boxes', hover: null, selected: { node: 'hero', x: 0, y: 0, width: 1200, height: 900 }, changed: [], closes: [], pressed: { node: 'hero', x: 60, y: 30, width: BUILDER_CANVAS_PRESS_SIZE, height: BUILDER_CANVAS_PRESS_SIZE } })
+      await flushPromises()
+
+      const over = wrapper.findAll<HTMLElement>('[role="toolbar"]').flatMap(({ element }) => element.closest<HTMLElement>('[style*="top"]')?.style.top ?? [])
+      expect(over).toEqual([`${30 + BUILDER_CANVAS_PRESS_SIZE + BUILDER_CANVAS_TOOLBAR.gap}px`])
+    }
+    finally {
+      pane.size = undefined
+    }
+  })
+
   it('outlines the selection for STAFF, with no toolbar to change it', async () => {
     const wrapper = await openWithCanvas('/_builder?node=template:home/hero', { ...session, staff: { ...session.staff, role: 'staff' } })
 
-    tell({ type: 'boxes', hover: null, selected: box('hero'), changed: [], closes: [] })
+    tell({ type: 'boxes', hover: null, selected: box('hero'), changed: [], closes: [], pressed: null })
     await flushPromises()
 
     expect(wrapper.find('[data-builder-outline="selected"]').exists()).toBe(true)
@@ -874,18 +910,18 @@ describe('the preview', () => {
     it('offers to add a section below the one under the pointer, and above the first', async () => {
       const wrapper = await openWithCanvas()
 
-      tell({ type: 'boxes', hover: box('grid'), selected: null, changed: [], closes: [] })
+      tell({ type: 'boxes', hover: box('grid'), selected: null, changed: [], closes: [], pressed: null })
       await flushPromises()
       expect(points(wrapper)).toEqual(['Προσθήκη ενότητας κάτω από: Πλέγμα προϊόντων'])
 
-      tell({ type: 'boxes', hover: box('hero'), selected: null, changed: [], closes: [] })
+      tell({ type: 'boxes', hover: box('hero'), selected: null, changed: [], closes: [], pressed: null })
       await flushPromises()
       expect(points(wrapper)).toEqual(['Προσθήκη ενότητας κάτω από: Ενέργεια για όλη τη μέρα', 'Προσθήκη ενότητας πάνω από: Ενέργεια για όλη τη μέρα'])
     })
 
     it('opens the library at the place the point names', async () => {
       const wrapper = await openWithCanvas()
-      tell({ type: 'boxes', hover: box('grid'), selected: null, changed: [], closes: [] })
+      tell({ type: 'boxes', hover: box('grid'), selected: null, changed: [], closes: [], pressed: null })
       await flushPromises()
 
       await wrapper.get('[data-builder-insert]').trigger('click')
@@ -895,16 +931,16 @@ describe('the preview', () => {
 
     it('keeps a point while the pointer is on it, though it left the frame', async () => {
       const wrapper = await openWithCanvas()
-      tell({ type: 'boxes', hover: box('grid'), selected: null, changed: [], closes: [] })
+      tell({ type: 'boxes', hover: box('grid'), selected: null, changed: [], closes: [], pressed: null })
       await flushPromises()
 
       await wrapper.get('[data-builder-insert]').trigger('mouseenter')
-      tell({ type: 'boxes', hover: null, selected: null, changed: [], closes: [] })
+      tell({ type: 'boxes', hover: null, selected: null, changed: [], closes: [], pressed: null })
       await flushPromises()
       expect(points(wrapper)).toHaveLength(1)
 
       await wrapper.get('[data-builder-insert]').trigger('mouseleave')
-      tell({ type: 'boxes', hover: null, selected: null, changed: [], closes: [] })
+      tell({ type: 'boxes', hover: null, selected: null, changed: [], closes: [], pressed: null })
       await flushPromises()
       expect(points(wrapper)).toEqual([])
     })
@@ -912,7 +948,7 @@ describe('the preview', () => {
     it('offers STAFF nowhere to add', async () => {
       const wrapper = await openWithCanvas('/_builder', { ...session, staff: { ...session.staff, role: 'staff' } })
 
-      tell({ type: 'boxes', hover: box('grid'), selected: null, changed: [], closes: [] })
+      tell({ type: 'boxes', hover: box('grid'), selected: null, changed: [], closes: [], pressed: null })
       await flushPromises()
 
       expect(points(wrapper)).toEqual([])
@@ -3119,24 +3155,26 @@ describe('the store\'s own pages', () => {
         expect(told()).toEqual([])
       })
 
-      it('is told as well when it comes right after another was let go', async () => {
+      // A notice taken back is off the list 200 ms later: one that came meanwhile is another.
+      it('right after the assistant was closed is told for as long as any notice', async () => {
         serve(made)
         await open()
-        await read()
         vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
         try {
-          useBuilderAssistantStore().cancelPlan()
+          useBuilderAssistantStore().show()
           await flushPromises()
-
+          useBuilderAssistantStore().open = false
+          await flushPromises()
           await read()
-          // A removed notice leaves the page a moment later (`useToast`): it takes no other with it.
+          expect(told()).toHaveLength(1)
+
           await vi.advanceTimersByTimeAsync(1000)
+
+          expect(told()).toHaveLength(1)
         }
         finally {
           vi.useRealTimers()
         }
-
-        expect(told()).toHaveLength(1)
       })
 
       it('while the person is elsewhere in the editor, with the assistant open, is said to a screen reader alone', async () => {
