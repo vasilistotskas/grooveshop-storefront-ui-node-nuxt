@@ -1,0 +1,10 @@
+kind: fixed
+area: catalog
+audience: staff
+feature: null
+el:
+  title: Το Ctrl+K ανοίγει την αναζήτηση του καταστήματος και στα ελληνικά
+  body: Ένας πελάτης που είχε το πληκτρολόγιο στα ελληνικά πατούσε Ctrl+K (⌘K σε Mac) και η αναζήτηση του καταστήματος δεν άνοιγε. Τώρα ανοίγει σε όποια από τις δύο γλώσσες κι αν γράφει.
+en:
+  title: Ctrl+K opens your store's search on a Greek keyboard too
+  body: A customer whose keyboard was set to Greek pressed Ctrl+K (⌘K on a Mac) and your store's search did not open. It now opens whichever of the two languages they type in.

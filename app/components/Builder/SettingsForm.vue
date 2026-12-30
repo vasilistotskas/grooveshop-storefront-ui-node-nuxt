@@ -10,7 +10,7 @@ const { t } = useStoreI18n('components/Builder/SettingsForm')
 const store = useBuilderEditorStore()
 const autosave = useBuilderAutosaveStore()
 const tenantStore = useTenantStore()
-const { locale } = useBuilderEditorView()
+const { locale, settingAsked } = useBuilderEditorView()
 const { settingLabel, problemText } = useBuilderLabels()
 const publish = useBuilderPublishProblems()
 
@@ -126,16 +126,25 @@ function update(path: string, value: unknown): void {
   const replaced = replacedBy(path, value)
   // What stops a publish is said of the draft: a translation of it solves nothing.
   if (!translations.value) publish.changed(props.documentKey, props.nodeId, path)
-  const next = translations.value
-    ? setNodeTranslation(document.copy, locale.value, props.nodeId, `/${path.split('.').join('/')}`, value)
-    : setNodeSetting(replaced ? setNodeSetting(document.copy, props.nodeId, replaced, undefined) : document.copy, props.nodeId, path, value)
-  store.change(props.documentKey, next, { coalesce: `${locale.value}/${props.nodeId}/${path}` })
+  const base = replaced && !translations.value ? setNodeSetting(document.copy, props.nodeId, replaced, undefined) : document.copy
+  store.change(props.documentKey, writeNodeSetting(base, locale.value, props.nodeId, path, value), { coalesce: `${locale.value}/${props.nodeId}/${path}` })
 }
+/** The setting asked for on the canvas is shown, whatever group holds it, with the keyboard in it. */
+const form = useTemplateRef<HTMLFormElement>('form')
+watch([settingAsked, form], ([asked, shown]) => {
+  if (!shown || asked?.ref !== builderNodeRef(props.documentKey, props.nodeId)) return
+  settingAsked.value = undefined
+  const field = shown.querySelector<HTMLElement>(`[name="${CSS.escape(asked.path)}"]`)
+  const group = field?.closest('details')
+  if (group) group.open = true
+  field?.focus()
+}, { immediate: true, flush: 'post' })
 </script>
 
 <template>
   <form
     v-if="node && definition"
+    ref="form"
     class="flex flex-col gap-4"
     novalidate
     @submit.prevent

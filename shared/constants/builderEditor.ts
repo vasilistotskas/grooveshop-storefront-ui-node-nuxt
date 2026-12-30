@@ -149,6 +149,19 @@ export const BUILDER_CANVAS_NODE_ATTRIBUTE = 'data-builder-node'
  */
 export const BUILDER_CANVAS_ITEMS_ATTRIBUTE = 'data-builder-items'
 
+/**
+ * The attribute the canvas marks the element that draws a text setting with:
+ * the setting's JSON pointer (`/heading`) in the node marked around it, or on
+ * the same element. A text is typed over there (`app/builder/canvas/textEdit.ts`).
+ */
+export const BUILDER_CANVAS_TEXT_ATTRIBUTE = 'data-builder-text'
+
+/** The attribute the canvas gives the box a text is being typed in, for as long as it is. */
+export const BUILDER_CANVAS_EDITED_ATTRIBUTE = 'data-builder-edited'
+
+/** How long the canvas waits after the last key before it sends the text typed so far, in milliseconds. */
+export const BUILDER_CANVAS_EDIT_PAUSE_MS = 500
+
 /** The attribute that marks the closing button of a window open on the canvas: nothing of the editor's is drawn over it. */
 export const BUILDER_CANVAS_CLOSE_ATTRIBUTE = 'data-builder-close'
 

@@ -23,6 +23,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useStoreI18n('components/variants/webside/Product/RecentlyViewed')
+const mark = useBuilderMark()
 const { productUrl } = useUrls()
 const { $i18n } = useNuxtApp()
 
@@ -86,6 +87,7 @@ const selectItem = useItemListTracking(() => 'recently_viewed', () => 'Recently 
       <header v-if="!hideTitle" class="flex items-center justify-between gap-3">
         <h2
           id="recently-viewed-title"
+          :data-builder-text="mark.text('/heading')"
           class="
             text-xl font-semibold text-primary-950
             dark:text-primary-50

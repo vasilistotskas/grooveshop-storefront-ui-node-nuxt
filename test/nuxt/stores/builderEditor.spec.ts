@@ -490,6 +490,78 @@ describe('changes and their history', () => {
     now.mockRestore()
   })
 
+  describe('a text typed over on the canvas', () => {
+    const typeInto = (store: Awaited<ReturnType<typeof open>>, text: string, coalesce = 'canvas/1') =>
+      store.change(HOME, setNodeSetting(store.opened[HOME]!.copy, 'a', 'heading', text), { coalesce, whole: true })
+
+    it('is one step however long its pauses, and another text the next one', async () => {
+      const now = vi.spyOn(Date, 'now').mockReturnValue(10_000)
+      const store = await open()
+      const before = store.opened[HOME]!.copy
+      typeInto(store, 'Γ')
+      now.mockReturnValue(10_000 + 60 * BUILDER_HISTORY_COALESCE_MS)
+      typeInto(store, 'Γεια')
+      const first = store.opened[HOME]!.copy
+      typeInto(store, 'Γεια σου', 'canvas/2')
+
+      store.undo()
+      expect(store.opened[HOME]!.copy).toEqual(first)
+      store.undo()
+      expect(store.opened[HOME]!.copy).toEqual(before)
+      expect(store.canUndo).toBe(false)
+    })
+
+    it('is taken back as if nothing was typed: the text, the history and what could be redone', async () => {
+      const store = await open()
+      const before = store.opened[HOME]!.copy
+      typeInto(store, 'Πρώτη', 'canvas/1')
+      store.undo()
+      typeInto(store, 'Δεύτερη', 'canvas/2')
+      expect(store.canRedo).toBe(false)
+
+      store.forget('canvas/2')
+
+      expect(store.opened[HOME]!.copy).toEqual(before)
+      expect([store.canUndo, store.canRedo]).toEqual([false, true])
+      store.redo()
+      expect(findBuilderNode(store.opened[HOME]!.copy.draft, 'a')!.settings.heading).toBe('Πρώτη')
+    })
+
+    it(`gives back the oldest of ${BUILDER_HISTORY_LIMIT} steps too, which it had no room for`, async () => {
+      const store = await open()
+      const before = store.opened[HOME]!.copy
+      for (let i = 0; i < BUILDER_HISTORY_LIMIT; i++) store.change(HOME, setNodeHidden(store.opened[HOME]!.copy, 'a', i % 2 === 0))
+      typeInto(store, 'Γεια')
+
+      store.forget('canvas/1')
+      let steps = 0
+      while (store.undo()) steps++
+      expect(steps).toBe(BUILDER_HISTORY_LIMIT)
+      expect(store.opened[HOME]!.copy).toEqual(before)
+    })
+
+    it('is a step like any other once it is kept: nothing is held to take it back with', async () => {
+      const store = await open()
+      typeInto(store, 'Γεια')
+      const kept = store.opened[HOME]!.copy
+
+      store.commit('canvas/1')
+      store.forget('canvas/1')
+      expect(store.opened[HOME]!.copy).toEqual(kept)
+      expect(store.canUndo).toBe(true)
+    })
+
+    it('leaves a later change alone when it is not the last step', async () => {
+      const store = await open()
+      typeInto(store, 'Πρώτη', 'canvas/1')
+      typeInto(store, 'Δεύτερη', 'canvas/2')
+      const now = store.opened[HOME]!.copy
+
+      store.forget('canvas/1')
+      expect(store.opened[HOME]!.copy).toEqual(now)
+    })
+  })
+
   it('forgets what was undone once a new change is made', async () => {
     const store = await open()
 

@@ -88,6 +88,13 @@ export const useBuilderEditorStore = defineStore('builderEditor', () => {
 
   const undoStack = shallowRef<readonly BuilderHistoryEntry[]>([])
   const redoStack = shallowRef<readonly BuilderHistoryEntry[]>([])
+  /**
+   * The history as it was before the text being typed over, while that can
+   * still be taken back as never made (`forget`): its first change drops what
+   * could be redone, and the oldest step of a full history. One at a time, and
+   * let go once it is kept (`commit`).
+   */
+  let beforeEdit: { coalesce: string, undo: readonly BuilderHistoryEntry[], redo: readonly BuilderHistoryEntry[] } | undefined
   const canUndo = computed(() => canEdit.value && undoStack.value.length > 0)
   const canRedo = computed(() => canEdit.value && redoStack.value.length > 0)
 
@@ -240,21 +247,51 @@ export const useBuilderEditorStore = defineStore('builderEditor', () => {
    * Changes a document: recorded for undo (forgetting what was undone), then
    * saved. Changes with the same `coalesce` (one setting of one node) made
    * within `BUILDER_HISTORY_COALESCE_MS` of each other are one step, so undo
-   * takes back a word typed, not a letter.
+   * takes back a word typed, not a letter. With `whole`, all of them are one
+   * step however long apart: a text typed over on the canvas is one, from its
+   * first key to its last.
    */
-  function change(key: string, made: BuilderWorkingCopy, { coalesce }: { coalesce?: string } = {}): void {
+  function change(key: string, made: BuilderWorkingCopy, { coalesce, whole = false }: { coalesce?: string, whole?: boolean } = {}): void {
     const document = opened.value[key]
     const next = withLeadingAnchor(key, made)
     if (!canEdit.value || !document || sameWorkingCopy(document.copy, next)) return
     const now = Date.now()
     const last = undoStack.value.at(-1)
     const extendsLast = coalesce !== undefined && last?.key === key && last.coalesce === coalesce
-      && redoStack.value.length === 0 && now - last.at < BUILDER_HISTORY_COALESCE_MS
+      && redoStack.value.length === 0 && (whole || now - last.at < BUILDER_HISTORY_COALESCE_MS)
+    if (whole && coalesce !== undefined && !extendsLast) beforeEdit = { coalesce, undo: undoStack.value, redo: redoStack.value }
     undoStack.value = extendsLast
       ? [...undoStack.value.slice(0, -1), { ...last!, after: next, at: now }]
       : [...undoStack.value, { key, before: document.copy, after: next, at: now, ...(coalesce !== undefined && { coalesce }) }].slice(-BUILDER_HISTORY_LIMIT)
     redoStack.value = []
     setCopy(key, next)
+  }
+
+  /**
+   * Takes back the step of `coalesce` as if it was never made, while it is the
+   * last one and not kept yet: the document and the history are as they were,
+   * what could be redone and the oldest step included.
+   */
+  function forget(coalesce: string): void {
+    const entry = undoStack.value.at(-1)
+    if (entry?.coalesce !== coalesce || beforeEdit?.coalesce !== coalesce) return
+    undoStack.value = beforeEdit.undo
+    redoStack.value = beforeEdit.redo
+    beforeEdit = undefined
+    setCopy(entry.key, entry.before)
+  }
+
+  /** Keeps the step of `coalesce`: it is a step like any other from now on. */
+  function commit(coalesce: string): void {
+    if (beforeEdit?.coalesce === coalesce) beforeEdit = undefined
+  }
+
+  /** Drops every step of a document whose copy is no longer the one they were made on. */
+  function dropHistory(key: string): void {
+    const others = (entries: readonly BuilderHistoryEntry[]) => entries.filter(entry => entry.key !== key)
+    undoStack.value = others(undoStack.value)
+    redoStack.value = others(redoStack.value)
+    if (beforeEdit) beforeEdit = { ...beforeEdit, undo: others(beforeEdit.undo), redo: others(beforeEdit.redo) }
   }
 
   /** The last node moved among its siblings, and where to: for the editor to announce. */
@@ -310,8 +347,7 @@ export const useBuilderEditorStore = defineStore('builderEditor', () => {
     const document = documentOf(meta)
     if (!document) return false
     put(key, document)
-    undoStack.value = undoStack.value.filter(entry => entry.key !== key)
-    redoStack.value = redoStack.value.filter(entry => entry.key !== key)
+    dropHistory(key)
     return true
   }
 
@@ -369,8 +405,7 @@ export const useBuilderEditorStore = defineStore('builderEditor', () => {
     })
     const { [key]: _, ...rest } = opened.value
     opened.value = rest
-    undoStack.value = undoStack.value.filter(entry => entry.key !== key)
-    redoStack.value = redoStack.value.filter(entry => entry.key !== key)
+    dropHistory(key)
     documents.value = documents.value.filter(document => document.key !== key)
   }
 
@@ -391,6 +426,8 @@ export const useBuilderEditorStore = defineStore('builderEditor', () => {
     peek,
     refresh,
     change,
+    forget,
+    commit,
     moved,
     move,
     undo,

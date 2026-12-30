@@ -13,7 +13,7 @@ const store = useBuilderEditorStore()
 const autosave = useBuilderAutosaveStore()
 const assistant = useBuilderAssistantStore()
 const toast = useToast()
-const { documentKey, openDocument } = useBuilderEditorView()
+const { documentKey, settingAsked, openDocument } = useBuilderEditorView()
 const { selection, move } = useBuilderSelection()
 const { nodeLabel } = useBuilderLabels()
 
@@ -48,6 +48,12 @@ const paneTabs = computed(() => [
 watch(() => assistant.focusRequests, () => {
   settingsOpen.value = true
 })
+// A setting asked for on the canvas is shown in the settings, wherever they are.
+watch(settingAsked, (asked) => {
+  if (!asked) return
+  pane.value = 'settings'
+  settingsOpen.value = true
+})
 onMounted(() => {
   if (store.canEdit) void assistant.load()
 })
@@ -68,8 +74,8 @@ watch(() => library.target, (target) => {
   outlineOpen.value = false
   settingsOpen.value = false
 })
-/** The preview fills its pane edge to edge; the states before it keep the panel's padding. */
-const previewPanelUi = computed(() => store.status === 'ready' ? { body: 'gap-0 overflow-hidden p-0 sm:gap-0 sm:p-0' } : undefined)
+/** The preview fills its pane edge to edge; the states before it keep the panel's padding. The panel's own least height is the window's, which under the top bar would leave its end out of sight. */
+const previewPanelUi = computed(() => ({ root: 'min-h-0', ...(store.status === 'ready' && { body: 'gap-0 overflow-hidden p-0 sm:gap-0 sm:p-0' }) }))
 
 watch(() => props.session.staff.role, (role) => {
   store.role = role
@@ -83,7 +89,7 @@ async function step(direction: 'undo' | 'redo'): Promise<void> {
 }
 
 // Not while typing: a text field keeps its own undo (`usingInput` is off).
-defineShortcuts(computed(() => ({
+defineShortcuts(computed(() => withGreekKeys({
   meta_z: store.canUndo ? () => step('undo') : undefined,
   meta_shift_z: store.canRedo ? () => step('redo') : undefined,
   meta_y: store.canRedo ? () => step('redo') : undefined,
@@ -200,6 +206,7 @@ watch(() => autosave.overall, (state) => {
         <BuilderCanvas
           v-if="store.status === 'ready'"
           :document-key="documentKey"
+          @step="step"
         />
         <div
           v-else

@@ -54,6 +54,8 @@ const props = withDefaults(defineProps<{
    * in the volt on the ink band, with its arrow.
    */
   button?: ButtonElement
+  /** The settings those words are, for the editor's canvas. */
+  texts?: BandTexts
   /** Vertical rhythm. `none` is for a band that paints its own. */
   padding?: 'none' | 'sm' | 'md'
   /**
@@ -91,6 +93,7 @@ defineSlots<{
  * reached the document verbatim, carrying none of the container's
  * measure or gutters, and every band on the page lost its frame.
  */
+const mark = useBuilderMark()
 const container = computed(() =>
   props.bleed ? 'div' : resolveComponent('UContainer'),
 )
@@ -113,6 +116,7 @@ const lineColour = computed(() => props.surface === 'primary' ? 'text-highlighte
     :heading="heading"
     :subheading="subheading"
     :button="button"
+    :texts="texts"
     :padding="padding"
     :bleed="bleed"
     :phone-cta="phoneCta"
@@ -134,6 +138,7 @@ const lineColour = computed(() => props.surface === 'primary' ? 'text-highlighte
     :heading="heading"
     :subheading="subheading"
     :button="button"
+    :texts="texts"
   >
     <slot />
   </PageSectionBandMagazine>
@@ -184,6 +189,7 @@ const lineColour = computed(() => props.surface === 'primary' ? 'text-highlighte
           >
             <p
               v-if="eyebrow"
+              :data-builder-text="mark.text(texts?.eyebrow)"
               class="text-xs font-bold tracking-[0.08em] uppercase"
               :class="surface === 'inverted' ? 'text-(--ui-volt-on-inverted)' : lineColour"
             >
@@ -191,6 +197,7 @@ const lineColour = computed(() => props.surface === 'primary' ? 'text-highlighte
             </p>
             <h2
               v-if="heading"
+              :data-builder-text="mark.text(texts?.heading)"
               class="
                 font-display font-bold tracking-[-0.02em] text-balance
                 wrap-break-word
@@ -212,6 +219,7 @@ const lineColour = computed(() => props.surface === 'primary' ? 'text-highlighte
             </h2>
             <p
               v-if="subheading"
+              :data-builder-text="mark.text(texts?.subheading)"
               class="
                 max-w-2xl text-sm
                 lg:text-base

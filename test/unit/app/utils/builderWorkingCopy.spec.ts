@@ -6,6 +6,7 @@ import { BUILDER_DOCUMENT_NODE_ID, DATA_LIMITS } from '~~/shared/constants/build
 import {
   canDuplicateNode,
   builderNodeShown,
+  builderNodePath,
   builderNodeSiblings,
   canMoveNode,
   builderLibraryOffers,
@@ -71,6 +72,14 @@ describe('moving a node', () => {
     expect(builderNodeSiblings(page(), 'b')).toEqual(['a', 'b'])
     expect(builderNodeSiblings(page(), 'top')).toEqual(['top', 'list'])
     expect(builderNodeSiblings(page(), 'gone')).toBeUndefined()
+  })
+
+  it('says where a node stands by the nodes around it, and nothing of one that is gone', () => {
+    expect(builderNodePath(page(), 'b')).toEqual([['top', 'list'], ['a', 'b']])
+    expect(builderNodePath(page(), 'top')).toEqual([['top', 'list']])
+    expect(builderNodePath(page(), 'gone')).toEqual([])
+    // Its section moved: the node stands somewhere else, though its siblings are the same.
+    expect(builderNodePath(moveNode(page(), 'list', 0), 'b')).toEqual([['list', 'top'], ['a', 'b']])
   })
 
   it('goes nowhere past either end, nor to the place it holds, and leaves the copy as it was', () => {

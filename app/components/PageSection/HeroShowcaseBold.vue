@@ -37,6 +37,7 @@ const props = withDefaults(defineProps<{
   showAddToCart: true,
 })
 
+const mark = useBuilderMark()
 const leadsPage = useLeadsPage()
 const headingTag = useHeroHeading()
 
@@ -89,6 +90,7 @@ const promotion = usePromotionTracking(() => [props.heading, props.headingAccent
       >
         <p
           v-if="eyebrow"
+          :data-builder-text="mark.text('/eyebrow')"
           class="text-sm font-medium text-accent"
         >
           {{ eyebrow }}
@@ -97,6 +99,7 @@ const promotion = usePromotionTracking(() => [props.heading, props.headingAccent
         <component
           :is="headingTag"
           v-if="hasHeading"
+          :data-builder-text="mark.text('/heading')"
           class="
             max-w-3xl font-display text-4xl/[1.08] font-extrabold
             tracking-[-0.02em] text-balance wrap-break-word text-highlighted
@@ -107,12 +110,14 @@ const promotion = usePromotionTracking(() => [props.heading, props.headingAccent
           {{ heading }}
           <span
             v-if="headingAccent"
+            :data-builder-text="mark.text('/headingAccent')"
             class="block text-accent"
           >{{ headingAccent }}</span>
         </component>
 
         <p
           v-if="subheading"
+          :data-builder-text="mark.text('/subheading')"
           class="
             max-w-130 text-base/normal text-pretty text-toned
             md:text-lg/[1.55]
@@ -198,7 +203,10 @@ const promotion = usePromotionTracking(() => [props.heading, props.headingAccent
           ]"
           :ui="{ trailingIcon: 'max-sm:hidden' }"
         >
-          <span class="text-center text-balance">{{ label }}</span>
+          <span
+            :data-builder-text="mark.text('/label')"
+            class="text-center text-balance"
+          >{{ label }}</span>
         </PageSectionButton>
       </div>
 

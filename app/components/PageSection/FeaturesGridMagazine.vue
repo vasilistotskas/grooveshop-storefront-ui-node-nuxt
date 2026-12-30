@@ -44,6 +44,7 @@ const COLUMN_CLASSES: Record<number, string> = {
     :eyebrow="eyebrow"
     :heading="heading"
     :subheading="body"
+    :texts="{ ...BAND_TEXTS, subheading: '/body' }"
     :button="button"
     :surface="surface"
     :padding="surface === 'primary' ? 'md' : 'sm'"
@@ -126,6 +127,7 @@ const COLUMN_CLASSES: Record<number, string> = {
           :class="[bandGroundClass('ink'), phoneLayout === 'row' && PHONE_ROW_ITEM]"
         >
           <h3
+            :data-builder-text="mark.text('/prompt/title')"
             class="
               font-display text-3xl leading-[1.1] font-bold wrap-break-word
               text-highlighted
@@ -139,6 +141,7 @@ const COLUMN_CLASSES: Record<number, string> = {
           </h3>
           <p
             v-if="prompt.text"
+            :data-builder-text="mark.text('/prompt/text')"
             class="text-[15.5px]/relaxed text-muted"
           >
             {{ prompt.text }}

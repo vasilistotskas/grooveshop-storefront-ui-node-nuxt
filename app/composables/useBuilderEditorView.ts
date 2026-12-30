@@ -72,6 +72,15 @@ export function useBuilderEditorView() {
     await router.replace({ query: ref === undefined ? query : { ...query, [BUILDER_EDITOR_QUERY.node]: ref } })
   }
 
+  /** The setting to open in the panel, asked for on the canvas: its node and its path (`prompt.title`). The form that shows it takes it. */
+  const settingAsked = useState<{ ref: string, path: string } | undefined>('builder-setting-asked', () => undefined)
+
+  /** Selects a node and opens one of its settings in the panel, with the keyboard in it. */
+  async function askSetting(ref: string, path: string): Promise<void> {
+    settingAsked.value = { ref, path }
+    await select(ref)
+  }
+
   /** Opens a panel in the settings pane in place of the selection, or closes it; like a selection, it replaces the current entry. */
   async function openPanel(next: BuilderEditorPanel | undefined): Promise<void> {
     const { [BUILDER_EDITOR_QUERY.node]: _, [BUILDER_EDITOR_QUERY.panel]: __, ...query } = route.query
@@ -90,5 +99,5 @@ export function useBuilderEditorView() {
     await router.replace({ query: next === DEFAULT_LOCALE ? query : { ...query, [BUILDER_EDITOR_QUERY.locale]: next } })
   }
 
-  return { documentKey, selected, pickedAgain, panel, locale, device, openDocument, select, openPanel, setLocale, setDevice }
+  return { documentKey, selected, pickedAgain, settingAsked, panel, locale, device, openDocument, select, askSetting, openPanel, setLocale, setDevice }
 }

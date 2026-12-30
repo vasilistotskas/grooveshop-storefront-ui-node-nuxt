@@ -39,6 +39,7 @@ const props = defineProps<{
 
 const { t, locale } = useStoreI18n('components/PageSection/LoyaltyHero')
 const { $i18n } = useNuxtApp()
+const mark = useBuilderMark()
 const localePath = useLocalePath()
 // Links between auth pages keep the destination the shopper came with.
 const { authLink } = useAuthLinks()
@@ -98,6 +99,7 @@ const tierTerms = (tier: LoyaltyTier) =>
     <PageSectionBand
       v-if="member"
       :heading="title"
+      :texts="{ heading: '/title' }"
       padding="sm"
     >
       <LazyLoyaltyProgressHero />
@@ -122,7 +124,10 @@ const tierTerms = (tier: LoyaltyTier) =>
           "
         >
           <div class="flex flex-col items-start gap-4">
-            <p class="text-xs font-bold tracking-[0.08em] uppercase">
+            <p
+              :data-builder-text="mark.text('/eyebrow')"
+              class="text-xs font-bold tracking-[0.08em] uppercase"
+            >
               {{ eyebrow || t('eyebrow', { store: tenantStore.storeName }) }}
             </p>
             <h2

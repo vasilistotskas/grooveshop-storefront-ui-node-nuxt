@@ -37,6 +37,7 @@ const labelColour = computed(() => props.surface === 'primary' ? '' : 'text-(--u
     >
       <p
         v-if="label"
+        :data-builder-text="mark.text('/label')"
         class="text-[13px] font-bold tracking-[0.16em] uppercase"
         :class="labelColour"
       >

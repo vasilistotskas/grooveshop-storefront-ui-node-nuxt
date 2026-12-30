@@ -6,6 +6,7 @@ defineProps<{ heading: string }>()
 <template>
   <PageSectionBand
     :heading="heading"
+    :texts="{ heading: '/heading' }"
     surface="muted"
   >
     <!-- The rail's own heading would be a second one inside the

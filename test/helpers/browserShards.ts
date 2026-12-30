@@ -41,6 +41,7 @@ export const SECONDS: Readonly<Record<string, number>> = {
   'listElements': 60,
   'windowElements': 56,
   'pictureSizes': 49,
+  'typedOver': 49,
   'productPage': 46,
   'formPress': 43,
   'freeSection': 42,

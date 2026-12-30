@@ -43,6 +43,7 @@ const texts = (key: string, named: Record<string, unknown> = {}, plural?: number
     :eyebrow="eyebrow"
     :heading="title"
     :subheading="subheading"
+    :texts="{ ...BAND_TEXTS, heading: '/title' }"
     :button="seeAll"
   >
     <UPageGrid

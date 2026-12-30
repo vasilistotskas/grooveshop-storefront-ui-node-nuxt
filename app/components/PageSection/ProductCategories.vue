@@ -58,6 +58,7 @@ const DESK_COLUMNS = [
     :heading="label"
     :button="seeAll"
     :surface="surface"
+    :texts="BAND_TEXTS"
   >
     <UCarousel
       v-if="layout === 'slider'"

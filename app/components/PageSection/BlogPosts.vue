@@ -105,6 +105,7 @@ const { items, hasMore, loading, added, loadMore: loadNext } = useBlogPostsLoadM
     :surface="surface"
     :color-scheme="colorScheme"
     :look="look"
+    :texts="BAND_TEXTS"
   >
     <slot
       name="posts"

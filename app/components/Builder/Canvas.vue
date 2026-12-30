@@ -14,6 +14,11 @@ const props = defineProps<{
   preview?: { key: string, copy: BuilderWorkingCopy, name?: string }
 }>()
 
+const emit = defineEmits<{
+  /** Undo or redo was pressed inside the page shown. */
+  step: [direction: 'undo' | 'redo']
+}>()
+
 const { t } = useStoreI18n('components/Builder/Canvas')
 const { documentLabel, nodeLabel, problemText } = useBuilderLabels()
 const store = useBuilderEditorStore()
@@ -102,6 +107,7 @@ const missing = computed<'finding' | 'failed' | 'empty' | 'none'>(() => {
 const missingTexts = computed(() => recordKind.value ? `records.${recordKind.value}.${missing.value}` : 'none')
 watch(src, () => {
   state.value = 'loading'
+  forgetFrame()
 })
 
 /**
@@ -134,6 +140,28 @@ function tellSelection(): void {
   frame.value?.contentWindow?.postMessage(command, window.location.origin)
 }
 watch([selectedNode, pickedAgain], tellSelection)
+
+/** A text of the page typed over where it stands: what is stored for it goes to the canvas, and what is typed comes back. */
+const { editing, full, begin, write, end, forgetFrame, openSetting } = useBuilderTextEditing(documents, {
+  tell: (text) => {
+    const command: BuilderCanvasCommand = { channel: BUILDER_CANVAS_CHANNEL, type: 'text', text }
+    frame.value?.contentWindow?.postMessage(command, window.location.origin)
+  },
+  named: name => t('editing.name', { name }),
+  refused: max => toast.add({ id: 'builder:canvas-text', title: t('editing.refused'), description: t('editing.full', { max }), icon: 'i-lucide-triangle-alert', color: 'warning' }),
+})
+/** Whether a text of the page may be typed over: never by who may only look, nor in a version or a proposal looked at. */
+const writable = computed(() => store.canEdit && !props.preview && !proposed.value)
+/** What is said while a text is typed over: how it ends, and that nothing more fits. */
+const editingNote = computed(() => {
+  const now = editing.value
+  if (!now) return ''
+  if (full.value) return t('editing.full', { max: now.field.maxLength })
+  return t(now.field.kind === 'textarea' ? 'editing.lines' : 'editing.line')
+})
+// Said too, and cleared after, or the same words would not be said the next time.
+const announcer = useAnnouncer()
+watch(editingNote, note => note ? announcer.polite(note) : announcer.set(''))
 
 /** The sections of this page the assistant's result changes: the canvas says where they are, to be outlined. */
 const changedNodes = computed(() => proposed.value?.documentKey === props.documentKey ? proposed.value.sections : [])
@@ -196,13 +224,28 @@ const theme = computed(() => {
   return parsed.success ? parsed.data : undefined
 })
 
+/**
+ * As it is sent, and compared: a save or a publish gives the theme a new object
+ * with the same settings, which is no other theme, and one sent anew ends a
+ * text being typed over.
+ */
+const themeText = computed(() => theme.value && JSON.stringify(theme.value))
+
 function sendTheme(): void {
   const target = frame.value?.contentWindow
-  if (!target || !theme.value) return
-  const command: BuilderCanvasCommand = { channel: BUILDER_CANVAS_CHANNEL, type: 'theme', settings: JSON.parse(JSON.stringify(theme.value)) }
+  if (!target || !themeText.value) return
+  const command: BuilderCanvasCommand = { channel: BUILDER_CANVAS_CHANNEL, type: 'theme', settings: JSON.parse(themeText.value) }
   target.postMessage(command, window.location.origin)
 }
-watch(theme, sendTheme, { deep: true })
+watch(themeText, sendTheme)
+
+/** A text was typed over, or was to be: the canvas is told what there is now, for the page itself to draw it. */
+function endEditing(node: string, pointer: SettingsPointer, how: 'end' | 'cancel'): void {
+  end(node, pointer, how)
+  // An answer on its way has the text of a pause.
+  latestPreview++
+  send()
+}
 
 useEventListener(window, 'message', (event: MessageEvent) => {
   if (!frame.value || event.source !== frame.value.contentWindow || event.origin !== window.location.origin) return
@@ -210,6 +253,7 @@ useEventListener(window, 'message', (event: MessageEvent) => {
   if (!message.success) return
   switch (message.data.type) {
     case 'ready':
+      forgetFrame()
       send()
       sendTheme()
       tellSelection()
@@ -227,6 +271,19 @@ useEventListener(window, 'message', (event: MessageEvent) => {
         changed: message.data.changed,
         closes: message.data.closes,
       }
+      break
+    case 'editing': {
+      const { node, pointer, state } = message.data
+      if (state === 'end' || state === 'cancel') endEditing(node, pointer, state)
+      else if (state === 'full' || state === 'room') full.value = state === 'full'
+      else if (writable.value) (state === 'begin' ? begin : openSetting)(node, pointer)
+      break
+    }
+    case 'edit':
+      write(message.data.node, message.data.pointer, message.data.value)
+      break
+    case 'history':
+      if (!props.preview) emit('step', message.data.step)
       break
     case 'assistant':
       if (!props.preview && store.canEdit) assistant.show()
@@ -378,7 +435,7 @@ function leaveInsertPoint(): void {
  */
 const insertPoints = computed(() => {
   const document = store.opened[props.documentKey]
-  if (!store.canEdit || !document || props.preview) return []
+  if (!store.canEdit || !document || props.preview || editing.value) return []
   const order = document.copy.draft.order
   const nameOf = (node: string) => {
     const section = document.copy.draft.sections[node]
@@ -551,7 +608,7 @@ const notDrawn = computed(() => props.preview !== undefined && state.value !== '
           />
         </div>
         <div
-          v-if="hoverOutline && !preview"
+          v-if="hoverOutline && !preview && !editing"
           class="
             pointer-events-none absolute rounded-sm border-2 border-dashed
             border-primary/60
@@ -579,7 +636,7 @@ const notDrawn = computed(() => props.preview !== undefined && state.value !== '
           class="absolute bottom-3 left-3 shadow-md"
         />
         <div
-          v-if="selectedOutline"
+          v-if="selectedOutline && !editing"
           class="
             pointer-events-none absolute rounded-sm border-2 border-primary
           "
@@ -605,12 +662,22 @@ const notDrawn = computed(() => props.preview !== undefined && state.value !== '
           />
         </UTooltip>
         <div
-          v-if="toolbarStyle && store.canEdit && !preview"
+          v-if="toolbarStyle && store.canEdit && !preview && !editing"
           class="absolute rounded-md bg-default p-2 shadow-lg ring ring-default"
           :style="toolbarStyle"
         >
           <BuilderNodeActions />
         </div>
+        <p
+          v-if="editingNote"
+          class="
+            pointer-events-none absolute inset-x-3 bottom-3 mx-auto w-fit
+            max-w-full rounded-md bg-inverted px-3 py-2 text-sm text-inverted
+            shadow-lg
+          "
+        >
+          {{ editingNote }}
+        </p>
         <UEmpty
           v-if="preview && state === 'failed'"
           icon="i-lucide-monitor-off"
@@ -668,6 +735,12 @@ el:
     below: "Προσθήκη ενότητας κάτω από: {name}"
     above: "Προσθήκη ενότητας πάνω από: {name}"
   frame: "Προεπισκόπηση: {name}"
+  editing:
+    name: "Επεξεργασία κειμένου: {name}"
+    line: Γράψτε πάνω στη σελίδα. Enter για τέλος, Esc για να μείνει όπως ήταν.
+    lines: Γράψτε πάνω στη σελίδα. Enter για νέα γραμμή, Tab ή κλικ έξω από το κείμενο για τέλος, Esc για να μείνει όπως ήταν.
+    full: "Το κείμενο χωράει έως {max} χαρακτήρες."
+    refused: Οι τελευταίες λέξεις δεν κρατήθηκαν
   loading: Η προεπισκόπηση σχεδιάζεται…
   assistantPreview: Προεπισκόπηση από τον βοηθό
   devices:
@@ -759,6 +832,12 @@ en:
     below: "Add a section below {name}"
     above: "Add a section above {name}"
   frame: "Preview: {name}"
+  editing:
+    name: "Editing text: {name}"
+    line: Type on the page. Enter to finish, Esc to leave it as it was.
+    lines: Type on the page. Enter for a new line, Tab or a click outside the text to finish, Esc to leave it as it was.
+    full: "The text takes up to {max} characters."
+    refused: Your last words were not kept
   loading: Drawing the preview…
   assistantPreview: The assistant's preview
   devices:

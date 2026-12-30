@@ -54,6 +54,7 @@ const cards = computed(() => (props.items ?? []).map((item) => {
     v-if="cards.length"
     :heading="heading"
     :surface="surface"
+    :texts="BAND_TEXTS"
   >
     <div
       class="

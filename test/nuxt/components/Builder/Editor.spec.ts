@@ -10,7 +10,7 @@ import { useBuilderAutosaveStore } from '~/stores/builderAutosave'
 import { resetBuilderEditorStores } from '~~/test/helpers/builderEditor'
 import { useBuilderLibraryStore } from '~/stores/builderLibrary'
 import { builderPageDesigns } from '~/utils/builderPageDesigns'
-import { setNodeSetting } from '~/utils/builderWorkingCopy'
+import { moveNode, removeNode, setNodeSetting } from '~/utils/builderWorkingCopy'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 import Sortable from 'sortablejs'
 import type { SortableEvent } from 'sortablejs'
@@ -508,6 +508,301 @@ describe('the preview', () => {
     // Picked once more, since the preview may have closed what holds it.
     await wrapper.findAll('[role="treeitem"]').find(item => item.text().startsWith('Πλέγμα προϊόντων'))!.trigger('click')
     await vi.waitFor(() => expect(selections()).toEqual(['hero', 'grid', 'grid']))
+  })
+
+  describe('a text typed over in the preview', () => {
+    const HEADING = { node: 'hero', pointer: '/heading' }
+    const texts = componentTexts(canvasSource, 'Canvas.vue')
+    const commands = () => sent.mock.calls.map(([command]) => command)
+    /** The texts the preview was given to be typed over, `null` for an end. */
+    const givenTexts = () => commands().filter(({ type }) => type === 'text').map(({ text }) => text)
+    const heading = () => findBuilderNode(useBuilderEditorStore().opened['template:home']!.copy.draft, 'hero')!.settings.heading
+    const begin = (text: { node: string, pointer: string } = HEADING) => tell({ type: 'editing', ...text, state: 'begin' })
+    const typed = (value: string, text: { node: string, pointer: string } = HEADING) => tell({ type: 'edit', ...text, value })
+
+    it('is given as it is stored, with its limit, its lines and its name', async () => {
+      await openWithCanvas()
+
+      begin()
+      begin({ node: 'hero-primaryButton', pointer: '/label' })
+
+      expect(givenTexts()).toEqual([
+        { ...HEADING, value: 'Ενέργεια για όλη τη μέρα', maxLength: expect.any(Number), multiline: false, name: texts.t('editing.name', { name: 'Επικεφαλίδα' }) },
+        // The page draws nothing for an empty button, or the section's own words: what is stored is nothing.
+        { node: 'hero-primaryButton', pointer: '/label', value: '', maxLength: expect.any(Number), multiline: false, name: texts.t('editing.name', { name: 'Ετικέτα' }) },
+      ])
+    })
+
+    it.each([
+      ['a setting that is no text', { node: 'hero', pointer: '/layout' }],
+      ['a setting the block does not have', { node: 'hero', pointer: '/title' }],
+      ['a node of no document it draws', { node: 'nowhere', pointer: '/heading' }],
+    ])('is not given for %s', async (_case, text) => {
+      await openWithCanvas()
+
+      begin(text)
+      typed('Νέα', text)
+      await flushPromises()
+
+      expect(givenTexts()).toEqual([])
+      expect(useBuilderEditorStore().canUndo).toBe(false)
+    })
+
+    it('is not given to staff who may only look', async () => {
+      await openWithCanvas('/_builder', { ...session, staff: { ...session.staff, role: 'staff' } })
+
+      begin()
+      typed('Νέα')
+
+      expect(givenTexts()).toEqual([])
+      expect(heading()).toBe('Ενέργεια για όλη τη μέρα')
+    })
+
+    it('shows in the outline and the settings as it is typed, and is undone in one step, from inside the preview too', async () => {
+      const wrapper = await openWithCanvas('/_builder?node=template:home/hero')
+      const field = () => wrapper.get<HTMLInputElement>('form [name="heading"]').element.value
+
+      begin()
+      typed('Νέα')
+      await flushPromises()
+      expect(field()).toBe('Νέα')
+      expect(wrapper.findAll('[role="treeitem"]').some(item => item.text().startsWith('Νέα'))).toBe(true)
+      typed('Νέα συλλογή')
+      tell({ type: 'editing', ...HEADING, state: 'end' })
+      await flushPromises()
+      expect(heading()).toBe('Νέα συλλογή')
+
+      tell({ type: 'history', step: 'undo' })
+      await flushPromises()
+      expect(field()).toBe('Ενέργεια για όλη τη μέρα')
+      expect(useBuilderEditorStore().canUndo).toBe(false)
+      tell({ type: 'history', step: 'redo' })
+      expect(heading()).toBe('Νέα συλλογή')
+    })
+
+    it('is undone and redone by the keys of a Greek keyboard, which types other letters', async () => {
+      await openWithCanvas()
+      begin()
+      typed('Νέα')
+      tell({ type: 'editing', ...HEADING, state: 'end' })
+      const press = async (key: string, code: string, shiftKey = false) => {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key, code, ctrlKey: true, shiftKey, bubbles: true }))
+        await flushPromises()
+        return heading()
+      }
+
+      expect(await press('ζ', 'KeyZ')).toBe('Ενέργεια για όλη τη μέρα')
+      expect(await press('Ζ', 'KeyZ', true)).toBe('Νέα')
+      expect(await press('ζ', 'KeyZ')).toBe('Ενέργεια για όλη τη μέρα')
+      expect(await press('υ', 'KeyY')).toBe('Νέα')
+    })
+
+    it('is as if nothing was typed once it is cancelled', async () => {
+      await openWithCanvas()
+
+      begin()
+      typed('Νέα')
+      tell({ type: 'editing', ...HEADING, state: 'cancel' })
+
+      expect(heading()).toBe('Ενέργεια για όλη τη μέρα')
+      expect([useBuilderEditorStore().canUndo, useBuilderEditorStore().canRedo]).toEqual([false, false])
+    })
+
+    it('is written as the translation of the language being edited, and starts from it', async () => {
+      setTenant({ defaultLocale: 'el', availableLocales: ['el', 'en'] })
+      await openWithCanvas('/_builder?locale=en')
+
+      begin()
+      typed('Energy all day')
+      tell({ type: 'editing', ...HEADING, state: 'end' })
+
+      expect(givenTexts()[0]).toMatchObject({ value: '' })
+      expect(heading()).toBe('Ενέργεια για όλη τη μέρα')
+      expect(useBuilderEditorStore().opened['template:home']!.copy.i18n).toEqual({ en: { hero: { '/heading': 'Energy all day' } } })
+      begin()
+      expect(givenTexts()[1]).toMatchObject({ value: 'Energy all day' })
+    })
+
+    it.each([
+      ['longer than its setting takes', HEADING, 'Α'.repeat(2000)],
+      ['of two lines, where it has one', HEADING, 'Νέα\nσυλλογή'],
+      ['of another text than the one given', { node: 'hero', pointer: '/eyebrow' }, 'Νέα'],
+    ])('is refused %s', async (_case, text, value) => {
+      await openWithCanvas()
+
+      begin()
+      typed(value, text)
+
+      expect(useBuilderEditorStore().canUndo).toBe(false)
+    })
+
+    it('is as long as its node takes it now: another layout ends it, and what no longer fits is refused aloud', async () => {
+      const SUBHEADING = { node: 'hero', pointer: '/subheading' }
+      const wrapper = await openWithCanvas()
+      const store = useBuilderEditorStore()
+      const set = async (path: string, value: string) => {
+        store.change('template:home', setNodeSetting(store.opened['template:home']!.copy, 'hero', path, value))
+        await flushPromises()
+      }
+      const subheading = () => findBuilderNode(store.opened['template:home']!.copy.draft, 'hero')!.settings.subheading
+
+      begin(SUBHEADING)
+      expect(givenTexts().at(-1)).toMatchObject({ maxLength: 500, multiline: true })
+      typed('α'.repeat(501), SUBHEADING)
+      expect(subheading()).toBeUndefined()
+      tell({ type: 'editing', ...SUBHEADING, state: 'cancel' })
+
+      await set('layout', 'split')
+      begin(SUBHEADING)
+      expect(givenTexts().at(-1)).toMatchObject({ maxLength: 1500 })
+      typed('α'.repeat(400), SUBHEADING)
+      await flushPromises()
+      expect(givenTexts().at(-1)).not.toBeNull()
+
+      await set('layout', 'ring')
+      expect(givenTexts().at(-1)).toBeNull()
+      typed('α'.repeat(700), SUBHEADING)
+      tell({ type: 'editing', ...SUBHEADING, state: 'end' })
+      await flushPromises()
+      expect(subheading()).toBe('α'.repeat(400))
+      expect(document.body.textContent).toContain(texts.t('editing.refused'))
+      expect(wrapper.text()).not.toContain(texts.t('editing.lines'))
+    })
+
+    it('is given once, however often it was asked for, and ended by its own end alone', async () => {
+      await openWithCanvas()
+
+      begin()
+      begin()
+      expect(givenTexts()).toHaveLength(1)
+      tell({ type: 'editing', node: 'hero-primaryButton', pointer: '/label', state: 'cancel' })
+      typed('Νέα')
+      expect(heading()).toBe('Νέα')
+    })
+
+    it('is refused once it is over, or was never given', async () => {
+      await openWithCanvas()
+
+      typed('Νέα')
+      begin()
+      tell({ type: 'editing', ...HEADING, state: 'end' })
+      typed('Νέα')
+
+      expect(useBuilderEditorStore().canUndo).toBe(false)
+    })
+
+    it.each([
+      ['moved', (copy: BuilderWorkingCopy) => moveNode(copy, 'hero', 1)],
+      ['removed', (copy: BuilderWorkingCopy) => removeNode(copy, 'hero')],
+    ])('is ended when its node is %s meanwhile, and what is typed of it after is no change', async (_how, change) => {
+      await openWithCanvas()
+      const store = useBuilderEditorStore()
+      begin()
+      typed('Νέα')
+      await flushPromises()
+      expect(givenTexts()).toHaveLength(1)
+
+      store.change('template:home', change(store.opened['template:home']!.copy))
+      await flushPromises()
+      expect(givenTexts().at(-1)).toBeNull()
+
+      tell({ type: 'editing', ...HEADING, state: 'end' })
+      const now = store.opened['template:home']!.copy
+      typed('Αργά')
+      expect(store.opened['template:home']!.copy).toEqual(now)
+    })
+
+    it('is forgotten when the preview starts anew, and what was sent stays', async () => {
+      const wrapper = await openWithCanvas()
+      begin()
+      typed('Νέα')
+
+      tell({ type: 'ready' })
+      typed('Αργά')
+      await flushPromises()
+
+      expect(heading()).toBe('Νέα')
+      expect(wrapper.text()).not.toContain(texts.t('editing.line'))
+    })
+
+    it('has nothing of the editor over it, and says how it ends and that it is full', async () => {
+      const wrapper = await openWithCanvas('/_builder?node=template:home/hero')
+      tell({ type: 'boxes', hover: box('grid'), selected: box('hero'), changed: [], closes: [] })
+      begin()
+      await flushPromises()
+
+      expect(wrapper.find('[data-builder-outline]').exists()).toBe(false)
+      expect(wrapper.find('[data-builder-insert]').exists()).toBe(false)
+      // The outline's own toolbar stays.
+      expect(wrapper.findAll('[role="toolbar"]')).toHaveLength(1)
+      expect(wrapper.get('.nuxt-announcer').text()).toBe(texts.t('editing.line'))
+
+      const max = (givenTexts()[0] as BuilderCanvasText).maxLength
+      tell({ type: 'editing', ...HEADING, state: 'full' })
+      await flushPromises()
+      expect(wrapper.get('.nuxt-announcer').text()).toBe(texts.t('editing.full', { max }))
+      expect(wrapper.text()).toContain(texts.t('editing.full', { max }))
+      tell({ type: 'editing', ...HEADING, state: 'room' })
+      await flushPromises()
+      expect(wrapper.text()).toContain(texts.t('editing.line'))
+
+      tell({ type: 'editing', ...HEADING, state: 'end' })
+      await flushPromises()
+      expect(wrapper.find('[data-builder-outline="selected"]').exists()).toBe(true)
+      expect(wrapper.text()).not.toContain(texts.t('editing.line'))
+    })
+
+    it('is not ended by a save of the theme, and is by another theme', async () => {
+      const theme = themeDefaultsFor('volt')
+      const themeDocument = (settings: ThemeSettings) => ({ ...detail(BUILDER_THEME_DOCUMENT, 'theme', { settings, sections: {}, order: [] }), kind: 'theme' as const })
+      api.routes({
+        ...BRAND_GUIDE_ROUTE,
+        '/api/builder/documents': [...LIST, row(BUILDER_THEME_DOCUMENT, 'theme')],
+        '/api/builder/presence': NOBODY_ELSE,
+        '/api/builder/whats-new': { unread: 0, url: 'https://api.example.com/whats-new/' },
+        ...Object.fromEntries([HOME, HEADER, FOOTER, themeDocument(theme)].map(document => [documentUrl(document.key), document])),
+      })
+      await openWithCanvas()
+      const store = useBuilderEditorStore()
+      const themes = () => commands().filter(({ type }) => type === 'theme')
+      begin()
+
+      // As the autosave does: the same copy, in a new object.
+      store.acceptSaved(BUILDER_THEME_DOCUMENT, themeDocument(theme), structuredClone(store.opened[BUILDER_THEME_DOCUMENT]!.copy))
+      store.rebase(BUILDER_THEME_DOCUMENT, 9)
+      await flushPromises()
+      expect(themes()).toEqual([])
+
+      const other = structuredClone(theme)
+      other.colors.light.accent = '#B3694B'
+      store.takeTheirs(BUILDER_THEME_DOCUMENT, themeDocument(other))
+      await flushPromises()
+      expect(themes().map(({ settings }) => settings.colors.light.accent)).toEqual(['#B3694B'])
+      // A preview that starts anew has none yet.
+      tell({ type: 'ready' })
+      expect(themes()).toHaveLength(2)
+    })
+
+    it('gives the preview the documents as they are at every end, for the page to draw them', async () => {
+      await openWithCanvas()
+      begin()
+      const before = commands().filter(({ type }) => type === 'documents').length
+
+      tell({ type: 'editing', ...HEADING, state: 'cancel' })
+
+      expect(commands().filter(({ type }) => type === 'documents')).toHaveLength(before + 1)
+    })
+
+    it('opens its setting in the panel, with the keyboard in it, where the browser cannot type over it', async () => {
+      const wrapper = await openWithCanvas('/_builder?node=template:home/grid')
+      const focused = vi.spyOn(HTMLInputElement.prototype, 'focus')
+
+      tell({ type: 'editing', ...HEADING, state: 'panel' })
+
+      await vi.waitFor(() => expect(focused).toHaveBeenCalled())
+      expect(focused.mock.contexts).toEqual([wrapper.get<HTMLInputElement>('form [name="heading"]').element])
+      expect(useRoute().query.node).toBe('template:home/hero')
+    })
   })
 
   it('tells the preview the node selected in a section group it draws around the page', async () => {
@@ -2938,6 +3233,14 @@ describe('the assistant', () => {
 
     expect(useBuilderAssistantStore().open).toBe(true)
     expect(wrapper.find('textarea').exists()).toBe(true)
+  })
+
+  it('opens on the same key of a Greek keyboard, which types another letter', async () => {
+    await openAssistant()
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'κ', code: 'KeyK', ctrlKey: true, bubbles: true }))
+    await flushPromises()
+
+    expect(useBuilderAssistantStore().open).toBe(true)
   })
 
   it('offers STAFF none of it: they may look, not change', async () => {

@@ -47,6 +47,7 @@ const seeAll = computed(() => buttonElement(props.seeAllButton, bandButtonLook(u
     :eyebrow="eyebrow"
     :heading="title"
     :subheading="subheading"
+    :texts="{ ...BAND_TEXTS, heading: '/title' }"
     :button="seeAll"
     padding="sm"
   >

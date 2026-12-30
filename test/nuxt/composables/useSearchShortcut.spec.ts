@@ -42,6 +42,20 @@ describe('the search shortcut', () => {
     expect(open).toHaveBeenCalledTimes(1)
   })
 
+  it.each([
+    [{ key: 'k', ctrlKey: true }],
+    // The same key of a Greek keyboard, small and with Caps Lock.
+    [{ key: 'κ', code: 'KeyK', ctrlKey: true }],
+    [{ key: 'Κ', code: 'KeyK', ctrlKey: true }],
+  ])('opens the search on %j', async (keys) => {
+    await mountSuspended(Field, { route: false })
+
+    press({ ...keys, ctrlKey: false })
+    expect(open).not.toHaveBeenCalled()
+    press(keys)
+    expect(open).toHaveBeenCalledTimes(1)
+  })
+
   it('answers nothing on the canvas of the page editor, and does not advertise itself', async () => {
     surface.current = 'canvas'
     const wrapper = await mountSuspended(Field, { route: false })
@@ -49,6 +63,7 @@ describe('the search shortcut', () => {
     press({ key: '/' })
     press({ key: 'k', metaKey: true })
     press({ key: 'k', ctrlKey: true })
+    press({ key: 'κ', ctrlKey: true })
 
     expect(wrapper.text()).toBe('not owner')
     expect(open).not.toHaveBeenCalled()

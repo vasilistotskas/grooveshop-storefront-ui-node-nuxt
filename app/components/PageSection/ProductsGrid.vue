@@ -85,6 +85,7 @@ useItemListTracking(() => undefined, () => props.heading || productRailKind(prop
     :look="look"
     :phone-cta="look === 'bold' ? 'below' : undefined"
     :phone-cta-text="seeAllButton?.label ? undefined : t('all_products_phone')"
+    :texts="BAND_TEXTS"
   >
     <component
       :is="grid.component"
