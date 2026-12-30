@@ -1,3 +1,9 @@
+# [3.451.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.450.3...v3.451.0) (2026-12-30)
+
+### Features
+
+* **builder:** type over a text where it stands on the page ([#1005](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/1005)) ([a1b5219](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/a1b52198ff136f8d8b2cc99fc7eb9fb42b0b117d)), closes [#595](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/595), references [#760](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/760)
+
 ## [3.450.3](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.450.2...v3.450.3) (2026-12-29)
 
 ### Bug Fixes
