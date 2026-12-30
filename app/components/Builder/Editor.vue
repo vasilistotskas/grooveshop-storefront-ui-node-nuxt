@@ -120,28 +120,33 @@ watch(() => store.moved, async (moved) => {
 // A plan that waits for the person's answer is said once, as it comes, here where something always
 // stands: the panel that shows it may be closed. Whoever is in the panel is taken to the plan by it.
 // The notice passes, or it would cover a phone's menu; the bar's button goes on saying it (`TopBar`).
-const PLAN_WAITS = 'builder:plan-waits'
+// Each notice has an id of its own: a removed one leaves a moment later, with whatever has its id by then.
+let planNotice: string | number | undefined
+function removePlanNotice() {
+  if (planNotice === undefined) return
+  toast.remove(planNotice)
+  planNotice = undefined
+}
 const assistantShown = computed(() => assistant.open && (!drawers.value || settingsOpen.value))
 watch(() => assistant.review !== undefined, (arrived) => {
   if (!arrived) return
   if (!assistantShown.value) {
-    toast.add({
-      id: PLAN_WAITS,
+    planNotice = toast.add({
       title: t('planWaits.title'),
       description: t('planWaits.description', { page: documentLabel(assistant.review!.documentKey) }),
       color: 'info',
       icon: 'i-lucide-sparkles',
       actions: [{ label: t('planWaits.open'), color: 'info', variant: 'outline', onClick: () => assistant.show() }],
-    })
+    }).id
   }
   else if (!document.activeElement?.closest('[data-builder-assistant]')) {
     announcer.polite(t('planWaits.title'))
   }
 })
 watch(() => assistantShown.value || !assistant.review, (answered) => {
-  if (answered) toast.remove(PLAN_WAITS)
+  if (answered) removePlanNotice()
 })
-onBeforeUnmount(() => toast.remove(PLAN_WAITS))
+onBeforeUnmount(removePlanNotice)
 
 // Moving a section is no typing: work Django does not hold yet keeps the page from loading again by itself.
 usePageHold().holdWhile(() => autosave.overall !== 'saved')

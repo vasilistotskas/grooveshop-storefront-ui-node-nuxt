@@ -3119,6 +3119,26 @@ describe('the store\'s own pages', () => {
         expect(told()).toEqual([])
       })
 
+      it('is told as well when it comes right after another was let go', async () => {
+        serve(made)
+        await open()
+        await read()
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+        try {
+          useBuilderAssistantStore().cancelPlan()
+          await flushPromises()
+
+          await read()
+          // A removed notice leaves the page a moment later (`useToast`): it takes no other with it.
+          await vi.advanceTimersByTimeAsync(1000)
+        }
+        finally {
+          vi.useRealTimers()
+        }
+
+        expect(told()).toHaveLength(1)
+      })
+
       it('while the person is elsewhere in the editor, with the assistant open, is said to a screen reader alone', async () => {
         serve(made)
         const wrapper = await open()
