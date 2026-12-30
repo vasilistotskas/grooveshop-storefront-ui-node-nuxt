@@ -41,6 +41,7 @@ mockNuxtImport('useUserSession', () => () => {
     user: ref(null),
     session: ref({}),
     ready: ref(true),
+    error: ref(null),
     fetch: vi.fn(() => Promise.resolve()),
     clear: vi.fn(() => Promise.resolve()),
   }

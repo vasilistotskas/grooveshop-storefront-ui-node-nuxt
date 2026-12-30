@@ -6,7 +6,7 @@ const { user, onResponse, onResponseError } = await vi.hoisted(async () => ({
   onResponse: vi.fn((..._args: unknown[]) => Promise.resolve()),
   onResponseError: vi.fn((..._args: unknown[]) => Promise.resolve()),
 }))
-mockNuxtImport('useUserSession', () => () => ({ user, loggedIn: ref(false), fetch: vi.fn(), clear: vi.fn() }))
+mockNuxtImport('useUserSession', () => () => ({ user, loggedIn: ref(false), ready: ref(true), error: ref(null), fetch: vi.fn(), clear: vi.fn() }))
 mockNuxtImport('onAllAuthResponse', () => onResponse)
 mockNuxtImport('onAllAuthResponseError', () => onResponseError)
 

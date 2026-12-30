@@ -39,6 +39,7 @@ mockNuxtImport('useUserSession', () => () => ({
   user: ref({ id: 7, email: 'demo@grooveshop.space', firstName: 'Δήμος', lastName: 'Δοκιμής', createdAt: '2025-03-14T10:00:00Z', mainImagePath: '' }),
   session: ref({}),
   ready: ref(true),
+  error: ref(null),
   fetch: () => Promise.resolve(),
   clear: () => Promise.resolve(),
 }))

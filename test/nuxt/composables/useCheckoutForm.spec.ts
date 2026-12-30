@@ -47,6 +47,8 @@ mockNuxtImport('useToast', () => () => ({ add: mockToastAdd }))
 // whole plugin chain (including $i18n).
 const mockUserSession = {
   loggedIn: ref(false),
+  ready: ref(true),
+  error: ref(null),
   user: ref<{ id: number, email: string, firstName?: string, lastName?: string, phone?: string } | null>(null),
   fetch: vi.fn(() => Promise.resolve()),
 }

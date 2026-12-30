@@ -21,6 +21,8 @@ const { session, getUserAccount } = vi.hoisted(() => ({
 
 mockNuxtImport('useUserSession', () => () => ({
   ...session,
+  ready: ref(true),
+  error: ref(null),
   fetch: vi.fn(() => Promise.resolve()),
   clear: vi.fn(() => Promise.resolve()),
 }))

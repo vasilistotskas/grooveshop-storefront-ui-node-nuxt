@@ -25,6 +25,7 @@ mockNuxtImport('useUserSession', () => () => ({
   user: ref({ id: 7 }),
   session: ref({}),
   ready: ref(true),
+  error: ref(null),
   fetch: fetchSession,
   clear: () => Promise.resolve(),
 }))
