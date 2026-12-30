@@ -135,6 +135,9 @@ export const BUILDER_CANVAS_PREVIEW_DELAY_MS = 300
 /** The selected section's toolbar over the preview, in CSS pixels: its size, and its distance from the section and the pane's edges. */
 export const BUILDER_CANVAS_TOOLBAR = { width: 264, height: 80, gap: 8 } as const
 
+/** The side of the square around the place last pressed on the canvas that the toolbar keeps off, in CSS pixels: the second press of a double click may land a little beside the first. */
+export const BUILDER_CANVAS_PRESS_SIZE = 24
+
 /** Where across the canvas, as shares of its width, it looks for a header pinned to the top of the viewport. */
 export const BUILDER_CANVAS_PINNED_SAMPLES = [0.05, 0.5, 0.95] as const
 

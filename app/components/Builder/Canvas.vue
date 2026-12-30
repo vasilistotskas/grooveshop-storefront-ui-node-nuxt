@@ -133,10 +133,15 @@ const selectedNode = computed(() => {
 })
 
 /** Where the section under the pointer and the selected one are drawn in the canvas (its CSS pixels). */
-const boxes = ref<{ hover: BuilderCanvasBox | null, selected: BuilderCanvasBox | null, changed: BuilderCanvasBox[], closes: BuilderCanvasBox[] }>({ hover: null, selected: null, changed: [], closes: [] })
+const boxes = ref<{ hover: BuilderCanvasBox | null, selected: BuilderCanvasBox | null, changed: BuilderCanvasBox[], closes: BuilderCanvasBox[], pressed: BuilderCanvasBox | null }>({ hover: null, selected: null, changed: [], closes: [], pressed: null })
 
+/** The node a click on the canvas picked, until the canvas is told that it is selected. */
+let picked: string | undefined
 function tellSelection(): void {
-  const command: BuilderCanvasCommand = { channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: selectedNode.value }
+  const node = selectedNode.value
+  const answersPress = node !== null && node === picked
+  if (answersPress) picked = undefined
+  const command: BuilderCanvasCommand = { channel: BUILDER_CANVAS_CHANNEL, type: 'select', node, answersPress }
   frame.value?.contentWindow?.postMessage(command, window.location.origin)
 }
 watch([selectedNode, pickedAgain], tellSelection)
@@ -270,6 +275,7 @@ useEventListener(window, 'message', (event: MessageEvent) => {
         selected: message.data.selected,
         changed: message.data.changed,
         closes: message.data.closes,
+        pressed: message.data.pressed,
       }
       break
     case 'editing': {
@@ -311,7 +317,9 @@ useEventListener(window, 'message', (event: MessageEvent) => {
  */
 function pick(node: string): void {
   const key = builderDocumentOfNode(documents.value, node)
-  if (key) void select(builderNodeRef(key, node))
+  if (!key) return
+  picked = node
+  void select(builderNodeRef(key, node))
 }
 
 /**
@@ -402,14 +410,14 @@ const changedOutlines = computed(() => boxes.value.changed.flatMap((box) => {
 }))
 const pixels = (value: number) => `${value}px`
 
-/** The toolbar sits beside what is selected (`builderToolbarTop`), never past the pane's edges nor over the button that closes a window. */
+/** The toolbar sits beside what is selected (`builderToolbarTop`), never past the pane's edges, nor over the button that closes a window or the place just pressed: the second press of a double click is for the page. */
 const toolbarStyle = computed(() => {
   const outline = selectedOutline.value
   if (!outline) return undefined
   const left = Math.min(Math.max(outline.left, BUILDER_CANVAS_TOOLBAR.gap), paneWidth.value - BUILDER_CANVAS_TOOLBAR.width - BUILDER_CANVAS_TOOLBAR.gap)
-  const inItsWay = boxes.value.closes.flatMap((box) => {
-    const close = inPane(box)
-    return close && close.left < left + BUILDER_CANVAS_TOOLBAR.width && close.left + close.width > left ? [close] : []
+  const inItsWay = [...boxes.value.closes, boxes.value.pressed].flatMap((box) => {
+    const place = inPane(box)
+    return place && place.left < left + BUILDER_CANVAS_TOOLBAR.width && place.left + place.width > left ? [place] : []
   })
   return {
     top: pixels(builderToolbarTop(outline, paneHeight.value, inItsWay)),
