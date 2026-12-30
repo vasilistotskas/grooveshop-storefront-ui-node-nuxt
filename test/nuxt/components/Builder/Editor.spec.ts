@@ -523,10 +523,14 @@ describe('the preview', () => {
   it('says of a selection whether it answers a press on the preview, the same node picked in the outline after it', async () => {
     const wrapper = await openWithCanvas('/_builder?node=template:home/hero')
     const row = () => wrapper.findAll('[role="treeitem"]').find(item => item.text().startsWith('Πλέγμα προϊόντων'))!
-    const told = async (...answers: [string, boolean][]) => vi.waitFor(() => expect(selected().map(({ node, answersPress }) => [node, answersPress])).toEqual(answers))
+    const told = async (...answers: [string, boolean][]) => {
+      await flushPromises()
+      expect(selected().map(({ node, answersPress }) => [node, answersPress])).toEqual(answers)
+    }
 
     tell({ type: 'ready' })
     tell({ type: 'pick', node: 'grid' })
+    await navigated(() => expect(useRoute().query.node).toBe('template:home/grid'))
     await told(['hero', false], ['grid', true])
     await row().trigger('click')
     await told(['hero', false], ['grid', true], ['grid', false])
