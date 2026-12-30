@@ -41,9 +41,10 @@ const over = computed(() => binding.value.opens === 'window')
 const trigger = computed(() => props.part.trigger as ButtonElementProps | undefined)
 
 const picked = onCanvas ? useBuilderCanvasSelection() : undefined
+const triggerPicked = computed(() => picked?.value?.node === staticChildId(props.part.nodeId!, 'trigger'))
 const filled = computed(() => {
   const node = picked?.value?.node
-  return node !== undefined && node !== staticChildId(props.part.nodeId!, 'trigger') && holdsNode(props.part, node)
+  return node !== undefined && !triggerPicked.value && holdsNode(props.part, node)
 })
 
 const opened = ref(props.part.defaultOpen === true)
@@ -66,7 +67,7 @@ function calledOnPreview(own: ButtonElementProps): ButtonElement | undefined {
   const name = own.label || props.part.title as string | undefined || shared('builder_canvas.unnamed')
   const label = draws({ type: props.type, part: props.part }) ? name : `${name}: ${t('unfinished')}`
   const drawn = read({ ...own, label }, LOOKS[binding.value.opens!], { opens: true })
-  return drawn && { ...drawn, mark: filled.value ? {} : mark(props.part) }
+  return drawn && { ...drawn, mark: filled.value || triggerPicked.value ? {} : mark(props.part) }
 }
 const button = computed(() => {
   const own = trigger.value && { ...trigger.value, to: undefined, action: undefined }

@@ -29,6 +29,8 @@ const HOME_SECTIONS = [
   'stats_strip', 'blog_posts_grid', 'testimonials', 'faq',
   'hero_showcase', 'store_assurances', 'blog_categories', 'newsletter_signup', 'recently_viewed',
   'hero_banner', 'partner_strip', 'features_grid', 'media_text', 'pull_quote', 'story_timeline', 'contact_panel',
+  'blog_posts_carousel', 'blog_posts_list', 'business_hours', 'cta_banner', 'free_section',
+  'image_gallery', 'location_map', 'products_slider', 'rich_text', 'search_bar',
 ]
 
 /** The texts of those that carry no mark, and why. */
@@ -39,6 +41,7 @@ const UNMARKED: Readonly<Record<string, string>> = {
   'search /placeholder': 'the hint of a field',
   'partner_strip /title': 'the name of the strip for a screen reader',
   'media_text /emphasis': 'which words of the body are strong: they are drawn in it',
+  'rich_text /content': 'rich text (it has its editor)',
 }
 
 /**
@@ -47,12 +50,12 @@ const UNMARKED: Readonly<Record<string, string>> = {
  * block is marked, never added here.
  */
 const WAITING: ReadonlySet<string> = new Set([
-  'accordion_item', 'alert', 'avatar', 'badge', 'blog_posts_carousel', 'blog_posts_list', 'bullet', 'business_hours', 'card', 'carousel',
+  'accordion_item', 'alert', 'avatar', 'badge', 'bullet', 'card', 'carousel',
   'chart', 'chart_point', 'chart_series', 'chat_message', 'chat_shimmer', 'checkbox', 'checkbox_group', 'checkbox_group_item', 'chip',
-  'color_mode_avatar', 'cta_banner', 'dropdown_menu_item', 'empty', 'faq_item', 'feature_item', 'footer_column', 'form', 'free_section',
-  'gallery_image', 'hero_slide', 'image_gallery', 'input', 'input_date', 'input_number', 'input_rating', 'input_time', 'kbd', 'link',
-  'location_map', 'modal', 'nav_link', 'page_contents', 'page_feature', 'page_logo', 'page_logos', 'page_section', 'partner', 'pricing_plan',
-  'products_slider', 'progress', 'progress_group_item', 'radio_group', 'radio_group_item', 'rich_text', 'search_bar', 'select', 'select_item',
+  'color_mode_avatar', 'dropdown_menu_item', 'empty', 'faq_item', 'feature_item', 'footer_column', 'form',
+  'gallery_image', 'hero_slide', 'input', 'input_date', 'input_number', 'input_rating', 'input_time', 'kbd', 'link',
+  'modal', 'nav_link', 'page_contents', 'page_feature', 'page_logo', 'page_logos', 'page_section', 'partner', 'pricing_plan',
+  'progress', 'progress_group_item', 'radio_group', 'radio_group_item', 'select', 'select_item',
   'separator', 'slideover', 'spec_card', 'spec_row', 'stat', 'stepper_item', 'table', 'table_column', 'table_row', 'tabs_item', 'testimonial',
   'text', 'textarea', 'timeline_entry', 'timeline_item', 'tree', 'tree_item', 'trust_badge', 'user',
 ])
@@ -64,6 +67,7 @@ mockNuxtImport('$api', () => api)
 mockNuxtImport('$fetch', () => api)
 mockNuxtImport('useRequestApi', () => () => api)
 mockNuxtImport('useStoreAssurances', () => () => Promise.resolve({ rows: ref([{ kind: 'returns', icon: 'i-lucide-undo-2', title: 'Επιστροφή' }]) }))
+mockNuxtImport('useBusinessHours', () => () => ({ hasData: ref(true), schedule: ref({ mon: { opens: '09:00', closes: '17:00' } }), today: ref('mon'), isOpen: ref(true) }))
 const visited = { items: ref([{ id: 1, name: 'Κούπα', slug: 'mug', finalPrice: 9 }]) }
 mockNuxtImport('useRecentlyViewed', () => () => ({ items: visited.items, itemsExcluding: () => visited.items, clear: () => {} }))
 const loyalty = createLoyaltySettingsMock(makeLoyaltySettings())
@@ -77,14 +81,21 @@ const picture = { status: 'ok', value: makeResolvedAsset() }
 /** What a merchant sets for a section to show anything, and what the page route reads for it. */
 const FILL: Record<string, Record<string, unknown>> = {
   button: { to: '/products' },
+  link: { to: '/products' },
+  dropdown_menu_item: { to: '/products' },
   image: { image: picture },
   products_grid: { products: read([makeProductCard()]), categoryTile: read([makeProductCategory()], { limit: 5 }) },
   featured_products: { products: read([makeProductCard()]) },
   product_categories: { categories: read([makeProductCategory()], { limit: 5 }) },
   offers_preview: { offers: read([makePromotion()], { limit: 3 }) },
+  blog_posts: { posts: read([makeBlogPost()]) },
   blog_posts_grid: { posts: read([makeBlogPost()]) },
+  blog_posts_carousel: { posts: read([makeBlogPost()]) },
+  blog_posts_list: { posts: read([makeBlogPost()]) },
+  products_slider: { products: read([makeProductCard()]) },
   blog_categories: { categories: read([makeBlogCategory()], { limit: 5 }) },
   hero_slide: { image: picture },
+  gallery_image: { image: picture },
 }
 
 /** The looks and layouts that draw a section's texts another way. */
@@ -93,6 +104,7 @@ const LOOKS: Record<string, readonly Record<string, unknown>[]> = {
   hero_banner: [{ layout: 'split' }, { layout: 'ring' }, { layout: 'card' }, { layout: 'type' }],
   products_grid: [{ look: 'bold' }],
   blog_posts_grid: [{ look: 'bold' }, { look: 'magazine' }, { layout: 'feature' }],
+  blog_posts_list: [{ look: 'magazine' }],
   blog_categories: [{ layout: 'tiles' }, { layout: 'tiles', look: 'bold' }],
   // Its link to the contact page stands where the line under the heading would.
   faq: [{ subheading: undefined }],
@@ -101,6 +113,8 @@ const LOOKS: Record<string, readonly Record<string, unknown>[]> = {
   features_grid: [{ look: 'magazine' }, { layout: 'uneven' }],
   media_text: [{ look: 'magazine' }, { imageBelow: true }],
   story_timeline: [{ look: 'magazine' }],
+  cta_banner: [{ look: 'magazine' }],
+  image_gallery: [{ look: 'magazine' }],
 }
 const DESIGNS = { default: 'test', webside: 'webside', ekfyseosfyteias: 'ekfyseosfyteias' } as const
 
@@ -141,7 +155,9 @@ async function draw(design: keyof typeof DESIGNS, type: string, look: Record<str
   setTenant({ schemaName: DESIGNS[design] })
   setTenantFeatures({ loyalty: true, newsletter: true, promotions: true, catalogue: true, blog: true })
   setTenantPreferences({ recentlyViewed: true })
-  const [filled] = Object.values(filledSections(builderEditorBlocks.get(type)!, 'sec', { blocks: builderEditorBlocks, presetText: () => undefined, settings: () => ({}) }))
+  const filled = type === 'free_section'
+    ? { type: 'free_section@1', settings: {} }
+    : Object.values(filledSections(builderEditorBlocks.get(type)!, 'sec', { blocks: builderEditorBlocks, presetText: () => undefined, settings: () => ({}) }))[0]!
   const dressed = (node: BuilderNode): BuilderNode => ({
     ...node,
     settings: { ...node.settings, ...FILL[nodeType(node)], ...(nodeType(node) === type && look) },

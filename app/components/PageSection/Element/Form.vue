@@ -249,7 +249,13 @@ const HALF = '@md:col-span-1 @md:row-span-2 @md:grid @md:grid-cols-1 @md:grid-ro
             overflow-visible text-center whitespace-normal
           ` }"
         >
-          {{ sending ? t('sending') : button?.label || t('send') }}
+          <span
+            v-if="mark.onCanvas"
+            :data-builder-text="mark.text('/label')"
+          >{{ sending ? t('sending') : button?.label || t('send') }}</span>
+          <template v-else>
+            {{ sending ? t('sending') : button?.label || t('send') }}
+          </template>
         </UButton>
         <!-- Takes no room until it shows, so that nothing moves when the page is live in time. -->
         <p

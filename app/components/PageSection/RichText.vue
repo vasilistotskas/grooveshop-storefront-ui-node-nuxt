@@ -31,6 +31,7 @@ const sanitizedContent = computed(() => sanitizeArticle(props.content, sectionVi
     :heading="title"
     :surface="surface"
     :width="width"
+    :texts="{ heading: '/title' }"
   >
     <div
       class="article max-w-none"

@@ -60,6 +60,7 @@ const gridClass = computed(() => {
     :heading="title"
     :surface="surface"
     :look="look"
+    :texts="{ heading: '/title' }"
   >
     <div
       class="grid gap-4"

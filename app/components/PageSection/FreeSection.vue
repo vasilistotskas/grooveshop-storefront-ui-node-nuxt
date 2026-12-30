@@ -44,6 +44,7 @@ const PLACED = { center: 'mx-auto', end: 'ms-auto' } as const
     :subheading="subheading"
     :surface="surface"
     :align="align"
+    :texts="BAND_TEXTS"
   >
     <PageSectionElements
       v-if="elements?.length"
