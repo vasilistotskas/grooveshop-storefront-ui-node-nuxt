@@ -161,7 +161,7 @@ function textSlots(type: string, part: UiPart, filled: Record<string, Slot>, uns
   if (!mark.onCanvas) return {}
   const markSpan = (pointer: SettingsPointer, value: string) => () => [h('span', { [BUILDER_CANVAS_TEXT_ATTRIBUTE]: pointer }, value)]
   const chosen = styleClasses(part.style)
-  const labelSlot = () => hasContent(part.label)
+  const labelSlot = (): Record<string, (scope?: { ui?: Record<string, (opts?: object) => string> }) => VNode[]> => hasContent(part.label)
     ? { default: (scope?: { ui?: Record<string, (opts?: object) => string> }) => [h('span', { [BUILDER_CANVAS_TEXT_ATTRIBUTE]: '/label', 'data-slot': 'label', 'class': scope?.ui?.label?.({ class: chosen?.label }) }, part.label as string)] }
     : {}
   switch (type) {

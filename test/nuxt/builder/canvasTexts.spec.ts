@@ -155,9 +155,6 @@ const FILL: Record<string, Record<string, unknown>> = {
   chart_point: { values: { v1: 3 } },
   progress: { modelValue: 60 },
   progress_group_item: { value: 60 },
-  button: { to: '/products' },
-  link: { to: '/products' },
-  dropdown_menu_item: { to: '/products' },
 }
 
 /** The looks and layouts that draw a section's texts another way. */
@@ -394,7 +391,7 @@ async function drawMenus(design: keyof typeof DESIGNS) {
   ]
   const preview = useBuilderCanvasPreview()
   preview.value = {
-    page: { sections: [], embeddedVideos: [] },
+    pages: {},
     navigation: {
       header: headerLinks,
       mobile: headerLinks,
