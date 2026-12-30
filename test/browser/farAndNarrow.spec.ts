@@ -4,7 +4,7 @@ import { makeAllAuthSession, makeAuthenticator, makeEmailAddress, makeSessionRes
 import { makeBlogAuthor, makeBlogCategoryDetail, makeBlogComment, makeBlogPost, makeBlogPostDetail } from '../fixtures/blog'
 import { makeContentPage } from '../fixtures/contentPage'
 import { makeGiftCard } from '../fixtures/giftCard'
-import { makeSummary, makeTransaction, makeTransactionPage } from '../fixtures/loyalty'
+import { makeReadingStreak, makeSummary, makeTransaction, makeTransactionPage } from '../fixtures/loyalty'
 import { makeOrder, makeOrderItem, makeOrderListItem } from '../fixtures/order'
 import { fixtureUuid, makePricePerUnit, makeProductReview } from '../fixtures/product'
 import { makeAttribute, makeAttributeValue, makeBlogPostSearchResponse, makeBrand, makeCategory, makeProductSearchHit, makeProductSearchResponse } from '../fixtures/productFilters'
@@ -38,6 +38,8 @@ const VISITORS_DAY = /(?<!\d)0?1(?: Δεκ|[/.]12(?!\d))/
 
 const PICTURE = { mainImagePath: 'media/store/uploads/picture.jpg', mainImageWidth: 1200, mainImageHeight: 900 }
 const NAME = 'Φορτιστής GaN 65W με δύο θύρες USB-C και καλώδιο'
+/** The longest name a store can give its reading badge, with nowhere to break. */
+const BADGE = 'Α'.repeat(60)
 const listOf = <T>(results: T[]) => ({ count: results.length, links: { next: null, previous: null }, totalPages: 1, pageSize: 100, pageTotalResults: results.length, page: 1, results })
 const post = (id: number) => makeBlogPost({ id, ...PICTURE, publishedAt: LATE, createdAt: LATE, updatedAt: LATE })
 const words = { el: { name: 'Φορτιστές ταχείας φόρτισης', description: '<p>Όλα για τη φόρτιση.</p>', footerText: '', seoTitle: '', seoDescription: '', seoKeywords: '' } }
@@ -65,7 +67,7 @@ const ANSWERS: Record<string, (query: URLSearchParams) => unknown> = {
   '/blog/post': () => listOf([1, 2, 3].map(post)),
   '/blog/post/7': () => makeBlogPostDetail({ id: 7, slug: 'arthro', ...PICTURE, publishedAt: LATE, createdAt: LATE, updatedAt: LATE }),
   '/blog/post/7/related_posts': () => [1, 2].map(post),
-  '/blog/post/7/comments': () => listOf([makeBlogComment({ id: 1, createdAt: LATE, updatedAt: LATE })]),
+  '/blog/post/7/comments': () => listOf([makeBlogComment({ id: 1, createdAt: LATE, updatedAt: LATE, readingBadge: BADGE })]),
   '/blog/post/7/update_view_count': () => ({ viewCount: 1 }),
   '/blog/category/1': () => makeBlogCategoryDetail({ id: 1, ...PICTURE }),
   '/blog/category/1/posts': () => listOf([1, 2].map(post)),
@@ -95,7 +97,7 @@ const ANSWERS: Record<string, (query: URLSearchParams) => unknown> = {
     const cards = [makeGiftCard({ id: 1, createdAt: LATE, expiresAt: '2099-12-01T22:30:00Z' })]
     return query.get('pagination') === 'false' ? cards : listOf(cards)
   },
-  '/loyalty/summary': () => makeSummary(),
+  '/loyalty/summary': () => makeSummary({ streak: makeReadingStreak({ badge: BADGE }) }),
   '/loyalty/transactions': () => makeTransactionPage([makeTransaction({ id: 1, createdAt: LATE })]),
   '/_allauth/app/v1/auth/login': session,
   '/_allauth/app/v1/auth/session': session,

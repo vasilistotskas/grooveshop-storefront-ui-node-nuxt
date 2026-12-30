@@ -85,7 +85,10 @@ const {
     open
   >
     <summary class="flex w-full cursor-pointer items-center">
-      <span class="flex items-center gap-2">
+      <span
+        class="flex items-center gap-2"
+        :class="{ 'min-w-0 flex-wrap': comment.readingBadge }"
+      >
         <LazyUserAvatar
           v-if="comment.user"
           :img-height="32"
@@ -101,6 +104,10 @@ const {
         >
           {{ commenterName }}
         </span>
+        <BlogPostCommentsReadingBadge
+          v-if="comment.readingBadge"
+          :name="comment.readingBadge"
+        />
         <!-- Semantic tokens, not a palette shade: `primary` is aliased
              to NEUTRAL here, so `text-primary-400` resolved to zinc-400
              and the comment timestamp measured 2.37:1 — the worst
