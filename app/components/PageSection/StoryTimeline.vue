@@ -68,6 +68,34 @@ const lastValue = computed(() => timelineItems.value.length - 1)
         description: 'text-sm text-muted',
         date: 'text-accent',
       }"
-    />
+    >
+      <template
+        v-if="mark.onCanvas"
+        #date="{ item }"
+      >
+        <span
+          v-if="item.date"
+          :data-builder-text="mark.text('/date')"
+        >{{ item.date }}</span>
+      </template>
+      <template
+        v-if="mark.onCanvas"
+        #title="{ item }"
+      >
+        <span
+          v-if="item.title"
+          :data-builder-text="mark.text('/title')"
+        >{{ item.title }}</span>
+      </template>
+      <template
+        v-if="mark.onCanvas"
+        #description="{ item }"
+      >
+        <span
+          v-if="item.description"
+          :data-builder-text="mark.text('/text')"
+        >{{ item.description }}</span>
+      </template>
+    </UTimeline>
   </PageSectionBand>
 </template>

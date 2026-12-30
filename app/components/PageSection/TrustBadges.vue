@@ -121,7 +121,7 @@ const takesFocus = computed(() => !wide.value && !visible.value.some(item => Boo
             :name="badge.icon"
             class="size-4"
           />
-          <span>{{ badge.label }}</span>
+          <span :data-builder-text="copy === 1 ? mark.text('/label') : undefined">{{ badge.label }}</span>
         </component>
       </div>
     </div>
@@ -180,6 +180,7 @@ const takesFocus = computed(() => !wide.value && !visible.value.some(item => Boo
             class="size-4 shrink-0"
           />
           <span
+            :data-builder-text="mark.text('/label')"
             class="
               whitespace-nowrap
               lg:min-w-0 lg:whitespace-normal

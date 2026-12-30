@@ -50,15 +50,20 @@ const UNMARKED: Readonly<Record<string, string>> = {
  * block is marked, never added here.
  */
 const WAITING: ReadonlySet<string> = new Set([
-  'accordion_item', 'alert', 'avatar', 'badge', 'bullet', 'card', 'carousel',
+  'accordion_item', 'alert', 'avatar', 'badge', 'card', 'carousel',
   'chart', 'chart_point', 'chart_series', 'chat_message', 'chat_shimmer', 'checkbox', 'checkbox_group', 'checkbox_group_item', 'chip',
-  'color_mode_avatar', 'dropdown_menu_item', 'empty', 'faq_item', 'feature_item', 'footer_column', 'form',
-  'gallery_image', 'hero_slide', 'input', 'input_date', 'input_number', 'input_rating', 'input_time', 'kbd', 'link',
-  'modal', 'nav_link', 'page_contents', 'page_feature', 'page_logo', 'page_logos', 'page_section', 'partner', 'pricing_plan',
+  'color_mode_avatar', 'dropdown_menu_item', 'empty', 'footer_column', 'form',
+  'input', 'input_date', 'input_number', 'input_rating', 'input_time', 'kbd', 'link',
+  'modal', 'nav_link', 'page_contents', 'page_feature', 'page_logo', 'page_logos', 'page_section', 'pricing_plan',
   'progress', 'progress_group_item', 'radio_group', 'radio_group_item', 'select', 'select_item',
-  'separator', 'slideover', 'spec_card', 'spec_row', 'stat', 'stepper_item', 'table', 'table_column', 'table_row', 'tabs_item', 'testimonial',
-  'text', 'textarea', 'timeline_entry', 'timeline_item', 'tree', 'tree_item', 'trust_badge', 'user',
+  'separator', 'slideover', 'stepper_item', 'table', 'table_column', 'table_row', 'tabs_item',
+  'text', 'textarea', 'timeline_item', 'tree', 'tree_item', 'user',
 ])
+
+const SECTION_ITEMS = [
+  'bullet', 'faq_item', 'feature_item', 'gallery_image', 'hero_slide', 'partner',
+  'spec_card', 'spec_row', 'stat', 'testimonial', 'timeline_entry', 'trust_badge',
+]
 
 const { surface } = vi.hoisted(() => ({ surface: vi.fn<() => BuilderSurface | null>(() => 'canvas') }))
 mockNuxtImport('useBuilderSurface', () => surface)
@@ -115,6 +120,7 @@ const LOOKS: Record<string, readonly Record<string, unknown>[]> = {
   story_timeline: [{ look: 'magazine' }],
   cta_banner: [{ look: 'magazine' }],
   image_gallery: [{ look: 'magazine' }],
+  trust_badges: [{ marquee: true }],
 }
 const DESIGNS = { default: 'test', webside: 'webside', ekfyseosfyteias: 'ekfyseosfyteias' } as const
 
@@ -175,13 +181,26 @@ async function draw(design: keyof typeof DESIGNS, type: string, look: Record<str
   if (type !== 'hero_carousel') await vi.waitFor(() => expect(wrapper.find(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}="sec"] > *`).exists()).toBe(true))
   await vi.dynamicImportSettled()
   await flushPromises()
-  /** Where each text shows: inside its own mark, or outside it. */
+  /** The node an element belongs to, as `bridge.ts`'s `nodeAt` resolves it. */
+  function nodeAt(target: Element | null): string | null {
+    for (let element = target; element; element = element.parentElement) {
+      const own = element.getAttribute(BUILDER_CANVAS_NODE_ATTRIBUTE)
+      if (own) return own
+      const list = element.parentElement
+      const ids = list?.getAttribute(BUILDER_CANVAS_ITEMS_ATTRIBUTE)?.split(' ')
+      const item = list && ids?.[Array.prototype.indexOf.call(list.children, element)]
+      if (item) return item
+    }
+    return null
+  }
+  /** Where each text shows: inside its own mark, or outside it. Copies hidden from a screen reader carry no mark. */
   const shown = () => textsOf(node, 'sec').flatMap((text) => {
     const words = wordsOf(text.id, text.pointer)
-    const places = wrapper.findAll('*').map(({ element }) => element).filter(element => [...element.childNodes].some(child => child.nodeType === Node.TEXT_NODE && child.textContent!.includes(words)))
+    const places = wrapper.findAll('*').map(({ element }) => element).filter(element => !element.closest('[aria-hidden="true"]')
+      && [...element.childNodes].some(child => child.nodeType === Node.TEXT_NODE && child.textContent!.includes(words)))
     return places.map((place) => {
       const mark = place.closest(`[${BUILDER_CANVAS_TEXT_ATTRIBUTE}]`)
-      const own = mark?.closest(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}]`)?.getAttribute(BUILDER_CANVAS_NODE_ATTRIBUTE) === text.id && mark?.getAttribute(BUILDER_CANVAS_TEXT_ATTRIBUTE) === text.pointer
+      const own = nodeAt(mark) === text.id && mark?.getAttribute(BUILDER_CANVAS_TEXT_ATTRIBUTE) === text.pointer
       return { key: `${text.type} ${text.pointer}`, marked: own }
     })
   })
@@ -212,13 +231,13 @@ describe('the texts of a home page\'s sections are typed over where they stand',
 
   it('leaves no block with a text out: each is drawn here or waits by name', () => {
     const worded = [...builderEditorBlocks.values()].filter(({ translatable }) => translatable.length > 0).map(({ type }) => type)
-    const here = new Set([...HOME_SECTIONS, 'button', 'search'])
+    const here = new Set([...HOME_SECTIONS, ...SECTION_ITEMS, 'button', 'search'])
 
     expect([...WAITING].toSorted()).toEqual(worded.filter(type => !here.has(type)).toSorted())
   })
 
   it('names nothing that is gone, and nothing twice', () => {
-    const known = [...HOME_SECTIONS, 'button', 'search'].flatMap(type => builderEditorBlocks.get(type)!.translatable.map(pointer => `${type} ${pointer}`))
+    const known = [...HOME_SECTIONS, ...SECTION_ITEMS, 'button', 'search'].flatMap(type => builderEditorBlocks.get(type)!.translatable.map(pointer => `${type} ${pointer}`))
 
     expect(Object.keys(UNMARKED).filter(key => !known.includes(key))).toEqual([])
     expect(new Set(HOME_SECTIONS).size).toBe(HOME_SECTIONS.length)

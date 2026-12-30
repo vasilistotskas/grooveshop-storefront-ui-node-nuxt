@@ -63,8 +63,8 @@ const USUAL = { width: 960, height: 720, fit: 'cover', sizes: 'xs:100vw sm:100vw
 const rows = computed(() => (props.bullets ?? []).map(({ title, text, icon, nodeId }) => {
   const at = title ? -1 : text.indexOf(': ')
   return at === -1
-    ? { nodeId, icon, label: title ?? '', value: text }
-    : { nodeId, icon, label: text.slice(0, at), value: text.slice(at + 2) }
+    ? { nodeId, icon, label: title ?? '', value: text, split: false }
+    : { nodeId, icon, label: text.slice(0, at), value: text.slice(at + 2), split: true }
 }))
 </script>
 
@@ -153,13 +153,17 @@ const rows = computed(() => (props.bullets ?? []).map(({ title, text, icon, node
           >
             <strong
               v-if="row.label"
+              :data-builder-text="mark.text(row.split ? '/text' : '/title')"
               class="text-sm font-bold"
             ><UIcon
               v-if="row.icon"
               :name="row.icon"
               class="me-2 inline-block size-5 align-[-0.3em]"
             />{{ row.label }}</strong>
-            <span :class="!row.label && 'sm:col-span-2'"><UIcon
+            <span
+              :data-builder-text="mark.text('/text')"
+              :class="!row.label && 'sm:col-span-2'"
+            ><UIcon
               v-if="row.icon && !row.label"
               :name="row.icon"
               class="me-2 inline-block size-5 align-[-0.3em]"
@@ -186,10 +190,12 @@ const rows = computed(() => (props.bullets ?? []).map(({ title, text, icon, node
           >
             <PageSectionEyebrow
               v-if="spec.label"
+              :data-builder-text="mark.text('/label')"
               :text="spec.label"
               class="text-muted"
             />
             <h3
+              :data-builder-text="mark.text('/name')"
               class="
                 font-display text-[22px] leading-[1.15] font-bold
                 text-highlighted
@@ -199,6 +205,7 @@ const rows = computed(() => (props.bullets ?? []).map(({ title, text, icon, node
             </h3>
             <p
               v-if="spec.subtitle"
+              :data-builder-text="mark.text('/subtitle')"
               class="text-[15.5px]/relaxed text-muted"
             >
               {{ spec.subtitle }}
@@ -216,10 +223,16 @@ const rows = computed(() => (props.bullets ?? []).map(({ title, text, icon, node
                   border-current/30 py-2.5 text-[15.5px]/normal
                 "
               >
-                <dt class="text-muted">
+                <dt
+                  :data-builder-text="mark.text('/label')"
+                  class="text-muted"
+                >
                   {{ row.label }}
                 </dt>
-                <dd class="text-end font-bold text-highlighted tabular-nums">
+                <dd
+                  :data-builder-text="mark.text('/value')"
+                  class="text-end font-bold text-highlighted tabular-nums"
+                >
                   {{ row.value }}
                 </dd>
               </div>

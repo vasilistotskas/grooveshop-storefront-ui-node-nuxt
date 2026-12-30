@@ -54,10 +54,12 @@ const labelColour = computed(() => props.surface === 'primary' ? '' : 'text-(--u
           v-for="(item, index) in items"
           :key="item.name"
           v-bind="mark(item)"
+          :data-builder-text="item.href ? undefined : mark.text('/name')"
           class="flex items-center gap-5"
         >
           <NuxtLink
             v-if="item.href"
+            :data-builder-text="mark.text('/name')"
             :to="linkTo(item.href)"
             class="
               inline-flex min-h-11 items-center underline-offset-4

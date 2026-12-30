@@ -378,7 +378,10 @@ const promotion = usePromotionTracking(() => props.title)
                   class="bg-volt text-on-volt"
                   :class="!item.eyebrow && 'max-lg:hidden'"
                 >
-                  <span v-if="item.eyebrow">{{ item.eyebrow }}</span>
+                  <span
+                    v-if="item.eyebrow"
+                    :data-builder-text="mark.text('/eyebrow')"
+                  >{{ item.eyebrow }}</span>
                   <!-- The counter is the desk's: a phone swipes, and its
                        dots say the same thing. Read aloud as words, by
                        the line after the badge. The badge's own gap
@@ -409,6 +412,7 @@ const promotion = usePromotionTracking(() => props.title)
                 <component
                   :is="headingTag(index)"
                   v-if="item.heading?.trim()"
+                  :data-builder-text="mark.text('/heading')"
                   class="
                     font-display text-[2.375rem]/[1.02] font-bold
                     tracking-[-0.03em] text-balance
@@ -421,6 +425,7 @@ const promotion = usePromotionTracking(() => props.title)
 
                 <p
                   v-if="item.subheading"
+                  :data-builder-text="mark.text('/subheading')"
                   class="
                     max-w-105 text-[0.9375rem] text-pretty text-inverted/80
                     lg:text-[1.1875rem]
@@ -517,6 +522,7 @@ const promotion = usePromotionTracking(() => props.title)
             <UButton
               v-for="(slide, index) in items"
               :key="index"
+              v-bind="slide.eyebrow ? mark(slide) : undefined"
               :label="chipLabel(slide, index)"
               size="sm"
               color="neutral"
@@ -524,7 +530,18 @@ const promotion = usePromotionTracking(() => props.title)
               :aria-current="selected === index ? 'true' : undefined"
               :class="selected === index ? ON_CARD_CURRENT : ON_CARD_CHIP"
               @click="() => go(index)"
-            />
+            >
+              <template
+                v-if="mark.onCanvas && slide.eyebrow"
+                #default="{ ui }"
+              >
+                <span
+                  :data-builder-text="mark.text('/eyebrow')"
+                  data-slot="label"
+                  :class="ui.label()"
+                >{{ slide.eyebrow }}</span>
+              </template>
+            </UButton>
           </div>
           <div class="flex shrink-0 items-center gap-2">
             <UButton

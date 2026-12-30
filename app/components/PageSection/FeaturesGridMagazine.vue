@@ -93,6 +93,7 @@ const COLUMN_CLASSES: Record<number, string> = {
             class="size-8 text-highlighted"
           />
           <h3
+            :data-builder-text="mark.text('/title')"
             class="
               font-display text-[26px] leading-[1.1] font-bold wrap-break-word
               text-highlighted
@@ -110,6 +111,7 @@ const COLUMN_CLASSES: Record<number, string> = {
           </h3>
           <p
             v-if="item.text"
+            :data-builder-text="mark.text('/text')"
             class="text-[15.5px]/relaxed whitespace-pre-line text-muted"
           >
             {{ item.text }}

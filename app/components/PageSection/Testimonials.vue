@@ -91,6 +91,7 @@ const cards = computed(() => (props.items ?? []).map((item) => {
           class="text-base/[1.55] text-pretty text-highlighted [quotes:auto]"
         >
           <p
+            :data-builder-text="mark.text('/text')"
             class="
               before:content-[open-quote]
               after:content-[close-quote]
@@ -109,7 +110,20 @@ const cards = computed(() => (props.items ?? []).map((item) => {
             :ui="{ root: 'gap-3', name: 'text-sm font-bold', description: `
               text-[0.8125rem]
             ` }"
-          />
+          >
+            <template
+              v-if="mark.onCanvas"
+              #name
+            >
+              <span :data-builder-text="mark.text('/name')">{{ item.name }}</span>
+            </template>
+            <template
+              v-if="mark.onCanvas && item.role"
+              #description
+            >
+              <span :data-builder-text="mark.text('/role')">{{ item.role }}</span>
+            </template>
+          </UUser>
         </figcaption>
       </figure>
     </div>

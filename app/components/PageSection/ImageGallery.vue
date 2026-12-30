@@ -85,6 +85,7 @@ const gridClass = computed(() => {
         />
         <figcaption
           v-if="item.caption"
+          :data-builder-text="mark.text('/caption')"
           class="mt-2 text-sm text-muted"
         >
           {{ item.caption }}

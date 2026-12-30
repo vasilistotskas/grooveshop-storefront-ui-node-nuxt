@@ -139,6 +139,18 @@ useSchemaOrg(
           body: 'pb-5 text-pretty text-muted',
         }"
       >
+        <template
+          v-if="mark.onCanvas"
+          #default="{ item }"
+        >
+          <span :data-builder-text="mark.text('/question')">{{ item.label }}</span>
+        </template>
+        <template
+          v-if="mark.onCanvas"
+          #body="{ item }"
+        >
+          <span :data-builder-text="mark.text('/answer')">{{ item.content }}</span>
+        </template>
         <template #trailing="{ open }">
           <UIcon
             :name="open ? 'i-heroicons-minus' : 'i-heroicons-plus'"
