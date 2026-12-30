@@ -44,7 +44,7 @@ describe('POST /api/builder/preview-links', () => {
 
   it('forwards the revisions the person reviewed, and a draft that moved since is Django\'s 409 as it is', async () => {
     const cookie = await signInBuilderStaff()
-    const conflict = { detail: 'x', code: 'revision_conflict', currentRevision: 6, updatedBy: null, updatedAt: '2026-11-03T10:00:00+02:00' }
+    const conflict = { detail: 'x', code: 'revision_conflict', currentRevision: 6, updatedBy: null, updatedAt: '2026-11-03T10:00:00+02:00', agent: null }
     backend.replyOnce(jsonResponse(conflict, 409))
 
     const response = await make(cookie, { documents: ['template:home'], revisions: { 'template:home': 5 } })

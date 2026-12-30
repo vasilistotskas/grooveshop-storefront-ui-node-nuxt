@@ -8,7 +8,7 @@ const route = '/api/builder/presence'
 
 const others = {
   documents: {
-    'template:home': [{ id: 9, name: 'Nikos', since: '2026-11-03T10:00:00+02:00' }],
+    'template:home': [{ id: 9, name: 'Nikos', since: '2026-11-03T10:00:00+02:00', agent: null }, { id: 9, name: 'Nikos', since: '2026-11-03T10:01:00+02:00', agent: 'Claude' }],
     'group:header': [],
   },
 }
