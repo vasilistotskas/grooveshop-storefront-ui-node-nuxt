@@ -423,7 +423,14 @@ const onClickCookieSettings = () => {
               linkLabel: 'text-base font-semibold capitalize',
               linkTrailing: 'ms-auto',
             }"
-          />
+          >
+            <template
+              v-if="mark.onCanvas"
+              #item-label="{ item }"
+            >
+              <span :data-builder-text="mark.text('/label')">{{ item.label }}</span>
+            </template>
+          </UNavigationMenu>
         </div>
 
         <div>

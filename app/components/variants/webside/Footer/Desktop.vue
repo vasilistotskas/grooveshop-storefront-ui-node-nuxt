@@ -76,7 +76,10 @@ const storeDescription = computed(() =>
             :key="index"
             v-bind="mark(column)"
           >
-            <h2 class="text-sm font-semibold">
+            <h2
+              :data-builder-text="mark.text('/label')"
+              class="text-sm font-semibold"
+            >
               {{ column.label }}
             </h2>
             <ul class="mt-6 space-y-4">
@@ -104,7 +107,10 @@ const storeDescription = computed(() =>
                     :name="link.icon"
                     class="size-4 shrink-0"
                   />
-                  <span class="truncate">{{ link.label }}</span>
+                  <span
+                    :data-builder-text="mark.text('/label')"
+                    class="truncate"
+                  >{{ link.label }}</span>
                 </ULink>
               </li>
             </ul>

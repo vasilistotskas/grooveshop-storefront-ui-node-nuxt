@@ -152,6 +152,7 @@ onKeyStroke('Escape', () => {
               v-bind="mark(item)"
             >
               <NuxtLinkLocale
+                :data-builder-text="mark.text('/label')"
                 :to="(item.to ?? '/') as RouteLocationNamedI18n"
                 class="
                   inline-flex min-h-11 items-center gap-2 rounded-full px-3.5
@@ -240,6 +241,7 @@ onKeyStroke('Escape', () => {
         v-for="item in mobileNavLinks"
         :key="item.label"
         v-bind="mark(item)"
+        :data-builder-text="mark.text('/label')"
         :to="(item.to ?? '/') as RouteLocationNamedI18n"
         class="
           flex min-h-[52px] items-center gap-3 rounded-sm font-display

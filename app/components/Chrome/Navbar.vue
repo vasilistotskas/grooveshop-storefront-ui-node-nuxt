@@ -325,6 +325,18 @@ const appTitle = computed(() => tenantStore.storeName || '')
               `,
             }"
           >
+            <template
+              v-if="mark.onCanvas"
+              #item-label="{ item }"
+            >
+              <span :data-builder-text="mark.text('/label')">{{ item.label }}</span>
+            </template>
+            <template
+              v-if="mark.onCanvas"
+              #shop-label="{ item }"
+            >
+              <span :data-builder-text="mark.text('/label')">{{ item.label }}</span>
+            </template>
             <template #shop-content>
               <ChromeMegaMenu
                 :categories="categories"
