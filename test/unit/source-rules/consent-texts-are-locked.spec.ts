@@ -40,6 +40,7 @@ const BOXES = new Set(['UCheckbox', 'UCheckboxGroup', 'USwitch'].flatMap(box => 
 const NOT_CONSENT: readonly string[] = [
   // Staff tools.
   'components/Builder/Publish.vue picked',
+  'components/Builder/ReferenceField.vue textsAreMine',
   'components/Builder/SettingField.vue',
   'components/Builder/ThemePanel.vue',
   // The cookie dialog, whose every text is locked.

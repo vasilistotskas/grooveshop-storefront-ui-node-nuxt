@@ -24,14 +24,17 @@ import historySource from '~/components/Builder/VersionHistory.vue?raw'
 import previewSource from '~/components/Builder/VersionPreview.vue?raw'
 import labels from '~/builder/labels/el.json'
 import { componentTexts } from '~~/test/helpers/componentTexts'
+import editorSource from '~/components/Builder/Editor.vue?raw'
 import assistantSource from '~/components/Builder/Assistant.vue?raw'
 import newPageSource from '~/components/Builder/NewPage.vue?raw'
+import fieldSource from '~/components/Builder/ReferenceField.vue?raw'
 import pageSettingsSource from '~/components/Builder/PageSettings.vue?raw'
 import themePanelSource from '~/components/Builder/ThemePanel.vue?raw'
 import { useBuilderAssistantStore } from '~/stores/builderAssistant'
 import type { PublishProblem } from '~~/shared/openapi/types.gen'
 import { makeBuilderDocumentInvalidError, makeBuilderDocumentRow, makeBuilderProblem } from '~~/test/fixtures/builderDocument'
 import { makeEmptyBrandGuide } from '~~/test/fixtures/brandGuide'
+import plan from '~~/test/fixtures/gateway/builderPlan.json'
 
 /**
  * The page editor around a signed-in staff member: it opens the page the
@@ -40,6 +43,10 @@ import { makeEmptyBrandGuide } from '~~/test/fixtures/brandGuide'
  * the selection in the address, and switches pages from the top bar.
  */
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
+/** The browser's own work on a picture a person gives. */
+const { measure, draw } = vi.hoisted(() => ({ measure: vi.fn(), draw: vi.fn() }))
+mockNuxtImport('measureReferenceImage', () => measure)
+mockNuxtImport('drawReferenceTiles', () => draw)
 /** The size of the preview's pane, for a test that measures in it: happy-dom lays nothing out. */
 const pane = vi.hoisted(() => ({ size: undefined as { width: number, height: number } | undefined }))
 mockNuxtImport('useElementSize', original => (...given: Parameters<typeof original>) => {
@@ -2840,6 +2847,303 @@ describe('the store\'s own pages', () => {
     await vi.waitFor(() => expect(document.body.textContent).toContain('Ένα κατάστημα έχει έως 100 σελίδες.'))
 
     expect(useRoute().query.doc).toBeUndefined()
+  })
+
+  describe('from a design the person gives', () => {
+    const KEY = 'page:our-story'
+    const READY = { available: true, settingsUrl: null, budget: { exhausted: false, resetsAt: '2026-12-01T00:00:00+02:00' } }
+    const created = detail(KEY, 'page', { settings: { seoTitle: 'Η ιστορία μας' }, sections: {}, order: [] })
+    const made = { '/api/builder/assistant': READY, [`${documentUrl(KEY)}/draft`]: created, [documentUrl(KEY)]: created }
+    const fetchMock = vi.fn<typeof fetch>()
+    const reads = (...events: [string, unknown][]) => new Response(
+      events.map(([event, data]) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`).join(''),
+      { status: 200, headers: { 'Content-Type': 'text/event-stream' } },
+    )
+    const start = () => [...dialog().querySelectorAll('label')].find(item => item.textContent?.includes(newPage.t('start.reference.label')))
+    const writes = () => api.callsTo('/api/builder/documents/*').filter(call => call.options?.method === 'PUT').map(({ url }) => url)
+
+    beforeEach(() => {
+      vi.stubGlobal('fetch', fetchMock)
+      measure.mockResolvedValue({ width: 1000, height: 1000 })
+      draw.mockResolvedValue([{ mediaType: 'image/png', data: 'AAAA' }])
+    })
+
+    async function choose() {
+      serve(made)
+      const wrapper = await open()
+      await fill(wrapper, 'Η ιστορία μας', 'our-story')
+      start()!.querySelector<HTMLElement>('[role="radio"]')!.click()
+      await flushPromises()
+      return wrapper
+    }
+
+    async function give() {
+      window.dispatchEvent(Object.assign(new Event('paste', { cancelable: true }), { clipboardData: { files: [new File(['x'], 'σχέδιο.png', { type: 'image/png' })] } }))
+      await flushPromises()
+    }
+
+    it('makes the empty page, opens it and shows the plan in the assistant, with nothing built', async () => {
+      await choose()
+      await give()
+      fetchMock.mockResolvedValueOnce(reads(['plan', plan], ['done', {}]))
+      serve(made, [...LIST, row(KEY, 'page')])
+
+      dialogButton(newPage.t('create')).click()
+      await navigated(() => expect(useRoute().query.doc).toBe(KEY))
+      await vi.waitFor(() => expect(useBuilderAssistantStore().review?.documentKey).toBe(KEY))
+
+      expect(writes()).toEqual([`${documentUrl(KEY)}/draft`])
+      expect(api.callsTo(`${documentUrl(KEY)}/draft`)[0]!.options.body).toEqual({ draft: { sections: {}, order: [], settings: { seoTitle: 'Η ιστορία μας' } }, i18n: {} })
+      expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['/api/builder/assistant/plan'])
+      expect(JSON.parse(String(fetchMock.mock.calls[0]![1]!.body))).toMatchObject({ documentKey: KEY, references: { textsAreMine: false } })
+      expect(useBuilderAssistantStore().open).toBe(true)
+    })
+
+    it('keeps the empty page when the design is not read, says why, and reads it again without a second page', async () => {
+      const wrapper = await choose()
+      await give()
+      fetchMock.mockResolvedValueOnce(reads(['error', { message: 'x', code: 'provider_error' }]))
+      serve(made, [...LIST, row(KEY, 'page')])
+      const words = componentTexts(assistantSource, 'Assistant.vue')
+
+      dialogButton(newPage.t('create')).click()
+      await navigated(() => expect(useRoute().query.doc).toBe(KEY))
+      await vi.waitFor(() => expect(wrapper.text()).toContain(words.t('error.codes.provider_error')))
+      await vi.waitFor(() => expect(useBuilderEditorStore().opened[KEY]?.copy.draft.order).toEqual([]))
+
+      fetchMock.mockResolvedValueOnce(reads(['plan', plan], ['done', {}]))
+      await wrapper.findAll('button').find(item => item.text() === words.t('error.retry'))!.trigger('click')
+      await vi.waitFor(() => expect(useBuilderAssistantStore().review?.documentKey).toBe(KEY))
+
+      expect(writes()).toEqual([`${documentUrl(KEY)}/draft`])
+    })
+
+    it('makes no page without a design, nor with a picture that cannot be sent', async () => {
+      await choose()
+
+      dialogButton(newPage.t('create')).click()
+      await vi.waitFor(() => expect(dialog().textContent).toContain(newPage.t('errors.referenceRequired')))
+      await give()
+      draw.mockResolvedValue(undefined)
+      dialogButton(newPage.t('create')).click()
+      await vi.waitFor(() => expect(dialog().textContent).toContain(componentTexts(fieldSource, 'ReferenceField.vue').t('problems.imageBroken')))
+
+      expect(writes()).toEqual([])
+      expect(fetchMock).not.toHaveBeenCalled()
+    })
+
+    const create = () => dialogButton(newPage.t('create'))
+    /** A picture whose drawing waits until the dialog lets it go. */
+    const drawsForEver = () => draw.mockImplementation((_file: File, _tiles: unknown, signal: AbortSignal) => new Promise(resolve => signal.addEventListener('abort', () => resolve(undefined))))
+
+    it.each([
+      ['Cancel', () => dialogButton(newPage.t('cancel')).click()],
+      ['the cross', () => dialog().querySelector<HTMLButtonElement>('[data-slot="close"]')!.click()],
+      ['Escape', () => dialog().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))],
+      ['a press outside', () => document.querySelector('[data-slot="overlay"]')!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }))],
+    ])('makes no page and sends nothing when closed by %s while the pictures are drawn', async (_how, close) => {
+      const wrapper = await choose()
+      await give()
+      drawsForEver()
+      create().click()
+      await vi.waitFor(() => expect(draw).toHaveBeenCalled())
+
+      close()
+      await vi.waitFor(() => expect(wrapper.findComponent({ name: 'BuilderNewPage' }).props('open')).toBe(false))
+      await flushPromises()
+
+      expect(draw.mock.calls[0]![2].aborted).toBe(true)
+      expect(writes()).toEqual([])
+      expect(fetchMock).not.toHaveBeenCalled()
+    })
+
+    it('makes no page when closed in the very moment the last picture is drawn', async () => {
+      await choose()
+      await give()
+      const drawing = Promise.withResolvers<unknown>()
+      draw.mockReturnValue(drawing.promise)
+      create().click()
+      await vi.waitFor(() => expect(draw).toHaveBeenCalled())
+
+      drawing.resolve([{ mediaType: 'image/png', data: 'AAAA' }])
+      dialogButton(newPage.t('cancel')).click()
+      await flushPromises()
+
+      expect(writes()).toEqual([])
+      expect(fetchMock).not.toHaveBeenCalled()
+    })
+
+    it('makes no page when closed after the budget ran out while the pictures were drawn', async () => {
+      await choose()
+      await give()
+      drawsForEver()
+      create().click()
+      await vi.waitFor(() => expect(draw).toHaveBeenCalled())
+      useBuilderAssistantStore().state = { ...READY, budget: { ...READY.budget, exhausted: true } }
+      await flushPromises()
+
+      dialogButton(newPage.t('cancel')).click()
+      await flushPromises()
+
+      expect(writes()).toEqual([])
+      expect(useRoute().query.doc).toBeUndefined()
+    })
+
+    it('keeps the design when the budget runs out as the page is made, says why it was not read, and reads it for that page later', async () => {
+      const wrapper = await choose()
+      await give()
+      const words = componentTexts(assistantSource, 'Assistant.vue')
+      const press = async (name: string) => {
+        await wrapper.findAll('button').find(item => item.text() === name)!.trigger('click')
+        await flushPromises()
+      }
+      const answer = Promise.withResolvers<typeof created>()
+      serve({ ...made, [`${documentUrl(KEY)}/draft`]: () => answer.promise }, [...LIST, row(KEY, 'page')])
+      create().click()
+      await vi.waitFor(() => expect(writes()).toHaveLength(1))
+      useBuilderAssistantStore().state = { ...READY, budget: { ...READY.budget, exhausted: true } }
+      answer.resolve(created)
+
+      await navigated(() => expect(useRoute().query.doc).toBe(KEY))
+      await vi.waitFor(() => expect(wrapper.text()).toContain(words.t('design.failed')))
+      expect(wrapper.text()).toContain(words.t('error.codes.budget_exhausted'))
+      expect(fetchMock).not.toHaveBeenCalled()
+
+      await press(words.t('unreachable.retry'))
+      fetchMock.mockResolvedValueOnce(reads(['plan', plan], ['done', {}]))
+      await press(words.t('error.retry'))
+
+      await vi.waitFor(() => expect(useBuilderAssistantStore().review?.documentKey).toBe(KEY))
+      expect(JSON.parse(String(fetchMock.mock.calls[0]![1]!.body))).toMatchObject({ documentKey: KEY, references: { images: [{ data: 'AAAA' }] } })
+      expect(writes()).toHaveLength(1)
+    })
+
+    it('stays open from when the store is asked to make the page until it answers', async () => {
+      await choose()
+      await give()
+      const answer = Promise.withResolvers<typeof created>()
+      serve({ ...made, [`${documentUrl(KEY)}/draft`]: () => answer.promise })
+      fetchMock.mockResolvedValueOnce(reads(['plan', plan], ['done', {}]))
+      create().click()
+      await vi.waitFor(() => expect(writes()).toHaveLength(1))
+      await flushPromises()
+
+      expect(dialogButton(newPage.t('cancel')).disabled).toBe(true)
+      expect(dialog().querySelector<HTMLButtonElement>('[data-slot="close"]')!.disabled).toBe(true)
+      answer.resolve(created)
+      await navigated(() => expect(useRoute().query.doc).toBe(KEY))
+    })
+
+    it('says before "Create" which page of the assistant loses its plan, and only for a page from a design', async () => {
+      const wrapper = await choose()
+      const assistant = useBuilderAssistantStore()
+      const words = newPage.t('unfinished.title', { page: labels.templates.home })
+      expect(dialog().textContent).not.toContain(words)
+      fetchMock.mockResolvedValueOnce(reads(['plan', plan], ['done', {}]))
+      await assistant.readDesign('template:home', { images: [], html: '<p>x</p>', textsAreMine: false }, 'x')
+      await flushPromises()
+
+      expect(dialog().textContent).toContain(words)
+      expect(dialog().textContent!.indexOf(words)).toBeLessThan(dialog().textContent!.lastIndexOf(newPage.t('create')))
+      ;[...dialog().querySelectorAll<HTMLElement>('[role="radio"]')][0]!.click()
+      await flushPromises()
+      expect(dialog().textContent).not.toContain(words)
+      wrapper.unmount()
+    })
+
+    it('stops asking for a design once there is one', async () => {
+      await choose()
+      create().click()
+      await vi.waitFor(() => expect(dialog().textContent).toContain(newPage.t('errors.referenceRequired')))
+
+      await give()
+
+      expect(dialog().textContent).not.toContain(newPage.t('errors.referenceRequired'))
+    })
+
+    it('goes back to an empty page when the month\'s budget runs out meanwhile', async () => {
+      await choose()
+
+      useBuilderAssistantStore().state = { ...READY, budget: { ...READY.budget, exhausted: true } }
+      await flushPromises()
+
+      expect(start()).toBeUndefined()
+      expect(dialog().querySelector('[role="radio"]')!.getAttribute('aria-checked')).toBe('true')
+    })
+
+    it('takes a paste alone while the assistant\'s own field is under it', async () => {
+      serve(made)
+      // In the page itself: an open dialog puts the rest of it out of reach.
+      const wrapper = await mountSuspended(framed(session), { route: '/_builder', attachTo: document.body })
+      await vi.waitFor(() => expect(useBuilderEditorStore().status).toBe('ready'))
+      const words = componentTexts(assistantSource, 'Assistant.vue')
+      useBuilderAssistantStore().show()
+      await flushPromises()
+      await wrapper.findAll('button').find(item => item.text() === words.t('design.start'))!.trigger('click')
+      await flushPromises()
+      await fill(wrapper, 'Η ιστορία μας', 'our-story')
+      start()!.querySelector<HTMLElement>('[role="radio"]')!.click()
+      await flushPromises()
+
+      await give()
+
+      expect(dialog().textContent).toContain('σχέδιο.png')
+      expect(wrapper.get('[data-builder-assistant]').text()).not.toContain('σχέδιο.png')
+      wrapper.unmount()
+    })
+
+    describe('a plan that comes', () => {
+      const editorTexts = componentTexts(editorSource, 'Editor.vue')
+      const waits = editorTexts.t('planWaits.title')
+      const told = () => useToast().toasts.value.filter(({ title, open }) => open && title === waits)
+      const read = async () => {
+        fetchMock.mockResolvedValueOnce(reads(['plan', plan], ['done', {}]))
+        await useBuilderAssistantStore().readDesign('template:home', { images: [], html: '<p>x</p>', textsAreMine: false }, 'x')
+        await flushPromises()
+      }
+
+      it('while the assistant is closed is told once, with the way to it, until it is opened', async () => {
+        serve(made)
+        const wrapper = await open()
+
+        await read()
+
+        expect(told()).toHaveLength(1)
+        expect(told()[0]!.description).toContain(labels.templates.home)
+        expect(wrapper.get('.nuxt-announcer').text()).not.toContain(waits)
+        expect(wrapper.find('button[aria-label="Βοηθός: ένα πλάνο περιμένει"]').exists()).toBe(true)
+
+        ;(told()[0]!.actions![0]!.onClick as () => void)()
+        await flushPromises()
+        expect(useBuilderAssistantStore().open).toBe(true)
+        expect(told()).toEqual([])
+      })
+
+      it('while the person is elsewhere in the editor, with the assistant open, is said to a screen reader alone', async () => {
+        serve(made)
+        const wrapper = await open()
+        useBuilderAssistantStore().open = true
+        await flushPromises()
+        ;(document.activeElement as HTMLElement | null)?.blur()
+
+        await read()
+
+        await vi.waitFor(() => expect(wrapper.get('.nuxt-announcer').text()).toBe(waits))
+        expect(told()).toEqual([])
+      })
+    })
+
+    it.each([
+      ['without an AI profile', { ...READY, available: false }],
+      ['whose month\'s budget is used up', { ...READY, budget: { ...READY.budget, exhausted: true } }],
+    ])('is no choice in a store %s', async (_which, state) => {
+      serve({ ...made, '/api/builder/assistant': state })
+      const wrapper = await open()
+      await fill(wrapper, '', '')
+
+      expect(start()).toBeUndefined()
+      expect(dialog().querySelectorAll('[role="radio"]')).toHaveLength(1 + Object.keys(labels.pageDesigns).length)
+    })
   })
 
   it('offers STAFF no new page', async () => {
