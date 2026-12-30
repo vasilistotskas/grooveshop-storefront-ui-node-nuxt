@@ -24,7 +24,7 @@ const status = computed(() => STATUS[autosave.overall])
 <template>
   <div
     v-if="store.canEdit"
-    class="flex items-center gap-1"
+    class="flex min-w-0 items-center gap-1"
   >
     <UTooltip
       :text="t('undo')"
@@ -54,7 +54,10 @@ const status = computed(() => STATUS[autosave.overall])
     </UTooltip>
     <span
       role="status"
-      class="ms-1 flex items-center gap-1 text-sm whitespace-nowrap text-toned"
+      class="
+        ms-1 flex min-w-0 items-center gap-1 text-sm whitespace-nowrap
+        text-toned
+      "
     >
       <UIcon
         :name="status.icon"
@@ -64,7 +67,13 @@ const status = computed(() => STATUS[autosave.overall])
           motion-reduce:animate-none
         ` : '', autosave.overall === 'failed' && 'max-sm:hidden']"
       />
-      <span class="max-md:sr-only">{{ t(`status.${autosave.overall}`) }}</span>
+      <span
+        class="
+          truncate
+          max-md:sr-only
+          @max-[31rem]/actions:sr-only
+        "
+      >{{ t(`status.${autosave.overall}`) }}</span>
     </span>
     <!-- On a phone it stands for the status too, whose icon leaves it the room. -->
     <UButton
@@ -76,7 +85,12 @@ const status = computed(() => STATUS[autosave.overall])
       :aria-label="t('retry')"
       @click="autosave.retry"
     >
-      <span class="max-sm:hidden">{{ t('retry') }}</span>
+      <span
+        class="
+          max-sm:hidden
+          @max-[44rem]/actions:hidden
+        "
+      >{{ t('retry') }}</span>
     </UButton>
   </div>
 </template>

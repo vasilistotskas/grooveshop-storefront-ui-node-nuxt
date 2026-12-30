@@ -311,6 +311,25 @@ const ANSWERS: Record<string, (query: URLSearchParams) => unknown> = {
   '/texts/overrides': () => ({}),
 }
 
+/** The store a host of a design resolves to. */
+export function storeAt(host: string, design: Design) {
+  return {
+    ...storeWithFeatures([], host),
+    schemaName: SCHEMA[design],
+    storeName: 'Κατάστημα',
+    availableLocales: ['el', 'en'],
+    // Without a host of its own, a store's pictures come from the platform's (`NUXT_PUBLIC_MEDIA_STREAM_PATH`).
+    assetsDomain: '',
+    loyaltyEnabled: true,
+    blogEnabled: true,
+    promotionsEnabled: true,
+    giftCardsEnabled: true,
+    b2bEnabled: true,
+    socialsFacebook: 'https://www.facebook.com/store',
+    socialsInstagram: 'https://www.instagram.com/store',
+  }
+}
+
 /** What went wrong in answering a page: one drawn on it is not the page a store has. */
 export const faults = new Set<string>()
 
@@ -336,23 +355,7 @@ function answerAs(req: IncomingMessage, res: ServerResponse, url: URL): void {
   const host = url.searchParams.get('domain') ?? String(req.headers['x-forwarded-host'])
   const design = designOf(host)
   if (path === '/tenant/resolve') {
-    return design
-      ? sendJson(res, {
-          ...storeWithFeatures([], host),
-          schemaName: SCHEMA[design],
-          storeName: 'Κατάστημα',
-          availableLocales: ['el', 'en'],
-          // Without a host of its own, a store's pictures come from the platform's (`NUXT_PUBLIC_MEDIA_STREAM_PATH`).
-          assetsDomain: '',
-          loyaltyEnabled: true,
-          blogEnabled: true,
-          promotionsEnabled: true,
-          giftCardsEnabled: true,
-          b2bEnabled: true,
-          socialsFacebook: 'https://www.facebook.com/store',
-          socialsInstagram: 'https://www.instagram.com/store',
-        })
-      : sendJson(res, { detail: 'Not found.' }, 404)
+    return design ? sendJson(res, storeAt(host, design)) : sendJson(res, { detail: 'Not found.' }, 404)
   }
 
   const slug = path.match(/^\/builder\/published\/(.+)$/)?.[1]

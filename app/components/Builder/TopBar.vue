@@ -86,8 +86,10 @@ const tools = computed(() => [
     : []),
 ])
 const menu = computed<DropdownMenuItem[][]>(() => [
-  ...(narrow.value
-    ? [...(tools.value.length ? [tools.value] : []), [{ type: 'label' as const, label: `${props.session.staff.name}, ${t(`role.${props.session.staff.role}`)}` }]]
+  ...(narrow.value && tools.value.length ? [tools.value] : []),
+  // The bar lets go of the name where it has no room for it, so the menu says it too.
+  ...(narrow.value || store.canEdit
+    ? [[{ type: 'label' as const, label: `${props.session.staff.name}, ${t(`role.${props.session.staff.role}`)}` }]]
     : []),
   [{ label: t('signOut'), icon: 'i-lucide-log-out', onSelect: () => emit('signOut') }],
 ])
@@ -116,6 +118,7 @@ const menu = computed<DropdownMenuItem[][]>(() => [
     <span
       class="
         hidden truncate font-semibold
+        max-lg:max-w-48
         sm:inline
       "
     >
@@ -139,7 +142,7 @@ const menu = computed<DropdownMenuItem[][]>(() => [
     <div
       class="
         flex min-w-0 flex-1 items-center gap-1
-        lg:w-64 lg:flex-none
+        lg:min-w-40 lg:shrink-100 lg:grow-0 lg:basis-64
       "
     >
       <BuilderDocumentSwitcher class="min-w-0" />
@@ -151,11 +154,22 @@ const menu = computed<DropdownMenuItem[][]>(() => [
     </div>
     <BuilderLocaleSwitcher />
 
+    <!--
+      The bar is one line from `lg`. This half is at least what its icons and Publish need: the page picker
+      gives way for it, then the store's name. It lets go of the rest by the room it has, the person's name
+      first, then the shortcut's keys, then the texts of buttons. What still is too long shortens, the name
+      before the save status. Who only looks has few controls, and keeps the name.
+    -->
     <div
       class="
-        ms-auto flex flex-wrap items-center gap-1
-        max-lg:w-full max-lg:justify-end
+        ms-auto flex flex-wrap items-center justify-end gap-1
+        max-lg:w-full
+        lg:flex-nowrap
       "
+      :class="store.canEdit ? `
+        @container/actions
+        lg:shrink-0 lg:grow lg:basis-md
+      ` : 'min-w-0'"
     >
       <UPopover v-if="!store.canEdit">
         <UButton
@@ -163,7 +177,10 @@ const menu = computed<DropdownMenuItem[][]>(() => [
           color="neutral"
           variant="soft"
           size="sm"
-          class="max-lg:me-auto"
+          class="
+            max-lg:me-auto
+            lg:shrink-0
+          "
           :label="t('viewOnly.label')"
         />
         <template #content>
@@ -204,11 +221,11 @@ const menu = computed<DropdownMenuItem[][]>(() => [
             :aria-label="assistantName"
             @click="() => assistant.show()"
           >
-            <span class="max-xl:sr-only">{{ assistantName }}</span>
+            <span class="@max-[36rem]/actions:sr-only">{{ t('assistant') }}</span>
             <span
               class="
                 flex items-center gap-0.5
-                max-xl:hidden
+                @max-[46rem]/actions:hidden
               "
             >
               <UKbd value="meta" />
@@ -242,6 +259,7 @@ const menu = computed<DropdownMenuItem[][]>(() => [
         :show="narrow && Boolean(assistant.review)"
         color="warning"
         inset
+        :ui="narrow ? undefined : { root: 'min-w-12 shrink-100' }"
       >
         <UDropdownMenu
           :items="menu"
@@ -259,6 +277,7 @@ const menu = computed<DropdownMenuItem[][]>(() => [
             v-else
             color="neutral"
             variant="ghost"
+            class="min-w-0"
             :aria-label="t('account', { name: session.staff.name })"
           >
             <UAvatar
@@ -269,6 +288,7 @@ const menu = computed<DropdownMenuItem[][]>(() => [
               class="
                 hidden min-w-0 text-start
                 lg:block
+                @max-[52rem]/actions:hidden
               "
             >
               <span class="block truncate text-sm font-medium">{{ session.staff.name }}</span>
