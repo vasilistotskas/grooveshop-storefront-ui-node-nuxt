@@ -8,6 +8,7 @@ const { user, loggedIn } = useUserSession()
 const { signOut } = useSignOut()
 const route = useRoute()
 const { t } = useStoreI18n('components/variants/webside/Page/Navbar')
+const { partKey: languageKey, onPartHydrated: onLanguageHydrated } = useLocaleKeyUntilHydrated()
 const tenantStore = useTenantStore()
 const localePath = useLocalePath()
 const { $routeBaseName } = useNuxtApp()
@@ -380,7 +381,16 @@ const items = computed(() => [
               relative grid items-center justify-center justify-items-center
             "
           >
-            <LazyWebsideLanguageSwitcher hydrate-on-interaction />
+            <!-- A new key draws the switcher anew, which may first have to fetch
+                 its script: `Suspense` keeps the old one until the new is
+                 drawn. -->
+            <Suspense suspensible>
+              <LazyWebsideLanguageSwitcher
+                :key="languageKey"
+                hydrate-on-interaction
+                @hydrated="onLanguageHydrated"
+              />
+            </Suspense>
           </li>
           <li
             v-if="savedPostsServing && !hideFavourites"

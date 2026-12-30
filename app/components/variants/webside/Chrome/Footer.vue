@@ -12,6 +12,9 @@ defineProps<{
 defineOptions({ inheritAttrs: false })
 
 const { isMobileOrTablet } = useDevice()
+const { partKey: newsletterKey, onPartHydrated: onNewsletterHydrated } = useLocaleKeyUntilHydrated()
+// The phone's footer or the desk's: a device draws one of them.
+const { partKey: footerKey, onPartHydrated: onFooterHydrated } = useLocaleKeyUntilHydrated()
 </script>
 
 <template>
@@ -24,7 +27,11 @@ const { isMobileOrTablet } = useDevice()
         lg:hidden
       "
     >
-      <LazyWebsideFooterNewsletter hydrate-on-visible />
+      <LazyWebsideFooterNewsletter
+        :key="newsletterKey"
+        hydrate-on-visible
+        @hydrated="onNewsletterHydrated"
+      />
     </div>
     <div
       v-if="!hideSocials"
@@ -38,17 +45,21 @@ const { isMobileOrTablet } = useDevice()
   </MobileOrTabletOnly>
   <LazyWebsideFooterMobile
     v-if="isMobileOrTablet"
+    :key="`mobile-${footerKey}`"
     :hide-hours="hideHours"
     :hide-payments="hidePayments"
     hydrate-on-visible
+    @hydrated="onFooterHydrated"
   />
   <LazyWebsideFooterDesktop
     v-else
+    :key="`desktop-${footerKey}`"
     :hide-intro="hideIntro"
     :hide-newsletter="hideNewsletter"
     :hide-socials="hideSocials"
     :hide-hours="hideHours"
     :hide-payments="hidePayments"
     hydrate-on-visible
+    @hydrated="onFooterHydrated"
   />
 </template>
