@@ -167,6 +167,19 @@ describe('useAllAuthAuthentication', () => {
         expect(push.subscription).toBeNull()
       })
 
+      it('signs out without waiting for a push service that does not answer', async () => {
+        vi.useFakeTimers()
+        const push = fakePush()
+        push.seed().unsubscribe.mockImplementation(() => new Promise(() => {}))
+        api.mockImplementation(async () => OK._data)
+
+        const signedOut = useAllAuthAuthentication().deleteSession()
+        await vi.advanceTimersByTimeAsync(0)
+
+        expect(api.callsTo(`${AUTH}/session`).map(c => c.options.method)).toEqual(['DELETE'])
+        await expect(signedOut).resolves.toEqual(OK._data)
+      })
+
       it.each([
         ['fails', failWith(502)],
         ['does not answer', () => new Promise(() => {})],

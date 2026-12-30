@@ -6,8 +6,8 @@ import { validTenantConfig } from '~~/test/fixtures/tenantConfig'
 import { OLD_PUSH_KEY, PUSH_KEY, SUBSCRIPTION_KEYS, fakePush, removeFakePush } from '~~/test/helpers/webPush'
 
 /**
- * What this browser can do with the store's notices (`useWebPush`), and the
- * two ways a session's end takes them back (`app/utils/webPush.ts`).
+ * What this browser can do with the store's notices (`useWebPush`), and how
+ * they are taken back when the shopper is gone (`app/utils/webPush.ts`).
  */
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
 const { loggedIn, user, preview } = await vi.hoisted(async () => {
@@ -212,6 +212,35 @@ describe('useWebPush: switching on', () => {
     expect(api.callsTo(SUBSCRIBE)).toHaveLength(1)
   })
 
+  it('asks the browser\'s question within the press itself', async () => {
+    const push = fakePush()
+    const { enable } = useWebPush()
+
+    const press = enable()
+
+    expect(push.requestPermission).toHaveBeenCalledOnce()
+    await press
+  })
+
+  it('registers nothing for whoever signed in while the question was open', async () => {
+    const push = fakePush()
+    const answer = Promise.withResolvers<NotificationPermission>()
+    push.requestPermission.mockImplementation(async () => {
+      push.permission = await answer.promise
+      return push.permission
+    })
+    const { state, enable } = useWebPush()
+
+    const press = enable()
+    useState<number>(SHOPPER_TURN_STATE).value++
+    answer.resolve('granted')
+    await press
+
+    expect(api.callsTo(SUBSCRIBE)).toEqual([])
+    expect(push.subscription).toBeNull()
+    expect(state.value).toBe('off')
+  })
+
   it('keeps nothing for a shopper who signed out while it was on its way', async () => {
     const push = fakePush()
     api.routes({ [SUBSCRIBE]: () => {
@@ -365,7 +394,7 @@ describe('forgetPushDevice', () => {
     await forgetPushDevice()
 
     expect(api.callsTo(UNSUBSCRIBE).map(call => call.options.body)).toEqual([{ endpoint: held.endpoint }])
-    expect(push.subscription).toBeNull()
+    await vi.waitFor(() => expect(push.subscription).toBeNull())
   })
 
   it('drops the subscription when Django fails, without rejecting', async () => {
@@ -404,17 +433,75 @@ describe('forgetPushDevice', () => {
 
     expect(api).not.toHaveBeenCalled()
   })
+
+  it('does not wait for a push service that does not answer', async () => {
+    const push = fakePush()
+    const held = push.seed()
+    held.unsubscribe.mockImplementation(() => new Promise(() => {}))
+    vi.useFakeTimers()
+
+    await forgetPushDevice()
+
+    expect(api.callsTo(UNSUBSCRIBE)).toHaveLength(1)
+  })
 })
 
-describe('dropPushSubscriptionUnlessOwn', () => {
-  it('keeps the subscription Django says is this session\'s', async () => {
+describe('dropPushSubscription', () => {
+  it('closes the notices still on screen', async () => {
     const push = fakePush()
     push.seed()
+    const notices = [push.showNotice(), push.showNotice()]
+
+    await dropPushSubscription()
+
+    expect(notices.map(notice => notice.close.mock.calls.length)).toEqual([1, 1])
+    expect(push.subscription).toBeNull()
+  })
+
+  it('answers after two seconds when the push service does not', async () => {
+    vi.useFakeTimers()
+    const push = fakePush()
+    push.seed().unsubscribe.mockImplementation(() => new Promise(() => {}))
+    let done = false
+
+    void dropPushSubscription().then(() => {
+      done = true
+    })
+    await vi.advanceTimersByTimeAsync(PUSH_DROP_TIMEOUT_MS - 1)
+    expect(done).toBe(false)
+    await vi.advanceTimersByTimeAsync(1)
+
+    expect(done).toBe(true)
+  })
+})
+
+describe('dropFormerShopperPush', () => {
+  it('forgets what the page read for them, their notices and their subscription', async () => {
+    const push = fakePush()
+    push.seed()
+    const notice = push.showNotice()
+    api.routes({ [DEVICES]: [device(1, true)] })
+    const { state, devices, loadDevices, refresh } = useWebPush()
+    await refresh()
+    await loadDevices()
+
+    await dropFormerShopperPush({ signedIn: false })
+
+    expect([devices.value, state.value]).toEqual([null, 'unavailable'])
+    expect(notice.close).toHaveBeenCalledOnce()
+    expect(push.subscription).toBeNull()
+  })
+
+  it('leaves a signed-in shopper the subscription Django holds for their session, not the notices', async () => {
+    const push = fakePush()
+    const held = push.seed()
+    const notice = push.showNotice()
     api.routes({ [DEVICES]: [device(1, true)] })
 
-    await dropPushSubscriptionUnlessOwn()
+    await dropFormerShopperPush({ signedIn: true })
 
-    expect(push.subscription).not.toBeNull()
+    expect(push.subscription).toBe(held)
+    expect(notice.close).toHaveBeenCalledOnce()
   })
 
   it.each([
@@ -425,8 +512,32 @@ describe('dropPushSubscriptionUnlessOwn', () => {
     push.seed()
     api.routes({ [DEVICES]: answer })
 
-    await dropPushSubscriptionUnlessOwn()
+    await dropFormerShopperPush({ signedIn: true })
 
     expect(push.subscription).toBeNull()
+  })
+
+  it('has unsubscribed by the time it answers when Django does not', async () => {
+    vi.useFakeTimers()
+    const push = fakePush()
+    push.seed()
+    api.routes({ [DEVICES]: () => new Promise(() => {}) })
+    let heldWhenDone: unknown = 'not done'
+
+    void dropFormerShopperPush({ signedIn: true }).then(() => {
+      heldWhenDone = push.subscription
+    })
+    await vi.advanceTimersByTimeAsync(PUSH_FORGET_TIMEOUT_MS)
+
+    expect(heldWhenDone).toBeNull()
+  })
+
+  it.each(['default', 'denied'] as const)('looks no worker up in a browser whose permission is %s', async (permission) => {
+    const push = fakePush()
+    push.permission = permission
+
+    await dropFormerShopperPush({ signedIn: false })
+
+    expect(push.getRegistration).not.toHaveBeenCalled()
   })
 })

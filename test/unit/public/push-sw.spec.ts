@@ -30,6 +30,7 @@ const showNotification = vi.fn(async () => {})
 const claim = vi.fn(async () => {})
 const openWindow = vi.fn(async () => {})
 const close = vi.fn()
+const skipWaiting = vi.fn(async () => {})
 
 function load(language = 'el-GR') {
   listeners = {}
@@ -40,6 +41,7 @@ function load(language = 'el-GR') {
       navigator: { language },
       registration: { showNotification },
       clients: { claim, openWindow, matchAll: async () => tabs },
+      skipWaiting,
       addEventListener: (name: string, listener: (event: object) => void) => {
         listeners[name] = listener
       },
@@ -67,8 +69,14 @@ beforeEach(() => {
 })
 
 describe('public/push-sw.js', () => {
-  it('listens for a push and a press, and for nothing else', () => {
-    expect(Object.keys(listeners)).toEqual(['push', 'notificationclick'])
+  it('listens for its own install, a push and a press, and for no request of the page', () => {
+    expect(Object.keys(listeners)).toEqual(['install', 'push', 'notificationclick'])
+  })
+
+  it('takes over from an earlier worker without waiting for the store\'s tabs to close', () => {
+    listeners.install!({})
+
+    expect(skipWaiting).toHaveBeenCalledOnce()
   })
 
   it('shows the notice as Django wrote it, with the store\'s icon', async () => {
@@ -87,6 +95,7 @@ describe('public/push-sw.js', () => {
     ['text that is not JSON', 'hello'],
     ['another shape', JSON.stringify({ title: 'x' })],
     ['a notice without a title', JSON.stringify({ web_push: 8030, notification: {} })],
+    ['a message that is not a declarative push', JSON.stringify({ web_push: 1, notification: { title: 'x', navigate: ORDER } })],
     ['JSON that is no object', 'null'],
   ])('still shows a neutral line for %s', async (_case, payload) => {
     await push(payload)

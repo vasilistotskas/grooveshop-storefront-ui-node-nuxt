@@ -61,6 +61,13 @@ async function show(address) {
   return self.clients.openWindow(address)
 }
 
+// A changed worker takes over at once, not once every tab of the store has
+// closed: it keeps no cache and answers no `fetch`, so no open page depends on
+// the one before.
+self.addEventListener('install', () => {
+  self.skipWaiting()
+})
+
 self.addEventListener('push', (event) => {
   const notice = readNotice(event.data) ?? neutralNotice()
   event.waitUntil(self.registration.showNotification(notice.title, {

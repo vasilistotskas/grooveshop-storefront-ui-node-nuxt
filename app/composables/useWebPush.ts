@@ -44,10 +44,10 @@ export function useWebPush() {
   const askedByShopper = useSameShopper()
   const nuxtApp = useNuxtApp()
 
-  const status = useState<Exclude<WebPushState, 'busy'>>('web-push-status', () => 'unavailable')
-  const busy = useState('web-push-busy', () => false)
-  const devices = useState<PushDevice[] | null>('web-push-devices', () => null)
-  const devicesFailed = useState('web-push-devices-failed', () => false)
+  const status = useState<Exclude<WebPushState, 'busy'>>(PUSH_STATE.status, () => 'unavailable')
+  const busy = useState(PUSH_STATE.busy, () => false)
+  const devices = useState<PushDevice[] | null>(PUSH_STATE.devices, () => null)
+  const devicesFailed = useState(PUSH_STATE.devicesFailed, () => false)
 
   const vapidPublicKey = computed(() => tenantStore.config?.vapidPublicKey ?? '')
   const offered = computed(() => loggedIn.value && featureOn.value && vapidPublicKey.value !== '')
@@ -76,10 +76,10 @@ export function useWebPush() {
    * The browser's subscription with the store's key, registered at Django;
    * one made with another key is dropped and made again. When Django refuses
    * or fails, the browser's is taken back, so the two never disagree.
-   * Resolves `false` for a shopper who has signed out meanwhile.
+   * Resolves `false` for a shopper who has signed out since `sameShopper` was
+   * taken, and tells Django of nothing for them.
    */
-  async function register(): Promise<boolean> {
-    const sameShopper = askedByShopper()
+  async function register(sameShopper: () => boolean): Promise<boolean> {
     const key = vapidPublicKey.value
     await navigator.serviceWorker.register(PUSH_WORKER_PATH, { scope: PUSH_WORKER_SCOPE, updateViaCache: 'none' })
     const registration = await navigator.serviceWorker.ready
@@ -89,19 +89,23 @@ export function useWebPush() {
       subscription = null
     }
     subscription ??= await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key })
-    try {
-      await $api('/api/notification/push/subscribe', {
-        method: 'POST',
-        body: {
-          endpoint: subscription.endpoint,
-          keys: subscription.toJSON().keys,
-          language: nuxtApp.$i18n.locale.value,
-        },
-      })
-    }
-    catch (error) {
-      await subscription.unsubscribe()
-      throw error
+    // Django registers whoever's session asks: the browser's question can stay
+    // open past a sign-out and another's sign-in.
+    if (sameShopper()) {
+      try {
+        await $api('/api/notification/push/subscribe', {
+          method: 'POST',
+          body: {
+            endpoint: subscription.endpoint,
+            keys: subscription.toJSON().keys,
+            language: nuxtApp.$i18n.locale.value,
+          },
+        })
+      }
+      catch (error) {
+        await subscription.unsubscribe()
+        throw error
+      }
     }
     if (sameShopper()) return true
     await subscription.unsubscribe()
@@ -111,6 +115,7 @@ export function useWebPush() {
   /** Switches notices on, from a press. Rejects when the browser or Django does. */
   async function enable(): Promise<void> {
     if (busy.value || preview || !offered.value) return
+    const sameShopper = askedByShopper()
     busy.value = true
     try {
       // Asked before anything else is awaited, while the press still counts:
@@ -120,7 +125,7 @@ export function useWebPush() {
         status.value = permission === 'denied' ? 'refused' : 'off'
         return
       }
-      status.value = await register() ? 'on' : 'off'
+      status.value = await register(sameShopper) ? 'on' : 'off'
     }
     catch (error) {
       status.value = 'off'
@@ -158,10 +163,11 @@ export function useWebPush() {
   async function resend(): Promise<void> {
     if (!import.meta.client || preview || busy.value || !offered.value) return
     if (!pushSupported() || Notification.permission !== 'granted') return
+    const sameShopper = askedByShopper()
     busy.value = true
     try {
       if (!await currentPushSubscription()) return
-      status.value = await register() ? 'on' : 'off'
+      status.value = await register(sameShopper) ? 'on' : 'off'
     }
     catch (error) {
       log.warn({ tag: 'web-push', message: 'Could not send the subscription again', error })

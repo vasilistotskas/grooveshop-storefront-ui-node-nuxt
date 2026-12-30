@@ -42,7 +42,12 @@ export function fakePush({ answer = 'granted' }: { answer?: NotificationPermissi
     held = makeSubscription(applicationServerKey as string)
     return held
   })
-  const registration = { pushManager: { getSubscription: vi.fn(async () => held), subscribe } }
+  let onScreen: { close: ReturnType<typeof vi.fn> }[] = []
+  const registration = {
+    pushManager: { getSubscription: vi.fn(async () => held), subscribe },
+    getNotifications: vi.fn(async () => [...onScreen]),
+  }
+  const getRegistration = vi.fn(async () => registered ? registration : undefined)
   const register = vi.fn(async (_path: string, _options: RegistrationOptions) => {
     registered = true
     return registration
@@ -56,7 +61,7 @@ export function fakePush({ answer = 'granted' }: { answer?: NotificationPermissi
     configurable: true,
     value: {
       register,
-      getRegistration: async () => registered ? registration : undefined,
+      getRegistration,
       ready: Promise.resolve(registration),
     },
   })
@@ -70,8 +75,17 @@ export function fakePush({ answer = 'granted' }: { answer?: NotificationPermissi
 
   return {
     register,
+    getRegistration,
     requestPermission,
     subscribe,
+    /** A notice the push worker has on screen. */
+    showNotice() {
+      const notice = { close: vi.fn(() => {
+        onScreen = onScreen.filter(other => other !== notice)
+      }) }
+      onScreen.push(notice)
+      return notice
+    },
     /** The subscription the browser holds now, or `null`. */
     get subscription() {
       return held

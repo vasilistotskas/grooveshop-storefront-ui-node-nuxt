@@ -31,9 +31,9 @@ mockNuxtImport('useTikTokPixel', () => () => tiktokPixel)
  * app, so the previous auth state it remembers starts empty.
  */
 // The session's user, one ref every caller shares, so a test can swap it.
-const { sessionUser, signedInSession } = await vi.hoisted(async () => {
+const { sessionUser, signedInSession, sessionReady, sessionError } = await vi.hoisted(async () => {
   const { ref } = await import('vue')
-  return { sessionUser: ref<{ id: number } | null>(null), signedInSession: ref(false) }
+  return { sessionUser: ref<{ id: number } | null>(null), signedInSession: ref(false), sessionReady: ref(true), sessionError: ref<Error | null>(null) }
 })
 const { moveShopperToMock, fetchSession, clearSession, toastAdd, toastRemove, reload } = vi.hoisted(() => ({
   reload: vi.fn(),
@@ -51,8 +51,8 @@ mockNuxtImport('useUserSession', () => () => ({
   loggedIn: signedInSession,
   user: sessionUser,
   session: ref({}),
-  ready: ref(true),
-  error: ref(null),
+  ready: sessionReady,
+  error: sessionError,
   fetch: fetchSession,
   clear: clearSession,
 }))
@@ -132,6 +132,8 @@ describe('auth plugin', () => {
     installed = effectScope()
     sessionUser.value = null
     signedInSession.value = false
+    sessionReady.value = true
+    sessionError.value = null
     useState('auth-state').value = undefined
     useState('auth:userInitiatedLogout').value = false
     await visit('/')
@@ -644,6 +646,7 @@ describe('auth plugin', () => {
       })
 
       await useNuxtApp().callHook('auth:change', { detail: { ...SIGNED_IN, data: { ...SIGNED_IN.data, user: { id: 2, email: 'other@example.com' } } } as never })
+      await flushPromises()
 
       expect(reload.mock.calls).toEqual([[{ force: true }]])
     })
@@ -696,12 +699,90 @@ describe('auth plugin', () => {
 
     afterEach(() => {
       removeFakePush()
+      clearSession.mockImplementation(() => Promise.resolve())
+      fetchSession.mockImplementation(() => Promise.resolve())
+    })
+
+    /** The answer's session read, which finds the shopper signed in. */
+    const signsIn = () => fetchSession.mockImplementation(async () => {
+      signedInSession.value = true
+    })
+
+    /** Once the page has done what it keeps for when the browser is idle. */
+    async function idle() {
+      await new Promise<void>(resolve => onNuxtReady(() => resolve()))
+      await flushPromises()
+    }
+
+    it('is taken back once the page finds nobody signed in', async () => {
+      const push = fakePush()
+      push.seed()
+      const notice = push.showNotice()
+
+      await install()
+
+      await vi.waitFor(() => expect(push.subscription).toBeNull())
+      expect(notice.close).toHaveBeenCalledOnce()
+    })
+
+    it('waits for a cached page\'s session to be read', async () => {
+      sessionReady.value = false
+      const push = fakePush()
+      push.seed()
+      await install()
+      await idle()
+      expect(push.subscription).not.toBeNull()
+
+      sessionReady.value = true
+
+      await vi.waitFor(() => expect(push.subscription).toBeNull())
+    })
+
+    it.each([
+      ['somebody is signed in', () => { signedInSession.value = true }],
+      ['the session could not be read', () => { sessionError.value = new Error('unreachable') }],
+    ])('stays on a page where %s', async (_case, arrange) => {
+      arrange()
+      const push = fakePush()
+      const held = push.seed()
+
+      await install()
+      await idle()
+
+      expect(push.subscription).toBe(held)
+    })
+
+    it('is taken back while the session is still being ended', async () => {
+      signedInSession.value = true
+      clearSession.mockImplementation(() => new Promise(() => {}))
+      const push = fakePush()
+      push.seed()
+      const change = await install()
+
+      void change(SESSION_GONE, true)
+
+      await vi.waitFor(() => expect(push.subscription).toBeNull())
+    })
+
+    it('forgets the devices a read brought back while the session was ending', async () => {
+      signedInSession.value = true
+      const devicesRead = useState<object[] | null>(PUSH_STATE.devices, () => null)
+      clearSession.mockImplementation(async () => {
+        devicesRead.value = [{ id: 1 }]
+      })
+      const change = await install()
+      devicesRead.value = [{ id: 1 }]
+
+      await change(SESSION_GONE, true)
+
+      expect(devicesRead.value).toBeNull()
     })
 
     it.each([
       ['the shopper signed out', true],
       ['the server ended the session', false],
     ])('is taken back when %s', async (_case, explicit) => {
+      signedInSession.value = true
       const push = fakePush()
       const change = await install()
       await change(SIGNED_IN)
@@ -714,9 +795,11 @@ describe('auth plugin', () => {
     })
 
     it('does not outlast a sign-in that Django does not hold it for', async () => {
+      signsIn()
       const push = fakePush()
-      push.seed()
       const change = await install()
+      await idle()
+      push.seed()
 
       await change(SIGNED_IN)
 
@@ -725,10 +808,12 @@ describe('auth plugin', () => {
     })
 
     it('stays when Django says it is the signed-in session\'s', async () => {
+      signsIn()
       const push = fakePush()
-      const held = push.seed()
       devices = [{ current: true }]
       const change = await install()
+      await idle()
+      const held = push.seed()
 
       await change(SIGNED_IN)
 
@@ -736,6 +821,7 @@ describe('auth plugin', () => {
     })
 
     it('is taken back before the page loads anew for another account', async () => {
+      signedInSession.value = true
       const push = fakePush()
       push.seed()
       let heldAtReload: unknown

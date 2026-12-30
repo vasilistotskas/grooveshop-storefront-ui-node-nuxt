@@ -109,6 +109,9 @@ const shown = (page: Page) => page.evaluate(async () => {
   return (await registration!.getNotifications()).map(({ title, body, lang, tag, data }) => ({ title, body, lang, tag, data }))
 })
 
+/** The key of the subscription the browser holds (`stubSubscription`), or `null`. */
+const held = (page: Page) => page.evaluate(() => localStorage.getItem('stub-push-subscription'))
+
 /** Has the browser take `data` as a push message for the store's worker. */
 async function deliver(page: Page, data: string) {
   const cdp = await page.context().newCDPSession(page)
@@ -197,6 +200,33 @@ describe('notices on a customer\'s device', () => {
     await press(visitor)
     await page.waitForURL(address)
     expect(await shown(page)).toEqual([])
+    expect([...faults]).toEqual([])
+    await visitor.close()
+  }, 60_000)
+
+  // A sign-in that ran out, or was ended from another device, while no page
+  // was open: the next page is a guest's from the start. `/` is drawn for
+  // nobody and reads the session once live; the account page redirects.
+  it.each([
+    ['default', '/'],
+    ['default', '/account/orders/1'],
+    ['webside', '/'],
+    ['webside', '/account/orders/1'],
+  ] as const)('takes the notices back once a page finds the sign-in gone, in the design %s at %s', async (design, path) => {
+    told.length = 0
+    const { visitor, at } = await shopper(design)
+    const page = await openLive(visitor, at('/account/notifications'))
+    await page.getByRole('switch', { name: SWITCH }).click()
+    await page.getByText('Αυτή η συσκευή').waitFor()
+    await deliver(page, JSON.stringify({ web_push: 8030, notification: { title: 'Η παραγγελία σου στάλθηκε', body: '', lang: 'el', tag: 'order-1', navigate: at('/account/orders/1') } }))
+    await vi.waitFor(async () => expect(await shown(page)).toHaveLength(1), { timeout: 10_000 })
+    expect(await held(page)).not.toBeNull()
+    await page.close()
+    await visitor.clearCookies()
+
+    const later = await openLive(visitor, at(path))
+
+    await vi.waitFor(async () => expect([await held(later), await shown(later)]).toEqual([null, []]), { timeout: 10_000 })
     expect([...faults]).toEqual([])
     await visitor.close()
   }, 60_000)
