@@ -65,6 +65,7 @@ const row = (key: string, kind: string) => ({
   draftRevision: 2,
   updatedAt: '2026-11-02T10:00:00+02:00',
   updatedBy: null,
+  agent: null,
   publishedVersion: 1,
   hasUnpublishedChanges: false,
 })
@@ -1527,7 +1528,7 @@ describe('editing the structure of a page', () => {
         [SCHEDULES_URL]: NO_SCHEDULES,
         [PUBLISH_URL]: () => {
           theirs = true
-          throw Object.assign(new Error('Conflict'), { status: 409, data: { code: 'revision_conflict', detail: 'x', currentRevision: 6, updatedBy: { id: 9, name: 'Nikos' }, updatedAt: '2026-11-03T10:00:00+02:00' } })
+          throw Object.assign(new Error('Conflict'), { status: 409, data: { code: 'revision_conflict', detail: 'x', currentRevision: 6, updatedBy: { id: 9, name: 'Nikos' }, updatedAt: '2026-11-03T10:00:00+02:00', agent: null } })
         },
       })
       const wrapper = await open()
@@ -2044,7 +2045,7 @@ describe('editing the structure of a page', () => {
   })
 
   describe('when someone else saved in between', () => {
-    const conflict = { code: 'revision_conflict', detail: 'x', currentRevision: 6, updatedBy: { id: 9, name: 'Nikos' }, updatedAt: '2026-11-02T11:00:00+02:00' }
+    const conflict = { code: 'revision_conflict', detail: 'x', currentRevision: 6, updatedBy: { id: 9, name: 'Nikos' }, updatedAt: '2026-11-02T11:00:00+02:00', agent: null }
     const THEIRS = { ...HOME, draftRevision: 6, draft: { sections: { other: { type: 'products_grid@3', settings: { heading: 'Νέες αφίξεις' } } }, order: ['other'] } }
 
     async function conflicted() {
@@ -2316,7 +2317,7 @@ describe('editing the structure of a page', () => {
         '/api/builder/documents': [...LIST, row(BUILDER_THEME_DOCUMENT, 'theme')],
         '/api/builder/presence': NOBODY_ELSE,
         [THEME_URL]: { ...themeDocument(theirs), draftRevision: 6 },
-        [THEME_DRAFT_URL]: failWith(409, { code: 'revision_conflict', detail: 'x', currentRevision: 6, updatedBy: { id: 9, name: 'Nikos' }, updatedAt: '2026-11-02T11:00:00+02:00' }),
+        [THEME_DRAFT_URL]: failWith(409, { code: 'revision_conflict', detail: 'x', currentRevision: 6, updatedBy: { id: 9, name: 'Nikos' }, updatedAt: '2026-11-02T11:00:00+02:00', agent: null }),
       })
 
       await colourInput(wrapper, 'Κύριο χρώμα').setValue('#16a34a')
@@ -3135,7 +3136,7 @@ describe('the store\'s own pages', () => {
   })
 
   it('hands a page someone saved since to the conflict dialog, and keeps it', async () => {
-    const conflict = { detail: 'Someone else changed this document since you opened it.', code: 'revision_conflict', currentRevision: 9, updatedBy: { id: 9, name: 'Νίκος' }, updatedAt: '2026-12-01T10:05:00+02:00' }
+    const conflict = { detail: 'Someone else changed this document since you opened it.', code: 'revision_conflict', currentRevision: 9, updatedBy: { id: 9, name: 'Νίκος' }, updatedAt: '2026-12-01T10:05:00+02:00', agent: null }
     serve({ [documentUrl('page:summer-sale')]: (_url: string, options?: { method?: string }) => options?.method === 'DELETE' ? failWith(409, conflict)() : ABOUT })
     const wrapper = await open('/_builder?doc=page:summer-sale&panel=page')
 

@@ -19,15 +19,20 @@ import { makeBuilderDocumentRow } from '~~/test/fixtures/builderDocument'
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
 mockNuxtImport('$api', () => api)
 
-const entry = (id: number, name: string) => ({ id, name, since: '2026-11-03T10:00:00+02:00' })
+const entry = (id: number, name: string, agent: string | null = null) => ({ id, name, since: '2026-11-03T10:00:00+02:00', agent })
+
+const editorStore = () => useBuilderEditorStore(useNuxtApp().$pinia as Pinia)
 
 beforeEach(() => {
   setActivePinia(createPinia())
+  editorStore().staffId = 7
   vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] })
 })
 
-afterEach(() => {
+afterEach(async () => {
+  editorStore().staffId = undefined
   vi.useRealTimers()
+  if (useNuxtApp().$i18n.locale.value !== 'el') await useNuxtApp().$i18n.setLocale('el')
 })
 
 describe('the presence notice', () => {
@@ -87,9 +92,6 @@ describe('the presence notice', () => {
   // with the page (`documentsWith`), so the heartbeat names them, and the
   // notice names each as the outline and the Publish dialog do.
   describe('with the documents the page is edited with', () => {
-    // The component reads the app's Pinia, not the one the file's beforeEach makes active.
-    const editorStore = () => useBuilderEditorStore(useNuxtApp().$pinia as Pinia)
-
     beforeEach(() => {
       editorStore().documents = ['template:home', 'group:header', 'group:footer', BUILDER_THEME_DOCUMENT].map(key => makeBuilderDocumentRow({ key }))
     })
@@ -121,6 +123,108 @@ describe('the presence notice', () => {
         texts.t('line', { names: 'Nikos', document: labels.documents.theme }, 1),
       ])
     })
+  })
+
+  it('shows another person\'s AI app and whose it is, in Greek and English', async () => {
+    vi.useRealTimers()
+    api.routes({ '/api/builder/presence': { documents: { 'template:home': [entry(9, 'Nikos', 'Claude')] } } })
+
+    const wrapper = await mountSuspended(BuilderPresenceNotice, { route: false })
+    await flushPromises()
+    const texts = componentTexts(presenceSource, 'PresenceNotice.vue')
+    expect(wrapper.find('[role="status"]').text()).toContain(texts.t('otherApp', { app: 'Claude', name: 'Nikos', document: labels.templates.home }))
+
+    await useNuxtApp().$i18n.setLocale('en')
+    await flushPromises()
+    texts.locale.value = 'en'
+    expect(wrapper.find('[role="status"]').text()).toContain(texts.t('otherApp', { app: 'Claude', name: 'Nikos', document: 'Home page' }))
+  })
+
+  it('shows the signed-in person\'s own AI app in Greek and English without saying others are editing', async () => {
+    vi.useRealTimers()
+    api.routes({ '/api/builder/presence': { documents: { 'template:home': [entry(7, 'Maria', 'Claude')] } } })
+
+    const wrapper = await mountSuspended(BuilderPresenceNotice, { route: false })
+    await flushPromises()
+    const texts = componentTexts(presenceSource, 'PresenceNotice.vue')
+    const elText = wrapper.find('[role="status"]').text()
+    expect(elText).toContain(texts.t('titleOwnApp'))
+    expect(elText).toContain(texts.t('ownApp', { app: 'Claude', document: labels.templates.home }))
+    expect(elText).not.toContain(texts.t('title'))
+
+    await useNuxtApp().$i18n.setLocale('en')
+    await flushPromises()
+    texts.locale.value = 'en'
+    const enText = wrapper.find('[role="status"]').text()
+    expect(enText).toContain(texts.t('titleOwnApp'))
+    expect(enText).toContain(texts.t('ownApp', { app: 'Claude', document: 'Home page' }))
+  })
+
+  it('shows a person and their own AI app as distinct lines', async () => {
+    api.routes({ '/api/builder/presence': { documents: { 'template:home': [entry(7, 'Maria', null), entry(7, 'Maria', 'Claude')] } } })
+
+    const wrapper = await mountSuspended(BuilderPresenceNotice, { route: false })
+    await flushPromises()
+    const texts = componentTexts(presenceSource, 'PresenceNotice.vue')
+    const items = wrapper.findAll('[role="status"] li').map(li => li.text())
+    expect(items).toEqual([
+      texts.t('line', { names: 'Maria', document: labels.templates.home }, 1),
+      texts.t('ownApp', { app: 'Claude', document: labels.templates.home }),
+    ])
+  })
+
+  it('shows two AI apps of one person as distinct lines', async () => {
+    api.routes({ '/api/builder/presence': { documents: { 'template:home': [entry(9, 'Nikos', 'Claude'), entry(9, 'Nikos', 'Codex')] } } })
+
+    const wrapper = await mountSuspended(BuilderPresenceNotice, { route: false })
+    await flushPromises()
+    const texts = componentTexts(presenceSource, 'PresenceNotice.vue')
+    const items = wrapper.findAll('[role="status"] li').map(li => li.text())
+    expect(items).toEqual([
+      texts.t('otherApp', { app: 'Claude', name: 'Nikos', document: labels.templates.home }),
+      texts.t('otherApp', { app: 'Codex', name: 'Nikos', document: labels.templates.home }),
+    ])
+  })
+
+  it('changes nothing on the page, so nothing is announced again, while the heartbeats say the same', async () => {
+    api.routes({ '/api/builder/presence': () => ({ documents: { 'template:home': [entry(9, 'Nikos'), entry(9, 'Nikos', 'Claude')] } }) })
+    const wrapper = await mountSuspended(BuilderPresenceNotice, { route: false })
+    await flushPromises()
+    const changes: MutationRecord[] = []
+    const observer = new MutationObserver(records => changes.push(...records))
+    observer.observe(wrapper.find('[role="status"]').element, { subtree: true, childList: true, characterData: true, attributes: true })
+
+    await vi.advanceTimersByTimeAsync(BUILDER_PRESENCE_HEARTBEAT_MS)
+    await flushPromises()
+
+    expect(api.callsTo('/api/builder/presence')).toHaveLength(2)
+    expect([...changes, ...observer.takeRecords()]).toEqual([])
+    observer.disconnect()
+  })
+
+  it('hides an AI app when it lapses on the next heartbeat', async () => {
+    api.routes({ '/api/builder/presence': { documents: { 'template:home': [entry(7, 'Maria', 'Claude')] } } })
+    const wrapper = await mountSuspended(BuilderPresenceNotice, { route: false })
+    await flushPromises()
+    expect(wrapper.find('[role="status"]').exists()).toBe(true)
+
+    api.routes({ '/api/builder/presence': { documents: { 'template:home': [] } } })
+    await vi.advanceTimersByTimeAsync(BUILDER_PRESENCE_HEARTBEAT_MS)
+    await flushPromises()
+    expect(wrapper.find('[role="status"]').exists()).toBe(false)
+  })
+
+  it('renders an untrusted app name as text with CSS truncation and full title', async () => {
+    const malicious = '<b>Very long AI app name that must stay text</b>'
+    api.routes({ '/api/builder/presence': { documents: { 'template:home': [entry(7, 'Maria', malicious)] } } })
+
+    const wrapper = await mountSuspended(BuilderPresenceNotice, { route: false })
+    await flushPromises()
+    const span = wrapper.find(`[title="${malicious}"]`)
+    expect(span.exists()).toBe(true)
+    expect(span.text()).toBe(malicious)
+    expect(span.find('b').exists()).toBe(false)
+    expect(span.classes()).toContain('truncate')
   })
 
   it('lets go of the documents when the editor is left', async () => {

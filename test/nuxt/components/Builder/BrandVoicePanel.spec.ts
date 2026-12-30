@@ -189,6 +189,7 @@ describe('BuilderBrandVoicePanel', () => {
             currentRevision: 6,
             updatedBy: { id: 9, name: 'Nikos Georgiou' },
             updatedAt: '2026-12-01T11:30:00+02:00',
+            agent: null,
           })()
         }
         getCount += 1

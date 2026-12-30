@@ -1109,7 +1109,7 @@ export type BlogCategoryReorderItemRequest = {
      */
   id: number
   /**
-     * Νέα τιμή σειράς ταξινόμησης
+     * Η σειρά της ανάμεσα στις άλλες: πρώτη είναι αυτή με τον μικρότερο αριθμό
      */
   sortOrder: number
 }
@@ -2637,8 +2637,8 @@ export type BrandGuideHistoryEntry = {
 export type BrandGuideLanguageEntry = {
   about: string
   tone: string
-  avoid: string
   examples: Array<string>
+  avoid: string
 }
 
 export type BrandGuideLanguageRequest = {
@@ -2656,6 +2656,16 @@ export type BrandGuideLimits = {
   maxExampleLength: number
   maxNeverTranslate: number
   maxNeverTranslateLength: number
+}
+
+/**
+ * One language of a saved guide as exposed to shoppers' chat (no
+ * ``avoid``).
+ */
+export type BrandGuidePublicLanguageEntry = {
+  about: string
+  tone: string
+  examples: Array<string>
 }
 
 export type BrandGuideWriteRequest = {
@@ -2767,6 +2777,10 @@ export type BuilderRevisionConflict = {
   currentRevision: number
   updatedBy: Staff | null
   updatedAt: string
+  /**
+     * The AI app that saved the current draft for `updatedBy`, by the name it had then; null when a person saved it.
+     */
+  agent: string | null
 }
 
 /**
@@ -3571,6 +3585,20 @@ export type CatalogueLimits = {
 }
 
 /**
+ * ``GET /api/v1/agent/internal/brand-guide``: the brand guide for the
+ * shoppers' chat, or ``{"enabled": false}`` while off or unsaved.
+ */
+export type ChatBrandGuide = {
+  enabled: boolean
+  revision?: number
+  formOfAddress?: FormOfAddressEnum
+  neverTranslate?: Array<string>
+  languages?: {
+    [key: string]: BrandGuidePublicLanguageEntry
+  }
+}
+
+/**
  * * `terms` - terms
  * * `privacy` - privacy
  */
@@ -4265,6 +4293,10 @@ export type DocumentDetail = {
      */
   readonly updatedAt: string
   updatedBy: Staff | null
+  /**
+     * The AI app that last saved this draft for `updatedBy`, by the name it had then; null when a person saved it.
+     */
+  readonly agent: string | null
   readonly publishedVersion: number | null
   readonly hasUnpublishedChanges: boolean
   draft: unknown
@@ -4294,6 +4326,10 @@ export type DocumentList = {
      */
   readonly updatedAt: string
   updatedBy: Staff | null
+  /**
+     * The AI app that last saved this draft for `updatedBy`, by the name it had then; null when a person saved it.
+     */
+  readonly agent: string | null
   readonly publishedVersion: number | null
   readonly hasUnpublishedChanges: boolean
 }
@@ -8425,8 +8461,8 @@ export type PointsTransaction = {
 }
 
 /**
- * ``{documents: {key: [{id, name, since}]}}``: who else has each of the
- * documents named in the heartbeat open.
+ * ``{documents: {key: [{id, name, since, agent}]}}``: who else has each
+ * of the documents named in the heartbeat open.
  */
 export type Presence = {
   documents: {
@@ -8438,6 +8474,10 @@ export type PresenceEntry = {
   id: number
   name: string
   since: string
+  /**
+     * The AI app editing this document for the staff member named, by the name it had then; null for a person in the editor.
+     */
+  agent: string | null
 }
 
 export type PresenceWriteRequest = {
@@ -16605,6 +16645,25 @@ export type VersionDetailWritable = {
 export type VersionListWritable = {
   kind: BuilderVersionKindEnum
 }
+
+export type GetAgentInternalBrandGuideData = {
+  body?: never
+  path?: never
+  query?: never
+  url: '/api/v1/agent/internal/brand-guide'
+}
+
+export type GetAgentInternalBrandGuideErrors = {
+  404: ErrorResponse
+}
+
+export type GetAgentInternalBrandGuideError = GetAgentInternalBrandGuideErrors[keyof GetAgentInternalBrandGuideErrors]
+
+export type GetAgentInternalBrandGuideResponses = {
+  200: ChatBrandGuide
+}
+
+export type GetAgentInternalBrandGuideResponse = GetAgentInternalBrandGuideResponses[keyof GetAgentInternalBrandGuideResponses]
 
 export type GetAgentInternalOrderData = {
   body?: never

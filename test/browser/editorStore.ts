@@ -77,6 +77,7 @@ const row = (page: EditedPage) => ({
   draftRevision: page.revision,
   updatedAt: WHEN,
   updatedBy: null,
+  agent: null,
   publishedVersion: page.published ? 1 : null,
   hasUnpublishedChanges: JSON.stringify(page.draft) !== JSON.stringify(page.published),
 })
@@ -183,7 +184,7 @@ async function answer(req: IncomingMessage, res: ServerResponse, url: URL): Prom
       return true
     }
     if (req.headers['if-match'] !== String(page.revision)) {
-      sendJson(res, { detail: 'Someone saved it.', code: 'revision_conflict', currentRevision: page.revision, updatedBy: null, updatedAt: WHEN }, 409)
+      sendJson(res, { detail: 'Someone saved it.', code: 'revision_conflict', currentRevision: page.revision, updatedBy: null, updatedAt: WHEN, agent: null }, 409)
       return true
     }
     Object.assign(page, { draft, i18n, revision: page.revision + 1 })

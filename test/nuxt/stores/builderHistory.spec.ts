@@ -40,6 +40,7 @@ const envelope = (draftRevision: number, draft: unknown, hasUnpublishedChanges: 
   draftRevision,
   updatedAt: '2026-11-02T10:00:00+02:00',
   updatedBy: null,
+  agent: null,
   publishedVersion: 1,
   hasUnpublishedChanges,
   draft,
@@ -180,7 +181,7 @@ describe('restoring a version', () => {
 
   it('hands a revision conflict to the conflict dialog instead of overwriting the draft of someone else', async () => {
     await openEditor(false)
-    const body = { code: 'revision_conflict', detail: 'Someone else changed this document.', currentRevision: 5, updatedBy: { id: 9, name: 'Nikos' }, updatedAt: '2026-11-03T10:05:00+02:00' }
+    const body = { code: 'revision_conflict', detail: 'Someone else changed this document.', currentRevision: 5, updatedBy: { id: 9, name: 'Nikos' }, updatedAt: '2026-11-03T10:05:00+02:00', agent: null }
     api.routes({
       [url]: envelope(3, DRAFT, false),
       [`${url}/versions/2`]: { ...version(2), data: OLD_DRAFT, i18n: {}, refs: {} },
@@ -318,7 +319,7 @@ describe('the theme', () => {
   })
 
   it('hands a theme saved by someone else in between to the conflict dialog', async () => {
-    const body = { code: 'revision_conflict', detail: 'Someone else changed this document.', currentRevision: 8, updatedBy: { id: 9, name: 'Nikos' }, updatedAt: '2026-11-03T10:05:00+02:00' }
+    const body = { code: 'revision_conflict', detail: 'Someone else changed this document.', currentRevision: 8, updatedBy: { id: 9, name: 'Nikos' }, updatedAt: '2026-11-03T10:05:00+02:00', agent: null }
     const editor = await openWithTheme({ [`${THEME_URL}/versions/2/restore`]: failWith(409, body) })
 
     const result = await useBuilderHistoryStore().restore(BUILDER_THEME_DOCUMENT, 2, 'x')

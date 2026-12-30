@@ -34,7 +34,7 @@ export function builderHistoryRows(
   versions: readonly VersionList[],
 ): BuilderHistoryRow[] {
   const draft: BuilderHistoryRow[] = document?.hasUnpublishedChanges && document.updatedAt !== undefined
-    ? [{ id: 'draft', kind: 'draft', restoredFrom: null, at: document.updatedAt, by: document.updatedBy ?? null, agent: null, assistant: false, note: '', live: false }]
+    ? [{ id: 'draft', kind: 'draft', restoredFrom: null, at: document.updatedAt, by: document.updatedBy ?? null, agent: document.agent ?? null, assistant: false, note: '', live: false }]
     : []
   return [
     ...draft,
