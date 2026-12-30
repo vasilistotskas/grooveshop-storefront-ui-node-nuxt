@@ -1,12 +1,12 @@
-import type { Page } from 'playwright-core'
+import type { Frame, Page } from 'playwright-core'
 
 /**
- * Once the page stands still: what its scripts put off to the next frame has
+ * Once the page, or one in a frame of it, stands still: what its scripts put off to the next frame has
  * run, every movement with an end has ended and it scrolls no more. For what
  * must not happen after something else did: look when it is over, not
  * after a while. A movement without an end (a spinner) is not waited for.
  */
-export const atRest = (page: Page) => page.evaluate(async () => {
+export const atRest = (page: Page | Frame) => page.evaluate(async () => {
   const moving = () => document.getAnimations().filter(({ playState, effect }) => playState === 'running' && effect!.getComputedTiming().endTime !== Infinity)
   let place: number
   do {

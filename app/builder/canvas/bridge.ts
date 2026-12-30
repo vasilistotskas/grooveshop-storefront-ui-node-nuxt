@@ -40,8 +40,13 @@ const POINTER_EVENTS = [
  *   The editor draws the outlines and the toolbar over the frame, in its own
  *   look; the store's page is never painted on. Its `changed` are the
  *   sections the assistant changed (`changed` command), outlined the same way,
- *   and its `closes` the closing buttons of open windows, which the toolbar
- *   keeps off: what is over the frame takes the press.
+ *   and its `closes` the closing buttons of open windows and its `pressed` the
+ *   place last pressed, which the toolbar keeps off: what is over the frame
+ *   takes the press.
+ * - What was pressed stays under the pointer, for the second press of a double
+ *   click: a press stops the page where its own scroll has it, and what it
+ *   picked is not brought further into view. What the pick opens or closes may
+ *   still move it, so both presses are of what the first was on.
  * - Ctrl+K / Cmd+K is the editor's assistant, not the store's search: the
  *   canvas tells the editor to open it. Undo and redo are the editor's too.
  * - A double click on a text marked with its setting (`useBuilderMark().text`),
@@ -80,8 +85,12 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
   let typed: TextEdit[] = []
   /** The newest answer that came while a text was typed over. */
   let held: BuilderPreviewResponse | null = null
-  /** The text last pressed, which Enter types over while its node is selected. */
-  let pressed: { node: string, pointer: SettingsPointer } | null = null
+  /** The text last pressed, which a second press types over, and Enter while its node is selected. */
+  let pressed: CanvasText | null = null
+  /** Where the selected node was pressed, as a place in the element there: until something else than that press selects one. */
+  let place: { node: string, on: Element, x: number, y: number } | null = null
+  /** What scrolls to show what was selected last, the page or a window on it. */
+  let scrolling: Element | null = null
 
   /**
    * Every element that draws a node. A section marks one; a static part may
@@ -125,6 +134,20 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
 
   const boxOf = (node: string | null) => drawnMark(node)?.box ?? null
 
+  /** Where the place last pressed is now, in view or not; `null` once the page has taken it away. */
+  function placeNow() {
+    if (!place?.on.isConnected) return null
+    const { x, y } = place.on.getBoundingClientRect()
+    return { x: x + place.x, y: y + place.y }
+  }
+
+  /** That place of the selected node, as the box the toolbar keeps off. */
+  function boxOfPlace(): BuilderCanvasBox | null {
+    const at = placeNow()
+    if (!at || place!.node !== selected) return null
+    return { node: selected, x: at.x - BUILDER_CANVAS_PRESS_SIZE / 2, y: at.y - BUILDER_CANVAS_PRESS_SIZE / 2, width: BUILDER_CANVAS_PRESS_SIZE, height: BUILDER_CANVAS_PRESS_SIZE }
+  }
+
   /**
    * Says where the sections are, once per frame however many changes ask for
    * it. What moves them may show another text or hide one (another width, a
@@ -148,6 +171,7 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
           const box = boxOfMark(element.getAttribute(BUILDER_CANVAS_NODE_ATTRIBUTE)!, element)
           return box ? [box] : []
         }),
+        pressed: boxOfPlace(),
       })
     })
   }
@@ -188,8 +212,10 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
       const inSight = Math.min(box.y + box.height, top + height) - Math.max(box.y, top)
       if (inSight <= 0 || (box.height <= height && inSight < box.height / 2)) {
         const offset = box.y - top
-        if (scroller) scroller.scrollTo({ top: scroller.scrollTop + offset, behavior: 'smooth' })
-        else window.scrollTo({ top: window.scrollY + offset, behavior: 'smooth' })
+        const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+        scrolling = scroller ?? document.documentElement
+        if (scroller) scroller.scrollTo({ top: scroller.scrollTop + offset, behavior })
+        else window.scrollTo({ top: window.scrollY + offset, behavior })
       }
     }
     measure()
@@ -208,10 +234,9 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
     return null
   }
 
-  /** The texts of the selected node drawn at this width, each once, in the order they are drawn. */
-  function selectedTexts() {
-    if (!selected) return []
-    const node = selected
+  /** The texts of a node drawn at this width, each once, in the order they are drawn. */
+  function textsOf(node: string | null): CanvasText[] {
+    if (!node) return []
     const inMarks = marksOf(node).flatMap(mark => [mark, ...mark.querySelectorAll<HTMLElement>(`[${BUILDER_CANVAS_TEXT_ATTRIBUTE}]`)])
     const named = document.querySelectorAll<HTMLElement>(`[${BUILDER_CANVAS_TEXT_NODE_ATTRIBUTE}="${CSS.escape(node)}"]`)
     const texts = [...new Set([...inMarks, ...named])]
@@ -227,7 +252,7 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
    */
   function chosenText(focused: EventTarget | null) {
     const at = focused instanceof Element && focused.matches(`${CONTROLS}, [${BUILDER_CANVAS_TEXT_ATTRIBUTE}]`) ? focused : null
-    const texts = selectedTexts().filter(({ mark }) => !at || at.contains(mark) || mark.contains(at))
+    const texts = textsOf(selected).filter(({ mark }) => !at || at.contains(mark) || mark.contains(at))
     return texts.find(({ mark }) => mark === at)
       ?? texts.find(({ node, pointer }) => pressed?.node === node && pressed.pointer === pointer)
       ?? texts[0] ?? null
@@ -241,7 +266,7 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
    */
   let stops: HTMLElement[] = []
   function placeStops(): void {
-    const next = selectedTexts().map(({ mark }) => mark).filter(mark => !mark.closest(CONTROLS))
+    const next = textsOf(selected).map(({ mark }) => mark).filter(mark => !mark.closest(CONTROLS))
     // One that stays a stop is left alone: it may have the focus.
     for (const stop of stops) if (!next.includes(stop)) stop.removeAttribute('tabindex')
     for (const stop of next) stop.tabIndex = 0
@@ -311,12 +336,14 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
     else measure()
   }
 
-  function select(node: string | null): void {
+  /** `answersPress` when a press on the page picked it: the page then stays where it was pressed, for a second press. */
+  function select(node: string | null, answersPress: boolean): void {
     if (typing && node !== typing.node) endTyping(true)
     selected = node
+    if (!answersPress) place = null
     selection.value = node === null ? null : { node }
     // What holds it may open for it (a tab) before it has a place.
-    void nextTick(showSelected)
+    void nextTick(place ? measure : showSelected)
   }
 
   async function show(answer: BuilderPreviewResponse): Promise<void> {
@@ -368,7 +395,7 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
     const command = ZodBuilderCanvasCommand.safeParse(event.data)
     if (!command.success) return
     if (command.data.type === 'select') {
-      select(command.data.node)
+      select(command.data.node, command.data.answersPress)
       return
     }
     if (command.data.type === 'changed') {
@@ -427,6 +454,12 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
   const resizing = new ResizeObserver(measure)
   resizing.observe(document.body)
 
+  // A page still on its way to what was selected would have something else there at the second press.
+  document.addEventListener('pointerdown', () => {
+    scrolling?.scrollTo({ top: scrolling.scrollTop, behavior: 'instant' })
+    scrolling = null
+  }, { capture: true, passive: true, signal })
+
   document.addEventListener('click', (event) => {
     // The press has placed the cursor: the link or the button around the text does nothing.
     if (typing?.edit.holds(event.target)) {
@@ -435,10 +468,22 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
       return
     }
     const node = nodeAt(event.target)
-    if (node) {
+    // The second press of a double click is of what the first picked, whatever stands there by now.
+    const again = event.detail > 1 && place !== null
+    if (node || again) {
       event.preventDefault()
       event.stopPropagation()
-      pressed = textUnder(event)
+    }
+    if (again) return
+    place = null
+    if (node) {
+      // The click a key makes on a link or a button is no press, and says no place.
+      if (event.detail > 0) {
+        pressed = textUnder(event)
+        const on = pressed?.mark ?? event.target as Element
+        const { x, y } = on.getBoundingClientRect()
+        place = { node, on, x: event.clientX - x, y: event.clientY - y }
+      }
       tell({ channel: BUILDER_CANVAS_CHANNEL, type: 'pick', node })
       return
     }
@@ -450,8 +495,10 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
   }, { capture: true, signal })
 
   document.addEventListener('dblclick', (event) => {
-    if (typing?.edit.holds(event.target)) return
-    const text = textUnder(event)
+    if (!place || !pressed || typing?.edit.holds(event.target)) return
+    const { node, pointer, mark } = pressed
+    // The page may have been redrawn since the first press, with another element for that text.
+    const text = mark.isConnected ? pressed : textsOf(node).find(text => text.pointer === pointer)
     if (text) ask(text)
   }, { capture: true, signal })
 
