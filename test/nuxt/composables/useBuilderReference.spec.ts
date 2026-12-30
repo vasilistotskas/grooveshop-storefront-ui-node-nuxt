@@ -141,6 +141,38 @@ describe('sending it', () => {
     expect(await reference.prepare()).toMatchObject({ images: [{ data: 'a0' }] })
   })
 
+  it('answers nothing and keeps the refusal when prepare waits for a batch with a broken file', async () => {
+    const reference = build()
+    const broken = Promise.withResolvers<{ width: number, height: number } | undefined>()
+    measure.mockResolvedValueOnce({ width: 1000, height: 1000 }).mockReturnValueOnce(broken.promise)
+
+    void reference.add([picture('good.png'), picture('broken.png')])
+    const prepared = reference.prepare()
+    broken.resolve(undefined)
+
+    expect(await prepared).toBeUndefined()
+    expect(reference.problems.value).toEqual([{ name: 'broken.png', problem: 'imageBroken' }])
+    expect(draw).not.toHaveBeenCalled()
+  })
+
+  it('keeps a refusal already recorded in the in-flight batch, and clears it on a later prepare', async () => {
+    const reference = build()
+    const good = Promise.withResolvers<{ width: number, height: number }>()
+    measure.mockResolvedValueOnce(undefined).mockReturnValueOnce(good.promise)
+
+    void reference.add([picture('broken.png'), picture('good.png')])
+    await vi.waitFor(() => expect(reference.problems.value).toEqual([{ name: 'broken.png', problem: 'imageBroken' }]))
+    const prepared = reference.prepare()
+    good.resolve({ width: 1000, height: 1000 })
+
+    expect(await prepared).toBeUndefined()
+    expect(reference.problems.value).toEqual([{ name: 'broken.png', problem: 'imageBroken' }])
+    expect(draw).not.toHaveBeenCalled()
+
+    expect(await reference.prepare()).toMatchObject({ images: [{ data: 'good.png0' }] })
+    expect(reference.problems.value).toEqual([])
+  })
+
   it('ends the drawing on request and keeps the files', async () => {
     const reference = build()
     await reference.add([picture('a.png')])

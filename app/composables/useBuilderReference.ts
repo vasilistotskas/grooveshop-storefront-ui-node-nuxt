@@ -152,9 +152,9 @@ export function useBuilderReference() {
     drawn = new AbortController()
     const { signal } = drawn
     try {
+      if (waiting.value === 0) problems.value = []
       await looked
-      if (signal.aborted || empty.value) return undefined
-      problems.value = []
+      if (signal.aborted || empty.value || problems.value.length > 0) return undefined
       const parts: BuilderReference['images'] = []
       for (const [index, { file, name }] of images.value.entries()) {
         const tiles = await drawReferenceTiles(file, cuts.value[index]!.tiles, signal)
