@@ -1,8 +1,9 @@
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { defineComponent, h, ref } from 'vue'
 import { UApp } from '#components'
+import { nodeAt, textAt } from '~/builder/canvas/marks'
 import Renderer from '~/components/PageSection/Renderer.vue'
 import { sectionProps } from '~~/shared/builder/props'
 import { makeBlogCategory, makeBlogPost } from '~~/test/fixtures/blog'
@@ -19,7 +20,9 @@ import type { BuilderNode, SettingsPointer } from '~~/shared/types/builder'
  * Every text a store can translate is typed over where it is drawn, or named
  * below with why not. The sections of a home page are drawn on the canvas in
  * every design and look, each text its own words: wherever one shows, it shows
- * inside its own mark. A new setting, block or look that forgets the mark
+ * inside its own mark, read as the canvas reads it (`app/builder/canvas/marks.ts`).
+ * Each case answers for its own texts: one that another case draws too is
+ * wanted here all the same. A new setting, block or look that forgets the mark
  * fails here.
  */
 
@@ -33,7 +36,7 @@ const SECTIONS = [
   'image_gallery', 'location_map', 'products_slider', 'rich_text', 'search_bar',
 ]
 
-/** The texts of those that carry no mark, and why. */
+/** The texts that are not typed over where they are drawn, and why: each stays in the settings. `trigger` is the button of an element that opens (`Element/Opener`). */
 const UNMARKED: Readonly<Record<string, string>> = {
   'alert /avatar/alt': 'a picture\'s description',
   'avatar /alt': 'a picture\'s description',
@@ -41,10 +44,14 @@ const UNMARKED: Readonly<Record<string, string>> = {
   'button /avatar/alt': 'a picture\'s description',
   'carousel /label': 'the name of the carousel for a screen reader',
   'chart /ariaDescription': 'a description of the chart for a screen reader',
+  'chart /xLabel': 'drawn by the chart itself, in its picture',
+  'chart /yLabel': 'drawn by the chart itself, in its picture',
   'chat_message /avatar/alt': 'a picture\'s description',
   'color_mode_avatar /alt': 'a picture\'s description',
+  'color_mode_avatar /text': 'shown only where the picture could not load',
   'dropdown_menu_item /avatar/alt': 'a picture\'s description',
   'empty /avatar/alt': 'a picture\'s description',
+  'form /thanks': 'shown once the form is sent, which the canvas never does',
   'input /placeholder': 'the hint of a field',
   'media_text /emphasis': 'which words of the body are strong: they are drawn in it',
   'newsletter_signup /placeholder': 'the hint of a field',
@@ -53,69 +60,62 @@ const UNMARKED: Readonly<Record<string, string>> = {
   'rich_text /content': 'rich text (it has its editor)',
   'search /placeholder': 'the hint of a field',
   'select /placeholder': 'the hint of a field',
+  'select_item /label': 'the first press picks the answer and closes the list',
   'separator /avatar/alt': 'a picture\'s description',
   'tabs_item /avatar/alt': 'a picture\'s description',
   'text /content': 'rich text (it has its editor)',
   'textarea /placeholder': 'the hint of a field',
   'timeline_item /avatar/alt': 'a picture\'s description',
+  'trigger /avatar/alt': 'a picture\'s description',
+  'trigger /avatar/text': 'a press on it opens what it holds',
+  'trigger /label': 'a press on it opens what it holds',
   'tree /label': 'the name of the tree for a screen reader',
   'user /avatar/alt': 'a picture\'s description',
 }
 
-const SECTION_ITEMS = [
-  'bullet', 'faq_item', 'feature_item', 'gallery_image', 'hero_slide', 'partner',
-  'spec_card', 'spec_row', 'stat', 'testimonial', 'timeline_entry', 'trust_badge',
+/** The elements with texts, in themselves or in their items, each drawn alone in a free section. */
+const ELEMENT_CASES: readonly { type: string, opens?: boolean, headings?: boolean, looks?: readonly Record<string, unknown>[], imageError?: boolean }[] = [
+  { type: 'accordion' },
+  { type: 'alert' },
+  { type: 'avatar' },
+  { type: 'badge' },
+  { type: 'card' },
+  { type: 'carousel' },
+  { type: 'chart' },
+  { type: 'chat_message' },
+  { type: 'chat_shimmer' },
+  { type: 'chip' },
+  { type: 'color_mode_avatar', imageError: true },
+  { type: 'dropdown_menu', opens: true },
+  { type: 'empty' },
+  { type: 'form' },
+  { type: 'kbd' },
+  { type: 'link' },
+  { type: 'modal', opens: true },
+  { type: 'page_contents', headings: true },
+  { type: 'page_feature' },
+  { type: 'page_logos' },
+  { type: 'page_section' },
+  { type: 'pricing_plans' },
+  { type: 'progress' },
+  { type: 'progress_group' },
+  { type: 'separator', looks: [{}, { label: undefined }] },
+  { type: 'slideover', opens: true },
+  { type: 'stepper' },
+  { type: 'table' },
+  { type: 'tabs' },
+  { type: 'text' },
+  { type: 'timeline' },
+  { type: 'tree' },
+  { type: 'user' },
 ]
-
-/** The chrome menus that draw `nav_link` and `footer_column`. */
-const MENU_ITEMS = ['footer_column', 'nav_link'] as const
-
-/** Elements (and the containers that draw their item types) tested inside a `free_section`. */
-const ELEMENT_CASES: readonly { type: string, covers: readonly string[], opens?: boolean, openSelect?: boolean, headings?: boolean, looks?: readonly Record<string, unknown>[], imageError?: boolean }[] = [
-  { type: 'accordion', covers: ['accordion_item'] },
-  { type: 'alert', covers: ['alert'] },
-  { type: 'avatar', covers: ['avatar'] },
-  { type: 'badge', covers: ['badge'] },
-  { type: 'card', covers: ['card'] },
-  { type: 'carousel', covers: ['carousel'] },
-  { type: 'chart', covers: ['chart', 'chart_point', 'chart_series'] },
-  { type: 'chat_message', covers: ['chat_message'] },
-  { type: 'chat_shimmer', covers: ['chat_shimmer'] },
-  { type: 'chip', covers: ['chip'] },
-  { type: 'color_mode_avatar', covers: ['color_mode_avatar'], imageError: true },
-  { type: 'dropdown_menu', covers: ['dropdown_menu_item'], opens: true },
-  { type: 'empty', covers: ['empty'] },
-  { type: 'form', covers: ['form', 'checkbox', 'checkbox_group', 'checkbox_group_item', 'input', 'input_date', 'input_number', 'input_rating', 'input_time', 'radio_group', 'radio_group_item', 'select', 'select_item', 'textarea'], openSelect: true },
-  { type: 'kbd', covers: ['kbd'] },
-  { type: 'link', covers: ['link'] },
-  { type: 'modal', covers: ['modal'], opens: true },
-  { type: 'page_contents', covers: ['page_contents'], headings: true },
-  { type: 'page_feature', covers: ['page_feature'] },
-  { type: 'page_logos', covers: ['page_logos', 'page_logo'] },
-  { type: 'page_section', covers: ['page_section'] },
-  { type: 'pricing_plans', covers: ['pricing_plan'] },
-  { type: 'progress', covers: ['progress'] },
-  { type: 'progress_group', covers: ['progress_group_item'] },
-  { type: 'separator', covers: ['separator'], looks: [{}, { label: undefined }] },
-  { type: 'slideover', covers: ['slideover'], opens: true },
-  { type: 'stepper', covers: ['stepper_item'] },
-  { type: 'table', covers: ['table', 'table_column', 'table_row'] },
-  { type: 'tabs', covers: ['tabs_item'] },
-  { type: 'text', covers: ['text'] },
-  { type: 'timeline', covers: ['timeline_item'] },
-  { type: 'tree', covers: ['tree', 'tree_item'] },
-  { type: 'user', covers: ['user'] },
-]
-
-/** Settings whose renderer cannot mark them on the canvas preview (reported in #760). */
-const BLOCKED_ON_CANVAS = new Set([
-  'chart /xLabel',
-  'chart /yLabel',
-  'form /thanks',
-])
 
 const { surface } = vi.hoisted(() => ({ surface: vi.fn<() => BuilderSurface | null>(() => 'canvas') }))
 mockNuxtImport('useBuilderSurface', () => surface)
+// happy-dom lays nothing out: the button of a phone menu has the room a phone gives it.
+mockNuxtImport('useElementSize', () => () => ({ width: ref(44), height: ref(44), stop: () => {} }))
+const device = vi.hoisted(() => ({ phone: false }))
+mockNuxtImport('useDevice', () => () => ({ isMobileOrTablet: ref(device.phone), isMobile: ref(device.phone), isDesktop: ref(!device.phone) }))
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
 mockNuxtImport('$api', () => api)
 mockNuxtImport('$fetch', () => api)
@@ -126,6 +126,8 @@ const visited = { items: ref([{ id: 1, name: 'Κούπα', slug: 'mug', finalPri
 mockNuxtImport('useRecentlyViewed', () => () => ({ items: visited.items, itemsExcluding: () => visited.items, clear: () => {} }))
 const loyalty = createLoyaltySettingsMock(makeLoyaltySettings())
 mockNuxtImport('useLoyaltySettings', () => () => loyalty.use)
+mockNuxtImport('useCategoryMenu', () => () => ({ categories: ref([{ id: 1, slug: 'mugs', label: 'Κούπες', to: '/products/category/1/mugs', imagePath: '', imageAlt: '', productCount: 3, children: [] }]), hasCategories: ref(true) }))
+mockNuxtImport('useBlogCategoryMenu', () => () => ({ blogCategories: ref([{ id: 1, label: 'Νέα', to: '/blog/category/1/news', icon: '', imagePath: '', postCount: 2 }]), hasBlogCategories: ref(true) }))
 const session = vi.hoisted(() => ({ loggedIn: false }))
 mockNuxtImport('useSessionAfterHydration', () => () => ({ loggedIn: ref(session.loggedIn), user: ref(null) }))
 
@@ -176,6 +178,11 @@ const LOOKS: Record<string, readonly Record<string, unknown>[]> = {
   image_gallery: [{ look: 'magazine' }],
   trust_badges: [{ marquee: true }],
 }
+/** The texts that show in no look of a section or an element, by its type: the FAQ's link to the contact page is bare words until a colour, a size or an icon is chosen for it, and the settings of a form's button have no avatar. */
+const NOT_DRAWN: Readonly<Record<string, readonly string[]>> = {
+  faq: ['button /avatar/text (sec-contactButton)'],
+  form: ['button /avatar/text (el-submitButton)'],
+}
 const DESIGNS = { default: 'test', webside: 'webside', ekfyseosfyteias: 'ekfyseosfyteias' } as const
 
 const wordsOf = (id: string, pointer: SettingsPointer) => `«${id}${pointer}»`
@@ -192,14 +199,51 @@ function worded(node: BuilderNode, id: string): BuilderNode {
   return { ...node, settings, ...(node.blocks && { blocks: Object.fromEntries(Object.entries(node.blocks).map(([childId, child]) => [childId, worded(child, childId)])) }) }
 }
 
+interface Text { id: string, type: string, pointer: SettingsPointer }
+const keyOf = ({ type, pointer }: Pick<Text, 'type' | 'pointer'>) => `${type} ${pointer}`
+
 /** The texts of a node and its children. */
-function textsOf(node: BuilderNode, id: string): { id: string, type: string, pointer: SettingsPointer }[] {
+function textsOf(node: BuilderNode, id: string): Text[] {
   const type = nodeType(node)
   return [
-    ...builderEditorBlocks.get(type)!.translatable.map(pointer => ({ id, type, pointer })),
+    ...builderEditorBlocks.get(type)!.translatable.map(pointer => ({ id, type: id.endsWith('-trigger') ? 'trigger' : type, pointer }))
+      // A separator shows its words, or its avatar when it has none.
+      .filter(text => keyOf(text) !== 'separator /avatar/text' || !node.settings.label),
     ...Object.entries(node.blocks ?? {}).flatMap(([childId, child]) => textsOf(child, childId)),
   ]
 }
+
+const unheard = (element: Element) => element.closest('[aria-hidden="true"]') !== null
+/**
+ * Where each text shows, and whether a press there types that text over. What
+ * is hidden from a screen reader (a copy in a moving row) and what is only said
+ * to one shows nothing.
+ */
+const placesOf = (texts: readonly Text[]) => texts.flatMap(text =>
+  [...document.body.querySelectorAll('*')]
+    .filter(element => !['SCRIPT', 'STYLE'].includes(element.tagName) && !unheard(element) && !element.closest('.sr-only')
+      && [...element.childNodes].some(child => child instanceof globalThis.Text && child.data.includes(wordsOf(text.id, text.pointer))))
+    .map((place) => {
+      const found = textAt(place)
+      return { text, place, marked: found?.node === text.id && found.pointer === text.pointer }
+    }))
+type Place = ReturnType<typeof placesOf>[number]
+
+/** Holds what was drawn, in every look and state of it, to the rule: each text in its own mark, shown at least once, or an exception. */
+function expectEveryText(texts: readonly Text[], drawn: readonly Place[], notDrawn: readonly string[] = []) {
+  const name = ({ id, ...text }: Text) => `${keyOf(text)} (${id})`
+  expect(drawn.filter(({ text, marked }) => !marked && !UNMARKED[keyOf(text)]).map(({ text }) => name(text)), 'drawn outside its mark').toEqual([])
+  const shown = new Set(drawn.map(({ text }) => name(text)))
+  const missing = [...new Set(texts.filter(text => !UNMARKED[keyOf(text)]).map(name))].filter(text => !shown.has(text))
+  expect(missing, 'never drawn').toEqual(notDrawn)
+}
+/** What is marked where a screen reader does not hear it: the box of a text would be typed in unheard. */
+const markedUnheard = () => [...document.body.querySelectorAll(`[${BUILDER_CANVAS_TEXT_ATTRIBUTE}]`)].filter(unheard).map(element => element.getAttribute(BUILDER_CANVAS_TEXT_ATTRIBUTE))
+/** The part of its component each text stands in, and how that is dressed. */
+const dressOf = (places: readonly Place[]) => Object.fromEntries(places.map(({ text, place }) => {
+  const part = place.closest('[data-slot]')
+  return [`${text.id}${text.pointer}`, `${part?.getAttribute('data-slot')}: ${part?.className}`]
+}))
 
 beforeAll(async () => {
   await Promise.all([
@@ -207,13 +251,11 @@ beforeAll(async () => {
       '~/components/PageSection/**/*.vue',
       '~/components/Product*/**/*.vue',
       '~/components/variants/webside/Product/*.vue',
-      '~/components/Chrome/Navbar.vue',
-      '~/components/Chrome/Footer.vue',
+      '~/components/Chrome/*.vue',
       '~/components/Chrome/variants/ekfyseosfyteias/*.vue',
       '~/components/variants/webside/Chrome/Navbar.vue',
       '~/components/variants/webside/Chrome/Footer.vue',
-      '~/components/variants/webside/Page/Navbar.vue',
-      '~/components/variants/webside/Footer/Desktop.vue',
+      '~/components/variants/webside/{Page,Footer,Builder}/*.vue',
     ])),
     ...Object.values(UI_COMPONENTS).flatMap(component => '__asyncLoader' in component ? [component.__asyncLoader as () => Promise<unknown>] : []),
   ].map(load => load()))
@@ -221,311 +263,253 @@ beforeAll(async () => {
 
 beforeEach(() => {
   session.loggedIn = false
+  device.phone = false
   api.routes({ '/api/loyalty/tiers': [makeTier()], '/api/subscriptions/newsletter': { available: true }, '/api/shipping/policy': [], '/api/*': { count: 0, results: [] } })
 })
 
-async function draw(design: keyof typeof DESIGNS, type: string, look: Record<string, unknown>) {
+/** A node and what is in it as a merchant fills them, the ones of `type` with `look`. */
+const dress = (node: BuilderNode, type: string, look: Record<string, unknown>): BuilderNode => ({
+  ...node,
+  settings: { ...node.settings, ...FILL[nodeType(node)], ...(nodeType(node) === type && look) },
+  ...(node.blocks && { blocks: Object.fromEntries(Object.entries(node.blocks).map(([id, child]) => [id, dress(child, type, look)])) }),
+})
+const filledOf = (type: string, id: string) => Object.values(filledSections(builderEditorBlocks.get(type)!, id, { blocks: builderEditorBlocks, presetText: () => undefined, settings: () => ({}) }))[0]!
+
+function openStore(design: keyof typeof DESIGNS) {
   setTenant({ schemaName: DESIGNS[design] })
   setTenantFeatures({ loyalty: true, newsletter: true, promotions: true, catalogue: true, blog: true })
   setTenantPreferences({ recentlyViewed: true })
-  const filled = type === 'free_section'
-    ? { type: 'free_section@1', settings: {} }
-    : Object.values(filledSections(builderEditorBlocks.get(type)!, 'sec', { blocks: builderEditorBlocks, presetText: () => undefined, settings: () => ({}) }))[0]!
-  const dressed = (node: BuilderNode): BuilderNode => ({
-    ...node,
-    settings: { ...node.settings, ...FILL[nodeType(node)], ...(nodeType(node) === type && look) },
-    ...(node.blocks && { blocks: Object.fromEntries(Object.entries(node.blocks).map(([id, child]) => [id, dressed(child)])) }),
-  })
-  const node = dressed(worded(filled!, 'sec'))
-  const section = { id: 'sec', componentType: type, props: sectionProps(node, 'sec', builderEditorBlocks), embeddedVideos: [] }
-  const wrapper = await mountSuspended(defineComponent({
-    setup() {
-      providePageSections(() => [section])
-      return () => h(UApp, null, { default: () => h(Renderer, { section }) })
-    },
-  }), { route: false })
-  // Its chunks are lazy.
-  if (type !== 'hero_carousel') await vi.waitFor(() => expect(wrapper.find(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}="sec"] > *`).exists()).toBe(true))
-  await vi.dynamicImportSettled()
-  await flushPromises()
-  /** The node an element belongs to, as `bridge.ts`'s `nodeAt` resolves it. */
-  function nodeAt(target: Element | null): string | null {
-    for (let element = target; element; element = element.parentElement) {
-      const own = element.getAttribute(BUILDER_CANVAS_NODE_ATTRIBUTE)
-      if (own) return own
-      const list = element.parentElement
-      const ids = list?.getAttribute(BUILDER_CANVAS_ITEMS_ATTRIBUTE)?.split(' ')
-      const item = list && ids?.[Array.prototype.indexOf.call(list.children, element)]
-      if (item) return item
-    }
-    return null
-  }
-  /** Where each text shows: inside its own mark, or outside it. Copies hidden from a screen reader carry no mark. */
-  const roots = () => [...wrapper.findAll('*').map(({ element }) => element)]
-  const texts = textsOf(node, 'sec')
-  const shown = () => texts.flatMap((text) => {
-    const words = wordsOf(text.id, text.pointer)
-    const places = roots().filter(element => element.tagName !== 'SCRIPT' && element.tagName !== 'STYLE' && !element.closest('[aria-hidden="true"]')
-      && [...element.childNodes].some(child => child.nodeType === Node.TEXT_NODE && child.textContent!.includes(words)))
-    return places.map((place) => {
-      const mark = place.closest(`[${BUILDER_CANVAS_TEXT_ATTRIBUTE}]`)
-      const own = nodeAt(mark) === text.id && mark?.getAttribute(BUILDER_CANVAS_TEXT_ATTRIBUTE) === text.pointer
-      return { key: `${text.type} ${text.pointer}`, marked: own }
-    })
-  })
-  const hidden = () => roots().filter(element => element.hasAttribute(BUILDER_CANVAS_TEXT_ATTRIBUTE) && element.closest('[aria-hidden="true"]'))
-    .map(element => element.getAttribute(BUILDER_CANVAS_TEXT_ATTRIBUTE))
-  return { wrapper, shown, hidden, texts }
 }
 
-async function drawElement(design: keyof typeof DESIGNS, entry: (typeof ELEMENT_CASES)[number], look: Record<string, unknown> = {}) {
-  setTenant({ schemaName: DESIGNS[design] })
-  setTenantFeatures({ loyalty: true, newsletter: true, promotions: true, catalogue: true, blog: true })
-  const filledChild: BuilderNode = entry.type === 'chip'
-    ? { type: 'chip@1', settings: {}, blocks: { c1: { type: 'badge@1', settings: {} } }, blockOrder: ['c1'] }
-    : Object.values(filledSections(builderEditorBlocks.get(entry.type)!, 'el', { blocks: builderEditorBlocks, presetText: () => undefined, settings: () => ({}) }))[0]!
-  // Give a table all 8 columns so every `/cells/c1`..`/cells/c8` is drawn.
-  if (entry.type === 'table' && filledChild.blocks && filledChild.blockOrder) {
-    const existingCols = filledChild.blockOrder.filter(id => nodeType(filledChild.blocks![id]!) === 'table_column').length
-    for (let i = existingCols; i < 8; i++) {
-      const colId = `col${i + 1}`
-      filledChild.blocks[colId] = { type: 'table_column@1', settings: {} }
-      filledChild.blockOrder.unshift(colId)
-    }
-  }
-  const dressed = (node: BuilderNode): BuilderNode => ({
-    ...node,
-    settings: { ...node.settings, ...FILL[nodeType(node)], ...(nodeType(node) === entry.type && look) },
-    ...(node.blocks && { blocks: Object.fromEntries(Object.entries(node.blocks).map(([id, child]) => [id, dressed(child)])) }),
-  })
-  const sectionNode: BuilderNode = {
-    type: 'free_section@1',
-    settings: {},
-    blocks: { el: dressed(worded(filledChild, 'el')) },
-    blockOrder: ['el'],
-  }
-  const section = { id: 'sec', componentType: 'free_section', props: sectionProps(sectionNode, 'sec', builderEditorBlocks), embeddedVideos: [] }
-  const extra = entry.headings
-    ? [
-        { id: 'h1', componentType: 'rich_text', props: { title: 'Πρώτη', content: '<p>Α</p>' }, embeddedVideos: [] },
-        { id: 'h2', componentType: 'rich_text', props: { title: 'Δεύτερη', content: '<p>Β</p>' }, embeddedVideos: [] },
-      ]
-    : []
-  if (entry.opens) useBuilderCanvasSelection().value = { node: 'el' }
-  else useBuilderCanvasSelection().value = null
+/** Draws a section on the canvas, among others of the page when `more` are given, and says where its texts show. */
+async function draw(design: keyof typeof DESIGNS, node: BuilderNode, { more = [], pick = null, imageError = false }: { more?: BuilderSection[], pick?: string | null, imageError?: boolean } = {}) {
+  openStore(design)
+  useBuilderCanvasSelection().value = pick === null ? null : { node: pick }
+  const section = { id: 'sec', componentType: nodeType(node), props: sectionProps(node, 'sec', builderEditorBlocks), embeddedVideos: [] }
   const wrapper = await mountSuspended(defineComponent({
     setup() {
-      providePageSections(() => [...extra, section])
-      if (entry.headings) provideHeadingSections(() => [...extra, section])
+      providePageSections(() => [...more, section])
+      provideHeadingSections(() => [...more, section])
       return () => h(UApp, null, { default: () => h(Renderer, { section }) })
     },
   }), { route: false, attachTo: document.body })
-  await vi.waitFor(() => expect(wrapper.find(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}="sec"] > *`).exists()).toBe(true))
+  // Its chunks are lazy.
+  if (section.componentType !== 'hero_carousel' && surface()) await vi.waitFor(() => expect(wrapper.find(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}="sec"] > *`).exists()).toBe(true))
   await vi.dynamicImportSettled()
   await flushPromises()
-  if (entry.imageError) {
+  if (imageError) {
     for (const img of wrapper.findAll('img')) await img.trigger('error')
     await flushPromises()
   }
-  function nodeAt(target: Element | null): string | null {
-    for (let element = target; element; element = element.parentElement) {
-      const own = element.getAttribute(BUILDER_CANVAS_NODE_ATTRIBUTE)
-      if (own) return own
-      const list = element.parentElement
-      const ids = list?.getAttribute(BUILDER_CANVAS_ITEMS_ATTRIBUTE)?.split(' ')
-      const item = list && ids?.[Array.prototype.indexOf.call(list.children, element)]
-      if (item) return item
-    }
-    return null
-  }
-  const roots = () => [...document.body.querySelectorAll('*')]
-  const texts = textsOf(sectionNode.blocks!.el!, 'el')
-  const hiddenBeforeOpen = roots().filter(element => element.hasAttribute(BUILDER_CANVAS_TEXT_ATTRIBUTE) && element.closest('[aria-hidden="true"]'))
-    .map(element => element.getAttribute(BUILDER_CANVAS_TEXT_ATTRIBUTE))
-  const shown = () => texts.flatMap((text) => {
-    const words = wordsOf(text.id, text.pointer)
-    const places = roots().filter(element => element.tagName !== 'SCRIPT' && element.tagName !== 'STYLE'
-      && !element.closest('[aria-hidden="true"]') && !element.closest('[role="status"].sr-only')
-      && [...element.childNodes].some(child => child.nodeType === Node.TEXT_NODE && child.textContent!.includes(words)))
-    return places.map((place) => {
-      const mark = place.closest(`[${BUILDER_CANVAS_TEXT_ATTRIBUTE}]`)
-      const own = nodeAt(mark) === text.id && mark?.getAttribute(BUILDER_CANVAS_TEXT_ATTRIBUTE) === text.pointer
-      return { key: `${text.type} ${text.pointer}`, marked: own }
-    })
-  })
-  const shownBeforeOpen = shown()
-  if (entry.openSelect) {
-    const trigger = wrapper.find('[role="combobox"]')
-    if (trigger.exists()) {
-      await trigger.trigger('click')
-      await flushPromises()
+  const texts = textsOf(node, 'sec')
+  return { wrapper, texts, places: placesOf(texts) }
+}
+
+/** A section filled with words of its own; a free one alone, since its elements are drawn each by itself. */
+const sectionNode = (type: string, look: Record<string, unknown> = {}) =>
+  dress(worded(type === 'free_section' ? { type: 'free_section@1', settings: {} } : filledOf(type, 'sec'), 'sec'), type, look)
+
+/** An element alone in a free section. */
+function elementNode({ type }: (typeof ELEMENT_CASES)[number], look: Record<string, unknown> = {}): BuilderNode {
+  const filled: BuilderNode = type === 'chip'
+    ? { type: 'chip@1', settings: {}, blocks: { c1: { type: 'badge@1', settings: {} } }, blockOrder: ['c1'] }
+    : filledOf(type, 'el')
+  // A table has a text of a row for each of the most columns it takes.
+  if (type === 'table') {
+    for (let at = filled.blockOrder!.filter(id => nodeType(filled.blocks![id]!) === 'table_column').length; at < 8; at++) {
+      filled.blocks![`col${at + 1}`] = { type: 'table_column@1', settings: {} }
+      filled.blockOrder!.unshift(`col${at + 1}`)
     }
   }
-  const allShown = entry.openSelect ? [...shownBeforeOpen, ...shown()] : shownBeforeOpen
-  const hidden = () => hiddenBeforeOpen
-  const cleanup = () => {
-    useBuilderCanvasSelection().value = null
-    wrapper.unmount()
-  }
-  return { shown: () => allShown, hidden, texts, cleanup }
+  return { type: 'free_section@1', settings: {}, blocks: { el: dress(worded(filled, 'el'), type, look) }, blockOrder: ['el'] }
+}
+const HEADINGS = ['Πρώτη', 'Δεύτερη'].map((title, at) => ({ id: `h${at}`, componentType: 'rich_text', props: { title, content: '<p>Α</p>' }, embeddedVideos: [] }))
+const drawElement = (design: keyof typeof DESIGNS, entry: (typeof ELEMENT_CASES)[number], look: Record<string, unknown> = {}, pick: string | null = null) =>
+  draw(design, elementNode(entry, look), { more: entry.headings ? HEADINGS : [], pick, imageError: entry.imageError })
+
+/** The menus of a store, whose links to the products and the blog open the lists of their categories. */
+const link = (nodeId: string, to: string) => ({ nodeId, label: wordsOf(nodeId, '/label'), to })
+const column = (nodeId: string, children: NavLink[]) => ({ nodeId, label: wordsOf(nodeId, '/label'), children })
+const MENUS: NavigationItems = {
+  header: [link('header-shop', '/products'), link('header-blog', '/blog'), link('header-contact', '/contact')],
+  mobile: [link('phone-shop', '/products'), link('phone-contact', '/contact')],
+  footer: [
+    column('column-1', [link('column-1-link', '/contact')]),
+    column('column-2', [link('column-2-link', '/offers')]),
+    column('column-3', [link('column-3-link', '/privacy-policy')]),
+  ],
+  nodes: { header: 'menu-header', mobile: 'menu-phone', footer: 'menu-footer' },
+}
+const MENU_TEXTS: Text[] = [
+  ...[...MENUS.header!, ...MENUS.mobile!, ...MENUS.footer!.flatMap(({ children }) => children)].map(({ nodeId }) => ({ id: nodeId!, type: 'nav_link', pointer: '/label' as const })),
+  ...MENUS.footer!.map(({ nodeId }) => ({ id: nodeId!, type: 'footer_column', pointer: '/label' as const })),
+]
+/**
+ * How many times a design draws each text of its menus, its phone menu open: in
+ * the header or the phone menu, on a desk (`desk`) and for a phone's browser
+ * (`phone`), and in the footer for one or for both. One that is not here is not
+ * drawn by the design: its phone menu lists the products by category instead,
+ * and its footer names no such column.
+ */
+const MENU_PLACES: Record<keyof typeof DESIGNS, Record<'desk' | 'phone', Record<string, number>>> = {
+  default: {
+    desk: { 'header-shop': 1, 'header-blog': 1, 'header-contact': 1, 'phone-contact': 1, 'column-1': 1, 'column-1-link': 1, 'column-2': 1, 'column-2-link': 1, 'column-3-link': 2 },
+    phone: { 'header-shop': 1, 'header-blog': 1, 'header-contact': 1, 'phone-contact': 1, 'column-1': 1, 'column-1-link': 1, 'column-2': 1, 'column-2-link': 1, 'column-3-link': 2 },
+  },
+  webside: {
+    desk: { 'header-shop': 1, 'header-blog': 1, 'header-contact': 1, 'column-1': 1, 'column-1-link': 1, 'column-2': 1, 'column-2-link': 1, 'column-3': 1, 'column-3-link': 1 },
+    phone: { 'header-shop': 1, 'header-blog': 1, 'header-contact': 1, 'phone-contact': 1, 'column-1': 1, 'column-1-link': 1, 'column-2': 1, 'column-2-link': 1, 'column-3': 1, 'column-3-link': 1 },
+  },
+  ekfyseosfyteias: {
+    desk: { 'header-shop': 1, 'header-blog': 1, 'header-contact': 1, 'phone-shop': 1, 'phone-contact': 1, 'column-1-link': 1, 'column-2-link': 1, 'column-3-link': 1 },
+    phone: { 'header-shop': 1, 'header-blog': 1, 'header-contact': 1, 'phone-shop': 1, 'phone-contact': 1, 'column-1-link': 1, 'column-2-link': 1, 'column-3-link': 1 },
+  },
 }
 
 async function drawMenus(design: keyof typeof DESIGNS) {
-  setTenant({ schemaName: DESIGNS[design] })
-  setTenantFeatures({ loyalty: true, newsletter: true, promotions: true, catalogue: true, blog: true })
-  const headerLinks = [
-    { nodeId: 'hl1', label: wordsOf('hl1', '/label'), to: '/products' },
-    { nodeId: 'hl2', label: wordsOf('hl2', '/label'), to: '/contact' },
-  ]
-  const footerColumns = [
-    {
-      nodeId: 'fc1',
-      label: wordsOf('fc1', '/label'),
-      children: [{ nodeId: 'fl1', label: wordsOf('fl1', '/label'), to: '/contact' }],
-    },
-    {
-      nodeId: 'fc2',
-      label: wordsOf('fc2', '/label'),
-      children: [{ nodeId: 'fl2', label: wordsOf('fl2', '/label'), to: '/privacy-policy' }],
-    },
-  ]
-  const preview = useBuilderCanvasPreview()
-  preview.value = {
-    pages: {},
-    navigation: {
-      header: headerLinks,
-      mobile: headerLinks,
-      footer: footerColumns,
-      nodes: { header: 'hdr', mobile: 'mob', footer: 'ftr' },
-    },
-  }
-  const navbar = resolveChrome('navbar', DESIGNS[design])
-  const footer = resolveChrome('footer', DESIGNS[design])
-  const wrapper = await mountSuspended(defineComponent({
+  openStore(design)
+  useBuilderCanvasPreview().value = { pages: {}, navigation: MENUS }
+  useBuilderCanvasSelection().value = { node: 'phone-contact' }
+  const parts = [resolveChrome('navbar', DESIGNS[design]), resolveChrome('footer', DESIGNS[design])]
+  await mountSuspended(defineComponent({
     setup() {
       provideBuilderMark()
-      return () => h(UApp, null, { default: () => [h(navbar), h(footer)] })
+      return () => h(UApp, null, { default: () => parts.map(part => h(part)) })
     },
   }), { route: false, attachTo: document.body })
   await vi.dynamicImportSettled()
   await flushPromises()
-  const texts: { id: string, type: string, pointer: SettingsPointer }[] = [
-    { id: 'hl1', type: 'nav_link', pointer: '/label' },
-    { id: 'hl2', type: 'nav_link', pointer: '/label' },
-    { id: 'fc1', type: 'footer_column', pointer: '/label' },
-    { id: 'fc2', type: 'footer_column', pointer: '/label' },
-    { id: 'fl1', type: 'nav_link', pointer: '/label' },
-    { id: 'fl2', type: 'nav_link', pointer: '/label' },
-  ]
-  function nodeAt(target: Element | null): string | null {
-    for (let element = target; element; element = element.parentElement) {
-      const own = element.getAttribute(BUILDER_CANVAS_NODE_ATTRIBUTE)
-      if (own) return own
-      const list = element.parentElement
-      const ids = list?.getAttribute(BUILDER_CANVAS_ITEMS_ATTRIBUTE)?.split(' ')
-      const item = list && ids?.[Array.prototype.indexOf.call(list.children, element)]
-      if (item) return item
-    }
-    return null
-  }
-  const roots = () => [...wrapper.findAll('*').map(({ element }) => element)]
-  const shown = () => texts.flatMap((text) => {
-    const words = wordsOf(text.id, text.pointer)
-    const places = roots().filter(element => element.tagName !== 'SCRIPT' && element.tagName !== 'STYLE'
-      && !element.closest('[aria-hidden="true"]')
-      && [...element.childNodes].some(child => child.nodeType === Node.TEXT_NODE && child.textContent!.includes(words)))
-    return places.map((place) => {
-      const mark = place.closest(`[${BUILDER_CANVAS_TEXT_ATTRIBUTE}]`)
-      const own = nodeAt(mark) === text.id && mark?.getAttribute(BUILDER_CANVAS_TEXT_ATTRIBUTE) === text.pointer
-      return { key: `${text.type} ${text.pointer}`, marked: own }
-    })
-  })
-  const hidden = () => roots().filter(element => element.hasAttribute(BUILDER_CANVAS_TEXT_ATTRIBUTE) && element.closest('[aria-hidden="true"]'))
-    .map(element => element.getAttribute(BUILDER_CANVAS_TEXT_ATTRIBUTE))
-  const cleanup = () => {
-    preview.value = null
-    wrapper.unmount()
-  }
-  return { shown, hidden, texts, cleanup }
+  return placesOf(MENU_TEXTS)
 }
 
 describe('every translatable text of every block is typed over where it stands', () => {
-  describe.each(Object.keys(DESIGNS) as (keyof typeof DESIGNS)[])('%s', (design) => {
-    const seenInDesign = new Set<string>()
-    const wantedInDesign = new Set<string>()
+  afterEach(() => {
+    useBuilderCanvasSelection().value = null
+    useBuilderCanvasPreview().value = null
+  })
 
+  describe.each(Object.keys(DESIGNS) as (keyof typeof DESIGNS)[])('%s', (design) => {
     it.each(SECTIONS)('%s', async (type) => {
-      const states = type === 'loyalty_hero' ? [false, true] : [false]
-      for (const loggedIn of states) {
+      const drawn: Place[] = []
+      const wanted: Text[] = []
+      for (const loggedIn of type === 'loyalty_hero' ? [false, true] : [false]) {
         for (const look of [{}, ...(LOOKS[type] ?? [])]) {
           session.loggedIn = loggedIn
-          const { shown, hidden, texts } = await draw(design, type, look)
-          for (const { type, pointer } of texts) {
-            const key = `${type} ${pointer}`
-            if (!UNMARKED[key] && !BLOCKED_ON_CANVAS.has(key)) wantedInDesign.add(key)
-          }
-          expect(shown().filter(({ key, marked }) => !marked && !UNMARKED[key] && !BLOCKED_ON_CANVAS.has(key)), `${JSON.stringify(look)} draws a text outside its mark`).toEqual([])
-          expect(hidden(), `${JSON.stringify(look)} hides a text it lets be typed over from a screen reader`).toEqual([])
-          for (const { key } of shown()) seenInDesign.add(key)
+          const { wrapper, texts, places } = await draw(design, sectionNode(type, look))
+          expect(markedUnheard(), JSON.stringify(look)).toEqual([])
+          drawn.push(...places)
+          wanted.push(...texts)
+          wrapper.unmount()
         }
       }
+      expectEveryText(wanted, drawn, NOT_DRAWN[type])
     })
 
     it.each(ELEMENT_CASES)('element $type', async (entry) => {
+      const drawn: Place[] = []
+      const wanted: Text[] = []
       for (const look of entry.looks ?? [{}]) {
-        const { shown, hidden, texts, cleanup } = await drawElement(design, entry, look)
-        try {
-          for (const { type, pointer } of texts) {
-            const key = `${type} ${pointer}`
-            if (!UNMARKED[key] && !BLOCKED_ON_CANVAS.has(key)) wantedInDesign.add(key)
-          }
-          expect(shown().filter(({ key, marked }) => !marked && !UNMARKED[key] && !BLOCKED_ON_CANVAS.has(key)), `${entry.type} draws a text outside its mark`).toEqual([])
-          expect(hidden(), `${entry.type} hides a text it lets be typed over from a screen reader`).toEqual([])
-          for (const { key } of shown()) seenInDesign.add(key)
+        // What opens is drawn closed too, as its button is then.
+        for (const pick of entry.opens ? [null, 'el'] : [null]) {
+          const { wrapper, texts, places } = await drawElement(design, entry, look, pick)
+          expect(markedUnheard(), JSON.stringify(look)).toEqual([])
+          drawn.push(...places)
+          wanted.push(...texts.filter(({ id }) => id !== 'sec'))
+          wrapper.unmount()
         }
-        finally {
-          cleanup()
+      }
+      expectEveryText(wanted, drawn, NOT_DRAWN[entry.type])
+    })
+
+    it.each(ELEMENT_CASES)('element $type looks on the canvas as on the page', async (entry) => {
+      for (const look of entry.looks ?? [{}]) {
+        const dressed = []
+        for (const where of ['canvas', null] as const) {
+          surface.mockReturnValue(where)
+          const { wrapper, places } = await drawElement(design, entry, look)
+          dressed.push(dressOf(places))
+          wrapper.unmount()
         }
+        const [canvas, page] = dressed
+        // What a page draws of it is the canvas's too, part for part; the canvas shows more (a menu, a closed panel).
+        expect(canvas).toMatchObject(page!)
       }
     })
 
-    it('header and footer menus', async () => {
-      const { shown, hidden, texts, cleanup } = await drawMenus(design)
-      try {
-        for (const { type, pointer } of texts) {
-          const key = `${type} ${pointer}`
-          // ekfyseosfyteias's footer renders one fixed "Ο ιστότοπος" column heading, not per-column labels.
-          if (design === 'ekfyseosfyteias' && key === 'footer_column /label') continue
-          if (!UNMARKED[key] && !BLOCKED_ON_CANVAS.has(key)) wantedInDesign.add(key)
-        }
-        expect(shown().filter(({ key, marked }) => !marked && !UNMARKED[key] && !BLOCKED_ON_CANVAS.has(key)), 'menus draw a text outside its mark').toEqual([])
-        expect(hidden(), 'menus hide a text they let be typed over from a screen reader').toEqual([])
-        for (const { key } of shown()) seenInDesign.add(key)
-      }
-      finally {
-        cleanup()
-      }
-    })
+    it.each(['desk', 'phone'] as const)('the menus of the header, the phone and the footer, on a %s', async (where) => {
+      device.phone = where === 'phone'
+      const drawn = await drawMenus(design)
 
-    it('marks every translatable setting at least once', () => {
-      expect([...wantedInDesign].filter(key => !seenInDesign.has(key))).toEqual([])
+      expect(drawn.filter(({ marked }) => !marked).map(({ text }) => text.id)).toEqual([])
+      expect(markedUnheard()).toEqual([])
+      const times: Record<string, number> = {}
+      for (const { text } of drawn) times[text.id] = (times[text.id] ?? 0) + 1
+      expect(times).toEqual(MENU_PLACES[design][where])
     })
   })
 
-  it('leaves no block with a text out: every one is drawn here', () => {
-    const worded = [...builderEditorBlocks.values()].filter(({ translatable }) => translatable.length > 0).map(({ type }) => type)
-    const elementTypes = ELEMENT_CASES.flatMap(({ covers }) => covers)
-    const here = new Set([...SECTIONS, ...SECTION_ITEMS, ...elementTypes, ...MENU_ITEMS, 'button', 'search'])
+  const element = (type: string, look: Record<string, unknown> = {}) => drawElement('default', { type }, look)
+  const framesOf = (node: string) => [...document.body.querySelectorAll(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}="${node}"]`)]
 
-    expect(worded.filter(type => !here.has(type)).toSorted()).toEqual([])
+  it('draws a key as its symbol, and types over what is stored for it', async () => {
+    const { wrapper } = await element('kbd', { value: 'shift' })
+
+    expect(wrapper.find('kbd').text()).toBe('⇧')
+    expect(textAt(wrapper.find('kbd').element)).toMatchObject({ node: 'el', pointer: '/value' })
   })
 
-  it('names nothing that is gone, and nothing twice', () => {
-    const elementTypes = ELEMENT_CASES.flatMap(({ covers }) => covers)
-    const known = [...SECTIONS, ...SECTION_ITEMS, ...elementTypes, ...MENU_ITEMS, 'button', 'search'].flatMap(type => builderEditorBlocks.get(type)!.translatable.map(pointer => `${type} ${pointer}`))
+  it('outlines a node where it stands, not where its text does', async () => {
+    const progress = await element('progress')
+    const [bar, ...others] = framesOf('el')
+    expect(others).toEqual([])
+    expect(bar!.querySelector('[role="progressbar"]') ?? bar!.closest('[role="progressbar"]')).not.toBeNull()
+    const name = placesOf(progress.texts).find(({ text }) => text.pointer === '/label')!
+    expect([bar!.contains(name.place), name.marked]).toEqual([false, true])
+    progress.wrapper.unmount()
 
-    expect(Object.keys(UNMARKED).filter(key => !known.includes(key))).toEqual([])
+    const chart = await element('chart')
+    const title = placesOf(chart.texts).find(({ text }) => text.pointer === '/ariaLabel')!
+    expect([framesOf('el').some(frame => frame.contains(title.place)), title.marked]).toEqual([false, true])
+    chart.wrapper.unmount()
+
+    const tabs = await element('tabs')
+    const avatar = placesOf(tabs.texts).find(({ text }) => text.pointer === '/avatar/text')!
+    expect(framesOf(avatar.text.id)[0]!.textContent).toBe(wordsOf(avatar.text.id, '/label'))
+  })
+
+  it('lets a copy in a moving row be pressed as the first is, and typed over in the first alone', async () => {
+    const node: BuilderNode = { type: 'free_section@1', settings: {}, blocks: { el: { type: 'marquee@1', settings: {}, blocks: { b1: worded({ type: 'badge@1', settings: {} }, 'b1') }, blockOrder: ['b1'] } }, blockOrder: ['el'] }
+    await draw('default', node)
+    const badges = [...document.body.querySelectorAll('[data-slot="label"]')].filter(({ textContent }) => textContent === wordsOf('b1', '/label'))
+
+    expect(badges.map(nodeAt)).toEqual(Array.from({ length: MARQUEE_COPIES }, () => 'b1'))
+    expect(badges.map(badge => textAt(badge)?.pointer)).toEqual(['/label', ...Array.from({ length: MARQUEE_COPIES - 1 }, () => undefined)])
+  })
+
+  it('leaves the table of a chart without a title no text to type over in what it is called', async () => {
+    const { wrapper } = await element('chart', { ariaLabel: undefined })
+
+    expect(textAt(wrapper.find('caption').element)).toBeNull()
+  })
+
+  it('leaves no block with a text out: every one is in what is drawn above', () => {
+    const drawn = [
+      ...SECTIONS.flatMap(type => textsOf(sectionNode(type), 'sec')),
+      ...ELEMENT_CASES.flatMap(entry => textsOf(elementNode(entry), 'sec')),
+      ...MENU_TEXTS,
+    ]
+    const here = new Set(drawn.map(({ type }) => type))
+    const withTexts = [...builderEditorBlocks.values()].filter(({ translatable }) => translatable.length > 0).map(({ type }) => type)
+
+    expect(withTexts.filter(type => !here.has(type)).toSorted()).toEqual([])
     expect(new Set(SECTIONS).size).toBe(SECTIONS.length)
+  })
+
+  it('names no exception for a text that is gone', () => {
+    const known = [...builderEditorBlocks.values()].flatMap(({ type, translatable }) => translatable.map(pointer => keyOf({ type, pointer })))
+    const ofTriggers = builderEditorBlocks.get('button')!.translatable.map(pointer => keyOf({ type: 'trigger', pointer }))
+
+    expect(Object.keys(UNMARKED).filter(key => ![...known, ...ofTriggers].includes(key))).toEqual([])
   })
 
   it('writes header, mobile menu and footer texts into their own documents, in Greek and in English', async () => {

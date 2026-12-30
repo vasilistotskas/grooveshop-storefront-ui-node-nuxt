@@ -4,8 +4,8 @@ audience: admin
 feature: null
 guide: /admin/content/page-builder
 el:
-  title: Κάθε κείμενο της σελίδας γράφεται πια εκεί όπου βρίσκεται
-  body: Στο Page Builder, διπλό κλικ πάνω σε ένα κείμενο το ανοίγει για γράψιμο σε κάθε ενότητα, όχι μόνο της αρχικής σελίδας. Το ίδιο ισχύει για ερωτήσεις, κάρτες, πίνακες και κριτικές, και για τα μενού σε κεφαλίδα, κινητό και υποσέλιδο.
+  title: Τα περισσότερα κείμενα γράφονται πια πάνω στη σελίδα
+  body: Στο Page Builder, διπλό κλικ σε ένα κείμενο και γράφετε επί τόπου, πλέον σε κάθε ενότητα, στα στοιχεία της (ερωτήσεις, κάρτες, πίνακες, φόρμες) και στα μενού της κεφαλίδας, του κινητού και του υποσέλιδου. Η μορφοποίηση και οι υποδείξεις πεδίων μένουν στις ρυθμίσεις.
 en:
-  title: Every text of the page is now written where it stands
-  body: In the Page Builder, a double click on a text opens it for writing in every section, not only those of the home page. The same goes for questions, cards, tables and reviews, and for the menus in the header, on a phone and in the footer.
+  title: Most texts are now written on the page itself
+  body: In the Page Builder, double-click a text and type in place, now in every section, in the elements it holds (questions, cards, tables, forms) and in the menus of the header, the phone and the footer. Formatted text and the hints of fields stay in the settings.
