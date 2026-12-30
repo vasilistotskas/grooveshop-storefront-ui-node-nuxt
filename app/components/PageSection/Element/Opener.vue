@@ -112,7 +112,7 @@ const links = computed(() => {
   const list = binding.value.lists?.[0]
   if (!list) return []
   return (props.part[list.prop] as UiPart[] | undefined ?? []).filter(item => onCanvas || draws.item(list, item)).map(item => ({
-    ...settingProps(props.type, item, { linkTo, avatarPicture, slots: new Set() }),
+    ...settingProps(props.type, item, { linkTo, avatarPicture, slots: new Set(), avatarText: part => mark.textOf(part, '/avatar/text') }),
     source: item,
     label: hasContent(item.label) ? item.label as string : shared('builder_canvas.unnamed'),
   }))
@@ -135,7 +135,11 @@ function placed(): VNode {
     case 'dropdown_menu':
       return h(component, { ...state, ...place, size, items: links.value, modal: false }, {
         default: drawnButton,
-        ...(onCanvas && { 'content-top': () => h('span', { ...mark(props.part), class: 'pointer-events-none absolute inset-0' }), 'item-label': ({ item }: { item: { source: UiPart, label: string } }) => h('span', mark(item.source), item.label) }),
+        ...(onCanvas && {
+          'content-top': () => h('span', { ...mark(props.part), class: 'pointer-events-none absolute inset-0' }),
+          'item-label': ({ item }: { item: { source: UiPart, label: string } }) => h('span', { ...mark(item.source), [BUILDER_CANVAS_TEXT_ATTRIBUTE]: mark.text('/label') }, item.label),
+          'item-description': ({ item }: { item: { source: UiPart, description?: string } }) => item.description && h('span', mark.textOf(item.source, '/description'), item.description),
+        }),
       })
     case 'popover':
       return h(component, { ...state, ...place, content: { onOpenAutoFocus: focusBox, ...place.content } }, {

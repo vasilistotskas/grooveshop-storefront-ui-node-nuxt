@@ -16,7 +16,8 @@ const title = computed(() => (props.part?.title as string | undefined) || t('ele
     class="w-full text-start"
   >
     <p
-      aria-hidden="true"
+      :aria-hidden="mark.onCanvas ? undefined : 'true'"
+      :data-builder-text="mark.text('/title')"
       class="mb-2 text-sm font-semibold text-highlighted"
     >
       {{ title }}

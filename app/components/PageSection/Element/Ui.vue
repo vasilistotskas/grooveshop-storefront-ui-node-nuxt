@@ -1,6 +1,8 @@
 <script lang="ts" setup>
 import type { VNode } from 'vue'
 import { h } from 'vue'
+import chatMessageTheme from '#build/ui/chat-message'
+import pageSectionTheme from '#build/ui/page-section'
 
 /**
  * Draws any Nuxt UI element of the builder (`shared/builder/nuxt-ui`): what
@@ -120,7 +122,7 @@ function slotsOf(part: UiPart): Record<string, Slot> {
   }
   // One slide each, laid out as anything alone in its place.
   if (props.type === 'carousel') return { default: scope => [h(Elements, { key: scope!.item.part.nodeId, elements: [scope!.item], onKeydown: keepArrows })] }
-  if (props.type === 'link') return { default: () => [h('span', { class: ['inline-flex max-w-full flex-wrap items-center gap-2 underline underline-offset-4', ELEMENTS_FIT] }, [part.label as string, ...held(own ?? [], 'default', 'cells')()])] }
+  if (props.type === 'link') return { default: () => [h('span', { [BUILDER_CANVAS_TEXT_ATTRIBUTE]: mark.text('/label'), class: ['inline-flex max-w-full flex-wrap items-center gap-2 underline underline-offset-4', ELEMENTS_FIT] }, [part.label as string, ...held(own ?? [], 'default', 'cells')()])] }
   return {
     ...(main && own && { [main]: held(own, main, holds) }),
     ...Object.fromEntries(Object.entries(slots).flatMap(([name, slot]) => {
@@ -156,13 +158,45 @@ if (onCanvas) {
 
 if (props.type === 'accordion') useFoundBeforeHydration(UI_LOADERS.accordion)
 
+/** The words of an element whose root holds nothing else to write: the mark is on the root itself. */
+const ROOT_TEXTS: Readonly<Record<string, (part: UiPart) => SettingsPointer | undefined>> = {
+  avatar: part => readyImage(part.src as ResolvedImage | undefined) || part.icon || !hasContent(part.text) ? undefined : '/text',
+  chat_shimmer: () => '/text',
+  kbd: () => '/value',
+}
+
+type TextSlot = (scope?: { ui?: Record<string, (given: object) => string> }) => VNode[]
+/** The texts a component draws in a slot of their own, by the slot. A heading's is marked on its own tag (`mark.tag`). */
+const SLOT_TEXTS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  alert: { title: 'title', description: 'description' },
+  card: { description: 'description' },
+  chip: { content: 'text' },
+  empty: { description: 'description' },
+  page_feature: { description: 'description' },
+  page_section: { headline: 'headline', description: 'description' },
+  user: { name: 'name', description: 'description' },
+}
+/** On the editor's preview, the slots that mark those texts, as the component would draw them. */
+function textSlots({ type, part }: { type: string, part: UiPart }): Record<string, TextSlot> {
+  if (!mark.onCanvas) return {}
+  const own = Object.entries(SLOT_TEXTS[type] ?? {}).filter(([, setting]) => hasContent(part[setting]))
+    .map(([slot, setting]): [string, TextSlot] => [slot, () => [h('span', { [BUILDER_CANVAS_TEXT_ATTRIBUTE]: mark.text(`/${setting}`) }, part[setting] as string)]])
+  if (['badge', 'separator'].includes(type) && hasContent(part.label)) {
+    own.push(['default', scope => [h('span', { [BUILDER_CANVAS_TEXT_ATTRIBUTE]: mark.text('/label'), 'data-slot': 'label', 'class': scope!.ui!.label!({ class: styleClasses(part.style)?.label }) }, part.label as string)]])
+  }
+  if (type === 'chat_message') {
+    own.push(['content', () => [h('span', { [BUILDER_CANVAS_TEXT_ATTRIBUTE]: mark.text('/parts'), 'data-slot': 'text', 'class': [chatMessageTheme.slots.text, styleClasses(part.style)?.text] }, part.parts as string)]])
+  }
+  return Object.fromEntries(own)
+}
+
 const Drawn = () => {
   const { type, part, look } = props
   const component = UI_COMPONENTS[type]
   if (!component || !part || !draws.stands({ type, part })) return undefined
   if (binding.value.opens) return h(Opener, { type, part })
   const slots = new Set([...Object.keys(binding.value.slots ?? {}), ...(binding.value.lists ?? []).map(({ prop }) => prop)])
-  const context = { linkTo, pictureUrl, avatarPicture, slots }
+  const context: UiPropsContext = { linkTo, pictureUrl, avatarPicture, slots, avatarText: item => mark.textOf(item, '/avatar/text') }
   const filled = slotsOf(part)
   const settingsOf = (item: UiPart) => settingProps(type, item, context)
   const items = list.list.value && list.drawn(settingsOf)
@@ -171,17 +205,22 @@ const Drawn = () => {
   const unsaid = type === 'page_section' && onCanvas && ![part.title, part.headline, part.description].some(hasContent)
   // Nuxt UI puts a chip's attributes on what it holds, which has a mark of its own: on the editor's preview the chip gets a box to carry its mark.
   const boxed = type === 'chip' && onCanvas
+  const texts = textSlots({ type, part })
+  const set = uiElementProps(type, unsaid ? { ...part, title: t('builder_canvas.unnamed') } : part, context, { filled: Object.keys(filled), count: figures?.count ?? list.count.value })
   const drawn = h(component, {
     ...(!boxed && mark(part)),
+    [BUILDER_CANVAS_TEXT_ATTRIBUTE]: mark.text(ROOT_TEXTS[type]?.(part)),
     ...look,
-    ...uiElementProps(type, unsaid ? { ...part, title: t('builder_canvas.unnamed') } : part, context, { filled: Object.keys(filled), count: figures?.count ?? list.count.value }),
+    ...set,
+    // Nuxt UI dresses this line only where it writes the words itself.
+    ...(type === 'page_section' && texts.headline && { ui: { ...set.ui as Record<string, unknown>, headline: [pageSectionTheme.variants.headline.true.headline, (set.ui as Record<string, unknown>).headline] } }),
     ...(type === 'carousel' && { ...carouselProps(), ref: setCarousel }),
     ...(type === 'marquee' && { repeat: part.repeat ?? MARQUEE_COPIES }),
     ...items?.props,
     ...figures?.props,
     ...(part.close === true && { 'onUpdate:open': onClose }),
-    ...(binding.value.heading && { as: { title: `h${level.value}` } }),
-  }, { ...filled, ...items?.slots, ...figures?.slots })
+    ...(binding.value.heading && { as: { title: mark.tag(`h${level.value}`, '/title') } }),
+  }, { ...texts, ...filled, ...items?.slots, ...figures?.slots })
   if (figures?.around) return figures.around(drawn)
   // Its two sides stand by the room they have, too.
   if (type === 'page_section') return h('div', { class: '@container w-full' }, [drawn])

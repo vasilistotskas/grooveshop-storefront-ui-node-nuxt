@@ -68,6 +68,12 @@ const items = computed<AccordionItem[]>(() =>
         trailingIcon: 'size-4.5 text-(--ui-on-secondary)',
       }"
     >
+      <template
+        v-if="mark.onCanvas"
+        #default="{ item }"
+      >
+        <span :data-builder-text="mark.text('/label')">{{ item.label }}</span>
+      </template>
       <template #body="{ index }">
         <div
           v-for="link in columns[index]?.children"
@@ -92,7 +98,18 @@ const items = computed<AccordionItem[]>(() =>
             size="lg"
             type="button"
             variant="link"
-          />
+          >
+            <template
+              v-if="mark.onCanvas"
+              #default="{ ui }"
+            >
+              <span
+                :data-builder-text="mark.text('/label')"
+                data-slot="label"
+                :class="ui.label()"
+              >{{ link.label }}</span>
+            </template>
+          </UButton>
         </div>
       </template>
     </UAccordion>

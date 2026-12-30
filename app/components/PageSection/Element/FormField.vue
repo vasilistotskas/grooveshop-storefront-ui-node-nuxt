@@ -80,13 +80,22 @@ const picked = computed({ get: () => text.value, set: next => text.value = next 
       v-if="named"
       #label
     >
-      <span :id="labelId">{{ label }}</span>
+      <span
+        :id="labelId"
+        :data-builder-text="mark.text('/label')"
+      >{{ label }}</span>
       <!-- For the eye: the control itself tells a screen reader. -->
       <span
         v-if="required"
         aria-hidden="true"
         class="font-normal text-toned"
       > ({{ t('required') }})</span>
+    </template>
+    <template
+      v-if="mark.onCanvas && named && description"
+      #description
+    >
+      <span :data-builder-text="mark.text('/description')">{{ description }}</span>
     </template>
 
     <UInput
@@ -175,7 +184,19 @@ const picked = computed({ get: () => text.value, set: next => text.value = next 
           />
         </template>
         <template #label="{ item }">
-          <span v-bind="mark({ nodeId: (item as typeof options[number]).value })">{{ (item as typeof options[number]).label }}</span>
+          <span
+            v-bind="mark({ nodeId: (item as typeof options[number]).value })"
+            :data-builder-text="mark.text('/label')"
+          >{{ (item as typeof options[number]).label }}</span>
+        </template>
+        <template
+          v-if="mark.onCanvas"
+          #description="{ item }"
+        >
+          <span
+            v-if="(item as typeof options[number]).description"
+            v-bind="mark.textOf({ nodeId: (item as typeof options[number]).value }, '/description')"
+          >{{ (item as typeof options[number]).description }}</span>
         </template>
       </URadioGroup>
       <UButton
@@ -207,7 +228,19 @@ const picked = computed({ get: () => text.value, set: next => text.value = next 
         />
       </template>
       <template #label="{ item }">
-        <span v-bind="mark({ nodeId: (item as typeof options[number]).value })">{{ (item as typeof options[number]).label }}</span>
+        <span
+          v-bind="mark({ nodeId: (item as typeof options[number]).value })"
+          :data-builder-text="mark.text('/label')"
+        >{{ (item as typeof options[number]).label }}</span>
+      </template>
+      <template
+        v-if="mark.onCanvas"
+        #description="{ item }"
+      >
+        <span
+          v-if="(item as typeof options[number]).description"
+          v-bind="mark.textOf({ nodeId: (item as typeof options[number]).value }, '/description')"
+        >{{ (item as typeof options[number]).description }}</span>
       </template>
     </UCheckboxGroup>
     <UCheckbox
@@ -224,12 +257,22 @@ const picked = computed({ get: () => text.value, set: next => text.value = next 
              description: `whitespace-pre-line text-toned` }"
     >
       <template #label>
-        {{ label }}
+        <PageSectionWords
+          :words="label"
+          pointer="/label"
+          after=" "
+        />
         <span
           v-if="required"
           aria-hidden="true"
           class="font-normal text-toned"
         > ({{ t('required') }})</span>
+      </template>
+      <template
+        v-if="mark.onCanvas && description"
+        #description
+      >
+        <span :data-builder-text="mark.text('/description')">{{ description }}</span>
       </template>
     </UCheckbox>
   </UFormField>

@@ -1,9 +1,18 @@
 import type { NuxtApp } from '#app'
+import { nodeAt, textAt } from './marks'
+import type { CanvasText } from './marks'
 import { TEXT_EDIT_STYLE, startTextEdit, takesPlainText } from './textEdit'
 import type { TextEdit } from './textEdit'
 
 /** What the Tab key stops at by itself. */
 const CONTROLS = 'a[href], button'
+
+/** What a pointer does on a page, but for the click, which picks. */
+const POINTER_EVENTS = [
+  'pointerover', 'pointerenter', 'pointermove', 'pointerout', 'pointerleave', 'pointerdown', 'pointerup', 'pointercancel',
+  'mouseover', 'mouseenter', 'mousemove', 'mouseout', 'mouseleave', 'mousedown', 'mouseup',
+  'touchstart', 'touchmove', 'touchend', 'touchcancel',
+] as const
 
 /**
  * The canvas's half of the editor's preview: a store page, framed by the
@@ -43,7 +52,8 @@ const CONTROLS = 'a[href], button'
  *   would take the text away. It ends with Enter (in a text of one line), with
  *   Esc, which leaves the text as it was, when the focus leaves it, when
  *   another node is selected, the theme changes, the page takes the text
- *   away, or the editor says so (its node was moved or removed). The editor
+ *   away, or the editor says so (its node was moved or removed). Nothing else
+ *   of the page answers the pointer meanwhile. The editor
  *   answers every ending with the documents as they are, and until they are
  *   drawn the typed text stays where it is.
  *
@@ -63,7 +73,7 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
   let measuring = 0
 
   /** The text asked of the editor, to be typed over once it answers. */
-  let asked: { mark: HTMLElement, node: string, pointer: SettingsPointer } | null = null
+  let asked: CanvasText | null = null
   /** The text being typed over: what it was when it began, and what of it the editor has been sent. */
   let typing: { edit: TextEdit, node: string, pointer: SettingsPointer, first: string, sent: string } | null = null
   /** Texts typed over that wait, as they were left, to be drawn by the page itself. */
@@ -73,21 +83,6 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
   /** The text last pressed, which Enter types over while its node is selected. */
   let pressed: { node: string, pointer: SettingsPointer } | null = null
 
-  /**
-   * The node a pointer is on: the innermost node mark around it, or the item
-   * of a Nuxt UI list the pointer is in (`BUILDER_CANVAS_ITEMS_ATTRIBUTE`).
-   */
-  function nodeAt(target: EventTarget | null): string | null {
-    for (let element = target instanceof Element ? target : null; element; element = element.parentElement) {
-      const own = element.getAttribute(BUILDER_CANVAS_NODE_ATTRIBUTE)
-      if (own) return own
-      const list = element.parentElement
-      const ids = list?.getAttribute(BUILDER_CANVAS_ITEMS_ATTRIBUTE)?.split(' ')
-      const item = list && ids?.[Array.prototype.indexOf.call(list.children, element)]
-      if (item) return item
-    }
-    return null
-  }
   /**
    * Every element that draws a node. A section marks one; a static part may
    * be drawn twice, one of them per screen width (a band's "see all" beside
@@ -200,13 +195,6 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
     measure()
   }
 
-  /** The text a target is part of, and the node it is a setting of. */
-  function textAt(target: EventTarget | null): { mark: HTMLElement, node: string, pointer: SettingsPointer } | null {
-    const mark = target instanceof Element ? target.closest<HTMLElement>(`[${BUILDER_CANVAS_TEXT_ATTRIBUTE}]`) : null
-    const node = nodeAt(mark)
-    return mark && node ? { mark, node, pointer: mark.getAttribute(BUILDER_CANVAS_TEXT_ATTRIBUTE) as SettingsPointer } : null
-  }
-
   /**
    * The text drawn where the pointer is, whatever lies over it: a linked card's
    * link covers all the card holds, its texts too.
@@ -224,7 +212,10 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
   function selectedTexts() {
     if (!selected) return []
     const node = selected
-    const texts = marksOf(node).flatMap(mark => [mark, ...mark.querySelectorAll<HTMLElement>(`[${BUILDER_CANVAS_TEXT_ATTRIBUTE}]`)])
+    const inMarks = marksOf(node).flatMap(mark => [mark, ...mark.querySelectorAll<HTMLElement>(`[${BUILDER_CANVAS_TEXT_ATTRIBUTE}]`)])
+    const named = document.querySelectorAll<HTMLElement>(`[${BUILDER_CANVAS_TEXT_NODE_ATTRIBUTE}="${CSS.escape(node)}"]`)
+    const texts = [...new Set([...inMarks, ...named])]
+      .toSorted((one, other) => one.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)
       .flatMap(element => textAt(element)?.mark === element ? [textAt(element)!] : [])
       .filter(text => text.node === node && boxOfMark(node, text.mark))
     return texts.filter(({ pointer }, at) => texts.findIndex(text => text.pointer === pointer) === at)
@@ -260,7 +251,7 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
   const tellEditing = ({ node, pointer }: { node: string, pointer: SettingsPointer }, state: Extract<BuilderCanvasEvent, { type: 'editing' }>['state']) =>
     tell({ channel: BUILDER_CANVAS_CHANNEL, type: 'editing', node, pointer, state })
 
-  function ask(text: NonNullable<ReturnType<typeof textAt>>): void {
+  function ask(text: CanvasText): void {
     if (!takesPlainText()) {
       tellEditing(text, 'panel')
       return
@@ -417,6 +408,20 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
     hovered = null
     measure()
   }, { signal })
+  // While a text is typed over the pointer is for that text alone: a menu gives
+  // the focus to the entry the pointer is on, and a carousel moves with it. What
+  // the browser does by itself stays: the cursor, a selection, and the focus of
+  // a press elsewhere, which ends the typing. That press is kept from the page to
+  // its end: a menu that hears a release without its press follows the entry's link.
+  let pressing = false
+  for (const type of POINTER_EVENTS) {
+    document.addEventListener(type, (event) => {
+      if (type === 'pointerdown') pressing = typing !== null
+      // The root's own `pointerleave` is the canvas's, for the hovered node.
+      if ((typing || pressing) && event.target !== document.documentElement) event.stopPropagation()
+      if (type === 'mouseup' || type === 'pointercancel') pressing = false
+    }, { capture: true, passive: true, signal })
+  }
   window.addEventListener('scroll', measure, { capture: true, passive: true, signal })
   window.addEventListener('resize', measure, { signal })
   const resizing = new ResizeObserver(measure)

@@ -69,6 +69,7 @@ const arrowButton = {
     :button="seeAll"
     :surface="surface"
     :color-scheme="colorScheme"
+    :texts="BAND_TEXTS"
   >
     <UCarousel
       v-slot="{ item }"

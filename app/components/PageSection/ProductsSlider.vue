@@ -70,6 +70,7 @@ useItemListTracking(() => undefined, () => props.heading || kind.value, () => pr
     :button="seeAll"
     :surface="surface"
     :color-scheme="colorScheme"
+    :texts="BAND_TEXTS"
   >
     <ProductsRail
       :products="[...products.items]"

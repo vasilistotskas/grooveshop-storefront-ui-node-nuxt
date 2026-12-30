@@ -10,7 +10,8 @@ const tenantStore = useTenantStore()
 // On the editor's preview the chrome marks the nodes of the store's menus, so
 // a click picks them there (`useBuilderMark`): the links and columns in the
 // chrome's own components, the header and the footer where each is placed
-// (`Chrome/SectionGroup`). The mobile menu is a panel the preview does not open.
+// (`Chrome/SectionGroup`). The phone's menu is open there while it, or an entry
+// of it, is picked (`usePhoneMenuOpen`).
 if (useBuilderSurface() === 'canvas') provideBuilderMark()
 
 // Per-tenant chrome. Resolved by schema, exactly as the page builder

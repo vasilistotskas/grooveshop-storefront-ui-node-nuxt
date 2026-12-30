@@ -28,10 +28,16 @@ const mark = useBuilderMark()
       v-bind="mark(stat)"
       class="flex flex-col gap-1"
     >
-      <dt class="text-[13px] font-bold tracking-[0.12em] uppercase">
+      <dt
+        :data-builder-text="mark.text('/label')"
+        class="text-[13px] font-bold tracking-[0.12em] uppercase"
+      >
         {{ stat.label }}
       </dt>
-      <dd class="font-display text-2xl font-bold text-highlighted lining-nums">
+      <dd
+        :data-builder-text="mark.text('/value')"
+        class="font-display text-2xl font-bold text-highlighted lining-nums"
+      >
         {{ stat.value }}
       </dd>
     </div>

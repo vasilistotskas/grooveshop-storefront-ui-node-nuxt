@@ -40,7 +40,8 @@ const { blogCategories } = useBlogCategoryMenu()
 const { mobileLinks } = useNavigation()
 const mark = useBuilderMark()
 
-const open = ref(false)
+const open = usePhoneMenuOpen(useTemplateRef('menuButton'), mobileLinks)
+const { panel, close } = usePhoneMenuPanel(open)
 
 // Mounted ahead of the first tap, so opening it only shows it (INP).
 const premount = useOverlayPremount()
@@ -136,10 +137,11 @@ const onClickCookieSettings = () => {
 <template>
   <USlideover
     v-model:open="open"
+    v-bind="panel"
     :unmount-on-hide="!premount"
     side="left"
     :title="t('menu')"
-    :close="{ size: 'xl', class: 'size-11 justify-center' }"
+    :close="{ size: 'xl', class: 'size-11 justify-center', ...close }"
     :ui="{
       content: 'w-[88vw] max-w-sm',
       header: `
@@ -168,6 +170,7 @@ const onClickCookieSettings = () => {
       </NuxtLink>
     </template>
     <UButton
+      ref="menuButton"
       :aria-label="t('menu')"
       :title="t('menu')"
       icon="i-heroicons-bars-3"
@@ -423,7 +426,14 @@ const onClickCookieSettings = () => {
               linkLabel: 'text-base font-semibold capitalize',
               linkTrailing: 'ms-auto',
             }"
-          />
+          >
+            <template
+              v-if="mark.onCanvas"
+              #item-label="{ item }"
+            >
+              <span :data-builder-text="mark.text('/label')">{{ item.label }}</span>
+            </template>
+          </UNavigationMenu>
         </div>
 
         <div>

@@ -46,6 +46,24 @@ const contact = computed(() => buttonElement(
 /** The sentence's own link: the merchant chose neither colour, style, size nor icon, and it leads somewhere. */
 const ownLink = computed(() => !!contact.value && contact.value.ownLook && contact.value.ownSize && !contact.value.icon && !contact.value.action)
 
+/**
+ * On the editor's preview the question that is picked opens, as the canvas
+ * keeps a press on it from the accordion: its answer is typed over there.
+ */
+const opened = ref(['0'])
+const openOnCanvas = computed(() => mark.onCanvas && {
+  'modelValue': props.multiple ? opened.value : opened.value[0] ?? '',
+  'onUpdate:modelValue': (value: string | string[] | undefined) => {
+    opened.value = [value ?? []].flat()
+  },
+})
+if (mark.onCanvas) {
+  watch([useBuilderCanvasSelection(), () => props.items], ([pick, items]) => {
+    const at = pick ? (items ?? []).findIndex(({ nodeId }) => nodeId === pick.node) : -1
+    if (at >= 0) opened.value = props.multiple ? [...new Set([...opened.value, String(at)])] : [String(at)]
+  }, { immediate: true })
+}
+
 const accordionItems = computed<AccordionItem[]>(() =>
   (props.items ?? []).map(item => ({
     label: item.question,
@@ -124,7 +142,7 @@ useSchemaOrg(
       </div>
 
       <UAccordion
-        v-bind="mark.items(items ?? [])"
+        v-bind="{ ...mark.items(items ?? []), ...openOnCanvas }"
         :items="accordionItems"
         :type="multiple ? 'multiple' : 'single'"
         :default-value="multiple ? ['0'] : '0'"
@@ -139,6 +157,18 @@ useSchemaOrg(
           body: 'pb-5 text-pretty text-muted',
         }"
       >
+        <template
+          v-if="mark.onCanvas"
+          #default="{ item }"
+        >
+          <span :data-builder-text="mark.text('/question')">{{ item.label }}</span>
+        </template>
+        <template
+          v-if="mark.onCanvas"
+          #body="{ item }"
+        >
+          <span :data-builder-text="mark.text('/answer')">{{ item.content }}</span>
+        </template>
         <template #trailing="{ open }">
           <UIcon
             :name="open ? 'i-heroicons-minus' : 'i-heroicons-plus'"

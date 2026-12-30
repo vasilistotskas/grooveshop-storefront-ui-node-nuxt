@@ -60,6 +60,7 @@ const gridClass = computed(() => {
     :heading="title"
     :surface="surface"
     :look="look"
+    :texts="{ heading: '/title' }"
   >
     <div
       class="grid gap-4"
@@ -84,6 +85,7 @@ const gridClass = computed(() => {
         />
         <figcaption
           v-if="item.caption"
+          :data-builder-text="mark.text('/caption')"
           class="mt-2 text-sm text-muted"
         >
           {{ item.caption }}

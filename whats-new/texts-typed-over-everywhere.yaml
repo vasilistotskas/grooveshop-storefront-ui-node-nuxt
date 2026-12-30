@@ -1,0 +1,11 @@
+kind: improved
+area: content
+audience: admin
+feature: null
+guide: /admin/content/page-builder
+el:
+  title: Τα περισσότερα κείμενα γράφονται πια πάνω στη σελίδα
+  body: Στο Page Builder, διπλό κλικ σε ένα κείμενο και γράφετε επί τόπου, πλέον σε κάθε ενότητα, στα στοιχεία της (ερωτήσεις, κάρτες, πίνακες, φόρμες) και στα μενού της κεφαλίδας, του κινητού και του υποσέλιδου. Η μορφοποίηση και οι υποδείξεις πεδίων μένουν στις ρυθμίσεις.
+en:
+  title: Most texts are now written on the page itself
+  body: In the Page Builder, double-click a text and type in place, now in every section, in the elements it holds (questions, cards, tables, forms) and in the menus of the header, the phone and the footer. Formatted text and the hints of fields stay in the settings.

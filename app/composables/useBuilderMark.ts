@@ -1,6 +1,7 @@
-import type { InjectionKey } from 'vue'
+import type { FunctionalComponent, InjectionKey } from 'vue'
 
 const ON_CANVAS: InjectionKey<boolean> = Symbol('builder-canvas-mark')
+const IN_COPY: InjectionKey<boolean> = Symbol('builder-canvas-copy')
 
 /**
  * Enables node marks inside a section or a chrome document on the editor's
@@ -8,6 +9,11 @@ const ON_CANVAS: InjectionKey<boolean> = Symbol('builder-canvas-mark')
  */
 export function provideBuilderMark(): void {
   provide(ON_CANVAS, true)
+}
+
+/** Says that what stands in here is a copy for the eye alone (`Element/Copy`): a press on it picks its node, and its texts are typed over in the first. */
+export function provideBuilderCopy(): void {
+  provide(IN_COPY, true)
 }
 
 interface BuilderMarked {
@@ -38,6 +44,12 @@ interface BuilderMarked {
  * no `v-bind`, which would put the element's classes in another order for
  * shoppers too.
  *
+ * `mark.textOf(node, pointer)` is for a text drawn outside what marks its node
+ * (the name over a progress bar, an avatar's letters beside a tab's name): it
+ * names the node too, which stays outlined where `mark(node)` is.
+ * `mark.tag(tag, pointer)` is the tag of a heading a component draws itself and
+ * lets be chosen (`as.title`): the same element, with the mark on it.
+ *
  * Nothing off the canvas or without a `nodeId`, so a shopper's markup and the
  * design-render snapshots stay as they are.
  */
@@ -49,6 +61,23 @@ export function useBuilderMark() {
     const ids = nodes.map(({ nodeId }) => nodeId ?? '')
     return onCanvas && ids.some(Boolean) ? { [BUILDER_CANVAS_ITEMS_ATTRIBUTE]: ids.join(' ') } : {}
   }
-  const text = (pointer: SettingsPointer | undefined): SettingsPointer | undefined => onCanvas ? pointer : undefined
-  return Object.assign(mark, { items, text, onCanvas })
+  const inCopy = inject(IN_COPY, false)
+  const text = (pointer: SettingsPointer | undefined): SettingsPointer | undefined => onCanvas && !inCopy ? pointer : undefined
+  const textOf = (node: BuilderMarked | undefined, pointer: SettingsPointer): Record<string, string> =>
+    node?.nodeId && text(pointer) ? { [BUILDER_CANVAS_TEXT_ATTRIBUTE]: pointer, [BUILDER_CANVAS_TEXT_NODE_ATTRIBUTE]: node.nodeId } : {}
+  const tag = (name: string, pointer: SettingsPointer): string | FunctionalComponent => text(pointer) ? markedTag(name, pointer) : name
+  return Object.assign(mark, { items, text, textOf, tag, onCanvas })
+}
+
+/** One component for each tag and setting: another one at the next draw would be drawn anew, with whatever stands in it. */
+const MARKED_TAGS = new Map<string, FunctionalComponent>()
+function markedTag(name: string, pointer: SettingsPointer): FunctionalComponent {
+  const key = `${name} ${pointer}`
+  const known = MARKED_TAGS.get(key)
+  if (known) return known
+  const Marked: FunctionalComponent = (_, { attrs, slots }) => h(name, { ...attrs, [BUILDER_CANVAS_TEXT_ATTRIBUTE]: pointer }, slots.default?.())
+  // All it is given is put on the tag above.
+  Marked.inheritAttrs = false
+  MARKED_TAGS.set(key, Marked)
+  return Marked
 }

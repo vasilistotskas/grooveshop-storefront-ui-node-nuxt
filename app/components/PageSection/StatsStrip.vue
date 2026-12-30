@@ -46,10 +46,14 @@ const entries = computed(() => props.items ?? [])
           lg:border-s lg:border-default lg:ps-6
         "
       >
-        <dt class="font-semibold text-muted">
+        <dt
+          :data-builder-text="mark.text('/label')"
+          class="font-semibold text-muted"
+        >
           {{ entry.label }}
         </dt>
         <dd
+          :data-builder-text="mark.text('/value')"
           class="
             font-display text-[2.125rem]/[1.1] font-bold tracking-[-0.02em]
             text-highlighted

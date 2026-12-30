@@ -95,6 +95,9 @@ async function submit() {
   else if (failure.value) alert.value?.focus()
 }
 
+/** How long the answers are kept. */
+const keptFor = computed(() => days.value === undefined ? t('kept_unknown') : days.value === 0 ? t('kept_always') : t('kept', { days: days.value }, days.value))
+
 /** Two beside each other share the rows of their words and of their boxes, so the boxes stand level whatever each one says above its own. */
 const HALF = '@md:col-span-1 @md:row-span-2 @md:grid @md:grid-cols-1 @md:grid-rows-subgrid @md:gap-y-0'
 </script>
@@ -191,8 +194,11 @@ const HALF = '@md:col-span-1 @md:row-span-2 @md:grid @md:grid-cols-1 @md:grid-ro
         "
       >
         <p class="text-sm whitespace-pre-line text-toned">
-          {{ part.purpose }}
-          {{ days === undefined ? t('kept_unknown') : days === 0 ? t('kept_always') : t('kept', { days }, days) }}{{ ' ' }}
+          <PageSectionWords
+            :words="(part.purpose as string | undefined)"
+            pointer="/purpose"
+            :after="` ${keptFor}  `"
+          />
           <NuxtLink
             :to="localePath('privacy-policy')"
             class="
@@ -249,7 +255,10 @@ const HALF = '@md:col-span-1 @md:row-span-2 @md:grid @md:grid-cols-1 @md:grid-ro
             overflow-visible text-center whitespace-normal
           ` }"
         >
-          {{ sending ? t('sending') : button?.label || t('send') }}
+          <PageSectionWords
+            :words="sending ? t('sending') : (button?.label as string | undefined) || t('send')"
+            pointer="/label"
+          />
         </UButton>
         <!-- Takes no room until it shows, so that nothing moves when the page is live in time. -->
         <p

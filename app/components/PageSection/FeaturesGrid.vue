@@ -184,7 +184,13 @@ const promptTo = computed(() => props.promptButton?.to ? linkTo(props.promptButt
             />
           </template>
           <template #title>
+            <span
+              v-if="mark.onCanvas && !item.to"
+              :data-builder-text="mark.text('/title')"
+            >{{ item.title }}</span>
             <PageSectionCardTitle
+              v-else
+              :data-builder-text="mark.text('/title')"
               :title="item.title"
               :to="item.to"
               class="
@@ -193,6 +199,12 @@ const promptTo = computed(() => props.promptButton?.to ? linkTo(props.promptButt
                 hover:underline
               "
             />
+          </template>
+          <template
+            v-if="mark.onCanvas && item.text"
+            #description
+          >
+            <span :data-builder-text="mark.text('/text')">{{ item.text }}</span>
           </template>
           <template
             v-if="drawnElements({ elements: item.elements }).length"

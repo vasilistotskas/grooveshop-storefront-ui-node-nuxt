@@ -211,7 +211,7 @@ const catalogueOpen = computed(() => openItem.value === SHOP)
 // button, open and close its panel (`useMenuPanels`).
 const menuPanels = useMenuPanels(openItem)
 
-const mobileMenuOpen = ref(false)
+const mobileMenuOpen = usePhoneMenuOpen(useTemplateRef('menuButton'), mobileLinks)
 
 const appTitle = computed(() => tenantStore.storeName || '')
 </script>
@@ -240,6 +240,7 @@ const appTitle = computed(() => tenantStore.storeName || '')
         "
       >
         <UButton
+          ref="menuButton"
           :aria-label="t('menu')"
           icon="i-heroicons-bars-3"
           color="neutral"
@@ -325,6 +326,12 @@ const appTitle = computed(() => tenantStore.storeName || '')
               `,
             }"
           >
+            <template
+              v-if="mark.onCanvas"
+              #item-label="{ item }"
+            >
+              <span :data-builder-text="mark.text('/label')">{{ item.label }}</span>
+            </template>
             <template #shop-content>
               <ChromeMegaMenu
                 :categories="categories"

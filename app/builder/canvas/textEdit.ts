@@ -97,7 +97,8 @@ export function startTextEdit(mark: HTMLElement, text: BuilderCanvasText, listen
   // The same text drawn as several elements side by side (paragraphs, the
   // words for a phone and for a desk): the one pressed holds all of it.
   const others = [...mark.parentElement!.children].filter((other): other is HTMLElement => other instanceof HTMLElement && other !== mark
-    && other.getAttribute(BUILDER_CANVAS_TEXT_ATTRIBUTE) === text.pointer && !other.hasAttribute(BUILDER_CANVAS_NODE_ATTRIBUTE))
+    && other.getAttribute(BUILDER_CANVAS_TEXT_ATTRIBUTE) === text.pointer && !other.hasAttribute(BUILDER_CANVAS_NODE_ATTRIBUTE)
+    && other.getAttribute(BUILDER_CANVAS_TEXT_NODE_ATTRIBUTE) === mark.getAttribute(BUILDER_CANVAS_TEXT_NODE_ATTRIBUTE))
     .map(element => ({ element, display: element.style.display }))
 
   const box = document.createElement('span')
