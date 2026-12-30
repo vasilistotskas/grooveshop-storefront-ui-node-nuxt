@@ -1,4 +1,11 @@
 /**
+ * The key of the summary's data, one per language: Django names the tiers and
+ * the reading badge in the request's. The sign-out drops every language's
+ * (`app/plugins/auth.ts`).
+ */
+export const loyaltySummaryKey = (locale: string) => `loyalty-summary-${locale}`
+
+/**
  * Composable for loyalty points API interactions
  *
  * Uses Nuxt's useAsyncData for SSR-safe data fetching with automatic caching,
@@ -45,16 +52,14 @@ export const useLoyalty = () => {
   const fetchSummary = () => {
     const ask = () => loyaltyOn.value && loggedIn.value
     return useAsyncData<CustomerLoyaltySummary>(
-      'loyalty-summary',
+      () => loyaltySummaryKey($i18n.locale.value),
       () => requestFetch<CustomerLoyaltySummary>('/api/loyalty/summary', {
         method: 'GET',
       }),
       // `enabled` blocks a fetch but never starts one when it turns
-      // true; the watch does (a sign-in on the same page). It asks again in
-      // another language too: Django names the reading badge in the
-      // request's. Several parts of one page read this key: one request
-      // between them.
-      { enabled: ask, watch: [ask, $i18n.locale], dedupe: 'defer', ...serverRenderCachedData() },
+      // true; the watch does (a sign-in on the same page). Several parts of
+      // one page read this key: one request between them.
+      { enabled: ask, watch: [ask], dedupe: 'defer', ...serverRenderCachedData() },
     )
   }
 

@@ -5,12 +5,14 @@
  * Nothing while the store has the reward off (`streak` is null).
  *
  * It reads the summary the page's balance loads (`fetchSummary`: one key, one
- * request) and puts Django's answer to the switch back into it.
+ * request) and puts Django's answer to the switch back into it, unless the
+ * page's language changed meanwhile: then it asks for the summary again.
  */
 const { t, n } = useStoreI18n('components/Loyalty/ReadingStreak')
 const localePath = useLocalePath()
 const { fetchSummary, setReadingBadge } = useLoyalty()
-const { data: summary } = fetchSummary()
+const { data: summary, refresh } = fetchSummary()
+const { $i18n } = useNuxtApp()
 const userStore = useUserStore()
 const { notify } = useApiError()
 
@@ -33,11 +35,16 @@ async function toggleBadge(showBadge: boolean) {
   if (saving.value) return
   saving.value = true
   const askedIn = userStore.accountSession()
+  // The app's own locale: a switch remounts the page, and this card with it.
+  const askedLocale = $i18n.locale.value
   try {
     const answer = await setReadingBadge(showBadge)
     // Signed out, or another account, meanwhile: the summary is not theirs.
-    if (userStore.accountSession() !== askedIn || !summary.value || !answer) return
-    summary.value = { ...summary.value, streak: answer }
+    if (userStore.accountSession() !== askedIn || !answer) return
+    // The answer names the badge in the language it was asked in. `cancel`: a
+    // summary already on its way may have been read before the choice was saved.
+    if ($i18n.locale.value !== askedLocale) return await refresh({ dedupe: 'cancel' })
+    if (summary.value) summary.value = { ...summary.value, streak: answer }
   }
   catch (error) {
     if (userStore.accountSession() !== askedIn) return
