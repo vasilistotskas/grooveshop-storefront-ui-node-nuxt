@@ -1,3 +1,9 @@
+## [3.455.3](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.455.2...v3.455.3) (2026-12-30)
+
+### Bug Fixes
+
+* **a11y:** read and reach webside's account and order confirmation ([#1021](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/1021)) ([682dce1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/682dce1e6b4f22badc87b177907e636a4a361933)), closes [#1019](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/1019)
+
 ## [3.455.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.455.1...v3.455.2) (2026-12-30)
 
 ### Bug Fixes
