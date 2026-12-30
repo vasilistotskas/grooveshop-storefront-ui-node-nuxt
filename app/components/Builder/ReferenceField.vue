@@ -24,11 +24,11 @@ const root = useTemplateRef<HTMLElement>('root')
 /** Whether the person can get to this field: not under an open dialog (`aria-hidden`), nor in the pane a phone hides and draws again in its drawer. */
 const reachable = () => Boolean(root.value?.checkVisibility() && !root.value.closest('[aria-hidden="true"]'))
 
-// Wherever on the page it is pasted, but in a text field, which keeps what is pasted in it.
+// Wherever on the page it is pasted; in a text field only when the clipboard holds no text of its own.
 useEventListener('paste', (event: ClipboardEvent) => {
   const files = [...event.clipboardData?.files ?? []]
   if (off.value || files.length === 0 || !reachable()) return
-  if (event.target instanceof Element && event.target.closest('input, textarea, [contenteditable]')) return
+  if (event.target instanceof Element && event.target.closest('input, textarea, [contenteditable]') && event.clipboardData?.getData('text/plain')) return
   event.preventDefault()
   add(files)
 })

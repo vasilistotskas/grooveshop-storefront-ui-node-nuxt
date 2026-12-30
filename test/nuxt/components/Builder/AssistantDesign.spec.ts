@@ -191,11 +191,73 @@ describe('giving a design', () => {
     expect(assistant.given.empty.value).toBe(true)
   })
 
-  it('leaves a paste to the text field it is made in', async () => {
+  it('returns to the prompt when asked about a section after the panel closed on a design, keeping its files', async () => {
+    const { wrapper, assistant } = await mountPanel()
+    await press(wrapper, texts.t('design.start'))
+    await paste(PICTURE)
+    expect(wrapper.text()).toContain('σχέδιο.png')
+
+    assistant.open = false
+    wrapper.unmount()
+    assistant.show('section')
+
+    const reopened = await mountSuspended(defineComponent({
+      render: () => h(UApp, null, { default: () => h(BuilderAssistant) }),
+    }), { route: '/_builder', attachTo: document.body })
+    await flushPromises()
+
+    expect(reopened.find('[data-design]').exists()).toBe(false)
+    expect(reopened.find('textarea').exists()).toBe(true)
+    expect(document.activeElement?.tagName).toBe('TEXTAREA')
+
+    await press(reopened, texts.t('design.start'))
+    expect(reopened.text()).toContain('σχέδιο.png')
+  })
+
+  it('keeps proposed changes that arrive while the pictures are drawn, and does not send the design', async () => {
+    const { wrapper, assistant } = await mountPanel()
+    await press(wrapper, texts.t('design.start'))
+    await paste(PICTURE)
+    const drawing = Promise.withResolvers<unknown>()
+    draw.mockReturnValueOnce(drawing.promise)
+    await press(wrapper, texts.t('design.send'))
+
+    const proposed = { draft: { sections: { faq: { type: 'faq@1', settings: {} } }, order: ['faq'] }, i18n: {} }
+    fetchMock.mockResolvedValueOnce(answers(['proposal', proposed], ['done', {}]))
+    await assistant.ask('Πρόσθεσε', { documentKey: HOME, nodeId: null })
+    expect(assistant.changes).toHaveLength(1)
+
+    drawing.resolve([{ mediaType: 'image/png', data: 'AAAA' }])
+    await flushPromises()
+
+    expect(assistant.changes).toHaveLength(1)
+    expect(assistant.given.items.value).toHaveLength(1)
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['/api/builder/assistant'])
+  })
+
+  it('takes a picture pasted in a text field when the clipboard holds no text', async () => {
     const { wrapper } = await mountPanel()
     await press(wrapper, texts.t('design.start'))
     const field = document.body.appendChild(document.createElement('input'))
-    const event = Object.assign(new Event('paste', { cancelable: true, bubbles: true }), { clipboardData: { files: [PICTURE] } })
+    const event = Object.assign(new Event('paste', { cancelable: true, bubbles: true }), {
+      clipboardData: { files: [PICTURE], getData: () => '' },
+    })
+
+    field.dispatchEvent(event)
+    await flushPromises()
+    field.remove()
+
+    expect(event.defaultPrevented).toBe(true)
+    expect(wrapper.text()).toContain('σχέδιο.png')
+  })
+
+  it('leaves a paste to the text field when the clipboard also holds text', async () => {
+    const { wrapper } = await mountPanel()
+    await press(wrapper, texts.t('design.start'))
+    const field = document.body.appendChild(document.createElement('input'))
+    const event = Object.assign(new Event('paste', { cancelable: true, bubbles: true }), {
+      clipboardData: { files: [PICTURE], getData: (type: string) => type === 'text/plain' ? 'καλοκαίρι' : '' },
+    })
 
     field.dispatchEvent(event)
     await flushPromises()

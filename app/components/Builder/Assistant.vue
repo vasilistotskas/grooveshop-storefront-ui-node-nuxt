@@ -116,8 +116,8 @@ function closeDesign(): void {
 async function sendDesign(): Promise<void> {
   const page = documentKey.value
   const prepared = await reference.prepare()
-  // The files stay where another turn began meanwhile (a new page's design).
-  if (!prepared || assistant.working) return
+  // The files stay where another turn, a plan or proposed changes arrived meanwhile.
+  if (!prepared || !canGiveDesign.value) return
   closeDesign()
   await assistant.readDesign(page, prepared, designAsk('read'))
 }
@@ -145,7 +145,6 @@ const ask = (key: string, mode: BuilderAssistantMode) => send(t(`asks.${key}.mes
 // The shortcut and the buttons that open the assistant put the cursor in its prompt. The panel may
 // mount after them, and after the plan of a new page came.
 watch(() => assistant.focusRequests, () => {
-  assistant.giving = false
   void focusPrompt()
 })
 onMounted(focusPrompt)

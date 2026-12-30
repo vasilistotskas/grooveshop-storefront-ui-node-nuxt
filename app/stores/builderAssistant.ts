@@ -201,6 +201,7 @@ export const useBuilderAssistantStore = defineStore('builderAssistant', () => {
    */
   function show(about?: 'section'): void {
     if (about === 'section') wholePage.value = false
+    giving.value = false
     open.value = true
     focusRequests.value++
   }
