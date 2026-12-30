@@ -9,7 +9,8 @@
  */
 const { t, n } = useStoreI18n('components/Loyalty/ReadingStreak')
 const localePath = useLocalePath()
-const { data: summary } = useLoyalty().fetchSummary()
+const { fetchSummary, setReadingBadge } = useLoyalty()
+const { data: summary } = fetchSummary()
 const userStore = useUserStore()
 const { notify } = useApiError()
 
@@ -28,17 +29,14 @@ const progress = computed(() => streak.value
 const saving = ref(false)
 
 /** The switch stays where it is until Django answers. */
-async function setBadge(showBadge: boolean) {
+async function toggleBadge(showBadge: boolean) {
   if (saving.value) return
   saving.value = true
   const askedIn = userStore.accountSession()
   try {
-    const answer = await $api<SetReadingBadgeResponse>('/api/loyalty/streak/badge', {
-      method: 'PUT',
-      body: { showBadge },
-    })
+    const answer = await setReadingBadge(showBadge)
     // Signed out, or another account, meanwhile: the summary is not theirs.
-    if (userStore.accountSession() !== askedIn || !summary.value) return
+    if (userStore.accountSession() !== askedIn || !summary.value || !answer) return
     summary.value = { ...summary.value, streak: answer }
   }
   catch (error) {
@@ -129,7 +127,7 @@ async function setBadge(showBadge: boolean) {
             wrapper: 'min-w-0',
             label: 'wrap-anywhere',
           }"
-          @update:model-value="(value: boolean) => setBadge(value)"
+          @update:model-value="(value: boolean) => toggleBadge(value)"
         >
           <template #description>
             <span :id="noteId">{{ t('badge.note') }}</span>

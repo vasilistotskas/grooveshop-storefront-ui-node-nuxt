@@ -14,11 +14,11 @@ import type { CustomerLoyaltySummary, ReadingStreak } from '~~/shared/openapi/ty
  * pages that draw it: `Storefront/Account/Loyalty.spec.ts`).
  */
 const summary = createAsyncDataMock<CustomerLoyaltySummary>()
-const { apiMock } = vi.hoisted(() => ({ apiMock: vi.fn() }))
+/** The write itself (its request) is `useLoyalty`'s, and specified there. */
+const { setReadingBadge } = vi.hoisted(() => ({ setReadingBadge: vi.fn() }))
 const toast = await vi.hoisted(async () => (await import('~~/test/helpers/toast')).createToastMock())
 
-mockNuxtImport('useLoyalty', () => () => ({ fetchSummary: () => summary }))
-mockNuxtImport('$api', () => apiMock)
+mockNuxtImport('useLoyalty', () => () => ({ fetchSummary: () => summary, setReadingBadge }))
 mockNuxtImport('useToast', () => () => toast)
 
 const texts = componentTexts(source, 'ReadingStreak.vue')
@@ -30,7 +30,7 @@ function seed(streak: ReadingStreak | null) {
 
 beforeEach(() => {
   summary.reset()
-  apiMock.mockReset()
+  setReadingBadge.mockReset()
   toast.clear()
 })
 
@@ -200,12 +200,12 @@ describe('Loyalty/ReadingStreak badge switch', () => {
     ['off', true, false],
   ])('turns the badge %s with Django\'s answer, without a reload', async (_case, before, after) => {
     seed(makeReadingStreak({ showBadge: before }))
-    apiMock.mockResolvedValue(makeReadingStreak({ showBadge: after, days: 4, longest: 4 }))
+    setReadingBadge.mockResolvedValue(makeReadingStreak({ showBadge: after, days: 4, longest: 4 }))
     const wrapper = await mountCard()
 
     await press(wrapper)
 
-    expect(apiMock.mock.calls).toEqual([['/api/loyalty/streak/badge', { method: 'PUT', body: { showBadge: after } }]])
+    expect(setReadingBadge.mock.calls).toEqual([[after]])
     expect(toggle(wrapper).attributes('aria-checked')).toBe(String(after))
     // The whole answer replaces the streak; the rest of the summary stays.
     expect(lines(wrapper)).toContain('4 από 7 ημέρες')
@@ -219,7 +219,7 @@ describe('Loyalty/ReadingStreak badge switch', () => {
   it('stays where it was, and takes no second press, until the answer comes', async () => {
     seed(makeReadingStreak())
     let answer!: (streak: ReadingStreak) => void
-    apiMock.mockReturnValue(new Promise<ReadingStreak>((resolve) => {
+    setReadingBadge.mockReturnValue(new Promise<ReadingStreak>((resolve) => {
       answer = resolve
     }))
     const wrapper = await mountCard()
@@ -227,7 +227,7 @@ describe('Loyalty/ReadingStreak badge switch', () => {
     await press(wrapper)
     await press(wrapper)
 
-    expect(apiMock).toHaveBeenCalledTimes(1)
+    expect(setReadingBadge).toHaveBeenCalledTimes(1)
     expect(toggle(wrapper).attributes('aria-checked')).toBe('false')
     expect(toggle(wrapper).attributes('aria-disabled')).toBe('true')
     // Never `disabled`: that would drop the keyboard's focus.
@@ -242,7 +242,7 @@ describe('Loyalty/ReadingStreak badge switch', () => {
 
   it('tells a refusal with Django\'s own sentence and stays where it was', async () => {
     seed(makeReadingStreak())
-    apiMock.mockRejectedValue(Object.assign(new Error('403'), {
+    setReadingBadge.mockRejectedValue(Object.assign(new Error('403'), {
       statusCode: 403,
       data: { detail: 'Επιβεβαίωσε το email σου.', code: 'unverified_email' },
     }))
@@ -258,7 +258,7 @@ describe('Loyalty/ReadingStreak badge switch', () => {
     expect(toggle(wrapper).attributes('aria-checked')).toBe('false')
     expect(toggle(wrapper).attributes('aria-disabled')).toBeUndefined()
 
-    apiMock.mockResolvedValue(makeReadingStreak({ showBadge: true }))
+    setReadingBadge.mockResolvedValue(makeReadingStreak({ showBadge: true }))
     await press(wrapper)
 
     expect(toggle(wrapper).attributes('aria-checked')).toBe('true')
@@ -269,7 +269,7 @@ describe('Loyalty/ReadingStreak badge switch', () => {
     ['refusal', () => Promise.reject(new Error('gone'))],
   ])('leaves the next account alone when the %s arrives after a sign-out', async (_case, outcome) => {
     seed(makeReadingStreak())
-    apiMock.mockImplementation(async () => {
+    setReadingBadge.mockImplementation(async () => {
       useUserStore().clearAccountState()
       return outcome()
     })

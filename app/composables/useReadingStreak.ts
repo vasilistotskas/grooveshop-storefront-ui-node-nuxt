@@ -21,7 +21,8 @@ interface ReportedReading {
  */
 export function useReadingStreak() {
   const { loggedIn, user } = useUserSession()
-  const loyaltyOn = useStoreFeature('loyalty')
+  // Asks nothing of a store without the loyalty feature.
+  const { reportReadingDay } = useLoyalty()
   const settings = useLoyaltySettings()
   // The editor's preview and a share link are no reader's visit.
   const builderSurface = useBuilderSurface()
@@ -31,7 +32,7 @@ export function useReadingStreak() {
     if (import.meta.server || builderSurface) return
     const account = user.value?.id
     if (!loggedIn.value || account === undefined) return
-    if (!loyaltyOn.value || !settings.value?.streakPoints) return
+    if (!settings.value?.streakPoints) return
 
     const day = shopDay(Date.now())
     const before = reported.value.account === account ? reported.value : { account, refused: false }
@@ -39,7 +40,7 @@ export function useReadingStreak() {
     // Noted before it is sent, so a second article read meanwhile sends nothing.
     reported.value = { ...before, day }
     try {
-      await $api('/api/loyalty/streak/read', { method: 'POST' })
+      await reportReadingDay()
     }
     catch (error) {
       const status = statusOf(error)

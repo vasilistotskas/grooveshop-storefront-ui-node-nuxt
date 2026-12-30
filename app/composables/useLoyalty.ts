@@ -5,7 +5,8 @@
  * deduplication, and payload forwarding from server to client.
  *
  * Provides centralized access to loyalty summary, transactions, redemption,
- * product points preview and tiers list (the programme's figures are `useLoyaltySettings`).
+ * product points preview, tiers list and the daily reading reward's writes (the
+ * programme's figures are `useLoyaltySettings`).
  *
  * Nothing is requested on a store without the `loyalty` feature: every
  * fetch here passes it as `enabled`, so a caller that renders behind its
@@ -162,7 +163,33 @@ export const useLoyalty = () => {
     })
   }
 
+  /**
+   * Tells the store that the signed-in shopper has read an article today
+   * (`useReadingStreak` decides when to). Rejects on a failure.
+   */
+  const reportReadingDay = async (): Promise<void> => {
+    if (!loyaltyOn.value) return
+    await $api('/api/loyalty/streak/read', { method: 'POST' })
+  }
+
+  /**
+   * Shows the reading badge beside the shopper's comments, or hides it.
+   * Answers their streak as it is then, and `undefined` without the feature.
+   * Rejects on a failure.
+   */
+  const setReadingBadge = async (showBadge: boolean): Promise<ReadingStreak | undefined> => {
+    if (!loyaltyOn.value) return
+    return await $api<ReadingStreak>('/api/loyalty/streak/badge', {
+      method: 'PUT',
+      body: { showBadge },
+    })
+  }
+
   return {
+    // The daily reading reward's two writes
+    reportReadingDay,
+    setReadingBadge,
+
     // Data fetching methods (return useAsyncData results)
     fetchReferral,
     fetchSummary,
