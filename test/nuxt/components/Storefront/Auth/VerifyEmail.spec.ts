@@ -281,6 +281,7 @@ describe.each(trees(VerifyEmail, WebsideVerifyEmail))('$tree Storefront/Auth/Ver
   })
 
   it.each(['a code', 'a resend'])('asks no more codes once %s says that those of the day are used up, until the address is changed', async (from) => {
+    const warn = vi.spyOn(console, 'warn')
     emailVerify.mockRejectedValue(makeDailyLimitError())
     resendEmailVerificationCode.mockRejectedValue(makeDailyLimitError())
     const wrapper = await mountPage()
@@ -304,6 +305,8 @@ describe.each(trees(VerifyEmail, WebsideVerifyEmail))('$tree Storefront/Auth/Ver
     expect(wrapper.text()).not.toContain(title)
     expect(wrapper.text()).toContain('μέσα σε 5 λεπτά')
     expect(codeBoxes(wrapper)).toHaveLength(6)
+    // The form comes back beside the resend control, which starts over under a new key: the two must not share one.
+    expect(warn.mock.calls.filter(([text]) => String(text).includes('Duplicate keys'))).toEqual([])
   })
 
   it.each(['a code', 'a resend'])('leaves out a limit answered to %s after the address was changed', async (from) => {
