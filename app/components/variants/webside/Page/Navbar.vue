@@ -7,7 +7,7 @@ defineProps<{ hideFavourites?: boolean }>()
 const { user, loggedIn } = useUserSession()
 const { signOut } = useSignOut()
 const route = useRoute()
-const { t } = useStoreI18n('components/variants/webside/Page/Navbar')
+const { locale, t } = useStoreI18n('components/variants/webside/Page/Navbar')
 const tenantStore = useTenantStore()
 const localePath = useLocalePath()
 const { $routeBaseName } = useNuxtApp()
@@ -380,7 +380,10 @@ const items = computed(() => [
               relative grid items-center justify-center justify-items-center
             "
           >
-            <LazyWebsideLanguageSwitcher hydrate-on-interaction />
+            <LazyWebsideLanguageSwitcher
+              :key="locale"
+              hydrate-on-interaction
+            />
           </li>
           <li
             v-if="savedPostsServing && !hideFavourites"

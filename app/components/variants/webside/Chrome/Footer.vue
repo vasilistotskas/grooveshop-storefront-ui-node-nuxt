@@ -12,6 +12,7 @@ defineProps<{
 defineOptions({ inheritAttrs: false })
 
 const { isMobileOrTablet } = useDevice()
+const { locale } = useI18n({ useScope: 'global' })
 </script>
 
 <template>
@@ -24,7 +25,10 @@ const { isMobileOrTablet } = useDevice()
         lg:hidden
       "
     >
-      <LazyWebsideFooterNewsletter hydrate-on-visible />
+      <LazyWebsideFooterNewsletter
+        :key="locale"
+        hydrate-on-visible
+      />
     </div>
     <div
       v-if="!hideSocials"
@@ -38,12 +42,14 @@ const { isMobileOrTablet } = useDevice()
   </MobileOrTabletOnly>
   <LazyWebsideFooterMobile
     v-if="isMobileOrTablet"
+    :key="`mobile-${locale}`"
     :hide-hours="hideHours"
     :hide-payments="hidePayments"
     hydrate-on-visible
   />
   <LazyWebsideFooterDesktop
     v-else
+    :key="`desktop-${locale}`"
     :hide-intro="hideIntro"
     :hide-newsletter="hideNewsletter"
     :hide-socials="hideSocials"

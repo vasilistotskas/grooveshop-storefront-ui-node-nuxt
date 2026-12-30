@@ -29,7 +29,7 @@ const searchServing = useGatedRoute('/search')
 const tabBarCart = useTabBarCart()
 const savedPostsServing = useGatedRoute('/account/favourites/posts')
 const localePath = useLocalePath()
-const { t } = useStoreI18n('components/variants/webside/Builder/Navbar')
+const { locale, t } = useStoreI18n('components/variants/webside/Builder/Navbar')
 
 const handleScroll = () => {
   isScrolled.value = window.scrollY > 0
@@ -148,6 +148,7 @@ onMounted(() => {
                    flag, which the aria-label names. -->
               <LazyWebsideLanguageSwitcher
                 v-if="tenantStore.isMultilingual"
+                :key="locale"
                 hydrate-on-interaction
                 class="
                   max-sm:pe-3

@@ -42,7 +42,7 @@ defineProps<{
   scrollsAway?: boolean
 }>()
 
-const { t } = useStoreI18n('components/Chrome/Navbar')
+const { locale, t } = useStoreI18n('components/Chrome/Navbar')
 const route = useRoute()
 const localePath = useLocalePath()
 const { $routeBaseName } = useNuxtApp()
@@ -351,6 +351,7 @@ const appTitle = computed(() => tenantStore.storeName || '')
 
           <LazyLanguageSwitcher
             v-if="!hideLanguages && tenantStore.availableLocales.length > 1"
+            :key="locale"
             compact
             hydrate-on-interaction
             class="

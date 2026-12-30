@@ -22,6 +22,7 @@ import type { Storefront } from './storefront'
  */
 const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
 const WORDS = { above: 'Δωρεάν αποστολή από 50 €', below: 'Ευχαριστούμε που μας διαλέξατε' }
+const PHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
 const NEWEST = { mode: 'filter', ordering: 'newest', limit: 3 }
 const LABELS = ['Πάνω από το υποσέλιδο', 'Κάτω από το υποσέλιδο']
 const REGION = LABELS.map(label => `section[aria-label="${label}"]`).join(', ')
@@ -49,6 +50,7 @@ const FOOTERS = new Map<string, BuilderDocument>(Object.entries({
       node('store_menu', { menu: 'footer' }),
     ]),
   }),
+  bilingual: documentOf({ above: freeSection(WORDS.above, [node('language_select')]), menu: MENU }),
   today: documentOf({ menu: MENU }),
   // A newer storefront's footer and section, which this one leaves out.
   newer: documentOf({ later: { type: 'free_section@99', settings: {} }, menu: { ...MENU, type: 'footer_menu@99' } }),
@@ -72,7 +74,7 @@ const upstream: FakeDjangoHandler = (req, res, url) => {
     return
   }
   if (path === '/builder/published' && word === 'down') return sendJson(res, { detail: 'Down.' }, 503)
-  const saved = FOOTERS.get(word)
+  const saved = FOOTERS.get(word === 'bilingual-phone' ? 'bilingual' : word)
   if (path === '/builder/published' && saved) {
     return sendJson(res, { release: 1, locale: 'el', embeddedVideos: [], theme: null, pages: [], groups: { footer: { key: 'group:footer', version: 1, ...saved } } })
   }
@@ -89,8 +91,8 @@ afterAll(async () => {
   await storefront?.stop()
 })
 
-async function onPage<T>(design: Design, store: string, { width = 390, colorScheme = 'light' as 'light' | 'dark', path = '/contact' }, look: (page: Page) => Promise<T>): Promise<T> {
-  const visitor = await storefront.browser.newContext({ locale: 'el-GR', viewport: { width, height: 900 }, colorScheme, reducedMotion: 'reduce' })
+async function onPage<T>(design: Design, store: string, { width = 390, userAgent = undefined as string | undefined, colorScheme = 'light' as 'light' | 'dark', path = '/contact' }, look: (page: Page) => Promise<T>): Promise<T> {
+  const visitor = await storefront.browser.newContext({ userAgent, locale: 'el-GR', viewport: { width, height: 900 }, colorScheme, reducedMotion: 'reduce' })
   try {
     const page = await visitor.newPage()
     page.setDefaultTimeout(15000)
@@ -112,7 +114,60 @@ function served(design: Design, store: string, path: string) {
 /** The addresses the page links from its footer on, in the server's own HTML. */
 const linksIn = (html: string) => [...html.slice(html.indexOf('</main>')).matchAll(/<a[^>]* href="([^"]+)"/g)].map(([, href]) => href!)
 
+// Change language before scrolling down to either footer.
+it.each([
+  { width: 1440, store: 'today', userAgent: undefined },
+  { width: 390, store: 'empty', userAgent: PHONE },
+])('translates the unseen webside footer at $width px', async ({ width, store, userAgent }) => {
+  await onPage('webside', store, { width, userAgent, path: '/en/contact' }, async (page) => {
+    await page.locator('header').getByRole('button', { name: /Change language/ }).click()
+    await page.getByRole('option', { name: /Ελληνικά/i }).click()
+    await page.waitForURL(url => url.pathname === '/contact')
+    await page.locator('header nav[aria-label="Πλοήγηση"]').waitFor({ state: 'attached' })
+    expect(await page.locator('footer').textContent()).toContain('Με επιφύλαξη παντός δικαιώματος')
+    expect(await page.locator('[data-footer-newsletter]').first().textContent()).toContain('Μείνε ενημερωμένος')
+  })
+})
+
 describe.concurrent.each(DESIGNS)('the footer in the design %s', (design) => {
+  it.each(design === 'webside' ? [1440, 390] : [1440])('updates the untouched header at %i px when the shopper changes language in the footer', async (width) => {
+    const userAgent = width === 390 ? PHONE : undefined
+    await onPage(design, width === 390 ? 'bilingual-phone' : 'bilingual', { width, userAgent, path: '/en/contact' }, async (page) => {
+      const warnings: string[] = []
+      page.on('console', (message) => {
+        if (/hydrat/i.test(message.text())) warnings.push(message.text())
+      })
+      const footer = page.getByRole('region', { name: 'Above the footer' })
+      const header = page.locator('header')
+      const shown = design === 'default' ? 'el' : 'Ελληνικά'
+      const greek = header.getByRole('button', { name: `${shown}, Αλλαγή γλώσσας`, exact: true }).filter({ visible: true })
+      const english = header.getByRole('link', { name: 'EN, English' }).filter({ visible: true })
+      if (design === 'ekfyseosfyteias') {
+        await footer.getByRole('link', { name: 'EL, Ελληνικά' }).click()
+      }
+      else {
+        const chooser = footer.getByRole('button', { name: /Change language/ })
+        await chooser.scrollIntoViewIfNeeded()
+        // The store's free section hydrates on visibility. Wait for Vue's DOM listeners
+        // (runtime-dom patchEvent) before the first press in the footer.
+        await page.waitForFunction(button => Object.getOwnPropertySymbols(button).some(key => key.description === '_vei'), await chooser.elementHandle())
+        await chooser.click()
+        await page.getByRole('option', { name: /^el$|Ελληνικά/i }).click()
+      }
+      await page.waitForURL(url => url.pathname === '/contact')
+      const control = design === 'ekfyseosfyteias' ? english : greek
+      await control.waitFor()
+      expect(await control.getAttribute('aria-label')).toBe(design === 'ekfyseosfyteias' ? 'EN, English' : `${shown}, Αλλαγή γλώσσας`)
+      expect(await control.textContent()).toContain(design === 'ekfyseosfyteias' ? 'en' : shown)
+      await control.click()
+      if (design !== 'ekfyseosfyteias') {
+        await page.getByRole('option', { name: /^en$|English/i }).click()
+      }
+      await page.waitForURL('**/en/contact')
+      expect(warnings).toEqual([])
+    })
+  })
+
   it('takes the answers of a form beside it, under the footer\'s own document', async () => {
     const email = `${design}@example.com`
     await onPage(design, 'asks', {}, async (page) => {
