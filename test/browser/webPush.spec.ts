@@ -1,9 +1,12 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import type { BrowserContext, Page } from 'playwright-core'
+import type { BrowserContext, Locator, Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { makeOrder } from '../fixtures/order'
 import { sendJson } from '../helpers/e2e'
+import { AXE, DEVICES, SCHEMES, check, show } from './accessibility'
 import { accountStoreUpstream, signIn } from './accountStore'
 import { atRest } from './atRest'
+import { ORDERS, confirmed } from './checkoutStore'
 import { openLive } from './sectionsBelow'
 import { DESIGNS, faults } from './store'
 import { startStorefront } from './storefront'
@@ -20,6 +23,8 @@ import type { Storefront } from './storefront'
  * browser's own. A system notification cannot be pressed from a test, so the
  * press is a `notificationclick` the worker is given for that notification.
  */
+const SWITCH = 'Ειδοποιήσεις σε αυτή τη συσκευή'
+const OFFER = 'Μάθε πότε φτάνει η παραγγελία σου'
 const SUBSCRIPTION = { endpoint: 'https://push.example/browser', keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) } }
 
 /** What the fake Django was told, in the order it was told it. */
@@ -33,6 +38,7 @@ async function readBody(req: IncomingMessage): Promise<Record<string, unknown>> 
 
 function upstream(req: IncomingMessage, res: ServerResponse, url: URL): void {
   const path = url.pathname.replace('/api/v1', '')
+  if (path === `/order/uuid/${ORDERS.placed.uuid}`) return sendJson(res, makeOrder({ ...ORDERS.placed }))
   if (req.method !== 'POST' || !path.startsWith('/notification/push/')) return accountStoreUpstream(req, res, url)
   void readBody(req).then((body) => {
     told.push({ path, body })
@@ -135,13 +141,27 @@ async function press(visitor: BrowserContext) {
   })
 }
 
+/** Every finding axe has for `element` as it stands, light and dark, on a desktop and a phone. */
+async function findings(page: Page, element: Locator): Promise<string[]> {
+  await element.evaluate(node => node.setAttribute('data-under-test', ''))
+  const found: string[] = []
+  await page.evaluate(AXE)
+  for (const [device, viewport] of DEVICES) {
+    for (const scheme of SCHEMES) {
+      await show(page, viewport, scheme)
+      found.push(...(await check(page, `${device} ${scheme}`, '[data-under-test]')).findings.map(({ detail }) => `${device} ${scheme}: ${detail}`))
+    }
+  }
+  return found
+}
+
 describe('notices on a customer\'s device', () => {
   it.each(DESIGNS)('registers no worker on a page load in the design %s', async (design) => {
     const { visitor, at } = await shopper(design)
     const home = await openLive(visitor, at('/'))
     await atRest(home)
     const settings = await openLive(visitor, at('/account/notifications'))
-    await settings.getByRole('switch', { name: 'Ειδοποιήσεις σε αυτή τη συσκευή' }).waitFor()
+    await settings.getByRole('switch', { name: SWITCH }).waitFor()
     await atRest(settings)
 
     expect([await workers(home), await workers(settings)]).toEqual([0, 0])
@@ -154,7 +174,7 @@ describe('notices on a customer\'s device', () => {
     told.length = 0
     const { visitor, at } = await shopper(design)
     const page = await openLive(visitor, at('/account/notifications'))
-    const toggle = page.getByRole('switch', { name: 'Ειδοποιήσεις σε αυτή τη συσκευή' })
+    const toggle = page.getByRole('switch', { name: SWITCH })
 
     await toggle.click()
 
@@ -180,6 +200,43 @@ describe('notices on a customer\'s device', () => {
     expect([...faults]).toEqual([])
     await visitor.close()
   }, 60_000)
+
+  it.each(['default', 'webside'] as const)('has no accessibility finding on the card, off and with this device listed, in the design %s', async (design) => {
+    told.length = 0
+    const { visitor, at } = await shopper(design)
+    const page = await openLive(visitor, at('/account/notifications'))
+    const toggle = page.getByRole('switch', { name: SWITCH })
+    await toggle.waitFor()
+    const card = page.locator('#main-content section').filter({ has: toggle })
+    expect(await findings(page, card)).toEqual([])
+
+    await toggle.click()
+
+    await page.getByText('Αυτή η συσκευή').waitFor()
+    await vi.waitFor(async () => expect(await toggle.getAttribute('aria-checked')).toBe('true'), { timeout: 10_000 })
+    expect(await findings(page, card)).toEqual([])
+    expect([...faults]).toEqual([])
+    await visitor.close()
+  }, 90_000)
+
+  it.each(['default', 'webside'] as const)('offers notices below the order, inside a phone\'s screen and with no accessibility finding, in the design %s', async (design) => {
+    const { visitor, at } = await shopper(design)
+    const page = await visitor.newPage()
+    await page.setViewportSize(DEVICES[1][1])
+    await page.goto(at(`/checkout/success/${ORDERS.placed.uuid}`))
+    await confirmed(page)
+    await page.getByText(OFFER).waitFor()
+    await atRest(page)
+    const offer = page.locator('#main-content [data-slot="root"]').filter({ hasText: OFFER }).last()
+    const [box, number] = await Promise.all([offer.boundingBox(), page.locator('#main-content').getByText(`#${ORDERS.placed.id}`).first().boundingBox()])
+    expect(box!.y).toBeGreaterThan(number!.y + number!.height)
+    expect(box!.x).toBeGreaterThan(0)
+    expect(box!.x + box!.width).toBeLessThan(DEVICES[1][1].width)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(DEVICES[1][1].width)
+    expect(await findings(page, offer)).toEqual([])
+    expect([...faults]).toEqual([])
+    await visitor.close()
+  }, 90_000)
 
   it.each(DESIGNS)('serves the worker to be asked about again every time, in the design %s', async (design) => {
     const { statusCode, headers } = await storefront.request(design, '/push-sw.js')

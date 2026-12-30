@@ -60,6 +60,7 @@ beforeEach(() => {
 
 afterEach(() => {
   removeFakePush()
+  useTextOverrides().value = undefined
 })
 
 async function mountSettings() {
@@ -99,6 +100,18 @@ describe('Account/Notifications/PushSettings', () => {
     expect(theSwitch(wrapper).attributes('aria-checked')).toBe('false')
     expect(push.requestPermission).not.toHaveBeenCalled()
     expect(push.register).not.toHaveBeenCalled()
+  })
+
+  it('takes a store\'s title, and never its words for what is sent or for the switch', async () => {
+    fakePush()
+    useTextOverrides().value = { el: { 'components/Account/Notifications/PushSettings': { title: 'Τίτλος του καταστήματος', lead: 'Και προσφορές.', switch: 'Προσφορές' } } }
+
+    const wrapper = await mountSettings()
+
+    expect(wrapper.get('h2').text()).toBe('Τίτλος του καταστήματος')
+    expect(wrapper.text()).toContain(copy.lead)
+    expect(wrapper.text()).toContain(copy.switch)
+    expect(wrapper.text()).not.toContain('Και προσφορές.')
   })
 
   it('switches this browser on from a press, and lists it', async () => {
@@ -220,6 +233,17 @@ describe('Account/Notifications/PushSettings', () => {
       expect(push.subscription).toBeNull()
       expect(theSwitch(wrapper).attributes('aria-checked')).toBe('false')
       expect(wrapper.findAll('li')).toHaveLength(0)
+    })
+
+    it('drops a device the store no longer has, without a complaint', async () => {
+      fakePush().seed()
+      api.routes({ [DEVICES]: [device(1, { current: true }), PHONE], [`${DEVICES}/2`]: failWith(404) })
+      const wrapper = await mountSettings()
+
+      await press(wrapper, button(wrapper, t('devices.remove_named', { device: 'Safari' })))
+
+      expect(wrapper.findAll('li')).toHaveLength(1)
+      expect(toastAdd).not.toHaveBeenCalled()
     })
 
     it('keeps a device the store could not remove, and says so', async () => {

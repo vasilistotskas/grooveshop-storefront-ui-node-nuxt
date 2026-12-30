@@ -74,6 +74,19 @@ export const LOCKED_TEXTS: readonly LockedTextRule[] = [
     reason: 'Reading badge consent',
   },
   {
+    // Consent to notices on the customer's own device: what the account's
+    // card and the offer after a purchase say is sent, and the card's switch
+    // that accepts it. A reworded one could promise, or allow, something else.
+    namespace: component('Account/Notifications/PushSettings'),
+    key: /^(?:lead|switch)$/,
+    reason: 'Web push consent',
+  },
+  {
+    namespace: component('Checkout/SuccessPushOffer'),
+    key: /^lead$/,
+    reason: 'Web push consent',
+  },
+  {
     // The reminder of the legal guarantee and the EU notice it opens
     // (Directive 2011/83 art. 6(1)(l) and 22a; Regulation (EU) 2025/1960,
     // whose notice no one may edit): its line, its title and its text.

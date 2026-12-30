@@ -213,7 +213,13 @@ export function useWebPush() {
 
   /** Removes one device; this browser's subscription goes with it. Rejects when Django does. */
   async function remove(device: PushDevice): Promise<void> {
-    await $api(`/api/notification/push/devices/${device.id}`, { method: 'DELETE' })
+    try {
+      await $api(`/api/notification/push/devices/${device.id}`, { method: 'DELETE' })
+    }
+    catch (error) {
+      // Gone already: Django also ends a device on its own (a changed email, an expired subscription).
+      if (statusOf(error) !== 404) throw error
+    }
     if (device.current) {
       await dropPushSubscription()
       status.value = 'off'

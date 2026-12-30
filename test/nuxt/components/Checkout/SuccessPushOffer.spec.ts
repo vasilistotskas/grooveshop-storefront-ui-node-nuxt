@@ -44,6 +44,7 @@ beforeEach(() => {
 
 afterEach(() => {
   removeFakePush()
+  useTextOverrides().value = undefined
 })
 
 async function mountOffer() {
@@ -70,6 +71,17 @@ describe('Checkout/SuccessPushOffer', () => {
     expect(push.requestPermission).not.toHaveBeenCalled()
     expect(push.register).not.toHaveBeenCalled()
     expect(api).not.toHaveBeenCalled()
+  })
+
+  it('takes a store\'s title, and never its words for what is sent', async () => {
+    fakePush()
+    useTextOverrides().value = { el: { 'components/Checkout/SuccessPushOffer': { title: 'Τίτλος του καταστήματος', lead: 'Και προσφορές.' } } }
+
+    const wrapper = await mountOffer()
+
+    expect(wrapper.text()).toContain('Τίτλος του καταστήματος')
+    expect(wrapper.text()).toContain(copy.lead)
+    expect(wrapper.text()).not.toContain('Και προσφορές.')
   })
 
   it.each([

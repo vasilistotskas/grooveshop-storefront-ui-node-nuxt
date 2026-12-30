@@ -728,6 +728,8 @@ Order, parcel and back-in-stock notices on a signed-in customer's own browser, i
 
 **One composable says what a browser can do** (`useWebPush`): `unavailable`, `homeScreen` (iPhone or iPad in a normal tab), `refused`, `off`, `on`, `busy`. A component draws from that state and never reads `Notification` or `PushManager` itself. It is drawn twice, by one shared component each: the settings card (`Account/Notifications/PushSettings`, on the account's Notifications page) and the one offer after a purchase (`Checkout/SuccessPushOffer`, below the order's own news; closing it is stored nowhere, and a browser that refused is not asked again).
 
+What each of the two says is sent is what the shopper's permission rests on: the card's `lead` and `switch` and the offer's `lead` are locked (`LOCKED_TEXTS`), titles and buttons are the store's to reword. A new kind of notice changes both sentences.
+
 **Never without a press.** The browser's question is asked, and the worker registered, only by `enable` from a click, with nothing awaited before `Notification.requestPermission()` (Safari shows the question only while the press counts). No page load registers the worker. `resend` sends again only what the browser already holds.
 
 **The browser and Django never disagree.** A subscription Django refuses is taken back; one made with another key than `vapidPublicKey` is dropped and made again; the settings page sends again one Django no longer lists. Django removes every device of an account on a password or email change, so the browser that stays signed in sends its subscription again where that change answers (`useVerifyEmail`, `useEmailAddresses`).
