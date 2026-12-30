@@ -24,7 +24,7 @@ const status = computed(() => STATUS[autosave.overall])
 <template>
   <div
     v-if="store.canEdit"
-    class="flex items-center gap-1"
+    class="flex min-w-0 items-center gap-1"
   >
     <UTooltip
       :text="t('undo')"
@@ -52,32 +52,55 @@ const status = computed(() => STATUS[autosave.overall])
         @click="() => { store.redo() }"
       />
     </UTooltip>
-    <span
-      role="status"
-      class="ms-1 flex items-center gap-1 text-sm whitespace-nowrap text-toned"
-    >
-      <UIcon
-        :name="status.icon"
-        class="size-4 shrink-0"
-        :class="[status.tone, autosave.overall === 'saving' ? `
-          animate-spin
-          motion-reduce:animate-none
-        ` : '', autosave.overall === 'failed' && 'max-sm:hidden']"
-      />
-      <span class="max-md:sr-only">{{ t(`status.${autosave.overall}`) }}</span>
-    </span>
+    <!-- Where the bar has no room for their texts, the status and Retry are icons: the tooltips keep what they say. -->
+    <UTooltip :text="t(`status.${autosave.overall}`)">
+      <span
+        role="status"
+        tabindex="0"
+        class="
+          ms-1 flex min-w-0 items-center gap-1 rounded-sm text-sm
+          whitespace-nowrap text-toned outline-primary
+          focus-visible:outline-2
+        "
+      >
+        <UIcon
+          :name="status.icon"
+          class="size-4 shrink-0"
+          :class="[status.tone, autosave.overall === 'saving' ? `
+            animate-spin
+            motion-reduce:animate-none
+          ` : '', autosave.overall === 'failed' && 'max-sm:hidden']"
+        />
+        <span
+          class="
+            truncate
+            max-md:sr-only
+            @max-[33rem]/actions:sr-only
+          "
+        >{{ t(`status.${autosave.overall}`) }}</span>
+      </span>
+    </UTooltip>
     <!-- On a phone it stands for the status too, whose icon leaves it the room. -->
-    <UButton
+    <UTooltip
       v-if="autosave.overall === 'failed'"
-      color="error"
-      variant="outline"
-      size="sm"
-      icon="i-lucide-rotate-cw"
-      :aria-label="t('retry')"
-      @click="autosave.retry"
+      :text="t('retry')"
     >
-      <span class="max-sm:hidden">{{ t('retry') }}</span>
-    </UButton>
+      <UButton
+        color="error"
+        variant="outline"
+        size="sm"
+        icon="i-lucide-rotate-cw"
+        :aria-label="t('retry')"
+        @click="autosave.retry"
+      >
+        <span
+          class="
+            max-sm:hidden
+            @max-[53rem]/actions:hidden
+          "
+        >{{ t('retry') }}</span>
+      </UButton>
+    </UTooltip>
   </div>
 </template>
 
