@@ -26,12 +26,14 @@ import labels from '~/builder/labels/el.json'
 import { componentTexts } from '~~/test/helpers/componentTexts'
 import assistantSource from '~/components/Builder/Assistant.vue?raw'
 import newPageSource from '~/components/Builder/NewPage.vue?raw'
+import fieldSource from '~/components/Builder/ReferenceField.vue?raw'
 import pageSettingsSource from '~/components/Builder/PageSettings.vue?raw'
 import themePanelSource from '~/components/Builder/ThemePanel.vue?raw'
 import { useBuilderAssistantStore } from '~/stores/builderAssistant'
 import type { PublishProblem } from '~~/shared/openapi/types.gen'
 import { makeBuilderDocumentInvalidError, makeBuilderDocumentRow, makeBuilderProblem } from '~~/test/fixtures/builderDocument'
 import { makeEmptyBrandGuide } from '~~/test/fixtures/brandGuide'
+import plan from '~~/test/fixtures/gateway/builderPlan.json'
 
 /**
  * The page editor around a signed-in staff member: it opens the page the
@@ -40,6 +42,10 @@ import { makeEmptyBrandGuide } from '~~/test/fixtures/brandGuide'
  * the selection in the address, and switches pages from the top bar.
  */
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
+/** The browser's own work on a picture a person gives. */
+const { measure, draw } = vi.hoisted(() => ({ measure: vi.fn(), draw: vi.fn() }))
+mockNuxtImport('measureReferenceImage', () => measure)
+mockNuxtImport('drawReferenceTiles', () => draw)
 /** The size of the preview's pane, for a test that measures in it: happy-dom lays nothing out. */
 const pane = vi.hoisted(() => ({ size: undefined as { width: number, height: number } | undefined }))
 mockNuxtImport('useElementSize', original => (...given: Parameters<typeof original>) => {
@@ -2839,6 +2845,102 @@ describe('the store\'s own pages', () => {
     await vi.waitFor(() => expect(document.body.textContent).toContain('Ένα κατάστημα έχει έως 100 σελίδες.'))
 
     expect(useRoute().query.doc).toBeUndefined()
+  })
+
+  describe('from a design the person gives', () => {
+    const KEY = 'page:our-story'
+    const READY = { available: true, settingsUrl: null, budget: { exhausted: false, resetsAt: '2026-12-01T00:00:00+02:00' } }
+    const created = detail(KEY, 'page', { settings: { seoTitle: 'Η ιστορία μας' }, sections: {}, order: [] })
+    const made = { '/api/builder/assistant': READY, [`${documentUrl(KEY)}/draft`]: created, [documentUrl(KEY)]: created }
+    const fetchMock = vi.fn<typeof fetch>()
+    const reads = (...events: [string, unknown][]) => new Response(
+      events.map(([event, data]) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`).join(''),
+      { status: 200, headers: { 'Content-Type': 'text/event-stream' } },
+    )
+    const start = () => [...dialog().querySelectorAll('label')].find(item => item.textContent?.includes(newPage.t('start.reference.label')))
+    const writes = () => api.callsTo('/api/builder/documents/*').filter(call => call.options?.method === 'PUT').map(({ url }) => url)
+
+    beforeEach(() => {
+      vi.stubGlobal('fetch', fetchMock)
+      measure.mockResolvedValue({ width: 1000, height: 1000 })
+      draw.mockResolvedValue([{ mediaType: 'image/png', data: 'AAAA' }])
+    })
+
+    async function choose() {
+      serve(made)
+      const wrapper = await open()
+      await fill(wrapper, 'Η ιστορία μας', 'our-story')
+      start()!.querySelector<HTMLElement>('[role="radio"]')!.click()
+      await flushPromises()
+      return wrapper
+    }
+
+    async function give() {
+      window.dispatchEvent(Object.assign(new Event('paste', { cancelable: true }), { clipboardData: { files: [new File(['x'], 'σχέδιο.png', { type: 'image/png' })] } }))
+      await flushPromises()
+    }
+
+    it('makes the empty page, opens it and shows the plan in the assistant, with nothing built', async () => {
+      await choose()
+      await give()
+      fetchMock.mockResolvedValueOnce(reads(['plan', plan], ['done', {}]))
+      serve(made, [...LIST, row(KEY, 'page')])
+
+      dialogButton(newPage.t('create')).click()
+      await navigated(() => expect(useRoute().query.doc).toBe(KEY))
+      await vi.waitFor(() => expect(useBuilderAssistantStore().review?.documentKey).toBe(KEY))
+
+      expect(writes()).toEqual([`${documentUrl(KEY)}/draft`])
+      expect(api.callsTo(`${documentUrl(KEY)}/draft`)[0]!.options.body).toEqual({ draft: { sections: {}, order: [], settings: { seoTitle: 'Η ιστορία μας' } }, i18n: {} })
+      expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['/api/builder/assistant/plan'])
+      expect(JSON.parse(String(fetchMock.mock.calls[0]![1]!.body))).toMatchObject({ documentKey: KEY, references: { textsAreMine: false } })
+      expect(useBuilderAssistantStore().open).toBe(true)
+    })
+
+    it('keeps the empty page when the design is not read, says why, and reads it again without a second page', async () => {
+      const wrapper = await choose()
+      await give()
+      fetchMock.mockResolvedValueOnce(reads(['error', { message: 'x', code: 'provider_error' }]))
+      serve(made, [...LIST, row(KEY, 'page')])
+      const words = componentTexts(assistantSource, 'Assistant.vue')
+
+      dialogButton(newPage.t('create')).click()
+      await navigated(() => expect(useRoute().query.doc).toBe(KEY))
+      await vi.waitFor(() => expect(wrapper.text()).toContain(words.t('error.codes.provider_error')))
+      expect(useBuilderEditorStore().opened[KEY]!.copy.draft.order).toEqual([])
+
+      fetchMock.mockResolvedValueOnce(reads(['plan', plan], ['done', {}]))
+      await wrapper.findAll('button').find(item => item.text() === words.t('error.retry'))!.trigger('click')
+      await vi.waitFor(() => expect(useBuilderAssistantStore().review?.documentKey).toBe(KEY))
+
+      expect(writes()).toEqual([`${documentUrl(KEY)}/draft`])
+    })
+
+    it('makes no page without a design, nor with a picture that cannot be sent', async () => {
+      await choose()
+
+      dialogButton(newPage.t('create')).click()
+      await vi.waitFor(() => expect(dialog().textContent).toContain(newPage.t('errors.referenceRequired')))
+      await give()
+      draw.mockResolvedValue(undefined)
+      dialogButton(newPage.t('create')).click()
+      await vi.waitFor(() => expect(dialog().textContent).toContain(componentTexts(fieldSource, 'ReferenceField.vue').t('problems.imageBroken')))
+
+      expect(writes()).toEqual([])
+      expect(fetchMock).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      ['without an AI profile', { ...READY, available: false }],
+      ['whose month\'s budget is used up', { ...READY, budget: { ...READY.budget, exhausted: true } }],
+    ])('is no choice in a store %s', async (_which, state) => {
+      serve({ ...made, '/api/builder/assistant': state })
+      const wrapper = await open()
+      await fill(wrapper, '', '')
+
+      expect(start()).toBeUndefined()
+      expect(dialog().querySelectorAll('[role="radio"]')).toHaveLength(1 + Object.keys(labels.pageDesigns).length)
+    })
   })
 
   it('offers STAFF no new page', async () => {

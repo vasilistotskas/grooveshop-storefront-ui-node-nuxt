@@ -12,13 +12,18 @@ import type { FormError, FormSubmitEvent } from '@nuxt/ui'
  * The page starts empty or from one of the ready designs
  * (`builderPageDesigns`), drawn as a schematic of its sections and, when
  * asked for, as the store itself would draw it, in the editor's own canvas.
- * Either way it goes live when it is published.
+ * Or the assistant plans it from a design the person gives
+ * (`useBuilderReference`), while the store can use it: the empty page is made
+ * and opened, and the assistant's panel reads the design for it and shows the
+ * plan. Reading it again is the panel's, so no second page is ever made.
+ * However it starts, it goes live when it is published.
  */
 const { t } = useStoreI18n('components/Builder/NewPage')
 const store = useBuilderEditorStore()
+const assistant = useBuilderAssistantStore()
 const tenantStore = useTenantStore()
 const { openDocument } = useBuilderEditorView()
-const { pageDesignLabel, pageDesignDescription, windowLabel } = useBuilderLabels()
+const { pageDesignLabel, pageDesignDescription, windowLabel, designAsk } = useBuilderLabels()
 // On a phone the dialog takes the whole screen, as the library's: a centred one taller than the screen clips its own title.
 const { isMobile } = useDevice()
 const { notify } = useApiError()
@@ -29,12 +34,23 @@ const open = defineModel<boolean>('open', { default: false })
 const creating = ref(false)
 /** No design: the page starts empty. */
 const EMPTY = 'empty'
+/** From pictures or an HTML file, by the assistant. */
+const REFERENCE = 'reference'
 const state = reactive({ title: '', address: '', design: EMPTY })
 
-const starts = computed(() => [
+const reference = useBuilderReference()
+const fromReference = computed(() => state.design === REFERENCE)
+// The month's budget can run out while the dialog is open.
+watch(() => assistant.readsDesigns, (reads) => {
+  if (!reads && fromReference.value) state.design = EMPTY
+})
+
+const starts = computed<{ value: string, label: string, description: string, sections: string[], icon?: string }[]>(() => [
   { value: EMPTY, label: t('start.empty.label'), description: t('start.empty.description'), sections: [] },
   ...[...builderPageDesigns].map(([name, design]) =>
     ({ value: name, label: pageDesignLabel(name), description: pageDesignDescription(name), sections: builderDesignSections(design) })),
+  // Last, so that what it asks for stands right under it.
+  ...(assistant.readsDesigns ? [{ value: REFERENCE, label: t('start.reference.label'), description: t('start.reference.description'), sections: [], icon: 'i-lucide-images' }] : []),
 ])
 
 /** The page the chosen design makes in this store; none for an empty one. */
@@ -75,18 +91,38 @@ function validate(values: Partial<typeof state>): FormError[] {
   }
   else if (!isCustomPageSlug(address)) errors.push({ name: 'address', message: t('errors.addressReserved') })
   else if (store.documents.some(document => document.key === builderDocumentKey('page', address))) errors.push({ name: 'address', message: t('errors.addressTaken') })
+  if (fromReference.value && reference.empty.value) errors.push({ name: 'design', message: t('errors.referenceRequired') })
   return errors
+}
+
+/** Whether the dialog leaves the person in the assistant, which reads their design, and not on the button that opened it. */
+let toAssistant = false
+function onCloseAutoFocus(event: Event): void {
+  if (!toAssistant) return
+  toAssistant = false
+  event.preventDefault()
+  assistant.show()
 }
 
 async function create(event: FormSubmitEvent<typeof state>): Promise<void> {
   creating.value = true
   try {
+    // Drawn before the page is made: a picture that cannot be sent leaves the form as it is, with why.
+    const design = fromReference.value ? await reference.prepare() : undefined
+    if (fromReference.value && !design) return
     const key = await store.createPage(event.data.address, event.data.title.trim(), start.value)
     open.value = false
     state.title = ''
     state.address = ''
     state.design = EMPTY
+    reference.clear()
     await openDocument(key)
+    if (design) {
+      assistant.reset()
+      assistant.open = true
+      toAssistant = true
+      void assistant.readDesign(key, design, designAsk('read'))
+    }
   }
   catch (error) {
     notify('builder:create_page', error, { title: t('failed'), reason: builderRefusalOf(error) })
@@ -103,6 +139,7 @@ async function create(event: FormSubmitEvent<typeof state>): Promise<void> {
     :title="windowLabel('newPage')"
     :description="t('description')"
     :fullscreen="isMobile"
+    :content="{ onCloseAutoFocus }"
     :ui="{ content: 'sm:max-w-3xl' }"
   >
     <template
@@ -161,7 +198,7 @@ async function create(event: FormSubmitEvent<typeof state>): Promise<void> {
         <UFormField
           name="design"
           :label="t('start.label')"
-          :help="t('start.help')"
+          :help="fromReference ? undefined : t('start.help')"
         >
           <URadioGroup
             v-model="state.design"
@@ -173,14 +210,23 @@ async function create(event: FormSubmitEvent<typeof state>): Promise<void> {
             <template #label="{ item }">
               <span
                 class="
-                  row-span-2 block w-16 self-start overflow-hidden rounded-sm
-                  bg-muted ring ring-default
+                  relative row-span-2 block w-16 self-start overflow-hidden
+                  rounded-sm bg-muted ring ring-default
                 "
-              ><BuilderSchematic :type="item.sections" /></span>
+              ><BuilderSchematic :type="item.sections" /><UIcon
+                v-if="item.icon"
+                :name="item.icon"
+                class="absolute inset-0 m-auto size-6 text-muted"
+              /></span>
               <span>{{ item.label }}</span>
             </template>
           </URadioGroup>
         </UFormField>
+        <BuilderReferenceField
+          v-if="fromReference"
+          :reference="reference"
+          :disabled="creating"
+        />
         <UButton
           v-if="preview"
           icon="i-lucide-eye"
@@ -248,12 +294,16 @@ el:
     addressStart: Η διεύθυνση ξεκινά με γράμμα ή αριθμό, όχι με παύλα.
     addressReserved: Αυτή τη διεύθυνση τη χρησιμοποιεί ήδη το κατάστημα. Διαλέξτε άλλη.
     addressTaken: Υπάρχει ήδη σελίδα με αυτή τη διεύθυνση.
+    referenceRequired: Προσθέστε από κάτω μια εικόνα ή ένα αρχείο HTML.
   start:
     label: Ξεκινήστε από
     help: Τα κείμενα ενός σχεδίου είναι οδηγίες προς εσάς. Αλλάξτε τα πριν δημοσιεύσετε.
     empty:
       label: Κενή σελίδα
       description: Προσθέτετε μόνοι σας κάθε ενότητα.
+    reference:
+      label: Εικόνα ή αρχείο HTML
+      description: Ο βοηθός AI διαβάζει το σχέδιό σας και προτείνει τις ενότητες. Τίποτα δεν φτιάχνεται πριν το εγκρίνετε.
   preview:
     open: Δείτε το στο κατάστημά σας
     description: Στα δικά σας χρώματα, με δικά μας κείμενα. Δεν έχει δημιουργηθεί ακόμη τίποτα.
@@ -275,12 +325,16 @@ en:
     addressStart: The address starts with a letter or a digit, not a hyphen.
     addressReserved: The store already uses this address. Choose another one.
     addressTaken: There is already a page at this address.
+    referenceRequired: Add a picture or an HTML file below.
   start:
     label: Start from
     help: A design's texts are notes to you. Change them before you publish.
     empty:
       label: An empty page
       description: You add every section yourself.
+    reference:
+      label: A picture or an HTML file
+      description: The AI assistant reads your design and proposes the sections. Nothing is built before you approve it.
   preview:
     open: See it in your store
     description: In your own colours, with our texts. Nothing has been created yet.

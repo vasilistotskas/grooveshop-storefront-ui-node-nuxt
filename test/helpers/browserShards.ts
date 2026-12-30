@@ -55,6 +55,7 @@ export const SECONDS: Readonly<Record<string, number>> = {
   'formPages': 34,
   'checkoutPayment': 32,
   'pageTrail': 28,
+  'designPlan': 30,
   'earlyPress': 28,
   'footer': 27,
   'sharePreview': 26,

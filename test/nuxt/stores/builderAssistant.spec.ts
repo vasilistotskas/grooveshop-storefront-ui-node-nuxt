@@ -8,6 +8,7 @@ import { setNodeSetting } from '~/utils/builderWorkingCopy'
 import { staticChildId } from '~~/shared/builder/staticParts'
 import { failWith } from '~~/test/helpers/api'
 import { makeBuilderDocumentRow } from '~~/test/fixtures/builderDocument'
+import plan from '~~/test/fixtures/gateway/builderPlan.json'
 
 /**
  * The editor's assistant: what it sends, how it reads the stream, and how a
@@ -645,5 +646,162 @@ describe('ideas', () => {
     expect(assistant.ideas).toBeUndefined()
     expect(assistant.preview).toBeUndefined()
     expect(editor.opened[HOME]!.copy.draft.sections.hero!.settings.heading).toBe('Μεγάλος τίτλος')
+  })
+})
+
+describe('a page planned from a design', () => {
+  const REFERENCE = { images: [{ mediaType: 'image/png' as const, data: 'iVBORw0KGgo=' }], html: '<h1>Γεια</h1>', textsAreMine: true }
+  const plans = (data: unknown = plan) => stream(sse([
+    ['tool', { name: 'propose_page_plan', status: 'running' }],
+    ['tool', { name: 'propose_page_plan', status: 'done' }],
+    ['plan', data],
+    ['done', {}],
+  ]))
+  const refuses = (code: string) => stream(sse([['error', { message: 'x', code }]]))
+  /** The page with the plan's section added, as a build answers it. */
+  const built = () => turn([], { draft: { ...draft, sections: { ...draft.sections, faq: { type: 'faq@1', settings: {} } }, order: [...draft.order, 'faq'] }, i18n: {} })
+
+  async function planned() {
+    const opened = await open()
+    fetchMock.mockResolvedValueOnce(plans())
+    await opened.assistant.readDesign(HOME, REFERENCE, 'Διάβασε το')
+    return opened
+  }
+
+  it('asks the plan\'s own route with the design and nothing of the page, and holds the plan for review with nothing changed', async () => {
+    const { editor, assistant } = await planned()
+
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['/api/builder/assistant/plan'])
+    expect(requestBody()).toEqual({ documentKey: HOME, mode: 'plan', message: 'Διάβασε το', references: REFERENCE, locale: 'el' })
+    expect(assistant.review).toMatchObject({ ...plan, documentKey: HOME })
+    expect(assistant.design).toBeUndefined()
+    expect(assistant.changes).toEqual([])
+    expect(editor.opened[HOME]!.copy.draft).toEqual(draft)
+    expect(api.callsTo(DRAFT)).toHaveLength(0)
+  })
+
+  it('builds the plan as the person left it, through a change they keep or undo, and sends it with later asks but never the pictures', async () => {
+    const { assistant } = await planned()
+    assistant.planSections(assistant.review!.sections.toReversed())
+    fetchMock.mockResolvedValueOnce(built())
+
+    await assistant.buildPlan('Φτιάξ\' τη')
+
+    const left = { ...plan, sections: plan.sections.toReversed() }
+    expect(fetchMock.mock.lastCall![0]).toBe('/api/builder/assistant')
+    expect(requestBody()).toMatchObject({ documentKey: HOME, nodeId: null, mode: 'change', message: 'Φτιάξ\' τη' })
+    expect(requestBody().plan).toEqual(left)
+    expect(assistant.review).toBeUndefined()
+    expect(assistant.changes).toMatchObject([{ kind: 'added', nodeId: 'faq' }])
+    expect(api.callsTo(DRAFT)).toHaveLength(0)
+    await assistant.keep()
+    expect(api.callsTo(DRAFT)).toHaveLength(1)
+
+    fetchMock.mockResolvedValueOnce(turn())
+    await assistant.ask('Πιο σύντομο', hero)
+    expect(requestBody().plan).toEqual(left)
+    expect(JSON.stringify(requestBody())).not.toContain(REFERENCE.images[0]!.data)
+    fetchMock.mockResolvedValueOnce(turn())
+    await assistant.ask('Ιδέες', hero, 'ideas')
+    expect(requestBody()).not.toHaveProperty('plan')
+  })
+
+  it.each([
+    ['failed', () => fetchMock.mockResolvedValueOnce(refuses('turn_timeout')), 'turn_timeout'],
+    ['answered in words alone', () => fetchMock.mockResolvedValueOnce(stream(sse([['delta', { text: 'Δεν μπορώ.' }], ['done', {}]]))), undefined],
+  ])('gives the plan back to review when its build %s', async (_how, answers, code) => {
+    const { assistant } = await planned()
+    const reviewed = assistant.review
+    answers()
+
+    await assistant.buildPlan('Φτιάξ\' τη')
+
+    expect(assistant.failure?.code).toBe(code)
+    expect(assistant.review).toEqual(reviewed)
+  })
+
+  it('builds nothing of a plan with no section left, and takes no ask while a plan waits', async () => {
+    const { assistant } = await planned()
+
+    await assistant.ask('Πιο σύντομο', hero)
+    assistant.planSections([])
+    await assistant.buildPlan('Φτιάξ\' τη')
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(assistant.messages).toHaveLength(2)
+  })
+
+  it('keeps the design of a reading that failed and reads it again for the same page, in place of the first try', async () => {
+    const { assistant } = await open()
+    fetchMock.mockResolvedValueOnce(refuses('provider_error'))
+    await assistant.readDesign('page:new', REFERENCE, 'Διάβασε το')
+    expect(assistant.failure).toMatchObject({ code: 'provider_error' })
+    expect(assistant.review).toBeUndefined()
+    const first = requestBody()
+
+    fetchMock.mockResolvedValueOnce(plans())
+    await assistant.retryOnCurrent()
+
+    expect(requestBody()).toEqual(first)
+    expect(assistant.messages.map(({ role }) => role)).toEqual(['user', 'assistant'])
+    expect(assistant.failure).toBeUndefined()
+    expect(assistant.review?.documentKey).toBe('page:new')
+    expect(api.callsTo('/api/builder/documents/*').filter(call => call.options?.method === 'PUT')).toHaveLength(0)
+  })
+
+  it.each([
+    ['holds a section this editor cannot name', { ...plan, sections: [{ ...plan.sections[0]!, type: 'carousel_of_doom' }] }, 'plan_invalid'],
+    ['is not a plan', { sections: 'x' }, 'turn_failed'],
+  ])('refuses a plan that %s', async (_what, data, code) => {
+    const { assistant } = await open()
+    fetchMock.mockResolvedValueOnce(plans(data))
+
+    await assistant.readDesign(HOME, REFERENCE, 'Διάβασε το')
+
+    expect(assistant.review).toBeUndefined()
+    expect(assistant.failure).toEqual({ code })
+  })
+
+  it('takes a reading that ended with no plan as failed', async () => {
+    const { assistant } = await open()
+    fetchMock.mockResolvedValueOnce(stream(sse([['done', {}]])))
+
+    await assistant.readDesign(HOME, REFERENCE, 'Διάβασε το')
+
+    expect(assistant.failure).toEqual({ code: 'turn_failed' })
+  })
+
+  it.each([['stopped', 'stop'], ['left', 'reset']] as const)('ends the stream when %s, and lets the design go', async (_how, end) => {
+    const { assistant } = await open()
+    let signal: AbortSignal | undefined
+    fetchMock.mockImplementationOnce((_url, init) => new Promise((_resolve, reject) => {
+      signal = init!.signal!
+      signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')))
+    }))
+
+    const reading = assistant.readDesign(HOME, REFERENCE, 'Διάβασε το')
+    expect(assistant.working).toEqual({ documentKey: HOME, nodeId: null })
+    assistant[end]()
+    await reading
+
+    expect(signal!.aborted).toBe(true)
+    expect(assistant.status).toBe('idle')
+    expect(assistant.failure).toBeUndefined()
+    expect(assistant.design).toBeUndefined()
+    expect(assistant.review).toBeUndefined()
+  })
+
+  it('reads no design for a store without AI or whose month\'s budget is used up', async () => {
+    const { assistant } = await open()
+    expect(assistant.readsDesigns).toBe(true)
+
+    assistant.state = { ...assistant.state!, budget: { exhausted: true, resetsAt: RESETS_AT } }
+    expect(assistant.readsDesigns).toBe(false)
+    await assistant.readDesign(HOME, REFERENCE, 'Διάβασε το')
+    assistant.state = { ...assistant.state!, available: false, budget: { exhausted: false, resetsAt: RESETS_AT } }
+    expect(assistant.readsDesigns).toBe(false)
+    await assistant.readDesign(HOME, REFERENCE, 'Διάβασε το')
+
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })
