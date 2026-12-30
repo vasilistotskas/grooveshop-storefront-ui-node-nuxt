@@ -8,7 +8,7 @@ import { createLoyaltySettingsMock } from '~~/test/helpers/loyaltySettings'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 import { makeCart } from '~~/test/fixtures/cart'
 import { makeLoyaltySettings, makeSummary } from '~~/test/fixtures/loyalty'
-import type { Cart, LoyaltySummary } from '~~/shared/openapi/types.gen'
+import type { Cart, CustomerLoyaltySummary } from '~~/shared/openapi/types.gen'
 import { componentTexts } from '~~/test/helpers/componentTexts'
 import redemptionSource from '~/components/Loyalty/Redemption.vue?raw'
 import { fillBeforeHydration } from '~~/test/helpers/hydration'
@@ -23,7 +23,7 @@ const texts = componentTexts(redemptionSource, 'Redemption.vue')
  * store's points-per-euro ratio.
  */
 const settings = createLoyaltySettingsMock()
-const summary = createAsyncDataMock<LoyaltySummary>()
+const summary = createAsyncDataMock<CustomerLoyaltySummary>()
 const { toastAdd } = vi.hoisted(() => ({ toastAdd: vi.fn() }))
 
 mockNuxtImport('useLoyaltySettings', () => () => settings.use)

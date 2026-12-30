@@ -48,8 +48,9 @@ export default defineNuxtPlugin({
     // The account menus' standing (tier, points, business account), the unseen
     // notifications' count, the loyalty balance and history and the referral
     // code. Their keys hold no user id, so they are dropped whenever the
-    // shopper they were read for is gone.
-    const ACCOUNT_DATA_KEYS = ['account-quick-menu-summary', 'unseenNotificationsCount', 'loyalty-summary', 'loyalty-transactions', 'loyalty-referral']
+    // shopper they were read for is gone; the balance's, one per language, are
+    // added there.
+    const ACCOUNT_DATA_KEYS = ['account-quick-menu-summary', 'unseenNotificationsCount', 'loyalty-transactions', 'loyalty-referral']
 
     // At once, so an answer in the same tick is already told (`useSameShopper`).
     const shopperTurn = useState(SHOPPER_TURN_STATE, () => 0)
@@ -293,7 +294,8 @@ export default defineNuxtPlugin({
       clearAccountState()
       clearNotificationsState()
       // The next shopper must not read the signed-out one's.
-      clearNuxtData(ACCOUNT_DATA_KEYS)
+      const { locales } = nuxtApp.$i18n as Composer
+      clearNuxtData([...ACCOUNT_DATA_KEYS, ...locales.value.map(({ code }) => loyaltySummaryKey(code))])
       clearNuxtState(MARKETING_OPT_OUT_STATE)
       clearNuxtState([ADDED_EMAIL_STATE, STORE_FORMS_STATE])
     }

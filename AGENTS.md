@@ -96,7 +96,7 @@ Pinia stores in `app/stores/`:
 - `useCheckout.ts` — Stock reservation and release (payment-status polling, the purchase pixels and the cart cleanup after an order live in `useCheckoutSuccess.ts`; the delivery step's cards and its move-on rule in `useCheckoutShippingStep.ts`; how a step is submitted, by whatever asks for it, in `useCheckoutStepForm.ts`)
 - `useCheckoutQuote.ts` — the checkout's one pricing path: Django's quote (`POST /api/cart/quote`) of the order the form would place; nothing is priced in the app (`.claude/rules/ui-and-pages.md`, "Checkout pricing")
 - `useProductFilters.ts` — Product filtering with URL state
-- `useLoyalty.ts` — Loyalty program data (summary, transactions, tiers, product points); `useLoyaltySettings.ts` — the programme's figures (ratio, points factor, expiry, bonus, XP per level) parsed from the one `useStoreSettings` payload, `null` when unreadable (no request, no default); whether it is on is `useStoreFeature('loyalty')`
+- `useLoyalty.ts` — Loyalty program data (summary, transactions, tiers, product points) and the daily reading reward's two writes; `useLoyaltySettings.ts` — the programme's figures (ratio, points factor, expiry, bonus, XP per level) parsed from the one `useStoreSettings` payload, `null` when unreadable (no request, no default); whether it is on is `useStoreFeature('loyalty')`
 - `useCookieControl.ts` — GDPR cookie consent management
 
 ### App Utilities (`app/utils/`)

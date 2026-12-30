@@ -7,7 +7,7 @@ import { createAsyncDataMock } from '~~/test/helpers/asyncData'
 import { createLoyaltySettingsMock } from '~~/test/helpers/loyaltySettings'
 import { makeCart } from '~~/test/fixtures/cart'
 import { makeLoyaltySettings, makeSummary } from '~~/test/fixtures/loyalty'
-import type { Cart, LoyaltySummary } from '~~/shared/openapi/types.gen'
+import type { Cart, CustomerLoyaltySummary } from '~~/shared/openapi/types.gen'
 import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
 import { componentTexts } from '~~/test/helpers/componentTexts'
 import pointsPanelSource from '~/components/Checkout/PointsPanel.vue?raw'
@@ -24,7 +24,7 @@ const texts = componentTexts(pointsPanelSource, 'PointsPanel.vue')
  * holds.
  */
 const settings = createLoyaltySettingsMock()
-const summary = createAsyncDataMock<LoyaltySummary>()
+const summary = createAsyncDataMock<CustomerLoyaltySummary>()
 
 mockNuxtImport('useLoyaltySettings', () => () => settings.use)
 mockNuxtImport('useLoyalty', () => () => ({

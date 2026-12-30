@@ -22,6 +22,8 @@ mockNuxtImport('useRequestApi', () => () => api)
 
 const { trackBlogRead } = vi.hoisted(() => ({ trackBlogRead: vi.fn() }))
 mockNuxtImport('useMetaPixel', () => () => ({ trackBlogRead }))
+const { reportReading } = vi.hoisted(() => ({ reportReading: vi.fn() }))
+mockNuxtImport('useReadingStreak', () => () => ({ report: reportReading }))
 const sharing = vi.hoisted(() => ({ supported: false, share: vi.fn() }))
 mockNuxtImport('useShare', () => () => ({ isSupported: sharing.supported, share: sharing.share }))
 const viewport = createViewportMock()
@@ -241,6 +243,7 @@ describe('ekfyseosfyteias Storefront/BlogPost', () => {
       expect(trackBlogRead.mock.calls).toEqual([
         [{ contentName: 'Το ροζ χωράφι', contentCategory: 'Εκθέσεις & γεύσεις', contentIds: ['7'] }],
       ])
+      expect(reportReading.mock.calls).toEqual([[]])
     })
   })
 

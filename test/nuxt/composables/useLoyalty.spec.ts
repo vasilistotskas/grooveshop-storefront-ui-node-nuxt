@@ -1,11 +1,11 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, onTestFinished, vi } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { effectScope, ref } from 'vue'
 import { useLoyalty } from '~/composables/useLoyalty'
 import { setTenantFeatures } from '~~/test/helpers/tenant'
 import { failWith } from '~~/test/helpers/api'
-import { makeProductPoints } from '~~/test/fixtures/loyalty'
+import { makeProductPoints, makeReadingStreak, makeSummary } from '~~/test/fixtures/loyalty'
 
 /**
  * `useLoyalty` fetches through `useRequestApi` (it must forward the
@@ -42,18 +42,26 @@ const session = await vi.hoisted(async () => {
 })
 mockNuxtImport('useUserSession', () => () => session)
 
+/**
+ * What `serverRenderCachedData` answers: nothing in the browser, which this
+ * environment is; a test of the server render gives what it gives there.
+ */
+const render = vi.hoisted(() => ({ options: {} as { getCachedData?: () => unknown } }))
+mockNuxtImport('serverRenderCachedData', () => () => render.options)
+
 describe('useLoyalty', () => {
   beforeEach(() => {
     clearNuxtData()
     session.loggedIn.value = true
     setTenantFeatures({ loyalty: true })
+    render.options = {}
   })
 
   // Django answers 401 to a summary asked for without a session, so a
   // signed-out visitor is not asked at all, and is asked once they sign in.
   describe('fetchSummary gating', () => {
     it('asks nothing for a visitor who is not signed in, and asks once they sign in', async () => {
-      const body = { pointsBalance: 100, totalXp: 500, level: 5, tier: null, pointsToNextTier: 200 }
+      const body = { pointsBalance: 100, totalXp: 500, level: 5, tier: null, pointsToNextTier: 200, streak: null }
       api.routes({ '/api/loyalty/summary': body })
       session.loggedIn.value = false
 
@@ -75,6 +83,38 @@ describe('useLoyalty', () => {
     })
   })
 
+  // Several parts of one page read the summary.
+  describe('fetchSummary with several readers', () => {
+    const body = makeSummary({ pointsBalance: 100 })
+
+    it('asks once for two readers mounting together', async () => {
+      api.routes({ '/api/loyalty/summary': body })
+
+      const scope = effectScope()
+      onTestFinished(() => scope.stop())
+      const [first, second] = scope.run(() => [useLoyalty().fetchSummary(), useLoyalty().fetchSummary()])!
+      await flushPromises()
+
+      expect(api.callsTo('/api/loyalty/summary')).toHaveLength(1)
+      expect([first!.data.value, second!.data.value]).toEqual([body, body])
+    })
+
+    // On the server a reader that sets up after the answer came reads it from
+    // the render's payload (`serverRenderCachedData`, specified with
+    // `payloadCachedData`), not from Django again.
+    it('takes the server render\'s cached answer instead of asking', async () => {
+      render.options = { getCachedData: () => body }
+
+      const scope = effectScope()
+      onTestFinished(() => scope.stop())
+      const { data } = scope.run(() => useLoyalty().fetchSummary())!
+      await flushPromises()
+
+      expect(api.callsTo('/api/loyalty/summary')).toEqual([])
+      expect(data.value).toEqual(body)
+    })
+  })
+
   describe('fetchTransactions', () => {
     it('sends the filters in Django names and refetches when they change', async () => {
       api.routes({ '/api/loyalty/transactions': { count: 0, results: [] } })
@@ -92,7 +132,7 @@ describe('useLoyalty', () => {
   })
 
   describe.each([
-    ['fetchSummary', () => useLoyalty().fetchSummary(), '/api/loyalty/summary', { pointsBalance: 100, totalXp: 500, level: 5, tier: null, pointsToNextTier: 200 }],
+    ['fetchSummary', () => useLoyalty().fetchSummary(), '/api/loyalty/summary', { pointsBalance: 100, totalXp: 500, level: 5, tier: null, pointsToNextTier: 200, streak: null }],
     ['fetchTiers', () => useLoyalty().fetchTiers(), '/api/loyalty/tiers', [{ id: 1 }]],
     ['fetchProductPoints', () => useLoyalty().fetchProductPoints(42, true), '/api/loyalty/product/42/points', { points: 12 }],
   ] as const)('%s', (_name, fetch, url, body) => {
@@ -151,6 +191,37 @@ describe('useLoyalty', () => {
     })
   })
 
+  describe('the daily reading reward', () => {
+    it('reports a read with no body', async () => {
+      await useLoyalty().reportReadingDay()
+
+      expect(api.callsTo('/api/loyalty/streak/read')).toEqual([
+        { url: '/api/loyalty/streak/read', options: { method: 'POST' } },
+      ])
+    })
+
+    it('sends the badge choice and hands back the streak as it is then', async () => {
+      const streak = makeReadingStreak({ showBadge: true })
+      api.routes({ '/api/loyalty/streak/badge': streak })
+
+      const answer = await useLoyalty().setReadingBadge(true)
+
+      expect(api.callsTo('/api/loyalty/streak/badge')).toEqual([
+        { url: '/api/loyalty/streak/badge', options: { method: 'PUT', body: { showBadge: true } } },
+      ])
+      expect(answer).toEqual(streak)
+    })
+
+    it.each([
+      ['a read', () => useLoyalty().reportReadingDay()],
+      ['a badge choice', () => useLoyalty().setReadingBadge(false)],
+    ])('rejects when %s is refused', async (_case, write) => {
+      api.routes({ '/api/loyalty/streak/*': failWith(403) })
+
+      await expect(write()).rejects.toMatchObject({ status: 403 })
+    })
+  })
+
   // The caller's own condition (a signed-in shopper): no request until it
   // holds, and one as soon as it does.
   describe('fetchProductPoints gating', () => {
@@ -206,13 +277,15 @@ describe('useLoyalty', () => {
   describe('on a store without the loyalty feature', () => {
     type Loyalty = ReturnType<typeof useLoyalty>
     // One entry per method: the completeness test below fails on a new
-    // fetch that is not listed, so none can join ungated.
+    // one that is not listed, so none can join ungated.
     const FETCHES: Record<keyof Loyalty, (loyalty: Loyalty) => Promise<unknown>> = {
       fetchReferral: async loyalty => (await loyalty.fetchReferral(true)).data.value,
       fetchSummary: async loyalty => (await loyalty.fetchSummary()).data.value,
       fetchTransactions: async loyalty => (await loyalty.fetchTransactions({ page: 1 })).data.value,
       fetchTiers: async loyalty => (await loyalty.fetchTiers()).data.value,
       fetchProductPoints: async loyalty => (await loyalty.fetchProductPoints(44, true)).data.value,
+      reportReadingDay: loyalty => loyalty.reportReadingDay(),
+      setReadingBadge: loyalty => loyalty.setReadingBadge(true),
       // Its first entry: none, when nothing was asked.
       fetchPointsPerProduct: async loyalty => [...await loyalty.fetchPointsPerProduct([44])][0],
     }
@@ -228,7 +301,7 @@ describe('useLoyalty', () => {
       api.mockClear()
     })
 
-    it('lists every fetch useLoyalty has', () => {
+    it('lists every method useLoyalty has', () => {
       expect(Object.keys(useLoyalty()).sort()).toEqual(Object.keys(FETCHES).sort())
     })
 
