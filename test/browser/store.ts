@@ -37,6 +37,9 @@ export type Design = (typeof DESIGNS)[number]
 /** Any schema without a design of its own is drawn by the default one. */
 export const SCHEMA: Record<Design, string> = { default: 'test', webside: 'webside', ekfyseosfyteias: 'ekfyseosfyteias' }
 
+/** A store's key for web push, as Django writes one: base64url without padding. */
+export const VAPID_PUBLIC_KEY = 'BAEC-_8'
+
 /** Chromium takes every `*.localhost` name to the loopback address (RFC 6761). */
 export const hostOf = (design: Design) => `${design}.localhost`
 /** The design of the store at `host`, its own or one under it (`saved.default.localhost`, another store of that design). */
@@ -320,6 +323,8 @@ export function storeAt(host: string, design: Design) {
     availableLocales: ['el', 'en'],
     // Without a host of its own, a store's pictures come from the platform's (`NUXT_PUBLIC_MEDIA_STREAM_PATH`).
     assetsDomain: '',
+    // The stores under `push.` offer notices on a customer's device (`webPush.spec.ts`); the others have no key.
+    ...(host.startsWith('push.') && { vapidPublicKey: VAPID_PUBLIC_KEY }),
     loyaltyEnabled: true,
     blogEnabled: true,
     promotionsEnabled: true,

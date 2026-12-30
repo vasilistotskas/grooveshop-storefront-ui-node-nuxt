@@ -430,6 +430,8 @@ const orderItemColumns: TableColumn<OrderItemDetail>[] = [
       </div>
     </div>
 
+    <CheckoutSuccessPushOffer class="mx-auto w-full max-w-2xl" />
+
     <UCard
       v-if="order && offersAccount"
       class="mx-auto w-full max-w-2xl"

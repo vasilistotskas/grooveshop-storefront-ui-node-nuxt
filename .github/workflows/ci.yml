@@ -580,11 +580,12 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # The headless shell alone: Playwright's own advice for CI, and its
-      # system libraries are on the runner image already, with its Chrome.
-      # Not cached: restoring one takes as long as the download.
+      # The headless shell, and the whole Chromium for the one spec a shell
+      # cannot run (webPush: it shows no notification); their system libraries
+      # are on the runner image already, with its Chrome. Not cached: restoring
+      # one takes as long as the download.
       - name: Install Chromium
-        run: pnpm exec playwright-core install --only-shell chromium
+        run: pnpm exec playwright-core install chromium
 
       - name: Download the build
         uses: actions/download-artifact@v8

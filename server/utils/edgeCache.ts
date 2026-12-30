@@ -87,15 +87,6 @@ export function vetoDegradedRender(event: H3Event, response: { statusCode?: numb
  */
 export const PRIVATE_CACHE_CONTROL = 'private, no-store'
 
-/**
- * The headers of an answer only Nitro may keep: Cloudflare stores nothing,
- * and a browser or a crawler asks again before it reuses its copy.
- */
-export const ORIGIN_ONLY_CACHE_HEADERS = {
-  'cache-control': 'no-cache',
-  'cloudflare-cdn-cache-control': 'no-store',
-} as const
-
 const EDGE_CACHEABLE_TYPES = ['text/html', 'application/json']
 
 const PAYLOAD_SUFFIX = /\/_payload\.json$/

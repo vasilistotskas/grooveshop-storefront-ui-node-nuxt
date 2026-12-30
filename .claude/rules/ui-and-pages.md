@@ -15,6 +15,9 @@ paths:
   - "app/composables/useCheckout*.ts"
   - "app/composables/useQuotedPayWayOptions.ts"
   - "app/utils/checkoutOrder.ts"
+  - "app/composables/useWebPush.ts"
+  - "app/utils/webPush.ts"
+  - "public/push-sw.js"
 ---
 
 # Components, layouts and pages
@@ -718,3 +721,27 @@ After the add the row leaves with its button, so the line that says it was added
 ## Checkout legal texts (`useCheckoutLegalTexts`)
 
 A gift card purchase (`useGiftCardPurchase`) sends the same `legalDocuments`, under the same notice (`Checkout/TermsNotice`, whose `purchase` prop picks the words that hold for an order or a gift card), and starts no payment while a text changed or cannot be shown; what follows of an order holds for it. Every order sends `legalDocuments`: each checkout legal text (Django's `CheckoutLegalDocumentEnum`) with its `contentHashes` version in the order's language. The checkout reads those versions alone, in the browser (`server: false`) under its own key (`checkout-legal-versions-<slug>`), so its server render waits for neither page and its payload carries no legal text. It reads them from the cached route the links' new tab renders (`/api/content-pages/<slug>`); what keeps that copy current is Django's `page_config` purge, about ten seconds after an edit, and if the purge fails the page a link opens (`/terms-of-use`, `/privacy-policy`, cached `swr: 3600`, which serves an expired copy once more, with Cloudflare's copy on top) can show the old text for an hour or more while the order sends the version it read. A version read past the cache wins over the first read, which may settle after it. A text with no version in that language is read again past the Nitro cache (`/api/content-pages/<slug>?fresh=1`, honoured for the checkout legal texts only); still none refuses the order in the page with `legal_document_unavailable`'s words, never a guessed version or an order without the field; a text the same read found in another version than the shopper was shown is linked as changed by the first later submit that holds every text. A 409 `legal_document_unavailable` marks the text it names to be read that way by the next click, rather than sent again for the same refusal. A 409 `legal_document_changed` reads the named texts fresh and the terms notice of each design (`Checkout/TermsNotice`) links them above the order button through the one shared alert (`Checkout/LegalTextsChanged`, its texts locked like the notice's); the shopper's next click is the new acceptance and sends the new versions, read then if the read after the refusal failed, and never compared again with the version the page held. The versions stay out of the idempotency fingerprint, like the expected total.
+
+## Notices on a customer's device (web push)
+
+Order, parcel and back-in-stock notices on a signed-in customer's own browser, in every design. Offered while the store's `webPush` feature is on AND `vapidPublicKey` is not empty; a store without customer accounts has neither. Django's side is its `docs/web-push.md`; the storefront's routes are `server/api/notification/push/**` (all gated on the feature but `unsubscribe`, which Django takes while push is off too).
+
+**One composable says what a browser can do** (`useWebPush`): `unavailable`, `homeScreen` (iPhone or iPad in a normal tab), `refused`, `off`, `on`, `busy`. A component draws from that state and never reads `Notification` or `PushManager` itself. It is drawn twice, by one shared component each: the settings card (`Account/Notifications/PushSettings`, on the account's Notifications page) and the one offer after a purchase (`Checkout/SuccessPushOffer`, below the order's own news; closing it is stored nowhere, and a browser that refused is not asked again).
+
+What each of the two says is sent is what the shopper's permission rests on: the card's `lead` and `switch` and the offer's `lead` are locked (`LOCKED_TEXTS`), titles and buttons are the store's to reword. A new kind of notice changes both sentences.
+
+**Never without a press.** The browser's question is asked only by `enable` from a click, with nothing awaited before `Notification.requestPermission()` (Safari shows the question only while the press counts). The shopper is noted before the question, and nothing is registered for whoever signed in while it was open. No page load asks it or registers the worker: the notifications socket's `useWebNotification` takes `requestPermissions: false`, since VueUse asks by default. While this browser has push on, the socket shows no system notice of its own (the toast and the bell stay), so one event never shows two.
+
+**Django's list decides.** A subscription Django refuses is taken back. The settings page (`sync`) drops the browser's subscription where Django does not list this browser as `current` (removed from another device, or an unsubscribe that failed): sending it again would switch notices on without a press. A listed one made with another key than `vapidPublicKey` is dropped and made again.
+
+**A sign-in's end takes the device with it** (`app/utils/webPush.ts`). A sign-out this tab asks for tells Django while the session still counts (`forgetPushDevice`, `PUSH_FORGET_TIMEOUT_MS` at most). The auth plugin calls `dropFormerShopperPush` wherever it learns that nobody, or somebody else, is signed in:
+
+- once a page's session is read and is a guest's: a sign-in that ran out, or was ended from another device, while no page was open has no `auth:change` to say so. A session that could not be read drops nothing;
+- at every end of a sign-in, before the session is ended;
+- on a sign-in and on an account swap, where somebody signed in keeps a subscription Django holds for their session.
+
+It drops what the page read for the former shopper, closes the worker's notices on screen and unsubscribes. The browser and its push service answer in their own time, so a sign-out never waits for this, and nothing else (a sign-in's navigation, a swap's reload) waits longer than `PUSH_DROP_TIMEOUT_MS`, the Django ask (`PUSH_ASK_TIMEOUT_MS`) included. Until a page of the store is opened in that browser, only Django can stop sending. A browser without the notification permission is not looked at further (a subscription and a notice both need it, and taking it back ends the subscription); with it, the worker's registration is looked up, never made. A new way to end a session goes through `deleteSession`.
+
+**The worker** is `public/push-sw.js`, written by hand and served as it stands: `install`, `push` and `notificationclick` only, no `fetch` handler, no cache, no import. It is sent `no-cache`, and `no-store` to Cloudflare (`ORIGIN_ONLY_CACHE_HEADERS`, its route rule in `nuxt.config.ts`), so the browser's next check finds a changed worker, and `skipWaiting` on `install` puts it in charge without waiting for the store's tabs to close. A push it cannot read still shows a neutral line, and it opens no address of another origin. A press focuses a tab that is already at the address, else opens a window: it never sends an open tab elsewhere, which may be placing an order, paying or editing a page. Its icon is `/favicon/**`, which is the store's own or a 404. The private preview shows the switch off and registers nothing.
+
+`test/browser/webPush.spec.ts` runs the production build in the whole Chromium (the headless shell shows no notification) with the subscription stubbed.

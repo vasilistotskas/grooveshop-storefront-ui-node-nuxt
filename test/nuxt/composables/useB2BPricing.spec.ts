@@ -34,6 +34,8 @@ mockNuxtImport('useUserSession', () => {
   const state = session.state
   return () => ({
     loggedIn: computed(() => state.userId !== null),
+    ready: ref(true),
+    error: ref(null),
     user: computed(() => (state.userId === null ? null : { id: state.userId })),
     fetch: vi.fn().mockResolvedValue(undefined),
   })

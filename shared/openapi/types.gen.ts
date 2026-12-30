@@ -5068,6 +5068,12 @@ export type InvoiceDownloadResponse = {
 }
 
 /**
+ * * `el` - Ελληνικά
+ * * `en` - Αγγλικά
+ */
+export type LanguageEnum = 'el' | 'en'
+
+/**
  * * `product` - Προϊόν
  * * `category` - Κατηγορία
  * * `blogPost` - Άρθρο Blog
@@ -10647,6 +10653,44 @@ export type PublishedPageEntry = {
   updatedAt: string
 }
 
+export type PushDevice = {
+  readonly id: number
+  /**
+     * Πρόγραμμα περιήγησης
+     */
+  readonly family: string
+  /**
+     * Γλώσσα
+     */
+  readonly language: string
+  /**
+     * Δημιουργήθηκε
+     */
+  readonly created: string
+  /**
+     * Τελευταία παράδοση
+     */
+  readonly lastDelivered: string | null
+  readonly current: boolean
+}
+
+export type PushEndpointRequest = {
+  endpoint: string
+}
+
+export type PushKeysRequest = {
+  p256dh: string
+  auth: string
+}
+
+export type PushListRequest = {
+  endpoint?: string
+}
+
+export type PushSubscribeRequest = {
+  language: LanguageEnum
+}
+
 export type QuoteAppliedPromotion = {
   promotionId: number
   readonly name: string
@@ -12063,6 +12107,7 @@ export type StoreFeatureStates = {
   customerAccounts: FeatureState
   blog: FeatureState
   blogComments: FeatureState
+  webPush: FeatureState
   productReviews: FeatureState
   accountReviews: FeatureState
   favourites: FeatureState
@@ -12092,6 +12137,7 @@ export type StoreFeatures = {
   readonly customerAccounts: boolean
   readonly blog: boolean
   readonly blogComments: boolean
+  readonly webPush: boolean
   readonly productReviews: boolean
   readonly accountReviews: boolean
   readonly favourites: boolean
@@ -12588,6 +12634,7 @@ export type TenantConfig = {
   readonly googleAdsBeginCheckoutLabel: string
   googleAdsAddPaymentInfoLabel?: string
   readonly googleAdsPageViewLabel: string
+  vapidPublicKey?: string
   indexnowKey?: string
   readonly totpIssuer: string
   readonly socialsDiscord: string
@@ -16158,6 +16205,12 @@ export type PublishedPageWritable = {
   embeddedVideos: Array<unknown>
 }
 
+export type PushSubscribeRequestWritable = {
+  endpoint: string
+  language: LanguageEnum
+  keys: PushKeysRequest
+}
+
 export type QuoteAppliedPromotionWritable = {
   promotionId: number
   /**
@@ -16485,6 +16538,7 @@ export type TenantConfigWritable = {
   openaiPixelId?: string
   clarityProjectId?: string
   googleAdsAddPaymentInfoLabel?: string
+  vapidPublicKey?: string
   indexnowKey?: string
 }
 
@@ -24728,6 +24782,69 @@ export type GetNotificationsByIdsResponses = {
 }
 
 export type GetNotificationsByIdsResponse = GetNotificationsByIdsResponses[keyof GetNotificationsByIdsResponses]
+
+export type ApiV1NotificationPushDevicesCreateData = {
+  body?: PushListRequest
+  path?: never
+  query?: never
+  url: '/api/v1/notification/push/devices'
+}
+
+export type ApiV1NotificationPushDevicesCreateResponses = {
+  200: Array<PushDevice>
+}
+
+export type ApiV1NotificationPushDevicesCreateResponse = ApiV1NotificationPushDevicesCreateResponses[keyof ApiV1NotificationPushDevicesCreateResponses]
+
+export type ApiV1NotificationPushDevicesDestroyData = {
+  body?: never
+  path: {
+    id: string | number
+  }
+  query?: never
+  url: '/api/v1/notification/push/devices/{id}'
+}
+
+export type ApiV1NotificationPushDevicesDestroyResponses = {
+  /**
+     * No response body
+     */
+  204: void
+}
+
+export type ApiV1NotificationPushDevicesDestroyResponse = ApiV1NotificationPushDevicesDestroyResponses[keyof ApiV1NotificationPushDevicesDestroyResponses]
+
+export type ApiV1NotificationPushSubscribeCreateData = {
+  body: PushSubscribeRequestWritable
+  path?: never
+  query?: never
+  url: '/api/v1/notification/push/subscribe'
+}
+
+export type ApiV1NotificationPushSubscribeCreateResponses = {
+  /**
+     * No response body
+     */
+  204: void
+}
+
+export type ApiV1NotificationPushSubscribeCreateResponse = ApiV1NotificationPushSubscribeCreateResponses[keyof ApiV1NotificationPushSubscribeCreateResponses]
+
+export type ApiV1NotificationPushUnsubscribeCreateData = {
+  body: PushEndpointRequest
+  path?: never
+  query?: never
+  url: '/api/v1/notification/push/unsubscribe'
+}
+
+export type ApiV1NotificationPushUnsubscribeCreateResponses = {
+  /**
+     * No response body
+     */
+  204: void
+}
+
+export type ApiV1NotificationPushUnsubscribeCreateResponse = ApiV1NotificationPushUnsubscribeCreateResponses[keyof ApiV1NotificationPushUnsubscribeCreateResponses]
 
 export type ListNotificationUserData = {
   body?: never

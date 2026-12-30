@@ -30316,6 +30316,189 @@
                 }
             }
         },
+        "/api/v1/notification/push/devices": {
+            "post": {
+                "operationId": "api_v1_notification_push_devices_create",
+                "tags": [
+                    "api"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PushListRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PushListRequest"
+                            }
+                        },
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PushListRequest"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/PushDevice"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/notification/push/devices/{id}": {
+            "delete": {
+                "operationId": "api_v1_notification_push_devices_destroy",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "oneOf": [
+                                {
+                                    "type": "string",
+                                    "pattern": "^-?\\d+$"
+                                },
+                                {
+                                    "type": "integer"
+                                }
+                            ]
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "api"
+                ],
+                "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No response body"
+                    }
+                }
+            }
+        },
+        "/api/v1/notification/push/subscribe": {
+            "post": {
+                "operationId": "api_v1_notification_push_subscribe_create",
+                "tags": [
+                    "api"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PushSubscribeRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PushSubscribeRequest"
+                            }
+                        },
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PushSubscribeRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No response body"
+                    }
+                }
+            }
+        },
+        "/api/v1/notification/push/unsubscribe": {
+            "post": {
+                "operationId": "api_v1_notification_push_unsubscribe_create",
+                "tags": [
+                    "api"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PushEndpointRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PushEndpointRequest"
+                            }
+                        },
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PushEndpointRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "tokenAuth": []
+                    },
+                    {
+                        "staffTokenAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No response body"
+                    }
+                }
+            }
+        },
         "/api/v1/notification/user": {
             "get": {
                 "operationId": "listNotificationUser",
@@ -75618,6 +75801,14 @@
                     "vatBreakdown"
                 ]
             },
+            "LanguageEnum": {
+                "enum": [
+                    "el",
+                    "en"
+                ],
+                "type": "string",
+                "description": "* `el` - Ελληνικά\n* `en` - Αγγλικά"
+            },
             "LinkKindEnum": {
                 "enum": [
                     "product",
@@ -88688,6 +88879,125 @@
                     "updatedAt"
                 ]
             },
+            "PushDevice": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "family": {
+                        "type": "string",
+                        "readOnly": true,
+                        "title": "Πρόγραμμα περιήγησης"
+                    },
+                    "language": {
+                        "type": "string",
+                        "readOnly": true,
+                        "title": "Γλώσσα"
+                    },
+                    "created": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "title": "Δημιουργήθηκε"
+                    },
+                    "lastDelivered": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "nullable": true,
+                        "title": "Τελευταία παράδοση"
+                    },
+                    "current": {
+                        "type": "boolean",
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "created",
+                    "current",
+                    "family",
+                    "id",
+                    "language",
+                    "lastDelivered"
+                ]
+            },
+            "PushEndpointRequest": {
+                "type": "object",
+                "properties": {
+                    "endpoint": {
+                        "type": "string",
+                        "writeOnly": true,
+                        "minLength": 1,
+                        "maxLength": 8192
+                    }
+                },
+                "required": [
+                    "endpoint"
+                ]
+            },
+            "PushKeysRequest": {
+                "type": "object",
+                "properties": {
+                    "p256dh": {
+                        "type": "string",
+                        "writeOnly": true,
+                        "minLength": 1,
+                        "maxLength": 87,
+                        "pattern": "^[A-Za-z0-9_-]+$"
+                    },
+                    "auth": {
+                        "type": "string",
+                        "writeOnly": true,
+                        "minLength": 1,
+                        "maxLength": 22,
+                        "pattern": "^[A-Za-z0-9_-]+$"
+                    }
+                },
+                "required": [
+                    "auth",
+                    "p256dh"
+                ]
+            },
+            "PushListRequest": {
+                "type": "object",
+                "properties": {
+                    "endpoint": {
+                        "type": "string",
+                        "writeOnly": true,
+                        "minLength": 1,
+                        "maxLength": 8192
+                    }
+                }
+            },
+            "PushSubscribeRequest": {
+                "type": "object",
+                "properties": {
+                    "endpoint": {
+                        "type": "string",
+                        "writeOnly": true,
+                        "minLength": 1,
+                        "maxLength": 8192
+                    },
+                    "language": {
+                        "$ref": "#/components/schemas/LanguageEnum"
+                    },
+                    "keys": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PushKeysRequest"
+                            }
+                        ],
+                        "writeOnly": true
+                    }
+                },
+                "required": [
+                    "endpoint",
+                    "keys",
+                    "language"
+                ]
+            },
             "QuoteAppliedPromotion": {
                 "type": "object",
                 "properties": {
@@ -91824,6 +92134,14 @@
                         ],
                         "readOnly": true
                     },
+                    "webPush": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/FeatureState"
+                            }
+                        ],
+                        "readOnly": true
+                    },
                     "productReviews": {
                         "allOf": [
                             {
@@ -91990,6 +92308,7 @@
                     "productSuggestions",
                     "promotions",
                     "staffAiAccess",
+                    "webPush",
                     "wholesale"
                 ]
             },
@@ -92009,6 +92328,10 @@
                         "type": "boolean",
                         "readOnly": true
                     },
+                    "webPush": {
+                        "type": "boolean",
+                        "readOnly": true
+                    },
                     "productReviews": {
                         "type": "boolean",
                         "readOnly": true
@@ -92103,6 +92426,7 @@
                     "productSuggestions",
                     "promotions",
                     "staffAiAccess",
+                    "webPush",
                     "wholesale"
                 ]
             },
@@ -93087,6 +93411,9 @@
                     "googleAdsPageViewLabel": {
                         "type": "string",
                         "readOnly": true
+                    },
+                    "vapidPublicKey": {
+                        "type": "string"
                     },
                     "indexnowKey": {
                         "type": "string"

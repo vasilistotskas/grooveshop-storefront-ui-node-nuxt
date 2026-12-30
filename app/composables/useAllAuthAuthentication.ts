@@ -26,6 +26,9 @@ export default function () {
     }
     catch (error) {
       if (!isConflictClientError(error)) throw error
+      // The earlier account's notices leave this browser while its session
+      // still counts.
+      await forgetPushDevice()
       // allauth answers a successful sign-out with 401 (no user left),
       // so the outcome is decided by the retry below, not by this call.
       await $api(`${API_BASE_URL}/session`, {
@@ -37,6 +40,7 @@ export default function () {
   }
 
   async function deleteSession({ explicit = false }: { explicit?: boolean } = {}) {
+    await forgetPushDevice()
     return $api(`${API_BASE_URL}/session`, {
       method: 'DELETE',
       headers: useRequestHeaders(),

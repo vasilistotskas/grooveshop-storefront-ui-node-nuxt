@@ -1,0 +1,10 @@
+kind: new
+area: settings
+audience: admin
+feature: null
+el:
+  title: Ειδοποιήσεις στη συσκευή του πελάτη
+  body: Νέα για παραγγελίες, δέματα και αγαπημένα που ξανάγιναν διαθέσιμα, στη συσκευή του συνδεδεμένου πελάτη, αν το ζητήσει. Μένει κλειστό ώσπου να το ανοίξετε στις ρυθμίσεις καταστήματος («Ειδοποιήσεις στη συσκευή»). Θέλει λογαριασμούς πελατών.
+en:
+  title: Notifications on your customers' devices
+  body: A signed-in customer who asks gets news on their device about orders, parcels and favourites back in stock. It stays off until you turn it on in the store settings ("Web push notifications"). It needs customer accounts.

@@ -24,6 +24,7 @@ const session = await vi.hoisted(async () => {
 })
 mockNuxtImport('useUserSession', () => () => ({
   ...session,
+  error: ref(null),
   fetch: () => Promise.resolve(),
   clear: () => Promise.resolve(),
 }))

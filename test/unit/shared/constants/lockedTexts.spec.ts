@@ -69,6 +69,9 @@ describe('isLockedText', () => {
     ['the sentence on where reviews come from', 'components/Product/Reviews/Origin', 'origin'],
     ['the verified-purchase badge that sentence names', 'components/Product/Reviews/Item', 'verified'],
     ['the consent to be told of the store\'s answer to a review', 'components/Product/Review', 'notify_on_answer'],
+    ['what the account says is sent to a customer\'s device', 'components/Account/Notifications/PushSettings', 'lead'],
+    ['the switch that accepts it', 'components/Account/Notifications/PushSettings', 'switch'],
+    ['what the offer after a purchase says is sent', 'components/Checkout/SuccessPushOffer', 'lead'],
   ])('locks %s', (_label, namespace, key) => {
     expect(isLockedText(namespace, key)).toBe(true)
   })
@@ -90,6 +93,8 @@ describe('isLockedText', () => {
     ['the contact form tick-the-box prompt', 'components/ContactForm', 'consent_required'],
     ['a gift card page text that is not its pay button', 'components/Storefront/GiftCards', 'continue_to_payment'],
     ['a sign-up text that is not its terms', 'components/Account/Signup/Form', 'email'],
+    ['the title of the device notices', 'components/Account/Notifications/PushSettings', 'title'],
+    ['the button of the offer after a purchase', 'components/Checkout/SuccessPushOffer', 'switch_on'],
   ])('leaves %s editable', (_label, namespace, key) => {
     expect(isLockedText(namespace, key)).toBe(false)
   })

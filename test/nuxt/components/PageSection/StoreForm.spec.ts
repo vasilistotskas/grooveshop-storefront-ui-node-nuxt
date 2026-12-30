@@ -34,6 +34,7 @@ mockNuxtImport('useUserSession', () => () => ({
   loggedIn: shopper.loggedIn,
   session: ref({}),
   ready: ref(true),
+  error: ref(null),
   fetch: () => {
     shopper.user.value = shopper.cookie
     return Promise.resolve()

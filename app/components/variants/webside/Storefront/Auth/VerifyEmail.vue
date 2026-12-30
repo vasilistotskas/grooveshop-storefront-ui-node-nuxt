@@ -186,7 +186,7 @@ const items = computed(() => [
 
           <AuthResendCode
             v-if="!limit"
-            :key="corrections"
+            :key="`resend-${corrections}`"
             :send="resendEmailVerificationCode"
             :start-over="addsAddress ? 'account-email' : 'account-signup'"
             @limited="limit = $event"

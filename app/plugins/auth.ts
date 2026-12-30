@@ -28,7 +28,7 @@ export default defineNuxtPlugin({
     // Nobody signs in or out on a private page's preview (`PRIVATE_PAGES`).
     if (usePrivatePreview()) return
 
-    const { fetch, clear, user, loggedIn } = useUserSession()
+    const { fetch, clear, user, loggedIn, ready, error: sessionError } = useUserSession()
     const authStore = useAuthStore()
     const userStore = useUserStore()
     const userNotificationStore = useUserNotificationStore()
@@ -67,9 +67,23 @@ export default defineNuxtPlugin({
     // The page editor has a staff session of its own, and an upload under way
     // there is lost with the page (its drafts are saved on `pagehide`).
     if (import.meta.client) {
-      watch(() => user.value?.id, (id, previous) => {
-        if (id !== undefined && previous !== undefined) reloadNuxtApp({ force: true })
+      watch(() => user.value?.id, async (id, previous) => {
+        if (id === undefined || previous === undefined) return
+        // The load forgets the tab; the browser's push subscription outlives it.
+        await dropFormerShopperPush({ signedIn: true })
+        reloadNuxtApp({ force: true })
       })
+
+      // A sign-in can end while no page is open (its cookie ran out, or it was
+      // ended from another device): the next page is a guest's from the start,
+      // and no `auth:change` says so. A session that could not be read says
+      // nothing.
+      const nobodySignedIn = () => ready.value && !sessionError.value && !loggedIn.value
+      watch(nobodySignedIn, (nobody) => {
+        if (!nobody) return
+        // Asked again once idle: somebody may have signed in meanwhile.
+        onNuxtReady(() => nobodySignedIn() ? dropFormerShopperPush({ signedIn: false }) : undefined)
+      }, { immediate: true })
     }
 
     const reportedSignups = new WeakSet<object>()
@@ -215,6 +229,11 @@ export default defineNuxtPlugin({
         // A guest's own 401 ends here too, and nobody signed out: their
         // conversation with the assistant stays.
         const signedOut = loggedIn.value
+        // Every end of a sign-in passes here. Django was told before the ones
+        // this tab asked for (`forgetPushDevice`); for the rest there is no
+        // session left to tell it with. Before the session is ended, and not
+        // waited for: neither request may hold the other up.
+        void nuxtApp.runWithContext(() => dropFormerShopperPush({ signedIn: false }))
         let ended = true
         try {
           await clear()
@@ -297,6 +316,8 @@ export default defineNuxtPlugin({
       const { locales } = nuxtApp.$i18n as Composer
       clearNuxtData([...ACCOUNT_DATA_KEYS, ...locales.value.map(({ code }) => loyaltySummaryKey(code))])
       clearNuxtState(MARKETING_OPT_OUT_STATE)
+      // Again: a read answered while the session was ending wrote them back.
+      clearNuxtState(Object.values(PUSH_STATE))
       clearNuxtState([ADDED_EMAIL_STATE, STORE_FORMS_STATE])
     }
 
@@ -305,6 +326,7 @@ export default defineNuxtPlugin({
         // Kept only for starting a sign-in again, which is now done.
         clearNuxtState(AUTH_ADDRESS_STATE)
         const router = useRouter()
+        await dropFormerShopperPush({ signedIn: true })
         // `returnPath` drops a destination off the store and one that is
         // an auth page itself (no return to the sign-in form).
         const returnToPath = returnPath(router.currentRoute.value.query.next) as keyof RouteMapI18n | undefined

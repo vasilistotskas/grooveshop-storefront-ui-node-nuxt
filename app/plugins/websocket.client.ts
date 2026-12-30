@@ -44,6 +44,7 @@ export default defineNuxtPlugin({
     const { setupNotifications } = userNotificationStore
     const debouncedSetupNotifications = useDebounceFn(setupNotifications, 1000)
     const { presentationFor } = useNotificationPresentation()
+    const { state: pushState, refresh: refreshPush } = useWebPush()
 
     // BroadcastChannel for cross-tab coordination (notifications, sign-in and logout).
     // D = incoming data type, P = outgoing post type (both are plain objects).
@@ -131,6 +132,9 @@ export default defineNuxtPlugin({
           renotify: true,
           requireInteraction: false,
           vibrate: [200, 100, 200],
+          // VueUse would ask the browser's question here, with no press: only
+          // `useWebPush`'s `enable` asks it.
+          requestPermissions: false,
         }
 
         const { isSupported: isWebNotificationSupported, show } = useWebNotification(notificationOptions)
@@ -217,7 +221,10 @@ export default defineNuxtPlugin({
             if (isBroadcastChannelSupported.value) {
               post(data)
             }
-            if (isWebNotificationSupported.value) {
+            // Where this browser has push on, the push worker shows the
+            // system notice (`public/push-sw.js`): one event must not show two.
+            await refreshPush()
+            if (isWebNotificationSupported.value && pushState.value !== 'on') {
               await show({
                 title: localized.title,
                 body: localized.message,

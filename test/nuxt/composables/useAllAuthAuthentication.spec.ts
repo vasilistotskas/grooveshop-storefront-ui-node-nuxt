@@ -1,7 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { failWith } from '~~/test/helpers/api'
 import { asProxiedError, makeBadResponse, makePendingFlowResponse } from '~~/test/fixtures/allauth'
+import { fakePush, removeFakePush } from '~~/test/helpers/webPush'
 
 const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
 const { hooks, ga4, metaPixel, tiktokPixel, route } = vi.hoisted(() => ({
@@ -25,6 +26,7 @@ mockNuxtImport('useTikTokPixel', () => () => tiktokPixel)
 mockNuxtImport('useRoute', () => () => route)
 
 const AUTH = '/api/_allauth/app/v1/auth'
+const FORGET_DEVICE = '/api/notification/push/unsubscribe'
 const OK = { ok: true, status: 200, _data: { status: 200, meta: { is_authenticated: true } } }
 const VERIFY_EMAIL_PENDING = { ok: false, status: 401, _data: asProxiedError(makePendingFlowResponse('verify_email')).data }
 const MFA_PENDING = { ok: false, status: 401, _data: asProxiedError(makePendingFlowResponse('mfa_authenticate')).data }
@@ -147,6 +149,54 @@ describe('useAllAuthAuthentication', () => {
       expect(hooks.onResponse).toHaveBeenCalledWith(OK, meta)
       expect(hooks.onResponseError).toHaveBeenCalledWith(MFA_PENDING, meta)
     })
+
+    describe('on a browser that has the account\'s notices on', () => {
+      afterEach(() => {
+        vi.useRealTimers()
+        removeFakePush()
+      })
+
+      it('has Django forget this device while the session still counts', async () => {
+        const push = fakePush()
+        const held = push.seed()
+
+        await useAllAuthAuthentication().deleteSession({ explicit: true })
+
+        expect(api.mock.calls.map(([url]) => url)).toEqual([FORGET_DEVICE, `${AUTH}/session`])
+        expect(api.callsTo(FORGET_DEVICE)[0]?.options.body).toEqual({ endpoint: held.endpoint })
+        expect(push.subscription).toBeNull()
+      })
+
+      it('signs out without waiting for a push service that does not answer', async () => {
+        vi.useFakeTimers()
+        const push = fakePush()
+        push.seed().unsubscribe.mockImplementation(() => new Promise(() => {}))
+        api.mockImplementation(async () => OK._data)
+
+        const signedOut = useAllAuthAuthentication().deleteSession()
+        await vi.advanceTimersByTimeAsync(0)
+
+        expect(api.callsTo(`${AUTH}/session`).map(c => c.options.method)).toEqual(['DELETE'])
+        await expect(signedOut).resolves.toEqual(OK._data)
+      })
+
+      it.each([
+        ['fails', failWith(502)],
+        ['does not answer', () => new Promise(() => {})],
+      ])('signs out all the same when Django %s', async (_case, django) => {
+        vi.useFakeTimers()
+        const push = fakePush()
+        push.seed()
+        api.mockImplementation(async url => url === FORGET_DEVICE ? django() : OK._data)
+
+        const signedOut = useAllAuthAuthentication().deleteSession()
+        await vi.advanceTimersByTimeAsync(PUSH_FORGET_TIMEOUT_MS)
+
+        await expect(signedOut).resolves.toEqual(OK._data)
+        expect(api.callsTo(`${AUTH}/session`).map(c => c.options.method)).toEqual(['DELETE'])
+        expect(push.subscription).toBeNull()
+      })
+    })
   })
 
   describe('login', () => {
@@ -183,6 +233,10 @@ describe('useAllAuthAuthentication', () => {
     const wrongPassword = failWith(400, asProxiedError(makeBadResponse({ message: 'Wrong', code: 'email_password_mismatch', param: 'password' })).data)
     const signedOut = failWith(401, asProxiedError({ status: 401 }).data)
 
+    afterEach(() => {
+      removeFakePush()
+    })
+
     it('ends the old session and signs in with what was typed', async () => {
       let attempts = 0
       api.mockImplementation(async (url, options) => {
@@ -195,6 +249,27 @@ describe('useAllAuthAuthentication', () => {
       await expect(call(useAllAuthAuthentication())).resolves.toEqual(OK._data)
       expect(api.callsTo(`${AUTH}/session`).map(c => c.options.method)).toEqual(['DELETE'])
       expect(api.callsTo(`${AUTH}/${endpoint}`)).toHaveLength(2)
+    })
+
+    it('takes the earlier account\'s notices off this browser before ending its session', async () => {
+      const push = fakePush()
+      push.seed()
+      let attempts = 0
+      api.mockImplementation(async (url) => {
+        if (url === `${AUTH}/${endpoint}` && attempts++ === 0) conflict()
+        if (url === `${AUTH}/session`) signedOut()
+        return OK._data
+      })
+
+      await call(useAllAuthAuthentication())
+
+      expect(api.mock.calls.map(([url]) => url)).toEqual([
+        `${AUTH}/${endpoint}`,
+        FORGET_DEVICE,
+        `${AUTH}/session`,
+        `${AUTH}/${endpoint}`,
+      ])
+      expect(push.subscription).toBeNull()
     })
 
     it('fails when the typed credentials are wrong, without continuing the old session', async () => {

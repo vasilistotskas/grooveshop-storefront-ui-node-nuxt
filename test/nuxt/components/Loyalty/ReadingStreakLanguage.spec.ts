@@ -22,6 +22,7 @@ const session = await vi.hoisted(async () => {
     user: ref(null),
     session: ref(null),
     ready: ref(true),
+    error: ref(null),
     fetch: () => Promise.resolve(),
     clear: () => Promise.resolve(),
   }

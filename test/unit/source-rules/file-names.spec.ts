@@ -41,7 +41,7 @@ const STYLES = {
   },
   // No other name is proposed: it would be another address.
   route: (path: string) => {
-    const address = path.replace(/^(?:app\/pages|server\/(?:api|routes))\//, '').replace(/(?:\.spec)?\.[^.]+$/, '')
+    const address = path.replace(/^(?:app\/pages|public|server\/(?:api|routes))\//, '').replace(/(?:\.spec)?\.[^.]+$/, '')
     const part = address.split('/').find(part => !STATIC_PART.test(part.replace(NUXT_FORMS, 'x')))
     return part === undefined ? undefined : `"${part}" is not kebab-case, and the address follows the file name`
   },
@@ -60,6 +60,7 @@ const RULES: [folder: RegExp, style: keyof typeof STYLES, reason: string][] = [
   [/^modules\/[^/]+$/, 'kebab', 'Nuxt module entries are kebab-case.'],
   [/^modules\/[^/]+\//, 'camel', 'The helpers of a module are camelCase.'],
   [/^(?:\.claude\/hooks|scripts)\//, 'kebab', 'Commands are kebab-case.'],
+  [/^public\//, 'route', 'A file served as it stands is its own address.'],
   [/^[^/]+\.d\.ts$/, 'camel', 'Type declarations are camelCase.'],
   [/^(?:app\/|i18n\/)?[^/]+\.config\.[^/]+$/, 'kebab', 'Config files take the tool name.'],
   [/^app\/[^/]+$/, 'kebab', 'Nuxt app entry files are kebab-case.'],
@@ -74,7 +75,7 @@ const RULES: [folder: RegExp, style: keyof typeof STYLES, reason: string][] = [
 ]
 
 const sourcePath = (path: string) => path
-  .replace(/^test\/unit\/(?=(?:app|i18n|modules|scripts|server|shared)\/)/, '')
+  .replace(/^test\/unit\/(?=(?:app|i18n|modules|public|scripts|server|shared)\/)/, '')
   .replace(/^test\/nuxt\/variants\//, 'app/components/variants/')
   .replace(/^test\/nuxt\/(?!theme\/)/, 'app/')
 
@@ -104,6 +105,8 @@ it.each([
   'test/unit/app/components/ProductCard.spec.ts',
   'test/unit/app/pages/gift-cards.spec.ts',
   'test/fixtures/GoodComponent.vue',
+  'public/push-sw.js',
+  'test/unit/public/push-sw.spec.ts',
   'test/browser/accessibility.webside.spec.ts',
 ])('takes %s', (path) => {
   expect(problem(path)).toBeUndefined()

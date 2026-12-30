@@ -38,11 +38,11 @@ import type { Storefront } from './storefront'
  * how many each section has is pinned in the snapshot: a new gradient under a
  * text ends the check of its contrast, and shows there.
  */
-const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
+export const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
-const DEVICES = [['desktop', { width: 1280, height: 900 }], ['phone', { width: 390, height: 844 }]] as const
-const SCHEMES = ['light', 'dark'] as const
+export const DEVICES = [['desktop', { width: 1280, height: 900 }], ['phone', { width: 390, height: 844 }]] as const
+export const SCHEMES = ['light', 'dark'] as const
 
 /** The designs whose page has the accessibility toolbar, so a visitor can ask for high contrast. */
 const WITH_HIGH_CONTRAST: readonly Design[] = ['ekfyseosfyteias']
@@ -137,7 +137,7 @@ async function open(visitor: BrowserContext, url: string): Promise<Page> {
 }
 
 /** Show the page as a visitor with this screen and colour scheme sees it once it stands still. */
-async function show(page: Page, viewport: { width: number, height: number }, colorScheme: 'light' | 'dark') {
+export async function show(page: Page, viewport: { width: number, height: number }, colorScheme: 'light' | 'dark') {
   await page.setViewportSize(viewport)
   await page.emulateMedia({ colorScheme })
   await page.waitForFunction(scheme => document.documentElement.classList.contains(scheme), colorScheme)
@@ -198,7 +198,7 @@ function elementOf(html: string): string {
 
 const findingKey = (state: string, rule: string, element: string, times: number) => `${state}: ${rule} ${element} x${times}`
 
-async function check(page: Page, state: string, scope: Scope): Promise<Checked> {
+export async function check(page: Page, state: string, scope: Scope): Promise<Checked> {
   const { violations, incomplete } = await page.evaluate(
     ({ scope, tags }) => (window as unknown as AxeWindow).axe.run(scope, { runOnly: tags, resultTypes: ['violations', 'incomplete'] }),
     { scope, tags: TAGS },

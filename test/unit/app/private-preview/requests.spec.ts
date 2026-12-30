@@ -22,6 +22,7 @@ describe('a private page\'s requests', () => {
     // Named by a line of its own, not taken for the account of a customer called `summary`.
     ['/api/user/account/summary', undefined, () => samples.summary],
     ['/api/cart/quote', { method: 'POST', body: '{}' }, () => samples.quote],
+    ['/api/notification/push/devices', { method: 'POST', body: '{}' }, () => []],
   ])('answers %s with a sample, and asks nobody', async (path, init, expected) => {
     expect(await (await answer(path, init)).json()).toEqual(JSON.parse(JSON.stringify(expected())))
     expect(read).not.toHaveBeenCalled()

@@ -6,6 +6,8 @@ import VerifyEmail from '~/components/Storefront/Auth/VerifyEmail.vue'
 import WebsideVerifyEmail from '~/components/variants/webside/Storefront/Auth/VerifyEmail.vue'
 import { asProxiedError, makeBadResponse, makeDailyLimitError } from '~~/test/fixtures/allauth'
 import { setTenant } from '~~/test/helpers/tenant'
+import { validTenantConfig } from '~~/test/fixtures/tenantConfig'
+import { PUSH_KEY, fakePush, removeFakePush } from '~~/test/helpers/webPush'
 import { trees } from '~~/test/helpers/trees'
 import { fillBeforeHydration } from '~~/test/helpers/hydration'
 import { boxedCode, codeBoxes, typeInBoxes } from '~~/test/helpers/codeBoxes'
@@ -28,6 +30,8 @@ const { emailVerify, resendEmailVerificationCode, addEmailAddress, toastAdd } = 
 mockNuxtImport('useAllAuthAuthentication', () => () => ({ emailVerify, resendEmailVerificationCode }))
 mockNuxtImport('useAllAuthAccount', () => () => ({ addEmailAddress }))
 mockNuxtImport('useToast', () => () => ({ add: toastAdd }))
+const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).createApiMock())
+mockNuxtImport('$api', () => api)
 
 const session = await vi.hoisted(async () => {
   const { ref } = await import('vue')
@@ -78,6 +82,7 @@ const ENDED = {
 
 afterEach(() => {
   vi.useRealTimers()
+  removeFakePush()
 })
 
 beforeEach(() => {
@@ -281,6 +286,7 @@ describe.each(trees(VerifyEmail, WebsideVerifyEmail))('$tree Storefront/Auth/Ver
   })
 
   it.each(['a code', 'a resend'])('asks no more codes once %s says that those of the day are used up, until the address is changed', async (from) => {
+    const warn = vi.spyOn(console, 'warn')
     emailVerify.mockRejectedValue(makeDailyLimitError())
     resendEmailVerificationCode.mockRejectedValue(makeDailyLimitError())
     const wrapper = await mountPage()
@@ -304,6 +310,8 @@ describe.each(trees(VerifyEmail, WebsideVerifyEmail))('$tree Storefront/Auth/Ver
     expect(wrapper.text()).not.toContain(title)
     expect(wrapper.text()).toContain('μέσα σε 5 λεπτά')
     expect(codeBoxes(wrapper)).toHaveLength(6)
+    // The form comes back beside the resend control, which starts over under a new key: the two must not share one.
+    expect(warn.mock.calls.filter(([text]) => String(text).includes('Duplicate keys'))).toEqual([])
   })
 
   it.each(['a code', 'a resend'])('leaves out a limit answered to %s after the address was changed', async (from) => {
@@ -444,6 +452,19 @@ describe.each(trees(VerifyEmail, WebsideVerifyEmail))('$tree Storefront/Auth/Ver
 
       expect(push).toHaveBeenCalledExactlyOnceWith(useLocalePath()('account-email'))
       expect(useAddedEmail().value).toBe('')
+    })
+
+    // Django keeps this sign-in's device, and one it removed stays removed.
+    it('sends this browser\'s subscription nowhere once the new address is confirmed', async () => {
+      vi.spyOn(useRouter(), 'push').mockResolvedValue(undefined)
+      fakePush().seed()
+      setTenant({ vapidPublicKey: PUSH_KEY, features: { ...validTenantConfig('test.local').features, webPush: true } })
+      const wrapper = await mountPage()
+
+      await typeCode(wrapper, '482913')
+
+      expect(emailVerify).toHaveBeenCalledOnce()
+      expect(api.callsTo('/api/notification/push/subscribe')).toEqual([])
     })
 
     // allauth's 409: the code expired, or its attempts are spent.

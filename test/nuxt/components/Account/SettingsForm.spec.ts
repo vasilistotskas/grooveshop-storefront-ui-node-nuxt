@@ -45,6 +45,7 @@ mockNuxtImport('useUserSession', () => () => ({
   session: ref({}),
   clear: () => Promise.resolve(),
   ready: ref(true),
+  error: ref(null),
 }))
 mockNuxtImport('useUserLanguage', () => () => ({ setLanguage }))
 mockNuxtImport('useToast', () => () => ({ add: toastAdd }))

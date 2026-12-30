@@ -16,6 +16,8 @@ const api = await vi.hoisted(async () => (await import('~~/test/helpers/api')).c
 const { session, allauth } = vi.hoisted(() => ({
   session: {
     loggedIn: { value: false },
+    ready: { value: true },
+    error: { value: null },
     user: { value: null as { id: number } | null },
     clear: vi.fn(() => Promise.resolve()),
     fetch: vi.fn(() => Promise.resolve()),

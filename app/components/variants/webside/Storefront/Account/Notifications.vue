@@ -52,6 +52,8 @@ const filterItems = computed(() => [
       </UButton>
     </div>
 
+    <AccountNotificationsPushSettings />
+
     <div class="flex flex-wrap items-center justify-between gap-3">
       <UTabs
         :model-value="filter"
