@@ -17,6 +17,7 @@ const saved = {
   draftRevision: 5,
   updatedAt: '2026-11-02T10:00:00+02:00',
   updatedBy: { id: 7, name: 'Maria Papadopoulou' },
+  agent: null,
   publishedVersion: 2,
   hasUnpublishedChanges: true,
   draft: copy.draft,
@@ -75,7 +76,7 @@ describe('PUT /api/builder/documents/<key>/draft', () => {
   })
 
   it.each([
-    [409, { detail: 'Someone else changed this document since you opened it.', code: 'revision_conflict', currentRevision: 6, updatedBy: { id: 9, name: 'Nikos' }, updatedAt: '2026-11-02T10:05:00+02:00' }],
+    [409, { detail: 'Someone else changed this document since you opened it.', code: 'revision_conflict', currentRevision: 6, updatedBy: { id: 9, name: 'Nikos' }, updatedAt: '2026-11-02T10:05:00+02:00', agent: 'Claude' }],
     [400, makeBuilderDocumentInvalidError([makeBuilderProblem({ document: null, path: '/sections/hero/settings/heading', code: 'invalid_settings', message: 'Too long.', params: null })])],
     [503, { detail: 'The storefront could not be reached.', code: 'storefront_unavailable' }],
   ])('answers Django\'s %i as it is, for the editor to act on', async (status, body) => {

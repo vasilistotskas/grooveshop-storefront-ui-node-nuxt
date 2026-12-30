@@ -18,6 +18,7 @@ export function makeBuilderDocumentRow(overrides: Partial<DocumentList> = {}): D
     draftRevision: 3,
     updatedAt: '2026-11-02T10:00:00+02:00',
     updatedBy: null,
+    agent: null,
     publishedVersion: 1,
     hasUnpublishedChanges: false,
     ...overrides,

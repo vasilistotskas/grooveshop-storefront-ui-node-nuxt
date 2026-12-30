@@ -77,8 +77,9 @@ watch(() => library.target, (target) => {
 /** The preview fills its pane edge to edge; the states before it keep the panel's padding. The panel's own least height is the window's, which under the top bar would leave its end out of sight. */
 const previewPanelUi = computed(() => ({ root: 'min-h-0', ...(store.status === 'ready' && { body: 'gap-0 overflow-hidden p-0 sm:gap-0 sm:p-0' }) }))
 
-watch(() => props.session.staff.role, (role) => {
-  store.role = role
+watch(() => props.session.staff, (staff) => {
+  store.staffId = staff.id
+  store.role = staff.role
 }, { immediate: true })
 watch(documentKey, key => store.open(key), { immediate: true })
 

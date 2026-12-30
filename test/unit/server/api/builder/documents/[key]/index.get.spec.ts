@@ -11,6 +11,7 @@ const detail = {
   draftRevision: 4,
   updatedAt: '2026-11-02T10:00:00+02:00',
   updatedBy: null,
+  agent: null,
   publishedVersion: null,
   hasUnpublishedChanges: true,
   draft: { sections: { hero_1: { type: 'hero_banner@1', settings: { heading: 'Γεια' } } }, order: ['hero_1'] },

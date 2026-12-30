@@ -1,0 +1,10 @@
+kind: new
+area: content
+audience: staff
+feature: null
+el:
+  title: Ο επεξεργαστής δείχνει πότε γράφει μια εφαρμογή AI
+  body: Όταν μια εφαρμογή AI γράφει σε πρόχειρο σελίδας, ο επεξεργαστής δείχνει ποια εφαρμογή είναι και για λογαριασμό τίνος γράφει. Στην ειδοποίηση σύγκρουσης δεν φαίνεται πια ότι αποθηκεύσατε εσείς τη σελίδα όταν την αποθήκευσε η δική σας εφαρμογή AI.
+en:
+  title: The editor shows when an AI app is writing
+  body: When an AI app writes to a page draft, the editor shows which app it is and whose app it is. The conflict dialog no longer says you saved the page yourself when your own AI app did.

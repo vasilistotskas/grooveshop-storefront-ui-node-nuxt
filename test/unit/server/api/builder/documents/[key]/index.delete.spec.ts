@@ -54,7 +54,7 @@ describe('DELETE /api/builder/documents/<key>', () => {
 
   it.each([
     [400, makeBuilderDocumentInvalidError([makeBuilderProblem({ document: null, message: 'This page is linked from template:home.', params: null })])],
-    [409, { detail: 'Someone else changed this document since you opened it.', code: 'revision_conflict', currentRevision: 4, updatedBy: { id: 9, name: 'Nikos' }, updatedAt: '2026-11-02T10:05:00+02:00' }],
+    [409, { detail: 'Someone else changed this document since you opened it.', code: 'revision_conflict', currentRevision: 4, updatedBy: { id: 9, name: 'Nikos' }, updatedAt: '2026-11-02T10:05:00+02:00', agent: 'Claude' }],
   ])('answers Django\'s %i as it is, for the editor to say why', async (status, body) => {
     const cookie = await signInBuilderStaff()
     backend.replyOnce(jsonResponse(body, status))
