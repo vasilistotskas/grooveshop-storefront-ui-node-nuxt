@@ -1,6 +1,8 @@
 <script lang="ts" setup>
 import type { VNode } from 'vue'
 import { h } from 'vue'
+import chatMessageTheme from '#build/ui/chat-message'
+import pageSectionTheme from '#build/ui/page-section'
 
 /**
  * Draws any Nuxt UI element of the builder (`shared/builder/nuxt-ui`): what
@@ -37,7 +39,7 @@ const pictureUrl = (picture: ResolvedAsset, width: number) => image(picture.path
 
 const { t } = useI18n({ useScope: 'global' })
 const binding = computed(() => UI_BINDINGS[props.type]!)
-const list = useElementItems(() => props.type, () => props.part, { Elements, EmptyNote: resolveComponent('LazyPageSectionElementEmptyNote'), Badge: resolveComponent('UBadge') })
+const list = useElementItems(() => props.type, () => props.part, { Elements, EmptyNote: resolveComponent('LazyPageSectionElementEmptyNote') })
 const data = useElementData(() => props.type, () => props.part, {
   Scroll: resolveComponent('LazyPageSectionElementScroll'), Numbers: resolveComponent('LazyPageSectionElementNumbers'), Icon: resolveComponent('UIcon'), Link: resolveComponent('NuxtLink'), Plan: resolveComponent('LazyPageSectionElementPlan'),
 }, () => level.value)
@@ -156,52 +158,36 @@ if (onCanvas) {
 
 if (props.type === 'accordion') useFoundBeforeHydration(UI_LOADERS.accordion)
 
-/** On the editor's preview, slots that mark the texts a Nuxt UI component draws itself. */
-function textSlots(type: string, part: UiPart, filled: Record<string, Slot>, unsaid: boolean): Record<string, (scope?: { ui?: Record<string, (opts?: object) => string> }) => VNode[]> {
+/** The words of an element whose root holds nothing else to write: the mark is on the root itself. */
+const ROOT_TEXTS: Readonly<Record<string, (part: UiPart) => SettingsPointer | undefined>> = {
+  avatar: part => readyImage(part.src as ResolvedImage | undefined) || part.icon || !hasContent(part.text) ? undefined : '/text',
+  chat_shimmer: () => '/text',
+  kbd: () => '/value',
+}
+
+type TextSlot = (scope?: { ui?: Record<string, (given: object) => string> }) => VNode[]
+/** The texts a component draws in a slot of their own, by the slot. A heading's is marked on its own tag (`mark.tag`). */
+const SLOT_TEXTS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  alert: { title: 'title', description: 'description' },
+  card: { description: 'description' },
+  chip: { content: 'text' },
+  empty: { description: 'description' },
+  page_feature: { description: 'description' },
+  page_section: { headline: 'headline', description: 'description' },
+  user: { name: 'name', description: 'description' },
+}
+/** On the editor's preview, the slots that mark those texts, as the component would draw them. */
+function textSlots({ type, part }: { type: string, part: UiPart }): Record<string, TextSlot> {
   if (!mark.onCanvas) return {}
-  const markSpan = (pointer: SettingsPointer, value: string) => () => [h('span', { [BUILDER_CANVAS_TEXT_ATTRIBUTE]: pointer }, value)]
-  const chosen = styleClasses(part.style)
-  const labelSlot = (): Record<string, (scope?: { ui?: Record<string, (opts?: object) => string> }) => VNode[]> => hasContent(part.label)
-    ? { default: (scope?: { ui?: Record<string, (opts?: object) => string> }) => [h('span', { [BUILDER_CANVAS_TEXT_ATTRIBUTE]: '/label', 'data-slot': 'label', 'class': scope?.ui?.label?.({ class: chosen?.label }) }, part.label as string)] }
-    : {}
-  switch (type) {
-    case 'alert':
-    case 'empty':
-    case 'page_feature':
-      return {
-        ...(hasContent(part.title) && { title: markSpan('/title', part.title as string) }),
-        ...(hasContent(part.description) && { description: markSpan('/description', part.description as string) }),
-      }
-    case 'card':
-      return filled.header
-        ? {}
-        : {
-            ...(hasContent(part.title) && { title: markSpan('/title', part.title as string) }),
-            ...(hasContent(part.description) && { description: markSpan('/description', part.description as string) }),
-          }
-    case 'page_section':
-      return {
-        ...(hasContent(part.headline) && { headline: markSpan('/headline', part.headline as string) }),
-        ...((hasContent(part.title) || unsaid) && { title: markSpan('/title', (part.title as string | undefined) || t('builder_canvas.unnamed')) }),
-        ...(hasContent(part.description) && { description: markSpan('/description', part.description as string) }),
-      }
-    case 'user':
-      return {
-        ...(hasContent(part.name) && { name: markSpan('/name', part.name as string) }),
-        ...(hasContent(part.description) && { description: markSpan('/description', part.description as string) }),
-      }
-    case 'badge':
-    case 'separator':
-      return labelSlot()
-    case 'chip':
-      return hasContent(part.text) ? { content: markSpan('/text', part.text as string) } : {}
-    case 'kbd':
-      return hasContent(part.value) ? { default: markSpan('/value', part.value as string) } : {}
-    case 'chat_message':
-      return hasContent(part.parts) ? { content: () => [h('span', { [BUILDER_CANVAS_TEXT_ATTRIBUTE]: '/parts', 'data-slot': 'text' }, part.parts as string)] } : {}
-    default:
-      return {}
+  const own = Object.entries(SLOT_TEXTS[type] ?? {}).filter(([, setting]) => hasContent(part[setting]))
+    .map(([slot, setting]): [string, TextSlot] => [slot, () => [h('span', { [BUILDER_CANVAS_TEXT_ATTRIBUTE]: mark.text(`/${setting}`) }, part[setting] as string)]])
+  if (['badge', 'separator'].includes(type) && hasContent(part.label)) {
+    own.push(['default', scope => [h('span', { [BUILDER_CANVAS_TEXT_ATTRIBUTE]: mark.text('/label'), 'data-slot': 'label', 'class': scope!.ui!.label!({ class: styleClasses(part.style)?.label }) }, part.label as string)]])
   }
+  if (type === 'chat_message') {
+    own.push(['content', () => [h('span', { [BUILDER_CANVAS_TEXT_ATTRIBUTE]: mark.text('/parts'), 'data-slot': 'text', 'class': [chatMessageTheme.slots.text, styleClasses(part.style)?.text] }, part.parts as string)]])
+  }
+  return Object.fromEntries(own)
 }
 
 const Drawn = () => {
@@ -210,43 +196,32 @@ const Drawn = () => {
   if (!component || !part || !draws.stands({ type, part })) return undefined
   if (binding.value.opens) return h(Opener, { type, part })
   const slots = new Set([...Object.keys(binding.value.slots ?? {}), ...(binding.value.lists ?? []).map(({ prop }) => prop)])
-  const context = { linkTo, pictureUrl, avatarPicture, slots, avatarText: mark.text('/avatar/text') }
+  const context: UiPropsContext = { linkTo, pictureUrl, avatarPicture, slots, avatarText: item => mark.textOf(item, '/avatar/text') }
   const filled = slotsOf(part)
   const settingsOf = (item: UiPart) => settingProps(type, item, context)
   const items = list.list.value && list.drawn(settingsOf)
   const figures = data(settingsOf)
   // On the editor's preview the side of the words is there to be filled in before it has one.
   const unsaid = type === 'page_section' && onCanvas && ![part.title, part.headline, part.description].some(hasContent)
-  // `UPageLogos` has no title slot: on the editor's preview the title stands above it so it carries its mark.
-  const logosTitle = type === 'page_logos' && mark.onCanvas && hasContent(part.title)
   // Nuxt UI puts a chip's attributes on what it holds, which has a mark of its own: on the editor's preview the chip gets a box to carry its mark.
-  const boxed = type === 'chip' && mark.onCanvas
-  const directText = mark.onCanvas && (
-    type === 'chat_shimmer'
-    || (type === 'avatar' && !readyImage(part.src as ResolvedImage | undefined) && !part.icon && hasContent(part.text))
-    || (type === 'color_mode_avatar' && !part.icon && hasContent(part.text))
-  )
-    ? { [BUILDER_CANVAS_TEXT_ATTRIBUTE]: '/text' }
-    : {}
-  const partForProps = unsaid ? { ...part, title: t('builder_canvas.unnamed') } : logosTitle ? { ...part, title: undefined } : part
+  const boxed = type === 'chip' && onCanvas
+  const texts = textSlots({ type, part })
+  const set = uiElementProps(type, unsaid ? { ...part, title: t('builder_canvas.unnamed') } : part, context, { filled: Object.keys(filled), count: figures?.count ?? list.count.value })
   const drawn = h(component, {
-    ...(!boxed && !logosTitle && mark(part)),
-    ...directText,
+    ...(!boxed && mark(part)),
+    [BUILDER_CANVAS_TEXT_ATTRIBUTE]: mark.text(ROOT_TEXTS[type]?.(part)),
     ...look,
-    ...uiElementProps(type, partForProps, context, { filled: Object.keys(filled), count: figures?.count ?? list.count.value }),
+    ...set,
+    // Nuxt UI dresses this line only where it writes the words itself.
+    ...(type === 'page_section' && texts.headline && { ui: { ...set.ui as Record<string, unknown>, headline: [pageSectionTheme.variants.headline.true.headline, (set.ui as Record<string, unknown>).headline] } }),
     ...(type === 'carousel' && { ...carouselProps(), ref: setCarousel }),
     ...(type === 'marquee' && { repeat: part.repeat ?? MARQUEE_COPIES }),
     ...items?.props,
     ...figures?.props,
     ...(part.close === true && { 'onUpdate:open': onClose }),
-    ...(binding.value.heading && { as: { title: `h${level.value}` } }),
-  }, { ...textSlots(type, part, filled, unsaid), ...filled, ...items?.slots, ...figures?.slots })
+    ...(binding.value.heading && { as: { title: mark.tag(`h${level.value}`, '/title') } }),
+  }, { ...texts, ...filled, ...items?.slots, ...figures?.slots })
   if (figures?.around) return figures.around(drawn)
-  if (logosTitle) {
-    const titleNode = h(`h${level.value}`, { [BUILDER_CANVAS_TEXT_ATTRIBUTE]: '/title', class: 'mb-10 text-center text-lg font-semibold text-highlighted' }, part.title as string)
-    const wrapped = h('div', mark(part), [titleNode, drawn])
-    return moves.value ? h(Moving, { 'paused': stopped.value, 'onUpdate:paused': onPaused }, { default: () => [wrapped] }) : wrapped
-  }
   // Its two sides stand by the room they have, too.
   if (type === 'page_section') return h('div', { class: '@container w-full' }, [drawn])
   const box = type === 'carousel' ? h('div', { class: '@container w-full' }, [drawn]) : drawn

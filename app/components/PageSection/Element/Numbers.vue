@@ -4,6 +4,8 @@ defineProps<{
   series: readonly UiPart[]
   points: readonly UiPart[]
   label: string
+  /** The chart itself: what the table is called is the chart's title, when it has one. */
+  chart: UiPart
 }>()
 
 const { t, locale } = useI18n({ useScope: 'global' })
@@ -32,7 +34,7 @@ const numberOf = (point: UiPart, { place }: UiPart) => {
     <PageSectionElementScroll :label="label">
       <table class="mt-3 w-full border-collapse text-start">
         <caption
-          :data-builder-text="mark.text('/ariaLabel')"
+          v-bind="chart.ariaLabel ? mark.textOf(chart, '/ariaLabel') : undefined"
           class="sr-only"
         >
           {{ label }}

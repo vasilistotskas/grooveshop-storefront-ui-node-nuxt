@@ -1,4 +1,7 @@
 <script lang="ts" setup>
+import { tv } from '@nuxt/ui/utils/tv'
+import pricingPlanTheme from '#build/ui/pricing-plan'
+
 /**
  * One package of a service (`pricing_plan`): its price is a text the merchant
  * wrote, drawn as it was written, and its points one on each line. It never
@@ -52,14 +55,17 @@ const ui = computed(() => {
     terms: `text-toned ${WORDS}`,
   }
 })
-const badge = computed(() => said('badge') ? { label: said('badge'), ui: { label: `overflow-visible ${WORDS}` } } : undefined)
+const badge = computed(() => said('badge') ? { [BUILDER_CANVAS_TEXT_ATTRIBUTE]: mark.text('/badge'), label: said('badge'), ui: { label: `overflow-visible ${WORDS}` } } : undefined)
+/** The points have no slot of their own: on the editor's preview they are drawn here, dressed as the component does. */
+const theme = tv({ extend: tv(pricingPlanTheme) })
+const { success } = useAppConfig().ui.icons
 const button = resolveComponent('PageSectionElement')
 </script>
 
 <template>
   <UPricingPlan
     v-bind="mark(plan)"
-    :as="{ title: `h${level}` }"
+    :as="{ title: mark.tag(`h${level}`, '/title') }"
     :title="said('title') || (onCanvas ? t('builder_canvas.unnamed') : undefined)"
     :description="said('description')"
     :badge="badge"
@@ -75,34 +81,21 @@ const button = resolveComponent('PageSectionElement')
     :ui="ui"
   >
     <template
-      v-if="mark.onCanvas"
-      #title
-    >
-      <span :data-builder-text="mark.text('/title')">{{ said('title') || t('builder_canvas.unnamed') }}</span>
-    </template>
-    <template
-      v-if="mark.onCanvas && badge"
-      #badge
-    >
-      <UBadge
-        color="primary"
-        variant="subtle"
-        :ui="badge.ui"
-        :class="ui.badge"
-      >
-        <span :data-builder-text="mark.text('/badge')">{{ badge.label }}</span>
-      </UBadge>
-    </template>
-    <template
-      v-if="lacking || (mark.onCanvas && said('description'))"
+      v-if="lacking"
       #description
     >
       <span
         v-if="said('description')"
         :data-builder-text="mark.text('/description')"
-        :class="lacking && 'mb-3 block'"
+        class="mb-3 block"
       >{{ said('description') }}</span>
-      <LazyPageSectionElementEmptyNote v-if="lacking" />
+      <LazyPageSectionElementEmptyNote />
+    </template>
+    <template
+      v-else-if="mark.onCanvas && said('description')"
+      #description
+    >
+      <span :data-builder-text="mark.text('/description')">{{ said('description') }}</span>
     </template>
     <template
       v-if="mark.onCanvas && said('price')"
@@ -135,13 +128,17 @@ const button = resolveComponent('PageSectionElement')
         :key="index"
         :data-builder-text="mark.text('/features')"
         data-slot="feature"
-        class="flex min-w-0 items-start gap-2"
+        :class="theme().feature({ class: ui.feature })"
       >
         <UIcon
-          name="i-lucide-circle-check"
-          class="size-5 shrink-0 text-primary"
+          :name="success"
+          data-slot="featureIcon"
+          :class="theme().featureIcon()"
         />
-        <span :class="ui.featureTitle">{{ point }}</span>
+        <span
+          data-slot="featureTitle"
+          :class="theme().featureTitle({ class: ui.featureTitle })"
+        >{{ point }}</span>
       </li>
     </template>
     <template

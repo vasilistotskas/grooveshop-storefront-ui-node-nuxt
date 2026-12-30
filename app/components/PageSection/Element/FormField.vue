@@ -154,21 +154,7 @@ const picked = computed({ get: () => text.value, set: next => text.value = next 
       :required="required"
       :disabled="disabled"
       class="w-full"
-    >
-      <template
-        v-if="mark.onCanvas"
-        #item-label="{ item }"
-      >
-        <span
-          v-if="(item as typeof listed[number]).value !== NONE"
-          v-bind="mark({ nodeId: (item as typeof listed[number]).value })"
-          :data-builder-text="mark.text('/label')"
-        >{{ (item as typeof listed[number]).label }}</span>
-        <template v-else>
-          {{ (item as typeof listed[number]).label }}
-        </template>
-      </template>
-    </USelect>
+    />
     <UInputRating
       v-else-if="type === 'input_rating'"
       v-model="stars"
@@ -209,8 +195,7 @@ const picked = computed({ get: () => text.value, set: next => text.value = next 
         >
           <span
             v-if="(item as typeof options[number]).description"
-            v-bind="mark({ nodeId: (item as typeof options[number]).value })"
-            :data-builder-text="mark.text('/description')"
+            v-bind="mark.textOf({ nodeId: (item as typeof options[number]).value }, '/description')"
           >{{ (item as typeof options[number]).description }}</span>
         </template>
       </URadioGroup>
@@ -254,8 +239,7 @@ const picked = computed({ get: () => text.value, set: next => text.value = next 
       >
         <span
           v-if="(item as typeof options[number]).description"
-          v-bind="mark({ nodeId: (item as typeof options[number]).value })"
-          :data-builder-text="mark.text('/description')"
+          v-bind="mark.textOf({ nodeId: (item as typeof options[number]).value }, '/description')"
         >{{ (item as typeof options[number]).description }}</span>
       </template>
     </UCheckboxGroup>
@@ -273,13 +257,11 @@ const picked = computed({ get: () => text.value, set: next => text.value = next 
              description: `whitespace-pre-line text-toned` }"
     >
       <template #label>
-        <span
-          v-if="mark.onCanvas"
-          :data-builder-text="mark.text('/label')"
-        >{{ label }}</span>
-        <template v-else>
-          {{ label }}
-        </template>
+        <PageSectionWords
+          :words="label"
+          pointer="/label"
+          after=" "
+        />
         <span
           v-if="required"
           aria-hidden="true"

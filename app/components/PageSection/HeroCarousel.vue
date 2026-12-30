@@ -522,7 +522,6 @@ const promotion = usePromotionTracking(() => props.title)
             <UButton
               v-for="(slide, index) in items"
               :key="index"
-              v-bind="slide.eyebrow ? mark(slide) : undefined"
               :label="chipLabel(slide, index)"
               size="sm"
               color="neutral"
@@ -536,7 +535,7 @@ const promotion = usePromotionTracking(() => props.title)
                 #default="{ ui }"
               >
                 <span
-                  :data-builder-text="mark.text('/eyebrow')"
+                  v-bind="mark.textOf(slide, '/eyebrow')"
                   data-slot="label"
                   :class="ui.label()"
                 >{{ slide.eyebrow }}</span>

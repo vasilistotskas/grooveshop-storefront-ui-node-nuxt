@@ -46,7 +46,7 @@ function findable({ el }: VNode): void {
  * preview it is a note in its place, and the one that holds what is being
  * edited is open. What is closed stays in the page, hidden.
  */
-export function useElementItems(type: () => string, part: () => UiPart | undefined, { Elements, EmptyNote, Badge }: Record<'Elements' | 'EmptyNote' | 'Badge', string | ConcreteComponent>) {
+export function useElementItems(type: () => string, part: () => UiPart | undefined, { Elements, EmptyNote }: Record<'Elements' | 'EmptyNote', string | ConcreteComponent>) {
   const { t } = useI18n({ useScope: 'global' })
   const mark = useBuilderMark()
   const draws = useElementDraws()
@@ -106,7 +106,7 @@ export function useElementItems(type: () => string, part: () => UiPart | undefin
       const nodes = inside.get(item)!
       return {
         ...settings,
-        ...(own === 'tabs' && mark.onCanvas && settings.avatar ? { avatar: { ...settings.avatar as object, ...mark(item) } } : {}),
+        ...(own === 'tabs' && mark.onCanvas && hasContent(settings.badge) && { badge: { label: settings.badge, ...mark.textOf(item, '/badge') } }),
         // The text of a timeline's moment is drawn with its elements.
         ...(main === 'description' && nodes.length > 0 && { description: undefined }),
         ...(!hasContent(item[name]) && !draws.item(list.value!, item) && { [name]: t('builder_canvas.unnamed') }),
@@ -168,23 +168,18 @@ export function useElementItems(type: () => string, part: () => UiPart | undefin
         ...(any && { [slot(main === 'content' ? undefined : main)]: ({ item }) =>
           // The steps are drawn all, so what the closed ones hold is in the page too.
           own === 'stepper' ? shown.value.map(step => place(step, step.nodeId !== at)) : item ? [place(item.source)] : [] }),
-        ...(own === 'accordion' && mark.onCanvas && { default: ({ item }) => [h('span', { [BUILDER_CANVAS_TEXT_ATTRIBUTE]: '/label' }, item!.label as string)] }),
+        ...(own === 'accordion' && mark.onCanvas && { default: ({ item }) => [h('span', { [BUILDER_CANVAS_TEXT_ATTRIBUTE]: mark.text('/label') }, item!.label as string)] }),
         ...(own === 'timeline' && mark.onCanvas && {
-          [slot('title')]: ({ item }) => item!.title ? [h('span', { [BUILDER_CANVAS_TEXT_ATTRIBUTE]: '/title', ...(item!.source === current && saidBy === 'title' && { 'aria-current': 'true' }) }, item!.title as string)] : [],
-          [slot('date')]: ({ item }) => item!.date ? [h('span', { [BUILDER_CANVAS_TEXT_ATTRIBUTE]: '/date', ...(item!.source === current && saidBy === 'date' && { 'aria-current': 'true' }) }, item!.date as string)] : [],
-          ...(!any && { [slot('description')]: ({ item }) => item!.description ? [h('span', { [BUILDER_CANVAS_TEXT_ATTRIBUTE]: '/description' }, item!.description as string)] : [] }),
+          [slot('title')]: ({ item }) => item!.title ? [h('span', { [BUILDER_CANVAS_TEXT_ATTRIBUTE]: mark.text('/title'), ...(item!.source === current && saidBy === 'title' && { 'aria-current': 'true' }) }, item!.title as string)] : [],
+          [slot('date')]: ({ item }) => item!.date ? [h('span', { [BUILDER_CANVAS_TEXT_ATTRIBUTE]: mark.text('/date'), ...(item!.source === current && saidBy === 'date' && { 'aria-current': 'true' }) }, item!.date as string)] : [],
+          ...(!any && { [slot('description')]: ({ item }) => item!.description ? [h('span', { [BUILDER_CANVAS_TEXT_ATTRIBUTE]: mark.text('/description') }, item!.description as string)] : [] }),
         }),
         ...(saidBy && !mark.onCanvas && { [slot(saidBy)]: ({ item }) => [item!.source === current ? h('span', { 'aria-current': 'true' }, item![saidBy] as string) : item![saidBy] as VNode] }),
-        ...(own === 'tabs' && mark.onCanvas && {
-          default: ({ item }) => [nameOf(item!)],
-          trailing: ({ item }) => item!.badge || item!.badge === 0
-            ? [h(Badge, { color: 'neutral', variant: 'outline', ...mark(item!.source) }, { default: () => h('span', { [BUILDER_CANVAS_TEXT_ATTRIBUTE]: '/badge' }, String(item!.badge)) })]
-            : [],
-        }),
+        ...(own === 'tabs' && onCanvas && { default: ({ item }) => [nameOf(item!)] }),
         // The number in the circle of a step is part of what its button is called.
         ...(own === 'stepper' && {
           [slot(name)]: ({ item }) => [...(item!.icon ? [] : [h('span', { class: 'sr-only' }, `${items.indexOf(item!) + 1}. `)]), nameOf(item!)],
-          ...(mark.onCanvas && { [slot('description')]: ({ item }) => item!.description ? [h('span', { ...mark(item!.source), [BUILDER_CANVAS_TEXT_ATTRIBUTE]: '/description' }, item!.description as string)] : [] }),
+          ...(mark.onCanvas && { [slot('description')]: ({ item }) => item!.description ? [h('span', mark.textOf(item!.source, '/description'), item!.description as string)] : [] }),
         }),
       },
       ...(own === 'stepper' && any && step >= 0 && { status: t('elements.step', { step: step + 1, total: items.length, name: items[step]!.title as string }) }),

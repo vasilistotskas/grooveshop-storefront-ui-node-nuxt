@@ -43,8 +43,8 @@ const inPlace = (slot: string, held: VNode) => slot === binding.value.main
 /** Its slots that hold something. */
 const slots = computed(() => ({
   ...(mark.onCanvas && {
-    title: () => [h('span', { [BUILDER_CANVAS_TEXT_ATTRIBUTE]: '/title' }, (props.part.title as string | undefined) || t('builder_canvas.unnamed'))],
-    ...(hasContent(props.part.description) && { description: () => [h('span', { [BUILDER_CANVAS_TEXT_ATTRIBUTE]: '/description' }, props.part.description as string)] }),
+    title: () => [h('span', { [BUILDER_CANVAS_TEXT_ATTRIBUTE]: mark.text('/title') }, (props.part.title as string | undefined) || t('builder_canvas.unnamed'))],
+    ...(hasContent(props.part.description) && { description: () => [h('span', { [BUILDER_CANVAS_TEXT_ATTRIBUTE]: mark.text('/description') }, props.part.description as string)] }),
   }),
   ...Object.fromEntries([
     [binding.value.main!, props.part] as const,

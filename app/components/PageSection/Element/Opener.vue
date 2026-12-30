@@ -41,10 +41,9 @@ const over = computed(() => binding.value.opens === 'window')
 const trigger = computed(() => props.part.trigger as ButtonElementProps | undefined)
 
 const picked = onCanvas ? useBuilderCanvasSelection() : undefined
-const triggerPicked = computed(() => picked?.value?.node === staticChildId(props.part.nodeId!, 'trigger'))
 const filled = computed(() => {
   const node = picked?.value?.node
-  return node !== undefined && !triggerPicked.value && holdsNode(props.part, node)
+  return node !== undefined && node !== staticChildId(props.part.nodeId!, 'trigger') && holdsNode(props.part, node)
 })
 
 const opened = ref(props.part.defaultOpen === true)
@@ -67,7 +66,7 @@ function calledOnPreview(own: ButtonElementProps): ButtonElement | undefined {
   const name = own.label || props.part.title as string | undefined || shared('builder_canvas.unnamed')
   const label = draws({ type: props.type, part: props.part }) ? name : `${name}: ${t('unfinished')}`
   const drawn = read({ ...own, label }, LOOKS[binding.value.opens!], { opens: true })
-  return drawn && { ...drawn, mark: filled.value || triggerPicked.value ? {} : mark(props.part) }
+  return drawn && { ...drawn, mark: filled.value ? {} : mark(props.part) }
 }
 const button = computed(() => {
   const own = trigger.value && { ...trigger.value, to: undefined, action: undefined }
@@ -112,15 +111,11 @@ const held = () => h(Elements, { elements: props.part.elements, gap: elementsGap
 const links = computed(() => {
   const list = binding.value.lists?.[0]
   if (!list) return []
-  return (props.part[list.prop] as UiPart[] | undefined ?? []).filter(item => onCanvas || draws.item(list, item)).map((item) => {
-    const propsOfItem = settingProps(props.type, item, { linkTo, avatarPicture, slots: new Set(), avatarText: mark.text('/avatar/text') })
-    return {
-      ...propsOfItem,
-      ...(mark.onCanvas && propsOfItem.avatar ? { avatar: { ...propsOfItem.avatar as object, ...mark(item) } } : {}),
-      source: item,
-      label: hasContent(item.label) ? item.label as string : shared('builder_canvas.unnamed'),
-    }
-  })
+  return (props.part[list.prop] as UiPart[] | undefined ?? []).filter(item => onCanvas || draws.item(list, item)).map(item => ({
+    ...settingProps(props.type, item, { linkTo, avatarPicture, slots: new Set(), avatarText: part => mark.textOf(part, '/avatar/text') }),
+    source: item,
+    label: hasContent(item.label) ? item.label as string : shared('builder_canvas.unnamed'),
+  }))
 })
 
 /** What the browser's own search found is in it: it opens, and so does each place around it, whichever of them the browser asked (`useElementItems`). */
@@ -143,7 +138,7 @@ function placed(): VNode {
         ...(onCanvas && {
           'content-top': () => h('span', { ...mark(props.part), class: 'pointer-events-none absolute inset-0' }),
           'item-label': ({ item }: { item: { source: UiPart, label: string } }) => h('span', { ...mark(item.source), [BUILDER_CANVAS_TEXT_ATTRIBUTE]: mark.text('/label') }, item.label),
-          'item-description': ({ item }: { item: { source: UiPart, description?: string } }) => item.description ? h('span', { ...mark(item.source), [BUILDER_CANVAS_TEXT_ATTRIBUTE]: mark.text('/description') }, item.description) : undefined,
+          'item-description': ({ item }: { item: { source: UiPart, description?: string } }) => item.description && h('span', mark.textOf(item.source, '/description'), item.description),
         }),
       })
     case 'popover':
