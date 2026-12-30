@@ -153,6 +153,19 @@ describe.each(trees(Notifications, WebsideNotifications))('$tree Storefront/Acco
     expect(replace).toHaveBeenCalledWith({ query: { page: undefined, filter: 'seen' } })
   })
 
+  it('names a row\'s button in words that are apart, as the row shows them', async () => {
+    const wrapper = await mountPage()
+    const button = openButton(wrapper, 'Η παραγγελία στάλθηκε')
+
+    // What a reader of the markup alone joins: nothing may run into the next word.
+    const walker = document.createTreeWalker(button.element, NodeFilter.SHOW_TEXT)
+    const words: string[] = []
+    while (walker.nextNode()) words.push(walker.currentNode.textContent!.trim())
+    const shown = words.filter(Boolean)
+    expect(shown[0]).toBe('Η παραγγελία στάλθηκε')
+    expect(button.text().replace(/\s+/g, ' ')).toBe(shown.join(' '))
+  })
+
   it('opening an unread notification marks it read, refetches, and follows its link', async () => {
     const wrapper = await mountPage()
 

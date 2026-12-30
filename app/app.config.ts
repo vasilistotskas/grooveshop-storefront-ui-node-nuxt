@@ -42,12 +42,20 @@ const TINTED_BADGES = [
 ]
 
 /**
- * And for BUTTONS: a tinted one read 4.05:1 in the store's action colour (the
- * notifications page), 4.35:1 in info (the order confirmation) and 3.82:1 in
- * error (the password form), on webside's light pages (#1019). A tinted accent
- * button has a text colour of its own (`--ui-secondary-text`) and keeps it.
+ * A tinted button writes in a shade of its own colour that reads on its tint
+ * (`--ui-<color>-on-tint`: the store theme's, else `main.css`'s). The colour
+ * itself read 4.05:1 in primary (the notifications page), 4.35:1 in info (the
+ * order confirmation) and 3.82:1 in error (the password form), on webside's
+ * light pages (#1019). Its icons inherit, so a caller that colours the button
+ * colours them too. A tinted accent button has `--ui-secondary-text`.
  */
-const TINTED_BUTTONS = TINTED_BADGES.filter(({ color }) => color !== 'secondary')
+const TINTED_BUTTON_TEXT = [
+  ['primary', 'text-(--ui-primary-on-tint)'],
+  ['success', 'text-(--ui-success-on-tint)'],
+  ['info', 'text-(--ui-info-on-tint)'],
+  ['warning', 'text-(--ui-warning-on-tint)'],
+  ['error', 'text-(--ui-error-on-tint)'],
+] as const
 
 export default defineAppConfig({
   ui: {
@@ -187,17 +195,9 @@ export default defineAppConfig({
           variant: 'link',
           class: 'text-(--ui-secondary-text) hover:text-(--ui-secondary-text)/75 active:text-(--ui-secondary-text)/75 disabled:text-(--ui-secondary-text) aria-disabled:text-(--ui-secondary-text)',
         },
-        // The words of a tinted button, as a tinted badge's: the tint, the
-        // ring and the icon carry the colour.
-        ...TINTED_BUTTONS.map(({ color, variant }) => ({
-          color,
-          variant,
-          class: {
-            base: 'text-toned',
-            leadingIcon: `text-${color}`,
-            trailingIcon: `text-${color}`,
-          },
-        })),
+        ...TINTED_BUTTON_TEXT.flatMap(([color, text]) =>
+          (['soft', 'subtle'] as const).map(variant => ({ color, variant, class: text })),
+        ),
       ],
     },
     // A solid secondary badge is the same trap the button compound

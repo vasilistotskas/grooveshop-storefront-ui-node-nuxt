@@ -73,10 +73,11 @@ const toggleName = computed(() => t(props.row.seen ? 'mark_unseen_named' : 'mark
       <span class="text-sm font-semibold text-highlighted">
         {{ extractTranslated(row.notification, 'title', locale) }}
       </span>
-      <span class="text-sm text-toned">
+      <!-- The spaces keep the button's name in words: it is made of what the row shows. -->
+      {{ ' ' }}<span class="text-sm text-toned">
         {{ extractTranslated(row.notification, 'message', locale) }}
       </span>
-      <span
+      {{ ' ' }}<span
         v-if="row.notification?.link"
         class="mt-1 inline-flex items-center gap-1 text-xs text-toned"
       >

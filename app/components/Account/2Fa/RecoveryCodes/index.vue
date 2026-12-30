@@ -83,7 +83,7 @@ const epoch = (seconds: number) => new Date(seconds * 1000).toISOString()
         v-for="(code, index) in codes"
         :key="code"
       >
-        <!-- Named by what it shows, so that "click 1 …" finds it. -->
+        <!-- Named by what it shows, so that "click 1 …" finds it. The spaces keep its words apart for a reader of the markup alone. -->
         <button
           type="button"
           class="
@@ -97,8 +97,8 @@ const epoch = (seconds: number) => new Date(seconds * 1000).toISOString()
           @click="() => copyCode(code)"
         >
           <span class="text-xs text-toned">{{ index + 1 }}</span>
-          <span>{{ code }}</span>
-          <span class="sr-only">{{ t('copy_code') }}</span>
+          {{ ' ' }}<span>{{ code }}</span>
+          {{ ' ' }}<span class="sr-only">{{ t('copy_code') }}</span>
         </button>
       </li>
     </ol>

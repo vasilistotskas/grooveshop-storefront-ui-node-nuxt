@@ -302,7 +302,8 @@ const lastUsedDateMs = computed(() => (last_used_at.value ? last_used_at.value *
               >
                 <span class="flex items-center gap-3">
                   <span class="text-xs text-toned">{{ index + 1 }}</span>
-                  <span
+                  <!-- The space keeps the button's name in words for a reader of the markup alone. -->
+                  {{ ' ' }}<span
                     class="
                       font-semibold text-gray-900
                       dark:text-white

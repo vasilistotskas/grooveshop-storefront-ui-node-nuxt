@@ -204,18 +204,28 @@ describe('a tinted badge', () => {
 
 /**
  * Nor a tinted button: in the store's action colour it read 4.05:1, in info
- * 4.35:1 and in error 3.82:1. A tinted accent button has a text colour of its
- * own, held above.
+ * 4.35:1 and in error 3.82:1. It writes in a shade of its colour that reads on
+ * the tint, and its icon has no colour of its own, so a button that colours
+ * itself keeps it. A tinted accent button has a text colour of its own, held
+ * above.
  */
 describe('a tinted button', () => {
-  it.each(
-    (['primary', 'success', 'info', 'warning', 'error'] as const).flatMap(color =>
-      (['soft', 'subtle'] as const).map(variant => [color, variant] as const)),
-  )('writes %s/%s in a text colour, not the fill', async (color, variant) => {
+  const pairs = (['primary', 'success', 'info', 'warning', 'error'] as const).flatMap(color =>
+    (['soft', 'subtle'] as const).map(variant => [color, variant] as const))
+  const colourOf = (classes: string[]) => classes.filter(name => /^(?:dark:)?!?text-(?!(?:xs|sm|base|lg|xl)$)/.test(name))
+
+  it.each(pairs)('writes %s/%s in the colour\'s shade that reads, its icon with it', async (color, variant) => {
     const wrapper = await mountSuspended(UButton, { props: { color, variant, icon: 'i-lucide-house', label: 'Πίσω' } })
 
-    expect(wrapper.get('button').classes().filter(name => /^text-(?:toned|primary|secondary|success|info|warning|error)$/.test(name))).toEqual(['text-toned'])
-    expect(wrapper.get('[data-slot=leadingIcon]').classes()).toContain(`text-${color}`)
+    expect(colourOf(wrapper.get('button').classes())).toEqual([`text-(--ui-${color}-on-tint)`])
+    expect(colourOf(wrapper.get('[data-slot=leadingIcon]').classes())).toEqual([])
+  })
+
+  it.each(pairs)('leaves a %s/%s button that colours itself its own colour, icon and words', async (color, variant) => {
+    const wrapper = await mountSuspended(UButton, { props: { color, variant, trailingIcon: 'i-lucide-x', label: 'Πίσω', class: 'text-error-700 dark:text-error-400' } })
+
+    expect(colourOf(wrapper.get('button').classes())).toEqual(['text-error-700', 'dark:text-error-400'])
+    expect(colourOf(wrapper.get('[data-slot=trailingIcon]').classes())).toEqual([])
   })
 })
 

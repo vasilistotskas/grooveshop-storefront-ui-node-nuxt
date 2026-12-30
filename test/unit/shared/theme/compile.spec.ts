@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { contrastSideColor, evaluateContrastRules } from '~~/shared/builder/contrastRules'
 import { themeContrastRulesFor } from '~~/shared/builder/documentRoots'
-import { VISIBLE_HOVER_CONTRAST, accentPair, actionPair, actionTextOn, invertedTextOf, ownAccentTextOf, ownDesignTextGrounds, surfaceOf, textGroundsOf, themeCss } from '~~/shared/theme/compile'
+import { VISIBLE_HOVER_CONTRAST, accentPair, actionPair, colourTextOn, invertedTextOf, ownAccentTextOf, ownDesignTextGrounds, surfaceOf, textGroundsOf, mixToward, themeCss } from '~~/shared/theme/compile'
 import { CONTAINER_MAP, fontStackValue } from '~~/shared/theme/constants'
 import { themeDefaultsFor } from '~~/shared/theme/defaults'
 import { resolveDesign } from '~~/shared/theme/design'
@@ -372,7 +372,7 @@ describe('the action colour as text', () => {
     const toward = scheme === 'light' ? '#000000' : '#ffffff'
     const steps = Array.from({ length: 18 }, (_, step) => (step * 15).toString(16).padStart(2, '0'))
     const failing = steps.flatMap(r => steps.flatMap(g => steps.map(b => `#${r}${g}${b}`))).filter((action) => {
-      const text = actionTextOn(action, grounds, toward)
+      const text = colourTextOn(action, grounds, toward)
       return grounds.some(ground => contrastRatio(text, ground) < 4.5)
     })
 
@@ -390,5 +390,28 @@ describe('the action colour as text', () => {
   it('falls back, without a theme, to the action colour in both schemes', () => {
     expect([declarations(MAIN_CSS, ':root')['--ui-primary-text'], declarations(MAIN_CSS, '.dark')['--ui-primary-text']])
       .toEqual(['var(--ui-primary)', 'var(--ui-primary)'])
+  })
+})
+
+/**
+ * A tinted button writes its words and icon on a tint of its own colour
+ * (`--ui-<color>-on-tint`, `app.config.ts`): 15% of it under the pointer.
+ */
+describe('a tinted button\'s words', () => {
+  const COLOURS = { primary: 'action', success: 'success', info: 'info', warning: 'warning', error: 'error' } as const
+  const cases = ([['webside', null], ['Groove Volt', 'volt']] as const).flatMap(([name, design]) =>
+    (['light', 'dark'] as const).map(scheme => [name, scheme, design] as const))
+
+  it.each(cases)('read at 4.5:1 or more on their own tint over every ground in %s, %s', (_name, scheme, design) => {
+    const base = themeDefaultsFor(design)
+    const settings = { ...base, colors: { ...base.colors, [scheme]: { ...base.colors[scheme], ground: scheme === 'light' ? '#fdf8ee' : '#241c12' } } }
+    const written = declarations(themeCss(settings, design), scheme === 'light' ? 'html:root' : 'html.dark')
+
+    const failing = Object.entries(COLOURS).flatMap(([name, key]) => textGroundsOf(settings, design, scheme)
+      .map(ground => mixToward(ground, settings.colors[scheme][key], 15))
+      .filter(tint => contrastRatio(written[`--ui-${name}-on-tint`]!, tint) < 4.5)
+      .map(tint => `${name}: ${written[`--ui-${name}-on-tint`]} on ${tint}`))
+
+    expect(failing).toEqual([])
   })
 })

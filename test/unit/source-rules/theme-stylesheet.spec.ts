@@ -60,6 +60,11 @@ describe('the theme tokens app.config.ts relies on', () => {
     '--ui-on-success',
     '--ui-on-warning',
     '--ui-secondary-text',
+    '--ui-primary-on-tint',
+    '--ui-success-on-tint',
+    '--ui-info-on-tint',
+    '--ui-warning-on-tint',
+    '--ui-error-on-tint',
   ])('%s is defined for both colour schemes', (token) => {
     expect(declares(ruleBody(':root'), token), `${token} missing from :root`).toBe(true)
     expect(declares(ruleBody('.dark'), token), `${token} missing from .dark`).toBe(true)

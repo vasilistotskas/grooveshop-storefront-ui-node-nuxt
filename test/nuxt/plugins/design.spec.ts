@@ -71,6 +71,26 @@ describe('design plugin', () => {
     }
   })
 
+  // The base config writes them in a shade of their colour, for webside's lighter ones (`app.config.ts`).
+  it('keeps a tinted button\'s words in its colour, and no colour of their own on its icons', async () => {
+    useState('tenant').value = validTenantConfig('demo.example', { schemaName: 'demo' })
+    run()
+
+    // Colours alone: the sizes (`text-sm`, Volt's `text-[0.9375rem]`) are not the point.
+    const colourOf = (classes: string[]) => classes.filter(name => /^text-(?!(?:xs|sm|base|lg|xl)$|\[[\d.]+rem\]$)/.test(name))
+    const drawn: Record<string, string[][]> = {}
+    const expected: Record<string, string[][]> = {}
+    for (const color of ['primary', 'success', 'info', 'warning', 'error'] as const) {
+      for (const variant of ['soft', 'subtle'] as const) {
+        const wrapper = await mountSuspended(UButton, { props: { color, variant, label: 'Κουμπί', leadingIcon: 'i-lucide-star', trailingIcon: 'i-lucide-x' } })
+        drawn[`${color} ${variant}`] = ['base', 'leadingIcon', 'trailingIcon'].map(slot => colourOf(wrapper.get(`[data-slot=${slot}]`).classes()))
+        expected[`${color} ${variant}`] = [[`text-${color}`], [], []]
+      }
+    }
+
+    expect(drawn).toEqual(expected)
+  })
+
   it('reaches a rendered component through a variant both configs size', async () => {
     // `app.config.ts` and Volt both write the chip's `3xl` size. Merged
     // into an array, tailwind-variants read it as a per-slot map and the

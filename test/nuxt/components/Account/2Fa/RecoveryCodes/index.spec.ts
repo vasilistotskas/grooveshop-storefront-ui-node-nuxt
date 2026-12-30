@@ -76,6 +76,13 @@ describe.each(trees(RecoveryCodes, WebsideRecoveryCodes))('$tree Account/2Fa/Rec
     expect(shown).toEqual(CODES)
   })
 
+  it('names each code\'s button in words that are apart, what it shows first', async () => {
+    const wrapper = await mountCodes()
+
+    // Webside's row shows an icon in place of the words.
+    expect(codeButtons(wrapper)[0]!.text().replace(/\s+/g, ' ')).toBe(tree === 'default' ? `1 ${CODES[0]} ${copyOf.copy_code}` : `1 ${CODES[0]}`)
+  })
+
   it('copies every code, one per line', async () => {
     const wrapper = await mountCodes()
 

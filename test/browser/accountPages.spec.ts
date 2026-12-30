@@ -276,6 +276,21 @@ describe.concurrent.each(DESIGNS)('the account in the design %s', (design) => {
   }, 60000)
 })
 
+// The title's button is laid over the whole card. A pressed button dips and darkens (`main.css`), either of which
+// would make it the box of its own overlay: the press would be let go of beside it, and open nothing.
+it('opens the tier journey of webside\'s loyalty page by a press anywhere on its card', async () => {
+  const { visitor, at } = await shopperOf('webside', undefined)
+  const page = await openLive(visitor, at('/account/loyalty'))
+  const card = page.locator('#main-content [data-slot=root]').filter({ has: page.getByRole('button', { name: 'Βαθμίδες & Πρόοδος' }) }).last()
+  await card.evaluate(element => element.scrollIntoView({ block: 'center' }))
+  const { x, y, width, height } = (await card.boundingBox())!
+  await page.mouse.click(x + width - 8, y + height - 8)
+  const journey = page.getByRole('dialog', { name: 'Βαθμίδες & Πρόοδος' })
+  await journey.waitFor({ timeout: 5_000 })
+  expect(await journey.count()).toBe(1)
+  await visitor.close()
+}, 30000)
+
 it('no page was answered wrongly, and each section that threw was reported', async () => {
   await vi.waitFor(() => expect(framedFaults().thrown).toHaveLength(FAULTS.length * DESIGNS.length))
   expect(framedFaults().others).toEqual([])
