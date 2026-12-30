@@ -159,16 +159,19 @@ const FILL: Record<string, Record<string, unknown>> = {
   progress_group_item: { value: 60 },
 }
 
+/** A look for a section or element, with optional overrides for its static parts by slot name. */
+type Look = Record<string, unknown> & { parts?: Record<string, Record<string, unknown>> }
+
 /** The looks and layouts that draw a section's texts another way. */
-const LOOKS: Record<string, readonly Record<string, unknown>[]> = {
+const LOOKS: Record<string, readonly Look[]> = {
   hero_showcase: [{ look: 'bold' }],
   hero_banner: [{ layout: 'split' }, { layout: 'ring' }, { layout: 'card' }, { layout: 'type' }],
   products_grid: [{ look: 'bold' }],
   blog_posts_grid: [{ look: 'bold' }, { look: 'magazine' }, { layout: 'feature' }],
   blog_posts_list: [{ look: 'magazine' }],
   blog_categories: [{ layout: 'tiles' }, { layout: 'tiles', look: 'bold' }],
-  // Its link to the contact page stands where the line under the heading would.
-  faq: [{ subheading: undefined }, { multiple: true }],
+  // Its link to the contact page stands where the line under the heading would: as a button once it has an avatar, and as a bare link with none.
+  faq: [{ subheading: undefined }, { subheading: undefined, parts: { contactButton: { avatar: undefined } } }, { multiple: true }],
   store_assurances: [{ layout: 'card' }],
   newsletter_signup: [{ look: 'bold' }],
   features_grid: [{ look: 'magazine' }, { layout: 'uneven' }],
@@ -178,9 +181,8 @@ const LOOKS: Record<string, readonly Record<string, unknown>[]> = {
   image_gallery: [{ look: 'magazine' }],
   trust_badges: [{ marquee: true }],
 }
-/** The texts that show in no look of a section or an element, by its type: the FAQ's link to the contact page is bare words until a colour, a size or an icon is chosen for it, and the settings of a form's button have no avatar. */
+/** The texts that show in no look of a section or an element, by its type: the settings of a form's button have no avatar. */
 const NOT_DRAWN: Readonly<Record<string, readonly string[]>> = {
-  faq: ['button /avatar/text (sec-contactButton)'],
   form: ['button /avatar/text (el-submitButton)'],
 }
 /** What shows the panel of one of its items at a time: the item that is picked opens. */
@@ -273,12 +275,23 @@ beforeEach(() => {
   api.routes({ '/api/loyalty/tiers': [makeTier()], '/api/subscriptions/newsletter': { available: true }, '/api/shipping/policy': [], '/api/*': { count: 0, results: [] } })
 })
 
-/** A node and what is in it as a merchant fills them, the ones of `type` with `look`. */
-const dress = (node: BuilderNode, type: string, look: Record<string, unknown>): BuilderNode => ({
-  ...node,
-  settings: { ...node.settings, ...FILL[nodeType(node)], ...(nodeType(node) === type && look) },
-  ...(node.blocks && { blocks: Object.fromEntries(Object.entries(node.blocks).map(([id, child]) => [id, dress(child, type, look)])) }),
-})
+/** A node and what is in it as a merchant fills them, the ones of `type` with `look` (and `parts` by static slot name). */
+const dress = (node: BuilderNode, type: string, look: Look, ownPart?: Record<string, unknown>): BuilderNode => {
+  const { parts, ...own } = look
+  const isTarget = nodeType(node) === type
+  const unknown = isTarget ? Object.keys(parts ?? {}).filter(slot => !Object.keys(node.blocks ?? {}).some(id => id.endsWith(`-${slot}`))) : []
+  if (unknown.length > 0) throw new Error(`${type} has no part ${unknown.join(', ')}`)
+  return {
+    ...node,
+    settings: { ...node.settings, ...FILL[nodeType(node)], ...(isTarget && own), ...ownPart },
+    ...(node.blocks && {
+      blocks: Object.fromEntries(Object.entries(node.blocks).map(([id, child]) => [
+        id,
+        dress(child, type, look, isTarget && parts ? Object.entries(parts).find(([slot]) => id.endsWith(`-${slot}`))?.[1] : undefined),
+      ])),
+    }),
+  }
+}
 const filledOf = (type: string, id: string) => Object.values(filledSections(builderEditorBlocks.get(type)!, id, { blocks: builderEditorBlocks, presetText: () => undefined, settings: () => ({}) }))[0]!
 
 function openStore(design: keyof typeof DESIGNS) {
@@ -312,7 +325,7 @@ async function draw(design: keyof typeof DESIGNS, node: BuilderNode, { more = []
 }
 
 /** A section filled with words of its own; a free one alone, since its elements are drawn each by itself. */
-const sectionNode = (type: string, look: Record<string, unknown> = {}) =>
+const sectionNode = (type: string, look: Look = {}) =>
   dress(worded(type === 'free_section' ? { type: 'free_section@1', settings: {} } : filledOf(type, 'sec'), 'sec'), type, look)
 
 /** An element alone in a free section. */
