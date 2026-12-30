@@ -77,6 +77,7 @@ describe('routes to a feature-gated Django endpoint', () => {
       'server/api/auth/oauth-params.get.ts',
       // Calls the agent gateway, not Django.
       'server/api/builder/assistant.post.ts',
+      'server/api/builder/assistant/plan.post.ts',
       'server/api/builder/catalogue.get.ts',
       // Read through `server/utils`, which leaves out what a switched-off
       // feature holds.

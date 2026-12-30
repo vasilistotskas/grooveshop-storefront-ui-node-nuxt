@@ -6,13 +6,13 @@ import { createAsyncDataMock } from '~~/test/helpers/asyncData'
 import { createLoyaltySettingsMock } from '~~/test/helpers/loyaltySettings'
 import { makeLoyaltySettings, makeSummary, makeTier } from '~~/test/fixtures/loyalty'
 import { setTenantFeatures } from '~~/test/helpers/tenant'
-import type { LoyaltySummary, LoyaltyTier } from '~~/shared/openapi/types.gen'
+import type { CustomerLoyaltySummary, LoyaltyTier } from '~~/shared/openapi/types.gen'
 
 /**
  * Webside's rewards overview hints at what the next tier unlocks, and quotes
  * that tier's points multiplier only while the store has tier multipliers on.
  */
-const summary = createAsyncDataMock<LoyaltySummary>()
+const summary = createAsyncDataMock<CustomerLoyaltySummary>()
 const tiers = createAsyncDataMock<LoyaltyTier[]>()
 const settings = createLoyaltySettingsMock()
 mockNuxtImport('useLoyaltySettings', () => () => settings.use)

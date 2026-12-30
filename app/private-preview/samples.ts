@@ -22,7 +22,7 @@ export interface PrivateSamples {
   shippingEstimate: GetCartShippingResponse
   shippingOptions: ShippingOption[]
   suggestions: RecommendationResponse
-  loyalty: LoyaltySummary
+  loyalty: CustomerLoyaltySummary
   orders: Order[]
   /** The order whose confirmation is shown. */
   order: OrderDetail
@@ -49,6 +49,7 @@ const WORDS = {
     status: { PENDING: 'Σε αναμονή', PROCESSING: 'Σε επεξεργασία', SHIPPED: 'Απεστάλη', DELIVERED: 'Παραδόθηκε', COMPLETED: 'Ολοκληρώθηκε', CANCELED: 'Ακυρώθηκε', RETURNED: 'Επιστράφηκε', REFUNDED: 'Έγινε επιστροφή χρημάτων' },
     paid: 'Ολοκληρώθηκε',
     delivery: 'Παράδοση στο σπίτι (δείγμα)',
+    readingBadge: 'Διαβάζω καθημερινά (δείγμα)',
   },
   en: {
     firstName: 'Maria',
@@ -58,6 +59,7 @@ const WORDS = {
     status: { PENDING: 'Pending', PROCESSING: 'Processing', SHIPPED: 'Shipped', DELIVERED: 'Delivered', COMPLETED: 'Completed', CANCELED: 'Canceled', RETURNED: 'Returned', REFUNDED: 'Refunded' },
     paid: 'Completed',
     delivery: 'Home delivery (sample)',
+    readingBadge: 'Daily reader (sample)',
   },
 } as const satisfies Record<string, { status: Record<OrderStatus, string>, [word: string]: unknown }>
 
@@ -378,7 +380,14 @@ export function privateSamples(key: PrivatePageKey, locale: string, state: Priva
     sampleOrder(locale, { status: 'PROCESSING', number: 2 }),
     sampleOrder(locale, { status: 'COMPLETED', number: 1 }),
   ]
-  const loyalty = { pointsBalance: 240, totalXp: 240, level: 1, tier: null, pointsToNextTier: 60 }
+  const loyalty = {
+    pointsBalance: 240,
+    totalXp: 240,
+    level: 1,
+    tier: null,
+    pointsToNextTier: 60,
+    streak: { days: 3, longest: 5, graceUsed: 0, completed: false, readToday: false, showBadge: false, target: 7, graceDays: 1, points: 50, badge: words.readingBadge },
+  }
   return {
     session: PRIVATE_PAGES[key].visitor === 'customer' ? { id: 'sample', user: customer } : {},
     allAuthSession: {

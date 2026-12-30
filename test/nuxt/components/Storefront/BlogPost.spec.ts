@@ -45,6 +45,8 @@ mockNuxtImport('useRequestApi', () => () => api)
 // The full surface: the cart store takes the pixel while the app boots.
 const { trackBlogRead } = vi.hoisted(() => ({ trackBlogRead: vi.fn() }))
 mockNuxtImport('useMetaPixel', () => () => ({ trackBlogRead }))
+const { reportReading } = vi.hoisted(() => ({ reportReading: vi.fn() }))
+mockNuxtImport('useReadingStreak', () => () => ({ report: reportReading }))
 
 // The full surface: the app's auth plugin reads it at boot.
 const session = await vi.hoisted(async () => {
@@ -842,7 +844,8 @@ describe.each([
 
 /**
  * Each tree marks where its post's text ends, and nothing else: the read is
- * `useArticleRead`'s, through `useBlogPostPage`.
+ * `useArticleRead`'s, through `useBlogPostPage`, which tells the Meta Pixel and
+ * the reading streak.
  */
 describe.each([
   ['default', BlogPost],
@@ -869,7 +872,8 @@ describe.each([
     vi.useRealTimers()
   })
 
-  it('sends the read once the end of the text is on screen and the time has passed', async () => {
+  /** The post as it opens, read: its end on screen and the time passed. */
+  async function read() {
     const wrapper = await mountSuspended(Component, { route: false, props: { postId: 7 } })
     await flushPromises()
     await vi.waitFor(() => expect(wrapper.find('article').text()).toContain('Κείμενο'))
@@ -883,11 +887,30 @@ describe.each([
 
     viewport.enter(marks[0]!)
     await vi.advanceTimersByTimeAsync(BLOG_READ_MIN_TIME_MS)
+    wrapper.unmount()
+  }
+
+  it('tells of the read once the end of the text is on screen and the time has passed', async () => {
+    await read()
 
     expect(trackBlogRead.mock.calls).toEqual([
       [{ contentName: 'Οδηγός άνοιξης', contentCategory: 'Οδηγοί', contentIds: ['7'] }],
     ])
-    wrapper.unmount()
+    expect(reportReading.mock.calls).toEqual([[]])
+  })
+
+  it('tells the pixel of no category the post\'s has no name for', async () => {
+    api.routes({
+      '/api/blog/posts/7': POST,
+      '/api/blog/categories/2': { ...POST.category, translations: { el: { name: '' } } },
+      '/api/*': { count: 0, next: null, previous: null, results: [] },
+    })
+
+    await read()
+
+    expect(trackBlogRead.mock.calls).toEqual([
+      [{ contentName: 'Οδηγός άνοιξης', contentCategory: undefined, contentIds: ['7'] }],
+    ])
   })
 })
 

@@ -41,7 +41,7 @@ describe('useLoyaltySettings', () => {
     clearNuxtData(STORE_SETTINGS_KEY)
     calls = 0
     fail = false
-    values = makePublicValues({ loyaltyPointsFactor: 1.5, loyaltyXpPerLevel: 2500 })
+    values = makePublicValues({ loyaltyPointsFactor: 1.5, loyaltyXpPerLevel: 2500, loyaltyStreakPoints: 50, loyaltyStreakDays: 5, loyaltyStreakGraceDays: 2 })
   })
 
   it('reads the store\'s figures off the settings payload', async () => {
@@ -56,6 +56,9 @@ describe('useLoyaltySettings', () => {
       newCustomerBonusPoints: 0,
       quizPoints: 0,
       quizDailyLimit: 1,
+      streakPoints: 50,
+      streakDays: 5,
+      streakGraceDays: 2,
       xpPerLevel: 2500,
     })
   })

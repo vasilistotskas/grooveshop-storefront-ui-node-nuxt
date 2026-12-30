@@ -15,7 +15,7 @@ const assistant = useBuilderAssistantStore()
 const toast = useToast()
 const { documentKey, settingAsked, openDocument } = useBuilderEditorView()
 const { selection, move } = useBuilderSelection()
-const { nodeLabel } = useBuilderLabels()
+const { nodeLabel, documentLabel } = useBuilderLabels()
 
 /**
  * A pane as a drawer, below the width that fits it beside the preview. From
@@ -67,6 +67,7 @@ watch(() => selection.value && `${selection.value.documentKey}/${selection.value
 const library = useBuilderLibraryStore()
 onBeforeUnmount(() => {
   assistant.reset()
+  assistant.dropGiven()
   library.reset()
 })
 watch(() => library.target, (target) => {
@@ -115,6 +116,32 @@ watch(() => store.moved, async (moved) => {
   }
   announcer.polite(text)
 })
+
+// A plan that waits for the person's answer is said once, as it comes, here where something always
+// stands: the panel that shows it may be closed. Whoever is in the panel is taken to the plan by it.
+// The notice passes, or it would cover a phone's menu; the bar's button goes on saying it (`TopBar`).
+const PLAN_WAITS = 'builder:plan-waits'
+const assistantShown = computed(() => assistant.open && (!drawers.value || settingsOpen.value))
+watch(() => assistant.review !== undefined, (arrived) => {
+  if (!arrived) return
+  if (!assistantShown.value) {
+    toast.add({
+      id: PLAN_WAITS,
+      title: t('planWaits.title'),
+      description: t('planWaits.description', { page: documentLabel(assistant.review!.documentKey) }),
+      color: 'info',
+      icon: 'i-lucide-sparkles',
+      actions: [{ label: t('planWaits.open'), color: 'info', variant: 'outline', onClick: () => assistant.show() }],
+    })
+  }
+  else if (!document.activeElement?.closest('[data-builder-assistant]')) {
+    announcer.polite(t('planWaits.title'))
+  }
+})
+watch(() => assistantShown.value || !assistant.review, (answered) => {
+  if (answered) toast.remove(PLAN_WAITS)
+})
+onBeforeUnmount(() => toast.remove(PLAN_WAITS))
 
 // Moving a section is no typing: work Django does not hold yet keeps the page from loading again by itself.
 usePageHold().holdWhile(() => autosave.overall !== 'saved')
@@ -297,6 +324,10 @@ watch(() => autosave.overall, (state) => {
 el:
   moved: "{name}: μετακινήθηκε στη θέση {position} από {count}"
   assistant: Βοηθός
+  planWaits:
+    title: Ένα πλάνο σελίδας περιμένει την απάντησή σας
+    description: "Ο βοηθός πρότεινε τις ενότητες για: {page}. Δεν έχει φτιαχτεί ακόμη τίποτα."
+    open: Δείτε το πλάνο
   settings:
     title: Ρυθμίσεις
     close: Κλείσιμο των ρυθμίσεων
@@ -330,6 +361,10 @@ el:
 en:
   moved: "{name} moved to position {position} of {count}"
   assistant: Assistant
+  planWaits:
+    title: A page's plan waits for your answer
+    description: "The assistant proposed the sections for {page}. Nothing has been built yet."
+    open: See the plan
   settings:
     title: Settings
     close: Close the settings

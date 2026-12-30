@@ -1,9 +1,8 @@
 /**
- * Tells the store's Meta Pixel that a shopper read a blog post: once per
- * post view, when the end of the text has entered the viewport AND the
- * page has been visible on the post for `BLOG_READ_MIN_TIME_MS`, whichever
- * comes last. A new `postId` is a new view. Consent is the pixel's own
- * (`useMetaPixel`).
+ * Says when a shopper has read a blog post: once per post view, when the end
+ * of the text has entered the viewport AND the page has been visible on the
+ * post for `BLOG_READ_MIN_TIME_MS`, whichever comes last. A new `postId` is a
+ * new view.
  *
  * Browser only: the server observes nothing and starts no timer. Call it
  * before the first `await` in a setup.
@@ -12,11 +11,9 @@ export function useArticleRead(options: {
   /** An element right after the article's text, drawn by the design. */
   articleEnd: Readonly<Ref<HTMLElement | null>>
   postId: Readonly<Ref<number | null>>
-  /** What the event says about the post, read when it is sent. */
-  post: () => { title: string, category: string }
+  /** Whoever wants to know of a read, told then. */
+  onRead: () => void
 }) {
-  const { trackBlogRead } = useMetaPixel()
-
   let endSeen = false
   let timeElapsed = false
   let sent = false
@@ -24,12 +21,7 @@ export function useArticleRead(options: {
   const sendOnceRead = () => {
     if (sent || !endSeen || !timeElapsed) return
     sent = true
-    const { title, category } = options.post()
-    trackBlogRead({
-      contentName: title,
-      contentCategory: category || undefined,
-      contentIds: [String(options.postId.value)],
-    })
+    options.onRead()
   }
 
   const observer = useIntersectionObserver(options.articleEnd, (entries) => {

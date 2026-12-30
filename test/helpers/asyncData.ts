@@ -41,7 +41,7 @@ export type AsyncDataMock<T, E = unknown> = AsyncDataState<T, E> & Promise<Async
  * nested data cannot leak it into the next one.
  *
  * ```ts
- * const summary = createAsyncDataMock<LoyaltySummary>()
+ * const summary = createAsyncDataMock<CustomerLoyaltySummary>()
  * mockNuxtImport('useLoyalty', () => () => ({ fetchSummary: () => summary }))
  * beforeEach(() => summary.reset())
  * it('shows the error state', async () => {

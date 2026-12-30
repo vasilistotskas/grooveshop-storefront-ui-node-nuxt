@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import BlogPostCommentsCard from '~/components/Blog/Post/Comments/Card.vue'
+import BlogPostCommentsReadingBadge from '~/components/Blog/Post/Comments/ReadingBadge.vue'
 import WebsideBlogPostCommentsCard from '~/components/variants/webside/Blog/Post/Comments/Card.vue'
 import { makeBlogComment } from '~~/test/fixtures/blog'
 import { failWith } from '~~/test/helpers/api'
@@ -94,6 +95,22 @@ describe.each(trees(BlogPostCommentsCard, WebsideBlogPostCommentsCard))('$tree B
     const wrapper = await mount()
 
     expect(wrapper.get('summary').text()).toContain('Μαρία Παπαδοπούλου')
+  })
+
+  it('shows the reader\'s badge beside their name, as text', async () => {
+    const wrapper = await mount(makeBlogComment({ id: 1, readingBadge: '<b>Daily</b> reader' }))
+
+    const badge = wrapper.getComponent(BlogPostCommentsReadingBadge)
+    expect(badge.text()).toBe('<b>Daily</b> reader')
+    expect(badge.find('b').exists()).toBe(false)
+    // In the heading with the name, ahead of the date.
+    expect(wrapper.get('summary').element.contains(badge.element)).toBe(true)
+  })
+
+  it('has no badge for a reader who does not show one', async () => {
+    const wrapper = await mount(makeBlogComment({ id: 1, readingBadge: null }))
+
+    expect(wrapper.findComponent(BlogPostCommentsReadingBadge).exists()).toBe(false)
   })
 
   it('sets the like count to the server\'s count when the like button reports a like', async () => {

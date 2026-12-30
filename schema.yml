@@ -16710,6 +16710,118 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+  /api/v1/loyalty/streak/badge:
+    put:
+      operationId: setReadingBadge
+      description: Επιλέξτε αν θα εμφανίζεται το σήμα ανάγνωσης στα σχόλια
+      summary: Επιλέξτε αν θα εμφανίζεται το σήμα ανάγνωσης στα σχόλια
+      tags:
+        - Loyalty
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BadgePreferenceRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BadgePreferenceRequest'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BadgePreferenceRequest'
+        required: true
+      security:
+        - tokenAuth: []
+        - staffTokenAuth: []
+        - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadingStreak'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ApiValidationError'
+                  - $ref: '#/components/schemas/ApiError'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/loyalty/streak/read:
+    post:
+      operationId: recordReadingDay
+      description: Καταγραφή ημέρας ανάγνωσης
+      summary: Καταγραφή ημέρας ανάγνωσης
+      tags:
+        - Loyalty
+      security:
+        - tokenAuth: []
+        - staffTokenAuth: []
+        - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadingStreak'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ApiValidationError'
+                  - $ref: '#/components/schemas/ApiError'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/v1/loyalty/summary:
     get:
       operationId: getLoyaltySummary
@@ -16726,7 +16838,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/LoyaltySummary'
+                $ref: '#/components/schemas/CustomerLoyaltySummary'
           description: ''
         '400':
           content:
@@ -38573,6 +38685,13 @@ components:
         - finalPrice
         - netPrice
         - productId
+    BadgePreferenceRequest:
+      type: object
+      properties:
+        showBadge:
+          type: boolean
+      required:
+        - showBadge
     BenefitTypeEnum:
       enum:
         - PERCENTAGE
@@ -39173,6 +39292,10 @@ components:
             - $ref: '#/components/schemas/UserPublic'
           readOnly: true
           nullable: true
+        readingBadge:
+          type: string
+          nullable: true
+          readOnly: true
         contentPreview:
           type: string
           nullable: true
@@ -39233,6 +39356,7 @@ components:
         - isReply
         - likesCount
         - parent
+        - readingBadge
         - repliesCount
         - translations
         - updatedAt
@@ -39265,6 +39389,10 @@ components:
             - $ref: '#/components/schemas/UserPublic'
           readOnly: true
           nullable: true
+        readingBadge:
+          type: string
+          nullable: true
+          readOnly: true
         contentPreview:
           type: string
           nullable: true
@@ -39399,6 +39527,7 @@ components:
         - parent
         - parentComment
         - post
+        - readingBadge
         - repliesCount
         - translations
         - treePosition
@@ -44079,6 +44208,48 @@ components:
       description: |-
         * `EUR` - EUR
         * `USD` - USD
+    CustomerLoyaltySummary:
+      type: object
+      description: |-
+        Serializer for the user's loyalty summary response.
+
+        Returns computed loyalty data: balance, XP, level, tier, and progress.
+      properties:
+        pointsBalance:
+          type: integer
+          readOnly: true
+          description: Current spendable points balance.
+        totalXp:
+          type: integer
+          readOnly: true
+          description: Cumulative experience points.
+        level:
+          type: integer
+          readOnly: true
+          description: Current level computed from total_xp.
+        tier:
+          allOf:
+            - $ref: '#/components/schemas/LoyaltyTier'
+          readOnly: true
+          nullable: true
+          description: Current loyalty tier with translations, or null if none.
+        pointsToNextTier:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: XP points needed to reach the next tier, or null if at highest.
+        streak:
+          allOf:
+            - $ref: '#/components/schemas/ReadingStreak'
+          readOnly: true
+          nullable: true
+      required:
+        - level
+        - pointsBalance
+        - pointsToNextTier
+        - streak
+        - tier
+        - totalXp
     DateRange:
       type: object
       description: Serializer for date range in analytics.
@@ -55313,6 +55484,12 @@ components:
           type: integer
         loyaltyReferralReferrerPoints:
           type: integer
+        loyaltyStreakDays:
+          type: integer
+        loyaltyStreakGraceDays:
+          type: integer
+        loyaltyStreakPoints:
+          type: integer
         loyaltyTierMultiplierEnabled:
           type: boolean
         loyaltyXpPerLevel:
@@ -55354,6 +55531,9 @@ components:
         - loyaltyReferralFriendPoints
         - loyaltyReferralMaxFriends
         - loyaltyReferralReferrerPoints
+        - loyaltyStreakDays
+        - loyaltyStreakGraceDays
+        - loyaltyStreakPoints
         - loyaltyTierMultiplierEnabled
         - loyaltyXpPerLevel
         - returnFees
@@ -55794,6 +55974,41 @@ components:
       required:
         - count
         - rate
+    ReadingStreak:
+      type: object
+      properties:
+        days:
+          type: integer
+        longest:
+          type: integer
+        graceUsed:
+          type: integer
+        completed:
+          type: boolean
+        readToday:
+          type: boolean
+        showBadge:
+          type: boolean
+        target:
+          type: integer
+        graceDays:
+          type: integer
+        points:
+          type: integer
+        badge:
+          type: string
+          nullable: true
+      required:
+        - badge
+        - completed
+        - days
+        - graceDays
+        - graceUsed
+        - longest
+        - points
+        - readToday
+        - showBadge
+        - target
     ReauthenticationFlow:
       type: object
       description: |-

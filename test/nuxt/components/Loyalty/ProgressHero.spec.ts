@@ -5,7 +5,7 @@ import LoyaltyProgressHero from '~/components/Loyalty/ProgressHero.vue'
 import { createAsyncDataMock } from '~~/test/helpers/asyncData'
 import { createLoyaltySettingsMock } from '~~/test/helpers/loyaltySettings'
 import { makeLoyaltySettings, makeSummary, makeTier } from '~~/test/fixtures/loyalty'
-import type { LoyaltySummary, LoyaltyTier } from '~~/shared/openapi/types.gen'
+import type { CustomerLoyaltySummary, LoyaltyTier } from '~~/shared/openapi/types.gen'
 
 /**
  * The loyalty hero band (the `loyalty_hero` page section): the current
@@ -25,7 +25,7 @@ const COPY = {
   maxTier: 'Μέγιστη βαθμίδα!',
 }
 
-const summary = createAsyncDataMock<LoyaltySummary>()
+const summary = createAsyncDataMock<CustomerLoyaltySummary>()
 const tiers = createAsyncDataMock<LoyaltyTier[]>()
 const settings = createLoyaltySettingsMock()
 mockNuxtImport('useLoyaltySettings', () => () => settings.use)
@@ -182,7 +182,7 @@ describe('Loyalty/ProgressHero', () => {
 
   it.each(['totalXp', 'level', 'pointsBalance'] as const)('renders nothing for a summary without %s', async (field) => {
     const { [field]: _missing, ...partial } = makeSummary()
-    summary.data.value = partial as LoyaltySummary
+    summary.data.value = partial as CustomerLoyaltySummary
 
     const wrapper = await mountHero()
 

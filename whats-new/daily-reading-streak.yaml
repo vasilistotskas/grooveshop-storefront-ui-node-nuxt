@@ -1,0 +1,11 @@
+kind: new
+area: customers
+audience: admin
+feature: loyalty
+guide: /admin/customers/loyalty
+el:
+  title: Πόντοι Loyalty για καθημερινή ανάγνωση στο Blog
+  body: Δώστε πόντους σε όσους διαβάζουν άρθρα μέρα με τη μέρα, με Badge δίπλα στα σχόλιά τους αν το θελήσουν. Είναι κλειστό, ώσπου να ορίσετε πόντους στις ρυθμίσεις Loyalty του καταστήματος.
+en:
+  title: Loyalty points for reading your Blog every day
+  body: Reward customers who read posts day after day, with a Badge beside their comments if they choose. It stays off until you set the points in your store's Loyalty settings.

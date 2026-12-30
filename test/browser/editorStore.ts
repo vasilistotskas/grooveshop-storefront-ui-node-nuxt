@@ -63,6 +63,13 @@ export function editedGroup(design: Design, group: Group): EditedPage {
   return pages.get(id)!
 }
 
+/** A page of the store's own, at `/<slug>`: there once an editor's first save makes it. */
+export function madePage(design: Design, slug: string): EditedPage {
+  const id = `${hostOf(design)}/page:${slug}`
+  if (!pages.has(id)) pages.set(id, { key: `page:${slug}`, i18n: {}, saves: [], revision: 0 })
+  return pages.get(id)!
+}
+
 const listed = <T>(results: T[]) => ({ count: results.length, links: { next: null, previous: null }, totalPages: 1, pageSize: 100, pageTotalResults: results.length, page: 1, results })
 const row = (page: EditedPage) => ({
   key: page.key,
@@ -122,7 +129,10 @@ async function answer(req: IncomingMessage, res: ServerResponse, url: URL): Prom
   const design = String(req.headers['x-forwarded-host']).split('.')[0] as Design
   const call = `${req.method} ${decodeURIComponent(url.pathname.replace('/api/v1', ''))}`
   const groups = GROUPS.map(group => editedGroup(design, group))
-  const edited = [...STATIC_LAYOUT_PAGE_TYPES.map(name => editedPage(design, name)), ...groups]
+  const [, named] = / \/builder\/documents\/page:([\w-]+)/.exec(call) ?? []
+  if (named) madePage(design, named)
+  const made = [...pages].filter(([id]) => id.startsWith(`${hostOf(design)}/page:`)).map(([, page]) => page)
+  const edited = [...STATIC_LAYOUT_PAGE_TYPES.map(name => editedPage(design, name)), ...groups, ...made]
   const answers: Record<string, () => unknown> = {
     'GET /builder/documents': () => listed(edited.filter(page => page.revision > 0).map(row)),
     'POST /builder/presence': () => ({ documents: {} }),

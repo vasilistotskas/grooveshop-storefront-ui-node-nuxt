@@ -17,6 +17,7 @@ export function makeBlogComment(overrides: Partial<BlogComment> = {}): BlogComme
     id,
     translations: { el: { content } },
     user: { id: 1, username: 'user1', firstName: 'Μαρία', lastName: 'Παπαδοπούλου', mainImagePath: '', mainImageWidth: null, mainImageHeight: null },
+    readingBadge: null,
     contentPreview: content,
     isReply: false,
     parent: null,

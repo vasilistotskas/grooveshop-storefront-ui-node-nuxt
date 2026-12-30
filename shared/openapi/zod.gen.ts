@@ -274,6 +274,10 @@ export const zB2bErrorResponse = z.object({
   code: z.string().optional(),
 })
 
+export const zBadgePreferenceRequest = z.object({
+  showBadge: z.boolean(),
+})
+
 /**
  * * `PERCENTAGE` - Ποσοστιαία έκπτωση
  * * `FIXED_AMOUNT` - Έκπτωση σταθερού ποσού
@@ -4130,6 +4134,33 @@ export const zRatingDistribution = z.object({
   count: z.int(),
 })
 
+export const zReadingStreak = z.object({
+  days: z.int(),
+  longest: z.int(),
+  graceUsed: z.int(),
+  completed: z.boolean(),
+  readToday: z.boolean(),
+  showBadge: z.boolean(),
+  target: z.int(),
+  graceDays: z.int(),
+  points: z.int(),
+  badge: z.string().nullable(),
+})
+
+/**
+ * Serializer for the user's loyalty summary response.
+ *
+ * Returns computed loyalty data: balance, XP, level, tier, and progress.
+ */
+export const zCustomerLoyaltySummary = z.object({
+  pointsBalance: z.int().readonly(),
+  totalXp: z.int().readonly(),
+  level: z.int().readonly(),
+  tier: zLoyaltyTier.nullable(),
+  pointsToNextTier: z.int().readonly().nullable(),
+  streak: zReadingStreak.nullable(),
+})
+
 /**
  * One way the customer can confirm it is them: allauth's
  * reauthentication flow, as its own 401 lists it.
@@ -4624,6 +4655,9 @@ export const zPublicValues = z.object({
   loyaltyReferralFriendPoints: z.int(),
   loyaltyReferralMaxFriends: z.int(),
   loyaltyReferralReferrerPoints: z.int(),
+  loyaltyStreakDays: z.int(),
+  loyaltyStreakGraceDays: z.int(),
+  loyaltyStreakPoints: z.int(),
   loyaltyTierMultiplierEnabled: z.boolean(),
   loyaltyXpPerLevel: z.int(),
   returnFees: z.union([
@@ -7699,6 +7733,7 @@ export const zBlogComment = z.object({
     }).optional(),
   }),
   user: zUserPublic.nullable(),
+  readingBadge: z.string().readonly().nullable(),
   contentPreview: z.string().readonly().nullable(),
   isReply: z.boolean().readonly(),
   parent: z.int().readonly().nullable(),
@@ -7727,6 +7762,7 @@ export const zBlogCommentDetail = z.object({
     }).optional(),
   }),
   user: zUserPublic.nullable(),
+  readingBadge: z.string().readonly().nullable(),
   contentPreview: z.string().readonly().nullable(),
   isReply: z.boolean().readonly(),
   parent: z.int().readonly().nullable(),
@@ -8877,6 +8913,13 @@ export const zCountryDetailWritable = z.object({
   postalCodePattern: z.string().max(1000).optional(),
   postalCodeExample: z.string().max(50).optional(),
 })
+
+/**
+ * Serializer for the user's loyalty summary response.
+ *
+ * Returns computed loyalty data: balance, XP, level, tier, and progress.
+ */
+export const zCustomerLoyaltySummaryWritable = z.record(z.string(), z.unknown())
 
 export const zDocumentDetailWritable = z.object({
   kind: zBuilderDocumentKindEnum,
@@ -14865,7 +14908,13 @@ export const zRedeemLoyaltyPointsResponse = zRedeemPointsResponse
 
 export const zGetLoyaltyReferralResponse = zReferralSummary
 
-export const zGetLoyaltySummaryResponse = zLoyaltySummary
+export const zSetReadingBadgeBody = zBadgePreferenceRequest
+
+export const zSetReadingBadgeResponse = zReadingStreak
+
+export const zRecordReadingDayResponse = zReadingStreak
+
+export const zGetLoyaltySummaryResponse = zCustomerLoyaltySummary
 
 export const zListLoyaltyTiersQuery = z.object({
   languageCode: z.enum(['el', 'en']).optional().default('el'),

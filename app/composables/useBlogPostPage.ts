@@ -67,12 +67,22 @@ export async function useBlogPostPage(options: {
   onMounted(() => {
     trackView('blog', blogPostId.value!)
   })
-  // The title and category are declared further down: they are read when
-  // the event is sent, long after setup.
+  // A read tells the store's Meta Pixel (whose consent is its own) and counts
+  // for its reading reward. The title and category are declared further down:
+  // they are read when the post has been read, long after setup.
+  const { trackBlogRead } = useMetaPixel()
+  const readingStreak = useReadingStreak()
   useArticleRead({
     articleEnd: options.articleEnd,
     postId: blogPostId,
-    post: () => ({ title: blogPostTitle.value, category: blogPostCategoryName.value }),
+    onRead: () => {
+      trackBlogRead({
+        contentName: blogPostTitle.value,
+        contentCategory: blogPostCategoryName.value || undefined,
+        contentIds: [String(blogPostId.value)],
+      })
+      void readingStreak.report()
+    },
   })
 
   // Below-the-fold content, lazy so it never blocks navigation. Started

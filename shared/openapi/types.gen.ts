@@ -855,6 +855,10 @@ export type B2bPrice = {
   pricePerUnit?: PricePerUnit | null
 }
 
+export type BadgePreferenceRequest = {
+  showBadge: boolean
+}
+
 /**
  * * `PERCENTAGE` - Ποσοστιαία έκπτωση
  * * `FIXED_AMOUNT` - Έκπτωση σταθερού ποσού
@@ -1187,6 +1191,7 @@ export type BlogComment = {
     }
   }
   user: UserPublic | null
+  readonly readingBadge: string | null
   /**
      * Οι πρώτοι 150 χαρακτήρες του περιεχομένου του σχολίου
      */
@@ -1242,6 +1247,7 @@ export type BlogCommentDetail = {
     }
   }
   user: UserPublic | null
+  readonly readingBadge: string | null
   /**
      * Οι πρώτοι 150 χαρακτήρες του περιεχομένου του σχολίου
      */
@@ -4227,6 +4233,35 @@ export type CreateCheckoutSessionResponse = {
  * * `USD` - USD
  */
 export type CurrencyEnum = 'EUR' | 'USD'
+
+/**
+ * Serializer for the user's loyalty summary response.
+ *
+ * Returns computed loyalty data: balance, XP, level, tier, and progress.
+ */
+export type CustomerLoyaltySummary = {
+  /**
+     * Current spendable points balance.
+     */
+  readonly pointsBalance: number
+  /**
+     * Cumulative experience points.
+     */
+  readonly totalXp: number
+  /**
+     * Current level computed from total_xp.
+     */
+  readonly level: number
+  /**
+     * Current loyalty tier with translations, or null if none.
+     */
+  tier: LoyaltyTier | null
+  /**
+     * XP points needed to reach the next tier, or null if at highest.
+     */
+  readonly pointsToNextTier: number | null
+  streak: ReadingStreak | null
+}
 
 /**
  * Serializer for date range in analytics.
@@ -10528,6 +10563,9 @@ export type PublicValues = {
   loyaltyReferralFriendPoints: number
   loyaltyReferralMaxFriends: number
   loyaltyReferralReferrerPoints: number
+  loyaltyStreakDays: number
+  loyaltyStreakGraceDays: number
+  loyaltyStreakPoints: number
   loyaltyTierMultiplierEnabled: boolean
   loyaltyXpPerLevel: number
   returnFees: ReturnFeesEnum | BlankEnum
@@ -10766,6 +10804,19 @@ export type RateEnum = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10
 export type RatingDistribution = {
   rate: number
   count: number
+}
+
+export type ReadingStreak = {
+  days: number
+  longest: number
+  graceUsed: number
+  completed: boolean
+  readToday: boolean
+  showBadge: boolean
+  target: number
+  graceDays: number
+  points: number
+  badge: string | null
 }
 
 /**
@@ -14222,6 +14273,15 @@ export type CountryDetailWritable = {
      * Ένας έγκυρος ταχυδρομικός κώδικας που βλέπουν οι πελάτες, π.χ. 151 24.
      */
   postalCodeExample?: string
+}
+
+/**
+ * Serializer for the user's loyalty summary response.
+ *
+ * Returns computed loyalty data: balance, XP, level, tier, and progress.
+ */
+export type CustomerLoyaltySummaryWritable = {
+  [key: string]: unknown
 }
 
 export type DocumentDetailWritable = {
@@ -24479,6 +24539,52 @@ export type GetLoyaltyReferralResponses = {
 
 export type GetLoyaltyReferralResponse = GetLoyaltyReferralResponses[keyof GetLoyaltyReferralResponses]
 
+export type SetReadingBadgeData = {
+  body: BadgePreferenceRequest
+  path?: never
+  query?: never
+  url: '/api/v1/loyalty/streak/badge'
+}
+
+export type SetReadingBadgeErrors = {
+  400: ApiValidationError | ApiError
+  401: ErrorResponse
+  403: ErrorResponse
+  404: ErrorResponse
+  500: ErrorResponse
+}
+
+export type SetReadingBadgeError = SetReadingBadgeErrors[keyof SetReadingBadgeErrors]
+
+export type SetReadingBadgeResponses = {
+  200: ReadingStreak
+}
+
+export type SetReadingBadgeResponse = SetReadingBadgeResponses[keyof SetReadingBadgeResponses]
+
+export type RecordReadingDayData = {
+  body?: never
+  path?: never
+  query?: never
+  url: '/api/v1/loyalty/streak/read'
+}
+
+export type RecordReadingDayErrors = {
+  400: ApiValidationError | ApiError
+  401: ErrorResponse
+  403: ErrorResponse
+  404: ErrorResponse
+  500: ErrorResponse
+}
+
+export type RecordReadingDayError = RecordReadingDayErrors[keyof RecordReadingDayErrors]
+
+export type RecordReadingDayResponses = {
+  200: ReadingStreak
+}
+
+export type RecordReadingDayResponse = RecordReadingDayResponses[keyof RecordReadingDayResponses]
+
 export type GetLoyaltySummaryData = {
   body?: never
   path?: never
@@ -24497,7 +24603,7 @@ export type GetLoyaltySummaryErrors = {
 export type GetLoyaltySummaryError = GetLoyaltySummaryErrors[keyof GetLoyaltySummaryErrors]
 
 export type GetLoyaltySummaryResponses = {
-  200: LoyaltySummary
+  200: CustomerLoyaltySummary
 }
 
 export type GetLoyaltySummaryResponse = GetLoyaltySummaryResponses[keyof GetLoyaltySummaryResponses]

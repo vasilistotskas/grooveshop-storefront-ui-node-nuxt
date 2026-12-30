@@ -127,6 +127,8 @@ const UNCACHED: Array<[string, StoreFeatureName[]]> = [
   ['loyalty/product/[id]/points.get', ['loyalty']],
   ['loyalty/product/points.get', ['loyalty']],
   ['loyalty/referral.get', ['loyalty']],
+  ['loyalty/streak/badge.put', ['loyalty']],
+  ['loyalty/streak/read.post', ['loyalty']],
   ['loyalty/summary.get', ['loyalty']],
   ['loyalty/transactions.get', ['loyalty']],
   ['meta-capi/view-content.post', ['catalogue']],
