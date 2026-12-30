@@ -1,3 +1,9 @@
+# [3.456.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.455.3...v3.456.0) (2026-12-30)
+
+### Features
+
+* **account:** order and stock notices on a customer's own device ([#1018](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/1018)) ([73c51b4](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/73c51b4ba8bc85868feb072a2c871f48f318264c)), closes [vasilistotskas/grooveshop-django-api#1090](https://github.com/vasilistotskas/grooveshop-django-api/issues/1090), references [vasilistotskas/grooveshop-django-api#1536](https://github.com/vasilistotskas/grooveshop-django-api/issues/1536)
+
 ## [3.455.3](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.455.2...v3.455.3) (2026-12-30)
 
 ### Bug Fixes
