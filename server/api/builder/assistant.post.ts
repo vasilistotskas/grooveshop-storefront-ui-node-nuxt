@@ -23,6 +23,7 @@ export default defineEventHandler(async (event) => {
     if (!parsed.success) throw requestValidationError(parsed.error.issues)
     const body = parsed.data
     return await callGatewayAssistant({
+      path: '/builder/assistant',
       baseUrl: config.agentGatewayUrl,
       host: requestTenantHost(event),
       headers,

@@ -4,8 +4,10 @@ import { request as httpsRequest } from 'node:https'
 import { Readable } from 'node:stream'
 import { createError } from 'nuxt/server'
 
-/** What the gateway's editor endpoint is called with. */
+/** What one of the gateway's editor endpoints is called with. */
 export interface GatewayAssistantCall {
+  /** The endpoint: a turn of the conversation, or a design read into a page's plan. */
+  path: '/builder/assistant' | '/builder/assistant/plan'
   /** The gateway's in-cluster base URL (`runtimeConfig.agentGatewayUrl`). */
   baseUrl: string
   /** The store's host: the gateway resolves the store from the real `Host` header only. */
@@ -48,7 +50,7 @@ async function documentedFault(answer: IncomingMessage): Promise<string | undefi
 }
 
 /**
- * Calls the agent gateway's `POST /builder/assistant` and answers its reply
+ * Calls one of the agent gateway's editor endpoints and answers its reply
  * as it comes: status, `Content-Type` and body, the SSE stream unbuffered.
  *
  * `node:http(s)` rather than `fetch`: the gateway names the store by the
@@ -59,7 +61,7 @@ async function documentedFault(answer: IncomingMessage): Promise<string | undefi
  * `signal` destroys the upstream request, which cancels the model call.
  */
 export function callGatewayAssistant(call: GatewayAssistantCall): Promise<Response> {
-  const url = new URL('/builder/assistant', call.baseUrl)
+  const url = new URL(call.path, call.baseUrl)
   const send = url.protocol === 'https:' ? httpsRequest : httpRequest
   return new Promise<Response>((resolve, reject) => {
     const upstream = send(url, {
