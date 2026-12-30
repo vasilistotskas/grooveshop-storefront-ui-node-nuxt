@@ -22,7 +22,6 @@ mockNuxtImport('$api', () => api)
 const entry = (id: number, name: string, agent: string | null = null) => ({ id, name, since: '2026-11-03T10:00:00+02:00', agent })
 
 const editorStore = () => useBuilderEditorStore(useNuxtApp().$pinia as Pinia)
-const presenceStore = () => useBuilderPresenceStore(useNuxtApp().$pinia as Pinia)
 
 beforeEach(() => {
   setActivePinia(createPinia())
