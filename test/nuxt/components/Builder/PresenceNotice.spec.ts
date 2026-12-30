@@ -187,6 +187,21 @@ describe('the presence notice', () => {
     ])
   })
 
+  it('changes nothing on the page, so nothing is announced again, while the heartbeats say the same', async () => {
+    api.routes({ '/api/builder/presence': () => ({ documents: { 'template:home': [entry(9, 'Nikos'), entry(9, 'Nikos', 'Claude')] } }) })
+    const wrapper = await mountSuspended(BuilderPresenceNotice, { route: false })
+    await flushPromises()
+    const observer = new MutationObserver(() => {})
+    observer.observe(wrapper.find('[role="status"]').element, { subtree: true, childList: true, characterData: true, attributes: true })
+
+    await vi.advanceTimersByTimeAsync(BUILDER_PRESENCE_HEARTBEAT_MS)
+    await flushPromises()
+
+    expect(api.callsTo('/api/builder/presence')).toHaveLength(2)
+    expect(observer.takeRecords()).toEqual([])
+    observer.disconnect()
+  })
+
   it('hides an AI app when it lapses on the next heartbeat', async () => {
     api.routes({ '/api/builder/presence': { documents: { 'template:home': [entry(7, 'Maria', 'Claude')] } } })
     const wrapper = await mountSuspended(BuilderPresenceNotice, { route: false })
@@ -210,17 +225,6 @@ describe('the presence notice', () => {
     expect(span.text()).toBe(malicious)
     expect(span.find('b').exists()).toBe(false)
     expect(span.classes()).toContain('truncate')
-  })
-
-  it('keeps the same others reference across identical heartbeats', async () => {
-    api.routes({ '/api/builder/presence': () => ({ documents: { 'template:home': [entry(7, 'Maria', 'Claude')] } }) })
-    await mountSuspended(BuilderPresenceNotice, { route: false })
-    await flushPromises()
-    const first = presenceStore().others
-
-    await vi.advanceTimersByTimeAsync(BUILDER_PRESENCE_HEARTBEAT_MS)
-    await flushPromises()
-    expect(presenceStore().others).toBe(first)
   })
 
   it('lets go of the documents when the editor is left', async () => {

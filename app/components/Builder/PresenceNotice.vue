@@ -24,7 +24,7 @@ onBeforeUnmount(() => {
   void presence.leave()
 })
 
-/** People and AI apps on each open document, keyed by document and actor (`id` + `agent`). */
+/** The people on each document in one line, and a line for each AI app: one staff member may have several, beside themselves. */
 const lines = computed<PresenceLine[]>(() => documents.value.flatMap((key) => {
   const entries = presence.others[key] ?? []
   if (!entries.length) return []
@@ -40,7 +40,7 @@ const lines = computed<PresenceLine[]>(() => documents.value.flatMap((key) => {
     })
   }
   for (const app of apps) {
-    const lineKey = `${key}:${presenceEntryKey(app)}`
+    const lineKey = `${key}:${app.id}:${app.agent}`
     if (store.staffId !== undefined && app.id === store.staffId) {
       out.push({ key: lineKey, kind: 'ownApp', app: app.agent!, document })
     }
