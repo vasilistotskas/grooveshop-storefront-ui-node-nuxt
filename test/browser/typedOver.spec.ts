@@ -98,6 +98,44 @@ async function openHome(design: Design, query = '', home = HOME, before?: (page:
   return { ...opened, heading, saved }
 }
 
+/** Opens it on the home page to scroll, with what finds, moves and presses its parts. */
+async function openTall(design: Design, query: string) {
+  const opened = await openHome(design, query, TALL)
+  const { page, canvas } = opened
+  const frame = (await (await page.locator('iframe').elementHandle())!.contentFrame())!
+  const middle = await frame.evaluate(() => window.innerHeight / 2)
+  const title = (id: string) => canvas.locator(`[data-builder-node="${id}"] [data-builder-text="/heading"]`)
+  const section = (id: string) => canvas.locator(`[data-builder-node="${id}"] > *`).first()
+  const scrollTo = async (text: Locator, top: number) => {
+    await text.evaluate((element, top) => window.scrollTo({ top: window.scrollY + element.getBoundingClientRect().top - top, behavior: 'instant' }), top)
+    // A store's header may come or go with the scroll.
+    await atRest(frame)
+  }
+  /** Where the page can be pressed, between what the store keeps at the top of the preview and at its foot. */
+  const open = () => frame.evaluate(() => {
+    const free = (y: number) => document.elementFromPoint(40, y)?.closest('#main-content')
+    let [top, foot] = [window.innerHeight / 2, window.innerHeight / 2]
+    while (free(top - 1)) top--
+    while (free(foot + 1)) foot++
+    return { top, foot }
+  })
+  /** Presses a text, and gives where; `picked` is outlined and everything stands still. */
+  const press = async (text: Locator, picked: Locator) => {
+    const { x, y, width, height } = (await text.boundingBox())!
+    const at = [x + Math.min(width / 2, 60), y + Math.min(height / 2, 12)] as const
+    await page.mouse.click(...at)
+    await soon(async () => {
+      const [outline, drawn] = await Promise.all([page.locator('[data-builder-outline="selected"]').boundingBox(), picked.boundingBox()])
+      expect(Math.abs(outline!.y - drawn!.y)).toBeLessThan(1)
+      expect(Math.abs(outline!.height - drawn!.height)).toBeLessThan(1)
+    })
+    await atRest(frame)
+    await atRest(page)
+    return at
+  }
+  return { ...opened, frame, middle, title, section, scrollTo, open, press }
+}
+
 const box = (canvas: FrameLocator) => canvas.locator('[data-builder-edited]')
 /** Presses a text twice, and waits for the box it is typed in. */
 async function typeOver(canvas: FrameLocator, text: Locator): Promise<Locator> {
@@ -162,56 +200,33 @@ describe.concurrent.each(DESIGNS)('a text of the home page typed over, in the de
     // A person's second press comes when the editor has long answered the first: with what it shows of the pick,
     // and with what the pick opened and shut on the page.
     it.each([['a desk', ''], ['a phone', '&device=phone']])('on %s: is the one of the first press, as late as the second comes', async (_frame, query) => {
-      const { visitor, page, canvas, saved } = await openHome(design, query, TALL)
-      const frame = (await (await page.locator('iframe').elementHandle())!.contentFrame())!
-      const title = (id: string) => canvas.locator(`[data-builder-node="${id}"] [data-builder-text="/heading"]`)
-      const section = (id: string) => canvas.locator(`[data-builder-node="${id}"] > *`).first()
+      const { visitor, page, canvas, saved, title, section, scrollTo, open, middle, press } = await openTall(design, query)
       const question = (at: number) => canvas.locator('[data-builder-node="questions"] [data-builder-text="/question"]').nth(at)
       const item = (at: number) => canvas.locator('[data-builder-node="questions"] [data-builder-items] > *').nth(at)
-      const scrollTo = async (text: Locator, top: number) => {
-        await text.evaluate((element, top) => window.scrollTo({ top: window.scrollY + element.getBoundingClientRect().top - top, behavior: 'instant' }), top)
-        // A store's header may come or go with the scroll.
-        await atRest(frame)
-      }
-      const middle = await frame.evaluate(() => window.innerHeight / 2)
-      /** Where the page can be pressed, between what the store keeps at the top of the preview and at its foot. */
-      const open = () => frame.evaluate(() => {
-        const free = (y: number) => document.elementFromPoint(40, y)?.closest('#main-content')
-        let [top, foot] = [window.innerHeight / 2, window.innerHeight / 2]
-        while (free(top - 1)) top--
-        while (free(foot + 1)) foot++
-        return { top, foot }
-      })
-
-      /** Presses a text, and gives where; `picked` is outlined and everything stands still. */
-      const press = async (text: Locator, picked: Locator) => {
-        const { x, y, width, height } = (await text.boundingBox())!
-        const at = [x + Math.min(width / 2, 60), y + Math.min(height / 2, 12)] as const
-        await page.mouse.click(...at)
-        await soon(async () => {
-          const [outline, drawn] = await Promise.all([page.locator('[data-builder-outline="selected"]').boundingBox(), picked.boundingBox()])
-          expect(Math.abs(outline!.y - drawn!.y)).toBeLessThan(1)
-          expect(Math.abs(outline!.height - drawn!.height)).toBeLessThan(1)
-        })
-        await atRest(frame)
-        await atRest(page)
-        return at
-      }
+      /** Types over a text pressed twice, and gives where it stood meanwhile. */
       const pressTwice = async (text: Locator, picked: Locator, words: string) => {
         await page.mouse.move(...await press(text, picked))
         await page.mouse.down({ clickCount: 2 })
         await page.mouse.up({ clickCount: 2 })
         await box(canvas).waitFor({ state: 'attached' })
         expect(await box(canvas).textContent()).toBe(words)
+        const stood = await text.boundingBox()
+        // The page is drawn again once a text ends, and shows its section then.
+        const drawn = page.evaluate(() => new Promise<void>(resolve => window.addEventListener('message', function heard({ data }) {
+          if (data.type !== 'drawn') return
+          window.removeEventListener('message', heard)
+          resolve()
+        })))
         await page.keyboard.press('Escape')
         await box(canvas).waitFor({ state: 'detached' })
+        await drawn
+        return stood
       }
 
       // Most of the section is under the foot of the preview.
       await scrollTo(title('questions'), (await open()).foot - 40)
       const pressed = await title('questions').boundingBox()
-      await pressTwice(title('questions'), section('questions'), 'Ερωτήσεις')
-      expect(await title('questions').boundingBox()).toEqual(pressed)
+      expect(await pressTwice(title('questions'), section('questions'), 'Ερωτήσεις')).toEqual(pressed)
       // One question opens as it is picked, and shuts the one above it.
       await scrollTo(question(0), middle)
       await press(question(0), item(0))
@@ -221,6 +236,29 @@ describe.concurrent.each(DESIGNS)('a text of the home page typed over, in the de
       await scrollTo(title('story'), (await open()).top)
       await pressTwice(title('story'), section('story'), 'Πώς ξεκινήσαμε')
       expect(saved.saves).toEqual([])
+      await visitor.close()
+    }, 60000)
+
+    it.each([['a desk', ''], ['a phone', '&device=phone']])('on %s: is in sight once its section is picked in the outline or with a key, wherever it was pressed', async (_frame, query) => {
+      const { visitor, page, canvas, frame, title, section, scrollTo, open, press } = await openTall(design, query)
+      const top = (text: Locator) => text.evaluate(element => element.getBoundingClientRect().top)
+
+      const { foot } = await open()
+      await scrollTo(title('questions'), foot - 40)
+      await press(title('questions'), section('questions'))
+      expect(await top(title('questions'))).toBeCloseTo(foot - 40, 0)
+      await page.getByRole('treeitem', { name: /^Ερωτήσεις/ }).click()
+      await soon(async () => expect(await top(title('questions'))).toBeLessThan(foot / 2))
+
+      // The click that Enter makes on a link is at the corner of the page.
+      const link = canvas.locator('[data-builder-node="hero-primaryButton"]')
+      await scrollTo(link, -200)
+      await link.evaluate(element => (element.closest('a') ?? element.querySelector('a'))!.focus({ preventScroll: true }))
+      expect(await top(link)).toBeCloseTo(-200, 0)
+      await page.keyboard.press('Enter')
+      await soon(async () => expect(await top(link)).toBeGreaterThanOrEqual(0))
+      await atRest(frame)
+      expect(await top(link)).toBeGreaterThanOrEqual((await open()).top - 1)
       await visitor.close()
     }, 60000)
 

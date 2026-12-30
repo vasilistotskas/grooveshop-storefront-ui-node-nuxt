@@ -87,8 +87,8 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
   let held: BuilderPreviewResponse | null = null
   /** The text last pressed, which a second press types over, and Enter while its node is selected. */
   let pressed: CanvasText | null = null
-  /** Where a node was last pressed: how far into the element there, and how far down the viewport that was. */
-  let place: { node: string, on: Element, x: number, y: number, down: number } | null = null
+  /** Where the selected node was pressed, as a place in the element there: until something else than that press selects one. */
+  let place: { node: string, on: Element, x: number, y: number } | null = null
   /** What scrolls to show what was selected last, the page or a window on it. */
   let scrolling: Element | null = null
 
@@ -196,11 +196,9 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
   }
 
   /** Reveal in the nearest scrolling box, or below the store's pinned header.
-   * scrollIntoView would also scroll the editor around the same-origin frame.
-   * What was pressed is in view already, and stays where it was pressed. */
+   * scrollIntoView would also scroll the editor around the same-origin frame. */
   function showSelected(): void {
-    const at = placeNow()
-    const mark = at && Math.abs(at.y - place!.down) < 1 ? null : drawnMark(selected)
+    const mark = drawnMark(selected)
     if (mark) {
       const { box, element } = mark
       let parent = element.parentElement
@@ -338,13 +336,14 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
     else measure()
   }
 
-  function select(node: string | null): void {
+  /** `answersPress` when a press on the page picked it: the page then stays where it was pressed, for a second press. */
+  function select(node: string | null, answersPress: boolean): void {
     if (typing && node !== typing.node) endTyping(true)
     selected = node
-    if (place?.node !== node) place = null
+    if (!answersPress) place = null
     selection.value = node === null ? null : { node }
     // What holds it may open for it (a tab) before it has a place.
-    void nextTick(showSelected)
+    void nextTick(place ? measure : showSelected)
   }
 
   async function show(answer: BuilderPreviewResponse): Promise<void> {
@@ -396,7 +395,7 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
     const command = ZodBuilderCanvasCommand.safeParse(event.data)
     if (!command.success) return
     if (command.data.type === 'select') {
-      select(command.data.node)
+      select(command.data.node, command.data.answersPress)
       return
     }
     if (command.data.type === 'changed') {
@@ -478,10 +477,13 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
     if (again) return
     place = null
     if (node) {
-      pressed = textUnder(event)
-      const on = pressed?.mark ?? event.target as Element
-      const { x, y } = on.getBoundingClientRect()
-      place = { node, on, x: event.clientX - x, y: event.clientY - y, down: event.clientY }
+      // The click a key makes on a link or a button is no press, and says no place.
+      if (event.detail > 0) {
+        pressed = textUnder(event)
+        const on = pressed?.mark ?? event.target as Element
+        const { x, y } = on.getBoundingClientRect()
+        place = { node, on, x: event.clientX - x, y: event.clientY - y }
+      }
       tell({ channel: BUILDER_CANVAS_CHANNEL, type: 'pick', node })
       return
     }

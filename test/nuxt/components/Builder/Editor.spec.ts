@@ -335,7 +335,8 @@ describe('the preview', () => {
   }
 
   const sentKeys = () => sent.mock.calls.map(([command]) => command).filter(command => command.type === 'documents').map(command => Object.keys(command.documents))
-  const selections = () => sent.mock.calls.map(([command]) => command).filter(command => command.type === 'select').map(command => command.node)
+  const selected = () => sent.mock.calls.map(([command]) => command).filter(command => command.type === 'select')
+  const selections = () => selected().map(command => command.node)
   const box = (node: string) => ({ node, x: 0, y: 120, width: 800, height: 300 })
 
   it('draws the page at its own address, asked for as the preview', async () => {
@@ -516,6 +517,21 @@ describe('the preview', () => {
     // Picked once more, since the preview may have closed what holds it.
     await wrapper.findAll('[role="treeitem"]').find(item => item.text().startsWith('Πλέγμα προϊόντων'))!.trigger('click')
     await vi.waitFor(() => expect(selections()).toEqual(['hero', 'grid', 'grid']))
+  })
+
+  // The preview stays where it was pressed as the press is answered, and shows whatever else is selected.
+  it('says of a selection whether it answers a press on the preview, the same node picked in the outline after it', async () => {
+    const wrapper = await openWithCanvas('/_builder?node=template:home/hero')
+    const row = () => wrapper.findAll('[role="treeitem"]').find(item => item.text().startsWith('Πλέγμα προϊόντων'))!
+    const told = async (...answers: [string, boolean][]) => vi.waitFor(() => expect(selected().map(({ node, answersPress }) => [node, answersPress])).toEqual(answers))
+
+    tell({ type: 'ready' })
+    tell({ type: 'pick', node: 'grid' })
+    await told(['hero', false], ['grid', true])
+    await row().trigger('click')
+    await told(['hero', false], ['grid', true], ['grid', false])
+    tell({ type: 'pick', node: 'grid' })
+    await told(['hero', false], ['grid', true], ['grid', false], ['grid', true])
   })
 
   describe('a text typed over in the preview', () => {

@@ -135,8 +135,13 @@ const selectedNode = computed(() => {
 /** Where the section under the pointer and the selected one are drawn in the canvas (its CSS pixels). */
 const boxes = ref<{ hover: BuilderCanvasBox | null, selected: BuilderCanvasBox | null, changed: BuilderCanvasBox[], closes: BuilderCanvasBox[], pressed: BuilderCanvasBox | null }>({ hover: null, selected: null, changed: [], closes: [], pressed: null })
 
+/** The node a click on the canvas picked, until the canvas is told that it is selected. */
+let picked: string | undefined
 function tellSelection(): void {
-  const command: BuilderCanvasCommand = { channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: selectedNode.value }
+  const node = selectedNode.value
+  const answersPress = node !== null && node === picked
+  if (answersPress) picked = undefined
+  const command: BuilderCanvasCommand = { channel: BUILDER_CANVAS_CHANNEL, type: 'select', node, answersPress }
   frame.value?.contentWindow?.postMessage(command, window.location.origin)
 }
 watch([selectedNode, pickedAgain], tellSelection)
@@ -312,7 +317,9 @@ useEventListener(window, 'message', (event: MessageEvent) => {
  */
 function pick(node: string): void {
   const key = builderDocumentOfNode(documents.value, node)
-  if (key) void select(builderNodeRef(key, node))
+  if (!key) return
+  picked = node
+  void select(builderNodeRef(key, node))
 }
 
 /**

@@ -248,7 +248,7 @@ describe('the canvas bridge', () => {
     it('says where the selected section is, once it is told which', async () => {
       drawSections({ hero: new DOMRect(0, 0, 800, 400), grid: new DOMRect(0, 400, 800, 300) })
 
-      send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'grid' })
+      send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'grid', answersPress: false })
 
       await vi.waitFor(() => expect(boxesTold().at(-1)).toEqual({
         channel: BUILDER_CANVAS_CHANNEL,
@@ -268,7 +268,7 @@ describe('the canvas bridge', () => {
       close.setAttribute(BUILDER_CANVAS_CLOSE_ATTRIBUTE, '')
       vi.spyOn(close, 'getBoundingClientRect').mockReturnValue(new DOMRect(740, 20, 32, 32))
 
-      send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'hero' })
+      send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'hero', answersPress: false })
 
       await vi.waitFor(() => expect(boxesTold().at(-1)).toMatchObject({ closes: [{ node: 'window-trigger', x: 740, y: 20, width: 32, height: 32 }] }))
     })
@@ -282,7 +282,7 @@ describe('the canvas bridge', () => {
       vi.spyOn(part, 'getBoundingClientRect').mockReturnValue(new DOMRect(40, 300, 160, 48))
 
       part.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
-      send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'hero-primaryButton' })
+      send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'hero-primaryButton', answersPress: false })
 
       expect(tells.mock.calls.map(([event]) => event)).toContainEqual({ channel: BUILDER_CANVAS_CHANNEL, type: 'pick', node: 'hero-primaryButton' })
       await vi.waitFor(() => expect(boxesTold().at(-1)).toMatchObject({ selected: { node: 'hero-primaryButton', x: 40, y: 300, width: 160, height: 48 } }))
@@ -321,7 +321,7 @@ describe('the canvas bridge', () => {
       it('outlines the item at the node\'s position', async () => {
         drawList()
 
-        send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'q2' })
+        send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'q2', answersPress: false })
 
         await vi.waitFor(() => expect(boxesTold().at(-1)).toMatchObject({ selected: { node: 'q2', x: 10, y: 200, width: 700, height: 80 } }))
       })
@@ -338,20 +338,20 @@ describe('the canvas bridge', () => {
     })
 
     it('keeps which node is picked, for what opens the one of its parts that holds it', () => {
-      send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'tab-2' })
+      send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'tab-2', answersPress: false })
       const first = selection.value
       expect(first).toEqual({ node: 'tab-2' })
       // The same one picked again is a pick too: what holds it may have closed.
-      send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'tab-2' })
+      send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'tab-2', answersPress: false })
       expect(selection.value).toEqual(first)
       expect(selection.value).not.toBe(first)
-      send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: null })
+      send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: null, answersPress: false })
       expect(selection.value).toBeNull()
     })
 
     it('says where the section under the pointer is, apart from the selected one', async () => {
       drawSections({ hero: new DOMRect(0, 0, 800, 400), grid: new DOMRect(0, 400, 800, 300) })
-      send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'grid' })
+      send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'grid', answersPress: false })
 
       document.querySelector('[data-builder-node="hero"] section')!.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }))
 
@@ -379,7 +379,7 @@ describe('the canvas bridge', () => {
         const inside = vi.spyOn(body, 'scrollTo').mockImplementation(() => {})
         const page = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
 
-        send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'faq' })
+        send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'faq', answersPress: false })
         await nextTick()
 
         expect(inside.mock.calls).toEqual([[{ top: y - 200, behavior: 'smooth' }]])
@@ -391,7 +391,7 @@ describe('the canvas bridge', () => {
         pinHeader(96)
         const scrolled = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
 
-        send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'faq' })
+        send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'faq', answersPress: false })
         await nextTick()
 
         expect(scrolled).toHaveBeenCalledWith({ top: window.scrollY + 2400 - 96, behavior: 'smooth' })
@@ -402,7 +402,7 @@ describe('the canvas bridge', () => {
         pinHeader(96)
         const scrolled = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
 
-        send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'faq' })
+        send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'faq', answersPress: false })
         await nextTick()
 
         expect(scrolled).toHaveBeenCalledWith({ top: window.scrollY + 10 - 96, behavior: 'smooth' })
@@ -413,7 +413,7 @@ describe('the canvas bridge', () => {
         pinHeader(96)
         const scrolled = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
 
-        send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'faq' })
+        send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'faq', answersPress: false })
         await nextTick()
 
         expect(scrolled).not.toHaveBeenCalled()
@@ -428,49 +428,60 @@ describe('the canvas bridge', () => {
         pinHeader(96)
         const scrolled = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
 
-        send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'faq' })
+        send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'faq', answersPress: false })
         await nextTick()
 
         expect(scrolled.mock.calls).toEqual(scrolls ? [[{ top: window.scrollY + window.innerHeight + below - 96, behavior: 'smooth' }]] : [])
       })
 
-      /** A section less than half in view at the foot, pressed on its link; `move` puts it elsewhere. */
-      function pressAtTheFoot() {
+      /** A section less than half in view at the foot, its link clicked, by a press or, with `detail` 0, by a key. */
+      function pressAtTheFoot(detail = 1) {
         const top = window.innerHeight - 20
         drawSections({ faq: new DOMRect(0, top, 800, 60), grid: new DOMRect(0, 2400, 800, 300) })
         const link = document.querySelector('a')!
-        const box = vi.spyOn(link, 'getBoundingClientRect').mockReturnValue(new DOMRect(40, top, 100, 20))
+        vi.spyOn(link, 'getBoundingClientRect').mockReturnValue(new DOMRect(40, top, 100, 20))
         const scrolled = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
-        link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 60, clientY: top + 12, detail: 1 }))
-        return { top, scrolled, move: (y: number) => box.mockReturnValue(new DOMRect(40, y, 100, 20)) }
+        link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: detail && 60, clientY: detail && top + 12, detail }))
+        return { top, scrolled }
       }
 
       // The second press of a double click is where the first was: the pick must not take it from there.
-      it('leaves what was pressed under the pointer, and says where that is', async () => {
+      it('leaves what was pressed under the pointer as the press is answered, and says where that is', async () => {
         const { top, scrolled } = pressAtTheFoot()
 
-        send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'faq' })
+        send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'faq', answersPress: true })
         await vi.waitFor(() => expect(boxesTold().at(-1)).toMatchObject({ pressed: { node: 'faq', x: 60 - BUILDER_CANVAS_PRESS_SIZE / 2, y: top + 12 - BUILDER_CANVAS_PRESS_SIZE / 2, width: BUILDER_CANVAS_PRESS_SIZE, height: BUILDER_CANVAS_PRESS_SIZE } }))
-        send(documents())
-        await settle()
 
-        expect(told()).toContain('drawn')
         expect(scrolled).not.toHaveBeenCalled()
       })
 
-      it('follows what was pressed once it is moved, and shows what is selected elsewhere', async () => {
-        const { top, scrolled, move } = pressAtTheFoot()
-        send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'faq' })
+      it.each(['faq', 'grid'])('shows %s when it is selected elsewhere after a press, the pressed one too, and forgets the place', async (node) => {
+        const { top, scrolled } = pressAtTheFoot()
+        send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'faq', answersPress: true })
         await nextTick()
-        move(top + 5)
+
+        send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node, answersPress: false })
+
+        await vi.waitFor(() => expect(boxesTold().at(-1)).toMatchObject({ selected: { node }, pressed: null }))
+        expect(scrolled.mock.calls).toEqual([[{ top: window.scrollY + (node === 'faq' ? top : 2400), behavior: 'smooth' }]])
+      })
+
+      it('shows what was picked with the keyboard, whose click names no place', async () => {
+        const { top, scrolled } = pressAtTheFoot(0)
+
+        send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'faq', answersPress: true })
+
+        await vi.waitFor(() => expect(boxesTold().at(-1)).toMatchObject({ selected: { node: 'faq' }, pressed: null }))
+        expect(scrolled.mock.calls).toEqual([[{ top: window.scrollY + top, behavior: 'smooth' }]])
+      })
+
+      it('shows the selection again as the page is redrawn', async () => {
+        const { top, scrolled } = pressAtTheFoot()
+        send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'faq', answersPress: true })
         send(documents())
         await settle()
-        expect(scrolled.mock.calls).toEqual([[{ top: window.scrollY + top, behavior: 'smooth' }]])
 
-        move(top)
-        send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'grid' })
-        await vi.waitFor(() => expect(boxesTold().at(-1)).toMatchObject({ selected: { node: 'grid' }, pressed: null }))
-        expect(scrolled.mock.lastCall).toEqual([{ top: window.scrollY + 2400, behavior: 'smooth' }])
+        expect(scrolled.mock.calls).toEqual([[{ top: window.scrollY + top, behavior: 'smooth' }]])
       })
 
       it('stops where it is at a press, and only while it was on its way', async () => {
@@ -481,7 +492,7 @@ describe('the canvas bridge', () => {
         pressDown()
         expect(stopped).not.toHaveBeenCalled()
 
-        send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'faq' })
+        send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'faq', answersPress: false })
         await nextTick()
         vi.spyOn(document.documentElement, 'scrollTop', 'get').mockReturnValue(700)
         pressDown()
@@ -495,7 +506,7 @@ describe('the canvas bridge', () => {
         vi.spyOn(window, 'matchMedia').mockImplementation(query => ({ matches: query === '(prefers-reduced-motion: reduce)' }) as MediaQueryList)
         const scrolled = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
 
-        send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'faq' })
+        send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'faq', answersPress: false })
         await nextTick()
 
         expect(scrolled.mock.calls).toEqual([[{ top: window.scrollY + 2400, behavior: 'instant' }]])
@@ -506,7 +517,7 @@ describe('the canvas bridge', () => {
         pinHeader(window.innerHeight)
         const scrolled = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
 
-        send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'faq' })
+        send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'faq', answersPress: false })
         await nextTick()
 
         expect(scrolled).toHaveBeenCalledWith({ top: window.scrollY + 2400, behavior: 'smooth' })
@@ -516,7 +527,7 @@ describe('the canvas bridge', () => {
     it('reports a section that overflows sideways only as wide as the frame shows it', async () => {
       drawSections({ row: new DOMRect(-40, 100, window.innerWidth + 200, 80) })
 
-      send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'row' })
+      send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'row', answersPress: false })
 
       await vi.waitFor(() => expect(boxesTold().at(-1)).toMatchObject({ selected: { node: 'row', x: 0, y: 100, width: window.innerWidth, height: 80 } }))
     })
@@ -524,7 +535,7 @@ describe('the canvas bridge', () => {
     it('says a section in no view, or drawn empty, is nowhere', async () => {
       drawSections({ hero: new DOMRect(0, 0, 0, 0) })
 
-      send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'hero' })
+      send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'hero', answersPress: false })
 
       await vi.waitFor(() => expect(boxesTold().at(-1)).toMatchObject({ selected: null }))
     })
