@@ -43,6 +43,8 @@ describe('isLockedText', () => {
     ['the legal texts changed above the order terms notice', 'components/Checkout/LegalTextsChanged', 'changed'],
     ['the terms notice of a gift card purchase', 'components/variants/webside/Checkout/TermsNotice', 'before_gift_card'],
     ['the refusal of marketing email', 'components/MarketingOptOut', 'refuse'],
+    ['the switch that shows the reading badge', 'components/Loyalty/ReadingStreak', 'badge.label'],
+    ['who sees the reading badge', 'components/Loyalty/ReadingStreak', 'badge.note'],
     ['what stops being picked by purchases means', 'components/Account/subscriptions/StoreEmailsList', 'by_purchases.lead'],
     ['the same in the webside tree', 'components/variants/webside/Account/subscriptions/StoreEmailsList', 'by_purchases.description'],
     ['what was refused, as the choice is switched', 'global', 'email_preferences_notifications.by_purchases_disabled_description'],

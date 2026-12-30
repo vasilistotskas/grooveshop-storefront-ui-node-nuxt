@@ -67,6 +67,13 @@ export const LOCKED_TEXTS: readonly LockedTextRule[] = [
     reason: 'Cookie consent texts',
   },
   {
+    // Consent to show something about the shopper to everyone who reads the
+    // comments: the switch and what it says will be seen (GDPR art. 7).
+    namespace: component('Loyalty/ReadingStreak'),
+    key: /^badge\.(?:label|note)$/,
+    reason: 'Reading badge consent',
+  },
+  {
     // The reminder of the legal guarantee and the EU notice it opens
     // (Directive 2011/83 art. 6(1)(l) and 22a; Regulation (EU) 2025/1960,
     // whose notice no one may edit): its line, its title and its text.

@@ -1,3 +1,9 @@
+## [3.453.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.453.0...v3.453.1) (2026-12-30)
+
+### Bug Fixes
+
+* **faq:** the contact button takes everything a merchant sets of it ([#1012](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/1012)) ([6f92f6f](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/6f92f6f7e90d32cf0ce93d1fbef934d22348baeb)), closes [#1010](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/1010)
+
 # [3.453.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.452.0...v3.453.0) (2026-12-30)
 
 ### Features

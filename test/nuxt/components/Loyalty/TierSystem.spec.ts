@@ -6,7 +6,7 @@ import LoyaltyTierSystem from '~/components/Loyalty/TierSystem.vue'
 import { createAsyncDataMock } from '~~/test/helpers/asyncData'
 import { createLoyaltySettingsMock } from '~~/test/helpers/loyaltySettings'
 import { makeLoyaltySettings, makeSummary, makeTier } from '~~/test/fixtures/loyalty'
-import type { LoyaltySummary, LoyaltyTier } from '~~/shared/openapi/types.gen'
+import type { CustomerLoyaltySummary, LoyaltyTier } from '~~/shared/openapi/types.gen'
 
 /**
  * The tier card's "Tier details" slideover: every tier the API returns,
@@ -18,7 +18,7 @@ import type { LoyaltySummary, LoyaltyTier } from '~~/shared/openapi/types.gen'
  * The slideover teleports to `document.body`; the copy is the
  * component's own `<i18n>` (el).
  */
-const summary = createAsyncDataMock<LoyaltySummary>()
+const summary = createAsyncDataMock<CustomerLoyaltySummary>()
 const tiers = createAsyncDataMock<LoyaltyTier[]>()
 const settings = createLoyaltySettingsMock()
 mockNuxtImport('useLoyaltySettings', () => () => settings.use)

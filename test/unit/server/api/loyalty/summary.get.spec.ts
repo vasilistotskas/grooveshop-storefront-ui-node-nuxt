@@ -11,7 +11,7 @@ import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
  */
 
 const route = '/api/loyalty/summary'
-const summary = { pointsBalance: 120, totalXp: 900, level: 3, tier: null, pointsToNextTier: 80 }
+const summary = { pointsBalance: 120, totalXp: 900, level: 3, tier: null, pointsToNextTier: 80, streak: null }
 
 beforeEach(() => {
   serveStore(storeWithFeatures())

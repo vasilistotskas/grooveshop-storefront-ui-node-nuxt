@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  zLoyaltySummary,
+  zCustomerLoyaltySummary,
   zLoyaltyTier,
   zPaginatedPointsTransactionList,
   zPointsTransaction,
   zProductPoints,
+  zReadingStreak,
 } from '~~/shared/openapi/zod.gen'
 import {
   makeProductPoints,
+  makeReadingStreak,
   makeSummary,
   makeTier,
   makeTransaction,
@@ -26,8 +28,10 @@ import { problems } from '~~/test/unit/fixtures/strictSchema'
 describe('loyalty fixtures', () => {
   it.each([
     ['makeTier', zLoyaltyTier, makeTier()],
-    ['makeSummary', zLoyaltySummary, makeSummary()],
-    ['makeSummary with a tier', zLoyaltySummary, makeSummary({ tier: makeTier({ id: 2 }), pointsToNextTier: null })],
+    ['makeSummary', zCustomerLoyaltySummary, makeSummary()],
+    ['makeSummary with a tier', zCustomerLoyaltySummary, makeSummary({ tier: makeTier({ id: 2 }), pointsToNextTier: null })],
+    ['makeSummary with a streak', zCustomerLoyaltySummary, makeSummary({ streak: makeReadingStreak() })],
+    ['makeReadingStreak', zReadingStreak, makeReadingStreak({ badge: null })],
     ['makeTransaction', zPointsTransaction, makeTransaction()],
     ['makeProductPoints', zProductPoints, makeProductPoints()],
   ] as const)('%s parses strictly', (_name, schema, value) => {

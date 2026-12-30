@@ -1,11 +1,19 @@
 /**
+ * The key of the summary's data, one per language: Django names the tiers and
+ * the reading badge in the request's. The sign-out drops every language's
+ * (`app/plugins/auth.ts`).
+ */
+export const loyaltySummaryKey = (locale: string) => `loyalty-summary-${locale}`
+
+/**
  * Composable for loyalty points API interactions
  *
  * Uses Nuxt's useAsyncData for SSR-safe data fetching with automatic caching,
  * deduplication, and payload forwarding from server to client.
  *
  * Provides centralized access to loyalty summary, transactions, redemption,
- * product points preview and tiers list (the programme's figures are `useLoyaltySettings`).
+ * product points preview, tiers list and the daily reading reward's writes (the
+ * programme's figures are `useLoyaltySettings`).
  *
  * Nothing is requested on a store without the `loyalty` feature: every
  * fetch here passes it as `enabled`, so a caller that renders behind its
@@ -30,6 +38,7 @@ export const useLoyalty = () => {
   const requestFetch = useRequestApi()
   const loyaltyOn = useStoreFeature('loyalty')
   const { loggedIn } = useUserSession()
+  const { $i18n } = useNuxtApp()
 
   /**
    * Fetch the signed-in shopper's loyalty summary (balance, level, tier,
@@ -42,14 +51,15 @@ export const useLoyalty = () => {
    */
   const fetchSummary = () => {
     const ask = () => loyaltyOn.value && loggedIn.value
-    return useAsyncData<LoyaltySummary>(
-      'loyalty-summary',
-      () => requestFetch<LoyaltySummary>('/api/loyalty/summary', {
+    return useAsyncData<CustomerLoyaltySummary>(
+      () => loyaltySummaryKey($i18n.locale.value),
+      () => requestFetch<CustomerLoyaltySummary>('/api/loyalty/summary', {
         method: 'GET',
       }),
       // `enabled` blocks a fetch but never starts one when it turns
-      // true; the watch does (a sign-in on the same page).
-      { enabled: ask, watch: [ask] },
+      // true; the watch does (a sign-in on the same page). Several parts of
+      // one page read this key: one request between them.
+      { enabled: ask, watch: [ask], dedupe: 'defer', ...serverRenderCachedData() },
     )
   }
 
@@ -161,7 +171,33 @@ export const useLoyalty = () => {
     })
   }
 
+  /**
+   * Tells the store that the signed-in shopper has read an article today
+   * (`useReadingStreak` decides when to). Rejects on a failure.
+   */
+  const reportReadingDay = async (): Promise<void> => {
+    if (!loyaltyOn.value) return
+    await $api('/api/loyalty/streak/read', { method: 'POST' })
+  }
+
+  /**
+   * Shows the reading badge beside the shopper's comments, or hides it.
+   * Answers their streak as it is then, and `undefined` without the feature.
+   * Rejects on a failure.
+   */
+  const setReadingBadge = async (showBadge: boolean): Promise<ReadingStreak | undefined> => {
+    if (!loyaltyOn.value) return
+    return await $api<ReadingStreak>('/api/loyalty/streak/badge', {
+      method: 'PUT',
+      body: { showBadge },
+    })
+  }
+
   return {
+    // The daily reading reward's two writes
+    reportReadingDay,
+    setReadingBadge,
+
     // Data fetching methods (return useAsyncData results)
     fetchReferral,
     fetchSummary,
