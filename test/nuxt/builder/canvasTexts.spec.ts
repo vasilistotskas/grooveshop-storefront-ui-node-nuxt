@@ -23,8 +23,8 @@ import type { BuilderNode, SettingsPointer } from '~~/shared/types/builder'
  * fails here.
  */
 
-/** The sections of the home pages of the three designs: the platform's default one, webside's and ekfyseosfyteias's. */
-const HOME_SECTIONS = [
+/** Every section block type with translatable settings or children. */
+const SECTIONS = [
   'hero_carousel', 'trust_badges', 'product_categories', 'products_grid', 'offers_preview', 'featured_products', 'loyalty_hero',
   'stats_strip', 'blog_posts_grid', 'testimonials', 'faq',
   'hero_showcase', 'store_assurances', 'blog_categories', 'newsletter_signup', 'recently_viewed',
@@ -62,17 +62,13 @@ const UNMARKED: Readonly<Record<string, string>> = {
   'user /avatar/alt': 'a picture\'s description',
 }
 
-/**
- * The blocks whose texts wait for storefront #760: menus and footer remain.
- */
-const WAITING: ReadonlySet<string> = new Set([
-  'footer_column', 'nav_link',
-])
-
 const SECTION_ITEMS = [
   'bullet', 'faq_item', 'feature_item', 'gallery_image', 'hero_slide', 'partner',
   'spec_card', 'spec_row', 'stat', 'testimonial', 'timeline_entry', 'trust_badge',
 ]
+
+/** The chrome menus that draw `nav_link` and `footer_column`. */
+const MENU_ITEMS = ['footer_column', 'nav_link'] as const
 
 /** Elements (and the containers that draw their item types) tested inside a `free_section`. */
 const ELEMENT_CASES: readonly { type: string, covers: readonly string[], opens?: boolean, openSelect?: boolean, headings?: boolean, looks?: readonly Record<string, unknown>[], imageError?: boolean }[] = [
@@ -202,7 +198,6 @@ function worded(node: BuilderNode, id: string): BuilderNode {
 /** The texts of a node and its children. */
 function textsOf(node: BuilderNode, id: string): { id: string, type: string, pointer: SettingsPointer }[] {
   const type = nodeType(node)
-  if (WAITING.has(type)) return []
   return [
     ...builderEditorBlocks.get(type)!.translatable.map(pointer => ({ id, type, pointer })),
     ...Object.entries(node.blocks ?? {}).flatMap(([childId, child]) => textsOf(child, childId)),
@@ -211,14 +206,25 @@ function textsOf(node: BuilderNode, id: string): { id: string, type: string, poi
 
 beforeAll(async () => {
   await Promise.all([
-    ...Object.values(import.meta.glob(['~/components/PageSection/**/*.vue', '~/components/Product*/**/*.vue', '~/components/variants/webside/Product/*.vue'])),
+    ...Object.values(import.meta.glob([
+      '~/components/PageSection/**/*.vue',
+      '~/components/Product*/**/*.vue',
+      '~/components/variants/webside/Product/*.vue',
+      '~/components/Chrome/Navbar.vue',
+      '~/components/Chrome/Footer.vue',
+      '~/components/Chrome/variants/ekfyseosfyteias/*.vue',
+      '~/components/variants/webside/Chrome/Navbar.vue',
+      '~/components/variants/webside/Chrome/Footer.vue',
+      '~/components/variants/webside/Page/Navbar.vue',
+      '~/components/variants/webside/Footer/Desktop.vue',
+    ])),
     ...Object.values(UI_COMPONENTS).flatMap(component => '__asyncLoader' in component ? [component.__asyncLoader as () => Promise<unknown>] : []),
   ].map(load => load()))
 })
 
 beforeEach(() => {
   session.loggedIn = false
-  api.routes({ '/api/loyalty/tiers': [makeTier()], '/api/subscriptions/newsletter': { available: true }, '/api/*': { count: 0, results: [] } })
+  api.routes({ '/api/loyalty/tiers': [makeTier()], '/api/subscriptions/newsletter': { available: true }, '/api/shipping/policy': [], '/api/*': { count: 0, results: [] } })
 })
 
 async function draw(design: keyof typeof DESIGNS, type: string, look: Record<string, unknown>) {
@@ -367,12 +373,91 @@ async function drawElement(design: keyof typeof DESIGNS, entry: (typeof ELEMENT_
   return { shown: () => allShown, hidden, texts, cleanup }
 }
 
-describe('the texts of a home page\'s sections are typed over where they stand', () => {
+async function drawMenus(design: keyof typeof DESIGNS) {
+  setTenant({ schemaName: DESIGNS[design] })
+  setTenantFeatures({ loyalty: true, newsletter: true, promotions: true, catalogue: true, blog: true })
+  const headerLinks = [
+    { nodeId: 'hl1', label: wordsOf('hl1', '/label'), to: '/products' },
+    { nodeId: 'hl2', label: wordsOf('hl2', '/label'), to: '/contact' },
+  ]
+  const footerColumns = [
+    {
+      nodeId: 'fc1',
+      label: wordsOf('fc1', '/label'),
+      children: [{ nodeId: 'fl1', label: wordsOf('fl1', '/label'), to: '/contact' }],
+    },
+    {
+      nodeId: 'fc2',
+      label: wordsOf('fc2', '/label'),
+      children: [{ nodeId: 'fl2', label: wordsOf('fl2', '/label'), to: '/privacy-policy' }],
+    },
+  ]
+  const preview = useBuilderCanvasPreview()
+  preview.value = {
+    page: { sections: [], embeddedVideos: [] },
+    navigation: {
+      header: headerLinks,
+      mobile: headerLinks,
+      footer: footerColumns,
+      nodes: { header: 'hdr', mobile: 'mob', footer: 'ftr' },
+    },
+  }
+  const navbar = resolveChrome('navbar', DESIGNS[design])
+  const footer = resolveChrome('footer', DESIGNS[design])
+  const wrapper = await mountSuspended(defineComponent({
+    setup() {
+      provideBuilderMark()
+      return () => h(UApp, null, { default: () => [h(navbar), h(footer)] })
+    },
+  }), { route: false, attachTo: document.body })
+  await vi.dynamicImportSettled()
+  await flushPromises()
+  const texts: { id: string, type: string, pointer: SettingsPointer }[] = [
+    { id: 'hl1', type: 'nav_link', pointer: '/label' },
+    { id: 'hl2', type: 'nav_link', pointer: '/label' },
+    { id: 'fc1', type: 'footer_column', pointer: '/label' },
+    { id: 'fc2', type: 'footer_column', pointer: '/label' },
+    { id: 'fl1', type: 'nav_link', pointer: '/label' },
+    { id: 'fl2', type: 'nav_link', pointer: '/label' },
+  ]
+  function nodeAt(target: Element | null): string | null {
+    for (let element = target; element; element = element.parentElement) {
+      const own = element.getAttribute(BUILDER_CANVAS_NODE_ATTRIBUTE)
+      if (own) return own
+      const list = element.parentElement
+      const ids = list?.getAttribute(BUILDER_CANVAS_ITEMS_ATTRIBUTE)?.split(' ')
+      const item = list && ids?.[Array.prototype.indexOf.call(list.children, element)]
+      if (item) return item
+    }
+    return null
+  }
+  const roots = () => [...wrapper.findAll('*').map(({ element }) => element)]
+  const shown = () => texts.flatMap((text) => {
+    const words = wordsOf(text.id, text.pointer)
+    const places = roots().filter(element => element.tagName !== 'SCRIPT' && element.tagName !== 'STYLE'
+      && !element.closest('[aria-hidden="true"]')
+      && [...element.childNodes].some(child => child.nodeType === Node.TEXT_NODE && child.textContent!.includes(words)))
+    return places.map((place) => {
+      const mark = place.closest(`[${BUILDER_CANVAS_TEXT_ATTRIBUTE}]`)
+      const own = nodeAt(mark) === text.id && mark?.getAttribute(BUILDER_CANVAS_TEXT_ATTRIBUTE) === text.pointer
+      return { key: `${text.type} ${text.pointer}`, marked: own }
+    })
+  })
+  const hidden = () => roots().filter(element => element.hasAttribute(BUILDER_CANVAS_TEXT_ATTRIBUTE) && element.closest('[aria-hidden="true"]'))
+    .map(element => element.getAttribute(BUILDER_CANVAS_TEXT_ATTRIBUTE))
+  const cleanup = () => {
+    preview.value = null
+    wrapper.unmount()
+  }
+  return { shown, hidden, texts, cleanup }
+}
+
+describe('every translatable text of every block is typed over where it stands', () => {
   describe.each(Object.keys(DESIGNS) as (keyof typeof DESIGNS)[])('%s', (design) => {
     const seenInDesign = new Set<string>()
     const wantedInDesign = new Set<string>()
 
-    it.each(HOME_SECTIONS)('%s', async (type) => {
+    it.each(SECTIONS)('%s', async (type) => {
       const states = type === 'loyalty_hero' ? [false, true] : [false]
       for (const loggedIn of states) {
         for (const look of [{}, ...(LOOKS[type] ?? [])]) {
@@ -407,24 +492,144 @@ describe('the texts of a home page\'s sections are typed over where they stand',
       }
     })
 
+    it('header and footer menus', async () => {
+      const { shown, hidden, texts, cleanup } = await drawMenus(design)
+      try {
+        for (const { type, pointer } of texts) {
+          const key = `${type} ${pointer}`
+          // ekfyseosfyteias's footer renders one fixed "Ο ιστότοπος" column heading, not per-column labels.
+          if (design === 'ekfyseosfyteias' && key === 'footer_column /label') continue
+          if (!UNMARKED[key] && !BLOCKED_ON_CANVAS.has(key)) wantedInDesign.add(key)
+        }
+        expect(shown().filter(({ key, marked }) => !marked && !UNMARKED[key] && !BLOCKED_ON_CANVAS.has(key)), 'menus draw a text outside its mark').toEqual([])
+        expect(hidden(), 'menus hide a text they let be typed over from a screen reader').toEqual([])
+        for (const { key } of shown()) seenInDesign.add(key)
+      }
+      finally {
+        cleanup()
+      }
+    })
+
     it('marks every translatable setting at least once', () => {
       expect([...wantedInDesign].filter(key => !seenInDesign.has(key))).toEqual([])
     })
   })
 
-  it('leaves no block with a text out: each is drawn here or waits by name', () => {
+  it('leaves no block with a text out: every one is drawn here', () => {
     const worded = [...builderEditorBlocks.values()].filter(({ translatable }) => translatable.length > 0).map(({ type }) => type)
     const elementTypes = ELEMENT_CASES.flatMap(({ covers }) => covers)
-    const here = new Set([...HOME_SECTIONS, ...SECTION_ITEMS, ...elementTypes, 'button', 'search'])
+    const here = new Set([...SECTIONS, ...SECTION_ITEMS, ...elementTypes, ...MENU_ITEMS, 'button', 'search'])
 
-    expect([...WAITING].toSorted()).toEqual(worded.filter(type => !here.has(type)).toSorted())
+    expect(worded.filter(type => !here.has(type)).toSorted()).toEqual([])
   })
 
   it('names nothing that is gone, and nothing twice', () => {
     const elementTypes = ELEMENT_CASES.flatMap(({ covers }) => covers)
-    const known = [...HOME_SECTIONS, ...SECTION_ITEMS, ...elementTypes, 'button', 'search'].flatMap(type => builderEditorBlocks.get(type)!.translatable.map(pointer => `${type} ${pointer}`))
+    const known = [...SECTIONS, ...SECTION_ITEMS, ...elementTypes, ...MENU_ITEMS, 'button', 'search'].flatMap(type => builderEditorBlocks.get(type)!.translatable.map(pointer => `${type} ${pointer}`))
 
     expect(Object.keys(UNMARKED).filter(key => !known.includes(key))).toEqual([])
-    expect(new Set(HOME_SECTIONS).size).toBe(HOME_SECTIONS.length)
+    expect(new Set(SECTIONS).size).toBe(SECTIONS.length)
+  })
+
+  it('writes header, mobile menu and footer texts into their own documents, in Greek and in English', async () => {
+    setTenant({ schemaName: 'test', availableLocales: ['el', 'en'] })
+    const store = useBuilderEditorStore()
+    const headerDraft: BuilderDocument = {
+      sections: {
+        hdr: { type: 'header_menu@1', settings: {}, blocks: { hl1: { type: 'nav_link@1', settings: { label: 'Κατάστημα', to: { route: '/products' } } } }, blockOrder: ['hl1'] },
+      },
+      order: ['hdr'],
+    }
+    const mobileDraft: BuilderDocument = {
+      sections: {
+        mob: { type: 'mobile_menu@1', settings: {}, blocks: { ml1: { type: 'nav_link@1', settings: { label: 'Προσφορές', to: { route: '/offers' } } } }, blockOrder: ['ml1'] },
+      },
+      order: ['mob'],
+    }
+    const footerDraft: BuilderDocument = {
+      sections: {
+        ftr: {
+          type: 'footer_menu@1',
+          settings: {},
+          blocks: {
+            fc1: { type: 'footer_column@3', settings: { label: 'Εταιρεία' }, blocks: { fl1: { type: 'nav_link@1', settings: { label: 'Επικοινωνία', to: { route: '/contact' } } } }, blockOrder: ['fl1'] },
+          },
+          blockOrder: ['fc1'],
+        },
+      },
+      order: ['ftr'],
+    }
+    const docDetail = (key: string, draft: BuilderDocument) => ({
+      key,
+      kind: 'group',
+      draftRevision: 1,
+      updatedAt: '2026-12-24T10:00:00+02:00',
+      updatedBy: null,
+      publishedVersion: 1,
+      hasUnpublishedChanges: false,
+      draft,
+      i18n: {},
+      draftCatalogueHash: 'h',
+    })
+    api.routes({
+      '/api/builder/documents': [docDetail('group:header', headerDraft), docDetail('group:mobile', mobileDraft), docDetail('group:footer', footerDraft)],
+      '/api/builder/documents/group%3Aheader': docDetail('group:header', headerDraft),
+      '/api/builder/documents/group%3Amobile': docDetail('group:mobile', mobileDraft),
+      '/api/builder/documents/group%3Afooter': docDetail('group:footer', footerDraft),
+      '/api/builder/documents/theme%3Adefault': docDetail('theme:default', { sections: {}, order: [] }),
+      '/api/*': { count: 0, results: [] },
+    })
+    store.role = 'owner'
+    await store.open('group:header')
+    await store.open('group:mobile')
+    await store.open('group:footer')
+
+    const documents = computed<BuilderCanvasDocuments>(() => ({
+      'group:header': store.opened['group:header']!.copy,
+      'group:mobile': store.opened['group:mobile']!.copy,
+      'group:footer': store.opened['group:footer']!.copy,
+    }))
+    let view!: ReturnType<typeof useBuilderEditorView>
+    let editing!: ReturnType<typeof useBuilderTextEditing>
+    const host = await mountSuspended(defineComponent({
+      setup() {
+        view = useBuilderEditorView()
+        editing = useBuilderTextEditing(documents, {
+          tell: () => {},
+          named: label => label,
+          refused: () => {},
+        })
+        return () => h('div')
+      },
+    }), { route: '/_builder' })
+
+    // Draft language (Greek): each writes into its own document's draft, leaving the others alone.
+    await view.setLocale('el')
+    for (const [docKey, nodeId, next] of [
+      ['group:header', 'hl1', 'Προϊόντα'],
+      ['group:mobile', 'ml1', 'Εκπτώσεις'],
+      ['group:footer', 'fc1', 'Πληροφορίες'],
+    ] as const) {
+      editing.begin(nodeId, '/label')
+      editing.write(nodeId, '/label', next)
+      editing.end(nodeId, '/label', 'end')
+      expect(findBuilderNode(store.opened[docKey]!.copy.draft, nodeId)!.settings.label).toBe(next)
+    }
+
+    // Translation (English): writes into each document's `i18n.en`, leaving Greek drafts intact.
+    await view.setLocale('en')
+    for (const [docKey, nodeId, next, greek] of [
+      ['group:header', 'hl1', 'Products', 'Προϊόντα'],
+      ['group:mobile', 'ml1', 'Deals', 'Εκπτώσεις'],
+      ['group:footer', 'fc1', 'Company', 'Πληροφορίες'],
+    ] as const) {
+      editing.begin(nodeId, '/label')
+      editing.write(nodeId, '/label', next)
+      editing.end(nodeId, '/label', 'end')
+      expect(store.opened[docKey]!.copy.i18n.en?.[nodeId]?.['/label']).toBe(next)
+      expect(findBuilderNode(store.opened[docKey]!.copy.draft, nodeId)!.settings.label).toBe(greek)
+    }
+    await view.setLocale('el')
+    host.unmount()
   })
 })

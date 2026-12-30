@@ -1,0 +1,11 @@
+kind: new
+area: content
+audience: admin
+feature: null
+guide: /admin/content/page-builder
+el:
+  title: Γράψτε επί τόπου σε κάθε ενότητα, στοιχείο και μενού
+  body: Η επεξεργασία κειμένου πάνω στη σελίδα του Page Builder ισχύει πλέον σε όλες τις ενότητες, στα στοιχεία λίστας (ερωτήσεις, βήματα, πίνακες, κάρτες) και στα μενού της κεφαλίδας, του κινητού και του υποσέλιδου, στα ελληνικά και στα αγγλικά.
+en:
+  title: Type over texts in every section, element and menu
+  body: Typing over text directly on the Page Builder's preview now works in every section, list item (questions, steps, tables, cards), element and header, mobile and footer menu, in both Greek and English.
