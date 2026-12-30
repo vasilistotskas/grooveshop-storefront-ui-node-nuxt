@@ -62,6 +62,7 @@ const mark = useBuilderMark()
         >
           <span
             v-if="item.date || item.icon"
+            :data-builder-text="item.date ? mark.text('/date') : undefined"
             class="
               flex items-center gap-2 self-start font-display text-[19px]
               text-accent italic lining-nums
@@ -78,9 +79,13 @@ const mark = useBuilderMark()
             class="flex flex-col gap-1"
             :class="!item.date && !item.icon && 'sm:col-span-2'"
           >
-            <strong class="text-[17px] font-bold text-highlighted">{{ item.title }}</strong>
+            <strong
+              :data-builder-text="mark.text('/title')"
+              class="text-[17px] font-bold text-highlighted"
+            >{{ item.title }}</strong>
             <span
               v-if="item.text"
+              :data-builder-text="mark.text('/text')"
               class="text-[15px]/relaxed text-muted"
             >{{ item.text }}</span>
           </span>

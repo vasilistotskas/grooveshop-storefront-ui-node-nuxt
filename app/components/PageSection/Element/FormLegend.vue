@@ -8,10 +8,14 @@ defineProps<{
   /** Its control tells a screen reader nothing of that, so the word is read too. */
   spoken?: boolean
 }>()
+const mark = useBuilderMark()
 </script>
 
 <template>
-  <span class="wrap-anywhere">{{ label }}</span>
+  <span
+    :data-builder-text="mark.text('/label')"
+    class="wrap-anywhere"
+  >{{ label }}</span>
   <span
     v-if="required"
     :aria-hidden="spoken ? undefined : 'true'"
@@ -19,6 +23,7 @@ defineProps<{
   > ({{ required }})</span>
   <span
     v-if="description"
+    :data-builder-text="mark.text('/description')"
     class="block font-normal whitespace-pre-line text-toned"
   >{{ description }}</span>
 </template>

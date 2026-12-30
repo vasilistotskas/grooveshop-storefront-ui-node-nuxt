@@ -81,6 +81,7 @@ const ANSWERS: Record<string, (query: URLSearchParams) => unknown> = {
   '/product/category': () => listOf(CATEGORIES),
   '/product/category/all': () => CATEGORIES,
   '/product/category/1': () => WRITTEN,
+  '/product/category/2': () => makeCategoryDetail(CATEGORIES[1]!),
   '/product/brand/all': () => [1, 2].map(id => makeBrand({ id })),
   '/product/attribute': () => listOf([makeAttribute({ id: 1, name: { el: 'Ισχύς', en: 'Power' }, valuesCount: 1 })]),
   '/product/attribute/value': () => listOf([makeAttributeValue({ id: 1, attribute: 1, value: { el: '65W', en: '65W' }, usageCount: 30 })]),

@@ -156,6 +156,13 @@ export const BUILDER_CANVAS_ITEMS_ATTRIBUTE = 'data-builder-items'
  */
 export const BUILDER_CANVAS_TEXT_ATTRIBUTE = 'data-builder-text'
 
+/**
+ * The attribute that names the node of a text drawn outside what the canvas
+ * marks as that node (the name over a progress bar). A press on the text picks
+ * the node; the node is still outlined where its own mark is.
+ */
+export const BUILDER_CANVAS_TEXT_NODE_ATTRIBUTE = 'data-builder-text-node'
+
 /** The attribute the canvas gives the box a text is being typed in, for as long as it is. */
 export const BUILDER_CANVAS_EDITED_ATTRIBUTE = 'data-builder-edited'
 

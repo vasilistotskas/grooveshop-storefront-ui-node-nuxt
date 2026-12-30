@@ -50,8 +50,9 @@ const { logoLightUrl } = useTenantBranding()
 
 const MENU_ID = 'fy-mobile-menu'
 
-const open = ref(false)
 const menuButton = useTemplateRef<HTMLButtonElement>('menuButton')
+const open = usePhoneMenuOpen(menuButton, mobileLinks)
+const { node: phoneMenuNode } = usePhoneMenuPanel(open)
 
 const links = computed(() => headerItems.value ?? [])
 const mobileNavLinks = computed(() => mobileLinks.value ?? [])
@@ -152,6 +153,7 @@ onKeyStroke('Escape', () => {
               v-bind="mark(item)"
             >
               <NuxtLinkLocale
+                :data-builder-text="mark.text('/label')"
                 :to="(item.to ?? '/') as RouteLocationNamedI18n"
                 class="
                   inline-flex min-h-11 items-center gap-2 rounded-full px-3.5
@@ -228,6 +230,7 @@ onKeyStroke('Escape', () => {
     <nav
       v-show="open"
       :id="MENU_ID"
+      :data-builder-node="phoneMenuNode"
       :aria-label="t('navigation')"
       class="
         mx-auto flex w-full max-w-(--ui-container) flex-col gap-1
@@ -240,6 +243,7 @@ onKeyStroke('Escape', () => {
         v-for="item in mobileNavLinks"
         :key="item.label"
         v-bind="mark(item)"
+        :data-builder-text="mark.text('/label')"
         :to="(item.to ?? '/') as RouteLocationNamedI18n"
         class="
           flex min-h-[52px] items-center gap-3 rounded-sm font-display

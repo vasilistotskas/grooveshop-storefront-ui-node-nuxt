@@ -273,6 +273,12 @@ const items = computed(() => [
             }"
           >
             <template
+              v-if="mark.onCanvas"
+              #item-label="{ item }"
+            >
+              <span :data-builder-text="mark.text('/label')">{{ item.label }}</span>
+            </template>
+            <template
               v-for="panel in panels"
               :key="panel.dropdown"
               #[`${panel.dropdown}-content`]

@@ -229,8 +229,11 @@ describe.concurrent.each(DESIGNS)('the sign-in and sign-up pages in the design %
       page.setDefaultTimeout(15000)
       const requests: Request[] = []
       page.on('request', request => requests.push(request))
+      // The browser asks for the cart once it is idle, which on a busy machine comes after the network has been.
+      const cart = page.waitForRequest(request => new URL(request.url()).pathname === '/api/cart')
       await page.goto(at(from ?? path, word))
       await live(page)
+      await cart
       if (from) {
         await page.waitForLoadState('networkidle')
         requests.length = 0

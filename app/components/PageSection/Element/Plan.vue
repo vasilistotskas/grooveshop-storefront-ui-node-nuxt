@@ -1,4 +1,7 @@
 <script lang="ts" setup>
+import { tv } from '@nuxt/ui/utils/tv'
+import pricingPlanTheme from '#build/ui/pricing-plan'
+
 /**
  * One package of a service (`pricing_plan`): its price is a text the merchant
  * wrote, drawn as it was written, and its points one on each line. It never
@@ -52,14 +55,17 @@ const ui = computed(() => {
     terms: `text-toned ${WORDS}`,
   }
 })
-const badge = computed(() => said('badge') ? { label: said('badge'), ui: { label: `overflow-visible ${WORDS}` } } : undefined)
+const badge = computed(() => said('badge') ? { [BUILDER_CANVAS_TEXT_ATTRIBUTE]: mark.text('/badge'), label: said('badge'), ui: { label: `overflow-visible ${WORDS}` } } : undefined)
+/** The points have no slot of their own: on the editor's preview they are drawn here, dressed as the component does. */
+const theme = tv({ extend: tv(pricingPlanTheme) })
+const { success } = useAppConfig().ui.icons
 const button = resolveComponent('PageSectionElement')
 </script>
 
 <template>
   <UPricingPlan
     v-bind="mark(plan)"
-    :as="{ title: `h${level}` }"
+    :as="{ title: mark.tag(`h${level}`, '/title') }"
     :title="said('title') || (onCanvas ? t('builder_canvas.unnamed') : undefined)"
     :description="said('description')"
     :badge="badge"
@@ -80,9 +86,72 @@ const button = resolveComponent('PageSectionElement')
     >
       <span
         v-if="said('description')"
+        :data-builder-text="mark.text('/description')"
         class="mb-3 block"
       >{{ said('description') }}</span>
       <LazyPageSectionElementEmptyNote />
+    </template>
+    <template
+      v-else-if="mark.onCanvas && said('description')"
+      #description
+    >
+      <span :data-builder-text="mark.text('/description')">{{ said('description') }}</span>
+    </template>
+    <template
+      v-if="mark.onCanvas && said('price')"
+      #price
+    >
+      <span :data-builder-text="mark.text('/price')">{{ said('price') }}</span>
+    </template>
+    <template
+      v-if="mark.onCanvas && (said('billingPeriod') || said('billingCycle'))"
+      #billing="{ ui: planUi }"
+    >
+      <span
+        :data-builder-text="said('billingPeriod') ? mark.text('/billingPeriod') : undefined"
+        data-slot="billingPeriod"
+        :class="planUi.billingPeriod({ class: ui.billingPeriod })"
+      >{{ said('billingPeriod') || '\xA0' }}</span>
+      <span
+        v-if="said('billingCycle')"
+        :data-builder-text="mark.text('/billingCycle')"
+        data-slot="billingCycle"
+        :class="planUi.billingCycle({ class: ui.billingCycle })"
+      >{{ said('billingCycle') }}</span>
+    </template>
+    <template
+      v-if="mark.onCanvas && points.length"
+      #features
+    >
+      <li
+        v-for="(point, index) in points"
+        :key="index"
+        :data-builder-text="mark.text('/features')"
+        data-slot="feature"
+        :class="theme().feature({ class: ui.feature })"
+      >
+        <UIcon
+          :name="success"
+          data-slot="featureIcon"
+          :class="theme().featureIcon()"
+        />
+        <span
+          data-slot="featureTitle"
+          :class="theme().featureTitle({ class: ui.featureTitle })"
+        >{{ point }}</span>
+      </li>
+    </template>
+    <template
+      v-if="mark.onCanvas && said('tagline')"
+      #tagline
+    >
+      <span :data-builder-text="mark.text('/tagline')">{{ said('tagline') }}</span>
+    </template>
+    <template
+      v-if="mark.onCanvas && said('terms')"
+      #terms
+    >
+      <span :data-builder-text="mark.text('/terms')">{{ said('terms') }}</span>
     </template>
     <template
       v-if="buttons.length"

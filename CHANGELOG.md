@@ -1,3 +1,9 @@
+# [3.453.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.452.0...v3.453.0) (2026-12-30)
+
+### Features
+
+* **builder:** type over every text where it stands, menus included ([#1008](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/1008)) ([c50f249](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/c50f2499e316709317284e5e32ec4257e9bfcb68)), closes [#760](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/760), references [#595](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/595)
+
 # [3.452.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.451.0...v3.452.0) (2026-12-30)
 
 ### Features

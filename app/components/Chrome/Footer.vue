@@ -264,7 +264,16 @@ const storeName = computed(() => tenantStore.storeName || '')
             v-if="onCanvas"
             #column-label="{ column }"
           >
-            <span v-bind="columnMarks.get(column)">{{ column.label }}</span>
+            <span
+              v-bind="columnMarks.get(column)"
+              :data-builder-text="mark.text('/label')"
+            >{{ column.label }}</span>
+          </template>
+          <template
+            v-if="mark.onCanvas"
+            #link-label="{ link }"
+          >
+            <span :data-builder-text="mark.text('/label')">{{ link.label }}</span>
           </template>
           <!-- The legal details under the store's chosen column: the
                component draws links alone, so each column is one of its own. -->
@@ -286,7 +295,16 @@ const storeName = computed(() => tenantStore.storeName || '')
                   v-if="onCanvas"
                   #column-label
                 >
-                  <span v-bind="columnMarks.get(column)">{{ column.label }}</span>
+                  <span
+                    v-bind="columnMarks.get(column)"
+                    :data-builder-text="mark.text('/label')"
+                  >{{ column.label }}</span>
+                </template>
+                <template
+                  v-if="mark.onCanvas"
+                  #link-label="{ link }"
+                >
+                  <span :data-builder-text="mark.text('/label')">{{ link.label }}</span>
                 </template>
               </UFooterColumns>
               <MerchantIdentity
@@ -354,6 +372,7 @@ const storeName = computed(() => tenantStore.storeName || '')
                 >
                   <ULink
                     v-bind="mark(link)"
+                    :data-builder-text="mark.text('/label')"
                     :to="link.to"
                     class="
                       inline-flex min-h-11 items-center gap-1.5 text-[0.9375rem]
@@ -464,6 +483,7 @@ const storeName = computed(() => tenantStore.storeName || '')
           >·</span>
           <ULink
             v-bind="mark(link)"
+            :data-builder-text="mark.text('/label')"
             :to="link.to"
             class="
               inline-flex items-center gap-1 text-[0.8125rem] font-semibold

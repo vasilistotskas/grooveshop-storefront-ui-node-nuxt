@@ -38,6 +38,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useStoreI18n('components/PageSection/LocationMap')
+const mark = useBuilderMark()
 const runtimeConfig = useRuntimeConfig()
 const tenantStore = useTenantStore()
 const location = useStoreLocation()
@@ -66,6 +67,7 @@ const showCanvas = computed(
     :heading="title"
     :surface="surface"
     padding="sm"
+    :texts="{ heading: '/title' }"
   >
     <div
       v-if="showEmbed"
@@ -127,6 +129,7 @@ const showCanvas = computed(
     >
       <p
         v-if="address"
+        :data-builder-text="mark.text('/address')"
         class="flex items-center gap-2 text-muted"
       >
         <UIcon

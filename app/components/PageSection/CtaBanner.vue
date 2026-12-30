@@ -35,6 +35,7 @@ const props = defineProps<{
   look?: 'magazine'
 }>()
 
+const mark = useBuilderMark()
 const buttonElement = useButtonElement()
 const groupElements = useElementGroup()
 
@@ -99,6 +100,7 @@ const bandStyle = computed(() => props.backgroundColor ? { backgroundColor: prop
       <div class="flex min-w-0 flex-col gap-3">
         <h2
           v-if="heading"
+          :data-builder-text="mark.text('/heading')"
           class="
             font-display text-[clamp(30px,3vw,44px)] leading-[1.08]
             font-extrabold text-balance wrap-break-word
@@ -109,6 +111,7 @@ const bandStyle = computed(() => props.backgroundColor ? { backgroundColor: prop
         </h2>
         <p
           v-if="description"
+          :data-builder-text="mark.text('/description')"
           class="text-lg/relaxed text-pretty"
           :class="!backgroundColor && 'text-muted'"
         >
@@ -148,6 +151,7 @@ const bandStyle = computed(() => props.backgroundColor ? { backgroundColor: prop
         <div class="flex max-w-2xl min-w-0 flex-col gap-2">
           <h2
             v-if="heading"
+            :data-builder-text="mark.text('/heading')"
             :class="[
               `
                 font-display text-2xl font-semibold tracking-tight text-balance
@@ -160,6 +164,7 @@ const bandStyle = computed(() => props.backgroundColor ? { backgroundColor: prop
           </h2>
           <p
             v-if="description"
+            :data-builder-text="mark.text('/description')"
             :class="[
               `
                 text-base text-pretty

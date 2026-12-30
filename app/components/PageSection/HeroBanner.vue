@@ -247,6 +247,7 @@ const promotion = usePromotionTracking(() => props.heading || props.subheading |
           :class="centred && 'items-center'"
         >
           <dt
+            :data-builder-text="mark.text('/label')"
             :class="[
               'text-sm',
               inverted ? 'text-white/80' : 'text-muted',
@@ -255,6 +256,7 @@ const promotion = usePromotionTracking(() => props.heading || props.subheading |
             {{ stat.label }}
           </dt>
           <dd
+            :data-builder-text="mark.text('/value')"
             :class="[
               `
                 font-display text-2xl font-semibold tabular-nums

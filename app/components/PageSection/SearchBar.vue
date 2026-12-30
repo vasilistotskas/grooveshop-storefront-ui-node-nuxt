@@ -24,6 +24,7 @@ const field = computed(() => searchElement(props.search))
     v-if="title || field"
     :heading="title"
     padding="sm"
+    :texts="{ heading: '/title' }"
   >
     <!-- Measured, not centred: the band left-aligns its heading, so a
          centred field would sit away from the title above it. -->

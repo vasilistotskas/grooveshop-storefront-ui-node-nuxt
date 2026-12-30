@@ -182,9 +182,13 @@ const bodyParts = computed(() => emphasisParts(props.body ?? '', props.emphasis)
               :name="bullet.icon || 'i-heroicons-check-circle'"
               class="mt-0.5 size-5 shrink-0 text-secondary"
             />
-            <span class="min-w-0">
+            <span
+              :data-builder-text="mark.text('/text')"
+              class="min-w-0"
+            >
               <strong
                 v-if="bullet.title"
+                :data-builder-text="mark.text('/title')"
                 class="block font-semibold text-highlighted"
               >{{ bullet.title }}</strong>
               {{ bullet.text }}
@@ -215,12 +219,27 @@ const bodyParts = computed(() => emphasisParts(props.body ?? '', props.emphasis)
               size="sm"
               class="h-auto max-w-full self-start"
               :ui="{ label: 'wrap-anywhere whitespace-normal' }"
-            />
-            <p class="font-display font-semibold text-highlighted">
+            >
+              <template
+                v-if="mark.onCanvas"
+                #default="{ ui }"
+              >
+                <span
+                  :data-builder-text="mark.text('/label')"
+                  data-slot="label"
+                  :class="ui.label({ class: 'wrap-anywhere whitespace-normal' })"
+                >{{ spec.label }}</span>
+              </template>
+            </UBadge>
+            <p
+              :data-builder-text="mark.text('/name')"
+              class="font-display font-semibold text-highlighted"
+            >
               {{ spec.name }}
             </p>
             <p
               v-if="spec.subtitle"
+              :data-builder-text="mark.text('/subtitle')"
               class="text-sm text-muted"
             >
               {{ spec.subtitle }}
@@ -235,10 +254,16 @@ const bodyParts = computed(() => emphasisParts(props.body ?? '', props.emphasis)
                 v-bind="mark(row)"
                 class="flex justify-between gap-3 border-t border-default pt-1"
               >
-                <dt class="min-w-0 text-muted">
+                <dt
+                  :data-builder-text="mark.text('/label')"
+                  class="min-w-0 text-muted"
+                >
                   {{ row.label }}
                 </dt>
-                <dd class="min-w-0 font-mono text-highlighted tabular-nums">
+                <dd
+                  :data-builder-text="mark.text('/value')"
+                  class="min-w-0 font-mono text-highlighted tabular-nums"
+                >
                   {{ row.value }}
                 </dd>
               </div>

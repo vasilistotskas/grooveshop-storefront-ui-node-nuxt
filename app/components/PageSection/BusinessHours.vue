@@ -14,6 +14,7 @@ defineProps<{
 }>()
 
 const { t } = useStoreI18n('components/PageSection/BusinessHours')
+const mark = useBuilderMark()
 const { hasData, schedule, today, isOpen } = useBusinessHours()
 
 const rows = computed(() => {
@@ -35,6 +36,7 @@ const rows = computed(() => {
     <template #header>
       <div class="flex flex-wrap items-center justify-between gap-4">
         <h2
+          :data-builder-text="mark.text('/title')"
           class="
             font-display text-2xl font-semibold tracking-tight text-highlighted
             md:text-3xl
