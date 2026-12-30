@@ -39,6 +39,7 @@ const changed = computed(() => {
 })
 
 const who = computed(() => conflict.value?.updatedBy?.name ?? t('someone'))
+const isOwnApp = computed(() => Boolean(conflict.value?.agent) && store.staffId !== undefined && conflict.value?.updatedBy?.id === store.staffId)
 /** The document saved in between, as the editor names it everywhere: the page, a section group or the theme. */
 const documentName = computed(() => conflict.value ? documentLabel(conflict.value.key) : '')
 
@@ -71,9 +72,44 @@ function loadTheirs(): void {
     :open="conflict !== undefined"
     :dismissible="false"
     :close="false"
-    :title="t('title', { name: who, document: documentName })"
     :description="t('description')"
   >
+    <template #title>
+      <i18n-t
+        v-if="conflict?.agent && isOwnApp"
+        keypath="titleOwnApp"
+      >
+        <template #app>
+          <span
+            class="inline-block max-w-48 truncate align-bottom"
+            :title="conflict.agent"
+          >{{ conflict.agent }}</span>
+        </template>
+        <template #document>
+          {{ documentName }}
+        </template>
+      </i18n-t>
+      <i18n-t
+        v-else-if="conflict?.agent"
+        keypath="titleOtherApp"
+      >
+        <template #app>
+          <span
+            class="inline-block max-w-48 truncate align-bottom"
+            :title="conflict.agent"
+          >{{ conflict.agent }}</span>
+        </template>
+        <template #name>
+          {{ who }}
+        </template>
+        <template #document>
+          {{ documentName }}
+        </template>
+      </i18n-t>
+      <template v-else>
+        {{ t('title', { name: who, document: documentName }) }}
+      </template>
+    </template>
     <template #body>
       <p
         v-if="conflict"
@@ -130,6 +166,8 @@ function loadTheirs(): void {
 el:
   someone: Κάποιος άλλος
   title: "{document}: αποθηκεύτηκε στο μεταξύ από: {name}"
+  titleOwnApp: "{document}: αποθηκεύτηκε στο μεταξύ από την εφαρμογή AI σας {app}"
+  titleOtherApp: "{document}: αποθηκεύτηκε στο μεταξύ από την εφαρμογή AI {app} (για λογαριασμό: {name})"
   description: Οι τελευταίες σας αλλαγές δεν αποθηκεύτηκαν. Διαλέξτε ποια εκδοχή θα κρατήσετε.
   savedAt: "Αποθηκεύτηκε:"
   changed: "Οι δύο εκδοχές διαφέρουν σε:"
@@ -139,6 +177,8 @@ el:
 en:
   someone: Someone else
   title: "{name} saved {document} in the meantime"
+  titleOwnApp: "Your AI app {app} saved {document} in the meantime"
+  titleOtherApp: "The AI app {app} saved {document} in the meantime for {name}"
   description: Your latest changes were not saved. Choose which version to keep.
   savedAt: "Saved:"
   changed: "The two versions differ in:"

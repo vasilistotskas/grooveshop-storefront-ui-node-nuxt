@@ -5,7 +5,7 @@
  */
 export type BuilderEditorDocumentMeta
   = Pick<DocumentDetail, 'draftRevision' | 'publishedVersion' | 'hasUnpublishedChanges'>
-    & Partial<Pick<DocumentDetail, 'updatedAt' | 'updatedBy'>>
+    & Partial<Pick<DocumentDetail, 'updatedAt' | 'updatedBy' | 'agent'>>
 
 /** A document the editor can open, as its list names it. */
 export type BuilderEditorListed = Pick<DocumentList, 'key' | 'kind'>
@@ -71,6 +71,8 @@ interface BuilderHistoryEntry {
  * travels in a server payload.
  */
 export const useBuilderEditorStore = defineStore('builderEditor', () => {
+  /** The signed-in staff member's id, used to tell their own AI apps from other staff members'. */
+  const staffId = ref<number>()
   /** The signed-in staff member's role, which decides whether the editor changes anything. */
   const role = ref<BuilderStaffRole>()
   /**
@@ -410,6 +412,7 @@ export const useBuilderEditorStore = defineStore('builderEditor', () => {
   }
 
   return {
+    staffId,
     role,
     canEdit,
     documents,
