@@ -102,6 +102,11 @@ describe.each(SUPPORTED_LOCALES)('the editor labels in %s', (locale) => {
     expect(Object.values(labels.windows).every(label => label.trim() !== '')).toBe(true)
   })
 
+  it('say both asks about a design a person gives', () => {
+    expect(Object.keys(labels.designAsks)).toEqual(['read', 'build'])
+    expect(Object.values(labels.designAsks).every(ask => ask.trim() !== '')).toBe(true)
+  })
+
   it('name every setting of every block, and only those', () => {
     const named = keysOf(labels.settings).filter(key => key.endsWith('.label')).map(key => key.slice(0, -'.label'.length)).sort()
 

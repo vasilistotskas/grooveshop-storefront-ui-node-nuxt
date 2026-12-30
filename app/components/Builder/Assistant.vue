@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import type { ButtonProps } from '@nuxt/ui'
 import { DEFAULT_LOCALE } from '~~/i18n/locales'
 
 /**
@@ -15,7 +16,7 @@ const editor = useBuilderEditorStore()
 const tenantStore = useTenantStore()
 const { selection } = useBuilderSelection()
 const { documentKey, openDocument, openPanel } = useBuilderEditorView()
-const { documentLabel, nodeLabel, settingLabel, documentSettingLabel } = useBuilderLabels()
+const { documentLabel, nodeLabel, settingLabel, documentSettingLabel, designAsk } = useBuilderLabels()
 
 onMounted(() => {
   void brandGuide.ensureLoaded()
@@ -56,12 +57,7 @@ const asks = computed(() => {
 })
 
 const state = computed(() => assistant.state)
-/** Why nothing can be asked, when so: the store has no AI profile, or this month's budget is used up. */
-const blocked = computed<'noProfile' | 'budget' | undefined>(() => {
-  if (!state.value) return undefined
-  if (!state.value.available) return 'noProfile'
-  return state.value.budget.exhausted ? 'budget' : undefined
-})
+const blocked = computed(() => assistant.blocked)
 const renewsOn = computed(() => state.value ? builderAssistantRenewalDate(state.value.budget.resetsAt, locale.value) : '')
 
 const working = computed(() => assistant.status === 'working')
@@ -84,14 +80,69 @@ function send(text: string, mode: BuilderAssistantMode = 'change'): void {
   void assistant.ask(message, scope.value, mode)
 }
 
+/** A design to plan the open page from, while the person puts it together. */
+const reference = assistant.given
+const choosing = computed(() => assistant.giving && assistant.readsDesigns)
+const planReview = useTemplateRef('planReview')
+/** Whether the plan is for the page the editor shows: it is built only while the person looks at it. */
+const planInView = computed(() => assistant.review?.documentKey === documentKey.value)
+/** Whether a design can be given now: not while something waits for the person's answer. */
+const canGiveDesign = computed(() => assistant.readsDesigns && !working.value && !reviewing.value && !assistant.review)
+
+/** Puts the keyboard in the prompt, or on the plan that stands in its place. */
+async function focusPrompt(): Promise<void> {
+  await nextTick()
+  const prompt = root.value?.querySelector('textarea')
+  if (prompt) prompt.focus()
+  else planReview.value?.focus()
+}
+
+async function openDesign(): Promise<void> {
+  assistant.giving = true
+  await nextTick()
+  root.value?.querySelector<HTMLElement>('[data-design] [role="button"]')?.focus()
+}
+
+function closeDesign(): void {
+  assistant.dropGiven()
+  void focusPrompt()
+}
+
+async function sendDesign(): Promise<void> {
+  const page = documentKey.value
+  const prepared = await reference.prepare()
+  // The files stay where another turn, a plan or proposed changes arrived meanwhile.
+  if (!prepared || !canGiveDesign.value) return
+  closeDesign()
+  await assistant.readDesign(page, prepared, designAsk('read'))
+}
+
+function buildPlan(): void {
+  void assistant.buildPlan(designAsk('build'))
+  void focusPrompt()
+}
+
+function cancelPlan(): void {
+  assistant.cancelPlan()
+  void focusPrompt()
+}
+
+// The plan takes the prompt's place: whoever was in the panel goes on from its title (`Builder/Editor.vue` tells anybody else).
+watch(() => assistant.review !== undefined, async (arrived) => {
+  if (!arrived || !root.value?.contains(document.activeElement)) return
+  await nextTick()
+  planReview.value?.focus()
+})
+
 /** An ask's own words are what the assistant receives, as the shopping chat's suggestions are. */
 const ask = (key: string, mode: BuilderAssistantMode) => send(t(`asks.${key}.message`), mode)
 
-// The shortcut and the buttons that open the assistant put the cursor in its prompt.
-watch(() => assistant.focusRequests, async () => {
-  await nextTick()
-  root.value?.querySelector('textarea')?.focus()
-}, { immediate: true })
+// The shortcut and the buttons that open the assistant put the cursor in its prompt. The panel may
+// mount after them, and after the plan of a new page came.
+watch(() => assistant.focusRequests, () => {
+  void focusPrompt()
+})
+onMounted(focusPrompt)
 
 const TOOLS: Record<string, { icon: string, key: string }> = {
   get_page: { icon: 'i-lucide-file-search', key: 'read' },
@@ -104,6 +155,7 @@ const TOOLS: Record<string, { icon: string, key: string }> = {
   move_section: { icon: 'i-lucide-arrow-down-up', key: 'move' },
   remove_section: { icon: 'i-lucide-trash-2', key: 'remove' },
   set_texts: { icon: 'i-lucide-languages', key: 'texts' },
+  propose_page_plan: { icon: 'i-lucide-images', key: 'design' },
   offer_ideas: { icon: 'i-lucide-lightbulb', key: 'ideas' },
 }
 const toolMeta = (name: string) => TOOLS[name] ?? { icon: 'i-lucide-cog', key: 'generic' }
@@ -198,23 +250,45 @@ const ideaItems = computed(() => (ideas.value ?? []).map((idea, index) => ({
   description: idea.summary,
 })))
 
+const isErrorCode = (code: string): code is BuilderAssistantErrorCode => BUILDER_ASSISTANT_ERROR_CODES.some(known => known === code)
+
 /** Why the last turn gave nothing, in the editor's words for a code it knows and in the gateway's for the rest. */
 const failureText = computed(() => {
   const failure = assistant.failure
   if (!failure) return undefined
-  const known = ['session_expired', 'cannot_edit', 'assistant_unavailable', 'budget_exhausted', 'provider_error', 'turn_timeout', 'shutting_down', 'turn_failed', 'unavailable'].includes(failure.code)
+  if (!isErrorCode(failure.code)) return failure.message ?? t('error.codes.turn_failed')
   if (failure.code === 'rate_limited') {
     return failure.retryAfter ? t('error.rateLimited', { when: retryWhen(failure.retryAfter, locale.value) }) : t('error.rateLimitedSoon')
   }
-  return known ? t(`error.codes.${failure.code}`) : failure.message ?? t('error.codes.turn_failed')
+  // Who may choose the store's model is given the way to it (`failureActions`); anyone else, whom to ask.
+  if (failure.code === 'reference_unreadable') return t(state.value?.settingsUrl ? 'error.unreadable.manage' : 'error.unreadable.ask')
+  // The gateway names the file and the limit; what to do about it is the editor's.
+  if (failure.code === 'reference_rejected') return `${failure.message ?? ''} ${t('error.codes.reference_rejected')}`.trim()
+  return t(`error.codes.${failure.code}`)
 })
-/** A refusal that asking again cannot change. */
-const retryable = computed(() => !['session_expired', 'cannot_edit', 'assistant_unavailable', 'budget_exhausted'].includes(assistant.failure?.code ?? ''))
+/** Refusals that asking the same again cannot change. */
+const FINAL_CODES: readonly string[] = ['session_expired', 'cannot_edit', 'assistant_unavailable', 'budget_exhausted', 'bad_request', 'turn_too_large', 'reference_rejected', 'reference_unreadable'] satisfies BuilderAssistantErrorCode[]
+
+/** What the person can do about it from here. */
+const failureActions = computed<ButtonProps[]>(() => {
+  const code = assistant.failure?.code ?? ''
+  // The budget came back since: what it stopped can be asked again.
+  const final = FINAL_CODES.includes(code) && !(code === 'budget_exhausted' && assistant.canAsk)
+  const look = { color: 'error', variant: 'outline', size: 'xs' } as const
+  return [
+    // A plan that did not get built is back under review, with its own button to build it.
+    ...(final || assistant.review ? [] : [{ ...look, label: t('error.retry'), icon: 'i-lucide-rotate-ccw', onClick: assistant.retryOnCurrent }]),
+    ...(code === 'turn_too_large' ? [{ ...look, label: t('new'), icon: 'i-lucide-square-pen', onClick: assistant.reset }] : []),
+    ...(code === 'reference_unreadable' && state.value?.settingsUrl ? [{ ...look, label: t('noProfile.action'), icon: 'i-lucide-external-link', to: state.value.settingsUrl, target: '_blank' as const }] : []),
+    ...(assistant.design && canGiveDesign.value ? [{ ...look, label: t('design.another'), icon: 'i-lucide-images', onClick: openDesign }] : []),
+  ]
+})
 </script>
 
 <template>
   <div
     ref="root"
+    data-builder-assistant
     class="flex h-full min-h-0 flex-col"
   >
     <div
@@ -242,13 +316,28 @@ const retryable = computed(() => !['session_expired', 'cannot_edit', 'assistant_
         class="min-w-0"
         :ui="{ label: 'truncate' }"
       />
+      <UTooltip
+        v-if="assistant.readsDesigns"
+        :text="t('design.start')"
+      >
+        <UButton
+          icon="i-lucide-images"
+          color="neutral"
+          variant="ghost"
+          size="sm"
+          class="ms-auto"
+          :aria-label="t('design.start')"
+          :disabled="!canGiveDesign || choosing"
+          @click="openDesign"
+        />
+      </UTooltip>
       <UTooltip :text="t('new')">
         <UButton
           icon="i-lucide-square-pen"
           color="neutral"
           variant="ghost"
           size="sm"
-          class="ms-auto"
+          :class="assistant.readsDesigns ? '' : 'ms-auto'"
           :aria-label="t('new')"
           :disabled="assistant.messages.length === 0"
           @click="assistant.reset"
@@ -297,10 +386,11 @@ const retryable = computed(() => !['session_expired', 'cannot_edit', 'assistant_
           variant="subtle"
           :title="t('budget.title')"
           :description="t('budget.description', { date: renewsOn })"
+          :actions="[{ label: t('unreachable.retry'), color: 'warning', variant: 'outline', size: 'xs', icon: 'i-lucide-rotate-ccw', onClick: assistant.load }]"
         />
 
         <div
-          v-if="assistant.messages.length === 0 && blocked !== 'budget'"
+          v-if="assistant.messages.length === 0 && blocked !== 'budget' && !choosing"
           class="
             flex flex-1 flex-col items-center justify-center gap-4 text-center
           "
@@ -318,9 +408,18 @@ const retryable = computed(() => !['session_expired', 'cannot_edit', 'assistant_
             </p>
           </div>
           <div
-            v-if="asks.length > 0"
+            v-if="asks.length > 0 || (aboutPage && canGiveDesign)"
             class="flex flex-col items-stretch gap-2 self-stretch"
           >
+            <UButton
+              v-if="aboutPage && canGiveDesign"
+              icon="i-lucide-images"
+              :label="t('design.start')"
+              color="neutral"
+              variant="outline"
+              class="justify-start"
+              @click="openDesign"
+            />
             <UButton
               v-for="item in asks"
               :key="item.key"
@@ -382,10 +481,44 @@ const retryable = computed(() => !['session_expired', 'cannot_edit', 'assistant_
           icon="i-lucide-circle-alert"
           color="error"
           variant="subtle"
-          :title="t('error.title')"
+          :title="assistant.design ? t('design.failed') : t('error.title')"
           :description="failureText"
-          :actions="retryable ? [{ label: t('error.retry'), color: 'error', variant: 'outline', icon: 'i-lucide-rotate-ccw', size: 'xs', onClick: assistant.retryOnCurrent }] : []"
+          :actions="failureActions"
         />
+
+        <section
+          v-if="choosing"
+          data-design
+          class="flex flex-col gap-3"
+          :aria-label="t('design.start')"
+        >
+          <div>
+            <h3 class="text-sm font-medium">
+              {{ t('design.title', { page: pageLabel }) }}
+            </h3>
+            <p class="mt-1 text-xs text-muted">
+              {{ t('design.description') }}
+            </p>
+          </div>
+          <BuilderReferenceField :reference="reference" />
+        </section>
+
+        <template v-if="assistant.review">
+          <UAlert
+            v-if="!planInView"
+            icon="i-lucide-file-symlink"
+            color="info"
+            variant="subtle"
+            :title="t('plan.elsewhere', { page: documentLabel(assistant.review.documentKey) })"
+            :description="t('plan.elsewhereHelp')"
+            :actions="[{ label: t('elsewhere.open', { page: documentLabel(assistant.review.documentKey) }), color: 'info', variant: 'outline', size: 'xs', onClick: () => openDocument(assistant.review!.documentKey) }]"
+          />
+          <BuilderPlanReview
+            ref="planReview"
+            :review="assistant.review"
+            @change="assistant.planSections"
+          />
+        </template>
 
         <UAlert
           v-if="stale"
@@ -558,7 +691,48 @@ const retryable = computed(() => !['session_expired', 'cannot_edit', 'assistant_
       </div>
     </div>
 
-    <div class="shrink-0 border-t border-default p-3">
+    <div
+      v-if="choosing || assistant.review"
+      class="
+        flex shrink-0 gap-2 border-t border-default bg-elevated/50 px-4 py-3
+      "
+    >
+      <UButton
+        :label="t('design.cancel')"
+        color="neutral"
+        variant="outline"
+        size="sm"
+        block
+        class="flex-1"
+        @click="() => choosing ? closeDesign() : cancelPlan()"
+      />
+      <UButton
+        v-if="choosing"
+        :label="t('design.send')"
+        icon="i-lucide-sparkles"
+        size="sm"
+        block
+        class="flex-1"
+        :loading="reference.busy.value"
+        :disabled="reference.empty.value"
+        @click="sendDesign"
+      />
+      <UButton
+        v-else
+        :label="t('plan.build')"
+        icon="i-lucide-check"
+        size="sm"
+        block
+        class="flex-1"
+        :disabled="!assistant.canAsk || !planInView || editor.status !== 'ready' || assistant.review?.sections.length === 0"
+        @click="buildPlan"
+      />
+    </div>
+
+    <div
+      v-else
+      class="shrink-0 border-t border-default p-3"
+    >
       <UChatPrompt
         v-model="input"
         :placeholder="blocked || !state ? t('blocked') : t('placeholder')"
@@ -674,17 +848,37 @@ el:
     remove: Αφαιρώ ενότητα
     texts: Γράφω τα κείμενα σε όλες τις γλώσσες
     ideas: Σκέφτομαι ιδέες
+    design: Διαβάζω το σχέδιο
     generic: Δουλεύω στη σελίδα
+  design:
+    start: Σελίδα από σχέδιο
+    title: "Σχέδιο για: {page}"
+    description: Ο βοηθός διαβάζει το σχέδιο και προτείνει τις ενότητες της σελίδας. Δεν φτιάχνεται τίποτα πριν εγκρίνετε το πλάνο.
+    send: Διαβάστε το σχέδιο
+    cancel: Ακύρωση
+    failed: Το σχέδιο δεν διαβάστηκε
+    another: Άλλο σχέδιο
+  plan:
+    build: Φτιάξτε τη σελίδα
+    elsewhere: "Αυτό το πλάνο είναι για: {page}"
+    elsewhereHelp: Ανοίξτε εκείνη τη σελίδα για να φτιαχτεί.
   error:
     title: Ο βοηθός δεν ολοκλήρωσε την αλλαγή
     retry: Δοκιμή ξανά
     rateLimited: "Ο βοηθός έχει πολλά αιτήματα αυτή τη στιγμή. Δοκιμάστε ξανά {when}."
     rateLimitedSoon: Ο βοηθός έχει πολλά αιτήματα αυτή τη στιγμή. Δοκιμάστε ξανά σε λίγο.
+    unreadable:
+      manage: Το μοντέλο AI του καταστήματος δεν διαβάζει εικόνες. Διαλέξτε ένα που διαβάζει, στις ρυθμίσεις AI της διαχείρισης, ή δώστε μόνο ένα αρχείο HTML.
+      ask: Το μοντέλο AI του καταστήματος δεν διαβάζει εικόνες. Ζητήστε από τον ιδιοκτήτη ή έναν διαχειριστή του καταστήματος να διαλέξει ένα που διαβάζει, στις ρυθμίσεις AI της διαχείρισης, ή δώστε μόνο ένα αρχείο HTML.
     codes:
       session_expired: Η σύνδεσή σας έληξε. Ανοίξτε ξανά τον επεξεργαστή από τη διαχείριση του καταστήματος.
       cannot_edit: Ο ρόλος σας δεν επιτρέπει αλλαγές στις σελίδες.
       assistant_unavailable: Το κατάστημα δεν έχει ρυθμίσει AI.
+      bad_request: Ο βοηθός δεν δέχτηκε το αίτημα. Η σελίδα δεν άλλαξε. Ανανεώστε τον επεξεργαστή και δοκιμάστε ξανά.
       budget_exhausted: Ο μηνιαίος προϋπολογισμός AI εξαντλήθηκε.
+      turn_too_large: Η σελίδα μαζί με τη συζήτηση είναι πολύ μεγάλη για τον βοηθό. Η σελίδα δεν άλλαξε. Ξεκινήστε νέα συζήτηση· αν δεν αρκεί, μοιράστε το περιεχόμενο σε δύο σελίδες.
+      reference_rejected: Δώστε το σχέδιο αλλιώς, π.χ. ως εικόνα PNG της σελίδας.
+      plan_invalid: Ο βοηθός δεν έβγαλε πλάνο από αυτό το σχέδιο. Η σελίδα δεν άλλαξε. Δοκιμάστε ξανά ή δώστε πιο καθαρή εικόνα, με λιγότερα μέρη.
       provider_error: Ο πάροχος AI του καταστήματος δεν απάντησε. Η σελίδα δεν άλλαξε. Δοκιμάστε ξανά σε λίγο.
       turn_timeout: Ο βοηθός άργησε πολύ. Η σελίδα δεν άλλαξε. Δοκιμάστε ξανά με πιο μικρό αίτημα.
       shutting_down: Ο βοηθός επανεκκινείται. Η σελίδα δεν άλλαξε. Δοκιμάστε ξανά σε λίγο.
@@ -798,17 +992,37 @@ en:
     remove: Removing a section
     texts: Writing the texts in every language
     ideas: Thinking of ideas
+    design: Reading the design
     generic: Working on the page
+  design:
+    start: A page from a design
+    title: "A design for {page}"
+    description: The assistant reads the design and proposes the page's sections. Nothing is built before you approve the plan.
+    send: Read the design
+    cancel: Cancel
+    failed: The design was not read
+    another: Another design
+  plan:
+    build: Build the page
+    elsewhere: "This plan is for {page}"
+    elsewhereHelp: Open that page to build it.
   error:
     title: The assistant didn't finish the change
     retry: Try again
     rateLimited: "The assistant is busy right now. Try again {when}."
     rateLimitedSoon: The assistant is busy right now. Try again in a moment.
+    unreadable:
+      manage: The store's AI model does not read pictures. Choose one that does in the admin's AI settings, or give only an HTML file.
+      ask: The store's AI model does not read pictures. Ask the store's owner or an admin to choose one that does in the admin's AI settings, or give only an HTML file.
     codes:
       session_expired: Your session has ended. Open the editor again from your store's admin.
       cannot_edit: Your role can't change pages.
       assistant_unavailable: This store hasn't set up AI.
+      bad_request: The assistant did not accept the request. The page is unchanged. Reload the editor and try again.
       budget_exhausted: This month's AI budget is used up.
+      turn_too_large: The page and the conversation together are too large for the assistant. The page is unchanged. Start a new conversation; if that is not enough, split the content over two pages.
+      reference_rejected: Give the design another way, for example as a PNG picture of the page.
+      plan_invalid: The assistant could not make a plan of this design. The page is unchanged. Try again, or give a clearer picture with fewer parts.
       provider_error: The store's AI provider didn't answer. The page is unchanged. Try again in a moment.
       turn_timeout: The assistant took too long. The page is unchanged. Try again with a smaller request.
       shutting_down: The assistant is restarting. The page is unchanged. Try again in a moment.

@@ -6,6 +6,7 @@ import en from '~/builder/labels/en.json'
 
 type BuilderLabelMessages = typeof el
 type BuilderWindow = keyof BuilderLabelMessages['windows']
+type BuilderDesignAsk = keyof BuilderLabelMessages['designAsks']
 
 /**
  * The editor's names for the block catalogue: what each block, section
@@ -89,6 +90,8 @@ export function useBuilderLabels() {
     nodeLabel: (node: BuilderNode) => builderNodeTitle(node, builderEditorBlocks) ?? blockLabel(builderBlockType(node)),
     /** What a window of the editor's bar is called, on the control that opens it and as its title. */
     windowLabel: (window: BuilderWindow) => read(`windows.${window}`),
+    /** What the assistant is asked, in the person's name, about a design they gave: to read it into a plan, and to build the plan they confirmed. */
+    designAsk: (ask: BuilderDesignAsk) => read(`designAsks.${ask}`),
     groupLabel: (group: BuilderEditorGroup) => read(`groups.${group}`),
     /** What a page type of the storefront's static routes is called (`template:<name>`; Django holds no other). */
     templateLabel: (name: StaticLayoutPageType) => read(`templates.${name}`),
