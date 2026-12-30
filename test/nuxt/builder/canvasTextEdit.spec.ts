@@ -67,12 +67,19 @@ const said = () => tells.mock.calls.map(([{ channel: _, ...event }]) => event).f
 const find = (selector: string) => document.querySelector<HTMLElement>(selector)!
 const box = () => find('[data-builder-edited]')
 
-function press(selector: string, type: 'click' | 'dblclick' = 'dblclick') {
-  const target = find(selector)
-  under = [target]
-  const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: 5, clientY: 5 })
+/** What a browser says of the `detail`-th press in a row at one place, on what stands there. */
+function pressOn(target: Element, detail: number, type: 'click' | 'dblclick' = 'click', covered = [target]) {
+  under = covered
+  const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: 5, clientY: 5, detail })
   target.dispatchEvent(event)
   return event
+}
+/** Presses once, or twice with `second` under the pointer by then. */
+function press(selector: string, type: 'click' | 'dblclick' = 'dblclick', second = find(selector)) {
+  const event = pressOn(find(selector), 1)
+  if (type === 'click') return event
+  pressOn(second, 2)
+  return pressOn(second, 2, 'dblclick')
 }
 function key(name: string, on: Element = box(), more: KeyboardEventInit = {}) {
   const event = new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, ...more })
@@ -131,7 +138,8 @@ describe('a text pressed twice', () => {
   it('asks the editor what is stored, and is left as it is until the editor gives it', () => {
     press('[data-builder-node=hero] h1')
 
-    expect(said()).toEqual([{ type: 'editing', ...HEADING, state: 'begin' }])
+    // One double click picks once.
+    expect(said()).toEqual([{ type: 'pick', node: 'hero' }, { type: 'editing', ...HEADING, state: 'begin' }])
     expect(box()).toBeNull()
     expect(document.body.innerHTML).toBe(PAGE)
   })
@@ -223,13 +231,13 @@ describe('a text pressed twice', () => {
     })
     press('[data-builder-node=hero] h1')
 
-    expect(said()).toEqual([{ type: 'editing', ...HEADING, state: 'panel' }])
+    expect(said()).toEqual([{ type: 'pick', node: 'hero' }, { type: 'editing', ...HEADING, state: 'panel' }])
   })
 
   it('is no mark\'s, nothing: a press beside a text asks for nothing', () => {
     press('input')
 
-    expect(said()).toEqual([])
+    expect(said()).toEqual([{ type: 'pick', node: 'hero' }])
   })
 
   it.each(['<img src="/x.png" alt="" data-builder-text="/heading">', '<input data-builder-text="/heading">'])('is none in an element that holds no words, whatever is marked: %s', (marked) => {
@@ -238,21 +246,59 @@ describe('a text pressed twice', () => {
     tells.mockClear()
     press('[data-builder-node=grid] > :last-child')
 
-    expect(said()).toEqual([])
+    expect(said()).toEqual([{ type: 'pick', node: 'grid' }])
     find('[data-builder-node=grid] h2').remove()
     key('Enter', document.body)
-    expect(said()).toEqual([])
+    expect(said()).toEqual([{ type: 'pick', node: 'grid' }])
   })
 
   it('is found under a link that covers it', () => {
     const cover = find('a')
-    under = [cover, find('[data-builder-node=grid] h2')]
     vi.mocked(Element.prototype.getClientRects).mockImplementation(function (this: Element) {
       return [this.closest('a') ? new DOMRect(500, 500, 10, 10) : new DOMRect(0, 0, 100, 20)] as unknown as DOMRectList
     })
-    cover.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }))
+    const covered = [cover, find('[data-builder-node=grid] h2')]
+    pressOn(cover, 1, 'click', covered)
+    pressOn(cover, 2, 'click', covered)
+    pressOn(cover, 2, 'dblclick', covered)
 
-    expect(said()).toEqual([{ type: 'editing', node: 'grid', pointer: '/heading', state: 'begin' }])
+    expect(said()).toEqual([{ type: 'pick', node: 'hero-primaryButton' }, { type: 'editing', node: 'grid', pointer: '/heading', state: 'begin' }])
+  })
+
+  // What the first press picks may open one thing and shut another above it.
+  it('is the one of the first press, whatever is under the second', () => {
+    press('[data-builder-node=hero] h1', 'dblclick', find('[data-builder-node=grid] h2'))
+    expect(said()).toEqual([{ type: 'pick', node: 'hero' }, { type: 'editing', ...HEADING, state: 'begin' }])
+
+    tells.mockClear()
+    press('input', 'dblclick', find('[data-builder-node=grid] h2'))
+    expect(said()).toEqual([{ type: 'pick', node: 'hero' }])
+  })
+
+  it('is the same text where the page was redrawn between the presses', () => {
+    const drawn = find('[data-builder-node=hero] h1')
+    pressOn(drawn, 1)
+    drawn.replaceWith(drawn.cloneNode(true))
+    pressOn(find('[data-builder-node=hero] h1'), 2)
+    pressOn(find('[data-builder-node=hero] h1'), 2, 'dblclick')
+    command('text', { text: { ...HEADING, ...given } })
+
+    expect(box().closest('h1')).toBe(find('[data-builder-node=hero] h1'))
+  })
+
+  it('is none of a page\'s own control over it, which answers every press', () => {
+    const control = document.body.appendChild(document.createElement('button'))
+    const pressed = vi.fn<() => void>()
+    control.addEventListener('click', pressed)
+    const covered = [control, find('[data-builder-node=grid] h2')]
+    pressOn(find('[data-builder-node=hero] h1'), 1)
+    tells.mockClear()
+    pressOn(control, 1, 'click', covered)
+    pressOn(control, 2, 'click', covered)
+    pressOn(control, 2, 'dblclick', covered)
+
+    expect(pressed).toHaveBeenCalledTimes(2)
+    expect(said()).toEqual([])
   })
 })
 
@@ -346,7 +392,6 @@ describe('a text drawn outside what is outlined as its node', () => {
   })
 
   it('picks its node and is typed over as its text', () => {
-    press('[data-builder-text-node]', 'click')
     press('[data-builder-text-node]')
 
     expect(said()).toEqual([{ type: 'pick', node: 'bar' }, { type: 'editing', node: 'bar', pointer: '/label', state: 'begin' }])

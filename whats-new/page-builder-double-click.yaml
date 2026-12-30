@@ -1,0 +1,11 @@
+kind: fixed
+area: content
+audience: admin
+feature: null
+guide: /admin/content/page-builder
+el:
+  title: Το διπλό κλικ ανοίγει πάντα το κείμενο που πατήσατε
+  body: Στο Page Builder, ανάμεσα στα δύο κλικ η προεπισκόπηση μπορούσε να κυλήσει ή τα κουμπιά της ενότητας να βρεθούν κάτω από τον δείκτη. Τότε άνοιγε άλλο κείμενο ή κανένα, ή γινόταν αντίγραφο της ενότητας. Πλέον γράφετε πάντα στο κείμενο του πρώτου κλικ.
+en:
+  title: A double click always opens the text you pressed
+  body: In the Page Builder, between the two clicks the preview could scroll, or the section's buttons could come under the pointer. Another text opened then, or none, or the section was copied. You now always type in the text of the first click.

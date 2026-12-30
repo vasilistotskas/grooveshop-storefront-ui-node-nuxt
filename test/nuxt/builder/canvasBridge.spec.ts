@@ -257,6 +257,7 @@ describe('the canvas bridge', () => {
         selected: { node: 'grid', x: 0, y: 400, width: 800, height: 300 },
         changed: [],
         closes: [],
+        pressed: null,
       }))
     })
 
@@ -431,6 +432,73 @@ describe('the canvas bridge', () => {
         await nextTick()
 
         expect(scrolled.mock.calls).toEqual(scrolls ? [[{ top: window.scrollY + window.innerHeight + below - 96, behavior: 'smooth' }]] : [])
+      })
+
+      /** A section less than half in view at the foot, pressed on its link; `move` puts it elsewhere. */
+      function pressAtTheFoot() {
+        const top = window.innerHeight - 20
+        drawSections({ faq: new DOMRect(0, top, 800, 60), grid: new DOMRect(0, 2400, 800, 300) })
+        const link = document.querySelector('a')!
+        const box = vi.spyOn(link, 'getBoundingClientRect').mockReturnValue(new DOMRect(40, top, 100, 20))
+        const scrolled = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+        link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 60, clientY: top + 12, detail: 1 }))
+        return { top, scrolled, move: (y: number) => box.mockReturnValue(new DOMRect(40, y, 100, 20)) }
+      }
+
+      // The second press of a double click is where the first was: the pick must not take it from there.
+      it('leaves what was pressed under the pointer, and says where that is', async () => {
+        const { top, scrolled } = pressAtTheFoot()
+
+        send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'faq' })
+        await vi.waitFor(() => expect(boxesTold().at(-1)).toMatchObject({ pressed: { node: 'faq', x: 60 - BUILDER_CANVAS_PRESS_SIZE / 2, y: top + 12 - BUILDER_CANVAS_PRESS_SIZE / 2, width: BUILDER_CANVAS_PRESS_SIZE, height: BUILDER_CANVAS_PRESS_SIZE } }))
+        send(documents())
+        await settle()
+
+        expect(told()).toContain('drawn')
+        expect(scrolled).not.toHaveBeenCalled()
+      })
+
+      it('follows what was pressed once it is moved, and shows what is selected elsewhere', async () => {
+        const { top, scrolled, move } = pressAtTheFoot()
+        send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'faq' })
+        await nextTick()
+        move(top + 5)
+        send(documents())
+        await settle()
+        expect(scrolled.mock.calls).toEqual([[{ top: window.scrollY + top, behavior: 'smooth' }]])
+
+        move(top)
+        send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'grid' })
+        await vi.waitFor(() => expect(boxesTold().at(-1)).toMatchObject({ selected: { node: 'grid' }, pressed: null }))
+        expect(scrolled.mock.lastCall).toEqual([{ top: window.scrollY + 2400, behavior: 'smooth' }])
+      })
+
+      it('stops where it is at a press, and only while it was on its way', async () => {
+        drawSections({ faq: new DOMRect(0, 2400, 800, 300) })
+        vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+        const stopped = vi.spyOn(document.documentElement, 'scrollTo').mockImplementation(() => {})
+        const pressDown = () => document.querySelector('a')!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+        pressDown()
+        expect(stopped).not.toHaveBeenCalled()
+
+        send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'faq' })
+        await nextTick()
+        vi.spyOn(document.documentElement, 'scrollTop', 'get').mockReturnValue(700)
+        pressDown()
+        pressDown()
+
+        expect(stopped.mock.calls).toEqual([[{ top: 700, behavior: 'instant' }]])
+      })
+
+      it('goes there at once for who asks for less motion', async () => {
+        drawSections({ faq: new DOMRect(0, 2400, 800, 300) })
+        vi.spyOn(window, 'matchMedia').mockImplementation(query => ({ matches: query === '(prefers-reduced-motion: reduce)' }) as MediaQueryList)
+        const scrolled = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+
+        send({ channel: BUILDER_CANVAS_CHANNEL, type: 'select', node: 'faq' })
+        await nextTick()
+
+        expect(scrolled.mock.calls).toEqual([[{ top: window.scrollY + 2400, behavior: 'instant' }]])
       })
 
       it('takes nothing that reaches past half the viewport for a header', async () => {

@@ -21,7 +21,8 @@ describe('builderToolbarTop', () => {
     ['above it still when the button is higher than the toolbar', { top: 443, height: 30 }, { top: 300, height: 32 }, 443 - height - gap],
     ['above it still when the button is under it', { top: 443, height: 30 }, { top: 500, height: 32 }, 443 - height - gap],
     ['under the button in a window as high as the pane', { top: 0, height: 800 }, { top: 16, height: 32 }, 48 + gap],
-  ])('stands %s, never over the button that closes a window', (_, selected, close, top) => {
+    ['under the title just pressed of a section higher than the pane', { top: -300, height: 2000 }, { top: 40, height: 24 }, 64 + gap],
+  ])('stands %s, never over what is to be pressed', (_, selected, close, top) => {
     expect(builderToolbarTop(selected, 800, [close])).toBe(top)
   })
 
