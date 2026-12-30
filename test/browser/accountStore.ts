@@ -24,6 +24,8 @@ const ORDER = makeOrder({
   id: 1,
   status: 'SHIPPED',
   items: [makeOrderItem()],
+  // A step a member of the store's staff made, which its page signs with their name.
+  orderTimeline: [{ changeType: 'STATUS', timestamp: FIXTURE_TIMESTAMP, description: 'Η παραγγελία στάλθηκε', user: 'Μαρία Παπαδοπούλου' }],
   shipmentProviderCode: 'acs',
   trackingDetails: { trackingNumber: VOUCHER, shippingCarrier: 'acs', hasTracking: true, trackingUrl: `https://courier.example/${VOUCHER}`, estimatedDelivery: '2026-12-30' },
   acsShipment: makeAcsShipment({ voucherNo: VOUCHER, labelUrl: '/label.pdf', shipmentState: 'in_transit', lastEventAt: FIXTURE_TIMESTAMP, station: makeAcsStation(), events: [makeAcsTrackingEvent()] }),
@@ -101,10 +103,12 @@ const FILLED_ANSWERS: typeof ANSWERS = {
   'GET /giftcard/mine': query => query.get('pagination') === 'false' ? [makeGiftCard()] : paged([makeGiftCard()]),
   'GET /user/subscription': () => paged([makeUserSubscription({ topic: 1 })]),
   'GET /user/subscription/topic': () => paged([makeSubscriptionTopic({ id: 1 }), makeSubscriptionTopic({ id: 2 })]),
+  // No tier above this one: the loyalty page says so instead of how far the next is.
+  'GET /loyalty/summary': () => makeSummary({ pointsToNextTier: null }),
   [`GET /user/account/${USER_ID}/data_exports`]: () => paged([{ id: 1, status: 'ready', fileSize: 2048, expiresAt: '2099-01-01T00:00:00Z', createdAt: FIXTURE_TIMESTAMP }]),
 }
 /** The pages `FILLED` has more to draw on. */
-export const FILLED_PAGES = ['/account/notifications', '/account/gift-cards', '/account/subscriptions', '/account/settings/privacy', '/account/providers'] as const
+export const FILLED_PAGES = ['/account/notifications', '/account/gift-cards', '/account/subscriptions', '/account/settings/privacy', '/account/providers', '/account'] as const
 
 /** The confirmation of the shopper's order, as this tab keeps how it was reached (`app/utils/checkoutArrival.ts`). */
 export const ARRIVAL = { orderUuid: ORDER.uuid }
