@@ -31,7 +31,10 @@ const numberOf = (point: UiPart, { place }: UiPart) => {
     </summary>
     <PageSectionElementScroll :label="label">
       <table class="mt-3 w-full border-collapse text-start">
-        <caption class="sr-only">
+        <caption
+          :data-builder-text="mark.text('/ariaLabel')"
+          class="sr-only"
+        >
           {{ label }}
         </caption>
         <thead>
@@ -41,6 +44,7 @@ const numberOf = (point: UiPart, { place }: UiPart) => {
               v-for="one in series"
               :key="one.nodeId"
               v-bind="mark(one)"
+              :data-builder-text="mark.text('/label')"
               scope="col"
               class="min-w-24 px-3 py-2 text-end font-semibold text-highlighted"
             >
@@ -56,6 +60,7 @@ const numberOf = (point: UiPart, { place }: UiPart) => {
           >
             <th
               scope="row"
+              :data-builder-text="mark.text('/label')"
               class="min-w-24 py-2 pe-3 text-start font-medium"
             >
               {{ point.label || t('builder_canvas.unnamed') }}

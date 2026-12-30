@@ -53,8 +53,8 @@ export function useElementData(type: () => string, part: () => UiPart | undefine
   const listOf = (prop: string) => drawnOf(UI_BINDINGS[type()]!.lists!.find(list => list.prop === prop)!, part()?.[prop])
   /** What a merchant wrote, or on the editor's preview that it has no name yet, in two words: a sentence would push the names beside it out of their place. */
   const named = (words: unknown) => hasContent(words) ? words as string : t('builder_canvas.unnamed')
-  /** On the editor's preview the words of an item are what picks it. */
-  const picked = (item: UiPart, words: unknown) => [onCanvas ? h('span', mark(item), words as string) : words as VNode]
+  /** On the editor's preview the words of an item are what picks it, and its text mark lets it be typed over. */
+  const picked = (item: UiPart, words: unknown, pointer?: SettingsPointer) => [mark.onCanvas ? h('span', { ...mark(item), [BUILDER_CANVAS_TEXT_ATTRIBUTE]: mark.text(pointer) }, words as string) : words as VNode]
 
   const DRAWN: Readonly<Record<string, (settingsOf: (item: UiPart) => Record<string, unknown>) => DrawnData>> = {
     table: () => {
@@ -70,10 +70,13 @@ export function useElementData(type: () => string, part: () => UiPart | undefine
           }),
           data: rows,
         },
-        ...(onCanvas && { slots: Object.fromEntries(columns.flatMap((column, at) => [
-          [`${column.nodeId}-header`, () => picked(column, named(column.label))],
-          [`${column.nodeId}-cell`, ({ row }: { row: { original: UiPart } }) => picked(row.original, at === 0 && !hasContent(row.original.cells) ? t('builder_canvas.empty_row') : cell(row.original, column) ?? '')],
-        ])) }),
+        ...(mark.onCanvas && { slots: {
+          ...(hasContent(part()?.caption) && { caption: () => [h('span', { [BUILDER_CANVAS_TEXT_ATTRIBUTE]: '/caption' }, part()!.caption as string)] }),
+          ...Object.fromEntries(columns.flatMap((column, at) => [
+            [`${column.nodeId}-header`, () => picked(column, named(column.label), '/label')],
+            [`${column.nodeId}-cell`, ({ row }: { row: { original: UiPart } }) => picked(row.original, at === 0 && !hasContent(row.original.cells) ? t('builder_canvas.empty_row') : cell(row.original, column) ?? '', `/cells/c${(column.place as number) + 1}` as SettingsPointer)],
+          ])),
+        } }),
         around: drawn => h(Scroll as ConcreteComponent, { label: part()?.caption || t('elements.table') }, { default: () => [drawn] }),
       }
     },
@@ -106,8 +109,8 @@ export function useElementData(type: () => string, part: () => UiPart | undefine
           ariaLabel: label,
           transition: part()?.transition !== false && !calm.value,
         },
-        around: drawn => h('div', { class: 'flex w-full flex-col gap-3' }, [
-          ...(part()?.ariaLabel ? [h('p', { class: 'text-sm font-medium text-highlighted' }, label)] : []),
+        around: drawn => h('div', { ...mark(part()), class: 'flex w-full flex-col gap-3' }, [
+          ...(part()?.ariaLabel ? [h('p', { [BUILDER_CANVAS_TEXT_ATTRIBUTE]: mark.text('/ariaLabel'), class: 'text-sm font-medium text-highlighted' }, label)] : []),
           drawn,
           h(Numbers as ConcreteComponent, { series: all, points, label })]),
       }
@@ -140,7 +143,7 @@ export function useElementData(type: () => string, part: () => UiPart | undefine
         const off = !!(item.disabled || disabled)
         const inside = [
           ...iconOf(item.icon ?? (item.children && (expanded ? expandedIcon : collapsedIcon)), ui.linkLeadingIcon!({ class: chosen?.linkLeadingIcon })),
-          h('span', { ...mark(item.source), class: ui.linkLabel!({ class: ['whitespace-normal wrap-anywhere', chosen?.linkLabel] }) }, item.label as string),
+          h('span', { ...mark(item.source), [BUILDER_CANVAS_TEXT_ATTRIBUTE]: mark.text('/label'), class: ui.linkLabel!({ class: ['whitespace-normal wrap-anywhere', chosen?.linkLabel] }) }, item.label as string),
           h('span', { class: ui.linkTrailing!({ class: chosen?.linkTrailing }) }, iconOf(item.trailingIcon ?? (item.children && trailingIcon), ui.linkTrailingIcon!({ class: chosen?.linkTrailingIcon }))),
         ]
         const linked = !item.children && item.to !== undefined && !off
@@ -198,14 +201,14 @@ export function useElementData(type: () => string, part: () => UiPart | undefine
         // Its name and number stand over it, so both are read whatever the length of the bar.
         props: { label: undefined, status: undefined, getValueLabel: () => label },
         around: drawn => h('div', { class: 'flex w-full flex-col gap-2' }, [
-          h('p', { class: 'flex justify-between gap-4 text-sm text-toned' }, [h('span', label as string), ...(status === false ? [] : [h('span', { class: 'shrink-0 tabular-nums' }, new Intl.NumberFormat(locale.value, { style: 'percent' }).format((modelValue as number) / 100))])]),
+          h('p', { class: 'flex justify-between gap-4 text-sm text-toned' }, [h('span', { ...mark(part()), [BUILDER_CANVAS_TEXT_ATTRIBUTE]: mark.text('/label') }, label as string), ...(status === false ? [] : [h('span', { class: 'shrink-0 tabular-nums' }, new Intl.NumberFormat(locale.value, { style: 'percent' }).format((modelValue as number) / 100))])]),
           drawn,
         ]),
       }
     },
     progress_group: settingsOf => ({
       props: { items: listOf('items').map(item => ({ ...settingsOf(item), label: named(item.label), source: item })) },
-      ...(onCanvas && { slots: { 'item-label': ({ item }: { item: { source: UiPart, label: string } }) => picked(item.source, item.label) } }),
+      ...(mark.onCanvas && { slots: { 'item-label': ({ item }: { item: { source: UiPart, label: string } }) => picked(item.source, item.label, '/label') } }),
     }),
   }
 

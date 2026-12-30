@@ -41,12 +41,18 @@ const inPlace = (slot: string, held: VNode) => slot === binding.value.main
   : held
 
 /** Its slots that hold something. */
-const slots = computed(() => Object.fromEntries([
-  [binding.value.main!, props.part] as const,
-  ...Object.entries(binding.value.slots ?? {}).map(([name, slot]) => [slot, props.part[name] as UiPart | undefined] as const),
-].flatMap(([slot, place]) => place?.elements?.some(item => onCanvas || draws(item))
-  ? [[slot, () => [inPlace(slot, h(Elements, { elements: place.elements, gap: elementsGap(props.type, slot, props.part.style), ...(place !== props.part && mark(place)) }))]]]
-  : [])))
+const slots = computed(() => ({
+  ...(mark.onCanvas && {
+    title: () => [h('span', { [BUILDER_CANVAS_TEXT_ATTRIBUTE]: '/title' }, (props.part.title as string | undefined) || t('builder_canvas.unnamed'))],
+    ...(hasContent(props.part.description) && { description: () => [h('span', { [BUILDER_CANVAS_TEXT_ATTRIBUTE]: '/description' }, props.part.description as string)] }),
+  }),
+  ...Object.fromEntries([
+    [binding.value.main!, props.part] as const,
+    ...Object.entries(binding.value.slots ?? {}).map(([name, slot]) => [slot, props.part[name] as UiPart | undefined] as const),
+  ].flatMap(([slot, place]) => place?.elements?.some(item => onCanvas || draws(item))
+    ? [[slot, () => [inPlace(slot, h(Elements, { elements: place.elements, gap: elementsGap(props.type, slot, props.part.style), ...(place !== props.part && mark(place)) }))]]]
+    : [])),
+}))
 
 const settings = computed(() => windowProps(settingProps(props.type, props.part, { linkTo, avatarPicture: NO_PICTURE, slots: new Set(['trigger', ...Object.keys(binding.value.slots ?? {})]) }), props.part.style))
 

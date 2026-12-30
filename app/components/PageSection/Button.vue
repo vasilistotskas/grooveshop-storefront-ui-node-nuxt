@@ -47,7 +47,7 @@ const FITS: Readonly<Record<string, string>> = {
 
 /** The section's own, then what else the merchant set: a style joins the section's part by part, over what every button has, and the merchant's step is the one that shows. */
 const dressed = computed(() => {
-  const { ui, ...more } = settingProps('button', props.button.more ?? {}, { linkTo, avatarPicture, slots: NO_SLOTS })
+  const { ui, ...more } = settingProps('button', props.button.more ?? {}, { linkTo, avatarPicture, slots: NO_SLOTS, avatarText: mark.text('/avatar/text') })
   const layers = [FITS, attrs.ui, ui] as (Record<string, unknown> | undefined)[]
   const parts = new Set(layers.flatMap(layer => Object.keys(layer ?? {})))
   return { ...attrs, ...more, ui: Object.fromEntries([...parts].map(part => [part, layers.map(layer => layer?.[part])])) }

@@ -123,7 +123,13 @@ const HALF = '@md:col-span-1 @md:row-span-2 @md:grid @md:grid-cols-1 @md:grid-ro
         name="i-heroicons-check-circle"
         class="mt-0.5 size-6 shrink-0 text-success"
       />
-      {{ part.thanks || t('thanks') }}
+      <span
+        v-if="mark.onCanvas"
+        :data-builder-text="mark.text('/thanks')"
+      >{{ part.thanks || t('thanks') }}</span>
+      <template v-else>
+        {{ part.thanks || t('thanks') }}
+      </template>
     </p>
     <UForm
       v-else
@@ -191,7 +197,13 @@ const HALF = '@md:col-span-1 @md:row-span-2 @md:grid @md:grid-cols-1 @md:grid-ro
         "
       >
         <p class="text-sm whitespace-pre-line text-toned">
-          {{ part.purpose }}
+          <span
+            v-if="mark.onCanvas && part.purpose"
+            :data-builder-text="mark.text('/purpose')"
+          >{{ part.purpose }}</span>
+          <template v-else>
+            {{ part.purpose }}
+          </template>
           {{ days === undefined ? t('kept_unknown') : days === 0 ? t('kept_always') : t('kept', { days }, days) }}{{ ' ' }}
           <NuxtLink
             :to="localePath('privacy-policy')"

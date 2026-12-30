@@ -35,35 +35,88 @@ const HOME_SECTIONS = [
 
 /** The texts of those that carry no mark, and why. */
 const UNMARKED: Readonly<Record<string, string>> = {
-  'button /avatar/text': 'the letters in place of a button\'s small picture: an element\'s own, which waits for #760 with the others',
+  'alert /avatar/alt': 'a picture\'s description',
+  'avatar /alt': 'a picture\'s description',
+  'badge /avatar/alt': 'a picture\'s description',
   'button /avatar/alt': 'a picture\'s description',
-  'newsletter_signup /placeholder': 'the hint of a field',
-  'search /placeholder': 'the hint of a field',
-  'partner_strip /title': 'the name of the strip for a screen reader',
+  'carousel /label': 'the name of the carousel for a screen reader',
+  'chart /ariaDescription': 'a description of the chart for a screen reader',
+  'chat_message /avatar/alt': 'a picture\'s description',
+  'color_mode_avatar /alt': 'a picture\'s description',
+  'dropdown_menu_item /avatar/alt': 'a picture\'s description',
+  'empty /avatar/alt': 'a picture\'s description',
+  'input /placeholder': 'the hint of a field',
   'media_text /emphasis': 'which words of the body are strong: they are drawn in it',
+  'newsletter_signup /placeholder': 'the hint of a field',
+  'page_logo /alt': 'a picture\'s description',
+  'partner_strip /title': 'the name of the strip for a screen reader',
   'rich_text /content': 'rich text (it has its editor)',
+  'search /placeholder': 'the hint of a field',
+  'select /placeholder': 'the hint of a field',
+  'separator /avatar/alt': 'a picture\'s description',
+  'tabs_item /avatar/alt': 'a picture\'s description',
+  'text /content': 'rich text (it has its editor)',
+  'textarea /placeholder': 'the hint of a field',
+  'timeline_item /avatar/alt': 'a picture\'s description',
+  'tree /label': 'the name of the tree for a screen reader',
+  'user /avatar/alt': 'a picture\'s description',
 }
 
 /**
- * The blocks whose texts wait for storefront #760: the other sections, the
- * items of a list, the elements and the menus. It empties this list; a new
- * block is marked, never added here.
+ * The blocks whose texts wait for storefront #760: menus and footer remain.
  */
 const WAITING: ReadonlySet<string> = new Set([
-  'accordion_item', 'alert', 'avatar', 'badge', 'card', 'carousel',
-  'chart', 'chart_point', 'chart_series', 'chat_message', 'chat_shimmer', 'checkbox', 'checkbox_group', 'checkbox_group_item', 'chip',
-  'color_mode_avatar', 'dropdown_menu_item', 'empty', 'footer_column', 'form',
-  'input', 'input_date', 'input_number', 'input_rating', 'input_time', 'kbd', 'link',
-  'modal', 'nav_link', 'page_contents', 'page_feature', 'page_logo', 'page_logos', 'page_section', 'pricing_plan',
-  'progress', 'progress_group_item', 'radio_group', 'radio_group_item', 'select', 'select_item',
-  'separator', 'slideover', 'stepper_item', 'table', 'table_column', 'table_row', 'tabs_item',
-  'text', 'textarea', 'timeline_item', 'tree', 'tree_item', 'user',
+  'footer_column', 'nav_link',
 ])
 
 const SECTION_ITEMS = [
   'bullet', 'faq_item', 'feature_item', 'gallery_image', 'hero_slide', 'partner',
   'spec_card', 'spec_row', 'stat', 'testimonial', 'timeline_entry', 'trust_badge',
 ]
+
+/** Elements (and the containers that draw their item types) tested inside a `free_section`. */
+const ELEMENT_CASES: readonly { type: string, covers: readonly string[], opens?: boolean, openSelect?: boolean, headings?: boolean, looks?: readonly Record<string, unknown>[], imageError?: boolean }[] = [
+  { type: 'accordion', covers: ['accordion_item'] },
+  { type: 'alert', covers: ['alert'] },
+  { type: 'avatar', covers: ['avatar'] },
+  { type: 'badge', covers: ['badge'] },
+  { type: 'card', covers: ['card'] },
+  { type: 'carousel', covers: ['carousel'] },
+  { type: 'chart', covers: ['chart', 'chart_point', 'chart_series'] },
+  { type: 'chat_message', covers: ['chat_message'] },
+  { type: 'chat_shimmer', covers: ['chat_shimmer'] },
+  { type: 'chip', covers: ['chip'] },
+  { type: 'color_mode_avatar', covers: ['color_mode_avatar'], imageError: true },
+  { type: 'dropdown_menu', covers: ['dropdown_menu_item'], opens: true },
+  { type: 'empty', covers: ['empty'] },
+  { type: 'form', covers: ['form', 'checkbox', 'checkbox_group', 'checkbox_group_item', 'input', 'input_date', 'input_number', 'input_rating', 'input_time', 'radio_group', 'radio_group_item', 'select', 'select_item', 'textarea'], openSelect: true },
+  { type: 'kbd', covers: ['kbd'] },
+  { type: 'link', covers: ['link'] },
+  { type: 'modal', covers: ['modal'], opens: true },
+  { type: 'page_contents', covers: ['page_contents'], headings: true },
+  { type: 'page_feature', covers: ['page_feature'] },
+  { type: 'page_logos', covers: ['page_logos', 'page_logo'] },
+  { type: 'page_section', covers: ['page_section'] },
+  { type: 'pricing_plans', covers: ['pricing_plan'] },
+  { type: 'progress', covers: ['progress'] },
+  { type: 'progress_group', covers: ['progress_group_item'] },
+  { type: 'separator', covers: ['separator'], looks: [{}, { label: undefined }] },
+  { type: 'slideover', covers: ['slideover'], opens: true },
+  { type: 'stepper', covers: ['stepper_item'] },
+  { type: 'table', covers: ['table', 'table_column', 'table_row'] },
+  { type: 'tabs', covers: ['tabs_item'] },
+  { type: 'text', covers: ['text'] },
+  { type: 'timeline', covers: ['timeline_item'] },
+  { type: 'tree', covers: ['tree', 'tree_item'] },
+  { type: 'user', covers: ['user'] },
+]
+
+/** Settings whose renderer cannot mark them on the canvas preview (reported in #760). */
+const BLOCKED_ON_CANVAS = new Set([
+  'chart /xLabel',
+  'chart /yLabel',
+  'form /thanks',
+])
 
 const { surface } = vi.hoisted(() => ({ surface: vi.fn<() => BuilderSurface | null>(() => 'canvas') }))
 mockNuxtImport('useBuilderSurface', () => surface)
@@ -101,6 +154,14 @@ const FILL: Record<string, Record<string, unknown>> = {
   blog_categories: { categories: read([makeBlogCategory()], { limit: 5 }) },
   hero_slide: { image: picture },
   gallery_image: { image: picture },
+  page_logo: { src: picture },
+  color_mode_avatar: { light: picture, dark: picture },
+  chart_point: { values: { v1: 3 } },
+  progress: { modelValue: 60 },
+  progress_group_item: { value: 60 },
+  button: { to: '/products' },
+  link: { to: '/products' },
+  dropdown_menu_item: { to: '/products' },
 }
 
 /** The looks and layouts that draw a section's texts another way. */
@@ -138,7 +199,7 @@ function worded(node: BuilderNode, id: string): BuilderNode {
   return { ...node, settings, ...(node.blocks && { blocks: Object.fromEntries(Object.entries(node.blocks).map(([childId, child]) => [childId, worded(child, childId)])) }) }
 }
 
-/** The texts of a section and of its parts, but for its items and what stands in its open slot. */
+/** The texts of a node and its children. */
 function textsOf(node: BuilderNode, id: string): { id: string, type: string, pointer: SettingsPointer }[] {
   const type = nodeType(node)
   if (WAITING.has(type)) return []
@@ -149,7 +210,10 @@ function textsOf(node: BuilderNode, id: string): { id: string, type: string, poi
 }
 
 beforeAll(async () => {
-  await Promise.all(Object.values(import.meta.glob(['~/components/PageSection/**/*.vue', '~/components/Product*/**/*.vue', '~/components/variants/webside/Product/*.vue'])).map(load => load()))
+  await Promise.all([
+    ...Object.values(import.meta.glob(['~/components/PageSection/**/*.vue', '~/components/Product*/**/*.vue', '~/components/variants/webside/Product/*.vue'])),
+    ...Object.values(UI_COMPONENTS).flatMap(component => '__asyncLoader' in component ? [component.__asyncLoader as () => Promise<unknown>] : []),
+  ].map(load => load()))
 })
 
 beforeEach(() => {
@@ -194,9 +258,11 @@ async function draw(design: keyof typeof DESIGNS, type: string, look: Record<str
     return null
   }
   /** Where each text shows: inside its own mark, or outside it. Copies hidden from a screen reader carry no mark. */
-  const shown = () => textsOf(node, 'sec').flatMap((text) => {
+  const roots = () => [...wrapper.findAll('*').map(({ element }) => element)]
+  const texts = textsOf(node, 'sec')
+  const shown = () => texts.flatMap((text) => {
     const words = wordsOf(text.id, text.pointer)
-    const places = wrapper.findAll('*').map(({ element }) => element).filter(element => !element.closest('[aria-hidden="true"]')
+    const places = roots().filter(element => element.tagName !== 'SCRIPT' && element.tagName !== 'STYLE' && !element.closest('[aria-hidden="true"]')
       && [...element.childNodes].some(child => child.nodeType === Node.TEXT_NODE && child.textContent!.includes(words)))
     return places.map((place) => {
       const mark = place.closest(`[${BUILDER_CANVAS_TEXT_ATTRIBUTE}]`)
@@ -204,40 +270,159 @@ async function draw(design: keyof typeof DESIGNS, type: string, look: Record<str
       return { key: `${text.type} ${text.pointer}`, marked: own }
     })
   })
-  const hidden = () => wrapper.findAll(`[${BUILDER_CANVAS_TEXT_ATTRIBUTE}]`).map(({ element }) => element)
-    .filter(element => element.closest('[aria-hidden="true"]')).map(element => element.getAttribute(BUILDER_CANVAS_TEXT_ATTRIBUTE))
-  return { shown, hidden, texts: textsOf(node, 'sec') }
+  const hidden = () => roots().filter(element => element.hasAttribute(BUILDER_CANVAS_TEXT_ATTRIBUTE) && element.closest('[aria-hidden="true"]'))
+    .map(element => element.getAttribute(BUILDER_CANVAS_TEXT_ATTRIBUTE))
+  return { wrapper, shown, hidden, texts }
+}
+
+async function drawElement(design: keyof typeof DESIGNS, entry: (typeof ELEMENT_CASES)[number], look: Record<string, unknown> = {}) {
+  setTenant({ schemaName: DESIGNS[design] })
+  setTenantFeatures({ loyalty: true, newsletter: true, promotions: true, catalogue: true, blog: true })
+  const filledChild: BuilderNode = entry.type === 'chip'
+    ? { type: 'chip@1', settings: {}, blocks: { c1: { type: 'badge@1', settings: {} } }, blockOrder: ['c1'] }
+    : Object.values(filledSections(builderEditorBlocks.get(entry.type)!, 'el', { blocks: builderEditorBlocks, presetText: () => undefined, settings: () => ({}) }))[0]!
+  // Give a table all 8 columns so every `/cells/c1`..`/cells/c8` is drawn.
+  if (entry.type === 'table' && filledChild.blocks && filledChild.blockOrder) {
+    const existingCols = filledChild.blockOrder.filter(id => nodeType(filledChild.blocks![id]!) === 'table_column').length
+    for (let i = existingCols; i < 8; i++) {
+      const colId = `col${i + 1}`
+      filledChild.blocks[colId] = { type: 'table_column@1', settings: {} }
+      filledChild.blockOrder.unshift(colId)
+    }
+  }
+  const dressed = (node: BuilderNode): BuilderNode => ({
+    ...node,
+    settings: { ...node.settings, ...FILL[nodeType(node)], ...(nodeType(node) === entry.type && look) },
+    ...(node.blocks && { blocks: Object.fromEntries(Object.entries(node.blocks).map(([id, child]) => [id, dressed(child)])) }),
+  })
+  const sectionNode: BuilderNode = {
+    type: 'free_section@1',
+    settings: {},
+    blocks: { el: dressed(worded(filledChild, 'el')) },
+    blockOrder: ['el'],
+  }
+  const section = { id: 'sec', componentType: 'free_section', props: sectionProps(sectionNode, 'sec', builderEditorBlocks), embeddedVideos: [] }
+  const extra = entry.headings
+    ? [
+        { id: 'h1', componentType: 'rich_text', props: { title: 'Πρώτη', content: '<p>Α</p>' }, embeddedVideos: [] },
+        { id: 'h2', componentType: 'rich_text', props: { title: 'Δεύτερη', content: '<p>Β</p>' }, embeddedVideos: [] },
+      ]
+    : []
+  if (entry.opens) useBuilderCanvasSelection().value = { node: 'el' }
+  else useBuilderCanvasSelection().value = null
+  const wrapper = await mountSuspended(defineComponent({
+    setup() {
+      providePageSections(() => [...extra, section])
+      if (entry.headings) provideHeadingSections(() => [...extra, section])
+      return () => h(UApp, null, { default: () => h(Renderer, { section }) })
+    },
+  }), { route: false, attachTo: document.body })
+  await vi.waitFor(() => expect(wrapper.find(`[${BUILDER_CANVAS_NODE_ATTRIBUTE}="sec"] > *`).exists()).toBe(true))
+  await vi.dynamicImportSettled()
+  await flushPromises()
+  if (entry.imageError) {
+    for (const img of wrapper.findAll('img')) await img.trigger('error')
+    await flushPromises()
+  }
+  function nodeAt(target: Element | null): string | null {
+    for (let element = target; element; element = element.parentElement) {
+      const own = element.getAttribute(BUILDER_CANVAS_NODE_ATTRIBUTE)
+      if (own) return own
+      const list = element.parentElement
+      const ids = list?.getAttribute(BUILDER_CANVAS_ITEMS_ATTRIBUTE)?.split(' ')
+      const item = list && ids?.[Array.prototype.indexOf.call(list.children, element)]
+      if (item) return item
+    }
+    return null
+  }
+  const roots = () => [...document.body.querySelectorAll('*')]
+  const texts = textsOf(sectionNode.blocks!.el!, 'el')
+  const hiddenBeforeOpen = roots().filter(element => element.hasAttribute(BUILDER_CANVAS_TEXT_ATTRIBUTE) && element.closest('[aria-hidden="true"]'))
+    .map(element => element.getAttribute(BUILDER_CANVAS_TEXT_ATTRIBUTE))
+  const shown = () => texts.flatMap((text) => {
+    const words = wordsOf(text.id, text.pointer)
+    const places = roots().filter(element => element.tagName !== 'SCRIPT' && element.tagName !== 'STYLE'
+      && !element.closest('[aria-hidden="true"]') && !element.closest('[role="status"].sr-only')
+      && [...element.childNodes].some(child => child.nodeType === Node.TEXT_NODE && child.textContent!.includes(words)))
+    return places.map((place) => {
+      const mark = place.closest(`[${BUILDER_CANVAS_TEXT_ATTRIBUTE}]`)
+      const own = nodeAt(mark) === text.id && mark?.getAttribute(BUILDER_CANVAS_TEXT_ATTRIBUTE) === text.pointer
+      return { key: `${text.type} ${text.pointer}`, marked: own }
+    })
+  })
+  const shownBeforeOpen = shown()
+  if (entry.openSelect) {
+    const trigger = wrapper.find('[role="combobox"]')
+    if (trigger.exists()) {
+      await trigger.trigger('click')
+      await flushPromises()
+    }
+  }
+  const allShown = entry.openSelect ? [...shownBeforeOpen, ...shown()] : shownBeforeOpen
+  const hidden = () => hiddenBeforeOpen
+  const cleanup = () => {
+    useBuilderCanvasSelection().value = null
+    wrapper.unmount()
+  }
+  return { shown: () => allShown, hidden, texts, cleanup }
 }
 
 describe('the texts of a home page\'s sections are typed over where they stand', () => {
   describe.each(Object.keys(DESIGNS) as (keyof typeof DESIGNS)[])('%s', (design) => {
+    const seenInDesign = new Set<string>()
+    const wantedInDesign = new Set<string>()
+
     it.each(HOME_SECTIONS)('%s', async (type) => {
-      const seen = new Set<string>()
-      const wanted = new Set<string>()
       const states = type === 'loyalty_hero' ? [false, true] : [false]
       for (const loggedIn of states) {
         for (const look of [{}, ...(LOOKS[type] ?? [])]) {
           session.loggedIn = loggedIn
           const { shown, hidden, texts } = await draw(design, type, look)
-          for (const { type, pointer } of texts) if (!UNMARKED[`${type} ${pointer}`]) wanted.add(`${type} ${pointer}`)
-          expect(shown().filter(({ key, marked }) => !marked && !UNMARKED[key]), `${JSON.stringify(look)} draws a text outside its mark`).toEqual([])
+          for (const { type, pointer } of texts) {
+            const key = `${type} ${pointer}`
+            if (!UNMARKED[key] && !BLOCKED_ON_CANVAS.has(key)) wantedInDesign.add(key)
+          }
+          expect(shown().filter(({ key, marked }) => !marked && !UNMARKED[key] && !BLOCKED_ON_CANVAS.has(key)), `${JSON.stringify(look)} draws a text outside its mark`).toEqual([])
           expect(hidden(), `${JSON.stringify(look)} hides a text it lets be typed over from a screen reader`).toEqual([])
-          for (const { key } of shown()) seen.add(key)
+          for (const { key } of shown()) seenInDesign.add(key)
         }
       }
-      expect([...wanted].filter(key => !seen.has(key))).toEqual([])
+    })
+
+    it.each(ELEMENT_CASES)('element $type', async (entry) => {
+      for (const look of entry.looks ?? [{}]) {
+        const { shown, hidden, texts, cleanup } = await drawElement(design, entry, look)
+        try {
+          for (const { type, pointer } of texts) {
+            const key = `${type} ${pointer}`
+            if (!UNMARKED[key] && !BLOCKED_ON_CANVAS.has(key)) wantedInDesign.add(key)
+          }
+          expect(shown().filter(({ key, marked }) => !marked && !UNMARKED[key] && !BLOCKED_ON_CANVAS.has(key)), `${entry.type} draws a text outside its mark`).toEqual([])
+          expect(hidden(), `${entry.type} hides a text it lets be typed over from a screen reader`).toEqual([])
+          for (const { key } of shown()) seenInDesign.add(key)
+        }
+        finally {
+          cleanup()
+        }
+      }
+    })
+
+    it('marks every translatable setting at least once', () => {
+      expect([...wantedInDesign].filter(key => !seenInDesign.has(key))).toEqual([])
     })
   })
 
   it('leaves no block with a text out: each is drawn here or waits by name', () => {
     const worded = [...builderEditorBlocks.values()].filter(({ translatable }) => translatable.length > 0).map(({ type }) => type)
-    const here = new Set([...HOME_SECTIONS, ...SECTION_ITEMS, 'button', 'search'])
+    const elementTypes = ELEMENT_CASES.flatMap(({ covers }) => covers)
+    const here = new Set([...HOME_SECTIONS, ...SECTION_ITEMS, ...elementTypes, 'button', 'search'])
 
     expect([...WAITING].toSorted()).toEqual(worded.filter(type => !here.has(type)).toSorted())
   })
 
   it('names nothing that is gone, and nothing twice', () => {
-    const known = [...HOME_SECTIONS, ...SECTION_ITEMS, 'button', 'search'].flatMap(type => builderEditorBlocks.get(type)!.translatable.map(pointer => `${type} ${pointer}`))
+    const elementTypes = ELEMENT_CASES.flatMap(({ covers }) => covers)
+    const known = [...HOME_SECTIONS, ...SECTION_ITEMS, ...elementTypes, 'button', 'search'].flatMap(type => builderEditorBlocks.get(type)!.translatable.map(pointer => `${type} ${pointer}`))
 
     expect(Object.keys(UNMARKED).filter(key => !known.includes(key))).toEqual([])
     expect(new Set(HOME_SECTIONS).size).toBe(HOME_SECTIONS.length)

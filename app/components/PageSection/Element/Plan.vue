@@ -75,14 +75,86 @@ const button = resolveComponent('PageSectionElement')
     :ui="ui"
   >
     <template
-      v-if="lacking"
+      v-if="mark.onCanvas"
+      #title
+    >
+      <span :data-builder-text="mark.text('/title')">{{ said('title') || t('builder_canvas.unnamed') }}</span>
+    </template>
+    <template
+      v-if="mark.onCanvas && badge"
+      #badge
+    >
+      <UBadge
+        color="primary"
+        variant="subtle"
+        :ui="badge.ui"
+        :class="ui.badge"
+      >
+        <span :data-builder-text="mark.text('/badge')">{{ badge.label }}</span>
+      </UBadge>
+    </template>
+    <template
+      v-if="lacking || (mark.onCanvas && said('description'))"
       #description
     >
       <span
         v-if="said('description')"
-        class="mb-3 block"
+        :data-builder-text="mark.text('/description')"
+        :class="lacking && 'mb-3 block'"
       >{{ said('description') }}</span>
-      <LazyPageSectionElementEmptyNote />
+      <LazyPageSectionElementEmptyNote v-if="lacking" />
+    </template>
+    <template
+      v-if="mark.onCanvas && said('price')"
+      #price
+    >
+      <span :data-builder-text="mark.text('/price')">{{ said('price') }}</span>
+    </template>
+    <template
+      v-if="mark.onCanvas && (said('billingPeriod') || said('billingCycle'))"
+      #billing="{ ui: planUi }"
+    >
+      <span
+        :data-builder-text="said('billingPeriod') ? mark.text('/billingPeriod') : undefined"
+        data-slot="billingPeriod"
+        :class="planUi.billingPeriod({ class: ui.billingPeriod })"
+      >{{ said('billingPeriod') || '\xA0' }}</span>
+      <span
+        v-if="said('billingCycle')"
+        :data-builder-text="mark.text('/billingCycle')"
+        data-slot="billingCycle"
+        :class="planUi.billingCycle({ class: ui.billingCycle })"
+      >{{ said('billingCycle') }}</span>
+    </template>
+    <template
+      v-if="mark.onCanvas && points.length"
+      #features
+    >
+      <li
+        v-for="(point, index) in points"
+        :key="index"
+        :data-builder-text="mark.text('/features')"
+        data-slot="feature"
+        class="flex min-w-0 items-start gap-2"
+      >
+        <UIcon
+          name="i-lucide-circle-check"
+          class="size-5 shrink-0 text-primary"
+        />
+        <span :class="ui.featureTitle">{{ point }}</span>
+      </li>
+    </template>
+    <template
+      v-if="mark.onCanvas && said('tagline')"
+      #tagline
+    >
+      <span :data-builder-text="mark.text('/tagline')">{{ said('tagline') }}</span>
+    </template>
+    <template
+      v-if="mark.onCanvas && said('terms')"
+      #terms
+    >
+      <span :data-builder-text="mark.text('/terms')">{{ said('terms') }}</span>
     </template>
     <template
       v-if="buttons.length"

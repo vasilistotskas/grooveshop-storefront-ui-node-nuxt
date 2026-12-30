@@ -112,11 +112,15 @@ const held = () => h(Elements, { elements: props.part.elements, gap: elementsGap
 const links = computed(() => {
   const list = binding.value.lists?.[0]
   if (!list) return []
-  return (props.part[list.prop] as UiPart[] | undefined ?? []).filter(item => onCanvas || draws.item(list, item)).map(item => ({
-    ...settingProps(props.type, item, { linkTo, avatarPicture, slots: new Set() }),
-    source: item,
-    label: hasContent(item.label) ? item.label as string : shared('builder_canvas.unnamed'),
-  }))
+  return (props.part[list.prop] as UiPart[] | undefined ?? []).filter(item => onCanvas || draws.item(list, item)).map((item) => {
+    const propsOfItem = settingProps(props.type, item, { linkTo, avatarPicture, slots: new Set(), avatarText: mark.text('/avatar/text') })
+    return {
+      ...propsOfItem,
+      ...(mark.onCanvas && propsOfItem.avatar ? { avatar: { ...propsOfItem.avatar as object, ...mark(item) } } : {}),
+      source: item,
+      label: hasContent(item.label) ? item.label as string : shared('builder_canvas.unnamed'),
+    }
+  })
 })
 
 /** What the browser's own search found is in it: it opens, and so does each place around it, whichever of them the browser asked (`useElementItems`). */
@@ -136,7 +140,11 @@ function placed(): VNode {
     case 'dropdown_menu':
       return h(component, { ...state, ...place, size, items: links.value, modal: false }, {
         default: drawnButton,
-        ...(onCanvas && { 'content-top': () => h('span', { ...mark(props.part), class: 'pointer-events-none absolute inset-0' }), 'item-label': ({ item }: { item: { source: UiPart, label: string } }) => h('span', mark(item.source), item.label) }),
+        ...(onCanvas && {
+          'content-top': () => h('span', { ...mark(props.part), class: 'pointer-events-none absolute inset-0' }),
+          'item-label': ({ item }: { item: { source: UiPart, label: string } }) => h('span', { ...mark(item.source), [BUILDER_CANVAS_TEXT_ATTRIBUTE]: mark.text('/label') }, item.label),
+          'item-description': ({ item }: { item: { source: UiPart, description?: string } }) => item.description ? h('span', { ...mark(item.source), [BUILDER_CANVAS_TEXT_ATTRIBUTE]: mark.text('/description') }, item.description) : undefined,
+        }),
       })
     case 'popover':
       return h(component, { ...state, ...place, content: { onOpenAutoFocus: focusBox, ...place.content } }, {

@@ -80,13 +80,22 @@ const picked = computed({ get: () => text.value, set: next => text.value = next 
       v-if="named"
       #label
     >
-      <span :id="labelId">{{ label }}</span>
+      <span
+        :id="labelId"
+        :data-builder-text="mark.text('/label')"
+      >{{ label }}</span>
       <!-- For the eye: the control itself tells a screen reader. -->
       <span
         v-if="required"
         aria-hidden="true"
         class="font-normal text-toned"
       > ({{ t('required') }})</span>
+    </template>
+    <template
+      v-if="mark.onCanvas && named && description"
+      #description
+    >
+      <span :data-builder-text="mark.text('/description')">{{ description }}</span>
     </template>
 
     <UInput
@@ -145,7 +154,21 @@ const picked = computed({ get: () => text.value, set: next => text.value = next 
       :required="required"
       :disabled="disabled"
       class="w-full"
-    />
+    >
+      <template
+        v-if="mark.onCanvas"
+        #item-label="{ item }"
+      >
+        <span
+          v-if="(item as typeof listed[number]).value !== NONE"
+          v-bind="mark({ nodeId: (item as typeof listed[number]).value })"
+          :data-builder-text="mark.text('/label')"
+        >{{ (item as typeof listed[number]).label }}</span>
+        <template v-else>
+          {{ (item as typeof listed[number]).label }}
+        </template>
+      </template>
+    </USelect>
     <UInputRating
       v-else-if="type === 'input_rating'"
       v-model="stars"
@@ -175,7 +198,20 @@ const picked = computed({ get: () => text.value, set: next => text.value = next 
           />
         </template>
         <template #label="{ item }">
-          <span v-bind="mark({ nodeId: (item as typeof options[number]).value })">{{ (item as typeof options[number]).label }}</span>
+          <span
+            v-bind="mark({ nodeId: (item as typeof options[number]).value })"
+            :data-builder-text="mark.text('/label')"
+          >{{ (item as typeof options[number]).label }}</span>
+        </template>
+        <template
+          v-if="mark.onCanvas"
+          #description="{ item }"
+        >
+          <span
+            v-if="(item as typeof options[number]).description"
+            v-bind="mark({ nodeId: (item as typeof options[number]).value })"
+            :data-builder-text="mark.text('/description')"
+          >{{ (item as typeof options[number]).description }}</span>
         </template>
       </URadioGroup>
       <UButton
@@ -207,7 +243,20 @@ const picked = computed({ get: () => text.value, set: next => text.value = next 
         />
       </template>
       <template #label="{ item }">
-        <span v-bind="mark({ nodeId: (item as typeof options[number]).value })">{{ (item as typeof options[number]).label }}</span>
+        <span
+          v-bind="mark({ nodeId: (item as typeof options[number]).value })"
+          :data-builder-text="mark.text('/label')"
+        >{{ (item as typeof options[number]).label }}</span>
+      </template>
+      <template
+        v-if="mark.onCanvas"
+        #description="{ item }"
+      >
+        <span
+          v-if="(item as typeof options[number]).description"
+          v-bind="mark({ nodeId: (item as typeof options[number]).value })"
+          :data-builder-text="mark.text('/description')"
+        >{{ (item as typeof options[number]).description }}</span>
       </template>
     </UCheckboxGroup>
     <UCheckbox
@@ -224,12 +273,24 @@ const picked = computed({ get: () => text.value, set: next => text.value = next 
              description: `whitespace-pre-line text-toned` }"
     >
       <template #label>
-        {{ label }}
+        <span
+          v-if="mark.onCanvas"
+          :data-builder-text="mark.text('/label')"
+        >{{ label }}</span>
+        <template v-else>
+          {{ label }}
+        </template>
         <span
           v-if="required"
           aria-hidden="true"
           class="font-normal text-toned"
         > ({{ t('required') }})</span>
+      </template>
+      <template
+        v-if="mark.onCanvas && description"
+        #description
+      >
+        <span :data-builder-text="mark.text('/description')">{{ description }}</span>
       </template>
     </UCheckbox>
   </UFormField>

@@ -79,15 +79,17 @@ export interface UiPropsContext {
   avatarPicture: unknown
   /** The names of the block's parts, which are slots and no props. */
   slots: ReadonlySet<string>
+  /** When on the editor's preview, the text mark for an avatar's fallback letters. */
+  avatarText?: SettingsPointer
 }
 
 /** How wide a picture is asked for, by the component that draws it. */
 const PICTURE_WIDTH: Readonly<Record<string, number>> = { color_mode_avatar: 256, color_mode_image: 1280 }
 
 /** An avatar drawn as every picture of a store is. */
-export function avatarProps({ src, ...rest }: UiPart, as: unknown): Record<string, unknown> {
+export function avatarProps({ src, ...rest }: UiPart, as: unknown, text?: SettingsPointer): Record<string, unknown> {
   const picture = readyImage(src as ResolvedImage | undefined)
-  return { ...rest, as, ...(picture && { src: picture.path, alt: rest.alt || picture.alt }) }
+  return { ...rest, as, ...(picture ? { src: picture.path, alt: rest.alt || picture.alt } : text && hasContent(rest.text) ? { [BUILDER_CANVAS_TEXT_ATTRIBUTE]: text } : {}) }
 }
 
 /**
@@ -97,12 +99,12 @@ export function avatarProps({ src, ...rest }: UiPart, as: unknown): Record<strin
  * component's `ui`. Only what was set is there, so the design's own look stands
  * for the rest.
  */
-export function settingProps(type: string, part: UiPart, { linkTo, pictureUrl, avatarPicture, slots }: UiPropsContext): Record<string, unknown> {
+export function settingProps(type: string, part: UiPart, { linkTo, pictureUrl, avatarPicture, slots, avatarText }: UiPropsContext): Record<string, unknown> {
   const props: Record<string, unknown> = {}
   for (const [name, value] of Object.entries(part)) {
     if (value === undefined || NOT_PROPS.has(name) || slots.has(name)) continue
     if (name === 'to') props.to = linkTo(value as string)
-    else if (name === 'avatar') Object.assign(props, hasContent(value) && { avatar: avatarProps(value as UiPart, avatarPicture) })
+    else if (name === 'avatar') Object.assign(props, hasContent(value) && { avatar: avatarProps(value as UiPart, avatarPicture, avatarText) })
     else if (isImage(value)) {
       const picture = readyImage(value)
       if (picture && pictureUrl) props[name] = pictureUrl(picture, PICTURE_WIDTH[type] ?? 640)

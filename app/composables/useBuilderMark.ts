@@ -6,8 +6,8 @@ const ON_CANVAS: InjectionKey<boolean> = Symbol('builder-canvas-mark')
  * Enables node marks inside a section or a chrome document on the editor's
  * preview (`PageSection/Renderer`, the chrome renderers).
  */
-export function provideBuilderMark(): void {
-  provide(ON_CANVAS, true)
+export function provideBuilderMark(active = true): void {
+  provide(ON_CANVAS, active)
 }
 
 interface BuilderMarked {
