@@ -97,7 +97,7 @@ const rows = computed(() => (props.bullets ?? []).map(({ title, text, icon, node
         <figcaption
           v-if="note"
           :data-builder-text="mark.text('/note')"
-          :aria-hidden="alt === note ? 'true' : undefined"
+          :aria-hidden="alt === note && !mark.onCanvas ? 'true' : undefined"
           class="text-sm text-muted"
         >
           {{ note }}

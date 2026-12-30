@@ -29,6 +29,16 @@ export function takesPlainText(): boolean {
   return probe.contentEditable === 'plaintext-only'
 }
 
+/** A text in one line: each line break a space, with the white space around it. Line by line, since a pattern that looks for white space before a break tries again from every space of a long run. */
+function inOneLine(text: string): string {
+  const lines = text.split(/[\r\n]/)
+  const last = lines.length - 1
+  if (last === 0) return text
+  return lines.map((line, at) => at === 0 ? line.trimEnd() : at === last ? line.trimStart() : line.trim())
+    .filter((line, at) => line || at === 0 || at === last)
+    .join(' ')
+}
+
 /** The first `length` characters of a text, never half of one that takes two. */
 function cut(text: string, length: number): string {
   const end = /[\uD800-\uDBFF]/.test(text.charAt(length - 1)) ? length - 1 : length
@@ -78,7 +88,7 @@ export function startTextEdit(mark: HTMLElement, text: BuilderCanvasText, listen
   const { multiline } = text
   const most = text.maxLength ?? Number.POSITIVE_INFINITY
   /** Line breaks of any system as one kind, or as spaces where the text has one line. */
-  const plain = (typed: string) => multiline ? typed.replaceAll(/\r\n?/g, '\n') : typed.replaceAll(/\s*[\r\n]+\s*/g, ' ')
+  const plain = (typed: string) => multiline ? typed.replaceAll(/\r\n?/g, '\n') : inOneLine(typed)
   const stored = plain(text.value)
 
   const own = [...mark.childNodes]
@@ -145,6 +155,8 @@ export function startTextEdit(mark: HTMLElement, text: BuilderCanvasText, listen
 
   let composing = false
   let full = false
+  /** No key was pressed anew since it opened: what repeats is the Enter that opened it, still held. */
+  let opening = true
   let pause: ReturnType<typeof setTimeout> | undefined
 
   function tellFull(next: boolean): void {
@@ -238,6 +250,11 @@ export function startTextEdit(mark: HTMLElement, text: BuilderCanvasText, listen
     if (!(event.target instanceof Node && box.contains(event.target))) return
     // The page's own shortcuts are not for what is being typed.
     event.stopPropagation()
+    if (!event.repeat) opening = false
+    if (opening) {
+      event.preventDefault()
+      return
+    }
     if (event.isComposing) return
     if (event.key === 'Escape') {
       event.preventDefault()

@@ -169,7 +169,9 @@ async function draw(design: keyof typeof DESIGNS, type: string, look: Record<str
       return { key: `${text.type} ${text.pointer}`, marked: own }
     })
   })
-  return { shown, texts: textsOf(node, 'sec') }
+  const hidden = () => wrapper.findAll(`[${BUILDER_CANVAS_TEXT_ATTRIBUTE}]`).map(({ element }) => element)
+    .filter(element => element.closest('[aria-hidden="true"]')).map(element => element.getAttribute(BUILDER_CANVAS_TEXT_ATTRIBUTE))
+  return { shown, hidden, texts: textsOf(node, 'sec') }
 }
 
 describe('the texts of a home page\'s sections are typed over where they stand', () => {
@@ -181,9 +183,10 @@ describe('the texts of a home page\'s sections are typed over where they stand',
       for (const loggedIn of states) {
         for (const look of [{}, ...(LOOKS[type] ?? [])]) {
           session.loggedIn = loggedIn
-          const { shown, texts } = await draw(design, type, look)
+          const { shown, hidden, texts } = await draw(design, type, look)
           for (const { type, pointer } of texts) if (!UNMARKED[`${type} ${pointer}`]) wanted.add(`${type} ${pointer}`)
           expect(shown().filter(({ key, marked }) => !marked && !UNMARKED[key]), `${JSON.stringify(look)} draws a text outside its mark`).toEqual([])
+          expect(hidden(), `${JSON.stringify(look)} hides a text it lets be typed over from a screen reader`).toEqual([])
           for (const { key } of shown()) seen.add(key)
         }
       }

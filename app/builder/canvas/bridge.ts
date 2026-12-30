@@ -278,8 +278,10 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
 
   function typeOver(text: BuilderCanvasText): void {
     const from = asked
+    // The answer to a request before the last: the last has its own, or had it.
+    if (typing || from?.node !== text.node || from.pointer !== text.pointer) return
     asked = null
-    if (typing || from?.node !== text.node || from.pointer !== text.pointer || !from.mark.isConnected) {
+    if (!from.mark.isConnected) {
       tellEditing(text, 'cancel')
       return
     }
@@ -459,7 +461,7 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
       if (!text) return
       event.preventDefault()
       event.stopPropagation()
-      ask(text)
+      if (!event.repeat) ask(text)
       return
     }
     if (!(event.metaKey || event.ctrlKey) || event.altKey) return

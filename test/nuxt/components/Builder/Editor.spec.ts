@@ -636,6 +636,50 @@ describe('the preview', () => {
       expect(useBuilderEditorStore().canUndo).toBe(false)
     })
 
+    it('is as long as its node takes it now: another layout ends it, and what no longer fits is refused aloud', async () => {
+      const SUBHEADING = { node: 'hero', pointer: '/subheading' }
+      const wrapper = await openWithCanvas()
+      const store = useBuilderEditorStore()
+      const set = async (path: string, value: string) => {
+        store.change('template:home', setNodeSetting(store.opened['template:home']!.copy, 'hero', path, value))
+        await flushPromises()
+      }
+      const subheading = () => findBuilderNode(store.opened['template:home']!.copy.draft, 'hero')!.settings.subheading
+
+      begin(SUBHEADING)
+      expect(givenTexts().at(-1)).toMatchObject({ maxLength: 500, multiline: true })
+      typed('α'.repeat(501), SUBHEADING)
+      expect(subheading()).toBeUndefined()
+      tell({ type: 'editing', ...SUBHEADING, state: 'cancel' })
+
+      await set('layout', 'split')
+      begin(SUBHEADING)
+      expect(givenTexts().at(-1)).toMatchObject({ maxLength: 1500 })
+      typed('α'.repeat(400), SUBHEADING)
+      await flushPromises()
+      expect(givenTexts().at(-1)).not.toBeNull()
+
+      await set('layout', 'ring')
+      expect(givenTexts().at(-1)).toBeNull()
+      typed('α'.repeat(700), SUBHEADING)
+      tell({ type: 'editing', ...SUBHEADING, state: 'end' })
+      await flushPromises()
+      expect(subheading()).toBe('α'.repeat(400))
+      expect(document.body.textContent).toContain(texts.t('editing.refused'))
+      expect(wrapper.text()).not.toContain(texts.t('editing.lines'))
+    })
+
+    it('is given once, however often it was asked for, and ended by its own end alone', async () => {
+      await openWithCanvas()
+
+      begin()
+      begin()
+      expect(givenTexts()).toHaveLength(1)
+      tell({ type: 'editing', node: 'hero-primaryButton', pointer: '/label', state: 'cancel' })
+      typed('Νέα')
+      expect(heading()).toBe('Νέα')
+    })
+
     it('is refused once it is over, or was never given', async () => {
       await openWithCanvas()
 

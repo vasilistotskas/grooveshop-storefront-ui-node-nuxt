@@ -165,13 +165,56 @@ describe('a text pressed twice', () => {
     expect(find('p:nth-of-type(2)').innerHTML).toBe('Δύο <strong>τρία</strong>')
   })
 
-  it('is not typed over by an answer to something else, and tells the editor so', () => {
+  it('is typed over once, however often it was asked for before the editor answered', () => {
+    press('[data-builder-node=hero] h1')
     press('[data-builder-node=hero] h1')
     tells.mockClear()
-    command('text', { text: { node: 'grid', pointer: '/heading', ...given } })
+    command('text', { text: { ...HEADING, ...given } })
+    type('Καλησπέρα')
+    command('text', { text: { ...HEADING, ...given } })
+
+    expect(box().textContent).toBe('Καλησπέρα')
+    expect(said()).toEqual([])
+  })
+
+  it('is the last one asked for: an answer to another before it opens nothing and ends nothing', () => {
+    press('[data-builder-node=hero] h1')
+    press('[data-builder-node=grid] h2')
+    tells.mockClear()
+
+    command('text', { text: { ...HEADING, ...given } })
+    expect(box()).toBeNull()
+    command('text', { text: { node: 'grid', pointer: '/heading', ...given, value: 'Νέα' } })
+    expect(box().closest('[data-builder-node]')!.getAttribute('data-builder-node')).toBe('grid')
+    expect(said()).toEqual([])
+  })
+
+  it('is let go when the page has taken it away before the editor answered', () => {
+    press('[data-builder-node=hero] h1')
+    tells.mockClear()
+    find('h1').remove()
+    command('text', { text: { ...HEADING, ...given } })
 
     expect(box()).toBeNull()
-    expect(said()).toEqual([{ type: 'editing', node: 'grid', pointer: '/heading', state: 'cancel' }])
+    expect(said()).toEqual([{ type: 'editing', ...HEADING, state: 'cancel' }])
+  })
+
+  it('stays open while the Enter that opened it is held, and takes no line of it', () => {
+    command('select', { node: 'hero' })
+    tells.mockClear()
+    key('Enter', document.body)
+    expect(key('Enter', document.body, { repeat: true }).defaultPrevented).toBe(true)
+    expect(said()).toEqual([{ type: 'editing', ...HEADING, state: 'begin' }])
+    command('text', { text: { ...HEADING, ...given } })
+    key('Enter', box(), { repeat: true })
+    expect(box()).not.toBeNull()
+
+    key('Enter')
+    expect(box()).toBeNull()
+    typeOver('p', { node: 'hero', pointer: '/body' }, { value: 'Ένα', multiline: true })
+    expect(key('Enter', box(), { repeat: true }).defaultPrevented).toBe(true)
+    expect(key('Enter').defaultPrevented).toBe(false)
+    expect(key('Enter', box(), { repeat: true }).defaultPrevented).toBe(false)
   })
 
   it('opens in the panel where the browser cannot take plain text alone', () => {
@@ -413,6 +456,24 @@ describe('what is typed', () => {
     expect(box().textContent).toBe('Καλη σπέρα')
     insert('\nνύχτα', { from: 10, named: [4, 10], inputType: 'insertReplacementText' })
     expect(box().textContent).toBe('Καλη νύχτα')
+  })
+
+  it.each([
+    ['α\nβ', 'α β'], ['α \r\n\t β', 'α β'], ['α\n \n\nβ', 'α β'], ['\nα\n', ' α '], ['  α  β  ', '  α  β  '], ['\n', ' '], ['α \n', 'α '],
+  ])('has %j in one line as %j', (pasted, line) => {
+    typeOver('[data-builder-node=hero] h1', HEADING, { value: '' })
+    // As the browser does with what needs no change.
+    if (!insert(pasted).defaultPrevented) type(pasted)
+
+    expect(box().textContent).toBe(line)
+  })
+
+  // Tried again from every space, this many would take a minute.
+  it('takes a paste of any length in a time that grows with it alone', () => {
+    typeOver()
+    insert(`!${' '.repeat(300_000)}!`)
+
+    expect(box().textContent).toBe(`Καλημέρα!${' '.repeat(11)}`)
   })
 
   it('has spaces for the line breaks of a paste into one line, and one kind of them into several', () => {

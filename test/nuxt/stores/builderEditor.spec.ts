@@ -527,6 +527,30 @@ describe('changes and their history', () => {
       expect(findBuilderNode(store.opened[HOME]!.copy.draft, 'a')!.settings.heading).toBe('Πρώτη')
     })
 
+    it(`gives back the oldest of ${BUILDER_HISTORY_LIMIT} steps too, which it had no room for`, async () => {
+      const store = await open()
+      const before = store.opened[HOME]!.copy
+      for (let i = 0; i < BUILDER_HISTORY_LIMIT; i++) store.change(HOME, setNodeHidden(store.opened[HOME]!.copy, 'a', i % 2 === 0))
+      typeInto(store, 'Γεια')
+
+      store.forget('canvas/1')
+      let steps = 0
+      while (store.undo()) steps++
+      expect(steps).toBe(BUILDER_HISTORY_LIMIT)
+      expect(store.opened[HOME]!.copy).toEqual(before)
+    })
+
+    it('is a step like any other once it is kept: nothing is held to take it back with', async () => {
+      const store = await open()
+      typeInto(store, 'Γεια')
+      const kept = store.opened[HOME]!.copy
+
+      store.commit('canvas/1')
+      store.forget('canvas/1')
+      expect(store.opened[HOME]!.copy).toEqual(kept)
+      expect(store.canUndo).toBe(true)
+    })
+
     it('leaves a later change alone when it is not the last step', async () => {
       const store = await open()
       typeInto(store, 'Πρώτη', 'canvas/1')

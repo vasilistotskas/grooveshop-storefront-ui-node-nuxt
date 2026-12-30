@@ -148,6 +148,7 @@ const { editing, full, begin, write, end, forgetFrame, openSetting } = useBuilde
     frame.value?.contentWindow?.postMessage(command, window.location.origin)
   },
   named: name => t('editing.name', { name }),
+  refused: max => toast.add({ id: 'builder:canvas-text', title: t('editing.refused'), description: t('editing.full', { max }), icon: 'i-lucide-triangle-alert', color: 'warning' }),
 })
 /** Whether a text of the page may be typed over: never by who may only look, nor in a version or a proposal looked at. */
 const writable = computed(() => store.canEdit && !props.preview && !proposed.value)
@@ -239,8 +240,8 @@ function sendTheme(): void {
 watch(themeText, sendTheme)
 
 /** A text was typed over, or was to be: the canvas is told what there is now, for the page itself to draw it. */
-function endEditing(how: 'end' | 'cancel'): void {
-  end(how)
+function endEditing(node: string, pointer: SettingsPointer, how: 'end' | 'cancel'): void {
+  end(node, pointer, how)
   // An answer on its way has the text of a pause.
   latestPreview++
   send()
@@ -273,7 +274,7 @@ useEventListener(window, 'message', (event: MessageEvent) => {
       break
     case 'editing': {
       const { node, pointer, state } = message.data
-      if (state === 'end' || state === 'cancel') endEditing(state)
+      if (state === 'end' || state === 'cancel') endEditing(node, pointer, state)
       else if (state === 'full' || state === 'room') full.value = state === 'full'
       else if (writable.value) (state === 'begin' ? begin : openSetting)(node, pointer)
       break
@@ -739,6 +740,7 @@ el:
     line: Γράψτε πάνω στη σελίδα. Enter για τέλος, Esc για να μείνει όπως ήταν.
     lines: Γράψτε πάνω στη σελίδα. Enter για νέα γραμμή, Tab ή κλικ έξω από το κείμενο για τέλος, Esc για να μείνει όπως ήταν.
     full: "Το κείμενο χωράει έως {max} χαρακτήρες."
+    refused: Οι τελευταίες λέξεις δεν κρατήθηκαν
   loading: Η προεπισκόπηση σχεδιάζεται…
   assistantPreview: Προεπισκόπηση από τον βοηθό
   devices:
@@ -835,6 +837,7 @@ en:
     line: Type on the page. Enter to finish, Esc to leave it as it was.
     lines: Type on the page. Enter for a new line, Tab or a click outside the text to finish, Esc to leave it as it was.
     full: "The text takes up to {max} characters."
+    refused: Your last words were not kept
   loading: Drawing the preview…
   assistantPreview: The assistant's preview
   devices:

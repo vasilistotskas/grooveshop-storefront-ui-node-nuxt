@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { defineComponent, h } from 'vue'
 import CtaBanner from '~/components/PageSection/CtaBanner.vue'
 import MediaText from '~/components/PageSection/MediaText.vue'
 import StoryTimeline from '~/components/PageSection/StoryTimeline.vue'
@@ -23,6 +24,18 @@ describe('media_text in its magazine look', () => {
     expect([described.get('img').attributes('alt'), described.get('figcaption').text(), described.get('figcaption').attributes('aria-hidden')])
       .toEqual(['Τέσσερα μέλη', 'Στον πάγκο.', undefined])
     expect([captioned.get('img').attributes('alt'), captioned.get('figcaption').attributes('aria-hidden')]).toEqual(['Στον πάγκο.', 'true'])
+  })
+
+  it('reads the note itself on the editor\'s canvas, where it is typed over', async () => {
+    const onCanvas = await mountSuspended(defineComponent({
+      setup() {
+        provideBuilderMark()
+        return () => h(MediaText, { look: 'magazine', heading: 'Η ιστορία μας', note: 'Στον πάγκο.', image: picture() })
+      },
+    }), { route: false })
+
+    expect(onCanvas.get('figcaption').attributes('aria-hidden')).toBeUndefined()
+    expect(onCanvas.get('figcaption').attributes(BUILDER_CANVAS_TEXT_ATTRIBUTE)).toBe('/note')
   })
 
   it('keeps the note without a picture', async () => {

@@ -52,21 +52,22 @@ const HOME: BuilderDocument = {
 /** The section's own words for its link to the contact page, drawn while the button has none. */
 const CONTACT = 'Επικοινώνησε μαζί μας'
 
-/** Opens the editor on the home page of a store, once its preview is drawn. */
-async function openEditor(design: Design, query: string) {
+/** Opens the editor on the home page of a store, once its preview is drawn; `before` readies the browser. */
+async function openEditor(design: Design, query: string, before?: (page: Page) => Promise<unknown>) {
   const visitor = await storefront.browser.newContext({ locale: 'el-GR', viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
   await visitor.grantPermissions(['clipboard-read', 'clipboard-write'])
   const page = await visitor.newPage()
   page.setDefaultTimeout(15000)
+  await before?.(page)
   await page.goto(storefront.url(design, `/_builder?ticket=once&doc=template:home${query}`))
   await page.getByText('Η προεπισκόπηση σχεδιάζεται…').waitFor({ state: 'detached' })
   return { visitor, page, canvas: page.frameLocator('iframe') }
 }
 
 /** Opens it on a home page as it was saved, with the title of its hero. */
-async function openHome(design: Design, query = '', home = HOME) {
+async function openHome(design: Design, query = '', home = HOME, before?: (page: Page) => Promise<unknown>) {
   const saved = Object.assign(editedPage(design, 'home'), { revision: 1, draft: home, published: home, i18n: {}, saves: [] })
-  const opened = await openEditor(design, query)
+  const opened = await openEditor(design, query, before)
   const heading = opened.canvas.locator('[data-builder-node="hero"] h1')
   await heading.waitFor()
   return { ...opened, heading, saved }
@@ -169,7 +170,7 @@ describe.concurrent.each(DESIGNS)('a text of the home page typed over, in the de
     }, 60000)
 
     it('waits for a letter being composed, and keeps it', async () => {
-      const { visitor, page, canvas, heading, saved } = await openHome(design)
+      const { visitor, page, canvas, heading, saved } = await openHome(design, '', HOME, page => page.clock.install())
       const sent: string[] = []
       await page.exposeFunction('heard', (value: string) => sent.push(value))
       await page.evaluate(() => window.addEventListener('message', ({ data }) => data.type === 'edit' && (window as unknown as { heard: (value: string) => void }).heard(data.value)))
@@ -181,9 +182,11 @@ describe.concurrent.each(DESIGNS)('a text of the home page typed over, in the de
       const keyboard = await visitor.newCDPSession(page)
       await keyboard.send('Input.imeSetComposition', { text: '΄', selectionStart: 1, selectionEnd: 1 })
       expect(await box(canvas).textContent()).toBe('Καλημ΄')
-      // A timer of a pause's length, set in the page now, runs after any the page itself had set for the half letter.
-      await canvas.locator('body').evaluate((_, pause) => new Promise(resolve => setTimeout(resolve, pause)), BUILDER_CANVAS_EDIT_PAUSE_MS)
-      expect(sent).toEqual(['Καλημ'])
+      // A pause goes by, in the page and in the editor, and whatever it said has arrived before a word sent after it.
+      await page.clock.runFor(BUILDER_CANVAS_EDIT_PAUSE_MS)
+      await canvas.locator('body').evaluate(() => window.parent.postMessage({ type: 'edit', value: 'after the pause' }))
+      await soon(() => expect(sent).toHaveLength(2))
+      expect(sent).toEqual(['Καλημ', 'after the pause'])
       await keyboard.send('Input.insertText', { text: 'έ' })
       await page.keyboard.type('ρα')
       await page.keyboard.press('Enter')
