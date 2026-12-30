@@ -108,10 +108,14 @@ const ready = computed(() => !loading.value && !error.value && tiers.value && ti
         body: 'space-y-6',
       }"
     >
+      <!-- A button, so that the keyboard reaches what opens the journey. -->
       <UCard
+        as="button"
         class="
-          group cursor-pointer transition-all duration-200
+          group w-full cursor-pointer text-left outline-primary transition-all
+          duration-200
           hover:-translate-y-0.5 hover:shadow-lg
+          focus-visible:outline-3
         "
         :ui="{
           body: 'sm:p-5',
@@ -137,22 +141,22 @@ const ready = computed(() => !loading.value && !error.value && tiers.value && ti
             />
           </div>
           <div class="flex-1">
-            <h3
+            <span
               class="
-                font-semibold text-primary-950
+                block font-semibold text-primary-950
                 dark:text-primary-50
               "
             >
               {{ t('tier_journey') }}
-            </h3>
-            <p
+            </span>
+            <span
               class="
-                mt-0.5 text-sm text-neutral-600
+                mt-0.5 block text-sm text-neutral-600
                 dark:text-neutral-300
               "
             >
               {{ t('current_tier_label', { tier: currentTierName }) }} &middot; {{ t('view_all_tiers', { count: tiersWithXpRange.length }) }}
-            </p>
+            </span>
           </div>
           <UIcon
             name="i-heroicons-chevron-right"

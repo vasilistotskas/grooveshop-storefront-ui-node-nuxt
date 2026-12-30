@@ -557,7 +557,7 @@ async function handleReorder() {
               :color="stepperColor"
               :status="false"
             />
-            <span class="text-xs text-gray-500">{{ Math.round(orderProgressPercentage) }}%</span>
+            <span class="text-xs text-toned">{{ Math.round(orderProgressPercentage) }}%</span>
           </div>
         </div>
       </template>
@@ -667,8 +667,7 @@ async function handleReorder() {
                       <div
                         class="
                           mt-2 flex flex-wrap items-center gap-x-3 gap-y-1
-                          text-xs text-gray-500
-                          dark:text-gray-200
+                          text-xs text-toned
                         "
                       >
                         <span class="font-mono">#{{ item.product.id }}</span>
@@ -727,10 +726,7 @@ async function handleReorder() {
 
                         <div class="text-right">
                           <div
-                            class="
-                              text-xs text-gray-500
-                              dark:text-gray-200
-                            "
+                            class="text-xs text-toned"
                           >
                             {{ t('subtotal') }}
                           </div>
@@ -1125,10 +1121,7 @@ async function handleReorder() {
                     {{ item.description }}
                   </p>
                   <p
-                    v-if="item.user" class="
-                      mt-1 text-xs text-gray-500
-                      dark:text-gray-500
-                    "
+                    v-if="item.user" class="mt-1 text-xs text-toned"
                   >
                     {{ t('by') }}: {{ item.user }}
                   </p>

@@ -201,7 +201,11 @@ const lastUsedDateMs = computed(() => (last_used_at.value ? last_used_at.value *
               "
             >
               <div class="flex items-center gap-2">
-                <UIcon name="i-heroicons-clock" class="size-4 text-gray-400" />
+                <UIcon
+                  name="i-heroicons-clock"
+                  class="size-4"
+                  :class="lastUsedDateMs ? 'text-warning' : 'text-success'"
+                />
                 <span
                   class="
                     text-xs font-medium tracking-wide text-gray-500 uppercase
@@ -212,8 +216,10 @@ const lastUsedDateMs = computed(() => (last_used_at.value ? last_used_at.value *
                 </span>
               </div>
               <p
-                class="mt-2 text-lg font-semibold"
-                :class="lastUsedDateMs ? 'text-warning' : 'text-success'"
+                class="
+                  mt-2 text-lg font-semibold text-gray-900
+                  dark:text-white
+                "
               >
                 <ShopTime
                   v-if="lastUsedDateMs"
@@ -295,7 +301,7 @@ const lastUsedDateMs = computed(() => (last_used_at.value ? last_used_at.value *
                 @click="copyCode(code)"
               >
                 <span class="flex items-center gap-3">
-                  <span class="text-xs text-gray-400">{{ index + 1 }}</span>
+                  <span class="text-xs text-toned">{{ index + 1 }}</span>
                   <span
                     class="
                       font-semibold text-gray-900

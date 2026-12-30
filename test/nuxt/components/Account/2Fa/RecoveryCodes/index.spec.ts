@@ -71,7 +71,9 @@ describe.each(trees(RecoveryCodes, WebsideRecoveryCodes))('$tree Account/2Fa/Rec
   it('lists the unused codes in order', async () => {
     const wrapper = await mountCodes()
 
-    expect(codeButtons(wrapper).map(code => code.text().slice(-8))).toEqual(CODES)
+    const shown = codeButtons(wrapper).map(code => code.findAll('span').find(span => /^\d{8}$/.test(span.text()))!.text())
+
+    expect(shown).toEqual(CODES)
   })
 
   it('copies every code, one per line', async () => {

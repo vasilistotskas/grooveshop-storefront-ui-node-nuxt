@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { UAlert, UBadge, UBanner, UButton, UCalendar, UCheckbox, UChip, URadioGroup, UStepper, USwitch, UTabs, UTimeline } from '#components'
+import { UAlert, UBadge, UBanner, UButton, UCalendar, UCheckbox, UChip, URadioGroup, UStepper, USwitch, UTable, UTabs, UTimeline } from '#components'
 
 /**
  * The Nuxt UI theme overrides in `app/app.config.ts`, as rendered —
@@ -199,6 +199,38 @@ describe('a tinted badge', () => {
 
     expect(wrapper.classes().filter(name => /^text-(?:toned|primary|secondary|success|info|warning|error)$/.test(name))).toEqual(['text-toned'])
     expect(wrapper.get('[data-slot=leadingIcon]').classes()).toContain(`text-${color}`)
+  })
+})
+
+/**
+ * Nor a tinted button: in the store's action colour it read 4.05:1, in info
+ * 4.35:1 and in error 3.82:1. A tinted accent button has a text colour of its
+ * own, held above.
+ */
+describe('a tinted button', () => {
+  it.each(
+    (['primary', 'success', 'info', 'warning', 'error'] as const).flatMap(color =>
+      (['soft', 'subtle'] as const).map(variant => [color, variant] as const)),
+  )('writes %s/%s in a text colour, not the fill', async (color, variant) => {
+    const wrapper = await mountSuspended(UButton, { props: { color, variant, icon: 'i-lucide-house', label: 'Πίσω' } })
+
+    expect(wrapper.get('button').classes().filter(name => /^text-(?:toned|primary|secondary|success|info|warning|error)$/.test(name))).toEqual(['text-toned'])
+    expect(wrapper.get('[data-slot=leadingIcon]').classes()).toContain(`text-${color}`)
+  })
+})
+
+describe('the date of a timeline\'s point', () => {
+  it('is in a text colour that reads, not the dimmed one', async () => {
+    const wrapper = await mountSuspended(UTimeline, { props: { items: [{ date: '1 Ιαν', title: 'Παραλαβή' }] } })
+
+    expect(wrapper.get('[data-slot=date]').classes().filter(name => /^text-(?:dimmed|toned|muted)$/.test(name))).toEqual(['text-toned'])
+  })
+})
+
+describe('the focus ring of a table that scrolls', () => {
+  it('is as strong as a Blog table\'s', async () => {
+    const wrapper = await mountSuspended(UTable, { props: { data: [{ name: 'Προϊόν' }] } })
+    expect(wrapper.get('[data-slot=root]').classes().filter(name => name.startsWith('outline-primary'))).toEqual(['outline-primary'])
   })
 })
 

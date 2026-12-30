@@ -118,10 +118,7 @@ const fileSizeLabel = computed(() => {
               </span>
               <span
                 v-if="isReady && latest.expiresAt"
-                class="
-                  text-xs text-warning
-                  dark:text-warning
-                "
+                class="text-xs text-toned"
               >
                 {{ t('export.expires_at', { at: formatDate(latest.expiresAt, { dateStyle: 'short', timeStyle: 'short' }) }) }}
               </span>

@@ -41,6 +41,14 @@ const TINTED_BADGES = [
   ),
 ]
 
+/**
+ * And for BUTTONS: a tinted one read 4.05:1 in the store's action colour (the
+ * notifications page), 4.35:1 in info (the order confirmation) and 3.82:1 in
+ * error (the password form), on webside's light pages (#1019). A tinted accent
+ * button has a text colour of its own (`--ui-secondary-text`) and keeps it.
+ */
+const TINTED_BUTTONS = TINTED_BADGES.filter(({ color }) => color !== 'secondary')
+
 export default defineAppConfig({
   ui: {
     colors: {
@@ -179,6 +187,17 @@ export default defineAppConfig({
           variant: 'link',
           class: 'text-(--ui-secondary-text) hover:text-(--ui-secondary-text)/75 active:text-(--ui-secondary-text)/75 disabled:text-(--ui-secondary-text) aria-disabled:text-(--ui-secondary-text)',
         },
+        // The words of a tinted button, as a tinted badge's: the tint, the
+        // ring and the icon carry the colour.
+        ...TINTED_BUTTONS.map(({ color, variant }) => ({
+          color,
+          variant,
+          class: {
+            base: 'text-toned',
+            leadingIcon: `text-${color}`,
+            trailingIcon: `text-${color}`,
+          },
+        })),
       ],
     },
     // A solid secondary badge is the same trap the button compound
@@ -294,7 +313,20 @@ export default defineAppConfig({
         },
       },
     },
+    table: {
+      slots: {
+        // A table wider than its box takes the keyboard (`tabindex`), and its
+        // ring is the Blog tables' (`.rich-table`): the theme's own is at a
+        // quarter strength.
+        root: 'outline-primary',
+      },
+    },
     timeline: {
+      slots: {
+        // Nuxt UI paints a point's date with `text-dimmed`, which is 2.51:1
+        // on `bg-default`: a parcel's scans on webside's order page.
+        date: 'text-toned',
+      },
       variants: {
         color: {
           primary: { indicator: 'group-data-[state=completed]:text-(--ui-on-primary) group-data-[state=active]:text-(--ui-on-primary)' },

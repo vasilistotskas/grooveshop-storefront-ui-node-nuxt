@@ -4,8 +4,9 @@ import type { AxeResults, RunOptions } from 'axe-core'
 import type { BrowserContext, Locator, Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import el from '../../app/builder/labels/el.json'
-import { accountStoreUpstream, signIn } from './accountStore'
+import { ACCOUNT_PAGES, ARRIVAL, FILLED, FILLED_PAGES, NO_APP, accountStoreUpstream, signIn } from './accountStore'
 import { BLOG_PAGES } from './blogStore'
+import { CONFIRMATION } from './checkoutStore'
 import { KNOWN_FINDINGS, MENUS } from './knownFindings'
 import { INFO_PAGES } from './infoStore'
 import { LISTINGS } from './listingStore'
@@ -224,8 +225,17 @@ function expectOnlyKnown(design: Design, section: string, checked: Checked[]) {
 
 const undecidedContrast = (checked: Checked[]) => checked.map(({ state, undecided }) => `${state} ${undecided}`).join(', ')
 
-/** What a signed-in shopper has: the cart, the checkout and the account's pages, as a store that saved none of them has them. */
-const SHOPPER_PAGES = ['/cart', '/checkout', '/account', '/account/orders', '/account/addresses', '/account/addresses/new', '/account/favourites/products', '/account/favourites/posts', '/account/reviews', '/account/email']
+/**
+ * What a signed-in shopper has, as a store that saved none of them has them: the cart, the checkout, the order's
+ * confirmation and every page of the account; the lists with nothing in them again with something (`FILLED`).
+ * By address, and the store it is opened at.
+ */
+const SHOPPER_PAGES: readonly (readonly [path: string, under?: string])[] = [
+  ...['/cart', '/checkout', CONFIRMATION].map(path => [path] as const),
+  // The page that sets an app up is there for who has none.
+  ...ACCOUNT_PAGES.map(path => [path, path === '/account/2fa/totp/activate' ? NO_APP : undefined] as const),
+  ...FILLED_PAGES.map(path => [path, FILLED] as const),
+]
 
 /**
  * The whole check of one design. Each design has a spec file of its own
@@ -362,33 +372,41 @@ export function describeAccessibility(design: Design): void {
   })
 
   describe.concurrent.each([design])('the pages of a shopper of %s', (design) => {
-    /** Every state of a page, each finding with where it is. */
-    async function wrongIn(page: Page, path: string): Promise<string[]> {
-      const response = await page.goto(storefront.url(design, path))
+    /** Every state of the whole page, each finding with where it is. */
+    async function wrongIn(page: Page, path: string, under?: string): Promise<string[]> {
+      const where = [under, path].filter(Boolean).join(' ')
+      const response = await page.goto(storefront.url(design, path, under))
       expect([response!.status(), new URL(page.url()).pathname], 'the shopper is let in').toEqual([200, path])
       await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
+      // The confirmation is drawn by the browser alone, once it has the order.
+      if (path === CONFIRMATION) await page.locator('#main-content').getByText('#1').first().waitFor()
+      // What says how strong a new password is shows once one is typed.
+      if (path === '/account/password/change') await page.locator('#main-content input[autocomplete="new-password"]').first().fill('Abcdefg1')
       await page.evaluate(AXE)
       const checked: Checked[] = []
       for (const [device, viewport] of DEVICES) {
         for (const scheme of SCHEMES) {
           await show(page, viewport, scheme)
-          checked.push(await check(page, `${device} ${scheme}`, '#main-content'))
+          checked.push(await check(page, `${device} ${scheme}`, 'html'))
         }
       }
-      checked.push(...await checkHighContrast(page, design, '#main-content'))
+      checked.push(...await checkHighContrast(page, design, 'html'))
       await page.close()
-      return checked.flatMap(({ state, findings }) => findings.map(({ detail }) => `${path}, ${state}: ${detail}`))
+      return checked.flatMap(({ state, findings }) => findings.map(({ detail }) => `${where}, ${state}: ${detail}`))
     }
 
-    it('have no finding', async () => {
+    const pages = SHOPPER_PAGES.map(([path, under]) => ({ path, under, named: under ? `${path}, ${under}` : path }))
+
+    it.for(pages)('have no finding at $named', async ({ path, under }, { expect: expectHere }) => {
+      // A context of its own: a page may write what the next would read, a cart let go among it.
       const shopper = await storefront.browser.newContext({ locale: 'el-GR', timezoneId: 'Europe/Athens', reducedMotion: 'reduce' })
       await shopper.addInitScript(savesData)
-      await signIn(shopper, storefront.url(design, '/'))
-      const wrong: string[] = []
-      for (const path of SHOPPER_PAGES) wrong.push(...await wrongIn(await shopper.newPage(), path))
+      await shopper.addInitScript(arrival => sessionStorage.setItem('checkout-arrival', arrival), JSON.stringify(ARRIVAL))
+      await signIn(shopper, storefront.url(design, '/', under))
+      const wrong = await wrongIn(await shopper.newPage(), path, under)
       await shopper.close()
 
-      expect(wrong).toEqual([])
+      expectHere(wrong).toEqual([])
     })
 
     it('have no finding where they sign in', async () => {

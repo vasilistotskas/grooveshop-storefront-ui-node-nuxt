@@ -93,10 +93,8 @@ describe.each(trees(Notifications, WebsideNotifications))('$tree Storefront/Acco
       : `button[aria-label="${to === 'seen' ? messages.actions.mark_seen : messages.actions.mark_unseen}"]`,
   )
 
-  /** The row's button that opens the notification: named by its text in the default, by the title in the webside row. */
-  const openButton = (wrapper: VueWrapper, title: string) => tree === 'default'
-    ? rowOf(wrapper, title).findAll('button').find(button => button.text().includes(title))!
-    : rowOf(wrapper, title).get(`button[aria-label="${title}"]`)
+  /** The row's button that opens the notification, named by its text. */
+  const openButton = (wrapper: VueWrapper, title: string) => rowOf(wrapper, title).findAll('button').find(button => button.text().includes(title))!
 
   async function mountPage() {
     const wrapper = await mountSuspended(C)

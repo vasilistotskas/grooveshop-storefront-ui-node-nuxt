@@ -122,7 +122,6 @@ const filterItems = computed(() => [
             <button
               type="button"
               class="grid min-w-0 flex-1 cursor-pointer gap-1 text-left"
-              :aria-label="extractTranslated(row.notification, 'title', locale)"
               @click="onRowClick(row)"
             >
               <div class="flex items-center gap-2">
