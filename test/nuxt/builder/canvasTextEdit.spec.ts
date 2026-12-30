@@ -539,7 +539,7 @@ describe('a press while a text is typed over', () => {
 
 describe('the pointer while a text is typed over', () => {
   // The entry of a menu takes the focus as the pointer moves over it or leaves it.
-  const EVENTS = ['pointermove', 'pointerenter', 'pointerleave', 'pointerdown', 'mousemove', 'mousedown', 'touchstart'] as const
+  const EVENTS = ['pointermove', 'pointerenter', 'pointerleave', 'pointerdown', 'mousemove', 'mousedown', 'touchstart', 'pointerup', 'mouseup'] as const
   const heard = vi.fn<(type: string) => void>()
   const move = (on: Element) => EVENTS.forEach(type => on.dispatchEvent(new Event(type, { bubbles: !['pointerenter', 'pointerleave'].includes(type), cancelable: true })))
   beforeEach(() => {
@@ -557,6 +557,26 @@ describe('the pointer while a text is typed over', () => {
     key('Escape')
     move(find('[data-builder-node=hero-primaryButton]'))
     expect(heard.mock.calls.flat()).toEqual([...EVENTS])
+  })
+
+  // The browser moves the focus between a press and its release, and an entry of a
+  // menu that hears a release without its press follows its link.
+  it('is kept from the page to the end of the press that ends the typing, and the next press is the page\'s', () => {
+    const entry = find('[data-builder-node=hero-primaryButton]')
+    const PRESS = ['pointerdown', 'mousedown', 'pointerup', 'mouseup'] as const
+    const send = (type: string) => entry.dispatchEvent(new Event(type, { bubbles: true, cancelable: true }))
+    typeOver('[data-builder-text="/label"]', { node: 'hero-primaryButton', pointer: '/label' })
+
+    send('pointerdown')
+    send('mousedown')
+    box().blur()
+    expect(said().at(-1)).toMatchObject({ type: 'editing', state: 'cancel' })
+    send('pointerup')
+    send('mouseup')
+    expect(heard).not.toHaveBeenCalled()
+
+    PRESS.forEach(send)
+    expect(heard.mock.calls.flat()).toEqual([...PRESS])
   })
 })
 

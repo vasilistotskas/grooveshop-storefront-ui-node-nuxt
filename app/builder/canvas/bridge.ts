@@ -411,11 +411,15 @@ export function startBuilderCanvas(nuxtApp: NuxtApp, preview: Ref<BuilderPreview
   // While a text is typed over the pointer is for that text alone: a menu gives
   // the focus to the entry the pointer is on, and a carousel moves with it. What
   // the browser does by itself stays: the cursor, a selection, and the focus of
-  // a press elsewhere, which ends the typing.
+  // a press elsewhere, which ends the typing. That press is kept from the page to
+  // its end: a menu that hears a release without its press follows the entry's link.
+  let pressing = false
   for (const type of POINTER_EVENTS) {
     document.addEventListener(type, (event) => {
+      if (type === 'pointerdown') pressing = typing !== null
       // The root's own `pointerleave` is the canvas's, for the hovered node.
-      if (typing && event.target !== document.documentElement) event.stopPropagation()
+      if ((typing || pressing) && event.target !== document.documentElement) event.stopPropagation()
+      if (type === 'mouseup' || type === 'pointercancel') pressing = false
     }, { capture: true, passive: true, signal })
   }
   window.addEventListener('scroll', measure, { capture: true, passive: true, signal })

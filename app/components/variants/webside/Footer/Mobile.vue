@@ -101,9 +101,13 @@ const items = computed<AccordionItem[]>(() =>
           >
             <template
               v-if="mark.onCanvas"
-              #default
+              #default="{ ui }"
             >
-              <span :data-builder-text="mark.text('/label')">{{ link.label }}</span>
+              <span
+                :data-builder-text="mark.text('/label')"
+                data-slot="label"
+                :class="ui.label()"
+              >{{ link.label }}</span>
             </template>
           </UButton>
         </div>
