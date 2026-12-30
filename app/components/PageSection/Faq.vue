@@ -16,9 +16,10 @@ import type { AccordionItem } from '@nuxt/ui'
  *
  * The link to the contact page is the `contactButton` part
  * (`useButtonElement`): it stays the sentence's own link, in the text's
- * place, while the merchant chooses no colour, style, size or icon. The
- * sentence is the part's: hide the part and the whole sentence goes, so no
- * text is left that points nowhere. A subheading takes the sentence's place.
+ * place, while the merchant chooses no colour, style, size, icon or other
+ * button setting. The sentence is the part's: hide the part and the whole
+ * sentence goes, so no text is left that points nowhere. A subheading takes
+ * the sentence's place.
  */
 const props = defineProps<{
   heading?: string
@@ -43,8 +44,8 @@ const contact = computed(() => buttonElement(
   { label: t('contact'), to: localePath('contact') },
 ))
 
-/** The sentence's own link: the merchant chose neither colour, style, size nor icon, and it leads somewhere. */
-const ownLink = computed(() => !!contact.value && contact.value.ownLook && contact.value.ownSize && !contact.value.icon && !contact.value.action)
+/** The sentence's own link: the merchant chose no colour, style, size, icon or other button setting, and it leads somewhere. */
+const ownLink = computed(() => !!contact.value && contact.value.ownLook && contact.value.ownSize && !contact.value.icon && !contact.value.action && !contact.value.more)
 
 /**
  * On the editor's preview the question that is picked opens, as the canvas

@@ -78,6 +78,32 @@ describe('PageSection/Faq', () => {
     expect(wrapper.find('h2 + p').text()).toBe(texts.t('help', { contact: texts.t('contact') }))
   })
 
+  it('keeps the bare link while the merchant sets nothing on the contact part', async () => {
+    const wrapper = await mountFaq({ contactButton: {} })
+
+    expect(wrapper.findComponent({ name: 'UButton' }).exists()).toBe(false)
+    const link = wrapper.find('h2 + p a')
+    expect([link.text(), link.attributes('href')]).toEqual([texts.t('contact'), '/contact'])
+  })
+
+  it('draws the button when only an avatar is set on the contact part', async () => {
+    const wrapper = await mountFaq({ contactButton: { avatar: { text: 'GS' } } })
+
+    const button = wrapper.findComponent({ name: 'UButton' })
+    expect(button.exists()).toBe(true)
+    expect([button.props('label'), button.props('to')]).toEqual([texts.t('contact'), '/contact'])
+    expect(button.props('avatar')).toMatchObject({ text: 'GS' })
+    expect(button.text()).toContain('GS')
+  })
+
+  it('draws the button when only an end icon is set on the contact part', async () => {
+    const wrapper = await mountFaq({ contactButton: { trailingIcon: 'i-lucide-arrow-right' } })
+
+    const button = wrapper.findComponent({ name: 'UButton' })
+    expect(button.exists()).toBe(true)
+    expect([button.props('label'), button.props('trailingIcon'), button.props('to')]).toEqual([texts.t('contact'), 'i-lucide-arrow-right', '/contact'])
+  })
+
   it('draws no sentence while its part is hidden', async () => {
     setTenantFeatures({ chatWidget: true })
 
