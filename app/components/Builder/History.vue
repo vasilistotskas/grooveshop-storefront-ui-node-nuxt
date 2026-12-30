@@ -56,9 +56,11 @@ const status = computed(() => STATUS[autosave.overall])
     <UTooltip :text="t(`status.${autosave.overall}`)">
       <span
         role="status"
+        tabindex="0"
         class="
-          ms-1 flex min-w-0 items-center gap-1 text-sm whitespace-nowrap
-          text-toned
+          ms-1 flex min-w-0 items-center gap-1 rounded-sm text-sm
+          whitespace-nowrap text-toned outline-primary
+          focus-visible:outline-2
         "
       >
         <UIcon
