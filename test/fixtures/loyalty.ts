@@ -1,9 +1,10 @@
 import type {
-  LoyaltySummary,
+  CustomerLoyaltySummary,
   LoyaltyTier,
   PaginatedPointsTransactionList,
   PointsTransaction,
   ProductPoints,
+  ReadingStreak,
 } from '~~/shared/openapi/types.gen'
 import type { LoyaltySettings } from '~~/shared/types/loyaltySettings'
 import { FIXTURE_TIMESTAMP } from './product'
@@ -32,18 +33,42 @@ export function makeTier(overrides: Partial<LoyaltyTier> = {}): LoyaltyTier {
 }
 
 /**
- * The `/api/loyalty/summary` payload, valid against `zLoyaltySummary`.
+ * The `/api/loyalty/summary` payload, valid against `zCustomerLoyaltySummary`.
  *
  * Defaults: 1500 points, level 2 on 1500 XP, no tier yet, 500 XP to the
- * next tier.
+ * next tier, and no reading reward (the store has it off).
  */
-export function makeSummary(overrides: Partial<LoyaltySummary> = {}): LoyaltySummary {
+export function makeSummary(overrides: Partial<CustomerLoyaltySummary> = {}): CustomerLoyaltySummary {
   return {
     pointsBalance: 1500,
     totalXp: 1500,
     level: 2,
     tier: null,
     pointsToNextTier: 500,
+    streak: null,
+    ...overrides,
+  }
+}
+
+/**
+ * The reading streak of a store that rewards it, as the summary and both
+ * `/api/loyalty/streak/*` routes serve it, valid against `zReadingStreak`.
+ *
+ * Defaults: 3 of 7 days, one missed day forgiven, 50 points, not read today,
+ * the badge off.
+ */
+export function makeReadingStreak(overrides: Partial<ReadingStreak> = {}): ReadingStreak {
+  return {
+    days: 3,
+    longest: 3,
+    graceUsed: 0,
+    completed: false,
+    readToday: false,
+    showBadge: false,
+    target: 7,
+    graceDays: 1,
+    points: 50,
+    badge: 'Διαβάζω καθημερινά',
     ...overrides,
   }
 }
@@ -111,7 +136,7 @@ export function makeProductPoints(overrides: Partial<ProductPoints> = {}): Produ
  * contract. `makePublicValues` carries the same figures in the payload.
  *
  * Defaults: 100 points per euro, 1 point per euro earned, no expiry, no
- * bonus, no tier multipliers, 1000 XP per level.
+ * bonus, no tier multipliers, no reading reward, 1000 XP per level.
  */
 export function makeLoyaltySettings(overrides: Partial<LoyaltySettings> = {}): LoyaltySettings {
   return {
@@ -123,6 +148,9 @@ export function makeLoyaltySettings(overrides: Partial<LoyaltySettings> = {}): L
     newCustomerBonusPoints: 0,
     quizPoints: 0,
     quizDailyLimit: 1,
+    streakPoints: 0,
+    streakDays: 7,
+    streakGraceDays: 1,
     xpPerLevel: 1000,
     ...overrides,
   }

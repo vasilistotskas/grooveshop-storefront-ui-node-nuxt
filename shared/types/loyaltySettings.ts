@@ -30,6 +30,15 @@ export interface LoyaltySettings {
   /** How many quizzes a customer is rewarded for in one day (0 = none) */
   quizDailyLimit: number
 
+  /** Points for a completed reading streak (0 = no reading reward) */
+  streakPoints: number
+
+  /** Reading days that complete a streak */
+  streakDays: number
+
+  /** Days a reader may miss in one streak without starting again */
+  streakGraceDays: number
+
   /** XP needed per level (e.g., 1000 XP = 1 level) */
   xpPerLevel: number
 }

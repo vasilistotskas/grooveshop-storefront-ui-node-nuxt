@@ -53,7 +53,7 @@ describe('useLoyalty', () => {
   // signed-out visitor is not asked at all, and is asked once they sign in.
   describe('fetchSummary gating', () => {
     it('asks nothing for a visitor who is not signed in, and asks once they sign in', async () => {
-      const body = { pointsBalance: 100, totalXp: 500, level: 5, tier: null, pointsToNextTier: 200 }
+      const body = { pointsBalance: 100, totalXp: 500, level: 5, tier: null, pointsToNextTier: 200, streak: null }
       api.routes({ '/api/loyalty/summary': body })
       session.loggedIn.value = false
 
@@ -92,7 +92,7 @@ describe('useLoyalty', () => {
   })
 
   describe.each([
-    ['fetchSummary', () => useLoyalty().fetchSummary(), '/api/loyalty/summary', { pointsBalance: 100, totalXp: 500, level: 5, tier: null, pointsToNextTier: 200 }],
+    ['fetchSummary', () => useLoyalty().fetchSummary(), '/api/loyalty/summary', { pointsBalance: 100, totalXp: 500, level: 5, tier: null, pointsToNextTier: 200, streak: null }],
     ['fetchTiers', () => useLoyalty().fetchTiers(), '/api/loyalty/tiers', [{ id: 1 }]],
     ['fetchProductPoints', () => useLoyalty().fetchProductPoints(42, true), '/api/loyalty/product/42/points', { points: 12 }],
   ] as const)('%s', (_name, fetch, url, body) => {

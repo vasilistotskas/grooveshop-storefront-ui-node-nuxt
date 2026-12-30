@@ -6,7 +6,7 @@ import { createAsyncDataMock } from '~~/test/helpers/asyncData'
 import { createLoyaltySettingsMock } from '~~/test/helpers/loyaltySettings'
 import { makeLoyaltySettings, makeSummary, makeTier } from '~~/test/fixtures/loyalty'
 import { setTenantFeatures } from '~~/test/helpers/tenant'
-import type { LoyaltySummary as Summary, LoyaltyTier } from '~~/shared/openapi/types.gen'
+import type { CustomerLoyaltySummary as Summary, LoyaltyTier } from '~~/shared/openapi/types.gen'
 
 /**
  * The account's rewards overview: the balance and what it is worth at
