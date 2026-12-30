@@ -61,6 +61,11 @@
   --ui-warning: #fbbf24;
   --ui-error: #f87171;
   --ui-info: #8aa4ff;
+  --ui-primary-on-tint: var(--ui-primary);
+  --ui-success-on-tint: var(--ui-success);
+  --ui-info-on-tint: var(--ui-info);
+  --ui-warning-on-tint: var(--ui-warning);
+  --ui-error-on-tint: var(--ui-error);
   --ui-on-success: #000000;
   --ui-on-warning: #000000;
   /* No pale tint under the white text. */

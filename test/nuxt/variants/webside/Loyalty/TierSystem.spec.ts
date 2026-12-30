@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import WebsideTierSystem from '~/components/variants/webside/Loyalty/TierSystem.vue'
@@ -44,7 +44,7 @@ beforeEach(() => {
 
 async function openDetails() {
   const wrapper = await mountSuspended(WebsideTierSystem, { route: false })
-  await wrapper.findComponent({ name: 'UCard' }).trigger('click')
+  await wrapper.get('button').trigger('click')
   await flushPromises()
   // Every tier's details sit in a collapsed accordion item: open them all.
   for (const trigger of document.querySelectorAll<HTMLElement>('[role="dialog"] button[aria-expanded="false"]')) {
@@ -55,6 +55,27 @@ async function openDetails() {
 }
 
 const panelText = () => document.querySelector('[role="dialog"]')!.textContent!.replace(/\s+/g, ' ')
+
+describe('webside Loyalty/TierSystem card', () => {
+  it('is opened by its title alone, which gets the focus once the journey closes', async () => {
+    settings.data.value = makeLoyaltySettings({ xpPerLevel: 1000, tierMultiplierEnabled: false })
+    const wrapper = await mountSuspended(WebsideTierSystem, { route: false, attachTo: document.body })
+    const button = wrapper.get('button')
+
+    // Its own words and no more, in the card's heading: the line under it is read apart.
+    expect([button.text(), button.element.parentElement!.tagName]).toEqual(['Βαθμίδες & Πρόοδος', 'H3'])
+
+    // As Safari presses: the button gets no focus, so the dialog cannot tell by itself what opened it.
+    await button.trigger('click')
+    await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')?.contains(document.activeElement)).toBe(true))
+    document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+
+    await vi.waitFor(() => {
+      expect(document.querySelector('[role="dialog"]')).toBeNull()
+      expect(document.activeElement).toBe(button.element)
+    })
+  })
+})
 
 describe('webside Loyalty/TierSystem steps', () => {
   it('mark where the shopper stands, which a press on another tier does not change', async () => {

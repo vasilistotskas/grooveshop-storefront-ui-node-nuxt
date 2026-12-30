@@ -74,11 +74,12 @@ const strengthText = computed(() => {
                 v-for="(req, index) in requirements"
                 :key="index"
                 class="flex items-center gap-1"
-                :class="req.met ? 'text-success' : 'text-muted'"
+                :class="req.met ? 'text-toned' : 'text-muted'"
               >
                 <UIcon
                   :name="req.met ? 'i-heroicons-check-circle' : 'i-heroicons-x-circle'"
                   class="size-4 shrink-0"
+                  :class="{ 'text-success': req.met }"
                 />
                 <span class="text-xs">{{ req.text }}</span>
               </li>

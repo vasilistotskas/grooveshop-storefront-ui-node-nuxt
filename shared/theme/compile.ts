@@ -49,14 +49,14 @@ export function textGroundsOf(settings: ThemeSettings, design: StorefrontDesign 
 }
 
 /**
- * The action colour as small text on `grounds`: the action colour itself when
- * it already reads at `WCAG_AA_TEXT_CONTRAST` (4.5:1) on every ground, else
+ * `colour` as small text on `grounds`: the colour itself when it already
+ * reads at `WCAG_AA_TEXT_CONTRAST` (4.5:1) on every ground, else
  * moved toward `toward` (black in the light scheme, white in the dark one) in
  * steps of one percent until it does.
  */
-export function actionTextOn(action: string, grounds: readonly string[], toward: '#000000' | '#ffffff'): string {
+export function colourTextOn(text: string, grounds: readonly string[], toward: '#000000' | '#ffffff'): string {
   for (let percent = 0; percent < 100; percent++) {
-    const colour = percent === 0 ? action : mixToward(action, toward, percent)
+    const colour = percent === 0 ? text : mixToward(text, toward, percent)
     if (grounds.every(ground => contrastRatio(colour, ground) >= WCAG_AA_TEXT_CONTRAST)) return colour
   }
   return toward
@@ -77,6 +77,14 @@ export function accentHeadingOn(accent: string, grounds: readonly string[], towa
     if (grounds.every(ground => contrastRatio(colour, ground) >= WCAG_AA_TEXT_CONTRAST)) return colour
   }
   return toward
+}
+
+/** The most of its own colour a tinted button is washed with (Nuxt UI's `hover:bg-{color}/15`; at rest 10). */
+const STRONGEST_TINT = 15
+
+/** `colour` as small text on a tint of itself over each of `grounds` (a soft or subtle button). */
+export function colourTextOnTint(colour: string, grounds: readonly string[], toward: '#000000' | '#ffffff'): string {
+  return colourTextOn(colour, grounds.map(ground => mixToward(ground, colour, STRONGEST_TINT)), toward)
 }
 
 type Scheme = 'light' | 'dark'
@@ -201,7 +209,9 @@ const knobOn = (fill: string, surface: string, label: string) => contrastRatio(s
 function schemeTokens(settings: ThemeSettings, scheme: Scheme, design: StorefrontDesign | null): string[] {
   const colours: ThemeColorScheme = settings.colors[scheme]
   const { label, hover } = actionPair(colours.action, invertedTextOf(settings, design, scheme), scheme, design)
-  const primaryText = actionTextOn(colours.action, textGroundsOf(settings, design, scheme), scheme === 'light' ? '#000000' : '#ffffff')
+  const grounds = textGroundsOf(settings, design, scheme)
+  const toward = scheme === 'light' ? '#000000' : '#ffffff'
+  const primaryText = colourTextOn(colours.action, grounds, toward)
   const accent = accentPair(colours.accent, scheme, design)
   const surface = surfaceOf(settings, design, scheme)
   const tokens = [
@@ -221,6 +231,9 @@ function schemeTokens(settings: ThemeSettings, scheme: Scheme, design: Storefron
     `--ui-info: ${colours.info}`,
     `--ui-liked: ${colours.liked}`,
   ]
+  // What a tinted button writes its words and icon in (`app.config.ts`).
+  const tinted = { primary: colours.action, success: colours.success, info: colours.info, warning: colours.warning, error: colours.error }
+  for (const [name, colour] of Object.entries(tinted)) tokens.push(`--ui-${name}-on-tint: ${colourTextOnTint(colour, grounds, toward)}`)
   // The design's stylesheet writes the text on its own accent.
   if (accent.picked) tokens.push(`--ui-on-secondary: ${accent.label}`)
   for (const colour of ['primary', 'secondary', 'neutral'] as const) {

@@ -192,7 +192,7 @@ const ready = computed(() =>
           <p
             v-else
             class="
-              text-xs font-medium text-success-600
+              text-xs font-medium text-success-700
               dark:text-success-400
             "
           >

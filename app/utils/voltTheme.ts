@@ -128,6 +128,10 @@ export const VOLT_UI = {
       { size: 'xl', square: true, class: 'w-14 px-0 justify-center' },
       // The outline button keeps its white face and darkens its line.
       { color: 'neutral', variant: 'outline', class: 'ring-default hover:ring-accented hover:bg-default active:bg-default' },
+      // A tinted button's words stay in its own colour, dark enough on Volt
+      // to read on the tint, unlike the base stylesheet's.
+      ...(['primary', 'success', 'info', 'warning', 'error'] as const).flatMap(color =>
+        (['soft', 'subtle'] as const).map(variant => ({ color, variant, class: { base: `text-${color}` } }))),
     ],
   },
 

@@ -40,6 +40,9 @@ onBeforeUnmount(() => {
   if (timeoutId.value) clearTimeout(timeoutId.value)
 })
 
+// What the card's heading says, and its switch with it.
+const name = computed(() => props.topic.translations[locale.value]?.name || props.topic.slug)
+
 const categoryColor = computed(() => {
   const colorMap: Record<TopicCategory, 'primary' | 'secondary' | 'success' | 'info' | 'warning' | 'error' | 'neutral'> = {
     MARKETING: 'primary',
@@ -64,7 +67,7 @@ const categoryLabel = computed(() => {
       <div class="flex items-start justify-between gap-4">
         <div class="min-w-0 flex-1">
           <h3 class="truncate text-base font-semibold text-default">
-            {{ topic.translations[locale]?.name || topic.slug }}
+            {{ name }}
           </h3>
           <div class="mt-1 flex items-center gap-2">
             <UBadge
@@ -89,6 +92,7 @@ const categoryLabel = computed(() => {
           :model-value="isSubscribed"
           :loading="isToggling"
           :disabled="isToggling"
+          :aria-label="name"
           color="success"
           size="md"
           @update:model-value="handleToggle"

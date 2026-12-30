@@ -342,6 +342,7 @@ export default withNuxt(
           '^pay-way-text$',
           '^product-card$',
           '^products-sidebar$',
+          '^tap-press$',
           '^woven-thread$',
           // NuxtUI
           'text-elevated*',

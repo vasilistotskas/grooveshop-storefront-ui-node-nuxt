@@ -41,6 +41,22 @@ const TINTED_BADGES = [
   ),
 ]
 
+/**
+ * A tinted button writes in a shade of its own colour that reads on its tint
+ * (`--ui-<color>-on-tint`: the store theme's, else `main.css`'s). The colour
+ * itself read 4.05:1 in primary (the notifications page), 4.35:1 in info (the
+ * order confirmation) and 3.82:1 in error (the password form), on webside's
+ * light pages (#1019). Its icons inherit, so a caller that colours the button
+ * colours them too. A tinted accent button has `--ui-secondary-text`.
+ */
+const TINTED_BUTTON_TEXT = [
+  ['primary', 'text-(--ui-primary-on-tint)'],
+  ['success', 'text-(--ui-success-on-tint)'],
+  ['info', 'text-(--ui-info-on-tint)'],
+  ['warning', 'text-(--ui-warning-on-tint)'],
+  ['error', 'text-(--ui-error-on-tint)'],
+] as const
+
 export default defineAppConfig({
   ui: {
     colors: {
@@ -179,6 +195,9 @@ export default defineAppConfig({
           variant: 'link',
           class: 'text-(--ui-secondary-text) hover:text-(--ui-secondary-text)/75 active:text-(--ui-secondary-text)/75 disabled:text-(--ui-secondary-text) aria-disabled:text-(--ui-secondary-text)',
         },
+        ...TINTED_BUTTON_TEXT.flatMap(([color, text]) =>
+          (['soft', 'subtle'] as const).map(variant => ({ color, variant, class: text })),
+        ),
       ],
     },
     // A solid secondary badge is the same trap the button compound
@@ -294,7 +313,20 @@ export default defineAppConfig({
         },
       },
     },
+    table: {
+      slots: {
+        // A table wider than its box takes the keyboard (`tabindex`), and its
+        // ring is the Blog tables' (`.rich-table`): the theme's own is at a
+        // quarter strength.
+        root: 'outline-primary',
+      },
+    },
     timeline: {
+      slots: {
+        // Nuxt UI paints a point's date with `text-dimmed`, which is 2.51:1
+        // on `bg-default`: a parcel's scans on webside's order page.
+        date: 'text-toned',
+      },
       variants: {
         color: {
           primary: { indicator: 'group-data-[state=completed]:text-(--ui-on-primary) group-data-[state=active]:text-(--ui-on-primary)' },
