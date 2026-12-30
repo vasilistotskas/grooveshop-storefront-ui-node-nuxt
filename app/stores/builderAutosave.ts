@@ -15,7 +15,7 @@ import { zBuilderDocumentInvalidError, zBuilderRevisionConflict } from '~~/share
 export type BuilderSaveState = 'saved' | 'pending' | 'saving' | 'retrying' | 'conflict' | 'invalid' | 'signedOut' | 'failed'
 
 /** Someone else's save, as Django's 409 states it. */
-export type BuilderSaveConflict = Pick<BuilderRevisionConflict, 'currentRevision' | 'updatedBy' | 'updatedAt'>
+export type BuilderSaveConflict = Pick<BuilderRevisionConflict, 'currentRevision' | 'updatedBy' | 'updatedAt' | 'agent'>
 
 interface DocumentSave {
   state: BuilderSaveState
@@ -246,7 +246,7 @@ export const useBuilderAutosaveStore = defineStore('builderAutosave', () => {
     }
     const moved = Object.entries(now).filter(([key, meta]) => meta.draftRevision !== reviewed[key])
     for (const [key, meta] of moved) {
-      reportConflict(key, { ...body, currentRevision: meta.draftRevision, updatedBy: meta.updatedBy, updatedAt: meta.updatedAt })
+      reportConflict(key, { ...body, currentRevision: meta.draftRevision, updatedBy: meta.updatedBy, updatedAt: meta.updatedAt, agent: meta.agent })
     }
     return moved.length > 0
   }

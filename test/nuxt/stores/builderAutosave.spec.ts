@@ -29,6 +29,7 @@ const envelope = (revision: number, overrides: Record<string, unknown> = {}) => 
   draftRevision: revision,
   updatedAt: '2026-11-02T10:00:00+02:00',
   updatedBy: null,
+  agent: null,
   publishedVersion: 1,
   hasUnpublishedChanges: false,
   draft,
@@ -97,7 +98,7 @@ describe('the autosave', () => {
   it('stops on someone else\'s save, and keeps mine on request against their revision', async () => {
     const editor = await openHome()
     const autosave = useBuilderAutosaveStore()
-    api.routes({ [DRAFT]: failWith(409, { code: 'revision_conflict', detail: 'x', currentRevision: 7, updatedBy: { id: 9, name: 'Nikos' }, updatedAt: '2026-11-02T11:00:00+02:00' }) })
+    api.routes({ [DRAFT]: failWith(409, { code: 'revision_conflict', detail: 'x', currentRevision: 7, updatedBy: { id: 9, name: 'Nikos' }, updatedAt: '2026-11-02T11:00:00+02:00', agent: null }) })
 
     changeOnce(editor)
     await vi.advanceTimersByTimeAsync(BUILDER_AUTOSAVE_DELAY_MS)
@@ -122,7 +123,7 @@ describe('the autosave', () => {
     expect(autosave.reportConflict(HOME, { code: 'revision_conflict', currentRevision: 7 })).toBe(false)
     expect(autosave.stateOf(HOME)).toBe('saved')
 
-    const body = { code: 'revision_conflict', detail: 'x', currentRevision: 7, updatedBy: { id: 9, name: 'Nikos' }, updatedAt: '2026-11-02T11:00:00+02:00' }
+    const body = { code: 'revision_conflict', detail: 'x', currentRevision: 7, updatedBy: { id: 9, name: 'Nikos' }, updatedAt: '2026-11-02T11:00:00+02:00', agent: null }
     expect(autosave.reportConflict(HOME, body)).toBe(true)
     expect(autosave.stateOf(HOME)).toBe('conflict')
     expect(autosave.conflict).toMatchObject({ key: HOME, currentRevision: 7, updatedBy: { name: 'Nikos' } })
@@ -141,7 +142,7 @@ describe('the autosave', () => {
   })
 
   describe('keeping a change that no save took', () => {
-    const conflict = { code: 'revision_conflict', detail: 'x', currentRevision: 7, updatedBy: { id: 9, name: 'Nikos' }, updatedAt: '2026-11-02T11:00:00+02:00' }
+    const conflict = { code: 'revision_conflict', detail: 'x', currentRevision: 7, updatedBy: { id: 9, name: 'Nikos' }, updatedAt: '2026-11-02T11:00:00+02:00', agent: null }
     const kept = () => readBuilderRecovery(useRequestURL().host, HOME)
 
     it.each([
@@ -304,7 +305,7 @@ describe('the autosave', () => {
   })
 
   describe('the revisions a publish, schedule or share names', () => {
-    const CONFLICT = { code: 'revision_conflict', detail: 'x', currentRevision: 7, updatedBy: { id: 9, name: 'Nikos' }, updatedAt: '2026-11-02T11:00:00+02:00' }
+    const CONFLICT = { code: 'revision_conflict', detail: 'x', currentRevision: 7, updatedBy: { id: 9, name: 'Nikos' }, updatedAt: '2026-11-02T11:00:00+02:00', agent: null }
     const reviewed = (editor: ReturnType<typeof useBuilderEditorStore>) => editor.revisionsOf([HOME])
 
     it('reads each document\'s revision after its own pending save landed, so the person\'s changes count as reviewed', async () => {
@@ -345,12 +346,12 @@ describe('the autosave', () => {
       const editor = await openHome()
       const autosave = useBuilderAutosaveStore()
       const sent = editor.revisionsOf([HOME, HEADER])
-      api.routes({ [LIST]: [row], [DETAIL]: envelope(7), [headerDetail]: headerEnvelope(5, { updatedBy: { id: 4, name: 'Claude' } }) })
+      api.routes({ [LIST]: [row], [DETAIL]: envelope(7), [headerDetail]: headerEnvelope(5, { updatedBy: { id: 4, name: 'Maria' }, agent: 'Claude' }) })
 
       expect(await autosave.reportReviewConflict(sent, Object.assign(new Error('Conflict'), { status: 409, data: CONFLICT }))).toBe(true)
 
       expect([autosave.stateOf(HOME), autosave.stateOf(HEADER)]).toEqual(['conflict', 'conflict'])
-      expect(autosave.saves[HEADER]!.conflict).toMatchObject({ currentRevision: 5, updatedBy: { name: 'Claude' } })
+      expect(autosave.saves[HEADER]!.conflict).toMatchObject({ currentRevision: 5, updatedBy: { name: 'Maria' }, agent: 'Claude' })
       expect(editor.revisionsOf([HOME, HEADER])).toEqual(sent)
     })
 

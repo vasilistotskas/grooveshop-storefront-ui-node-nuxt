@@ -824,8 +824,8 @@ export const zBrand = z.object({
 export const zBrandGuideLanguageEntry = z.object({
   about: z.string(),
   tone: z.string(),
-  avoid: z.string(),
   examples: z.array(z.string()),
+  avoid: z.string(),
 })
 
 export const zBrandGuideLanguageRequest = z.object({
@@ -843,6 +843,16 @@ export const zBrandGuideLimits = z.object({
   maxExampleLength: z.int(),
   maxNeverTranslate: z.int(),
   maxNeverTranslateLength: z.int(),
+})
+
+/**
+ * One language of a saved guide as exposed to shoppers' chat (no
+ * ``avoid``).
+ */
+export const zBrandGuidePublicLanguageEntry = z.object({
+  about: z.string(),
+  tone: z.string(),
+  examples: z.array(z.string()),
 })
 
 /**
@@ -1750,6 +1760,18 @@ export const zBrandGuideWriteRequest = z.object({
   formOfAddress: zFormOfAddressEnum,
   neverTranslate: z.array(z.string().min(1)).optional(),
   languages: z.record(z.string(), zBrandGuideLanguageRequest),
+})
+
+/**
+ * ``GET /api/v1/agent/internal/brand-guide``: the brand guide for the
+ * shoppers' chat, or ``{"enabled": false}`` while off or unsaved.
+ */
+export const zChatBrandGuide = z.object({
+  enabled: z.boolean(),
+  revision: z.int().optional(),
+  formOfAddress: zFormOfAddressEnum.optional(),
+  neverTranslate: z.array(z.string()).optional(),
+  languages: z.record(z.string(), zBrandGuidePublicLanguageEntry).optional(),
 })
 
 /**
@@ -3449,11 +3471,12 @@ export const zPresenceEntry = z.object({
   id: z.int(),
   name: z.string(),
   since: z.iso.datetime({ offset: true }),
+  agent: z.string().nullable(),
 })
 
 /**
- * ``{documents: {key: [{id, name, since}]}}``: who else has each of the
- * documents named in the heartbeat open.
+ * ``{documents: {key: [{id, name, since, agent}]}}``: who else has each
+ * of the documents named in the heartbeat open.
  */
 export const zPresence = z.object({
   documents: z.record(z.string(), z.array(zPresenceEntry)),
@@ -6084,6 +6107,7 @@ export const zBuilderRevisionConflict = z.object({
   currentRevision: z.int(),
   updatedBy: zStaff.nullable(),
   updatedAt: z.iso.datetime({ offset: true }),
+  agent: z.string().nullable(),
 })
 
 export const zDocumentDetail = z.object({
@@ -6092,6 +6116,7 @@ export const zDocumentDetail = z.object({
   draftRevision: z.int().readonly(),
   updatedAt: z.iso.datetime({ offset: true }).readonly(),
   updatedBy: zStaff.nullable(),
+  agent: z.string().readonly().nullable(),
   publishedVersion: z.int().readonly().nullable(),
   hasUnpublishedChanges: z.boolean().readonly(),
   draft: z.unknown(),
@@ -6105,6 +6130,7 @@ export const zDocumentList = z.object({
   draftRevision: z.int().readonly(),
   updatedAt: z.iso.datetime({ offset: true }).readonly(),
   updatedBy: zStaff.nullable(),
+  agent: z.string().readonly().nullable(),
   publishedVersion: z.int().readonly().nullable(),
   hasUnpublishedChanges: z.boolean().readonly(),
 })
@@ -10582,6 +10608,8 @@ export const zPaginatedVersionListListWritable = z.object({
   page: z.int().optional(),
   results: z.array(zVersionListWritable),
 })
+
+export const zGetAgentInternalBrandGuideResponse = zChatBrandGuide
 
 export const zGetAgentInternalOrderPath = z.object({
   uuid: z.uuid(),
