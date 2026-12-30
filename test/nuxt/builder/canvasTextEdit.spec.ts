@@ -232,6 +232,18 @@ describe('a text pressed twice', () => {
     expect(said()).toEqual([])
   })
 
+  it.each(['<img src="/x.png" alt="" data-builder-text="/heading">', '<input data-builder-text="/heading">'])('is none in an element that holds no words, whatever is marked: %s', (marked) => {
+    find('[data-builder-node=grid]').insertAdjacentHTML('beforeend', marked)
+    command('select', { node: 'grid' })
+    tells.mockClear()
+    press('[data-builder-node=grid] > :last-child')
+
+    expect(said()).toEqual([])
+    find('[data-builder-node=grid] h2').remove()
+    key('Enter', document.body)
+    expect(said()).toEqual([])
+  })
+
   it('is found under a link that covers it', () => {
     const cover = find('a')
     under = [cover, find('[data-builder-node=grid] h2')]
@@ -325,6 +337,32 @@ describe('Enter on the selected node', () => {
 
     expect(key('Enter', find(on)).defaultPrevented).toBe(false)
     expect(said()).toEqual([])
+  })
+})
+
+describe('a text drawn outside what is outlined as its node', () => {
+  beforeEach(() => {
+    find('[data-builder-node=grid]').insertAdjacentHTML('beforeend', '<p><span data-builder-text="/label" data-builder-text-node="bar">Πρόοδος</span></p><div data-builder-node="bar"></div>')
+  })
+
+  it('picks its node and is typed over as its text', () => {
+    press('[data-builder-text-node]', 'click')
+    press('[data-builder-text-node]')
+
+    expect(said()).toEqual([{ type: 'pick', node: 'bar' }, { type: 'editing', node: 'bar', pointer: '/label', state: 'begin' }])
+  })
+
+  it('is the node\'s for the keyboard too, and the node stays outlined where it is', async () => {
+    vi.mocked(Element.prototype.getBoundingClientRect).mockImplementation(function (this: Element) {
+      return this.matches('[data-builder-node=bar]') ? new DOMRect(0, 300, 100, 8) : new DOMRect(0, 0, 100, 20)
+    })
+    command('select', { node: 'bar' })
+    await vi.waitFor(() => expect(tells.mock.lastCall?.[0]).toMatchObject({ type: 'boxes', selected: { node: 'bar', y: 300, height: 8 } }))
+    expect(find('[data-builder-text-node]').tabIndex).toBe(0)
+    tells.mockClear()
+    key('Enter', document.body)
+
+    expect(said()).toEqual([{ type: 'editing', node: 'bar', pointer: '/label', state: 'begin' }])
   })
 })
 
@@ -496,6 +534,29 @@ describe('a press while a text is typed over', () => {
     press('[data-builder-edited]')
     expect(said()).toEqual([])
     expect(box()).not.toBeNull()
+  })
+})
+
+describe('the pointer while a text is typed over', () => {
+  // The entry of a menu takes the focus as the pointer moves over it or leaves it.
+  const EVENTS = ['pointermove', 'pointerenter', 'pointerleave', 'pointerdown', 'mousemove', 'mousedown', 'touchstart'] as const
+  const heard = vi.fn<(type: string) => void>()
+  const move = (on: Element) => EVENTS.forEach(type => on.dispatchEvent(new Event(type, { bubbles: !['pointerenter', 'pointerleave'].includes(type), cancelable: true })))
+  beforeEach(() => {
+    const entry = find('[data-builder-node=hero-primaryButton]')
+    for (const type of EVENTS) entry.addEventListener(type, () => heard(type))
+  })
+
+  it('reaches nothing of the page, in the text or beside it, and is the page\'s again after', () => {
+    typeOver('[data-builder-text="/label"]', { node: 'hero-primaryButton', pointer: '/label' })
+    move(box())
+    move(find('[data-builder-node=hero-primaryButton]'))
+    expect(heard).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(box())
+
+    key('Escape')
+    move(find('[data-builder-node=hero-primaryButton]'))
+    expect(heard.mock.calls.flat()).toEqual([...EVENTS])
   })
 })
 

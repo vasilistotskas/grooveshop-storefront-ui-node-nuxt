@@ -5,8 +5,7 @@
  * works, since the visitor cannot tell it from the first.
  */
 const box = useTemplateRef<HTMLElement>('box')
-// Copies are hidden from screen readers and carry no editor text marks.
-provideBuilderMark(false)
+provideBuilderCopy()
 const started = ref(false)
 const passOver = () => box.value?.querySelectorAll<HTMLElement>('a[href], button, input, [tabindex]').forEach((node) => {
   node.tabIndex = -1
