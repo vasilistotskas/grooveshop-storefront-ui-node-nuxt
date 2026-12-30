@@ -35,9 +35,10 @@ export interface Storefront {
 
 /**
  * `preload` is a module the server loads before it starts, to change what it runs without changing the build.
- * `upstream` is the Django behind it.
+ * `upstream` is the Django behind it. `channel` is the Chromium to open it in: by default the headless shell, or
+ * `chromium` for the whole browser in its new headless mode, which alone can show a notification.
  */
-export async function startStorefront({ preload, upstream = browserStoreUpstream }: { preload?: URL, upstream?: FakeDjangoHandler } = {}): Promise<Storefront> {
+export async function startStorefront({ preload, upstream = browserStoreUpstream, channel }: { preload?: URL, upstream?: FakeDjangoHandler, channel?: 'chromium' } = {}): Promise<Storefront> {
   if (!existsSync(SERVER)) throw new Error(`No production build at ${SERVER}: run \`pnpm build\` first`)
 
   const django = await startFakeDjango(upstream)
@@ -89,6 +90,7 @@ export async function startStorefront({ preload, upstream = browserStoreUpstream
   try {
     port = await listening.promise.finally(() => clearTimeout(late))
     browser = await chromium.launch({
+      channel,
       args: [
         // Only this machine: a store's page also names hosts of others (social sign-in, fonts).
         '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE *.localhost',

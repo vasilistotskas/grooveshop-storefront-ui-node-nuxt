@@ -383,6 +383,8 @@ async function openInvoice() {
           />
         </div>
 
+        <CheckoutSuccessPushOffer />
+
         <CheckoutSuccessAccount
           v-if="offersAccount"
           :email="order.email"

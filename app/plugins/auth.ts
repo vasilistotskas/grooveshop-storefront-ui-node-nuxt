@@ -67,8 +67,11 @@ export default defineNuxtPlugin({
     // The page editor has a staff session of its own, and an upload under way
     // there is lost with the page (its drafts are saved on `pagehide`).
     if (import.meta.client) {
-      watch(() => user.value?.id, (id, previous) => {
-        if (id !== undefined && previous !== undefined) reloadNuxtApp({ force: true })
+      watch(() => user.value?.id, async (id, previous) => {
+        if (id === undefined || previous === undefined) return
+        // The load forgets the tab; the browser's push subscription outlives it.
+        await dropPushSubscriptionUnlessOwn()
+        reloadNuxtApp({ force: true })
       })
     }
 
@@ -227,6 +230,10 @@ export default defineNuxtPlugin({
         // going is cleared with the rest, and what answers later is dropped
         // by the read itself (`useSameShopper`).
         await nuxtApp.runWithContext(() => forgetShopper(signedOut))
+        // Every end of a sign-in passes here. Django was told before the ones
+        // this tab asked for (`forgetPushDevice`); for the rest there is no
+        // session left to tell it with.
+        void dropPushSubscription()
         // A guest signed nowhere out, and nothing of theirs is out of date.
         if (!ended) return signedOut ? offerReload() : undefined
         withdrawReload()
@@ -305,6 +312,7 @@ export default defineNuxtPlugin({
         // Kept only for starting a sign-in again, which is now done.
         clearNuxtState(AUTH_ADDRESS_STATE)
         const router = useRouter()
+        await dropPushSubscriptionUnlessOwn()
         // `returnPath` drops a destination off the store and one that is
         // an auth page itself (no return to the sign-in form).
         const returnToPath = returnPath(router.currentRoute.value.query.next) as keyof RouteMapI18n | undefined

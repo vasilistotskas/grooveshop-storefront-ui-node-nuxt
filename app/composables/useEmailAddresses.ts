@@ -35,6 +35,7 @@ export async function useEmailAddresses(options: {
   const localePath = useLocalePath()
   const added = useAddedEmail()
   const askedByShopper = useSameShopper()
+  const { resend: resendPushSubscription } = useWebPush()
 
   const busy = ref<string | null>(null)
 
@@ -109,10 +110,14 @@ export async function useEmailAddresses(options: {
     return true
   }
 
-  // The account's email changes with it, so the session's user is read again.
+  // The account's email changes with it, so the session's user is read again,
+  // and Django has removed every device from the account's notices.
   async function makePrimary(email: string) {
     const done = await run(`primary:${email}`, () => changePrimaryEmailAddress({ email, primary: true }), () => options.messages().madePrimary)
-    if (done) await authStore.setupSession()
+    if (done) {
+      void resendPushSubscription()
+      await authStore.setupSession()
+    }
     return done
   }
   async function remove(email: string) {

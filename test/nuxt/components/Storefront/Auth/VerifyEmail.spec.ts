@@ -28,6 +28,9 @@ const { emailVerify, resendEmailVerificationCode, addEmailAddress, toastAdd } = 
 mockNuxtImport('useAllAuthAuthentication', () => () => ({ emailVerify, resendEmailVerificationCode }))
 mockNuxtImport('useAllAuthAccount', () => () => ({ addEmailAddress }))
 mockNuxtImport('useToast', () => () => ({ add: toastAdd }))
+// This browser's notices: `useWebPush.spec.ts` holds what a resend does.
+const { resendPush } = vi.hoisted(() => ({ resendPush: vi.fn(() => Promise.resolve()) }))
+mockNuxtImport('useWebPush', () => () => ({ resend: resendPush }))
 
 const session = await vi.hoisted(async () => {
   const { ref } = await import('vue')
@@ -151,6 +154,8 @@ describe.each(trees(VerifyEmail, WebsideVerifyEmail))('$tree Storefront/Auth/Ver
       color: 'success',
     }))
     expect(push).toHaveBeenCalledExactlyOnceWith(useLocalePath()('account'))
+    // A sign-up's own address: no device was removed.
+    expect(resendPush).not.toHaveBeenCalled()
   })
 
   it('counts allauth\'s 401 (confirmed, but no pending session) as confirmed', async () => {
@@ -447,6 +452,16 @@ describe.each(trees(VerifyEmail, WebsideVerifyEmail))('$tree Storefront/Auth/Ver
 
       expect(push).toHaveBeenCalledExactlyOnceWith(useLocalePath()('account-email'))
       expect(useAddedEmail().value).toBe('')
+    })
+
+    // The account's email changed, so Django removed its devices.
+    it('sends this browser\'s subscription again once the new address is confirmed', async () => {
+      vi.spyOn(useRouter(), 'push').mockResolvedValue(undefined)
+      const wrapper = await mountPage()
+
+      await typeCode(wrapper, '482913')
+
+      expect(resendPush).toHaveBeenCalledOnce()
     })
 
     // allauth's 409: the code expired, or its attempts are spent.

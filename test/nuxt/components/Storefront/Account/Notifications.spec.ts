@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mountSuspended, mockComponent, mockNuxtImport, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
@@ -11,6 +11,9 @@ import { makeNotificationUserDetail } from '~~/test/fixtures/user'
 import { REPO, parseSfc } from '~~/test/helpers/sourceText'
 import { inlineCopy } from '~~/test/helpers/inlineCopy'
 import { trees } from '~~/test/helpers/trees'
+import { setTenant } from '~~/test/helpers/tenant'
+import { validTenantConfig } from '~~/test/fixtures/tenantConfig'
+import { PUSH_KEY, fakePush, removeFakePush } from '~~/test/helpers/webPush'
 
 /**
  * The account's Notifications page: the shopper's notifications newest
@@ -103,6 +106,30 @@ describe.each(trees(Notifications, WebsideNotifications))('$tree Storefront/Acco
     await flushPromises()
     return wrapper
   }
+
+  describe('on a store with notices on the customer\'s devices', () => {
+    beforeEach(() => {
+      setTenant({ vapidPublicKey: PUSH_KEY, features: { ...validTenantConfig('test.local').features, webPush: true } })
+      registerEndpoint('/api/notification/push/devices', { method: 'POST', handler: () => [] })
+      clearNuxtState(['web-push-status', 'web-push-busy', 'web-push-devices', 'web-push-devices-failed'])
+    })
+
+    afterEach(() => {
+      setTenant()
+      removeFakePush()
+    })
+
+    it('offers them on this browser, above the list', async () => {
+      fakePush()
+
+      const wrapper = await mountPage()
+
+      const card = wrapper.get('[role="switch"]')
+      expect(card.attributes('aria-checked')).toBe('false')
+      expect(wrapper.text()).toContain(inlineCopy('app/components/Account/Notifications/PushSettings.vue').title)
+      expect(card.element.compareDocumentPosition(wrapper.get('ol').element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
+  })
 
   it('asks for the newest ten notifications of every read state first', async () => {
     await mountPage()

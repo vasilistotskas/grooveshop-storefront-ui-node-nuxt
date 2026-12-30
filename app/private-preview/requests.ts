@@ -30,6 +30,8 @@ const SAMPLES: Readonly<Record<string, (samples: PrivateSamples) => unknown>> = 
   'GET /api/loyalty/summary': ({ loyalty }) => loyalty,
   'GET /api/notification/user/unseen-count': () => ({ count: 0 }),
   'GET /api/user/account/*/notifications': () => page([]),
+  // The sample visitor has switched notices on nowhere.
+  'POST /api/notification/push/devices': () => [],
 }
 
 /** One page of a list, as Django answers it. */

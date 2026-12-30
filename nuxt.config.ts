@@ -7,10 +7,12 @@ import { CLIENT_CHUNK_BUDGET_BYTES, ROUTE_BOOT_CHUNK_NAME, SHARED_CHUNK_MAX_MODU
 import nuxtUiElements from './shared/builder/nuxt-ui/elements.json' with { type: 'json' }
 import { BUILDER_ICONS, builderIconBundleName } from './shared/builder/icons.ts'
 import { NEWS_SITEMAP_CACHE_SECONDS, NEWS_SITEMAP_PATH, RSS_FEED_PATHS } from './shared/constants/feeds.ts'
+import { ORIGIN_ONLY_CACHE_HEADERS } from './shared/constants/cacheHeaders.ts'
 import { CART_NOTICE_COOKIE } from './shared/constants/cartNotice.ts'
 import { MARKETING_OPT_OUT_COOKIE } from './shared/constants/marketingOptOut.ts'
 import { PAYMENT_LANGUAGE_COOKIE } from './shared/constants/paymentLanguage.ts'
 import { REFERRAL_COOKIE } from './shared/constants/referral.ts'
+import { PUSH_WORKER_PATH } from './shared/constants/webPush.ts'
 import { CACHE_STORAGE_TTL_SECONDS, CACHED_PAGE_VARIES, CUSTOM_PAGE_ROUTES, PRERENDERED_ROUTES, PRERENDERED_SWR_TTL, SITEMAP_SWR_TTL, SWR_ROUTE_PATTERN_RULES, SWR_ROUTE_RULES, withLocalePrefixes } from './shared/constants/prerender.ts'
 import { FONT_FAMILY_NAMES, FONT_STYLES, FONT_WEIGHTS } from './shared/theme/constants.ts'
 import { STATIC_LAYOUT_ROUTES, staticLayoutAddress } from './shared/utils/staticLayoutRoutes.ts'
@@ -317,6 +319,11 @@ export default defineNuxtConfig({
         'Cache-Control': 'public, max-age=31536000, immutable',
       },
     },
+    // The push worker: a browser that asks for it again must get the
+    // release that is live, so neither it nor Cloudflare (which keeps a
+    // `.js` file by default) may reuse a copy. Wins over the rule above:
+    // Nitro merges the most specific rule first.
+    [PUSH_WORKER_PATH]: { headers: ORIGIN_ONLY_CACHE_HEADERS },
     // The basemap's glyphs (`public/maps/fonts`, Protomaps' Noto Sans
     // ranges): content that never changes at its URL, read by every map.
     '/maps/fonts/**': {

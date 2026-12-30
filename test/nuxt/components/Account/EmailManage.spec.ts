@@ -39,6 +39,9 @@ mockNuxtImport('useAllAuthAccount', () => () => ({
   changePrimaryEmailAddress,
 }))
 mockNuxtImport('useToast', () => () => ({ add: toastAdd }))
+// This browser's notices: `useWebPush.spec.ts` holds what a resend does.
+const { resendPush } = vi.hoisted(() => ({ resendPush: vi.fn(() => Promise.resolve()) }))
+mockNuxtImport('useWebPush', () => () => ({ resend: resendPush }))
 const session = await vi.hoisted(async () => {
   const { ref } = await import('vue')
   return { loggedIn: ref(false), user: ref<{ id: number } | null>({ id: 5 }), session: ref({}), ready: ref(true) }
@@ -302,6 +305,26 @@ describe.each(trees(EmailManage, WebsideEmailManage))('$tree Account/EmailManage
     })
   })
 
+  it('sends no subscription again when allauth refuses the change of address', async () => {
+    changePrimaryEmailAddress.mockRejectedValue(REFUSED)
+    const wrapper = await mountEmails()
+
+    if (tree === 'default') {
+      await button(wrapper, 'Ορισμός ως κύριο: work@example.com').trigger('click')
+    }
+    else {
+      await wrapper.findAll('tbody tr').find(row => row.text().includes(WORK.email))!
+        .get('button[aria-haspopup="menu"]').trigger('keydown', { key: 'Enter' })
+      await flushPromises()
+      const label = useNuxtApp().$i18n.t('email.mark_as_primary')
+      ;[...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(item => item.textContent?.includes(label))!.click()
+    }
+    await flushPromises()
+
+    expect(changePrimaryEmailAddress).toHaveBeenCalledOnce()
+    expect(resendPush).not.toHaveBeenCalled()
+  })
+
   it('lists every address the account has', async () => {
     const wrapper = await mountEmails()
 
@@ -371,6 +394,8 @@ describe.each(trees(EmailManage, WebsideEmailManage))('$tree Account/EmailManage
       expect(toastAdd).toHaveBeenCalledExactlyOnceWith({ title: copy().madePrimary, color: 'success' })
       // The account's email changed with it.
       expect(readSession).toHaveBeenCalledOnce()
+      // And with it Django removed the account's devices, this one's too.
+      expect(resendPush).toHaveBeenCalledOnce()
     })
   })
 
@@ -417,6 +442,8 @@ describe.each(trees(EmailManage, WebsideEmailManage))('$tree Account/EmailManage
       expect(toastAdd).toHaveBeenCalledExactlyOnceWith({ title: copy().madePrimary, color: 'success' })
       // The account's email changed with it.
       expect(readSession).toHaveBeenCalledOnce()
+      // And with it Django removed the account's devices, this one's too.
+      expect(resendPush).toHaveBeenCalledOnce()
     })
 
     it('takes one change at a time', async () => {

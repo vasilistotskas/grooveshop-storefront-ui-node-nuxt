@@ -51,6 +51,7 @@ export function validTenantConfig(
     giftCardsEnabled: false,
     b2bEnabled: false,
     stripePublishableKey: '',
+    vapidPublicKey: '',
     allowedCspSources: [],
     metaPixelId: '',
     tiktokPixelId: '',
@@ -96,6 +97,8 @@ export function validTenantConfig(
       priceHistory: true,
       catalogue: true,
       cart: true,
+      // Django's default: a store turns notices on itself.
+      webPush: false,
     },
     // The store's preferences as Django resolves them: each one's
     // declared value (`settings.EXTRA_SETTINGS_DEFAULTS`).

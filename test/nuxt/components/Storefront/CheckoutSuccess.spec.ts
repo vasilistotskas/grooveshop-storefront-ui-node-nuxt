@@ -18,7 +18,10 @@ import { componentTexts } from '~~/test/helpers/componentTexts'
 import payNowSource from '~/components/Order/PayNow.vue?raw'
 import stillCheckingSource from '~/components/Checkout/StillChecking.vue?raw'
 import signInSource from '~/components/Checkout/SuccessSignIn.vue?raw'
-import { setTenantFeatures } from '~~/test/helpers/tenant'
+import { setTenant, setTenantFeatures } from '~~/test/helpers/tenant'
+import { validTenantConfig } from '~~/test/fixtures/tenantConfig'
+import { inlineCopy } from '~~/test/helpers/inlineCopy'
+import { PUSH_KEY, fakePush, removeFakePush } from '~~/test/helpers/webPush'
 
 // Each design's sign-up form, lazy on the page: replaced by what the page
 // hands it (the sign-up itself is the form's own suite).
@@ -937,6 +940,35 @@ describe.each([
 
       expect(wrapper.find('[data-signup]').exists()).toBe(false)
       expect(wrapper.find('#success-account').exists()).toBe(false)
+    })
+  })
+
+  describe('the offer of notices', () => {
+    const offer = inlineCopy('app/components/Checkout/SuccessPushOffer.vue')
+
+    beforeEach(() => {
+      session.loggedIn = true
+      setTenant({ vapidPublicKey: PUSH_KEY, features: { ...validTenantConfig('test.local').features, webPush: true } })
+      clearNuxtState(['web-push-status', 'web-push-busy'])
+    })
+
+    afterEach(() => {
+      session.loggedIn = false
+      setTenant()
+      removeFakePush()
+    })
+
+    it('stands below the order\'s own news for a signed-in buyer whose browser has them off', async () => {
+      fakePush()
+      serveOrders(order())
+
+      const wrapper = await mount()
+      await flushPromises()
+
+      const text = wrapper.text()
+      expect(text).toContain(offer.title)
+      expect(text.indexOf('#1001')).toBeGreaterThanOrEqual(0)
+      expect(text.indexOf(offer.title)).toBeGreaterThan(text.indexOf('#1001'))
     })
   })
 

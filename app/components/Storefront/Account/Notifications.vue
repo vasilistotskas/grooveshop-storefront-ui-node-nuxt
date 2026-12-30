@@ -35,6 +35,8 @@ const filterItems = computed(() => [
   <div class="flex flex-col gap-6">
     <AccountPageHeader :title="t('title')" />
 
+    <AccountNotificationsPushSettings />
+
     <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <UTabs
         :model-value="filter"

@@ -164,6 +164,9 @@ export default withNuxt(
     '**/*.md',
     '**/logs/**',
     '**/skills/**',
+    // The preset skips every `public/` folder; these two are written by hand.
+    '!public/push-sw.js',
+    '!test/unit/public/**',
   ]),
   {
     plugins: {

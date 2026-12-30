@@ -27,6 +27,8 @@ const GATED_DJANGO_PATHS = [
   /^giftcard\/(?!purchase-status$|withdrawal(?:\/|$))/,
   /^loyalty\//,
   /^meta-capi\//,
+  // Removing a device is not gated: it works while the store has notices off.
+  /^notification\/push\/(?!unsubscribe$)/,
   /^order$/,
   /^product(?!\/alert\/confirm\/)(\/|$)/,
   /^promotion(\/|$)/,

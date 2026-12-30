@@ -1,7 +1,9 @@
 /**
  * The browser and operating system a User-Agent names — for display
- * (the account's session list), never for behaviour: what a page
- * RENDERS differently by device goes through `deviceClassFromUserAgent`.
+ * (the account's session list), and for what a browser cannot be asked
+ * directly (that an iPhone offers web push only from the home screen,
+ * `useWebPush`). What a page RENDERS differently by device goes through
+ * `deviceClassFromUserAgent`.
  *
  * Every browser's UA borrows its neighbours' tokens: Edge, Opera and
  * Samsung Internet carry `Chrome/` and `Safari/`, Chrome carries

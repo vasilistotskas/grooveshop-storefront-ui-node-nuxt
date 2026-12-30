@@ -340,7 +340,7 @@ least N of them, so it cannot go blind silently.
   with `--shard` and put together with `--merge-reports`
   (`.claude/rules/ci-and-release.md`); e2e: `pnpm test:e2e`
 - The browser project: `pnpm build && pnpm test:browser`, after
-  `pnpm exec playwright-core install --only-shell chromium` once per
+  `pnpm exec playwright-core install chromium` once per
   Playwright version
 - Coverage floors (`coverage.thresholds` in vitest.config.mts) are measured
   on that whole unit + nuxt run, so a subset run with `--coverage` reports

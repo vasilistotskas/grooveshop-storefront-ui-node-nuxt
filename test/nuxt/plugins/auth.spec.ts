@@ -1,10 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { mockNuxtImport } from '@nuxt/test-utils/runtime'
+import { mockNuxtImport, registerEndpoint } from '@nuxt/test-utils/runtime'
+import { flushPromises } from '@vue/test-utils'
 import { effectScope, ref, type EffectScope } from 'vue'
 import authPlugin from '~/plugins/auth'
 import { setTenant } from '~~/test/helpers/tenant'
 import { setAnalyticsConsent } from '~~/test/helpers/consent'
 import { makeAllAuthSession } from '~~/test/fixtures/allauth'
+import { fakePush, removeFakePush } from '~~/test/helpers/webPush'
 
 const { gtag, metaPixel, tiktokPixel } = vi.hoisted(() => ({
   gtag: vi.fn(),
@@ -627,7 +629,7 @@ describe('auth plugin', () => {
       await nextTick()
 
       sessionUser.value = { id: 8 }
-      await nextTick()
+      await flushPromises()
 
       expect(reload.mock.calls).toEqual([[{ force: true }]])
     })
@@ -655,7 +657,7 @@ describe('auth plugin', () => {
       await nextTick()
 
       sessionUser.value = after
-      await nextTick()
+      await flushPromises()
 
       expect(reload).not.toHaveBeenCalled()
     })
@@ -670,6 +672,83 @@ describe('auth plugin', () => {
 
       expect(before()).toBe(false)
       expect(useSameShopper()()()).toBe(true)
+    })
+  })
+
+  // The subscription belongs to the browser, not to a tab, so a reload or a
+  // sign-out leaves it where it is unless it is taken back.
+  describe('this browser\'s push subscription', () => {
+    /** What Django lists for the session that asks. */
+    let devices: { current: boolean }[] = []
+    let asked: number
+
+    beforeEach(() => {
+      devices = []
+      asked = 0
+      registerEndpoint('/api/notification/push/devices', {
+        method: 'POST',
+        handler: () => {
+          asked++
+          return devices
+        },
+      })
+    })
+
+    afterEach(() => {
+      removeFakePush()
+    })
+
+    it.each([
+      ['the shopper signed out', true],
+      ['the server ended the session', false],
+    ])('is taken back when %s', async (_case, explicit) => {
+      const push = fakePush()
+      const change = await install()
+      await change(SIGNED_IN)
+      push.seed()
+
+      await change(SESSION_GONE, explicit)
+      await flushPromises()
+
+      expect(push.subscription).toBeNull()
+    })
+
+    it('does not outlast a sign-in that Django does not hold it for', async () => {
+      const push = fakePush()
+      push.seed()
+      const change = await install()
+
+      await change(SIGNED_IN)
+
+      expect(asked).toBe(1)
+      expect(push.subscription).toBeNull()
+    })
+
+    it('stays when Django says it is the signed-in session\'s', async () => {
+      const push = fakePush()
+      const held = push.seed()
+      devices = [{ current: true }]
+      const change = await install()
+
+      await change(SIGNED_IN)
+
+      expect(push.subscription).toBe(held)
+    })
+
+    it('is taken back before the page loads anew for another account', async () => {
+      const push = fakePush()
+      push.seed()
+      let heldAtReload: unknown
+      reload.mockImplementation(() => {
+        heldAtReload = push.subscription
+      })
+      sessionUser.value = { id: 7 }
+      await nextTick()
+
+      sessionUser.value = { id: 8 }
+
+      await vi.waitFor(() => expect(reload).toHaveBeenCalled())
+      expect(heldAtReload).toBeNull()
     })
   })
 

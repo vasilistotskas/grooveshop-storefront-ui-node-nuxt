@@ -57,6 +57,8 @@ const NOT_CONSENT: readonly string[] = [
   'components/Account/subscriptions/StoreEmailsList.vue',
   'components/variants/webside/Account/subscriptions/SubscriptionTopicCard.vue',
   'components/variants/webside/Account/subscriptions/StoreEmailsList.vue',
+  // This browser's own notices, on or off: a setting; the browser's question is the yes, and no offer is sent.
+  'components/Account/Notifications/PushSettings.vue',
   // The street has no number: a fact about the address.
   'components/Form/StreetInput.vue',
   'components/Checkout/DocumentChoice.vue formState.billingSameAsShipping',
