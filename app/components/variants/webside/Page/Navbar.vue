@@ -279,18 +279,6 @@ const items = computed(() => [
               <span :data-builder-text="mark.text('/label')">{{ item.label }}</span>
             </template>
             <template
-              v-if="mark.onCanvas"
-              #shop-label="{ item }"
-            >
-              <span :data-builder-text="mark.text('/label')">{{ item.label }}</span>
-            </template>
-            <template
-              v-if="mark.onCanvas"
-              #blog-label="{ item }"
-            >
-              <span :data-builder-text="mark.text('/label')">{{ item.label }}</span>
-            </template>
-            <template
               v-for="panel in panels"
               :key="panel.dropdown"
               #[`${panel.dropdown}-content`]

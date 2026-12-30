@@ -24,6 +24,7 @@ const { t } = useStoreI18n('components/Chrome/MobileMenu')
 const route = useRoute()
 const localePath = useLocalePath()
 const mark = useBuilderMark()
+const { panel, close } = usePhoneMenuPanel(open)
 const tenantStore = useTenantStore()
 const { loggedIn } = useUserSession()
 const { signIn } = useAuthLinks()
@@ -95,6 +96,8 @@ watch(() => route.fullPath, () => {
 <template>
   <USlideover
     v-model:open="open"
+    v-bind="panel"
+    :close="close"
     :unmount-on-hide="!premount"
     side="left"
     :ui="{

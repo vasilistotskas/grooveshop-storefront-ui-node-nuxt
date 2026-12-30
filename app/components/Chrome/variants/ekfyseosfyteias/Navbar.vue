@@ -50,8 +50,9 @@ const { logoLightUrl } = useTenantBranding()
 
 const MENU_ID = 'fy-mobile-menu'
 
-const open = ref(false)
 const menuButton = useTemplateRef<HTMLButtonElement>('menuButton')
+const open = usePhoneMenuOpen(menuButton, mobileLinks)
+const { node: phoneMenuNode } = usePhoneMenuPanel(open)
 
 const links = computed(() => headerItems.value ?? [])
 const mobileNavLinks = computed(() => mobileLinks.value ?? [])
@@ -229,6 +230,7 @@ onKeyStroke('Escape', () => {
     <nav
       v-show="open"
       :id="MENU_ID"
+      :data-builder-node="phoneMenuNode"
       :aria-label="t('navigation')"
       class="
         mx-auto flex w-full max-w-(--ui-container) flex-col gap-1

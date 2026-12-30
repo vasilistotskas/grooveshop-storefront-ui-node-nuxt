@@ -54,10 +54,10 @@ const NAVIGATION: NavigationItems = {
 
 /**
  * The nodes a design does not draw, each a decision of the design
- * (`<design>`), not a gap to leave. The mobile menu's own node is no mark
- * anywhere: its panel is one the preview does not open, which is also why a
- * design that keeps it in a closed panel (default, webside) draws its links
- * only once it is opened.
+ * (`<design>`), not a gap to leave. The phone menu is shut while nothing of it is
+ * picked (`usePhoneMenuOpen`), so a design that keeps it in a panel over the
+ * page (default, webside) draws no links of it:
+ * `canvasPhoneMenu.spec.ts` opens it.
  */
 const NOT_DRAWN: Record<(typeof DESIGNS)[number], readonly string[]> = {
   // The footer lists the first two columns, and every later column's links in one row.
