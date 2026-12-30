@@ -1,11 +1,11 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, onTestFinished, vi } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { effectScope, ref } from 'vue'
 import { useLoyalty } from '~/composables/useLoyalty'
 import { setTenantFeatures } from '~~/test/helpers/tenant'
 import { failWith } from '~~/test/helpers/api'
-import { makeProductPoints, makeReadingStreak } from '~~/test/fixtures/loyalty'
+import { makeProductPoints, makeReadingStreak, makeSummary } from '~~/test/fixtures/loyalty'
 
 /**
  * `useLoyalty` fetches through `useRequestApi` (it must forward the
@@ -42,11 +42,19 @@ const session = await vi.hoisted(async () => {
 })
 mockNuxtImport('useUserSession', () => () => session)
 
+/**
+ * What `serverRenderCachedData` answers: nothing in the browser, which this
+ * environment is; a test of the server render gives what it gives there.
+ */
+const render = vi.hoisted(() => ({ options: {} as { getCachedData?: () => unknown } }))
+mockNuxtImport('serverRenderCachedData', () => () => render.options)
+
 describe('useLoyalty', () => {
   beforeEach(() => {
     clearNuxtData()
     session.loggedIn.value = true
     setTenantFeatures({ loyalty: true })
+    render.options = {}
   })
 
   // Django answers 401 to a summary asked for without a session, so a
@@ -72,6 +80,38 @@ describe('useLoyalty', () => {
       expect(api.callsTo('/api/loyalty/summary')).toHaveLength(1)
       expect(data.value).toEqual(body)
       scope.stop()
+    })
+  })
+
+  // Several parts of one page read the summary.
+  describe('fetchSummary with several readers', () => {
+    const body = makeSummary({ pointsBalance: 100 })
+
+    it('asks once for two readers mounting together', async () => {
+      api.routes({ '/api/loyalty/summary': body })
+
+      const scope = effectScope()
+      onTestFinished(() => scope.stop())
+      const [first, second] = scope.run(() => [useLoyalty().fetchSummary(), useLoyalty().fetchSummary()])!
+      await flushPromises()
+
+      expect(api.callsTo('/api/loyalty/summary')).toHaveLength(1)
+      expect([first!.data.value, second!.data.value]).toEqual([body, body])
+    })
+
+    // On the server a reader that sets up after the answer came reads it from
+    // the render's payload (`serverRenderCachedData`, specified with
+    // `payloadCachedData`), not from Django again.
+    it('takes the server render\'s cached answer instead of asking', async () => {
+      render.options = { getCachedData: () => body }
+
+      const scope = effectScope()
+      onTestFinished(() => scope.stop())
+      const { data } = scope.run(() => useLoyalty().fetchSummary())!
+      await flushPromises()
+
+      expect(api.callsTo('/api/loyalty/summary')).toEqual([])
+      expect(data.value).toEqual(body)
     })
   })
 

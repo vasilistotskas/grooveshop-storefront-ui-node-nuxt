@@ -31,6 +31,7 @@ export const useLoyalty = () => {
   const requestFetch = useRequestApi()
   const loyaltyOn = useStoreFeature('loyalty')
   const { loggedIn } = useUserSession()
+  const { $i18n } = useNuxtApp()
 
   /**
    * Fetch the signed-in shopper's loyalty summary (balance, level, tier,
@@ -49,9 +50,11 @@ export const useLoyalty = () => {
         method: 'GET',
       }),
       // `enabled` blocks a fetch but never starts one when it turns
-      // true; the watch does (a sign-in on the same page). Several parts of
-      // one page read this key: one request between them.
-      { enabled: ask, watch: [ask], dedupe: 'defer', ...serverRenderCachedData() },
+      // true; the watch does (a sign-in on the same page). It asks again in
+      // another language too: Django names the reading badge in the
+      // request's. Several parts of one page read this key: one request
+      // between them.
+      { enabled: ask, watch: [ask, $i18n.locale], dedupe: 'defer', ...serverRenderCachedData() },
     )
   }
 

@@ -167,6 +167,6 @@ en:
   read: Read an article today
   badge:
     label: Show the badge “{badge}” beside my comments
-    note: Everyone who reads the comments sees it, and so that you read here often.
+    note: Everyone who reads the comments sees it, and can tell that you read here often.
     error: Your choice about the badge was not saved
 </i18n>

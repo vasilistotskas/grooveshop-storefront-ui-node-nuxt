@@ -67,7 +67,7 @@ const COPY = {
     completed: 'You finished the streak and the points were given. A new one starts tomorrow.',
     read: 'Read an article today',
     badge: 'Show the badge “Διαβάζω καθημερινά” beside my comments',
-    note: 'Everyone who reads the comments sees it, and so that you read here often.',
+    note: 'Everyone who reads the comments sees it, and can tell that you read here often.',
     href: '/en/blog',
   },
 } as const

@@ -6,6 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, h } from 'vue'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+import { flushPromises } from '@vue/test-utils'
 import { createLoyaltySettingsMock } from '~~/test/helpers/loyaltySettings'
 import { makeLoyaltySettings, makeReadingStreak } from '~~/test/fixtures/loyalty'
 import { setTenantFeatures } from '~~/test/helpers/tenant'
@@ -23,15 +24,22 @@ mockNuxtImport('useBuilderSurface', () => () => surface.value)
 // The full surface: the app's auth plugin reads it at boot.
 const session = await vi.hoisted(async () => {
   const { reactive } = await import('vue')
-  return reactive({ userId: null as number | null })
+  return reactive({
+    userId: null as number | null,
+    /** The first reading of the session failed. */
+    error: null as Error | null,
+    /** What reading it again does. */
+    read: (() => Promise.resolve()) as () => Promise<void>,
+  })
 })
 mockNuxtImport('useUserSession', () => () => ({
   loggedIn: computed(() => session.userId !== null),
   user: computed(() => (session.userId === null ? null : { id: session.userId })),
   session: computed(() => ({})),
   ready: computed(() => true),
-  error: computed(() => null),
-  fetch: () => Promise.resolve(),
+  error: computed(() => session.error),
+  status: computed(() => (session.error ? 'error' : 'success')),
+  fetch: () => session.read(),
   clear: () => Promise.resolve(),
 }))
 
@@ -63,6 +71,8 @@ beforeEach(() => {
   setTenantFeatures({ loyalty: true })
   surface.value = null
   session.userId = 7
+  session.error = null
+  session.read = () => Promise.resolve()
   api.routes({ [READ]: makeReadingStreak({ readToday: true }) })
 })
 
@@ -113,6 +123,31 @@ describe('useReadingStreak', () => {
     expect(sent()).toEqual([POSTED])
   })
 
+  it('reads again a session that could not be read, and the read counts', async () => {
+    session.userId = null
+    session.error = new Error('session unreachable')
+    session.read = () => {
+      session.userId = 7
+      session.error = null
+      return Promise.resolve()
+    }
+    const report = await openPage()
+
+    await report()
+
+    expect(sent()).toEqual([POSTED])
+  })
+
+  it('tells nothing while the session still cannot be read', async () => {
+    session.userId = null
+    session.error = new Error('session unreachable')
+    const report = await openPage()
+
+    await report()
+
+    expect(sent()).toEqual([])
+  })
+
   it('sends one for a day, however many articles are read', async () => {
     const first = await openPage()
     await first()
@@ -129,6 +164,7 @@ describe('useReadingStreak', () => {
 
     void report()
     void report()
+    await flushPromises()
 
     expect(sent()).toHaveLength(1)
   })
@@ -159,15 +195,37 @@ describe('useReadingStreak', () => {
   it.each([
     ['an unverified address', 403],
     ['a reward switched off', 404],
-  ])('stops for the visit at %s (%i), on later days too', async (_case, status) => {
+  ])('ends it for the shop\'s day at %s (%i), and asks again the next', async (_case, status) => {
     api.routes({ [READ]: failWith(status) })
     const report = await openPage()
     await expect(report()).resolves.toBeUndefined()
+    await report()
+    expect(sent()).toHaveLength(1)
     at('2026-03-11')
 
     await report()
 
-    expect(sent()).toHaveLength(1)
+    expect(sent()).toHaveLength(2)
+  })
+
+  it('keeps the next account\'s day when the one before fails late', async () => {
+    let fail!: (error: unknown) => void
+    api.routes({ [READ]: () => new Promise((_resolve, reject) => {
+      fail = reject
+    }) })
+    const report = await openPage()
+    const first = report()
+    await flushPromises()
+    const failTheFirst = fail
+    session.userId = 8
+    api.routes({ [READ]: makeReadingStreak({ readToday: true }) })
+    await report()
+
+    failTheFirst(Object.assign(new Error('500'), { statusCode: 500 }))
+    await first
+    await report()
+
+    expect(sent()).toHaveLength(2)
   })
 
   it('tries again with the next article after a failure of ours', async () => {
