@@ -59,10 +59,17 @@ overrides:
   # pins 7.8.4 exactly. Same minor, patch bump.
   'semver@>=7.0.0 <7.8.6': '>=7.8.6 <8'
 
-  # glob: GHSA-3g3m-2fjr-6pw4 (AbortSignal cancellation bypass, fixed in
-  # 14.0.2) and GHSA-qxr8-q827-836c (fixed in 14.0.6). js-beautify 2
-  # (@vue/test-utils, tests only) declares ^13. Capped <15.
-  'glob@>=9.0.0 <14.0.6': '>=14.0.6 <15'
+  # glob: GHSA-ph72-6qx5-m2gq (fixed in 15.0.5) and GHSA-w4g8-mp59-hhc3
+  # (fixed in 15.0.14), neither on the 14 line, so this crosses a declared
+  # major. @vercel/nft (Nitro's file tracer, build time) declares ^14 and is
+  # at its latest release. It calls only `glob()`, which 15 keeps: it removed
+  # the stream API and changed what a pattern ending in `/**` matches, and
+  # nft's end in a file part. The build traces the same files with it, its
+  # `glob()` for sharp's shared libraries included. js-beautify 2.0.3
+  # (@vue/test-utils, tests only) declares ^13 and loads glob from its CLI
+  # alone, which nothing runs. Remove once both declare ^15 (js-beautify 2.1.0
+  # does). Capped <16.
+  'glob@>=9.0.0 <15.0.14': '>=15.0.14 <16'
 
 allowBuilds:
   esbuild: true
@@ -92,6 +99,7 @@ allowBuilds:
 patchedDependencies:
   '@unhead/bundler@3.5.5': patches/@unhead__bundler@3.5.5.patch
   '@vue/runtime-core@3.5.48': patches/@vue__runtime-core@3.5.48.patch
+  ioredis@5.11.1: patches/ioredis@5.11.1.patch
   reka-ui@2.11.0: patches/reka-ui@2.11.0.patch
 permissions:
   '@nuxtjs/seo':

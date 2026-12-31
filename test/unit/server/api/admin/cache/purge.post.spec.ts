@@ -11,10 +11,11 @@
  * scoped purge must and must not touch.
  */
 import { readFileSync } from 'node:fs'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import handler from '~~/server/api/admin/cache/purge.post'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import handler, { PURGE_REPEAT_LIMIT_MS } from '~~/server/api/admin/cache/purge.post'
 import { builderEpochKey, readBuilderEpoch } from '~~/server/utils/builderDocumentPurge'
 import { hashedCacheKey, tenantCacheKey } from '~~/server/utils/cacheKey'
+import { CACHE_REPEAT_PAUSE_MS } from '~~/server/utils/cacheStorage'
 import { redirectEpochKey } from '~~/server/utils/redirects'
 import { clearTenantCache, getTenantConfig, tenantConfigEpoch } from '~~/server/utils/tenant'
 import { validTenantConfig } from '~~/test/fixtures/tenantConfig'
@@ -84,6 +85,14 @@ async function purge(body: Record<string, unknown>, token: string | undefined = 
 
 function remainingKeys() {
   return useStorage('cache').getKeys()
+}
+
+/** The answer of a purge whose refusals outlast its repeats. */
+async function outlasted<T>(answer: Promise<T>): Promise<T> {
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+  const settled = answer.finally(() => vi.useRealTimers())
+  await vi.advanceTimersByTimeAsync(PURGE_REPEAT_LIMIT_MS)
+  return settled
 }
 
 describe('POST /api/admin/cache/purge', () => {
@@ -321,11 +330,12 @@ describe('POST /api/admin/cache/purge', () => {
 
   it('fails the purge when the cache cannot be listed, removing nothing', async () => {
     const before = await remainingKeys()
-    vi.spyOn(useStorage(), 'getKeys').mockRejectedValueOnce(new Error('redis down'))
+    const getKeys = vi.spyOn(useStorage(), 'getKeys').mockRejectedValue(new Error('redis down'))
 
-    const response = await purge({ patterns: ['cache:nitro:handlers:pageConfig*', 'cache:nitro:routes:_:*about*'] })
+    const response = await outlasted(purge({ patterns: ['cache:nitro:handlers:pageConfig*', 'cache:nitro:routes:_:*about*'] }))
 
     expect(response.status).toBe(503)
+    getKeys.mockRestore()
     expect(await remainingKeys()).toEqual(before)
   })
 
@@ -339,13 +349,89 @@ describe('POST /api/admin/cache/purge', () => {
     expect(getKeys).toHaveBeenCalledTimes(1)
   })
 
-  it('counts a key it failed to remove as matched but not deleted', async () => {
-    vi.spyOn(useStorage(), 'removeItem').mockRejectedValueOnce(new Error('redis down'))
+  // While it reconnects the Redis client fails every command at once.
+  describe('a command Redis did not take', () => {
+    const lost = () => new Error('Stream isn\'t writeable')
+    const refused = () => Object.assign(new Error('OOM command not allowed'), { name: 'ReplyError' })
+    const about = { patterns: ['cache:nitro:routes:_:*about*'] }
+    const aboutKept = async () => (await remainingKeys()).some(key => key.includes(':about.'))
 
-    const response = await purge({ patterns: ['cache:nitro:routes:_:*about*'] })
+    afterEach(() => {
+      vi.useRealTimers()
+    })
 
-    expect(response.body).toMatchObject({ matched: 1, deleted: 0 })
-    expect(log.warn).toHaveBeenCalledWith(expect.objectContaining({ message: 'removeItem failed' }))
+    it('sends a removal again until it is taken', async () => {
+      vi.spyOn(useStorage(), 'removeItem').mockRejectedValueOnce(lost()).mockRejectedValueOnce(lost())
+
+      const response = await purge(about)
+
+      expect(response.status).toBe(200)
+      expect(response.body).toEqual({ matched: 1, deleted: 1, blocked: 0, dryRun: false })
+      expect(await aboutKept()).toBe(false)
+    })
+
+    it('lists again until the cache can be listed', async () => {
+      vi.spyOn(useStorage(), 'getKeys').mockRejectedValueOnce(lost())
+
+      const response = await purge(about)
+
+      expect(response.body).toMatchObject({ matched: 1, deleted: 1 })
+    })
+
+    it('answers 503 with what is left, and no sooner than its repeats are over', async () => {
+      const removeItem = vi.spyOn(useStorage(), 'removeItem').mockRejectedValue(lost())
+      vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+      let status: number | undefined
+      const answer = purge(about).then((response) => {
+        status = response.status
+        return response
+      })
+
+      await vi.advanceTimersByTimeAsync(PURGE_REPEAT_LIMIT_MS - CACHE_REPEAT_PAUSE_MS)
+      expect(status).toBeUndefined()
+      await vi.advanceTimersByTimeAsync(CACHE_REPEAT_PAUSE_MS)
+
+      expect(status).toBe(503)
+      expect((await answer).body).toMatchObject({ data: { matched: 1, deleted: 0, blocked: 0, keysLeft: 1, epochsLeft: [] } })
+      expect(removeItem).toHaveBeenCalledTimes(PURGE_REPEAT_LIMIT_MS / CACHE_REPEAT_PAUSE_MS + 1)
+      expect(log.warn).toHaveBeenCalledWith(expect.objectContaining({ message: 'Incomplete', keysLeft: 1 }))
+    })
+
+    it('does not send again what Redis itself refused', async () => {
+      const removeItem = vi.spyOn(useStorage(), 'removeItem').mockRejectedValue(refused())
+
+      const response = await purge(about)
+
+      expect(response.status).toBe(503)
+      expect(removeItem).toHaveBeenCalledOnce()
+    })
+
+    it.each([
+      ['tenantConfig', { patterns: ['cache:nitro:routes:_:*about*'], host: WEBSIDE, tenantConfig: true }],
+      ['redirect', { patterns: ['cache:nitro:functions:redirectMap*'], host: WEBSIDE }],
+      ['builder', { builderDocuments: ['theme'], host: WEBSIDE }],
+    ])('sends the %s epoch write again until it is taken', async (_epoch, body) => {
+      const setItem = vi.spyOn(useStorage(), 'setItem').mockRejectedValueOnce(lost())
+
+      const response = await purge(body)
+
+      expect(response.status).toBe(200)
+      expect(setItem).toHaveBeenCalledTimes(2)
+    })
+
+    it.each([
+      ['tenantConfig', { patterns: ['cache:nitro:routes:_:*about*'], host: WEBSIDE, tenantConfig: true }],
+      ['redirect', { patterns: ['cache:nitro:functions:redirectMap*', 'cache:nitro:routes:_:*about*'], host: WEBSIDE }],
+      ['builder', { patterns: ['cache:nitro:routes:_:*about*'], builderDocuments: ['theme'], host: WEBSIDE }],
+    ])('removes the keys and answers 503 when the %s epoch cannot be written', async (epoch, body) => {
+      vi.spyOn(useStorage(), 'setItem').mockRejectedValue(refused())
+
+      const response = await purge(body)
+
+      expect(response.status).toBe(503)
+      expect(response.body).toMatchObject({ data: { keysLeft: 0, epochsLeft: [epoch] } })
+      expect(await aboutKept()).toBe(false)
+    })
   })
 
   it('counts a key once when two patterns both claim it', async () => {

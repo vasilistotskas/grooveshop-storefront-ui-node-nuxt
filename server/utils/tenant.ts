@@ -70,8 +70,8 @@ async function syncEpoch(domain: string) {
     if (known && known.value !== value) forgetTenant(domain)
   }
   catch (error) {
-    // The shared storage is down: keep serving the copy the TTL bounds.
-    log.warn({
+    // The shared storage is down: keep serving the copy the TTL bounds. Asked every EPOCH_CHECK_MS for each store.
+    warnRepeating(`tenant-epoch:${domain}`, error, {
       tag: 'tenant',
       message: 'tenant epoch unreadable, keeping the cached configs',
       domain,
@@ -94,6 +94,8 @@ export function tenantConfigEpoch(host: string): string {
  * omitted) within EPOCH_CHECK_MS, and keys what it renders next under a
  * new epoch. Called by the cache purge endpoint BEFORE it evicts rendered
  * pages, so a page re-rendered after the purge reads the new features.
+ * It may be sent twice (`throughReconnect`): a second epoch moves the pods
+ * again, and nothing counts the moves.
  */
 export async function invalidateTenantConfigs(host?: string) {
   const domain = host ? tenantHostOf(host) : undefined

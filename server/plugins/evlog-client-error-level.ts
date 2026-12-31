@@ -14,15 +14,8 @@ import { defineNitroPlugin } from 'nitropack/runtime'
  * config); 5xx stays `error`. Uses evlog's documented
  * `useLogger(event).setLevel()` on the request's wide-event logger, called
  * inside Nitro's `error` hook — which fires before the wide event is emitted
- * at request end, so the downgraded level takes effect. `isClientError` is
- * auto-imported from `server/utils/httpStatus`.
- *
- * One 4xx is exempt: a response that failed its own schema. `parseDataAs`
- * raises those as 422, so `isClientError` matched and the wide event was
- * downgraded — filing a Django/`shared/openapi` contract drift, which is
- * our fault and breaks the page for the shopper, as though the shopper had
- * sent something malformed. `isResponseContractError` is auto-imported
- * from `server/utils/parser`.
+ * at request end, so the downgraded level takes effect. Which level a failure
+ * gets is `errorLevel`'s rule (`server/utils/httpStatus`).
  *
  * A request its client closed is a 499 by the time this hook reads it, in
  * every route (`server/early-plugins/client-abort-status.ts`), so it is a
@@ -32,8 +25,7 @@ export default defineNitroPlugin((nitroApp) => {
   nitroApp.hooks.hook('error', (error, { event }) => {
     // useLogger throws if evlog's request logger isn't initialised (an error
     // raised before the evlog plugin ran). Guard on it being present.
-    if (!event?.context.log || !isClientError(error)) return
-    if (isResponseContractError(error)) return
+    if (!event?.context.log || errorLevel(error) !== 'warn') return
     useLogger(event).setLevel('warn')
   })
 })

@@ -153,16 +153,24 @@ export function builderEpochOf(event: Pick<RequestEvent, 'context'>): Promise<st
  * Starts watching a store for a builder purge. The returned function says
  * whether one landed since: a render that read records before the purge
  * dropped them must not store its answer (`builder-render-epoch` for pages,
- * `navigation.get` for the menus). Storage that cannot be read never fails the
- * render (the page cache itself renders on when it cannot read): a start that
- * cannot be read is not tracked (nothing is reported), and an answer that
- * cannot be compared reports a purge, since one may have landed unseen.
+ * `navigation.get` for the menus).
+ *
+ * Storage that cannot be read never fails the render (the page cache itself
+ * renders on when it cannot read). A start that was read and an answer that
+ * cannot be compared report a purge, since one may have landed unseen. A start
+ * that was not read reports one only if the storage answers at the end: it came
+ * back, and a purge may have landed meanwhile. While it stays away nothing is
+ * reported: the answer cannot be stored, and refusing it would make Nitro
+ * render again for each request that shared the render (`no-store` is not
+ * shared), for every page as long as Redis is away.
  */
 export async function watchBuilderEpoch(event: Pick<RequestEvent, 'context'>): Promise<() => Promise<boolean>> {
   const started = await builderEpochOf(event)
-  if (started === undefined) return async () => false
   const host = requestTenantHost(event)
-  return async () => await epochOrUndefined(host) !== started
+  return async () => {
+    const answered = await epochOrUndefined(host)
+    return started === undefined ? answered !== undefined : answered !== started
+  }
 }
 
 /** The store's builder epoch, or `undefined` when the shared storage cannot be read. */
@@ -171,7 +179,8 @@ async function epochOrUndefined(host: string): Promise<string | undefined> {
     return await readBuilderEpoch(host)
   }
   catch (error) {
-    log.warn({
+    // Every page render and builder read asks, so an outage of the storage would say it once for each.
+    warnRepeating(`builder-epoch:${host}`, error, {
       tag: 'builder-epoch',
       message: 'builder epoch unreadable, the render goes on',
       host,
@@ -192,6 +201,9 @@ async function epochOrUndefined(host: string): Promise<string | undefined> {
  *
  * The record reads are keyed on this epoch (`recordCacheKey`), so a render
  * that starts after the write never joins a read begun before it.
+ *
+ * It may be sent twice (`throughReconnect`): every call writes a value no
+ * reader holds, and an epoch is only compared for equality, never counted.
  */
 export async function moveBuilderEpoch(host: string): Promise<void> {
   await useStorage('cache').setItem(builderEpochKey(host), randomUUID())

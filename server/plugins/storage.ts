@@ -333,21 +333,33 @@ const RECONNECT_MAX_DELAY_MS = 2000
  * its AOF: on 2026-09-23 a routine Redis restart left both storefront
  * pods without a cache for 54 minutes, until a deploy replaced them.
  *
- * Failing fast is still the rule, but per REQUEST, not per connection:
- * `maxRetriesPerRequest` flushes queued commands with an error, so a
- * request falls through to an uncached render instead of waiting, while
- * the client keeps reconnecting in the background with capped backoff.
+ * Failing fast is still the rule, but per REQUEST, not per connection
+ * (`createRedisDriver`): a request falls through to an uncached render
+ * instead of waiting, while the client keeps reconnecting in the background
+ * with capped backoff.
  */
 export function redisReconnectDelay(times: number): number {
   return Math.min(times * 200, RECONNECT_MAX_DELAY_MS)
 }
 
 /**
- * Creates the Redis cache driver. The unstorage redis driver passes these
- * options to ioredis.
+ * Creates the Redis cache driver and connects it. The unstorage redis driver
+ * passes these options to ioredis.
+ *
+ * No command waits for a connection (one that must not be lost is sent again by
+ * its caller, `throughReconnect`). One already sent when the connection is
+ * lost or goes silent (`socketTimeout`) fails there and then
+ * (`maxRetriesPerRequest`), and one made while there is no connection fails at
+ * once (`enableOfflineQueue`): a request waits `REDIS_SILENCE_LIMIT_MS` at
+ * most, once, and renders without the cache until the client is back. With
+ * ioredis's queue and retries a command waited through several of those limits,
+ * and one already sent for as long as Redis stayed silent.
+ *
+ * ioredis starts the `socketTimeout` clock when a command is written and stops
+ * it when nothing is left to answer, so an idle connection is left alone.
  */
-function createRedisDriver({ host, port, ttl, base, db, password }: RedisDriverOptions): Driver {
-  return withoutNonPositiveTtlWrites(withCompressedValues(redisDriver({
+export async function createRedisDriver({ host, port, ttl, base, db, password }: RedisDriverOptions): Promise<Driver> {
+  const driver = redisDriver({
     base,
     host,
     port,
@@ -359,15 +371,23 @@ function createRedisDriver({ host, port, ttl, base, db, password }: RedisDriverO
     ...(db !== undefined && { db }),
     ...(password && { password }),
     lazyConnect: true,
-    // Commands waiting on a dead connection fail after 3 reconnect
-    // attempts, so a request degrades to an uncached render quickly.
-    maxRetriesPerRequest: 3,
+    connectTimeout: REDIS_SILENCE_LIMIT_MS,
+    socketTimeout: REDIS_SILENCE_LIMIT_MS,
+    maxRetriesPerRequest: 0,
+    enableOfflineQueue: false,
     retryStrategy: redisReconnectDelay,
     reconnectOnError: (err: Error) => {
       const recoverableErrors = ['READONLY', 'ECONNRESET']
       return recoverableErrors.some(e => err.message.includes(e))
     },
-  })))
+  })
+  const client = driver.getInstance!()
+  // ioredis says it again on every attempt to reconnect.
+  client.on('error', (error: Error) => warnRepeating('redis-connection', error, { tag: 'cache', message: `Redis connection: ${error.message}` }))
+  // Connected before the mount, or the first commands would be refused. A
+  // connection that fails here goes on being retried by the client.
+  await client.connect().catch(() => {})
+  return withoutNonPositiveTtlWrites(withCompressedValues(driver))
 }
 
 /**
@@ -379,7 +399,8 @@ async function testRedisConnection(host: string, port: number, db?: number, pass
     socket: {
       host,
       port,
-      connectTimeout: 5000,
+      connectTimeout: REDIS_SILENCE_LIMIT_MS,
+      socketTimeout: REDIS_SILENCE_LIMIT_MS,
       reconnectStrategy: (retries) => {
         if (retries > 3) return false
         return Math.min(retries * 100, 3000)
@@ -401,9 +422,9 @@ async function testRedisConnection(host: string, port: number, db?: number, pass
   }
   finally {
     try {
-      await client.disconnect()
+      client.destroy()
     }
-    catch { /* ignore disconnect errors */ }
+    catch { /* already closed */ }
   }
 }
 
@@ -437,7 +458,7 @@ function scheduleBuildCacheSweep(opts: {
   const timer = setTimeout(() => {
     void (async () => {
       const client = createClient({
-        socket: { host, port, connectTimeout: 5000, reconnectStrategy: false },
+        socket: { host, port, connectTimeout: REDIS_SILENCE_LIMIT_MS, socketTimeout: REDIS_SILENCE_LIMIT_MS, reconnectStrategy: false },
         database: db,
         ...(password && { password }),
       })
@@ -468,9 +489,9 @@ function scheduleBuildCacheSweep(opts: {
       }
       finally {
         try {
-          await client.disconnect()
+          client.destroy()
         }
-        catch { /* ignore disconnect errors */ }
+        catch { /* already closed */ }
       }
     })()
   }, SWEEP_DELAY_MS)
@@ -544,7 +565,11 @@ export default defineNitroPlugin(async (nitroApp) => {
     }
 
     const base = cacheNamespace(config.app?.buildId)
-    const driver = createRedisDriver({ host: redisHost, port: redisPort, ttl: redisTTL, base, db: redisDB, password: redisPassword })
+    const driver = await createRedisDriver({ host: redisHost, port: redisPort, ttl: redisTTL, base, db: redisDB, password: redisPassword })
+    if (closed) {
+      await driver.dispose?.()
+      return
+    }
     await storage.unmount(CACHE_MOUNT_POINT).catch(() => {})
     storage.mount(CACHE_MOUNT_POINT, driver)
     log.info('cache', `Redis driver mounted at '${CACHE_MOUNT_POINT}' (${redisHost}:${redisPort} db=${redisDB}, TTL: ${redisTTL}s, keyspace: ${base})`)

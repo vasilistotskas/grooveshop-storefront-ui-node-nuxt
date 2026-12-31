@@ -30,6 +30,8 @@ export interface Storefront {
   url: (design: Design, path: string, under?: string) => string
   /** What the server sends for `path`, without a browser to draw it. */
   request: (design: Design, path: string, headers?: Record<string, string>, init?: Parameters<typeof requestAs>[3]) => Promise<HostResponse>
+  /** Sends the server a signal, for a `preload` that listens to one. */
+  signal: (name: NodeJS.Signals) => void
   stop: () => Promise<void>
 }
 
@@ -37,9 +39,10 @@ export interface Storefront {
  * `preload` is a module the server loads before it starts, to change what it runs without changing the build.
  * `upstream` is the Django behind it, `gateway` the address of the agent gateway (none answers by default).
  * `channel` is the Chromium to open it in: by default the headless shell, or `chromium` for the whole browser in its
- * new headless mode, which alone can show a notification.
+ * new headless mode, which alone can show a notification. `env` is added to the server's variables, and `onLine` is
+ * given every line it writes.
  */
-export async function startStorefront({ preload, upstream = browserStoreUpstream, gateway = 'http://127.0.0.1:1', channel }: { preload?: URL, upstream?: FakeDjangoHandler, gateway?: string, channel?: 'chromium' } = {}): Promise<Storefront> {
+export async function startStorefront({ preload, upstream = browserStoreUpstream, gateway = 'http://127.0.0.1:1', channel, env, onLine }: { preload?: URL, upstream?: FakeDjangoHandler, gateway?: string, channel?: 'chromium', env?: Record<string, string>, onLine?: (line: string) => void } = {}): Promise<Storefront> {
   if (!existsSync(SERVER)) throw new Error(`No production build at ${SERVER}: run \`pnpm build\` first`)
 
   const django = await startFakeDjango(upstream)
@@ -62,6 +65,7 @@ export async function startStorefront({ preload, upstream = browserStoreUpstream
       NUXT_PUBLIC_MEDIA_STREAM_ORIGIN: pictures,
       NUXT_PUBLIC_MEDIA_STREAM_PATH: pictures,
       NUXT_PUBLIC_MAPS_TILE_JSON_URL: `${pictures}/tiles.json`,
+      ...env,
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   })
@@ -71,6 +75,7 @@ export async function startStorefront({ preload, upstream = browserStoreUpstream
   for (const input of [server.stdout, server.stderr]) {
     createInterface({ input }).on('line', (line) => {
       output += `${line}\n`
+      onLine?.(line)
       const [, port] = line.match(/^Listening on http:\/\/127\.0\.0\.1:(\d+)/) ?? []
       if (port) listening.resolve(Number(port))
       // evlog writes one JSON line an event: an answer of the fake Django the storefront refuses is an error here.
@@ -111,6 +116,7 @@ export async function startStorefront({ preload, upstream = browserStoreUpstream
     browser,
     url: (design, path, under) => `http://${under ? `${under}.` : ''}${hostOf(design)}:${port}${path}`,
     request: (design, path, headers, init) => requestAs(new URL(path, `http://127.0.0.1:${port}`), hostOf(design), { ...BROWSER_ACCEPT, ...headers }, init),
+    signal: (name) => { server.kill(name) },
     stop,
   }
 }

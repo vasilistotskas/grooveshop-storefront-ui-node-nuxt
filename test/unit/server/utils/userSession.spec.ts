@@ -49,8 +49,11 @@ const keepUser = (event: RequestEvent) => writeUserSession(event, session => ({ 
 const expire = (event: RequestEvent) => endUserSession(event, 'expired')
 const pass = (ms: number) => vi.setSystemTime(Date.now() + ms)
 
+/** Each test starts an hour after the last: an error written a minute ago is not written again. */
+let startedAt = NOW.getTime()
+
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['Date'], now: NOW })
+  vi.useFakeTimers({ toFake: ['Date'], now: startedAt += 3_600_000 })
 })
 afterEach(() => {
   vi.useRealTimers()
@@ -267,7 +270,7 @@ describe.each([
   ['never answers', () => new Promise<never>(() => {})],
 ])('when the storage %s', (_how, answer) => {
   beforeEach(() => {
-    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'], now: NOW })
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'], now: startedAt })
     testSession.set(ANNA)
     vi.spyOn(useStorage(), 'getItem').mockImplementation(answer)
     vi.spyOn(useStorage(), 'setItem').mockImplementation(answer)
@@ -295,6 +298,25 @@ describe.each([
     expect(await inTime(whileSessionMayChange(sent('POST').event, async () => 'changed'))).toBe('changed')
   })
 
+  it('each note that fails is written as an error once a minute, not once a request', async () => {
+    const ask = async () => {
+      await inTime(sessionJudgedIn(sent().event))
+      await inTime(whileSessionMayChange(sent('POST').event, async () => 'changed'))
+      await inTime(signOut())
+      testSession.set(ANNA)
+    }
+    const written = () => log.error.mock.calls.map(([line]) => (line as { action: string }).action).sort()
+    const each = ['session:change-unread', 'session:change-unwritten', 'session:ending-unread', 'session:ending-unwritten']
+
+    await ask()
+    await ask()
+    expect(written()).toEqual(each)
+
+    await vi.advanceTimersByTimeAsync(60_000)
+    await ask()
+    expect(written()).toEqual([...each, ...each].sort())
+  })
+
   it('a refused token is taken at its word: nothing says that it was replaced', async () => {
     expect(await inTime(sessionJudgedIn(sent().event))).toBeNull()
   })
@@ -304,6 +326,21 @@ describe.each([
 
     expect(await inTime(keepUser(event))).toBe(false)
     expect(sessionCookies(event)).toEqual([])
+  })
+})
+
+describe('a note that meets a reconnecting Redis', () => {
+  beforeEach(() => testSession.set(ANNA))
+
+  it('of a session\'s end is written once the client takes it, so a late answer still loses to it', async () => {
+    const late = sent()
+    vi.spyOn(useStorage(), 'setItem').mockRejectedValueOnce(new Error('Stream isn\'t writeable'))
+
+    await signOut()
+
+    testSession.set(ANNA)
+    expect(await lateAnswer(late, keepUser)).toBe(false)
+    expect(log.error).not.toHaveBeenCalled()
   })
 })
 
@@ -318,8 +355,9 @@ describe('a note of a change of the session', () => {
     const storage = useStorage()
     const write = storage.setItem.bind(storage)
     let writes = 0
+    // Redis's own refusal, which is not asked again.
     vi.spyOn(storage, 'setItem').mockImplementation(async (...note) => {
-      if (++writes === failing) throw new Error('redis is down')
+      if (++writes === failing) throw Object.assign(new Error('OOM command not allowed'), { name: 'ReplyError' })
       return write(...note)
     })
     const seen: boolean[] = []
