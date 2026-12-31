@@ -34,6 +34,11 @@ import { createError, defineEventHandler, readValidatedBody } from 'nuxt/server'
  *     dryRun: boolean
  *   }
  *
+ * A removal or an epoch write that did not reach Redis is sent again for
+ * `PURGE_REPEAT_LIMIT_MS`. One that still did not makes the answer a 503 whose
+ * `data` adds `keysLeft` and `epochsLeft`, never a 200: Django keeps the pages
+ * and builder documents it queued only for an answer that is not one.
+ *
  * Notes:
  *   - Patterns may be supplied either with or without the unstorage
  *     mount prefix (`cache:`). Both forms are accepted; the `cache:`
@@ -51,6 +56,19 @@ const PROTECTED_FRAGMENTS = [
   'circuit_breaker:',
   'bull:',
 ] as const
+
+/** How long Django waits for the answer (`request_purge`, `core/cache/nuxt.py`). */
+const DJANGO_PURGE_TIMEOUT_MS = 5_000
+
+/** What the rest of a purge and the way back take of that. */
+const PURGE_ANSWER_MARGIN_MS = 500
+
+/**
+ * How long after it arrived a purge still sends again what Redis did not take.
+ * An attempt that starts just before this fails within
+ * `REDIS_SILENCE_LIMIT_MS`, so Django still hears the answer.
+ */
+export const PURGE_REPEAT_LIMIT_MS = DJANGO_PURGE_TIMEOUT_MS - REDIS_SILENCE_LIMIT_MS - PURGE_ANSWER_MARGIN_MS
 
 const bodySchema = z.object({
   patterns: z.array(z.string().min(1)).max(64).default([]),
@@ -115,6 +133,7 @@ export default defineEventHandler(async (event) => {
 
   const body = await readValidatedBody(event, bodySchema)
   const started = performance.now()
+  const repeatUntil = Date.now() + PURGE_REPEAT_LIMIT_MS
   const storage = useStorage('cache')
   // As the keys name the store (`requestTenantHost`), whatever case the
   // caller sends it in.
@@ -124,9 +143,25 @@ export default defineEventHandler(async (event) => {
   // moves to a new cache epoch, so a page re-rendered after this purge sees
   // the store's new features. A platform-wide purge (no host) does it for
   // every store. Any other purge leaves both alone.
-  if (!body.dryRun && body.tenantConfig) await invalidateTenantConfigs(host)
+  // What did not reach Redis however often it was sent. The purge goes on with
+  // the rest, then fails.
+  let keysLeft = 0
+  const epochsLeft: string[] = []
+  let lastFailure: unknown
+
+  async function moveEpoch(epoch: string, move: () => Promise<void>): Promise<void> {
+    try {
+      await throughReconnect(move, repeatUntil)
+    }
+    catch (error) {
+      epochsLeft.push(epoch)
+      lastFailure = error
+    }
+  }
+
+  if (!body.dryRun && body.tenantConfig) await moveEpoch('tenantConfig', () => invalidateTenantConfigs(host))
   // Before the map is dropped, so a read in flight cannot put the old one back.
-  if (!body.dryRun && host) await moveRedirectEpoch(host, body.patterns)
+  if (!body.dryRun && host) await moveEpoch('redirect', () => moveRedirectEpoch(host, body.patterns))
 
   let matched = 0
   let deleted = 0
@@ -143,7 +178,7 @@ export default defineEventHandler(async (event) => {
     ...body.patterns.map(patternToMatcher),
     ...builderRecordDataMatchers(body.builderDocuments),
   ])
-  if (!body.dryRun && host && body.builderDocuments.length > 0) await moveBuilderEpoch(host)
+  if (!body.dryRun && host && body.builderDocuments.length > 0) await moveEpoch('builder', () => moveBuilderEpoch(host))
   await purgeMatching(builderDocumentMatchers(body.builderDocuments))
 
   async function purgeMatching(matchers: PurgeMatcher[]): Promise<void> {
@@ -158,7 +193,7 @@ export default defineEventHandler(async (event) => {
     // nothing as done.
     let keys: string[]
     try {
-      keys = await storage.getKeys()
+      keys = await throughReconnect(() => storage.getKeys(), repeatUntil)
     }
     catch (error) {
       throw createError({
@@ -199,25 +234,22 @@ export default defineEventHandler(async (event) => {
     // one round trip per key.
     for (let start = 0; start < doomed.length; start += CACHE_KEY_BATCH) {
       const batch = doomed.slice(start, start + CACHE_KEY_BATCH)
-      const results = await Promise.allSettled(batch.map(key => storage.removeItem(key)))
-      results.forEach((result, index) => {
+      const results = await Promise.allSettled(batch.map(key => throughReconnect(() => storage.removeItem(key), repeatUntil)))
+      for (const result of results) {
         if (result.status === 'fulfilled') {
           deleted += 1
-          return
+          continue
         }
-        log.warn({
-          tag: 'cache-purge',
-          message: 'removeItem failed',
-          key: batch[index],
-          error: result.reason instanceof Error ? result.reason.message : String(result.reason),
-        })
-      })
+        keysLeft += 1
+        lastFailure = result.reason
+      }
     }
   }
 
-  log.info({
+  const complete = keysLeft === 0 && epochsLeft.length === 0
+  log[complete ? 'info' : 'warn']({
     tag: 'cache-purge',
-    message: 'Completed',
+    message: complete ? 'Completed' : 'Incomplete',
     patterns: body.patterns,
     builderDocuments: body.builderDocuments,
     host: host ?? null,
@@ -227,7 +259,16 @@ export default defineEventHandler(async (event) => {
     skippedForeignTenant,
     dryRun: body.dryRun,
     durationMs: Math.round(performance.now() - started),
+    ...(!complete && { keysLeft, epochsLeft, error: lastFailure instanceof Error ? lastFailure.message : String(lastFailure) }),
   })
+
+  if (!complete) {
+    throw createError({
+      status: 503,
+      statusText: 'The cache purge is incomplete',
+      data: { matched, deleted, blocked, keysLeft, epochsLeft },
+    })
+  }
 
   return { matched, deleted, blocked, dryRun: body.dryRun }
 })

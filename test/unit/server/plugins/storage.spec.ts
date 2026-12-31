@@ -19,6 +19,7 @@ import plugin, {
   withCompressedValues,
   withoutNonPositiveTtlWrites,
 } from '~~/server/plugins/storage'
+import { REDIS_SILENCE_LIMIT_MS } from '~~/server/utils/cacheStorage'
 import { log, runNitroPlugin, setRuntimeConfig, useStorage } from '~~/test/helpers/nitro'
 
 const redis = vi.hoisted(() => ({
@@ -27,7 +28,7 @@ const redis = vi.hoisted(() => ({
   /** How the next client behaves; each test sets it. */
   /** The driver the plugin was handed, as Redis would hold it. */
   stored: undefined as import('unstorage').Driver | undefined,
-  next: {} as { ping?: () => Promise<string>, lock?: string | null, keys?: string[] },
+  next: {} as { ping?: () => Promise<string>, lock?: string | null, keys?: string[], connect?: () => Promise<void> },
 }))
 
 vi.mock('redis', () => ({
@@ -38,7 +39,7 @@ vi.mock('redis', () => ({
       on: vi.fn(),
       connect: vi.fn(async () => {}),
       ping: vi.fn(ping ?? (async () => 'PONG')),
-      disconnect: vi.fn(async () => {}),
+      destroy: vi.fn(),
       set: vi.fn(async () => lock),
       scan: vi.fn(async () => ({ cursor: '0', keys })),
       unlink: vi.fn(async (doomed: string[]) => doomed.length),
@@ -52,7 +53,8 @@ vi.mock('unstorage/drivers/redis', async () => {
   const { default: memoryDriver } = await import('unstorage/drivers/memory')
   return {
     default: (options: Record<string, unknown>) => {
-      redis.stored = { ...memoryDriver(), name: 'redis', options }
+      const client = { on: vi.fn(), connect: vi.fn(redis.next.connect ?? (async () => {})) }
+      redis.stored = { ...memoryDriver(), name: 'redis', options, getInstance: () => client, dispose: vi.fn() }
       return redis.stored
     },
   }
@@ -475,9 +477,10 @@ describe('the storage plugin', () => {
       ttl: 86400,
       db: 3,
       lazyConnect: true,
-      maxRetriesPerRequest: 3,
+      connectTimeout: REDIS_SILENCE_LIMIT_MS,
       retryStrategy: redisReconnectDelay,
     })
+    expect(redis.clients[0]?.options.socket).toMatchObject({ connectTimeout: REDIS_SILENCE_LIMIT_MS, socketTimeout: REDIS_SILENCE_LIMIT_MS })
   })
 
   it('compresses what the Redis mount stores, invisibly to the cache callers', async () => {
@@ -588,7 +591,24 @@ describe('the storage plugin', () => {
     expect(cacheDriver()).toBeUndefined()
   })
 
+  it('lets go of the Redis driver when the server closes while it connects', async () => {
+    setRuntimeConfig({ cacheBase: 'redis' })
+    const connection = Promise.withResolvers<undefined>()
+    const connect = vi.fn(() => connection.promise)
+    redis.next = { connect }
+    const nitroApp = await runNitroPlugin(plugin)
+    await vi.waitFor(() => expect(connect).toHaveBeenCalled())
+
+    await nitroApp.hooks.callHook('close')
+    connection.resolve(undefined)
+
+    await vi.waitFor(() => expect(redis.stored?.dispose).toHaveBeenCalledOnce())
+    expect(cacheDriver()).toBeUndefined()
+  })
+
   describe('the post-deploy sweep', () => {
+    const limited = { connectTimeout: REDIS_SILENCE_LIMIT_MS, socketTimeout: REDIS_SILENCE_LIMIT_MS }
+
     async function bootAndWaitForSweep() {
       vi.useFakeTimers({ toFake: ['setTimeout'] })
       setRuntimeConfig({ cacheBase: 'redis' })
@@ -598,7 +618,7 @@ describe('the storage plugin', () => {
       await vi.advanceTimersByTimeAsync(59_000)
       expect(redis.clients).toHaveLength(1)
       await vi.advanceTimersByTimeAsync(1_000)
-      await vi.waitFor(() => expect(redis.clients[1]?.disconnect).toHaveBeenCalled())
+      await vi.waitFor(() => expect(redis.clients[1]?.destroy).toHaveBeenCalled())
       return redis.clients[1]!
     }
 
@@ -607,6 +627,7 @@ describe('the storage plugin', () => {
 
       const sweeper = await bootAndWaitForSweep()
 
+      expect(sweeper.options.socket).toMatchObject(limited)
       expect(sweeper.set).toHaveBeenCalledWith(`cache:sweep:${BUILD_ID}`, '1', { NX: true, EX: 900 })
       expect(sweeper.unlink).toHaveBeenCalledWith([PREVIOUS_BUILD_KEY])
     })
