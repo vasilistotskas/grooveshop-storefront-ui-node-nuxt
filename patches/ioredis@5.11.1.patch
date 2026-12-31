@@ -1,0 +1,26 @@
+Local fix to ioredis 5.11.1's built files. Drop it with the move to ioredis 6,
+which unstorage's redis driver does not take yet (its peer range is ^5.4.2).
+
+The `socketTimeout` clock of a command outlived the connection it was sent on:
+a connection that closed with a command waiting (a Redis restart) left it
+running, and it destroyed the next, healthy connection one `socketTimeout`
+later (storefront #1023). Upstream fixed it in 6.0.0 ("clear stale socket
+timeout on reconnect", redis/ioredis#2148).
+`test/unit/server/plugins/storage-silent-redis.spec.ts` checks it.
+
+diff --git a/built/redis/event_handler.js b/built/redis/event_handler.js
+index ba8b1dc27e4752be9dafd10f109d3c1d524d2f1f..dbcdc4a0fa6e44fa452df3bc36986ac0c3171258 100644
+--- a/built/redis/event_handler.js
++++ b/built/redis/event_handler.js
+@@ -161,6 +161,11 @@ function closeHandler(self) {
+     return function () {
+         const prevStatus = self.status;
+         self.setStatus("close");
++        // The timeout belongs to the stream that just closed and must not survive reconnect.
++        if (self.socketTimeoutTimer !== undefined) {
++            clearTimeout(self.socketTimeoutTimer);
++            self.socketTimeoutTimer = undefined;
++        }
+         if (self.commandQueue.length) {
+             abortIncompletePipelines(self.commandQueue);
+         }
