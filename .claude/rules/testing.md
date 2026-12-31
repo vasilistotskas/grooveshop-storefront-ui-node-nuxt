@@ -312,6 +312,14 @@ shopper signs in, signs out or changes account, in every design, then lets it
 come: the browser stays with whoever the shopper chose last. A new route that
 writes the session gets its call in `CHANGES`, and its Django path in `HELD`.
 
+## The renamed-session check
+
+`test/browser/renamedSession.spec.ts` has Django give a signed-in session a new
+name on its first read, as after a key replacement, in every design: on a page of
+the cache and on ones the server draws the shopper stays signed in, no read
+brings the old name, and the page's answer carries the last name once. An allauth
+read added to a page load beside the session's fails it.
+
 ## The counted-sign-up check
 
 `test/browser/signupCounted.spec.ts` signs up in every design with stand-ins for
