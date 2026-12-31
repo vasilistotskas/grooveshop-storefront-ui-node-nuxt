@@ -12,10 +12,10 @@
  * away. If a read fails the route fails instead of answering a menu that
  * would hide the wrong links, and a failure is never cached.
  *
- * A render that read records before a builder purge dropped them is answered
- * `no-store` and so not stored (`watchBuilderEpoch`), as a page is: the purge
- * names the group when a linked record changes, and the next render must read
- * Django.
+ * A render that may have read records before a builder purge dropped them is
+ * answered `no-store` and so not stored (`watchBuilderEpoch`, which says when a
+ * storage that cannot be read counts), as a page is: the purge names the group
+ * when a linked record changes, and the next render must read Django.
  *
  * The store's own sections around its header and its footer (`headerAbove`,
  * `footerBelow`, ...) hold data too: a
