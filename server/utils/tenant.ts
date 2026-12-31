@@ -70,8 +70,8 @@ async function syncEpoch(domain: string) {
     if (known && known.value !== value) forgetTenant(domain)
   }
   catch (error) {
-    // The shared storage is down: keep serving the copy the TTL bounds.
-    log.warn({
+    // The shared storage is down: keep serving the copy the TTL bounds. Asked every EPOCH_CHECK_MS for each store.
+    warnRepeating(`tenant-epoch:${domain}`, error, {
       tag: 'tenant',
       message: 'tenant epoch unreadable, keeping the cached configs',
       domain,

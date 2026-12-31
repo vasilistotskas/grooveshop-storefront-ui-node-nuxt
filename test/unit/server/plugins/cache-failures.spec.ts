@@ -64,6 +64,15 @@ describe('server/plugins/cache-failures', () => {
     expect(log.warn.mock.calls).toEqual([[warning({ cache: 'nitro/functions:builderTheme' })]])
   })
 
+  it.each([
+    ['nuxt:icon', '/cache:nuxt:icon:lucide_heart.json'],
+    ['ai-ready:llms-txt-files', '/cache:ai-ready:llms-txt-files:store.json'],
+  ])('takes a module\'s own cache, %s, for one of Nitro\'s', async (cache, key) => {
+    await expect(inRequest(() => useStorage().getItem(key))).resolves.toBeNull()
+
+    expect(log.warn.mock.calls).toEqual([[warning({ cache })]])
+  })
+
   it('takes a failed write of Nitro as an entry not kept', async () => {
     await expect(inRequest(() => useStorage().setItem(keyOf('redirectMap'), {}))).resolves.toBeUndefined()
 

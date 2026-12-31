@@ -1,8 +1,11 @@
 import type { H3Event } from 'h3'
 import { defineNitroPlugin, useEvent, useStorage } from 'nitropack/runtime'
 
-/** A key of Nitro's cache as it hands it to `useStorage()`, `/cache:<group>:<name>:<key>.json`: the group and name are the cache's. */
-const NITRO_ENTRY = /^\/cache:(nitro\/[^:]+:[^:]+):/
+/**
+ * A key of Nitro's cache as it hands it to `useStorage()`, `/cache:<group>:<name>:<key>.json`: the group and name are the
+ * cache's, Nitro's own (`nitro/handlers`) or a module's (`nuxt:icon`). A key of ours, or of the purge, has no leading `/`.
+ */
+const NITRO_ENTRY = /^\/cache:([^:]+:[^:]+):/
 
 /** The request in progress, if there is one (`experimental.asyncContext`). */
 function currentEvent(): H3Event | undefined {
@@ -42,8 +45,7 @@ export default defineNitroPlugin((nitroApp) => {
       if (!cache) return answer
       return answer.catch((error: Error) => {
         const store = storeOf(currentEvent())
-        // By store and error class, so a second fault of another kind is not lost behind an outage.
-        warnRepeating(`cache:${store.tenantSchema}:${error.name}`, {
+        warnRepeating(`cache:${store.tenantSchema}`, error, {
           tag: 'cache',
           message: 'a cache failed, the request goes on',
           cache,

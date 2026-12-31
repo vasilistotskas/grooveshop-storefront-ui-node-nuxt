@@ -15,6 +15,8 @@ import type { Storefront } from './storefront'
 
 /** A visitor's own call, told apart from the same one a page render makes. */
 const ASKED = '/api/settings/public?asked=visitor'
+/** A route a module caches for itself, under a group of its own: @nuxt/icon's `nuxt:icon`. */
+const ICON = '/api/_nuxt_icon/lucide.json?icons=heart'
 /** The settings of this store cannot be read from Django either. */
 const DJANGO_DOWN: Design = 'webside'
 const preload = new URL('cacheFailureServer.mjs', import.meta.url)
@@ -53,7 +55,7 @@ describe('a request while the cache storage fails', () => {
   const server = recorded()
   let redis: Awaited<ReturnType<typeof startFailingRedis>>
   let storefront: Storefront
-  /** What the default store's visitor was answered: a call and a page. */
+  /** What the default store's visitor was answered, a call and a page, and the icon another store was asked for. */
   let answered: number[]
 
   beforeAll(async () => {
@@ -71,7 +73,9 @@ describe('a request while the cache storage fails', () => {
     }, { timeout: 10_000 })
     const api = await storefront.request('default', ASKED)
     const page = await storefront.request('default', '/')
-    answered = [api.statusCode, page.statusCode]
+    // On a store whose failures nothing else has been told of.
+    const icon = await storefront.request('webside', ICON)
+    answered = [api.statusCode, page.statusCode, icon.statusCode]
   })
 
   afterAll(async () => {
@@ -80,7 +84,7 @@ describe('a request while the cache storage fails', () => {
   })
 
   it('logs an answered request with its own status and level', async () => {
-    expect(answered).toEqual([200, 200])
+    expect(answered).toEqual([200, 200, 200])
     for (const path of [ASKED, '/']) {
       const event = await server.event('default', path)
       expect({ path, status: event.status, level: event.level, error: event.error })
@@ -99,6 +103,13 @@ describe('a request while the cache storage fails', () => {
       error: REDIS_REFUSAL,
     }])
     expect(server.lines.filter(line => line.includes('[cache]') || line.includes('[evlog]'))).toEqual([])
+  })
+
+  it('takes the failure of a cache a module keeps for one of the storage too', async () => {
+    const warnings = await server.ofTheCache('webside')
+
+    expect(warnings.map(({ level, message, cache, error }) => ({ level, message, cache, error })))
+      .toEqual([{ level: 'warn', message: 'a cache failed, the request goes on', cache: 'nuxt:icon', error: REDIS_REFUSAL }])
   })
 
   it('logs a request that does fail with what failed it', async () => {
