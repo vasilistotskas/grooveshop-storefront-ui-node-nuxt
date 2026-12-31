@@ -91,10 +91,10 @@ export default defineNuxtPlugin({
     /** What becomes of a page that lost a script, asked whenever something it waits for has come. */
     function decide() {
       if (!undecided || !navigator.onLine) return
-      const typed = [...typedHere()]
-      if (typed.length > 0 && app === 'starting') return
+      const { typed, fields } = typedHere()
+      if (typed && app === 'starting') return
       undecided = false
-      const isOfUse = held.value || (typed.length > 0 && app === 'live' && !parts.some(part => typed.some(field => isInPart(part.$el, field))))
+      const isOfUse = held.value || (typed && app === 'live' && !parts.some(part => fields.some(field => isInPart(part.$el, field))))
       if (isOfUse || !loadAgainOnce(LOADED_AGAIN_FOR_MS)) lost.value = true
     }
 
@@ -135,7 +135,7 @@ export default defineNuxtPlugin({
     nuxtApp.hook('page:finish', leave)
 
     nuxtApp.hook('app:manifest:update', () => {
-      if (typedHere().size === 0 && !held.value) return reloadNuxtApp()
+      if (!typedHere().typed && !held.value) return reloadNuxtApp()
       useRouter().beforeResolve((to, from) => {
         if (to.path !== from.path) reloadNuxtApp({ path: to.fullPath })
       })
