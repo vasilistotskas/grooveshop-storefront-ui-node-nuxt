@@ -217,7 +217,8 @@ export default defineConfig({
           include: ['test/unit/**/*.spec.ts'],
           environment: 'node',
           setupFiles: ['./test/fixtures/setup/nitro.ts'],
-          server: { deps: { inline: ['@nuxt/nitro-server', 'nuxt-auth-utils', /[\\/]nuxt[\\/]dist[\\/](?:runtime[\\/])?server[\\/]/] } },
+          // Nitro's cache module too: `builder-render-epoch.spec.ts` runs the real one, with what it imports of a build stood in for.
+          server: { deps: { inline: ['@nuxt/nitro-server', 'nuxt-auth-utils', /[\\/]nuxt[\\/]dist[\\/](?:runtime[\\/])?server[\\/]/, /[\\/]nitropack[\\/]dist[\\/]runtime[\\/]internal[\\/]cache\.mjs$/] } },
           ...isolation,
         },
       },

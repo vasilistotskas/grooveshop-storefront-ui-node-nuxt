@@ -307,6 +307,21 @@ describe.each([
   })
 })
 
+describe('a note that meets a reconnecting Redis', () => {
+  beforeEach(() => testSession.set(ANNA))
+
+  it('of a session\'s end is written once the client takes it, so a late answer still loses to it', async () => {
+    const late = sent()
+    vi.spyOn(useStorage(), 'setItem').mockRejectedValueOnce(new Error('Stream isn\'t writeable'))
+
+    await signOut()
+
+    testSession.set(ANNA)
+    expect(await lateAnswer(late, keepUser)).toBe(false)
+    expect(log.error).not.toHaveBeenCalled()
+  })
+})
+
 describe('a note of a change of the session', () => {
   beforeEach(() => testSession.set(ANNA))
 
@@ -318,8 +333,9 @@ describe('a note of a change of the session', () => {
     const storage = useStorage()
     const write = storage.setItem.bind(storage)
     let writes = 0
+    // Redis's own refusal, which is not asked again.
     vi.spyOn(storage, 'setItem').mockImplementation(async (...note) => {
-      if (++writes === failing) throw new Error('redis is down')
+      if (++writes === failing) throw Object.assign(new Error('OOM command not allowed'), { name: 'ReplyError' })
       return write(...note)
     })
     const seen: boolean[] = []

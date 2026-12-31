@@ -115,7 +115,8 @@ export async function readRedirectEpoch(host: string): Promise<string> {
  * Give the store a new redirect epoch when a purge names its redirect map.
  * The epoch is part of the map's key, so a read that began before the edit
  * stores its old answer where nothing reads it again, instead of after the
- * purge that should have dropped it.
+ * purge that should have dropped it. It may be sent twice (`throughReconnect`):
+ * every call writes a value no map is stored under yet.
  */
 export async function moveRedirectEpoch(host: string, patterns: readonly string[]): Promise<void> {
   if (!patterns.some(pattern => pattern.includes('nitro:functions:redirectMap'))) return

@@ -35,7 +35,8 @@ import type { SecureSessionData, UserSession } from '#auth-utils'
  * The notes are as shared as the `cache` mount is: kept per build, so of two
  * serving side by side during a deploy one does not see the other's, and in a
  * pod's own memory until it has reached Redis (`server/plugins/storage.ts`). No
- * request waits long for one (`noteInTime`).
+ * request waits long for one (`noteInTime`), and one that meets a reconnecting
+ * Redis is written again in that time (`writeNote`).
  */
 type Session = Omit<Partial<UserSession>, 'id'> & { secure?: SecureSessionData }
 
@@ -91,9 +92,15 @@ async function endingOf(generation: string): Promise<Ending | null | undefined> 
   }
 }
 
+/** A note that is lost lets a late answer undo a sign-in or a sign-out, so a reconnect does not lose it. */
+function writeNote<T extends Ending | Change>(key: string, note: T, ttl: number): Promise<void> {
+  const until = Date.now() + NOTE_LIMIT_MS
+  return noteInTime(throughReconnect(() => useStorage('cache').setItem<T>(key, note, { ttl }), until))
+}
+
 async function noteEnding(generation: string, by: Ending['by']): Promise<void> {
   try {
-    await noteInTime(useStorage('cache').setItem<Ending>(endingKey(generation), { at: Date.now(), by }, { ttl: ENDING_KEPT_S }))
+    await writeNote<Ending>(endingKey(generation), { at: Date.now(), by }, ENDING_KEPT_S)
   }
   catch (error) {
     // The sign-in or sign-out itself goes on: only its late answers are not told.
@@ -130,7 +137,7 @@ export async function whileSessionMayChange<T>(event: RequestEvent, change: () =
 
 async function noteChange(generation: string, { over, keptMs }: { over: boolean, keptMs: number }): Promise<void> {
   try {
-    await noteInTime(useStorage('cache').setItem<Change>(changeKey(generation), { at: Date.now(), over }, { ttl: keptMs / 1000 }))
+    await writeNote<Change>(changeKey(generation), { at: Date.now(), over }, keptMs / 1000)
   }
   catch (error) {
     // The change itself goes on: only what a call refused meanwhile is told may be wrong.
