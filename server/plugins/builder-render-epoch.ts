@@ -21,9 +21,9 @@ import { defineNitroPlugin } from 'nitropack/runtime'
  * revalidation, none on a hit, none for a page that is never cached.
  *
  * The shared storage being down never fails a render (the page cache itself
- * renders on when it cannot read): a render whose start cannot be read is not
- * tracked, and one whose answer cannot be compared answers `no-store`, since a
- * purge may have landed unseen.
+ * renders on when it cannot read): a render whose start cannot be read, or
+ * whose answer cannot be compared, answers `no-store`, since a purge may have
+ * landed unseen.
  */
 export default defineNitroPlugin((nitroApp) => {
   /** Whether a purge landed since each render started, by the render's event. */

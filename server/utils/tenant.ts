@@ -94,6 +94,8 @@ export function tenantConfigEpoch(host: string): string {
  * omitted) within EPOCH_CHECK_MS, and keys what it renders next under a
  * new epoch. Called by the cache purge endpoint BEFORE it evicts rendered
  * pages, so a page re-rendered after the purge reads the new features.
+ * It may be sent twice (`throughReconnect`): a second epoch moves the pods
+ * again, and nothing counts the moves.
  */
 export async function invalidateTenantConfigs(host?: string) {
   const domain = host ? tenantHostOf(host) : undefined

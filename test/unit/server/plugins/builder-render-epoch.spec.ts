@@ -60,12 +60,13 @@ describe('server/plugins/builder-render-epoch', () => {
     expect(response.headers['cache-control']).toBeUndefined()
   })
 
-  it('renders on, untracked, when the shared storage cannot be read as it starts', async () => {
+  it('answers no-store when the shared storage cannot be read as it starts: a purge may land unseen', async () => {
     const getItem = vi.spyOn(useStorage(), 'getItem').mockRejectedValueOnce(new Error('redis down'))
 
-    const response = await render(cachedRender(), () => moveBuilderEpoch(WEBSIDE))
+    const response = await render(cachedRender())
 
-    expect(response.headers['cache-control']).toBeUndefined()
+    expect(response.headers['cache-control']).toBe('no-store')
+    expect(response.headers['content-type']).toBe('text/html;charset=utf-8')
     getItem.mockRestore()
   })
 

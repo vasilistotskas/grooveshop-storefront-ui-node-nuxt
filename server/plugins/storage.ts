@@ -323,20 +323,6 @@ export function redisProbeDelay(attempt: number): number {
 const RECONNECT_MAX_DELAY_MS = 2000
 
 /**
- * How long a Redis connection may say nothing while a command waits for its
- * answer before it is let go of, and how long a new one may take to connect.
- *
- * A Redis whose node is switched off closes nothing: a command then waited for
- * the kernel to give the socket up, about 15 minutes, and every page that read
- * the cache waited with it (#1023). Every Redis client of this server takes
- * this limit. It is far above the slowest command of the cache (one `SCAN`
- * step of `CACHE_KEY_BATCH` keys or a large value's `GET`, milliseconds each)
- * and a quarter of what a page has (`RENDER_BUDGET_MS`), so a page that meets
- * a silent Redis still has time to be drawn without it.
- */
-export const REDIS_SILENCE_LIMIT_MS = 2_000
-
-/**
  * ioredis `retryStrategy`: the delay before reconnect attempt `times`.
  *
  * It ALWAYS returns a number. ioredis treats any non-number as "stop
@@ -360,7 +346,8 @@ export function redisReconnectDelay(times: number): number {
  * Creates the Redis cache driver and connects it. The unstorage redis driver
  * passes these options to ioredis.
  *
- * No command waits for a connection. One already sent when the connection is
+ * No command waits for a connection (one that must not be lost is sent again by
+ * its caller, `throughReconnect`). One already sent when the connection is
  * lost or goes silent (`socketTimeout`) fails there and then
  * (`maxRetriesPerRequest`), and one made while there is no connection fails at
  * once (`enableOfflineQueue`): a request waits `REDIS_SILENCE_LIMIT_MS` at

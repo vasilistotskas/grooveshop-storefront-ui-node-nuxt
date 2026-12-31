@@ -12,7 +12,8 @@ import { createServer } from 'node:net'
 import type { AddressInfo, Socket } from 'node:net'
 import type { Driver } from 'unstorage'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import plugin, { createRedisDriver, REDIS_SILENCE_LIMIT_MS, redisReconnectDelay } from '~~/server/plugins/storage'
+import plugin, { createRedisDriver, redisReconnectDelay } from '~~/server/plugins/storage'
+import { REDIS_SILENCE_LIMIT_MS } from '~~/server/utils/cacheStorage'
 import { runNitroPlugin, setRuntimeConfig } from '~~/test/helpers/nitro'
 
 /** How long an event of the socket may take before the test gives up on it. */

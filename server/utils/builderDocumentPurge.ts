@@ -154,13 +154,13 @@ export function builderEpochOf(event: Pick<RequestEvent, 'context'>): Promise<st
  * whether one landed since: a render that read records before the purge
  * dropped them must not store its answer (`builder-render-epoch` for pages,
  * `navigation.get` for the menus). Storage that cannot be read never fails the
- * render (the page cache itself renders on when it cannot read): a start that
- * cannot be read is not tracked (nothing is reported), and an answer that
- * cannot be compared reports a purge, since one may have landed unseen.
+ * render (the page cache itself renders on when it cannot read): when the
+ * start cannot be read, or the answer cannot be compared, a purge is reported,
+ * since one may have landed unseen.
  */
 export async function watchBuilderEpoch(event: Pick<RequestEvent, 'context'>): Promise<() => Promise<boolean>> {
   const started = await builderEpochOf(event)
-  if (started === undefined) return async () => false
+  if (started === undefined) return async () => true
   const host = requestTenantHost(event)
   return async () => await epochOrUndefined(host) !== started
 }
@@ -192,6 +192,9 @@ async function epochOrUndefined(host: string): Promise<string | undefined> {
  *
  * The record reads are keyed on this epoch (`recordCacheKey`), so a render
  * that starts after the write never joins a read begun before it.
+ *
+ * It may be sent twice (`throughReconnect`): every call writes a value no
+ * reader holds, and an epoch is only compared for equality, never counted.
  */
 export async function moveBuilderEpoch(host: string): Promise<void> {
   await useStorage('cache').setItem(builderEpochKey(host), randomUUID())
