@@ -1,6 +1,6 @@
 import { readValidatedBody, useRuntimeConfig } from 'nuxt/server'
 
-export default defineAllAuthHandler(async (event) => {
+export default defineAllAuthHandler(async (event, parse) => {
   const config = useRuntimeConfig()
   const wideLog = event.context.log
   wideLog?.set({ auth: { method: 'signup' } })
@@ -12,9 +12,7 @@ export default defineAllAuthHandler(async (event) => {
       method: 'POST',
       headers: { ...headers, ...referralHeaders(event), ...marketingOptOutHeaders(event, validatedBody.marketing_opt_out) },
     })
-    const signupResponse = await parseDataAs(response, zPostAllauthAppV1AuthSignupResponse)
-    await processAllAuthSession(event, signupResponse)
-    return signupResponse
+    return await parse(response, zPostAllauthAppV1AuthSignupResponse)
   }
   catch (error) {
     return await forwardAllAuthFlow(event, error)

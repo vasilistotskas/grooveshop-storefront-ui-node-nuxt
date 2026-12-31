@@ -1,6 +1,6 @@
 import { useRuntimeConfig } from 'nuxt/server'
 
-export default defineAllAuthHandler(async (event) => {
+export default defineAllAuthHandler(async (event, parse) => {
   const config = useRuntimeConfig()
   try {
     const headers = await getAllAuthHeaders(event)
@@ -8,9 +8,7 @@ export default defineAllAuthHandler(async (event) => {
       method: 'GET',
       headers,
     })
-    const loginResponse = await parseDataAs(response, zGetAllauthAppV1AuthWebauthnLoginResponse)
-    await processAllAuthSession(event, loginResponse)
-    return loginResponse
+    return await parse(response, zGetAllauthAppV1AuthWebauthnLoginResponse)
   }
   catch (error) {
     await handleAllAuthError(event, error)

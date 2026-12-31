@@ -1,6 +1,7 @@
+import { z } from 'zod'
 import { readValidatedBody, useRuntimeConfig } from 'nuxt/server'
 
-export default defineAllAuthHandler(async (event) => {
+export default defineAllAuthHandler(async (event, parse) => {
   const config = useRuntimeConfig()
   try {
     const headers = await getAllAuthHeaders(event)
@@ -12,7 +13,7 @@ export default defineAllAuthHandler(async (event) => {
     })
     // The document gives this operation no 2xx: allauth answers 400 or the
     // 401 below.
-    return response
+    return await parse(response, z.unknown())
   }
   catch (error) {
     // allauth signals "code emailed, now confirm it" as a 401 with a pending

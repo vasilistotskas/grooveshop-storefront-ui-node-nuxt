@@ -1,6 +1,6 @@
 import { readValidatedBody, useRuntimeConfig } from 'nuxt/server'
 
-export default defineAllAuthHandler(async (event) => {
+export default defineAllAuthHandler(async (event, parse) => {
   const config = useRuntimeConfig()
   try {
     const headers = await getAllAuthHeaders(event)
@@ -10,7 +10,7 @@ export default defineAllAuthHandler(async (event) => {
       method: 'PUT',
       headers,
     })
-    return await parseDataAs(response, zPutAllauthAppV1AccountAuthenticatorsWebauthnResponse)
+    return await parse(response, zPutAllauthAppV1AccountAuthenticatorsWebauthnResponse)
   }
   catch (error) {
     // WebAuthn rename 4xx payloads must reach the client toast layer —

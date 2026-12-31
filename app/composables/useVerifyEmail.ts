@@ -18,7 +18,7 @@ import * as z from 'zod'
  * `useAddedEmail`): `addsAddress` says so, and a confirmed one goes back
  * there. Django then makes it the account's email (`ACCOUNT_CHANGE_EMAIL`),
  * ends the shopper's other sessions and answers this one with a new access
- * token, which the proxy keeps (`processAllAuthSession`).
+ * token, which the proxy keeps (`storeAllAuthTokens`).
  *
  * `startOver` is for a corrected address, which has a code of its own: what is
  * answered after it about the one before is left out. `corrections` counts them,

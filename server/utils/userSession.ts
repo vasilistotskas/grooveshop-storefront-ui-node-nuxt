@@ -42,8 +42,8 @@ type Session = Omit<Partial<UserSession>, 'id'> & { secure?: SecureSessionData }
 interface Ending {
   /** When, in epoch milliseconds. */
   at: number
-  /** `moved`: a sign-in, a sign-out, new tokens. `expired`: allauth no longer knows the session. */
-  by: 'moved' | 'expired'
+  /** `moved`: a sign-in, a sign-out, new tokens. `rotated`: a read got replacement tokens. `expired`: allauth no longer knows the session. */
+  by: 'moved' | 'expired' | 'rotated'
 }
 
 /** Longer than any request lives. */
@@ -166,7 +166,7 @@ function refuse(event: RequestEvent): false {
 export async function sessionMovedMeanwhile(event: RequestEvent): Promise<boolean> {
   if (!requestHasSession(event)) return false
   const ending = await endingOf((await sessionOf(event)).generation)
-  return ending?.by === 'moved' && beganBefore(event, ending)
+  return Boolean(ending && ending.by !== 'expired' && beganBefore(event, ending))
 }
 
 /**
@@ -189,7 +189,7 @@ export async function sessionJudgedIn(event: RequestEvent): Promise<number | nul
   const ending = await endingOf(generation)
   const ends = [
     ...(change ? [change.at] : []),
-    ...(ending?.by === 'moved' && beganBeforeTold(event, ending) ? [ending.at] : []),
+    ...(ending && ending.by !== 'expired' && beganBeforeTold(event, ending) ? [ending.at] : []),
   ]
   if (!ends.length) return null
   const passed = Date.now() - Math.max(...ends)
@@ -214,11 +214,18 @@ export async function writeUserSession(
 ): Promise<boolean> {
   const { session, generation, shared } = await sessionToWrite(event)
   if (starts) {
-    const ending = shared ? await endingOf(generation) : null
-    if (ending?.by === 'moved' && beganBefore(event, ending)) return refuse(event)
-    if (shared) await noteEnding(generation, 'moved')
-    const started = event.context.startedGeneration = randomUUID()
     const next = change(session)
+    const rotates = event.req.method === 'GET' && (next.secure?.sessionToken !== session.secure?.sessionToken
+      || next.secure?.accessToken !== session.secure?.accessToken)
+    const ending = shared ? await endingOf(generation) : null
+    if (ending && (ending.by === 'moved' || rotates) && beganBefore(event, ending)) return refuse(event)
+    if (shared) {
+      // A read can move the tokens too. A sign-out still wins while the
+      // read waits for the account, even though it brings the old cookie.
+      if (rotates) event.context.rotatedFrom = generation
+      await noteEnding(generation, rotates ? 'rotated' : 'moved')
+    }
+    const started = event.context.startedGeneration = randomUUID()
     await replaceUserSession(event, { ...next, secure: { ...next.secure, generation: started } })
     return true
   }
@@ -226,6 +233,7 @@ export async function writeUserSession(
   const kept = session.secure?.generation
   await replaceUserSession(event, kept ? { ...next, secure: { ...next.secure, generation: kept } } : next)
   // Asked last, once the cookie is sealed: the later, the fewer endings it misses.
+  if (event.context.rotatedFrom && (await endingOf(event.context.rotatedFrom))?.by !== 'rotated') return refuse(event)
   return shared && await endingOf(generation) !== null ? refuse(event) : true
 }
 
@@ -240,12 +248,14 @@ export async function writeUserSession(
  * `atOnce`: the request asks nobody before it answers, so its answer is not a
  * late one. It loses only to a sign-in or sign-out made since it began.
  */
-export async function endUserSession(event: RequestEvent, by: Ending['by'], { atOnce = false } = {}): Promise<boolean> {
+export async function endUserSession(event: RequestEvent, by: 'moved' | 'expired', { atOnce = false } = {}): Promise<boolean> {
   if (!requestHasSession(event)) return true
   const { generation } = await sessionOf(event)
   const ending = await endingOf(generation)
-  const refused = ending && (atOnce ? ending.by === 'moved' && beganBefore(event, ending) : beganBeforeTold(event, ending))
-  if (refused) return refuse(event)
+  if (ending && !(ending.by === 'rotated' && by === 'moved')) {
+    const refused = atOnce ? ending.by === 'moved' && beganBefore(event, ending) : beganBeforeTold(event, ending)
+    if (refused) return refuse(event)
+  }
   await noteEnding(generation, by)
   await clearUserSession(event)
   return true

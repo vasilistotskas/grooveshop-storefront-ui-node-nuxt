@@ -1,6 +1,6 @@
 import { readValidatedBody, useRuntimeConfig } from 'nuxt/server'
 
-export default defineAllAuthHandler(async (event) => {
+export default defineAllAuthHandler(async (event, parse) => {
   const config = useRuntimeConfig()
   const wideLog = event.context.log
   wideLog?.set({ auth: { method: 'login' } })
@@ -12,9 +12,7 @@ export default defineAllAuthHandler(async (event) => {
       method: 'POST',
       headers,
     })
-    const loginResponse = await parseDataAs(response, zPostAllauthAppV1AuthLoginResponse)
-    await processAllAuthSession(event, loginResponse)
-    return loginResponse
+    return await parse(response, zPostAllauthAppV1AuthLoginResponse)
   }
   catch (error) {
     // A pending-flow 401 (2FA required) is forwarded to the client so it can

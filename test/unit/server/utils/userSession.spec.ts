@@ -1,8 +1,10 @@
 import type { RequestEvent } from 'nuxt/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { processAllAuthSession } from '~~/server/utils/auth'
+import { parseAllAuthAnswer } from '~~/server/utils/allAuthHandler'
+import { storeAllAuthTokens } from '~~/server/utils/auth'
 import { NOTE_LIMIT_MS } from '~~/server/utils/noteInTime'
 import { endUserSession, requestBeganAt, sessionJudgedIn, whileSessionMayChange, writeUserSession } from '~~/server/utils/userSession'
+import { zAllAuthAuthenticatedResponse } from '~~/shared/openapi-allauth/zod.gen'
 import { makeSessionResponse } from '~~/test/fixtures/allauth'
 import { makeUserDetails } from '~~/test/fixtures/user'
 import { backend, createRequestEvent, log, testSession, useStorage } from '~~/test/helpers/nitro'
@@ -42,7 +44,7 @@ const signedInAs = (id: number, tokens: { session_token: string, access_token?: 
 }
 const signIn = async (token = 'fresh') => {
   backend.reply(makeUserDetails({ id: 8 }))
-  await processAllAuthSession(sent('POST').event, signedInAs(8, { session_token: token, access_token: `knox-${token}` }))
+  await parseAllAuthAnswer(sent('POST').event, signedInAs(8, { session_token: token, access_token: `knox-${token}` }), zAllAuthAuthenticatedResponse)
 }
 const signOut = () => endUserSession(sent('DELETE').event, 'moved')
 const keepUser = (event: RequestEvent) => writeUserSession(event, session => ({ ...session, user: { ...session.user!, username: 'late' } }))
@@ -86,7 +88,7 @@ describe.each([['a generation', ANNA], ['only its id', ANNA_BEFORE]])('a session
     ['a write', keepUser],
     ['a clearing', expire],
     ['a change of tokens', async (event: RequestEvent) => {
-      await processAllAuthSession(event, { status: 200, meta: { access_token: 'rotated' } })
+      await storeAllAuthTokens(event, { status: 200, meta: { access_token: 'rotated' } })
       return false
     }],
   ])('%s that began before a sign-out leaves the shopper out', async (_what, answer) => {
@@ -108,18 +110,26 @@ describe('new tokens', () => {
 
   it('of something the shopper did start a generation; the answers from before write nothing', async () => {
     const late = sent()
-    await processAllAuthSession(sent('PATCH').event, { status: 200, meta: { access_token: 'knox-2' } })
+    await storeAllAuthTokens(sent('PATCH').event, { status: 200, meta: { access_token: 'knox-2' } })
 
     expect(testSession.data.secure).toEqual({ sessionToken: 'anna', accessToken: 'knox-2', generation: expect.any(String) })
     expect(testSession.data.secure.generation).not.toBe('g-anna')
     expect(await lateAnswer(late, keepUser)).toBe(false)
   })
 
-  it('of a read, and tokens it already has, do not', async () => {
-    await processAllAuthSession(sent('GET').event, { status: 200, meta: { session_token: 'rotated' } })
-    await processAllAuthSession(sent('POST').event, { status: 200, meta: { session_token: 'rotated' } })
+  it('of a read prevent a parallel account read from putting the old session back', async () => {
+    const late = sent()
+    await storeAllAuthTokens(sent().event, { status: 200, meta: { session_token: 'rotated' } })
+    await lateAnswer(late, keepUser)
 
-    expect(testSession.data.secure).toEqual({ sessionToken: 'rotated', accessToken: 'knox-anna', generation: 'g-anna' })
+    expect(sessionCookies(late.event)).toEqual([])
+    expect(testSession.data.secure.sessionToken).toBe('rotated')
+  })
+
+  it('already held do not start a generation', async () => {
+    await storeAllAuthTokens(sent('POST').event, { status: 200, meta: { session_token: 'anna' } })
+
+    expect(testSession.data.secure).toEqual({ sessionToken: 'anna', accessToken: 'knox-anna', generation: 'g-anna' })
   })
 
   it('stored by a read are taken back when the shopper signs out before the account has come', async () => {
@@ -133,7 +143,7 @@ describe('new tokens', () => {
     })
     backend.reply(signedOut)
 
-    await processAllAuthSession(late.event, signedInAs(7, { session_token: 'rotated' }))
+    await parseAllAuthAnswer(late.event, signedInAs(7, { session_token: 'rotated' }), zAllAuthAuthenticatedResponse)
 
     expect(signedOut).toHaveBeenCalledOnce()
     expect(sessionCookies(late.event)).toEqual([])

@@ -65,7 +65,7 @@ Out: files under `server/utils/`, `server/middleware/`, `server/plugins/`, `serv
 
 ### `_allauth` namespace specifics
 
-- Call `processAllAuthSession(event, response)` wherever the response can carry new session/access tokens (auth endpoints, and account endpoints such as password change).
+- Every allauth operation uses the second argument of `defineAllAuthHandler`, `parse(response, schema)`, so replacement tokens reach the sealed session even on reads.
 - Both must use `getAllAuthHeaders(event)` for the outbound headers, not raw `createHeaders(event, …)`.
 - Both must use `handleAllAuthError` (or `forwardAllAuthFlow`) in catch, not `handleError`.
 

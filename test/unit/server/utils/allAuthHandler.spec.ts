@@ -73,7 +73,39 @@ describe('a route that asks allauth', () => {
     expect(response.status).toBe(401)
     expect(response.body).toHaveProperty('data.meta', { is_authenticated: false })
     expect(JSON.stringify(response.body)).not.toMatch(/sess-new|knox-new/)
-    expect(testSession.data.secure).toEqual({ sessionToken: 'sess-new', accessToken: 'knox-new' })
+    expect(testSession.data.secure).toEqual({ sessionToken: 'sess-new', accessToken: 'knox-new', generation: expect.any(String) })
+  })
+
+  it('keeps a replacement on a refused form and forwards the error without it', async () => {
+    const errors = [{ code: 'invalid_login', message: 'Refused' }]
+    backend.reply(jsonResponse({ status: 400, errors, meta: { session_token: 'new' } }, 400))
+    const response = await callRoute(login, {
+      route: '/api/_allauth/app/v1/auth/login',
+      method: 'POST',
+      body: { email: 'maria@example.com', password: 'correct-horse-battery' },
+    })
+
+    expect(response.status).toBe(400)
+    expect(response.body).toHaveProperty('data', { status: 400, errors, meta: {} })
+    expect(testSession.data.secure.sessionToken).toBe('new')
+  })
+
+  it('creates nothing without tokens and keeps a replacement on the next tokenless read without writing again', async () => {
+    backend.reply({ status: 200, data: [makeAllAuthSession()] })
+    const response = await callRoute(sessions, { route: '/api/_allauth/app/v1/auth/sessions' })
+
+    expect(response.status).toBe(200)
+    expect(response.headers.getSetCookie()).toEqual([])
+    expect(testSession.data).toEqual({})
+
+    backend.reply({ status: 200, data: [makeAllAuthSession()], meta: { session_token: 'replacement' } })
+    await callRoute(sessions, { route: '/api/_allauth/app/v1/auth/sessions' })
+    expect(testSession.data.secure.sessionToken).toBe('replacement')
+
+    backend.reply({ status: 200, data: [makeAllAuthSession()] })
+    const last = await callRoute(sessions, { route: '/api/_allauth/app/v1/auth/sessions' })
+    expect(backend.lastRequest.headers.get('x-session-token')).toBe('replacement')
+    expect(last.headers.getSetCookie()).toEqual([])
   })
 
   it('answers a read that signs nobody in without them', async () => {

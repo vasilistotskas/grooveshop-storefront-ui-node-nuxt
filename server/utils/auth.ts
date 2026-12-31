@@ -3,18 +3,6 @@ import type { RequestEvent } from 'nuxt/server'
 import type { UserSession } from '#auth-utils'
 import { clientIdentityHeaders } from './clientIdentity'
 
-// Responses that only carry session tokens in meta (no authenticated user data).
-// Used by endpoints like /auth/code/request and /auth/webauthn/login (GET).
-type PartialAllAuthResponse = {
-  status: 200
-  data?: Record<string, unknown>
-  meta?: {
-    session_token?: string
-    access_token?: string
-    is_authenticated?: boolean | null
-  }
-}
-
 export function createHeaders(event: RequestEvent, sessionToken?: string | null, accessToken?: string | null) {
   const headers = {} as Record<string, string>
 
@@ -69,38 +57,14 @@ export function createHeaders(event: RequestEvent, sessionToken?: string | null,
   return headers
 }
 
-/**
- * Keeps what an allauth answer says of the session: its tokens, and the account
- * once signed in. A request that did something (never a `GET`) and got new
- * tokens for it signed the shopper in, or moved their session on (a new
- * primary address revokes the old ones), so a new generation starts.
- */
-export async function processAllAuthSession(event: RequestEvent, response: AllAuthResponse | PartialAllAuthResponse) {
-  const { session_token: sessionToken, access_token: accessToken } = response.meta ?? {}
+/** A missing token means keep the one sent: allauth's headless/internal/sessionkit.py, expose_session_token. */
+export async function storeAllAuthTokens(event: RequestEvent, body: unknown): Promise<boolean> {
+  if (!body || typeof body !== 'object' || !('meta' in body)) return true
+  const meta = zAllAuthBaseAuthenticationMeta.safeParse(body.meta)
+  if (!meta.success) return true
+  const { session_token: sessionToken, access_token: accessToken } = meta.data
+  if (!sessionToken && !accessToken) return true
 
-  // Tokens are stored exclusively in the server-side encrypted session cookie.
-  // Do NOT expose them in response headers — they are only needed server-to-server.
-  if (sessionToken || accessToken) {
-    log.debug('auth', 'Storing tokens in encrypted session')
-    if (!await storeAllAuthTokens(event, { sessionToken, accessToken })) return
-  }
-
-  if (response.data?.user && ((response.status === 200 && response.meta?.access_token) || response.meta?.is_authenticated)) {
-    // Signed in: an invitation or a refusal of marketing email kept for a
-    // signup has no further use. The request that signed in has already
-    // carried them to Django.
-    forgetReferralCode(event)
-    forgetMarketingOptOut(event)
-    log.debug('auth', 'Fetching user data')
-    await fetchUserData(event, response as AllAuthResponse)
-  }
-}
-
-/** Stores the tokens an allauth answer brought; one it left out stays. Whether they were stored: `writeUserSession`. */
-export async function storeAllAuthTokens(
-  event: RequestEvent,
-  { sessionToken, accessToken }: { sessionToken?: string, accessToken?: string },
-): Promise<boolean> {
   const { secure } = await readUserSession(event)
   const isNew = (sessionToken !== undefined && sessionToken !== secure?.sessionToken)
     || (accessToken !== undefined && accessToken !== secure?.accessToken)
@@ -110,7 +74,23 @@ export async function storeAllAuthTokens(
       sessionToken: sessionToken ?? session.secure?.sessionToken,
       accessToken: accessToken ?? session.secure?.accessToken,
     },
-  }), { starts: isNew && event.req.method !== 'GET' })
+  }), { starts: isNew })
+}
+
+/** Only an authenticated answer carries the account to load after its tokens are sealed. */
+export async function processAllAuthSession(event: RequestEvent, body: unknown) {
+  const parsed = zAllAuthAuthenticatedResponse.safeParse(body)
+  if (!parsed.success) return
+  const response = parsed.data
+  if (response.meta.access_token || response.meta.is_authenticated) {
+    // Signed in: an invitation or a refusal of marketing email kept for a
+    // signup has no further use. The request that signed in has already
+    // carried them to Django.
+    forgetReferralCode(event)
+    forgetMarketingOptOut(event)
+    log.debug('auth', 'Fetching user data')
+    await fetchUserData(event, response)
+  }
 }
 
 /**

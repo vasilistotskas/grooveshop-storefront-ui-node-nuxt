@@ -1,6 +1,7 @@
+import { z } from 'zod'
 import { readValidatedBody, useRuntimeConfig } from 'nuxt/server'
 
-export default defineAllAuthHandler(async (event) => {
+export default defineAllAuthHandler(async (event, parse) => {
   const config = useRuntimeConfig()
   try {
     const headers = await getAllAuthHeaders(event)
@@ -12,7 +13,7 @@ export default defineAllAuthHandler(async (event) => {
     })
     // The document gives this operation no 2xx: allauth answers the 401 of
     // the pending signup flow.
-    return response
+    return await parse(response, z.unknown())
   }
   catch (error) {
     return await forwardAllAuthFlow(event, error)

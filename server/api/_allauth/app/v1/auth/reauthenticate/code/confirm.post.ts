@@ -1,6 +1,6 @@
 import { readValidatedBody, useRuntimeConfig } from 'nuxt/server'
 
-export default defineAllAuthHandler(async (event) => {
+export default defineAllAuthHandler(async (event, parse) => {
   const config = useRuntimeConfig()
   try {
     const headers = await getAllAuthHeaders(event)
@@ -10,9 +10,7 @@ export default defineAllAuthHandler(async (event) => {
       method: 'POST',
       headers,
     })
-    const confirmResponse = await parseDataAs(response, zPostAllauthAppV1AuthReauthenticateCodeConfirmResponse)
-    await processAllAuthSession(event, confirmResponse)
-    return confirmResponse
+    return await parse(response, zPostAllauthAppV1AuthReauthenticateCodeConfirmResponse)
   }
   catch (error) {
     // 400 (a wrong code) and 409 (no code is pending) are forwarded.

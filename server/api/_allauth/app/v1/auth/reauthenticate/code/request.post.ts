@@ -1,6 +1,6 @@
 import { readValidatedBody, useRuntimeConfig } from 'nuxt/server'
 
-export default defineAllAuthHandler(async (event) => {
+export default defineAllAuthHandler(async (event, parse) => {
   const config = useRuntimeConfig()
   try {
     const headers = await getAllAuthHeaders(event)
@@ -10,9 +10,7 @@ export default defineAllAuthHandler(async (event) => {
       method: 'POST',
       headers,
     })
-    const requestResponse = await parseDataAs(response, zPostAllauthAppV1AuthReauthenticateCodeRequestResponse)
-    await processAllAuthSession(event, requestResponse)
-    return requestResponse
+    return await parse(response, zPostAllauthAppV1AuthReauthenticateCodeRequestResponse)
   }
   catch (error) {
     // 400 (an address that is not the shopper's), 429 and 403 (the method is

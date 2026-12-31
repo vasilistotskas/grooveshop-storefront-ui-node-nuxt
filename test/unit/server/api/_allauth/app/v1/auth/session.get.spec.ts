@@ -74,7 +74,7 @@ describe('GET /api/_allauth/app/v1/auth/session', () => {
 
     await callRoute(handler, { route })
 
-    expect(testSession.data.secure).toEqual({ sessionToken: 'sess-new', accessToken: 'knox-old' })
+    expect(testSession.data.secure).toEqual({ sessionToken: 'sess-new', accessToken: 'knox-old', generation: expect.any(String) })
     expect(testSession.data.user).toMatchObject({ id: 5, email: 'maria@example.com' })
   })
 

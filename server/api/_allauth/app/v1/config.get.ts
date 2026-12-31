@@ -1,6 +1,6 @@
 import { useRuntimeConfig } from 'nuxt/server'
 
-export default defineAllAuthHandler(async (event) => {
+export default defineAllAuthHandler(async (event, parse) => {
   // During Nitro prerendering the external API may be unreachable
   // (e.g. Cloudflare managed challenge blocks CI runners).
   // Return a minimal response — the client will fetch the real config on
@@ -20,7 +20,7 @@ export default defineAllAuthHandler(async (event) => {
       method: 'GET',
       headers,
     })
-    return await parseDataAs(response, zGetAllauthAppV1ConfigResponse)
+    return await parse(response, zGetAllauthAppV1ConfigResponse)
   }
   catch (error) {
     // Config is public data. If the session token is expired (410), clear
@@ -34,7 +34,7 @@ export default defineAllAuthHandler(async (event) => {
           method: 'GET',
           headers,
         })
-        return await parseDataAs(response, zGetAllauthAppV1ConfigResponse)
+        return await parse(response, zGetAllauthAppV1ConfigResponse)
       }
       catch (retryError) {
         return await handleAllAuthError(event, retryError)

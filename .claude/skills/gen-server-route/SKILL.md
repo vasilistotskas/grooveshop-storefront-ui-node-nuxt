@@ -5,7 +5,7 @@ description: Scaffold a new server API route under server/api/ following the pro
 
 # Generate Server Route
 
-Creates a new server route file under `server/api/...` (or `server/api/_allauth/app/v1/...` for auth) following the conventions the `zod-coverage-reviewer` agent checks. Import h3 and Nitro helpers explicitly, from `nuxt/server` (routes) or `nitropack/runtime` (Nitro-only APIs), as `.claude/rules/server-routes.md` describes. `server/utils` and `shared` exports stay auto-imported: `useBackendFetch`, `defineCachedRoute`, `tenantCacheKey`, `parseRouterParams`, `parseDataAs`, `handleError`, `handleAllAuthError`, `forwardAllAuthFlow`, `useCartSession`, `getAllAuthHeaders`, `getAllAuthAccessToken`, `requireAllAuthAccessToken`, `processAllAuthSession`, `createHeaders`, and every `z*` / `Zod*` schema. `test/unit/source-rules/server-imports-are-explicit.spec.ts` fails on an h3 or Nitro name used without an import.
+Creates a new server route file under `server/api/...` (or `server/api/_allauth/app/v1/...` for auth) following the conventions the `zod-coverage-reviewer` agent checks. Import h3 and Nitro helpers explicitly, from `nuxt/server` (routes) or `nitropack/runtime` (Nitro-only APIs), as `.claude/rules/server-routes.md` describes. `server/utils` and `shared` exports stay auto-imported: `useBackendFetch`, `defineCachedRoute`, `tenantCacheKey`, `parseRouterParams`, `parseDataAs`, `handleError`, `handleAllAuthError`, `forwardAllAuthFlow`, `useCartSession`, `getAllAuthHeaders`, `getAllAuthAccessToken`, `requireAllAuthAccessToken`, `createHeaders`, and every `z*` / `Zod*` schema. `test/unit/source-rules/server-imports-are-explicit.spec.ts` fails on an h3 or Nitro name used without an import.
 
 ## Inputs to ask for
 
@@ -139,12 +139,12 @@ export default defineEventHandler(async (event) => {
 
 ### 4. `allauth-auth` — endpoints under `server/api/_allauth/app/v1/auth/...`
 
-Modelled on `server/api/_allauth/app/v1/auth/login.post.ts`. Every route that asks allauth is `defineAllAuthHandler` (auto-imported), never `defineEventHandler`: it answers without the session and access tokens, and a source rule fails any other form. Use `config.djangoUrl` (the full `_allauth` namespace lives off the django root, not `apiBaseUrl`) and `getAllAuthHeaders(event)`. Call `processAllAuthSession(event, response)` on success when the response carries `meta.session_token` / `meta.access_token` / `meta.is_authenticated`. A flow route whose 4xx body the client must read (a pending 2FA step, an `errors` array) returns `forwardAllAuthFlow(event, error)`; a plain read uses `await handleAllAuthError(event, error)` instead.
+Modelled on `server/api/_allauth/app/v1/auth/login.post.ts`. Every route that asks allauth is `defineAllAuthHandler` (auto-imported), never `defineEventHandler`: it answers without the session and access tokens, and a source rule fails any other form. Use `config.djangoUrl` (the full `_allauth` namespace lives off the django root, not `apiBaseUrl`) and `getAllAuthHeaders(event)`. Use the handler’s second argument `parse(response, schema)` on every answer. It validates the operation and stores any replacement tokens. A flow route whose 4xx body the client must read (a pending 2FA step, an `errors` array) returns `forwardAllAuthFlow(event, error)`; a plain read uses `await handleAllAuthError(event, error)` instead.
 
 ```ts
 import { readValidatedBody, useRuntimeConfig } from 'nuxt/server'
 
-export default defineAllAuthHandler(async (event) => {
+export default defineAllAuthHandler(async (event, parse) => {
   const config = useRuntimeConfig()
   const wideLog = event.context.log
   wideLog?.set({ auth: { method: '{{METHOD_LABEL}}' } })
@@ -156,9 +156,7 @@ export default defineAllAuthHandler(async (event) => {
       body,
       headers,
     })
-    const parsed = await parseDataAs(response, {{RESPONSE_SCHEMA}})
-    await processAllAuthSession(event, parsed)
-    return parsed
+    return await parse(response, {{RESPONSE_SCHEMA}})
   }
   catch (error) {
     return await forwardAllAuthFlow(event, error)
@@ -168,12 +166,12 @@ export default defineAllAuthHandler(async (event) => {
 
 ### 5. `allauth-account` — endpoints under `server/api/_allauth/app/v1/account/...`
 
-Modelled on `server/api/_allauth/app/v1/account/email/index.get.ts`. Same as `allauth-auth`. Call `processAllAuthSession(event, response)` wherever the response can carry new session/access tokens (auth endpoints, and account endpoints such as password change — `account/password/change.post.ts`). A mutation whose 4xx payload the client must show returns `forwardAllAuthFlow(event, error)` as in `allauth-auth`.
+Modelled on `server/api/_allauth/app/v1/account/email/index.get.ts`. Same as `allauth-auth`. Use the handler’s second argument `parse(response, schema)` on every answer. It validates the operation and stores any replacement tokens. A mutation whose 4xx payload the client must show returns `forwardAllAuthFlow(event, error)` as in `allauth-auth`.
 
 ```ts
 import { useRuntimeConfig } from 'nuxt/server'
 
-export default defineAllAuthHandler(async (event) => {
+export default defineAllAuthHandler(async (event, parse) => {
   const config = useRuntimeConfig()
   try {
     const headers = await getAllAuthHeaders(event)
@@ -182,7 +180,7 @@ export default defineAllAuthHandler(async (event) => {
       headers,
       // body if PUT/POST/PATCH
     })
-    return await parseDataAs(response, {{RESPONSE_SCHEMA}})
+    return await parse(response, {{RESPONSE_SCHEMA}})
   }
   catch (error) {
     await handleAllAuthError(event, error)

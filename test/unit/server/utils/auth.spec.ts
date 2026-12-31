@@ -9,6 +9,7 @@ import {
   readUserSession,
   requestHasSession,
   requireAllAuthAccessToken,
+  storeAllAuthTokens,
 } from '~~/server/utils/auth'
 import { writeUserSession } from '~~/server/utils/userSession'
 import type { RequestEvent } from 'nuxt/server'
@@ -255,26 +256,28 @@ describe('requireAllAuthAccessToken', () => {
   })
 })
 
-describe('processAllAuthSession', () => {
+describe('storeAllAuthTokens', () => {
   const PENDING = { status: 200 as const, data: {}, meta: {} }
 
   it('stores the tokens allauth returned, keeping the rest of the session', async () => {
     testSession.set({ oauthState: 'x', secure: { sessionToken: 'old', accessToken: 'old-knox' } })
 
-    await inRequest(event => processAllAuthSession(event, { ...PENDING, meta: { session_token: 'new', access_token: 'new-knox' } }))
+    await inRequest(event => storeAllAuthTokens(event, { ...PENDING, meta: { session_token: 'new', access_token: 'new-knox' } }))
 
-    expect(testSession.data).toEqual({ oauthState: 'x', secure: { sessionToken: 'new', accessToken: 'new-knox' } })
+    expect(testSession.data).toEqual({ oauthState: 'x', secure: { sessionToken: 'new', accessToken: 'new-knox', generation: expect.any(String) } })
   })
 
   it('leaves the session untouched when there is no token anywhere', async () => {
     testSession.set({ keep: true })
 
-    await inRequest(event => processAllAuthSession(event, PENDING))
+    await inRequest(event => storeAllAuthTokens(event, PENDING))
 
     expect(testSession.data).toEqual({ keep: true })
     expect(backend.requests).toEqual([])
   })
+})
 
+describe('processAllAuthSession', () => {
   it('loads the user once login returns an access token', async () => {
     backend.reply(userDetails())
 

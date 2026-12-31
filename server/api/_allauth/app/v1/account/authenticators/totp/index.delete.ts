@@ -1,6 +1,6 @@
 import { useRuntimeConfig } from 'nuxt/server'
 
-export default defineAllAuthHandler(async (event) => {
+export default defineAllAuthHandler(async (event, parse) => {
   const config = useRuntimeConfig()
   try {
     const headers = await getAllAuthHeaders(event)
@@ -8,7 +8,7 @@ export default defineAllAuthHandler(async (event) => {
       method: 'DELETE',
       headers,
     })
-    return await parseDataAs(response, zDeleteAllauthAppV1AccountAuthenticatorsTotpResponse)
+    return await parse(response, zDeleteAllauthAppV1AccountAuthenticatorsTotpResponse)
   }
   catch (error) {
     // Account-management 4xx payloads (wrong password, duplicate email,

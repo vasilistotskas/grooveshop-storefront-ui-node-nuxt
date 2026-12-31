@@ -1,6 +1,6 @@
 import { useRuntimeConfig } from 'nuxt/server'
 
-export default defineAllAuthHandler(async (event) => {
+export default defineAllAuthHandler(async (event, parse) => {
   const config = useRuntimeConfig()
   try {
     const headers = await getAllAuthHeaders(event)
@@ -8,9 +8,7 @@ export default defineAllAuthHandler(async (event) => {
       method: 'POST',
       headers,
     })
-    const resendResponse = await parseDataAs(response, zPostAllauthAppV1AuthReauthenticateCodeResendResponse)
-    await processAllAuthSession(event, resendResponse)
-    return resendResponse
+    return await parse(response, zPostAllauthAppV1AuthReauthenticateCodeResendResponse)
   }
   catch (error) {
     // 409 (nothing pending, or the resend quota is spent) is forwarded so the

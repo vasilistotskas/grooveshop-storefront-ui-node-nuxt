@@ -1,6 +1,7 @@
+import { z } from 'zod'
 import { useRuntimeConfig } from 'nuxt/server'
 
-export default defineAllAuthHandler(async (event) => {
+export default defineAllAuthHandler(async (event, parse) => {
   const config = useRuntimeConfig()
   const wideLog = event.context.log
   wideLog?.set({ auth: { method: 'logout' } })
@@ -12,7 +13,7 @@ export default defineAllAuthHandler(async (event) => {
     })
     // The document gives this operation no 2xx: allauth answers 401 once the
     // session is gone.
-    return response
+    return await parse(response, z.unknown())
   }
   catch (error) {
     await handleAllAuthError(event, error)

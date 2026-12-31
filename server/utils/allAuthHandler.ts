@@ -1,3 +1,4 @@
+import type { output, ZodType } from 'zod'
 import { defineEventHandler } from 'nuxt/server'
 import type { RequestEvent } from 'nuxt/server'
 
@@ -14,7 +15,7 @@ export type WithoutAllAuthTokens<T> = T extends object
  * An allauth body without the session and access tokens in its `meta`, or in
  * the `meta` of anything it wraps.
  * Django hands them to the storefront's server, which keeps them in the
- * sealed session (`processAllAuthSession`, `handleAllAuthError`); the
+ * sealed session (`storeAllAuthTokens`); the
  * browser never needs one, and a token it holds is one a script on the
  * page can read.
  */
@@ -30,15 +31,32 @@ export function withoutAllAuthTokens<T>(body: T): WithoutAllAuthTokens<T> {
 }
 
 /**
+ * Validate the operation first. Read the tokens from the original meta:
+ * some operations (TOTP and passkeys) describe only their own fields there.
+ */
+export async function parseAllAuthAnswer<S extends ZodType>(event: RequestEvent, body: unknown, schema: S) {
+  const answer = await parseDataAs(body, schema)
+  if (await storeAllAuthTokens(event, body)) {
+    await processAllAuthSession(event, answer)
+  }
+  return answer
+}
+
+/**
  * The handler of every route that asks allauth: whatever it answers goes to
  * the browser without tokens. An answer it throws or forwards is stripped by
- * `server/utils/error.ts`. One that does something, never a read, may change the
- * shopper's session, which is noted while it is out (`whileSessionMayChange`).
+ * `server/utils/error.ts`. Reads can replace tokens. A mutation is also noted
+ * while it is out (`whileSessionMayChange`).
  * `test/unit/source-rules/allauth-routes-answer-without-tokens.spec.ts`
  * fails a route that is defined without it.
  */
-export function defineAllAuthHandler<T>(handler: (event: RequestEvent) => Promise<T>) {
-  return defineEventHandler(async event => withoutAllAuthTokens(event.req.method === 'GET'
-    ? await handler(event)
-    : await whileSessionMayChange(event, () => handler(event))))
+export function defineAllAuthHandler<T>(handler: (
+  event: RequestEvent,
+  parse: <S extends ZodType>(body: unknown, schema: S) => Promise<output<S>>,
+) => Promise<T>) {
+  return defineEventHandler(async (event) => {
+    const parse = <S extends ZodType>(body: unknown, schema: S) => parseAllAuthAnswer(event, body, schema)
+    const run = () => handler(event, parse)
+    return withoutAllAuthTokens(event.req.method === 'GET' ? await run() : await whileSessionMayChange(event, run))
+  })
 }

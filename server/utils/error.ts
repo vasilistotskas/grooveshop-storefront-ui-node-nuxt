@@ -311,23 +311,8 @@ async function syncAllAuthSessionFromError(event: RequestEvent, error: unknown) 
     log.info('auth', 'Session expired (410), clearing user session')
     await endUserSession(event, 'expired')
   }
-  else if (isNotAuthenticatedResponseError(error) || isInvalidSessionResponseError(error)) {
-    const { session_token: sessionToken, access_token: accessToken } = error.data.meta ?? {}
-    if (sessionToken || accessToken) {
-      await storeAllAuthTokens(event, { sessionToken, accessToken })
-    }
-    // No tokens in meta means KEEP the stored token, never clear: allauth's
-    // expose_session_token only emits meta.session_token when the Django
-    // session was modified AND the token CHANGED — an absent token on an
-    // app-client response means "keep using the one you sent". Clearing here
-    // wiped the pending-flow session mid-2FA (valid login code → 401
-    // mfa_authenticate pending WITHOUT a token change → cookie cleared →
-    // the WebAuthn options call went out anonymous and instantly 401'd).
-    // Session teardown has exactly two owners: the 410 branch above, and
-    // session.delete.ts's own finally block on explicit logout.
-    else {
-      log.info('auth', 'No token change in allauth response, keeping stored session token')
-    }
+  else {
+    await storeAllAuthTokens(event, error.data)
   }
 
   event.res.headers.delete('X-Session-Token')

@@ -18,12 +18,13 @@ describe('GET /api/_allauth/app/v1/account/authenticators/totp/svg', () => {
   it('answers the authenticator a shopper has, with their session', async () => {
     testSession.set({ secure: { sessionToken: 'sess-1' } })
     const body = { status: 200, data: { type: 'totp', created_at: 1_700_000_000, last_used_at: null } }
-    backend.reply(body)
+    backend.reply({ ...body, meta: { session_token: 'sess-2' } })
 
     const response = await status()
 
     expect(response.status).toBe(200)
-    expect(response.body).toEqual(body)
+    expect(response.body).toEqual({ ...body, meta: {} })
+    expect(testSession.data.secure.sessionToken).toBe('sess-2')
     expect(backend.lastRequest.headers.get('x-session-token')).toBe('sess-1')
   })
 

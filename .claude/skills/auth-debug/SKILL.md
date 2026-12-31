@@ -153,7 +153,7 @@ grep -oE "^(NUXT_APP_SECRET|NUXT_OAUTH_[A-Z_]+)=" .env
 2. Nuxt: login.post.ts → getAllAuthHeaders() → useBackendFetch(event) to Django
 3. Django: allauth creates session, Knox creates token
 4. Django response: { meta: { session_token: "...", access_token: "..." } }
-5. Nuxt: processAllAuthSession() → writeUserSession() → encrypted cookie
+5. Nuxt: defineAllAuthHandler() → storeAllAuthTokens() → writeUserSession() → encrypted cookie
    (the answer to the browser carries no token: defineAllAuthHandler strips them)
 6. Client: onAllAuthResponse() → callAuthChangeHook() → auth:change event
 7. Plugin: determineAuthChangeEvent() → LOGGED_IN (a signed-in answer for a shopper the

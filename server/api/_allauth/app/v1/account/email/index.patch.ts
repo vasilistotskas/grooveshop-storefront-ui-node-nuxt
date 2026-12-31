@@ -1,6 +1,6 @@
 import { readValidatedBody, useRuntimeConfig } from 'nuxt/server'
 
-export default defineAllAuthHandler(async (event) => {
+export default defineAllAuthHandler(async (event, parse) => {
   const config = useRuntimeConfig()
   try {
     const headers = await getAllAuthHeaders(event)
@@ -10,11 +10,7 @@ export default defineAllAuthHandler(async (event) => {
       method: 'PATCH',
       headers,
     })
-    const addresses = await parseDataAs(response, zPatchAllauthAppV1AccountEmailResponse)
-    // A new primary address is a new email: Django ends the account's tokens
-    // and answers this session with a new one.
-    await processAllAuthSession(event, { status: addresses.status, meta: addresses.meta })
-    return addresses
+    return await parse(response, zPatchAllauthAppV1AccountEmailResponse)
   }
   catch (error) {
     // Account-management 4xx payloads (wrong password, duplicate email,

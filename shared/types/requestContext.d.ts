@@ -28,6 +28,8 @@ declare module '@nuxt/schema' {
     beganAt?: number
     /** The session generation this request itself started: `writeUserSession`. */
     startedGeneration?: string
+    /** The generation a read replaced while refreshing the account. */
+    rotatedFrom?: string
     /** The request's URL as it was sent, kept for the store's redirects (`server/plugins/store-redirects.ts`). */
     askedUrl?: string
     /** The store's builder epoch as this request started, read once: `builderEpochOf`. */

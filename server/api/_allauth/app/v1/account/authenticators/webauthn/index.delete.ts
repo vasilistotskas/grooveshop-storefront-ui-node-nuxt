@@ -1,6 +1,6 @@
 import { readValidatedBody, useRuntimeConfig } from 'nuxt/server'
 
-export default defineAllAuthHandler(async (event) => {
+export default defineAllAuthHandler(async (event, parse) => {
   const config = useRuntimeConfig()
   try {
     const headers = await getAllAuthHeaders(event)
@@ -10,7 +10,7 @@ export default defineAllAuthHandler(async (event) => {
       method: 'DELETE',
       headers,
     })
-    return await parseDataAs(response, zDeleteAllauthAppV1AccountAuthenticatorsWebauthnResponse)
+    return await parse(response, zDeleteAllauthAppV1AccountAuthenticatorsWebauthnResponse)
   }
   catch (error) {
     // WebAuthn removal 4xx payloads (e.g. reauthentication required)

@@ -1,6 +1,6 @@
 import { useRuntimeConfig } from 'nuxt/server'
 
-export default defineAllAuthHandler(async (event) => {
+export default defineAllAuthHandler(async (event, parse) => {
   const config = useRuntimeConfig()
   const wideLog = event.context.log
   wideLog?.set({ auth: { method: 'session' } })
@@ -9,8 +9,7 @@ export default defineAllAuthHandler(async (event) => {
       method: 'GET',
       headers: await getAllAuthHeaders(event),
     })
-    const sessionResponse = await parseDataAs(response, zGetAllauthAppV1AuthSessionResponse)
-    await processAllAuthSession(event, sessionResponse)
+    const sessionResponse = await parse(response, zGetAllauthAppV1AuthSessionResponse)
     if (sessionResponse.meta?.is_authenticated === false) {
       await endUserSession(event, 'expired')
     }

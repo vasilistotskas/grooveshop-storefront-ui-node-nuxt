@@ -1,6 +1,6 @@
 import { useRuntimeConfig } from 'nuxt/server'
 
-export default defineAllAuthHandler(async (event) => {
+export default defineAllAuthHandler(async (event, parse) => {
   const config = useRuntimeConfig()
   try {
     const headers = await getAllAuthHeaders(event)
@@ -8,12 +8,12 @@ export default defineAllAuthHandler(async (event) => {
       method: 'GET',
       headers,
     })
-    return await parseDataAs(response, zGetAllauthAppV1AccountAuthenticatorsTotpResponse)
+    return await parse(response, zGetAllauthAppV1AccountAuthenticatorsTotpResponse)
   }
   catch (error) {
     // No authenticator yet: allauth answers 404 with the secret to enrol with.
     if (isNotFoundResponseError(error)) {
-      return error.data
+      return await parse(error.data, zAllAuthTotpNotFoundResponse)
     }
     await handleAllAuthError(event, error)
   }

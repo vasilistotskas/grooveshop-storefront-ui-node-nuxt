@@ -1,6 +1,6 @@
 import { readValidatedBody, useRuntimeConfig } from 'nuxt/server'
 
-export default defineAllAuthHandler(async (event) => {
+export default defineAllAuthHandler(async (event, parse) => {
   const config = useRuntimeConfig()
   try {
     const headers = await getAllAuthHeaders(event)
@@ -10,9 +10,7 @@ export default defineAllAuthHandler(async (event) => {
       method: 'POST',
       headers: { ...headers, ...adConsentHeaders(event), ...referralHeaders(event) },
     })
-    const verifyEmailResponse = await parseDataAs(response, zPostAllauthAppV1AuthEmailVerifyResponse)
-    await processAllAuthSession(event, verifyEmailResponse)
-    return verifyEmailResponse
+    return await parse(response, zPostAllauthAppV1AuthEmailVerifyResponse)
   }
   catch (error) {
     return await forwardAllAuthFlow(event, error)

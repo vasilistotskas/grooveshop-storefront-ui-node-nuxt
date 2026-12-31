@@ -1,6 +1,6 @@
 import { getRequestHeader, useRuntimeConfig } from 'nuxt/server'
 
-export default defineAllAuthHandler(async (event) => {
+export default defineAllAuthHandler(async (event, parse) => {
   const config = useRuntimeConfig()
   try {
     const key = getRequestHeader(event, 'X-Password-Reset-Key')
@@ -12,7 +12,7 @@ export default defineAllAuthHandler(async (event) => {
       method: 'GET',
       headers,
     })
-    return await parseDataAs(response, zGetAllauthAppV1AuthPasswordResetResponse)
+    return await parse(response, zGetAllauthAppV1AuthPasswordResetResponse)
   }
   catch (error) {
     await handleAllAuthError(event, error)
