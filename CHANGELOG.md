@@ -1,3 +1,10 @@
+## [3.456.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.456.0...v3.456.1) (2026-12-31)
+
+### Bug Fixes
+
+* **cache:** a pod lets go of a Redis that went silent ([#1025](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/1025)) ([ecd53b0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/ecd53b0d3c581d9cf235f74a234d7dc3e8276409)), closes [#1023](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/1023) [redis/ioredis#2148](https://github.com/redis/ioredis/issues/2148)
+* **logging:** a failed cache read no longer turns a good answer into a 500 in the log ([#1028](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/1028)) ([f943e9a](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/f943e9a491af2d232f4ffd758c2e66694734b701)), closes [#1026](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/1026)
+
 # [3.456.0](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.455.3...v3.456.0) (2026-12-30)
 
 ### Features
