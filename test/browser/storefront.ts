@@ -30,6 +30,8 @@ export interface Storefront {
   url: (design: Design, path: string, under?: string) => string
   /** What the server sends for `path`, without a browser to draw it. */
   request: (design: Design, path: string, headers?: Record<string, string>, init?: Parameters<typeof requestAs>[3]) => Promise<HostResponse>
+  /** Sends the server a signal, for a `preload` that listens to one. */
+  signal: (name: NodeJS.Signals) => void
   stop: () => Promise<void>
 }
 
@@ -114,6 +116,7 @@ export async function startStorefront({ preload, upstream = browserStoreUpstream
     browser,
     url: (design, path, under) => `http://${under ? `${under}.` : ''}${hostOf(design)}:${port}${path}`,
     request: (design, path, headers, init) => requestAs(new URL(path, `http://127.0.0.1:${port}`), hostOf(design), { ...BROWSER_ACCEPT, ...headers }, init),
+    signal: (name) => { server.kill(name) },
     stop,
   }
 }

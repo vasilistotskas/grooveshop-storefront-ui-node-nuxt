@@ -179,11 +179,13 @@ async function epochOrUndefined(host: string): Promise<string | undefined> {
     return await readBuilderEpoch(host)
   }
   catch (error) {
-    log.warn({
+    const { name, message } = error instanceof Error ? error : new Error(String(error))
+    // Every page render and builder read asks, so an outage of the storage would say it once for each.
+    warnRepeating(`builder-epoch:${host}:${name}`, {
       tag: 'builder-epoch',
       message: 'builder epoch unreadable, the render goes on',
       host,
-      error: error instanceof Error ? error.message : String(error),
+      error: message,
     })
     return undefined
   }

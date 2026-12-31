@@ -5,7 +5,7 @@ import type { H3Event } from 'h3'
 import { describe, expect, it, vi } from 'vitest'
 import plugin from '~~/server/plugins/builder-render-epoch'
 import { moveBuilderEpoch } from '~~/server/utils/builderDocumentPurge'
-import { callRoute, createTestEvent, runNitroPlugin, useStorage } from '~~/test/helpers/nitro'
+import { callRoute, createTestEvent, log, runNitroPlugin, useStorage } from '~~/test/helpers/nitro'
 
 /**
  * A page render that was in flight when a builder purge landed read the
@@ -97,6 +97,22 @@ describe('server/plugins/builder-render-epoch', () => {
 
     expect(response.headers).toEqual({ 'content-type': 'text/html;charset=utf-8' })
     getItem.mockRestore()
+  })
+
+  it('says the storage is unreadable once a minute for a store, not once a render', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    // Past what the tests above said.
+    vi.setSystemTime(Date.now() + 3_600_000)
+    const getItem = vi.spyOn(useStorage(), 'getItem').mockRejectedValue(new Error('redis down'))
+    const warning = (host: string) => ({ tag: 'builder-epoch', message: 'builder epoch unreadable, the render goes on', host, error: 'redis down' })
+
+    await render(cachedRender())
+    await render(cachedRender())
+    await render(cachedRender(DEMO))
+
+    expect(log.warn.mock.calls).toEqual([[warning(WEBSIDE)], [warning(DEMO)]])
+    getItem.mockRestore()
+    vi.useRealTimers()
   })
 
   it('answers no-store when the shared storage cannot be read as it answers', async () => {

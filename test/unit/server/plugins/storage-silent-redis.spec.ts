@@ -14,7 +14,7 @@ import type { Driver } from 'unstorage'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import plugin, { createRedisDriver, redisReconnectDelay } from '~~/server/plugins/storage'
 import { REDIS_SILENCE_LIMIT_MS } from '~~/server/utils/cacheStorage'
-import { runNitroPlugin, setRuntimeConfig } from '~~/test/helpers/nitro'
+import { log, runNitroPlugin, setRuntimeConfig } from '~~/test/helpers/nitro'
 
 /** How long an event of the socket may take before the test gives up on it. */
 const DEADLINE_MS = 4_000
@@ -181,6 +181,26 @@ describe('the cache driver and a Redis that went silent', () => {
     expect(redis.connections()).toBe(1)
     redis.silence()
     await expect(readUpToTheLimit(read)).rejects.toThrow('max retries per request limit')
+  })
+
+  it('says a connection it cannot make once a minute, not on every attempt', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    // Past what the tests above said of their own connections.
+    vi.setSystemTime(Date.now() + 3_600_000)
+    driver = await createRedisDriver({ host: '127.0.0.1', port: redis.port, ttl: 60, base: 'cache:test', db: 3 })
+    const client = driver.getInstance!()
+    const refused = () => client.emit('error', new Error('connect ECONNREFUSED'))
+    const warning = { tag: 'cache', message: 'Redis connection: connect ECONNREFUSED' }
+
+    refused()
+    refused()
+    vi.advanceTimersByTime(59_999)
+    refused()
+    expect(log.warn.mock.calls).toEqual([[warning]])
+
+    vi.advanceTimersByTime(1)
+    refused()
+    expect(log.warn.mock.calls).toEqual([[warning], [warning]])
   })
 
   // patches/ioredis: the clock of a command outlived the connection it was sent
