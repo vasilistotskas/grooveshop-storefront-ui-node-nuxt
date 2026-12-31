@@ -57,7 +57,8 @@ mockNuxtImport('$api', () => api)
 // The record pickers read through `useLazyApi`, which fetches with Nuxt's `$fetch`.
 mockNuxtImport('$fetch', () => api)
 
-const session: BuilderSessionInfo = { staff: { id: 7, name: 'Maria Papadopoulou', role: 'admin' }, expiresAt: '2026-11-02T18:00:00+02:00' }
+/** A session with hours left: the editor warns of one that is about to end. */
+const session: BuilderSessionInfo = { staff: { id: 7, name: 'Maria Papadopoulou', role: 'admin' }, expiresAt: new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString() }
 
 const row = (key: string, kind: string) => ({
   key,
@@ -113,6 +114,9 @@ const documentUrl = (key: string) => `/api/builder/documents/${encodeURIComponen
 
 beforeEach(() => {
   resetBuilderEditorStores()
+  // The list of notices lives as long as the app too, and each editor's toaster would start a timer of its own on every
+  // one left in it, which holds that editor for as long.
+  useToast().clear()
   setTenant()
   api.routes({
     ...BRAND_GUIDE_ROUTE,

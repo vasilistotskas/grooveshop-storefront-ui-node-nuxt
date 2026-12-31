@@ -194,12 +194,21 @@ of hand-building a payload in a second spec.
   layout calls `vi.unmock('~/layouts/default.vue')` (`design-render.spec.ts`).
 - **`vi.waitFor` counts the clock, not the work.** Past its second it fails
   with the last answer it had, without looking again, so one long pause of the
-  worker fails a test whose page did all it should. A spec that mounts a whole
-  screen for each of its many tests fills the heap, and its full garbage
-  collection takes about that long (`Builder/Editor.spec.ts`, 2026-12-25: the
-  address was right 6 ms after the wait gave up). Wait for the event where
-  there is one: the address after a click through the router's `afterEach`
-  (`navigated` in that spec).
+  worker fails a test whose page did all it should, a full garbage collection
+  of a large heap for one (`Builder/Editor.spec.ts`, 2026-12-25: the address
+  was right 6 ms after the wait gave up). Wait for the event where there is
+  one: the address after a click through the router's `afterEach` (`navigated`
+  in that spec).
+- **What a test mounted goes with the test.** `Builder/Editor.spec.ts` kept the
+  editors it had mounted, over 1 GB by its end (#1027). What held them:
+  happy-dom's console, which keeps every error with the elements on its stack
+  (the shared setup empties it); a `document` listener of the app that kept
+  every field typed in (`typedHere`); and notices left in `useToast()`, whose
+  timers each later toaster started again (`useToast().clear()` before each
+  test). Measure what is KEPT, with a forced collection: `NODE_OPTIONS=--expose-gc`,
+  then `gc()` and `process.memoryUsage().heapUsed` in a `beforeEach`. Without
+  `gc()` that figure is mostly garbage, the more so as pnpm gives every script
+  an 11 GB heap (`nodeOptions` in `pnpm-workspace.yaml`).
 - **Answer `$api` the way ofetch does**: resolve with the body, or reject
   through `failWith(status, data)`. Never call `options.onResponse*` from a
   route handler — components, pages and composables take no response hooks

@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, beforeEach, vi } from 'vitest'
 import type { MockInstance } from 'vitest'
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
+import type { Window as HappyDomWindow } from 'happy-dom'
 
 /**
  * Setup for every `nuxt` project spec. Must run after the @nuxt/test-utils
@@ -35,6 +36,11 @@ beforeEach(() => {
   warnings = vi.spyOn(console, 'warn')
 })
 afterEach(() => {
+  // happy-dom keeps every entry of its own console until the worker ends, and no spec reads it. An error there holds
+  // its stack, the stack holds its elements, and an element holds the component that drew it: an iframe with a `src`
+  // logs one as it enters the document (happy-dom loads no frame), which kept a whole page editor per test.
+  (window as unknown as HappyDomWindow).happyDOM.virtualConsolePrinter.clear()
+
   const unnamed = warnings.mock.calls.map(([message]) => String(message)).filter(message => DIALOG_WARNING.test(message))
   if (unnamed.length) throw new Error(`a dialog was opened without a title or a description:\n${unnamed.join('\n')}`)
 })
