@@ -89,6 +89,7 @@ export const SECONDS: Readonly<Record<string, number>> = {
   'languageSwitch': 5,
   'pageDescriptions': 3,
   'ssrCaches': 3,
+  'cacheFailure': 3,
 }
 
 const AVERAGE = Object.values(SECONDS).reduce((sum, seconds) => sum + seconds, 0) / Object.keys(SECONDS).length

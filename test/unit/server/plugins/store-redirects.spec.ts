@@ -4,7 +4,7 @@ import { createHooks } from 'hookable'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import plugin from '~~/server/plugins/store-redirects'
 import { validTenantConfig } from '~~/test/fixtures/tenantConfig'
-import { backend } from '~~/test/helpers/nitro'
+import { backend, log, useStorage } from '~~/test/helpers/nitro'
 
 /**
  * Both doors a 404 leaves Nitro by: a page's is rendered and returned (the
@@ -186,5 +186,20 @@ describe('server/plugins/store-redirects', () => {
 
     expect(response.status).toBe(404)
     expect(response.body).toBe('<html>not found</html>')
+  })
+
+  it('says once a minute that the storage cannot give them, not for each page that is not there', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.spyOn(useStorage(), 'getItem').mockRejectedValue(new Error('Command timed out'))
+    const line = { tag: 'redirects', message: 'the redirects of the store could not be read, the page stays not found', error: 'Command timed out' }
+
+    await answer('/old')
+    await answer('/gone')
+    expect(log.warn.mock.calls).toEqual([[line]])
+
+    vi.advanceTimersByTime(60_000)
+    await answer('/old')
+    expect(log.warn.mock.calls).toEqual([[line], [line]])
+    vi.useRealTimers()
   })
 })

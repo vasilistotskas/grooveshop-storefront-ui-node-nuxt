@@ -382,7 +382,8 @@ export async function createRedisDriver({ host, port, ttl, base, db, password }:
     },
   })
   const client = driver.getInstance!()
-  client.on('error', (error: Error) => log.warn('cache', `Redis connection: ${error.message}`))
+  // ioredis says it again on every attempt to reconnect.
+  client.on('error', (error: Error) => warnRepeating('redis-connection', error, { tag: 'cache', message: `Redis connection: ${error.message}` }))
   // Connected before the mount, or the first commands would be refused. A
   // connection that fails here goes on being retried by the client.
   await client.connect().catch(() => {})

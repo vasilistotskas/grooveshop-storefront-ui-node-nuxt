@@ -81,13 +81,15 @@ async function sessionToWrite(event: RequestEvent) {
   return { session, generation, shared: had && event.context.startedGeneration !== generation }
 }
 
+// An outage of the storage fails a note of every request with a session, so these errors are written once a minute.
+
 /** How the generation ended, `null` while it goes on, `undefined` when the storage cannot say. */
 async function endingOf(generation: string): Promise<Ending | null | undefined> {
   try {
     return await noteInTime(useStorage('cache').getItem<Ending>(endingKey(generation)))
   }
   catch (error) {
-    log.error({ action: 'session:ending-unread', error })
+    errorRepeating('session:ending-unread', error, { action: 'session:ending-unread', error })
     return undefined
   }
 }
@@ -104,7 +106,7 @@ async function noteEnding(generation: string, by: Ending['by']): Promise<void> {
   }
   catch (error) {
     // The sign-in or sign-out itself goes on: only its late answers are not told.
-    log.error({ action: 'session:ending-unwritten', error })
+    errorRepeating('session:ending-unwritten', error, { action: 'session:ending-unwritten', error })
   }
 }
 
@@ -141,7 +143,7 @@ async function noteChange(generation: string, { over, keptMs }: { over: boolean,
   }
   catch (error) {
     // The change itself goes on: only what a call refused meanwhile is told may be wrong.
-    log.error({ action: 'session:change-unwritten', error })
+    errorRepeating('session:change-unwritten', error, { action: 'session:change-unwritten', error })
   }
 }
 
@@ -151,7 +153,7 @@ async function changeOf(generation: string): Promise<Change | null> {
     return await noteInTime(useStorage('cache').getItem<Change>(changeKey(generation)))
   }
   catch (error) {
-    log.error({ action: 'session:change-unread', error })
+    errorRepeating('session:change-unread', error, { action: 'session:change-unread', error })
     return null
   }
 }

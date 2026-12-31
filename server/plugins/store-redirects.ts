@@ -47,7 +47,8 @@ async function redirectFor(event: H3Event): Promise<Redirect | null> {
     redirects = await readRedirectMap(host, await readRedirectEpoch(host))
   }
   catch (error) {
-    log.warn({
+    // Every 404 asks, so an outage of the storage or of Django would say it once for each.
+    warnRepeating(`redirects:${tenant.schemaName}`, error, {
       tag: 'redirects',
       message: 'the redirects of the store could not be read, the page stays not found',
       error: error instanceof Error ? error.message : String(error),

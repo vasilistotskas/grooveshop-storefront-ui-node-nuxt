@@ -363,16 +363,26 @@ describe('tenant config purge', () => {
     expect(getItem).toHaveBeenCalledTimes(4)
   })
 
-  it('keeps serving the cached copy, and says so, when the shared storage cannot be read', async () => {
+  it('keeps serving the cached copy, and says so once a minute, when the shared storage cannot be read', async () => {
     await getTenantConfig('webside.gr')
     vi.spyOn(useStorage(), 'getItem').mockRejectedValue(new Error('redis down'))
 
-    vi.setSystemTime(T0.getTime() + 6_000)
-    const result = await getTenantConfig('webside.gr')
+    /** Asked `ms` after the first: past the window each time, so the storage is read again. */
+    const after = (ms: number) => {
+      vi.setSystemTime(T0.getTime() + ms)
+      return getTenantConfig('webside.gr')
+    }
+    const line = { tag: 'tenant', message: 'tenant epoch unreadable, keeping the cached configs', domain: 'webside.gr', error: 'redis down' }
+
+    const result = await after(6_000)
+    await after(12_000)
 
     expect(result.type).toBe('ok')
     expect(resolves()).toBe(1)
-    expect(log.warn).toHaveBeenCalledWith(expect.objectContaining({ tag: 'tenant', message: expect.stringContaining('epoch unreadable') }))
+    expect(log.warn.mock.calls).toEqual([[line]])
+
+    await after(66_000)
+    expect(log.warn.mock.calls).toEqual([[line], [line]])
   })
 })
 

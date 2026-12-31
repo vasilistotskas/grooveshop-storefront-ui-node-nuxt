@@ -44,6 +44,7 @@ export {
   cacheOptionsOf,
   localFetch,
   log,
+  runWithEvent,
   serveStore,
   setRuntimeConfig,
   testSession,
@@ -306,14 +307,14 @@ export interface TestNitroApp {
  * Run a Nitro plugin against an app with real `hookable` hooks, then fire
  * them with `hooks.callHook`.
  *
- * The app is only `hooks`: every server plugin registers hooks and reads
- * nothing else of the `NitroApp` its type promises, so the partial app is
- * asserted to that type here, once. A plugin that starts reading
+ * The app is `hooks` and what `members` gives it (a plugin that wraps
+ * `captureError` needs one), so the partial app is asserted to the
+ * `NitroApp` its type promises here, once. A plugin that starts reading
  * `h3App` or `localFetch` fails loudly on the missing member.
  */
-export async function runNitroPlugin(plugin: NitroAppPlugin): Promise<TestNitroApp> {
-  const nitroApp: TestNitroApp = { hooks: createHooks() }
-  await plugin(nitroApp as NitroApp)
+export async function runNitroPlugin<Members extends Partial<NitroApp>>(plugin: NitroAppPlugin, members?: Members): Promise<TestNitroApp & Members> {
+  const nitroApp = { hooks: createHooks(), ...members } as TestNitroApp & Members
+  await plugin(nitroApp as unknown as NitroApp)
   return nitroApp
 }
 
