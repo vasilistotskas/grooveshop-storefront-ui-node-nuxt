@@ -8,6 +8,7 @@ import {
   updateCartSession,
   useCartSession,
 } from '~~/server/utils/cartSession'
+import { storeAllAuthTokens } from '~~/server/utils/auth'
 import { endUserSession, requestBeganAt } from '~~/server/utils/userSession'
 import { createRequestEvent, testSession } from '~~/test/helpers/nitro'
 import type { TestRequest } from '~~/test/helpers/nitro'
@@ -91,6 +92,19 @@ describe('cart session', () => {
     await handleCartResponse(late, { uuid: CART_B })
 
     expect(cartCookie(late)).toBeUndefined()
+  })
+
+  it('keeps the cart of a shopper whose session a read found renamed meanwhile', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    testSession.set({ user: { id: 7 }, secure: { sessionToken: 'st' } })
+    const late = await visitorWithCart(CART_A)
+    requestBeganAt(late)
+    await storeAllAuthTokens(createRequestEvent(), { status: 200, meta: { session_token: 'renamed' } })
+    testSession.set({ user: { id: 7 }, secure: { sessionToken: 'st' } })
+
+    await handleCartResponse(late, { uuid: CART_B })
+
+    expect(cartCookie(late)).toMatch(`cart-id=${CART_B};`)
   })
 
   it('ignores a cookie that is not a UUID', async () => {

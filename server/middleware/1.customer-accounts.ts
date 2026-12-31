@@ -43,10 +43,9 @@ const isCustomerAccountPath = (pathname: string) =>
  * Django no longer accepts a credential issued before the switch-off. The
  * session route answers every visitor as a guest, and a session that still
  * holds a signed-in shopper or their tokens loses them on the next page the
- * browser loads (`isPageRequest`): the page's own response is the one the
- * browser keeps a cookie from, while the session the SSR render asks for
- * travels through an internal fetch whose `Set-Cookie` never leaves the
- * server. The cart is none of it: it has a cookie of its own.
+ * browser loads (`isPageRequest`), on the page's own response: its render asks
+ * nobody about the session there. The cart is none of it: it has a cookie of
+ * its own.
  *
  * After `0.tenant.ts`, which resolves the store for every path here (none
  * is in its bypass list); a request without a store is not decided here.

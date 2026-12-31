@@ -1,13 +1,18 @@
 import type { Driver } from 'unstorage'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import readAuthenticators from '~~/server/api/_allauth/app/v1/account/authenticators/index.get'
 import verifyEmail from '~~/server/api/_allauth/app/v1/auth/email/verify.post'
+import signOut from '~~/server/api/_allauth/app/v1/auth/session.delete'
+import readSession from '~~/server/api/_allauth/app/v1/auth/session.get'
+import readConfig from '~~/server/api/_allauth/app/v1/config.get'
 import readCart from '~~/server/api/cart/index.get'
 import addToCart from '~~/server/api/cart/items/index.post'
 import { endUserSession } from '~~/server/utils/userSession'
-import { makeSessionResponse } from '~~/test/fixtures/allauth'
+import { makeAllAuthConfig, makeSessionResponse } from '~~/test/fixtures/allauth'
 import { storeWithFeatures } from '~~/test/fixtures/tenantConfig'
 import { makeUserDetails } from '~~/test/fixtures/user'
 import { backend, callRoute, createRequestEvent, jsonResponse, serveStore, testSession, useStorage } from '~~/test/helpers/nitro'
+import type { BackendRequest } from '~~/test/helpers/nitro'
 
 /**
  * Confirming a changed email address gives the shopper a new token, and Django
@@ -219,5 +224,186 @@ describe('a sign-in Django takes no more', () => {
     vi.setSystemTime(Date.now() + 1)
     const response = await refusedCall(calls['a read'])
     expect([response.status, response.body]).toEqual([401, REFUSAL])
+  })
+})
+
+/**
+ * After the platform's key was replaced, allauth gives the session a new name with
+ * the first read of it, says that name once, and answers the old one with 410.
+ */
+describe('a session that a read finds renamed', () => {
+  const ROUTES = {
+    config: [readConfig, '/api/_allauth/app/v1/config'],
+    session: [readSession, '/api/_allauth/app/v1/auth/session'],
+    authenticators: [readAuthenticators, '/api/_allauth/app/v1/account/authenticators'],
+  } as const
+  type Read = keyof typeof ROUTES
+  const ACCOUNT = '/user/account/7'
+
+  /** The names allauth knows Anna's session by. */
+  let live: Set<string>
+  let renamed: number
+  function allauth({ path, headers }: BackendRequest) {
+    if (path.endsWith(ACCOUNT)) return makeUserDetails({ id: 7 })
+    const name = headers.get('x-session-token')
+    if (name && !live.has(name)) return jsonResponse({ status: 410, data: { flows: [] }, meta: { is_authenticated: false } }, 410)
+    const meta = name === 'anna' ? { session_token: `anna-${++renamed}` } : {}
+    if (name === 'anna') {
+      live.delete(name)
+      live.add(`anna-${renamed}`)
+    }
+    if (path.endsWith('/config')) return { ...makeAllAuthConfig(), meta }
+    if (path.endsWith('/authenticators')) return { status: 200, data: [], meta }
+    const session = makeSessionResponse({ user: { id: 7 } })
+    return { ...session, meta: { ...session.meta, ...meta } }
+  }
+  beforeEach(() => {
+    live = new Set(['anna'])
+    renamed = 0
+    backend.reply(allauth)
+  })
+
+  const accountsRead = () => backend.requests.filter(({ path }) => path.endsWith(ACCOUNT)).length
+  const sessionCookies = (response: Awaited<ReturnType<typeof callRoute>>) =>
+    response.headers.getSetCookie().filter(cookie => cookie.startsWith('nuxt-auth-session='))
+
+  /** The answer to `read`, sent at `beganAt` with the session `brought`; the browser keeps the cookie of the answer, or what it had. */
+  async function ask(read: Read, brought: Record<string, unknown> = testSession.data, beganAt = Date.now()) {
+    const kept = structuredClone(testSession.data)
+    testSession.set(brought)
+    const [handler, route] = ROUTES[read]
+    const response = await callRoute(handler, { route, context: { beganAt } })
+    if (!sessionCookies(response).length) testSession.set(kept)
+    return response
+  }
+
+  it.each(Object.keys(ROUTES) as Read[])('has its new name in the cookie of the answer (%s)', async (read) => {
+    const response = await ask(read)
+
+    expect(response.status).toBe(200)
+    expect(sessionCookies(response)).toEqual([expect.stringMatching(/^nuxt-auth-session=sealed;/)])
+    expect(testSession.data).toMatchObject({ user: { id: 7 }, secure: { sessionToken: 'anna-1', accessToken: 'knox-old' } })
+  })
+
+  it.each<[Read, Read]>([
+    ['config', 'session'],
+    ['config', 'authenticators'],
+    ['session', 'authenticators'],
+    ['authenticators', 'session'],
+  ])('is not said to have ended to a read sent beside it with the old name (%s, then %s)', async (first, second) => {
+    const beganAt = Date.now()
+    await ask(first)
+    vi.setSystemTime(Date.now() + 50)
+
+    const refused = await ask(second, ANNA, beganAt)
+
+    expect([refused.status, refused.headers.get('Retry-After'), sessionCookies(refused)]).toEqual([425, '1', []])
+    vi.setSystemTime(Date.now() + 1_000)
+    expect((await ask(second)).status).toBe(200)
+    expect(testSession.data.secure).toMatchObject({ sessionToken: 'anna-1' })
+  })
+
+  it('is left alone by the config, which is read again without it', async () => {
+    const beganAt = Date.now()
+    await ask('session')
+
+    const config = await ask('config', ANNA, beganAt)
+
+    expect([config.status, sessionCookies(config)]).toEqual([200, []])
+    expect(backend.lastRequest.headers.has('x-session-token')).toBe(false)
+  })
+
+  // Both were asked before allauth had dropped the old name: it renamed the session twice.
+  it('keeps the first of two new names, and the second read loads no account', async () => {
+    const beganAt = Date.now()
+    await ask('session')
+    live.add('anna')
+    vi.setSystemTime(Date.now() + 50)
+
+    const second = await ask('session', ANNA, beganAt)
+
+    expect([second.status, sessionCookies(second)]).toEqual([200, []])
+    expect([testSession.data.secure.sessionToken, renamed, accountsRead()]).toEqual(['anna-1', 2, 1])
+  })
+
+  it('ends no sign-in when Django refuses a token that was replaced with it', async () => {
+    const response = await refusedCall(calls['a read'], () => ask('session'))
+
+    expect([response.status, response.headers.get('Retry-After')]).toEqual([425, '1'])
+  })
+
+  it('is not ended by a read that is refused while its new name is being noted', async () => {
+    const storage = useStorage()
+    const look = storage.getItem.bind(storage)
+    let looks = 0
+    vi.spyOn(storage, 'getItem').mockImplementation(async (key: string) => {
+      const note = await look(key)
+      // The other server's note lands right after the first look at how the session ended.
+      if (key.endsWith('session-ending:g-anna') && ++looks === 1) await storage.setItem(key, { at: Date.now(), by: 'rotated' }, { ttl: 600 })
+      return note as never
+    })
+    live.clear()
+
+    const response = await ask('session')
+
+    expect([response.status, sessionCookies(response)]).toEqual([425, []])
+  })
+
+  it('is not ended by a read either while a change is under way', async () => {
+    let refused: Awaited<ReturnType<typeof ask>> | undefined
+    await confirmAddress(async () => {
+      live.clear()
+      backend.replyOnce(allauth)
+      refused = await ask('session', ANNA)
+      testSession.set(ANNA)
+    })
+
+    expect([refused!.status, sessionCookies(refused!)]).toEqual([425, []])
+  })
+
+  it('is signed out at once by a sign-out that still brings the old name', async () => {
+    await ask('session')
+    testSession.set(ANNA)
+
+    const response = await callRoute(signOut, { route: '/api/_allauth/app/v1/auth/session', method: 'DELETE' })
+
+    expect([response.status, testSession.data]).toEqual([410, {}])
+    expect(sessionCookies(response)).toEqual([expect.stringMatching(/^nuxt-auth-session=;/)])
+  })
+
+  it.each<[string, () => Promise<unknown>]>([
+    ['at once', async () => live.clear()],
+    // The browser never got the new name.
+    ['once the new name had the time to come', async () => {
+      await ask('session')
+      testSession.set(ANNA)
+      vi.setSystemTime(Date.now() + 10_000)
+    }],
+  ])('and one that has really ended is said to have, %s', async (_when, end) => {
+    await end()
+
+    const response = await ask('session')
+
+    expect([response.status, response.headers.get('Retry-After'), testSession.data]).toEqual([410, null, {}])
+    expect(sessionCookies(response)).toEqual([expect.stringMatching(/^nuxt-auth-session=;/)])
+  })
+
+  it('keeps its new name when the cache can note nothing', async () => {
+    vi.spyOn(useStorage(), 'setItem').mockRejectedValue(new Error('redis is down'))
+
+    const response = await ask('session')
+
+    expect(sessionCookies(response)).toEqual([expect.stringMatching(/^nuxt-auth-session=sealed;/)])
+    expect(testSession.data.secure).toMatchObject({ sessionToken: 'anna-1' })
+  })
+
+  it('keeps its new name when the answer does not fit its schema', async () => {
+    backend.replyOnce({ status: 200, data: 'drifted', meta: { session_token: 'anna-1' } })
+
+    const response = await ask('authenticators')
+
+    expect(response.status).toBe(422)
+    expect(sessionCookies(response)).toEqual([expect.stringMatching(/^nuxt-auth-session=sealed;/)])
+    expect(testSession.data.secure).toMatchObject({ sessionToken: 'anna-1' })
   })
 })

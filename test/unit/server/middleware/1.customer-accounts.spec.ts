@@ -64,9 +64,8 @@ describe('server/middleware/1.customer-accounts', () => {
       const PAGE = { url: '/checkout', headers: { accept: 'text/html,application/xhtml+xml' } }
       const signedIn = () => testSession.set({ user: { id: 42 }, secure: { sessionToken: 'st', accessToken: 'at' } })
 
-      // The page's own request is the one whose response the browser
-      // gets: the session the SSR render asks for goes through an internal
-      // fetch whose `Set-Cookie` never leaves the server.
+      // Its render asks nobody about the session, so no answer of one could
+      // end it.
       it('ends on the page request, on the page response itself, and leaves the cart alone', async () => {
         signedIn()
 

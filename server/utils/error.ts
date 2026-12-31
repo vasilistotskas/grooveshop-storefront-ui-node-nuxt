@@ -202,6 +202,16 @@ function rejectError(
 }
 
 /**
+ * Throw `SESSION_REPLACED`: Django refused a session that was replaced, which says
+ * nothing of the sign-in the shopper has now. `Retry-After` says when to ask
+ * again, `judgedIn` milliseconds from now (`sessionJudgedIn`).
+ */
+function rejectReplacedSession(event: RequestEvent, judgedIn: number): never {
+  event.res.headers.set('Retry-After', String(Math.ceil(judgedIn / 1_000)))
+  rejectError(event, createError({ status: SESSION_REPLACED, statusText: 'Session Replaced' }))
+}
+
+/**
  * Answer a failed route. Every server route ends its `catch` with
  * `return handleError(event, error)`, so the client sees ONE shape.
  *
@@ -216,8 +226,8 @@ function rejectError(
  * dependency's diagnostics (dj-stripe, allauth, a stack trace).
  *
  * A 401 for a token that was replaced while the request was out, or that the
- * browser may still send, is no word on the shopper's sign-in: it is thrown as
- * `SESSION_REPLACED`, with when to ask again in `Retry-After` (`sessionJudgedIn`).
+ * browser may still send, is no word on the shopper's sign-in
+ * (`rejectReplacedSession`).
  *
  * It resolves to `never` on purpose, although a forwarded body IS
  * returned: the 4xx status makes `$fetch` reject, so the body is never a
@@ -229,10 +239,7 @@ function rejectError(
  */
 export async function handleError(event: RequestEvent, error: unknown): Promise<never> {
   const judgedIn = error instanceof FetchError && error.status === 401 ? await sessionJudgedIn(event) : null
-  if (judgedIn !== null) {
-    event.res.headers.set('Retry-After', String(Math.ceil(judgedIn / 1_000)))
-    rejectError(event, createError({ status: SESSION_REPLACED, statusText: 'Session Replaced' }))
-  }
+  if (judgedIn !== null) rejectReplacedSession(event, judgedIn)
   if (
     error instanceof FetchError
     && isClientError(error)
@@ -289,7 +296,8 @@ function pendingFlowOf(error: AllAuthError) {
 }
 
 // Reconcile the encrypted user session from an allauth error response
-// (persist the flow's session/access token, or clear on expiry) and strip the
+// (persist the flow's session/access token, or clear on expiry, unless the
+// session was only just replaced: `endRefusedSession`) and strip the
 // internal forwarding headers. Shared by the throw path (handleAllAuthError)
 // and the forward path (forwardAllAuthFlow).
 async function syncAllAuthSessionFromError(event: RequestEvent, error: unknown) {
@@ -308,8 +316,14 @@ async function syncAllAuthSessionFromError(event: RequestEvent, error: unknown) 
   })
 
   if (error.data.status === 410) {
-    log.info('auth', 'Session expired (410), clearing user session')
-    await endUserSession(event, 'expired')
+    log.info('auth', 'allauth knows the session no more (410)')
+    // A change is never sent again, and a sign-out has what it asked for: only a
+    // read is told to ask with the new session.
+    if (event.req.method !== 'GET') await endUserSession(event, 'expired')
+    else {
+      const judgedIn = await endRefusedSession(event)
+      if (judgedIn !== null) rejectReplacedSession(event, judgedIn)
+    }
   }
   else {
     await storeAllAuthTokens(event, error.data)

@@ -19,11 +19,12 @@ import type { SecureSessionData, UserSession } from '#auth-utils'
  * where every server sees it, before the answer leaves. An answer about a
  * generation that has ended writes nothing.
  *
- * The browser may never get the answer that ended it: the connection dropped,
- * the page was loaded again, or its render asked for the session, whose internal
- * request's cookies go nowhere. It then still brings the ended session. So what
- * a shopper does next (a sign-in, new tokens, the page's own `clear()`) goes
- * through at once: only a request that began before the end loses to it. A
+ * The browser may never get the answer that ended it: the connection dropped, or
+ * the page was loaded again before it was drawn (the session its render was given
+ * travels with the page, `keepRenderSession` in `app/utils/api.ts`). It then still
+ * brings the ended session. So what a shopper does next (a sign-in, new tokens,
+ * the page's own `clear()`) goes through at once: only a request that began
+ * before the end loses to it. A
  * clearing that waits for Django first has to have begun well after
  * (`ANSWER_ARRIVES_MS`), as its answer can come after a sign-in that no longer
  * brought the ended session, and so left no note on it.
@@ -162,11 +163,15 @@ function refuse(event: RequestEvent): false {
   return false
 }
 
-/** Whether a sign-in, a sign-out or new tokens have ended the request's session since it began. */
+/**
+ * Whether what the shopper did (a sign-in, a sign-out, new tokens for a change)
+ * has ended the request's session since it began. Not a new name that a read was
+ * given: that is the same shopper, whose cart it still is.
+ */
 export async function sessionMovedMeanwhile(event: RequestEvent): Promise<boolean> {
   if (!requestHasSession(event)) return false
   const ending = await endingOf((await sessionOf(event)).generation)
-  return Boolean(ending && ending.by !== 'expired' && beganBefore(event, ending))
+  return ending?.by === 'moved' && beganBefore(event, ending)
 }
 
 /**
@@ -174,8 +179,8 @@ export async function sessionMovedMeanwhile(event: RequestEvent): Promise<boolea
  * `null` when it can be now: the sign-in has ended. It cannot be while they are
  * being replaced, or were so lately that the browser may not have the new ones
  * yet: the refusal then says nothing of the sign-in the shopper has now
- * (`handleError`). An ending from before does not hide a change under way: a
- * browser that never got its answer goes on with that session.
+ * (`handleError`, `endRefusedSession`). An ending from before does not hide a
+ * change under way: a browser that never got its answer goes on with that session.
  *
  * A moment while a change is under way, whose answer brings the new session, and
  * right after it; asked later than that, what is left of the time the answer may
@@ -233,7 +238,10 @@ export async function writeUserSession(
   const kept = session.secure?.generation
   await replaceUserSession(event, kept ? { ...next, secure: { ...next.secure, generation: kept } } : next)
   // Asked last, once the cookie is sealed: the later, the fewer endings it misses.
-  if (event.context.rotatedFrom && (await endingOf(event.context.rotatedFrom))?.by !== 'rotated') return refuse(event)
+  // A sign-out says so in the note of the session this read replaced. No note to read is no
+  // word of one, and this cookie is the only copy of the name Django gives once.
+  const replaced = event.context.rotatedFrom && await endingOf(event.context.rotatedFrom)
+  if (replaced && replaced.by !== 'rotated') return refuse(event)
   return shared && await endingOf(generation) !== null ? refuse(event) : true
 }
 
@@ -259,4 +267,19 @@ export async function endUserSession(event: RequestEvent, by: 'moved' | 'expired
   await noteEnding(generation, by)
   await clearUserSession(event)
   return true
+}
+
+/**
+ * A read was told that allauth knows its session no more (410): ends the session,
+ * at once, unless its name was only just replaced. Another read then has the new
+ * one, and the browser has it or is about to get it.
+ *
+ * Returns `null` when the sign-in has ended, else in how many milliseconds that
+ * can be judged (`sessionJudgedIn`). Asked again when the session was not ended:
+ * another request may have noted the new name in between.
+ */
+export async function endRefusedSession(event: RequestEvent): Promise<number | null> {
+  const judgedIn = await sessionJudgedIn(event)
+  if (judgedIn !== null || await endUserSession(event, 'expired')) return judgedIn
+  return sessionJudgedIn(event)
 }

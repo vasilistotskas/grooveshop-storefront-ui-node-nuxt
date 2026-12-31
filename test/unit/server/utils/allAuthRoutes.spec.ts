@@ -37,5 +37,8 @@ it.each(Object.entries(routes))('%s keeps a replacement and answers without it',
   expect(JSON.stringify(response.body)).not.toContain(meta.session_token)
   const generation = expect.any(String)
   const secure = logout ? undefined : { sessionToken: 'replacement', accessToken: 'access', generation }
+  // The browser keeps what the answer's own cookie says.
+  expect(response.headers.getSetCookie().filter(cookie => cookie.startsWith('nuxt-auth-session=')))
+    .toEqual([expect.stringMatching(logout ? /^nuxt-auth-session=;/ : /^nuxt-auth-session=sealed;/)])
   expect(testSession.data.secure).toEqual(secure)
 })

@@ -23,11 +23,12 @@ export default defineAllAuthHandler(async (event, parse) => {
     return await parse(response, zGetAllauthAppV1ConfigResponse)
   }
   catch (error) {
-    // Config is public data. If the session token is expired (410), clear
-    // the stale session and retry without auth — the config must always load.
+    // Config is public data. If allauth knows the session no more (410), end
+    // it, unless it was only just replaced, and retry without auth: the config
+    // must always load.
     if (isAllAuthError(error) && error.data?.status === 410) {
-      log.info('auth', 'Config: expired session (410), clearing and retrying without auth')
-      await endUserSession(event, 'expired')
+      log.info('auth', 'Config: allauth knows the session no more (410), retrying without auth')
+      await endRefusedSession(event)
       const headers = createHeaders(event)
       try {
         const response = await useBackendFetch(event)(`${config.djangoUrl}/_allauth/app/v1/config`, {

@@ -72,8 +72,10 @@ describe('GET /api/_allauth/app/v1/auth/session', () => {
     testSession.set({ secure: { sessionToken: 'sess-old', accessToken: 'knox-old' } })
     djangoAnswers(authenticated({ session_token: 'sess-new' }))
 
-    await callRoute(handler, { route })
+    const response = await callRoute(handler, { route })
 
+    // What the browser gets, not only what the server wrote on the way.
+    expect(response.headers.getSetCookie()).toEqual([expect.stringMatching(/^nuxt-auth-session=sealed;/)])
     expect(testSession.data.secure).toEqual({ sessionToken: 'sess-new', accessToken: 'knox-old', generation: expect.any(String) })
     expect(testSession.data.user).toMatchObject({ id: 5, email: 'maria@example.com' })
   })

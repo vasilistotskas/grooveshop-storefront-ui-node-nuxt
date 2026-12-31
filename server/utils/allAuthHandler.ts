@@ -31,14 +31,14 @@ export function withoutAllAuthTokens<T>(body: T): WithoutAllAuthTokens<T> {
 }
 
 /**
- * Validate the operation first. Read the tokens from the original meta:
- * some operations (TOTP and passkeys) describe only their own fields there.
+ * Keeps the tokens first: Django says a new name once, and an answer that does
+ * not fit its schema must not lose it. They are read from the answer as it came:
+ * some operations (TOTP and passkeys) describe only their own fields in `meta`.
  */
 export async function parseAllAuthAnswer<S extends ZodType>(event: RequestEvent, body: unknown, schema: S) {
+  const stored = await storeAllAuthTokens(event, body)
   const answer = await parseDataAs(body, schema)
-  if (await storeAllAuthTokens(event, body)) {
-    await processAllAuthSession(event, answer)
-  }
+  if (stored) await processAllAuthSession(event, answer)
   return answer
 }
 

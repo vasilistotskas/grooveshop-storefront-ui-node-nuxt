@@ -166,7 +166,7 @@ it('a write is taken back when the session ends while its cookie is being sealed
 describe('a session that expired', () => {
   beforeEach(() => testSession.set(ANNA))
 
-  // A page's render clears it through an internal request, whose cookies the browser never gets.
+  // The page whose render cleared it was given up before it came.
   it('is cleared again by a request that began well after, for a browser that never heard', async () => {
     await expire(sent().event)
     testSession.set(ANNA)
