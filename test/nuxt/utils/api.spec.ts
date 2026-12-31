@@ -168,7 +168,7 @@ describe('onFailedCall', () => {
       expect(sent).toEqual([{ countryCode: 'GR' }])
     })
 
-    it('asks no more while the server renders, which has the old session to the end', async () => {
+    it('asks no more while the server renders: the browser asks once it has the page', async () => {
       await ask('/api/_test/replaced', {}, rendering({ context: {} }))
       expect(sent).toHaveLength(1)
     })

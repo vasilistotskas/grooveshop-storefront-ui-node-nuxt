@@ -67,8 +67,8 @@ const SESSION_REPLACED_REPEATS = 5
  *   ofetch would ask the same again, and the visitor would wait twice.
  * - `SESSION_REPLACED`: the browser asks a read (`isReadCall`) again when the
  *   answer's `Retry-After` says, with the session it has by then; a change is
- *   never sent twice. The server that renders a page has the old session to the
- *   end, so it asks no more.
+ *   never sent twice. A page the server draws does not wait for it: the browser
+ *   asks once it has the page.
  */
 export function onFailedCall(nuxtApp: NuxtApp) {
   const event = nuxtApp.ssrContext?.event
@@ -90,12 +90,57 @@ export function onFailedCall(nuxtApp: NuxtApp) {
 }
 
 /**
+ * The `onRequest` hook, the server's alone, that keeps the shopper's session
+ * through a page it draws. Its calls to the storefront's own `/api` are requests of their own, and
+ * what they set reaches nobody by itself (Nuxt, "Pass Cookies From Server-side
+ * API Calls on SSR Response"). Django says a session's new name once and knows the
+ * old one no more, so one that a call was given would be lost with the page.
+ *
+ * - The session cookie an answer sets, that one only, goes out with the page: the
+ *   last one, once.
+ * - The calls after it that bring the visitor's cookies bring this session, no
+ *   longer the one the page was asked for with.
+ *
+ * Nothing for a visitor who brought no session. So a page the cache keeps never
+ * has one: its render is given no cookies (Nitro's cached handler).
+ */
+export function keepRenderSession(): (context: FetchContext) => void {
+  const { name } = useRuntimeConfig().session
+  const isSession = (cookie: string) => cookie.startsWith(`${name}=`)
+  const brought = useRequestHeader('cookie')?.split('; ').some(isSession)
+  if (!brought) return () => {}
+
+  const pageCookies = useResponseHeader('set-cookie')
+  const cookiesOfPage = () => [pageCookies.value ?? []].flat().map(String)
+  return ({ request, options }) => {
+    if (typeof request !== 'string' || !request.startsWith('/api/')) return
+    const session = cookiesOfPage().findLast(isSession)?.split(';')[0]
+    const cookies = options.headers.get('cookie')
+    if (session && cookies) {
+      options.headers.set('cookie', cookies.split('; ').map(cookie => isSession(cookie) ? session : cookie).join('; '))
+    }
+    options.onResponse = [
+      ({ response }) => {
+        const given = response.headers.getSetCookie().findLast(isSession)
+        if (given) pageCookies.value = [...cookiesOfPage().filter(cookie => !isSession(cookie)), given]
+      },
+      ...[options.onResponse ?? []].flat(),
+    ]
+  }
+}
+
+/**
  * The `onRequest` hooks every app fetcher runs: `$api`
  * (app/plugins/api.ts) and `useApi` / `useLazyApi` / `useRequestApi`
  * (app/composables/useApi.ts).
  */
 export function apiRequestHooks(nuxtApp: NuxtApp) {
-  return [pageLocaleHeader(nuxtApp), bypassBrowserCache, onFailedCall(nuxtApp)]
+  return [
+    pageLocaleHeader(nuxtApp),
+    bypassBrowserCache,
+    onFailedCall(nuxtApp),
+    ...(import.meta.server ? [keepRenderSession()] : []),
+  ]
 }
 
 /**

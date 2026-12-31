@@ -53,11 +53,15 @@ export default defineNuxtPlugin({
     // client vdom diverges from the SSR DOM. nuxt-auth-utils re-fetches
     // the session on app:suspense:resolve (its hook registers first and
     // hooks run serially, so ``loggedIn`` is accurate here); the
-    // loggedIn watcher below then restores account/cart/sessions for
-    // logged-in users. Only two things fall through the cracks and are
-    // done explicitly: the allauth config (needed by auth UI regardless)
-    // and GUEST carts (cookie-bound, no loggedIn flip to trigger the
-    // watcher).
+    // loggedIn watcher below then restores everything of a logged-in
+    // user. A guest has no loggedIn flip to trigger it, so the hook reads
+    // the allauth config and the (cookie-bound) cart of one itself.
+    //
+    // Fresh or cached, a page reads the allauth session FIRST, and alone.
+    // Django may answer it with a new name (after the platform's key was
+    // replaced) and knows the old one no more from that moment: a second
+    // allauth read on its way, like the config's, would be told that the
+    // session has expired before anything can say that it was renamed.
     const registerLoggedInWatcher = () => {
       watch(loggedIn, async (value, oldValue) => {
         if (value === oldValue) return
@@ -65,6 +69,8 @@ export default defineNuxtPlugin({
           await setupSession()
 
           await Promise.allSettled([
+            // Not read yet on a page from the cache.
+            ...(authStore.status.config === 'idle' ? [setupConfig()] : []),
             setupAccount(),
             setupSessions(),
             setupAuthenticators(),
@@ -83,11 +89,10 @@ export default defineNuxtPlugin({
       && (Boolean(nuxtApp.payload.isCached) || Boolean(nuxtApp.payload.prerenderedAt))
     if (import.meta.client && hydratesAnonymousMarkup) {
       nuxtApp.hook('app:suspense:resolve', async () => {
+        if (loggedIn.value) return
         try {
           await setupConfig()
-          if (!loggedIn.value) {
-            await setupCart()
-          }
+          await setupCart()
         }
         catch (error) {
           log.error({ action: 'setup:cached-page-restore:failed', error })
@@ -99,18 +104,15 @@ export default defineNuxtPlugin({
     }
 
     try {
-      // Critical for SSR: config and session in parallel (both needed for initial render)
-      await Promise.all([
-        setupConfig(),
-        setupSession(),
-      ])
+      await setupSession()
 
       // The cart the server read comes with the page, which hydrates over what
       // was drawn of it.
       const cartCame = cartStore.loaded
 
-      // Cart and account needed for header UI during SSR
+      // Critical for SSR: the config for the sign-in forms, the cart and account for the header
       await Promise.all([
+        setupConfig(),
         setupAccount(),
         ...(cartCame ? [] : [setupCart()]),
       ])

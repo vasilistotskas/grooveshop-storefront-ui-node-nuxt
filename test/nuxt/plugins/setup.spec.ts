@@ -12,7 +12,7 @@ import { useUserNotificationStore } from '~/stores/userNotification'
 /**
  * The client half of the session bootstrap.
  *
- * A normal page loads the allauth config and the session, then the
+ * A normal page loads the allauth session, then the config, the
  * account and the cart, then — after hydration — the sessions list,
  * authenticators and notifications. A page hydrating markup that was
  * cached for EVERYONE (`payload.isCached`, prerendered) must not load
@@ -85,6 +85,10 @@ function spyStores() {
   }
 }
 
+/** What was asked of the stores so far, each call once more. */
+const asked = (stores: ReturnType<typeof spyStores>) =>
+  Object.entries(stores).flatMap(([action, spy]) => spy.mock.calls.map(() => action))
+
 const FRESH = { serverRendered: true }
 const CACHED = { serverRendered: true, isCached: true }
 const PRERENDERED = { serverRendered: true, prerenderedAt: 1767225600000 }
@@ -96,6 +100,7 @@ describe('setup plugin', () => {
     clearNuxtData()
     session.loggedIn = ref(false)
     useCartStore().loaded = false
+    useAuthStore().status.config = 'idle'
     stores = spyStores()
   })
 
@@ -166,12 +171,17 @@ describe('setup plugin', () => {
       }
     })
 
-    it('loads the config and session before the account and cart', async () => {
-      await run(FRESH)
+    // allauth may answer it with the session's new name, and refuses the old one from then on.
+    it('reads the session first, and nothing beside it', async () => {
+      const { promise, resolve } = Promise.withResolvers<never>()
+      stores.setupSession.mockReturnValue(promise)
+      const running = run(FRESH)
+      await flushPromises()
+      expect(asked(stores)).toEqual(['setupSession'])
 
-      const last = Math.max(...stores.setupConfig.mock.invocationCallOrder, ...stores.setupSession.mock.invocationCallOrder)
-      expect(stores.setupAccount.mock.invocationCallOrder[0]).toBeGreaterThan(last)
-      expect(stores.setupCart.mock.invocationCallOrder[0]).toBeGreaterThan(last)
+      resolve(undefined as never)
+      await running
+      expect(asked(stores)).toEqual(expect.arrayContaining(['setupConfig', 'setupAccount', 'setupCart']))
     })
 
     // All three calls start eagerly either way; what `allSettled` buys is
@@ -213,18 +223,34 @@ describe('setup plugin', () => {
       }
     })
 
-    it('leaves a signed-in visitor\'s cart to the sign-in watcher', async () => {
-      session.loggedIn = ref(true)
+    // As nuxt-auth-utils' own hook does it, right before this one.
+    it('reads a signed-in visitor\'s session first, and nothing beside it', async () => {
+      const { promise, resolve } = Promise.withResolvers<never>()
+      stores.setupSession.mockReturnValue(promise)
       const hooks = await run(payload)
 
+      session.loggedIn!.value = true
       await hooks['app:suspense:resolve']!()
+      await flushPromises()
+      expect(asked(stores)).toEqual(['setupSession'])
 
-      expect(stores.setupConfig).toHaveBeenCalledTimes(1)
-      expect(stores.setupCart).not.toHaveBeenCalled()
+      resolve(undefined as never)
+      await flushPromises()
+      expect(asked(stores).toSorted()).toEqual(['setupAccount', 'setupAuthenticators', 'setupCart', 'setupConfig', 'setupNotifications', 'setupSession', 'setupSessions'])
     })
   })
 
   describe('when the visitor signs in or out later', () => {
+    it('does not read again a config the page has', async () => {
+      await run(FRESH)
+      useAuthStore().status.config = 'success'
+
+      session.loggedIn!.value = true
+      await flushPromises()
+
+      expect(stores.setupConfig).toHaveBeenCalledTimes(1)
+    })
+
     it('restores the session, account and cart on sign-in, even if one account call fails', async () => {
       await run(CACHED)
       stores.setupAccount.mockRejectedValue(new Error('500'))
