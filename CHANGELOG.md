@@ -1,3 +1,9 @@
+## [3.456.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.456.1...v3.456.2) (2026-12-31)
+
+### Bug Fixes
+
+* **app:** a field that has left the page is not kept because somebody typed in it ([#1029](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/1029)) ([144f6a6](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/144f6a626108fd6faae1766d157cf8cbfefd6fb0)), closes [#1027](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/1027)
+
 ## [3.456.1](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.456.0...v3.456.1) (2026-12-31)
 
 ### Bug Fixes
