@@ -52,15 +52,15 @@ async function openConflict(conflict: { updatedBy: { id: number, name: string } 
   return wrapper
 }
 
-beforeEach(() => {
-  useNuxtApp().$i18n.setLocale('el')
+beforeEach(async () => {
+  await useNuxtApp().$i18n.setLocale('el')
 })
 
-afterEach(() => {
+afterEach(async () => {
   autosaveStore().settled(HOME)
   editorStore().staffId = undefined
   editorStore().opened = {}
-  useNuxtApp().$i18n.setLocale('el')
+  await useNuxtApp().$i18n.setLocale('el')
 })
 
 describe('BuilderConflictDialog', () => {
