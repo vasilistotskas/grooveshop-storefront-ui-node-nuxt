@@ -112,8 +112,19 @@ const shown = (page: Page) => page.evaluate(async () => {
 /** The key of the subscription the browser holds (`stubSubscription`), or `null`. */
 const held = (page: Page) => page.evaluate(() => localStorage.getItem('stub-push-subscription'))
 
-/** Has the browser take `data` as a push message for the store's worker. */
-async function deliver(page: Page, data: string) {
+/** Has the browser take `data` as a push message for the store's worker, and waits until the worker has shown it. */
+async function send(page: Page, data: string) {
+  const worker = page.context().serviceWorkers()[0] ?? await page.context().waitForEvent('serviceworker')
+  await worker.evaluate(() => {
+    const { registration } = globalThis as unknown as { registration: ServiceWorkerRegistration }
+    const show = ServiceWorkerRegistration.prototype.showNotification.bind(registration)
+    Reflect.set(globalThis, 'noticeShown', new Promise<void>((resolve) => {
+      registration.showNotification = async (...notice) => {
+        await show(...notice)
+        resolve()
+      }
+    }))
+  })
   const cdp = await page.context().newCDPSession(page)
   const origin = new URL(page.url()).origin
   const registered = Promise.withResolvers<string>()
@@ -123,6 +134,24 @@ async function deliver(page: Page, data: string) {
   })
   await cdp.send('ServiceWorker.enable')
   await cdp.send('ServiceWorker.deliverPushMessage', { origin, registrationId: await registered.promise, data })
+  await worker.evaluate(() => Reflect.get(globalThis, 'noticeShown'))
+  await cdp.detach()
+}
+
+/**
+ * Has the worker show `data`, and answers what is on screen then. Sent again
+ * when nothing is: Chromium forgets a notice that is asked about before it is
+ * drawn (`PlatformNotificationContextImpl::DoHandleSyncNotification` deletes
+ * what the screen does not hold yet), and no event says that it is. The same
+ * `tag` takes the place of the one before, so there is never a second.
+ */
+async function deliver(page: Page, data: string) {
+  return await vi.waitFor(async () => {
+    await send(page, data)
+    const notices = await shown(page)
+    expect(notices).toHaveLength(1)
+    return notices
+  }, { timeout: 10_000 })
 }
 
 /**
@@ -202,11 +231,11 @@ describe('notices on a customer\'s device', () => {
     })).toEqual([at('/'), 'none', at('/push-sw.js')])
 
     const address = at('/account/orders/1')
-    await deliver(page, JSON.stringify({ web_push: 8030, notification: { title: 'Η παραγγελία σου στάλθηκε', body: '', lang: 'el', tag: 'order-1', navigate: address } }))
+    const notices = await deliver(page, JSON.stringify({ web_push: 8030, notification: { title: 'Η παραγγελία σου στάλθηκε', body: '', lang: 'el', tag: 'order-1', navigate: address } }))
 
-    await vi.waitFor(async () => expect(await shown(page)).toEqual([
+    expect(notices).toEqual([
       { title: 'Η παραγγελία σου στάλθηκε', body: '', lang: 'el', tag: 'order-1', data: { navigate: address } },
-    ]), { timeout: 10_000 })
+    ])
     const opened = await press(visitor)
     expect(opened).toEqual([address])
     // The open tab stays where the shopper is.
@@ -255,7 +284,6 @@ describe('notices on a customer\'s device', () => {
     await page.getByRole('switch', { name: SWITCH }).click()
     await page.getByText('Αυτή η συσκευή').waitFor()
     await deliver(page, JSON.stringify({ web_push: 8030, notification: { title: 'Η παραγγελία σου στάλθηκε', body: '', lang: 'el', tag: 'order-1', navigate: at('/account/orders/1') } }))
-    await vi.waitFor(async () => expect(await shown(page)).toHaveLength(1), { timeout: 10_000 })
     expect(await held(page)).not.toBeNull()
     await page.close()
     await visitor.clearCookies()
