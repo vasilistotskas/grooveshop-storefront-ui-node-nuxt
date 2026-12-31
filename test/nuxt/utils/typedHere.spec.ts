@@ -1,5 +1,12 @@
+import { setFlagsFromString } from 'node:v8'
+import { runInNewContext } from 'node:vm'
 import { afterEach, describe, expect, it } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
 import { isInPart, watchTyping } from '~/utils/typedHere'
+
+setFlagsFromString('--expose-gc')
+/** Node's own collector: what is only weakly held is gone once it has run. */
+const collect = runInNewContext('gc') as () => void
 
 const drawn = (html: string) => {
   document.body.innerHTML = html
@@ -16,10 +23,28 @@ describe('watchTyping', () => {
     document.querySelector<HTMLInputElement>('#before')!.value = 'typed'
     const typedHere = watchTyping()
     document.querySelector('#after')!.dispatchEvent(new Event('input', { bubbles: true }))
-    expect([...typedHere()].map(({ id }) => id)).toEqual(['before', 'after'])
+    expect([typedHere().typed, typedHere().fields.map(({ id }) => id)]).toEqual([true, ['before', 'after']])
 
     window.history.replaceState(null, '', '/blog')
-    expect([...typedHere()]).toEqual([])
+    expect(typedHere()).toEqual({ typed: false, fields: [] })
+  })
+
+  it('keeps no field that left the page, and still knows that they typed', async () => {
+    window.history.replaceState(null, '', '/_builder')
+    const typedHere = watchTyping()
+    const left = (() => {
+      const field = drawn('<input>').querySelector('input')!
+      field.dispatchEvent(new Event('input', { bubbles: true }))
+      return new WeakRef(field)
+    })()
+    document.body.innerHTML = ''
+    // A `WeakRef` holds its target until the job that made it has ended.
+    await flushPromises()
+
+    collect()
+
+    expect(left.deref()).toBeUndefined()
+    expect(typedHere()).toEqual({ typed: true, fields: [] })
   })
 })
 

@@ -1,19 +1,46 @@
-/** The fields somebody has typed in on the page they are on, from when the app begins to start: `watchTyping` listens, and what it returns answers. */
-export function watchTyping(): () => ReadonlySet<Element> {
+/** What somebody has typed on the page they are on. */
+export interface TypedHere {
+  /** Whether they have typed at all, also in a field that has left the page since. */
+  typed: boolean
+  /** The fields typed in that can still be asked about. */
+  fields: Element[]
+}
+
+/**
+ * Watches the typing on the page somebody is on, from when the app begins to start: `watchTyping` listens, and what it returns answers.
+ *
+ * The fields are held weakly. One that left the page took its whole subtree with it, and the page editor draws one
+ * panel after another at one address: holding them kept every panel somebody had typed in.
+ */
+export function watchTyping(): () => TypedHere {
   let address = window.location.pathname
-  // What was typed before that is in a field whose value is not the one the server sent.
-  let fields = new Set<Element>([...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea')].filter(field => field.value !== field.defaultValue))
-  function here(): Set<Element> {
+  let seen = new WeakSet<Element>()
+  let typedIn: WeakRef<Element>[] = []
+  function onThisPage(): WeakRef<Element>[] {
     if (address !== window.location.pathname) {
       address = window.location.pathname
-      fields = new Set()
+      seen = new WeakSet()
+      typedIn = []
     }
-    return fields
+    return typedIn
+  }
+  function add(field: Element) {
+    const refs = onThisPage()
+    if (seen.has(field)) return
+    seen.add(field)
+    refs.push(new WeakRef(field))
+  }
+  // What was typed before that is in a field whose value is not the one the server sent.
+  for (const field of document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea')) {
+    if (field.value !== field.defaultValue) add(field)
   }
   document.addEventListener('input', ({ target }) => {
-    if (target instanceof Element) here().add(target)
+    if (target instanceof Element) add(target)
   }, { capture: true, passive: true })
-  return here
+  return () => {
+    const refs = onThisPage()
+    return { typed: refs.length > 0, fields: refs.map(ref => ref.deref()).filter(field => field !== undefined) }
+  }
 }
 
 /**
