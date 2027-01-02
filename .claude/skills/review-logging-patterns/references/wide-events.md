@@ -37,8 +37,8 @@ trimmed):
 }
 ```
 
-In VictoriaLogs a storefront event's path is its `_msg`, not a `path` field
-(`.claude/rules/server-runtime.md`).
+In VictoriaLogs a storefront event's path is usually its `_msg`, not a `path` field
+(`.claude/rules/logging.md`).
 
 ## What Sets Which Field
 

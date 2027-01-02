@@ -13,9 +13,8 @@ Review and improve logging in this storefront: turn scattered `console.*` and
 through the repo's error contract.
 
 The repo's own rules win over anything in this skill: read
-`.claude/rules/server-runtime.md` › **Structured Logging (evlog)** first. It
-documents what reaches the log line, the client-error level downgrade, browser
-error reports and the request id.
+`.claude/rules/logging.md` first. It documents what reaches the log line, the
+client-error level downgrade, browser error reports and the request id.
 
 ## When to Use
 

@@ -26,6 +26,8 @@ Browser ──(encrypted cookie)──► Nuxt SSR ──(X-Session-Token / Bear
 - `sessionToken` — allauth headless session token (`X-Session-Token` header to Django)
 - `accessToken` — Knox token (`Authorization: Bearer` to Django REST API)
 
+`.claude/rules/auth.md` holds the rules behind every mechanism here. Read it before you change anything.
+
 ## Key Files
 
 Nuxt paths below are relative to this repository. **Django paths are relative to
@@ -48,6 +50,7 @@ the workspace root. Symptom triage that stays on the Nuxt side works either way.
 | Purpose | File |
 |---|---|
 | Header creation + token storage | `server/utils/auth.ts` |
+| Session writes and generations | `server/utils/userSession.ts` |
 | AllAuth error handling | `server/utils/error.ts` |
 | Session GET (token refresh) | `server/api/_allauth/app/v1/auth/session.get.ts` |
 | Session DELETE (logout) | `server/api/_allauth/app/v1/auth/session.delete.ts` |
@@ -60,7 +63,7 @@ the workspace root. Symptom triage that stays on the Nuxt side works either way.
 | Auth store (Pinia) | `app/stores/auth.ts` |
 | Auth plugin (events) | `app/plugins/auth.ts` |
 | Setup plugin (SSR init) | `app/plugins/setup.ts` |
-| Auth middleware (route guard) | `app/middleware/auth.global.ts` |
+| Route guards | `app/middleware/auth.global.ts`, `app/middleware/guest.ts` |
 | Session type augmentation | `shared/auth.d.ts` |
 | Protected routes list | `app/utils/route.ts` (AuthenticatedRoutes) |
 | Flow → path mapping | `shared/constants/index.ts` (Flow2path) |
@@ -75,10 +78,11 @@ the workspace root. Symptom triage that stays on the Nuxt side works either way.
 - Check if `NUXT_APP_SECRET` is set and ≥32 chars (startup-validation.ts will throw if not).
 - Check Django rate limit: `AllAuthRateLimitMiddleware` blocks after 10 login attempts/min.
 
-**"Session expires / 410 errors"**
-- Knox token TTL: 7 days. After expiry Django returns 410.
-- `handleAllAuthError` in `server/utils/error.ts` handles 410 by calling `endUserSession`.
-- The auth plugin fires `LOGGED_OUT` → `handleLoggedOut()` → redirect to home.
+**"Session expires / 401 or 410 errors"**
+- A Knox token lasts 7 days, is renewed by use, and never lives past 30 days (`REST_KNOX`, `KNOX_ABSOLUTE_MAX_AGE`). A refused token is a 401, which the app takes with `endRejectedSession`.
+- allauth answers 410 when the session is gone. `handleAllAuthError` (`server/utils/error.ts`) then calls `endUserSession`.
+- Either way the auth plugin fires `LOGGED_OUT` → `handleLoggedOut()` → redirect to home.
+- A 425 is not a sign-out: the token was being replaced (`.claude/rules/auth.md`).
 - Check: is `NUXT_APP_SECRET` the same across server restarts and pods? Changing it invalidates all sessions (the session keys are derived from it).
 
 **"OAuth login broken"**
@@ -86,7 +90,7 @@ the workspace root. Symptom triage that stays on the Nuxt side works either way.
 - The `oauth_process` cookie carries `process` (login/connect) through the redirect.
 - After callback: page calls `GET /api/auth/oauth-params` to get tokens from session, then `POST /api/_allauth/app/v1/auth/provider/token` with the tokens.
 - Check: are `NUXT_OAUTH_GOOGLE_CLIENT_ID` / `NUXT_OAUTH_GOOGLE_CLIENT_SECRET` set?
-- Check Django: `SOCIALACCOUNT_PROVIDERS.google.APP.client_id` / `.secret` match.
+- Check Django: `SOCIALACCOUNT_GOOGLE_CLIENT_ID` / `SOCIALACCOUNT_GOOGLE_SECRET` (`SOCIALACCOUNT_PROVIDERS`) hold the same client.
 
 **"2FA / WebAuthn not working"**
 - TOTP: `MFA_TOTP_PERIOD=30`, `MFA_TOTP_DIGITS=6` — standard RFC 6238.
@@ -102,7 +106,7 @@ the workspace root. Symptom triage that stays on the Nuxt side works either way.
 - `onAllAuthResponse` fires `auth:change` hook for ALL 200 responses.
 - `determineAuthChangeEvent` in `app/utils/auth.ts` maps to `FLOW_UPDATED`.
 - `navigateToPendingFlow` reads `Flow2path` from `shared/constants/index.ts`.
-- Check: is the flow ID in `ZodFlow.id` enum? Is it in `Flow2path`?
+- Check: is the flow ID in the `zAllAuthFlow` `id` enum? Is it in `Flow2path`?
 
 **"Password change doesn't log out other sessions"**
 - `ACCOUNT_LOGOUT_ON_PASSWORD_CHANGE = True` (allauth sessions).
@@ -165,11 +169,10 @@ grep -oE "^(NUXT_APP_SECRET|NUXT_OAUTH_[A-Z_]+)=" .env
 
 - [ ] `NUXT_APP_SECRET` ≥ 32 chars and consistent across restarts
 - [ ] Each tenant's primary domain is set (WebAuthn RP ID, `_webauthn_rp_id()` in `src/core/adapter.py`; `APP_MAIN_HOST_NAME` is only the platform fallback)
-- [ ] `ALLOWED_HOSTS` set in production (not wildcarded)
-- [ ] `DEBUG=False` in production (enables SSL, CSRF, CORS restrictions)
+- [ ] `DEBUG=False` in production. (`ALLOWED_HOSTS` is `["*"]` on purpose: django-tenants validates the domain.)
 - [ ] `MFA_WEBAUTHN_ALLOW_INSECURE_ORIGIN=False` in production
 - [ ] OAuth client IDs/secrets match between Django and Nuxt env vars
-- [ ] Knox tokens have 7-day TTL — users re-login weekly
+- [ ] Knox: a token lasts 7 days from its last renewal and 30 days at most, so a daily visitor signs in monthly
 
 ## Auth Event State Machine
 
