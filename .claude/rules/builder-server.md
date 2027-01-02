@@ -57,6 +57,8 @@ All of `server/api/builder/**` except `navigation`, `pages`, `catalogue`, `share
   A page is created by saving against `0`.
 - `publish` and schedule creation take `revisions`, each document's `draftRevision` that the person reviewed. A
   draft that moved since is a 409 `revision_conflict`.
+- Restoring a version puts it back as the draft, never as the live page.
+- The editor lets its saves settle before it publishes or checks, because Django reads the drafts it holds.
 - The editor's assistant saves with `assistant: true`, and Django keeps the replaced draft as a version.
 - Django validates every save against this build's block catalogue.
 
@@ -91,7 +93,12 @@ All of `server/api/builder/**` except `navigation`, `pages`, `catalogue`, `share
   is never taken for an unbuilt page.
 - A link to something gone, or behind a switched-off feature, is removed, so no button leads to a 404.
 - A failed read marks the render degraded or `no-store`, and it is not cached.
-- A server component gets only props (`sectionProps`). No block definition or Zod reaches the public pages.
+- A section component gets only props (`sectionProps`). No block definition or Zod reaches the public pages.
+- Page bodies read a page only through `useBuilderPage`.
+- Every block and page type exists in every design
+  (`test/unit/source-rules/sections-have-a-component.spec.ts`).
+- `publishedPagesForHost` (`server/utils/tenantSetting.ts`) gives the sitemap source and gate the same list of
+  published pages, and fails closed.
 
 ## Cache names are a contract with Django
 
@@ -125,6 +132,7 @@ The server and the editor run one implementation: `parseDocument`, `sectionProps
 
 - `parseDocument` upgrades each node to its block's current version, validates it and rebuilds it, so unknown keys
   never survive. It never throws for one bad node. The server logs each skipped node (`logSkippedNode`).
+- It checks the document kind, the allowed children and the three-level depth cap.
 - A block whose store feature is off is skipped.
 - The catalogue serves only the current version of each block. Older nodes are upgraded on read.
 
@@ -135,6 +143,9 @@ A block declares them with `builderField.ref` or `builderField.query`. One resol
 
 - The component gets `ResolvedRef` / `ResolvedQuery` under the setting's name, never the stored id or query.
 - Reads are merged: all ids of a kind at once, each distinct list once.
+- A setting with nothing to show either hides its node (`hide`) or hands the component a status (`empty`).
+- Components read `ResolvedImage` (`readyImage`, `app/utils/builderImage.ts`), never a URL. A missing or failed
+  image draws the component without one.
 - A kind or source whose feature is off (`DATA_FEATURES`) is not read: it resolves as a record that is gone.
 - A failed read is `failed`, not absent, and never hides anything.
 - Record entries live `DATA_CACHE_SECONDS` with `swr: false`, because they hold prices.
