@@ -37,8 +37,8 @@ trimmed):
 }
 ```
 
-In VictoriaLogs a storefront event's path is its `_msg`, not a `path` field
-(`.claude/rules/server-runtime.md`).
+In VictoriaLogs a storefront event's path is usually its `_msg`, not a `path` field
+(`.claude/rules/logging.md`).
 
 ## What Sets Which Field
 
@@ -133,9 +133,10 @@ postal addresses, phone numbers, card data, a raw User-Agent, an OS version, or
 any text a customer typed. Log ids, not people.
 
 A browser error's response body is reduced by an allowlist at the ingest
-(`server/utils/clientEventRedaction.ts`), and INP reports have their own; other
-browser fields are not filtered, so a call site picks safe fields itself. Server
-events are not redacted at all: a route's own fields are the only guard there.
+(`server/utils/clientEventRedaction.ts`), and INP reports have their own. In
+production evlog also masks some patterns on every event (e-mail and IPv4
+addresses, phone and card numbers, tokens), but no names, postal addresses or
+typed text, so a call site picks safe fields itself.
 
 See [code-review.md](code-review.md) for the full review checklist.
 

@@ -225,6 +225,7 @@ export default defineEventHandler(async (event) => {
 - `return handleError(event, error)` (it returns an upstream 4xx body verbatim, or throws) / `handleAllAuthError(event, error)` (always throws) — never write code after them in the catch, and always `return` the first. Every auth helper takes `event`.
 - Cached GETs use `defineCachedRoute` with a `getKey` built on `tenantCacheKey(event, …)`, never on per-user data.
 - `createError(...)` must be `throw`n, never `return`ed.
+- A Django endpoint behind a store feature needs `requireStoreFeature(event, …)` before the call, cached or not, and a row in `test/unit/server/api/store-feature-gates.spec.ts` (`.claude/rules/server-routes.md`).
 - File naming: `index.get.ts`, `index.post.ts`, etc. inside the route directory; method must match suffix.
 - Route under `_allauth/` → use `config.djangoUrl` and `_allauth/app/v1/...`. Everything else → `config.apiBaseUrl`.
 - A cart route that always asks Django needs no token of its own: drop the `getAllAuthAccessToken` lines, `getCartHeaders` carries it.
@@ -235,6 +236,7 @@ export default defineEventHandler(async (event) => {
 - [ ] Picked the right `apiBaseUrl` vs `djangoUrl`.
 - [ ] Cache variant only if the response is not user-scoped, and its key goes through `tenantCacheKey`.
 - [ ] File path matches HTTP method suffix.
+- [ ] Checked whether a store feature gates the endpoint.
 - [ ] Every h3 / Nitro helper is imported explicitly (`nuxt/server`, `h3` in `getKey`, `nitropack/runtime`); nothing from `server/utils` or `shared` is.
 
 After writing, suggest the user re-run `pnpm exec eslint --fix <path>` (the `auto-lint` PostToolUse hook will do this automatically on Edit/Write).

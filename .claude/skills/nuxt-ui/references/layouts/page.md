@@ -9,9 +9,10 @@ sections and a few store pages use the Page components for their content.
 
 | Component | Used in |
 |---|---|
-| `UPageGrid` | `PageSection/ProductsGrid.vue`, `StoreAssurances.vue`, `BlogCategoryTiles.vue`, `Product/Suggestions.vue`, webside's `Storefront/Offers.vue` |
-| `UPageCard` | `PageSection/FeaturesGrid.vue`, `BlogCategoryTiles.vue`, webside's auth and account cards |
-| `UPageFeature` | `PageSection/FeaturesGrid.vue`, `StoreAssurances.vue` |
+| `UPageGrid` | `Products/BandGrid.vue`, `PageSection/StoreAssurances.vue`, `BlogCategoryTiles.vue`, `Product/Suggestions.vue`, webside's `Storefront/Offers.vue` |
+| `UPageCard` | `PageSection/FeaturesGrid.vue`, `BlogCategoryTiles.vue`, webside's auth and account pages |
+| `UPageFeature` | `PageSection/StoreAssurances.vue` |
+| `UPageSection` | The page builder's `page_section` element (`app/utils/uiComponents.ts`) |
 | `UPageHeader` | webside's `Storefront/Legal.vue` |
 | `UContentToc` | `Storefront/BlogPost.vue` (links come from `app/utils/blogHeadings.ts`) |
 
@@ -22,7 +23,7 @@ Search for the component name before relying on this table: sections move.
 - Content is data from the page builder or `t()`: no hardcoded text, and
   images through `<NuxtImg>` / `ImgWithFallback`, never a raw `<img>`.
 - Style with tokens and the repo's classes, and check the section in every
-  design (default and webside).
+  design (default, webside and ekfyseosfyteias).
 - A page is a Nuxt page under `app/pages/`; the repo has no `@nuxt/content`
   collections, so a Nuxt UI blog or changelog example that calls
   `queryCollection` does not apply. The blog reads from the Django API.

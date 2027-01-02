@@ -12,7 +12,7 @@ Reviews the diff (or a specific file list) and reports server routes that miss t
 input (getValidatedQuery / readValidatedBody / parseRouterParams) → useBackendFetch(event) → parseDataAs(response, schema) → handleError(event, error)
 ```
 
-`.claude/rules/server-routes.md` and `.claude/rules/multi-tenant.md` are the source of truth; where this checklist and they disagree, they win.
+`.claude/rules/server-routes.md`, `multi-tenant.md` and, for `server/api/builder/**`, `builder-server.md` are the source of truth. Where this checklist and they disagree, they win.
 
 ## Scope
 
@@ -24,7 +24,7 @@ Out: files under `server/utils/`, `server/middleware/`, `server/plugins/`, `serv
 
 1. **Determine target files**.
    - If invoked with a file list, use it.
-   - Otherwise diff the current branch against `main`: `git diff --name-only main...HEAD -- 'server/api/**/*.ts'` (filter to `.ts`, exclude test files).
+   - Otherwise diff the current branch against `main`: `git diff --name-only origin/main...HEAD -- 'server/api/**/*.ts'` (filter to `.ts`, exclude test files).
    - If neither is available, fall back to `git status --porcelain server/api/` for changed-but-uncommitted files.
 2. **For each route file**, read it and apply the checklist below.
 3. **Emit a single grouped report** at the end (don't trickle one finding at a time). Each finding cites file path + line numbers and the exact rule it violates.
@@ -61,19 +61,20 @@ Out: files under `server/utils/`, `server/middleware/`, `server/plugins/`, `serv
 - `try/catch` is mandatory. Flag missing catches.
 - Catch must `return handleError(event, error)` (general routes; a bare call resolves the route empty on a forwarded 4xx) or `await handleAllAuthError(event, error)` (`_allauth/**`). Flag the wrong helper for the route's namespace. An allauth flow whose 4xx body the client must read may instead `return await forwardAllAuthFlow(event, error)` (`_allauth/**`); it falls through to `handleAllAuthError` for everything else, so do not flag it.
 - Flag any code after `return handleError(event, error)` / `handleAllAuthError(event, error)` in the catch — nothing after them runs, so it's dead code (or worse, a bypass).
-- Flag any `return createError(...)` — must be `throw createError(...)`.
+- Flag any `return createError(...)`: it must be `throw createError(...)`.
 
 ### `_allauth` namespace specifics
 
 - Call `processAllAuthSession(event, response)` wherever the response can carry new session/access tokens (auth endpoints, and account endpoints such as password change).
-- Both must use `getAllAuthHeaders(event)` for the outbound headers, not raw `createHeaders(event, …)`.
-- Both must use `handleAllAuthError` (or `forwardAllAuthFlow`) in catch, not `handleError`.
+- The route is defined with `defineAllAuthHandler`, so no token reaches the browser.
+- It sends `getAllAuthHeaders(event)`, which carries the session's tokens.
+- Its catch uses `handleAllAuthError` (or `forwardAllAuthFlow`), not `handleError`.
 
 ### Caching
 
 - Cached GETs use `defineCachedRoute` (`server/utils/cachedRoute.ts`) with `getKey` built on `tenantCacheKey(event, …)`; a key without it serves one tenant's data to another. Flag a bare `defineCachedEventHandler` in `server/api/` and any `getKey` that does not return `tenantCacheKey(event, …)`.
-- Caching is forbidden on per-user data: cart, orders, user account, notifications, favourites, sessions list, authenticators, addresses, reviews-by-user. Flag any cached route whose Django URL contains `/user/`, `/cart`, `/order`, `/notification`, or whose key is built on per-user data. (`/blog/post`, `/product`, `/category`, `/contact-info` are fine to cache.)
-- Cached routes must have a `name`, `getKey` and a reasonable `maxAge`, with `swr: true` + `staleMaxAge` for stable lists. A sort-, filter- or cart-sensitive route may use `swr: false`, with a comment saying why.
+- Caching is forbidden on per-user data: cart, orders, user account, notifications, favourites, sessions list, authenticators, addresses, reviews-by-user. Flag any cached route whose Django URL contains `/user/`, `/cart`, `/order` or `/notification`, or whose key is built on per-user data.
+- A cached route has a `name`, a `getKey` and a `maxAge` that fits how fast its data changes. Stable lists use `swr: true` with `staleMaxAge`. A sort-, filter- or cart-sensitive route may use `swr: false`, and an answer that expires uses `validUntil`.
 
 ## Known exceptions (DO NOT flag)
 
@@ -82,6 +83,8 @@ These are the known exceptions:
 - `server/api/auth/oauth-params.get.ts` — reads OAuth params from session, not a Django proxy.
 - `server/utils/sitemapStoreUrls.ts` — the store's sitemap URLs (added by the `sitemap:sources` hook); it fetches through `createCachedFetcher` (`backendFetchFor` inside a cached function), not the per-request envelope.
 - `server/handlers/rss-feed.ts` — out of scope (not `server/api/`): the RSS feeds, built in `server/utils/rssFeed.ts`'s cached functions with `backendFetchFor` + `parseDataAs`.
+- `server/api/builder/media/index.post.ts` and `server/api/contact/attachment.post.ts` — uploads piped to Django with `proxyRequest`: the body and reply are not parsed here.
+- `server/api/builder/assistant.post.ts` and `assistant/plan.post.ts` — stream the agent gateway's reply. Only the reply is exempt: the request body and the other rules are still checked.
 
 If new routes match these *exact* paths, skip them with a note in the report. Otherwise treat the rule as binding.
 

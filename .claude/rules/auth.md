@@ -3,6 +3,7 @@ paths:
   - "app/plugins/auth.ts"
   - "app/plugins/setup.ts"
   - "app/middleware/auth.global.ts"
+  - "app/middleware/guest.ts"
   - "app/composables/useAllAuth*.ts"
   - "app/composables/useEmailCodeReauthentication.ts"
   - "app/composables/useCode*.ts"
@@ -10,6 +11,13 @@ paths:
   - "app/composables/useLoginCodeConfirm.ts"
   - "app/composables/useTwoFactorAuthenticate.ts"
   - "app/composables/useTotpActivation.ts"
+  - "app/composables/useSignedIn.ts"
+  - "app/composables/useMfaMethods.ts"
+  - "app/composables/useAuthFlowGuard.ts"
+  - "app/composables/useAuthAddress.ts"
+  - "app/composables/useAddedEmail.ts"
+  - "app/composables/useEmailAddresses.ts"
+  - "app/composables/useWebAuthnSignIn.ts"
   - "app/utils/auth.ts"
   - "app/stores/auth.ts"
   - "server/utils/auth.ts"
@@ -30,37 +38,260 @@ paths:
 
 # Authentication
 
-The two-token allauth + Knox model and the rules that keep sessions intact.
+Loads when you touch sign-in, session or allauth files. It says how the two tokens, the sealed session and the
+`auth:change` event work, and the rules that keep a shopper's sign-in intact.
 
-## Authentication
+## How it works
 
-Uses [django-allauth](https://docs.allauth.org/) headless API via `nuxt-auth-utils` session management:
+Sign-in is [django-allauth](https://docs.allauth.org/)'s headless API, behind `nuxt-auth-utils` sessions.
+Django answers with a session token and an access token. The storefront keeps both in one sealed session cookie
+on the server.
 
-- **Server proxy**: `server/api/_allauth/app/v1/` mirrors the full allauth API (auth: login/signup/session/2FA/WebAuthn/email-verify/password-reset/code-auth/provider-token; account: email/password/providers/authenticators including TOTP/recovery-codes/WebAuthn)
-- **The browser never gets a token.** allauth answers its `app` client with `meta.session_token` and `meta.access_token`; the routes keep them in the sealed session and answer without them. Every route that asks allauth is defined with `defineAllAuthHandler` (`server/utils/allAuthHandler.ts`), which strips what it returns, and it answers a failure only through `handleAllAuthError` / `forwardAllAuthFlow`, which strip what they send (`test/unit/source-rules/allauth-routes-answer-without-tokens.spec.ts`). The app therefore tells a sign-in from the change of state (`determineAuthChangeEvent`: a signed-in answer for a shopper the app did not already know as signed in, `loggedIn` read before the plugin syncs it), never from a token in the answer. A sign-in made in another tab, or another shopper's session taking this one's place, is no event: the page stays.
-- **Client composables**: `useAllAuthAuthentication` (login/signup/OAuth/session), `useAllAuthAccount` (email/password), `useAllAuthSessions` (session management)
-- **Auth store** (`app/stores/auth.ts`): Holds config, session, authenticators (TOTP, WebAuthn, recovery codes), provides `setupConfig`/`setupSession`/etc.
-- **Auth plugin** (`app/plugins/auth.ts`): Listens to `auth:change` Nuxt hook, determines auth event type (LOGGED_IN/LOGGED_OUT/REAUTHENTICATED/FLOW_UPDATED), handles navigation. Depends on nothing, runs in parallel. It is also the one place a sign-up is counted (GA4, Meta, TikTok): on the answer with `meta.signed_up`, once the account exists, never when a form is sent. Django reports the same sign-up to Meta where the visitor allows advertising and says its event's id there (`meta.signed_up_event_id`), and the pixel's event carries it. The page keeps no id: a reload before the code loses it (`test/browser/signupCounted.spec.ts`).
-- **Setup plugin** (`app/plugins/setup.ts`): Depends on `auth` plugin. SSR-critical: fetches config + session, then account + cart. Loads sessions/authenticators/notifications on the client once the page has hydrated (`onNuxtReady`), and reads again the cart the server read: in the store any earlier, a page that draws them hydrates over markup made without them.
-- **Another account in the tab, with no sign-out between, loads the page anew** (a tab that missed the logout broadcast gets the other session with its next allauth answer or session read). The auth plugin watches who is signed in (`user.id`) in the browser and calls `reloadNuxtApp({ force: true })` when one id becomes another, never from or to nobody. Never clear state for a swap piece by piece: stores, `useAsyncData`, `useState`, half-filled forms and the socket all belong to the one before, and a list of them is never whole. So new per-shopper state needs nothing for a swap; a sign-out's clearing is `handleLoggedOut`'s and `setup.ts`'s (next bullet). This load does not ask `usePageHold`: an order or a form under way would go on under the new session. The page editor has a staff session of its own, and an upload under way there is lost with the page (its drafts are saved on `pagehide`). The server renders the new page for whoever the cookie names. The cart cookie stays: Django matches `X-Cart-Id` to a guest's cart only, so the earlier account's cart is never read for another.
-- **A sign-out ends the session, then drops what the tab keeps** (`handleLoggedOut`: the stores, `ACCOUNT_DATA_KEYS`, the shopper's `useState`), also when ending it failed. When `clear()` fails, it skips navigation and shows a persistent toast saying the shopper is signed out and offering a page reload (`reloadNuxtApp({ force: true })`). Deleting the account ends there too (`useAccountPrivacy`, as the shopper's own act): a page that ends a shopper's session tells `auth:change`, and never calls `clear()` itself (`usePasskeyLogin` clears a guest's before it signs in). In that order, so an answer that comes while the session is being ended is dropped with the rest. An answer that comes later must drop itself: a read or a change that writes what it was answered into a store or a `useState` notes the shopper before it asks (`useSameShopper()`, or the user store's `accountSession()` for favourites and likes) and asks again before it writes. `clearNuxtData` of a key drops a request of that key still out, so those need no guard. The assistant's conversation goes too (`useShopChatReset`), with a turn still streaming: only where a shopper was signed in, since a guest's own 401 runs `handleLoggedOut` as well. A guest's conversation stays when they sign in.
-- **This browser's notices end with the sign-in** (web push). `deleteSession` tells Django while the session still counts (`forgetPushDevice`). The plugin calls `dropFormerShopperPush` once a page's session is read and is a guest's (a sign-in that ended while no page was open has no `auth:change`), in `handleLoggedOut` before `clear()`, on a sign-in and on an account swap (`.claude/rules/ui-and-pages.md`, "Notices on a customer's device").
-- **On a private page's preview** (`usePrivatePreview`, `.claude/rules/ui-and-pages.md`) the auth, setup and WebSocket plugins do not start: nobody is signed in there, and the sample visitor comes with the page.
-- **WebSocket plugin** (`app/plugins/websocket.client.ts`): Client-only, connects to Django WebSocket at `/ws/notifications/` for real-time notifications. Uses BroadcastChannel and Web Notification API.
-- **Auth middleware** (`app/middleware/auth.global.ts`): Global — redirects unauthenticated users from protected routes to `account-login?next=<original-path>`; uses `isRouteProtected` and `AuthenticatedRoutes`/`AuthenticatedRoutesSet` from `app/utils/route.ts`
-- **"Signed in?" has three answers.** A cached page is drawn for nobody and its session is read once it is live (`ready`), so until then `loggedIn` is false without meaning a guest. What acts on the answer (a guard, a press on a like, a heart or a reply, a language kept) asks `useSignedIn()`, which answers once it is known, and reads a session that could not be read once more first; what draws it follows `loggedIn` (`useSessionAfterHydration` where it hydrates lazily). What moves the shopper to another page (a guard, the review link of an email) asks `useSignedInAt()`, which says nothing once they have gone elsewhere: Vue Router follows the redirect of a navigation that a later press has replaced. A guard answers that with nothing, never `false`. In the browser a middleware sets a layout on `to.meta`, never through `setPageLayout`, which gives it to whichever navigation ends next. `test/browser/earlyPress.spec.ts` presses early in every design
-- **Guest middleware** (`app/middleware/guest.ts`): a signed-in shopper at a login, sign-up or reset page goes to the account page `next` names, else to their account, never back to a public `next`, which is the page they pressed the account link on. A link that invites from the page itself (to write a review, to join the points programme) names its place there (`authLink`'s `hash`, `PAGE_CONTENT` for the page as a whole), and back there they go. A link to a page of the account (the favourites) is that page's address for everyone: its guard sends a guest to sign in
-- **Auth flow routing**: `Flow2path` constant maps allauth flow states to page routes (login, signup, MFA, reauthenticate, WebAuthn, recovery codes). A flow with a step of its own once it is under way has a `<id>:pending` entry (`pathForFlow` reads it for a flow with `is_pending`).
-- **A sign-in Django takes no more** (the token ran out, or the password was changed elsewhere) is a 401 from the route that asked, never an empty answer. `endRejectedSession(error)` (`app/utils/auth.ts`) is the one way the browser takes it, so the stores clear and the shopper is told. The notifications socket and every read and change of the cart (`whileHeld`, `stores/cart.ts`) call it. A 403 is no such word: Django knows the shopper and refuses the request.
-- **The end is told once.** Every answer that says nobody is signed in (that 401, allauth's own 410 or 401, another tab's sign-out, the shopper's own) reaches `auth:change` through `callAuthChangeHook`, which ends a sign-in once: whoever finds out while it ends waits for that. One end for each sign-in (the tab's turn, `useSameShopper`), never one for the app: another may have taken the tab while the page still moves for the one before. Never call the hook directly. Another tab's sign-out is news only to a tab that is signed in.
-- **Guest or signed in?** A route that a guest may ask too takes the token from `getAllAuthAccessToken` (the cart's through `getCartHeaders` / `getCartIdentityHeaders`): `undefined` says a guest and nothing else, and a signed-in session that lost its token is a 401 before Django is asked, whatever the cart cookie says. Never read `secure.accessToken` for it (`test/unit/source-rules/guest-or-signed-in.spec.ts`). A form's answer (`forms/answers.post.ts`) is the one exception: it is never lost, so it goes as a guest's
-- **A token replaced while a request is out.** Django takes the old token no more before it has answered the change, and the browser has the new one only with that answer. So every allauth route that is no read notes that a change is under way (`whileSessionMayChange`, through `defineAllAuthHandler`): one note for the session, which the end of a change writes again for 10 seconds and never removes, so two changes at once do not take it from each other, and `handleError` answers a 401 of Django with 425 (`SESSION_REPLACED`) while one is, and for 10 seconds after it (`sessionJudgedIn`, also where an earlier ending is noted); after a change that Django refused, a sign-in that has really ended is therefore told so up to 10 seconds later. No request lists the cache's keys (`getKeys` walks every store's; `test/unit/source-rules/keyspace-is-not-listed.spec.ts`). It ends no sign-in: the browser asks a read again, one sent as a POST too (`isReadCall`), when the answer's `Retry-After` says, five times at most (`onFailedCall`, `app/utils/api.ts`): every second while the change is under way and right after it, by when the new session has usually come, then once the server can judge, ten seconds after the change ended, so a sign-in that has ended is told without another press. A change is never sent twice, and the shopper is told it failed. A 425 answers three questions differently: it says nothing of the sign-in, nothing of whether a record is there (`wasRefused`), and that this send of a change did nothing, though an earlier one that was not answered may have (`openAfter`)
-- **Re-authentication**: a 401 for an authenticated user lists the ways this account can confirm it is the shopper (`flows`). `reauthenticationPath(flows)` (`app/utils/auth.ts`) picks the page: one already under way, else the password (`reauthenticate`), a second factor (`mfa_reauthenticate`), then the code mailed to a verified address (`reauthenticate_by_code`); an answer that lists none sends nowhere. Django's account deletion (a REST call, so no allauth 401) answers 403 `reauthentication_required` with the same `flows` (`ReauthenticationRequired`): its proxy sends the allauth session token (`getAllAuthHeaders`), where Django reads the reauthentication, and `useAccountPrivacy` hands the refusal to `auth:change` as allauth's own 401 (`reauthenticationRequiredFrom`), so the plugin sends the shopper to confirm, the confirmation pages' `useAuthEventGuard` lets them in, and the confirmation brings them back to the privacy page. Navigating there directly is refused by that guard (the last event is still `LOGGED_IN`). The code way is two pages, `account-reauthenticate-code` (ask) and `account-reauthenticate-code-confirm` (take the six digits, resend), both through `useEmailCodeReauthentication` (one composable, so the default and the webside design make no request of their own) and the proxies in `server/api/_allauth/app/v1/auth/reauthenticate/code/`. It mails the account's own address (`useUserSession().user.email`, always verified for a signed-in account: the 401's `recipients` is gone after a reload). `useMfaReauthenticationMethods` marks a way `current` on any of its pages, which the "other ways" list leaves out (default) or marks (webside).
-- **A changed email address** (a signed-in shopper): Django runs `ACCOUNT_CHANGE_EMAIL`, so an added address takes the old one's place once verified, and the section says "Change email". Django verifies by code (`ACCOUNT_EMAIL_VERIFICATION_BY_CODE_ENABLED`) and the address is not saved until then, so adding or resending on the email addresses (`useEmailAddresses`) goes on to the code page (`account-verify-email`), and an unverified row offers "Enter code" again. The page names only the address this tab asked a code for (`useAddedEmail`, cleared on sign-out; never `useAuthAddress`, which fills the sign-in forms). `useVerifyEmail` reads `addsAddress` (signed in when the page opened). Confirming it ends the shopper's other sessions and revokes their tokens; Django answers this request with a new `meta.access_token`, which `processAllAuthSession` stores before it reads the account, so this session goes on. Making another verified address primary (`PATCH account/email`) changes the email too and answers the same way: its proxy stores the token, and `useEmailAddresses` reads the session again (`setupSession`). "Enter code" on a row names its address only when this tab asked that one's code. An answer that comes back after a sign-out or an account switch writes nothing and navigates nowhere (`useSameShopper`). A resend from the list that is refused still opens the code page where a code is pending: 403 (resends spent), or 429 (inside the cooldown) for the address this tab asked for.
-- **Sending a code**: every page that takes one (email verification, sign-in code, both re-authentication codes, two-step sign-in, authenticator set-up, recovery codes) sends it through `useCodeEntry`, never its own `watch` or `@complete`. Only allauth's `incorrect_code` is a wrong code (`isWrongCodeClientError`): its other 400s (`too_many_login_attempts`, `rate_limited`) never read it, so the code stays for the button. A wrong code empties the input and, when it was `mailed`, is never sent again.
-- **A step that has ended**: allauth answers 409 with no error when nothing is pending any more (a code typed after its sign-in expired). The login-code and email-verification pages show `AuthStepEnded` (`ended` of `useLoginCodeConfirm` / `useVerifyEmail`), with "Start again" to the sign-in page, which fills in the address kept in this tab's memory (`useAuthAddress`, set by every step that takes an address, cleared once signed in); for a changed address (`addingEmail`) it says to change the email again and links to the email addresses. A right code for an address another account holds is `email_taken`, not a wrong code: `AuthEmailTaken` says so and offers another address. Every other 409 that carries no error gets `handleAllAuthClientError`'s toast that the sign-in has ended, one with errors (adding a passkey before the address is verified) shows those alone; a form that owns its 409 (resend, change of address, passkey creation) handles it before calling that.
-- **`<html lang dir>`**: `useHtmlLanguage` sets both; `setupPageHeader` calls it for every page and `app/error.vue`, which renders outside `app.vue`, for the error page.
-- **Reading a session creates one**: `getUserSession` on a request with no session mints a new one and sets `nuxt-auth-session` (`nuxt/server` `getSession`). Every read goes through `readUserSession(event)` (`server/utils/auth.ts`), which returns an empty session for a request without one (`requestHasSession`: the cookie, or the sealed cookie a write earlier in the same request already put on the response). nuxt-auth-utils' own `GET /api/_auth/session` reads it unconditionally, so `server/middleware/0.anonymous-session.ts` answers it with `{}` for a visitor without a session. An unguarded read gives every anonymous visitor a cookie, and a response that sets a cookie is never cached at the edge.
-- **Writing the session goes through `server/utils/userSession.ts`** (`writeUserSession`, `endUserSession`; ESLint's `SESSION_ACCESS` refuses nuxt-auth-utils' own writers elsewhere). The session is one sealed cookie, written whole as the request read it, and the browser keeps the answer that comes last: a slow cart that began before a sign-in signed the shopper out again, one from before a sign-out signed them back in (#874). Each session has a generation (`secure.generation`, else its id); a sign-in, a sign-out or new tokens end it, noted in the `cache` storage, and an answer of an ended generation writes nothing. `writeUserSession` with `{ starts: true }` is for what changes the shopper or their tokens. Keep what is not the shopper's identity out of the session: the cart is in its own cookie. In the page, an allauth request spreads `...authChange()` (`useAuthChange`), so an answer for the shopper before never reaches `auth:change`. `test/browser/lateAnswers.spec.ts` holds the answers back in every design
-- **Session types**: `shared/auth.d.ts` augments `#auth-utils` with `User`, `UserSession`, `SecureSessionData` (sessionToken, accessToken, generation, oauthParams).
-- **Global types**: `app/types/global.d.ts` declares `$authState` and `$websocket` on Vue component properties and NuxtApp, plus the `auth:change` runtime hook and `window.google` GSI types; `shared/types/requestContext.d.ts` types the request context the middleware and evlog fill (`tenantHost`, `tenant`, `locale`, `cspNonce`, `log`) once, on Nuxt's `RequestEventContext`, which h3's context extends, for the server and the app's SSR plugins alike. Each Nuxt type context sees only the augmentations inside it, so a new one goes where its readers are.
+| File | What it does |
+|---|---|
+| `server/api/_allauth/app/v1/` | Proxies allauth's API: login, signup, session, 2FA, WebAuthn, email verification, password reset, sign-in codes, provider tokens, and the account's email, password, providers and authenticators |
+| `app/composables/useAllAuthAuthentication.ts`, `useAllAuthAccount.ts`, `useAllAuthSessions.ts` | The client calls |
+| `app/stores/auth.ts` | Config, session and authenticators (TOTP, WebAuthn, recovery codes) |
+| `app/plugins/auth.ts` | Handles the `auth:change` hook: names the event (`LOGGED_IN`, `LOGGED_OUT`, `REAUTHENTICATED`, `REAUTHENTICATION_REQUIRED`, `FLOW_UPDATED`) and navigates. Parallel, depends on nothing |
+| `app/plugins/setup.ts` | After `auth`: config, session, account and cart |
+| `app/plugins/websocket.client.ts` | Notifications socket (`/ws/notifications/`), `BroadcastChannel` between tabs, Web Notifications |
+| `server/utils/auth.ts`, `server/utils/userSession.ts` | Read and write the session |
+| `app/utils/auth.ts` | Auth events, flows and redirects |
+
+- `setup.ts` fetches nothing user-specific in a cached render. The browser restores it once the page is live.
+- Sessions, authenticators and notifications load in the browser once the page has hydrated
+  (`onNuxtReady`). The cart the server read is read again then.
+- The socket connects with a single-use ticket from `/api/websocket/user/ticket`. Never put the access token in
+  its URL, because every proxy logs it.
+- On a private page's preview (`usePrivatePreview`) the auth and socket plugins do nothing, and `setup.ts` only
+  seats the sample visitor. Nobody is signed in there (`.claude/rules/private-pages.md`).
+
+## Tokens never reach the browser
+
+- Define every route that asks allauth with `defineAllAuthHandler` (`server/utils/allAuthHandler.ts`). It
+  strips `meta.session_token` and `meta.access_token` from what it returns.
+- Answer a failure only through `handleAllAuthError` or `forwardAllAuthFlow`, which strip too.
+- Test: `test/unit/source-rules/allauth-routes-answer-without-tokens.spec.ts`.
+- So the app detects a sign-in from a change of state, never from a token. `determineAuthChangeEvent` calls a
+  signed-in answer a sign-in only when `loggedIn` was false before the plugin synced it.
+- A sign-in made in another tab, or another account's session replacing this one, raises no event.
+
+## Sign-ups are counted once
+
+The auth plugin is the one place a sign-up is counted (GA4, Meta, TikTok).
+
+- It counts on the answer with `meta.signed_up`, once the account exists, never when a form is sent.
+- Django reports the same sign-up to Meta when the visitor allows advertising, and gives the event id as
+  `meta.signed_up_event_id`. The pixel's event carries it.
+- The page does not keep that id, so a reload before the code loses it.
+- Test: `test/browser/signupCounted.spec.ts`.
+
+## Reading and writing the session
+
+**Read with `readUserSession(event)`** (`server/utils/auth.ts`).
+
+- `getUserSession` on a request with no session creates one and sets `nuxt-auth-session`. Every visitor would
+  then get a cookie, and a response that sets a cookie is never cached at the edge.
+- `readUserSession` returns an empty session for such a request (`requestHasSession`).
+- `server/middleware/0.anonymous-session.ts` answers nuxt-auth-utils' own `GET /api/_auth/session` with `{}`
+  for the same reason.
+
+**Write with `writeUserSession` or `endUserSession`** (`server/utils/userSession.ts`). ESLint
+(`SESSION_ACCESS`) refuses nuxt-auth-utils' session functions elsewhere on the server.
+
+- The session is one sealed cookie, written whole, and the browser keeps the answer that arrives last. A slow
+  request could otherwise sign a shopper out, or back in.
+- So each session has a generation (`secure.generation`, else its id). A sign-in, a sign-out or new tokens end
+  it, which is noted in the `cache` storage. An answer for an ended generation writes nothing.
+- Pass `{ starts: true }` when the write changes the shopper or their tokens.
+- Keep what is not the shopper's identity out of the session. The cart has its own cookie.
+- In the app, spread `...authChange()` (`useAuthChange`) into an allauth request, so an answer for the shopper
+  before never reaches `auth:change`.
+- Test: `test/browser/lateAnswers.spec.ts`.
+
+## A token replaced while a request is out
+
+Django refuses the old token before it has answered the change, and the browser gets the new one only with
+that answer. So a 401 around a change says nothing about the sign-in.
+
+- For a signed-in session, every allauth route that is not a `GET` notes that a change is under way
+  (`whileSessionMayChange`). One note
+  per session is rewritten for 10 seconds at the end and never removed, so two changes do not undo each other.
+- While a change is under way, and for 10 seconds after, `handleError` answers a Django 401 with 425
+  (`SESSION_REPLACED`, `sessionJudgedIn`), with `Retry-After`. It does the same just after a sign-in or new
+  tokens ended the session the request began with.
+- A sign-in that really ended after a refused change is therefore reported up to 10 seconds late.
+- The browser repeats a read (`isReadCall`, reads sent as `POST` too) up to five times when `Retry-After`
+  says (`onFailedCall`, `app/utils/api.ts`).
+- A change is never sent twice: the shopper is told it failed.
+- A 425 tells the app nothing about the sign-in, and nothing about whether a record exists (`wasRefused`).
+- It does say that this send changed nothing. An earlier unanswered send may have (`openAfter`).
+- Read notes by key. Only the operator's cache purge lists the cache's keys, because `getKeys` walks every
+  store's (`test/unit/source-rules/keyspace-is-not-listed.spec.ts`).
+
+## Guest or signed in?
+
+A route a guest may call takes the token from `getAllAuthAccessToken`, or `getCartHeaders` /
+`getCartIdentityHeaders` for the cart.
+
+- `undefined` means a guest and nothing else. A signed-in session that lost its token is a 401 before Django is
+  asked, whatever the cart cookie says.
+- Never read `secure.accessToken` for it (`test/unit/source-rules/guest-or-signed-in.spec.ts`).
+- A form's answer (`server/api/forms/answers.post.ts`) is the exception: it must never be lost, so it goes as a
+  guest's.
+
+## In the app, "signed in?" has three answers
+
+A cached page is drawn for nobody, and reads the session once it is live (`ready`). Until then `loggedIn` is
+false without meaning a guest.
+
+| You are | Use |
+|---|---|
+| Acting on the answer (a guard, a like, a reply, a saved language) | `useSignedIn()`, which answers once it is known and retries an unreadable session once |
+| Drawing it | `loggedIn` (`useSessionAfterHydration` where it hydrates lazily) |
+| Moving the shopper to another page (a guard, a review link from an email) | `useSignedInAt()` |
+
+- `useSignedInAt()` answers `undefined` once the shopper has gone elsewhere. A guard returns nothing then,
+  never `false`: Vue Router would follow the redirect of a replaced navigation.
+- In the browser a middleware sets a layout on `to.meta`, never with `setPageLayout`, which applies to whichever
+  navigation ends next.
+- Test: `test/browser/earlyPress.spec.ts`.
+
+## Route guards
+
+- `app/middleware/auth.global.ts` sends a guest on a protected route to `account-login?next=...`
+  (`isRouteProtected`, `AuthenticatedRoutes` in `app/utils/route.ts`). A store without customer accounts
+  redirects nobody.
+- `next` carries the path only. Add the query with `signInReturn: 'path-and-query'` in `definePageMeta`. A page
+  whose path is a one-time token sets `'nowhere'`.
+- `app/middleware/guest.ts` moves a signed-in shopper off the sign-in, sign-up and reset pages. It follows
+  `next` only if it is a protected page or names a place on the page (a hash), else goes to the account.
+- A link that invites from a page (write a review, join the points programme) names its place with
+  `authLink`'s `hash` (`PAGE_CONTENT` for the whole page).
+- A link to a page of the account is that page's address for everyone. Its guard sends a guest to sign in.
+
+## When a sign-in ends
+
+- A 401 for a signed-in shopper means Django refuses the token: it ran out, or the password changed elsewhere.
+  A route answers it as a 401, never as an empty answer.
+- Take it with `endRejectedSession(error)` (`app/utils/auth.ts`), so the stores clear and the shopper is told.
+  The notifications socket and every cart read and change (`whileHeld`, `app/stores/cart.ts`) call it.
+- A 403 is not that: Django knows the shopper and refuses the request.
+- Every "nobody is signed in" answer goes through `callAuthChangeHook`. That is the 401, allauth's 410 or 401,
+  another tab's sign-out and the shopper's own. Never call the `auth:change` hook directly.
+- The hook ends one sign-in once. Whoever finds out while it ends waits for it. Another account's sign-in has
+  its own end (`useSameShopper`).
+- Another tab's sign-out is news only to a tab that is signed in.
+
+### What a sign-out clears
+
+`handleLoggedOut` ends the session, then drops what the tab keeps: the stores, `ACCOUNT_DATA_KEYS` and the
+shopper's `useState`.
+
+- It drops them even when ending failed, and then does not navigate. A shopper who was signed in sees a toast
+  that says they are signed out and offers a reload.
+- Code that ends a shopper's session tells `auth:change` and never calls `clear()` (account deletion does so as
+  the shopper's own act, `useAccountPrivacy`). `usePasskeyLogin` clears a guest's session before it signs in.
+- An answer that arrives later must drop itself. Before writing to a store or `useState`, note the shopper with
+  `useSameShopper()` (favourites and likes: the user store's `accountSession()`) and check again after.
+- `clearNuxtData` drops a request of that key still out, so a request under a key the sign-out clears needs no
+  guard.
+- The assistant's conversation is cleared too (`useShopChatReset`), a streaming turn included. A guest's own 401
+  runs `handleLoggedOut` and keeps it, and so does a guest signing in.
+
+### Another account takes the tab
+
+A tab that missed the logout broadcast gets the other session with its next allauth answer or session read.
+
+- The auth plugin watches `user.id` and calls `reloadNuxtApp({ force: true })` when one id becomes another, never
+  from or to nobody.
+- Never clear state for a swap piece by piece. Stores, `useAsyncData`, forms and the socket all belong to the
+  previous shopper. New per-shopper state needs nothing for a swap.
+- The reload ignores `usePageHold`: an order or form under way would go on under the new session.
+- The server renders for whoever the cookie names. The cart cookie stays, because Django matches `X-Cart-Id` to a
+  guest's cart only.
+- The page editor has its own staff session. An upload under way there is lost (drafts save on `pagehide`).
+
+### Web push notices
+
+This browser's notices end with the sign-in (`.claude/rules/web-push.md`).
+
+- `deleteSession` tells Django while the session still counts (`forgetPushDevice`).
+- The plugin calls `dropFormerShopperPush` when a page's session turns out to be a guest's, in
+  `handleLoggedOut` before `clear()`, on a sign-in and on an account swap.
+
+## Flows and routing
+
+- `Flow2path` (`shared/constants/index.ts`) maps allauth flow states to routes. A flow with a step of its own once
+  under way has an `<id>:pending` entry, which `pathForFlow` reads for a flow with `is_pending`.
+
+### Re-authentication
+
+An allauth 401 that still says `is_authenticated` asks the shopper to confirm who they are, and lists the ways
+(`flows`).
+`reauthenticationPath(flows)` picks the page: one already under way, else the password (`reauthenticate`), a
+second factor (`mfa_reauthenticate`), then a mailed code (`reauthenticate_by_code`). No way listed sends
+nowhere.
+
+- Account deletion is a REST call, so Django answers 403 `reauthentication_required` with the same `flows`. Its
+  proxy sends the allauth session token, and `reauthenticationRequiredFrom` turns the refusal into the same 401.
+- The plugin then sends the shopper to confirm, `useAuthEventGuard` lets them in, and the confirmation brings
+  them back. Navigating there directly is refused by that guard.
+- The code way is two pages, `account-reauthenticate-code` and `account-reauthenticate-code-confirm`, both
+  through `useEmailCodeReauthentication` so designs add no request of their own. The proxies are in
+  `server/api/_allauth/app/v1/auth/reauthenticate/code/`.
+- The code goes to `useUserSession().user.email`, which is verified. The 401's `recipients` is gone after a
+  reload.
+- `useMfaReauthenticationMethods` marks a way `current` on any of its pages. The default design leaves it out of
+  the "other ways" list, and `webside` marks it.
+
+### Sending a code
+
+Every page that takes a code sends it through `useCodeEntry`, never its own `watch` or `@complete`. That covers
+email verification, sign-in, re-authentication, two-step sign-in, authenticator set-up and recovery codes.
+
+- Only allauth's `incorrect_code` is a wrong code (`isWrongCodeClientError`). Its other 400s
+  (`too_many_login_attempts`, `rate_limited`) never read the code, so it stays for the button.
+- A wrong code empties the input, unless it was already corrected. A wrong mailed code is never sent again.
+
+### A step that has ended
+
+allauth answers 409 with no error when nothing is pending, for example a code typed after its sign-in expired.
+
+- The login-code and email-verification pages show `AuthStepEnded` (`ended` of `useLoginCodeConfirm` /
+  `useVerifyEmail`). "Start again" goes to sign-in with the address filled in (`useAuthAddress`, kept in this
+  tab's memory, cleared once signed in). For a changed email it links to the email addresses.
+- A right code for an address another account holds is `email_taken`, not a wrong code. `AuthEmailTaken` offers
+  another address.
+- Any other 409 without errors gets `handleAllAuthClientError`'s "sign-in has ended" toast. One with errors, such
+  as adding a passkey before the address is verified, shows only those.
+- A form that owns its 409 (resend, change of address, passkey creation) handles it before calling that.
+
+## Changing the email address
+
+Django runs `ACCOUNT_CHANGE_EMAIL`, so a new address replaces the old one once verified, and the section says
+"Change email". Django verifies by code, and the address is not saved until then.
+
+- Adding or resending (`useEmailAddresses`) goes to the code page (`account-verify-email`), and an unverified row
+  offers "Enter code".
+- The page names only the address this tab asked a code for (`useAddedEmail`, cleared on sign-out). Never use
+  `useAuthAddress` there: it fills the sign-in forms.
+- `useVerifyEmail` reads `addsAddress` (signed in when the page opened).
+- Confirming ends the shopper's other sessions and revokes their tokens. Django answers with a new
+  `meta.access_token`, which `processAllAuthSession` stores before it reads the account.
+- Making another verified address primary (`PATCH account/email`) answers the same way. Its proxy stores the
+  token, and `useEmailAddresses` reads the session again.
+- On the addresses page, an answer that arrives after a sign-out or account switch writes nothing and navigates
+  nowhere (`useSameShopper`). `useVerifyEmail` has no such check yet: it still shows its toast and navigates.
+- A refused resend still opens the code page while a code is pending: a 403 (resends spent), or a 429 (cooldown)
+  for the address this tab asked for.
+
+## Types
+
+- `shared/auth.d.ts` augments `#auth-utils`: `User`, `UserSession` and `SecureSessionData` (`sessionToken`,
+  `accessToken`, `generation`, `oauthParams`).
+- `app/types/global.d.ts` declares `$authState`, `$websocket`, the `auth:change` hook and the `window.google`
+  sign-in types.
+- `shared/types/requestContext.d.ts` types what middleware and evlog put on a request, once, on Nuxt's
+  `RequestEventContext`, for the server and the app's SSR plugins alike.
+- Each Nuxt type context sees only its own augmentations, so put a new one where its readers are.

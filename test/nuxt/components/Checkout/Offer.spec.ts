@@ -14,7 +14,7 @@ import { trees } from '~~/test/helpers/trees'
 
 /**
  * The product the checkout offers to add: its words are the law's
- * (`.claude/rules/ui-and-pages.md`), its prices Django's, and a press the
+ * (`.claude/rules/checkout.md`), its prices Django's, and a press the
  * only thing that adds it. What the add does to an order is
  * `useCheckoutSubmit`'s, with its own spec; the keyboard is driven in a real
  * browser (`test/browser/checkoutOffer.spec.ts`).

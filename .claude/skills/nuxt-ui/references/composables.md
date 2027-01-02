@@ -37,13 +37,13 @@ await toast.promise(save(), {
 
 A toast with the same `id` as an open one pulses it instead of stacking a second.
 A failed API call is never toasted by hand: `useApiError().notify(id, error, { title })`
-toasts Django's reason in the page's language (`ui-and-pages.md`, Failed calls).
+toasts Django's reason in the page's language (`.claude/rules/errors-and-forms.md`).
 
 ## useOverlay
 
-Opens a component as an overlay from script. The storefront has no caller: its
-overlays are declarative (`v-model:open`, see [SKILL.md](../SKILL.md#overlays)).
-When one is needed:
+Opens a component as an overlay from script. The storefront's overlays are declarative (`v-model:open`, see
+[SKILL.md](../SKILL.md#overlays)). The one caller is the article image viewer
+(`app/plugins/article-image.client.ts`), a plugin, which has no template.
 
 ```ts
 const overlay = useOverlay()
@@ -106,9 +106,10 @@ defineShortcuts(extractShortcuts(items))
 
 `UApp` follows the `@nuxtjs/i18n` locale and loads Nuxt UI's messages for the
 locales `i18n.locales` lists, so the storefront passes no `locale` prop. Nuxt UI
-`Locale` objects (`{ name, code, dir, messages }`, from `@nuxt/ui/locale`) are needed
-only where a component takes them, such as `ULocaleSelect`; the repo imports them
-by name in `app/utils/uiLocales.ts`, never as a namespace, which would bundle all of them.
+`Locale` objects (`{ name, code, dir, messages }`) are needed only where a component takes them, such as
+`ULocaleSelect`. The repo builds them with `toUiLocales()` (`app/utils/uiLocales.ts`) from
+`LOCALE_PROPERTIES`, with empty `messages`. Do not import `@nuxt/ui/locale` there: it stops `UApp` loading
+its messages as a separate chunk.
 
 `defineLocale({ name, code, dir, messages })` creates a locale and
 `extendLocale(locale, { messages })` overrides part of one; pass the result to

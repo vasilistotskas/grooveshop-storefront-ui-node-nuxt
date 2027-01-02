@@ -11,7 +11,7 @@ Audit a Vue file (component or page) for user-facing strings that bypass `useI18
 
 | Trigger | Destination |
 |---|---|
-| String is unique to this component (button label, aria-label, single-screen heading) | Component-scoped `<i18n lang="yaml">` block in the same `.vue` file |
+| String is unique to this component (button label, aria-label, single-screen heading) | A `<i18n lang="yaml">` block in the same `.vue` file |
 | String belongs to an existing domain bundle (auth, breadcrumb, checkout, cookies, validation) | Append to the matching `i18n/locales/<domain>/el-GR.json` and `en-US.json` |
 | String is reused across 2+ files OR is a generic noun/verb (`save`, `cancel`, `confirm`, etc.) | Append to the root `i18n/locales/el-GR.json` and `en-US.json` |
 | String is a client Zod validation message | `i18n/locales/validation/el-GR.json` and `en-US.json` |
@@ -31,7 +31,7 @@ Do **not** flag:
 - Icon names: `'i-heroicons-x-mark'` (these are CSS class identifiers)
 - Color tokens: `'primary'`, `'neutral'`, `'success'`, `'warning'`, `'error'`, `'info'`
 - Nuxt UI variants: `'solid'`, `'outline'`, `'soft'`, `'subtle'`, `'ghost'`, `'link'`
-- Routing names from `RedirectToURLs`, `AuthenticatedRoutes`, `Flow2path` (constants)
+- Routing names from `RedirectToURLs` and `Flow2path` (`shared/constants`)
 - ISO codes (`'el-GR'`, `'EUR'`), date format strings, regex patterns
 - `console.error` / `log.*` tag arguments (e.g. `log.info('cart', ...)`) — those tags are programmatic, not user-facing
 - Test files, type files, schema definitions
@@ -70,7 +70,7 @@ en:
 </i18n>
 ```
 
-Place the `<i18n>` block **after** `<style scoped>` (or after `<template>` if there's no style block). One block per file.
+Put one `<i18n>` block per file, after `<template>`.
 
 ## Shared file format
 
@@ -110,12 +110,13 @@ The root `el-GR.json` / `en-US.json` are mostly flat with selective nesting (`er
 - A composable with no `<i18n>` block may use `useI18n({ useScope: 'global' })`; a store uses `useNuxtApp().$i18n`.
 - The `i18n/` directory is **outside** Nitro/Nuxt auto-import scope, so the `log` global is unavailable there. Don't suggest moving translation glue code into `i18n/`.
 - Interpolation uses Vue I18n syntax with single curly braces (`{appTitle}`), not `${}` or `{{}}`. Don't translate the placeholder name itself.
-- `t()` returns real Greek in nuxt tests; assert `useNuxtApp().$i18n.t('key', params)`, not a hardcoded string or `expect.any(String)` (`.claude/rules/testing.md`).
+- `t()` returns real Greek in nuxt tests. For a global key assert `useNuxtApp().$i18n.t('key', params)`; for
+  a component's own block use `componentTexts` (`.claude/rules/testing.md`).
 - After changes to shared locale files, the user may need a dev server restart for HMR to pick them up.
 
 ## What NOT to do
 
 - Don't translate generated content from API responses — that's what `extractTranslated` is for.
-- Add `el-GR.json` **and** `en-US.json` entries; both are active per `i18n/locales.ts`. Never add `de-DE.json`.
+- Don't add a locale file outside `LOCALE_FILES` (`i18n/locales.ts`), such as `de-DE.json`: nothing loads it.
 - Don't move strings out of component scope just because they could be — components stay self-contained unless reused.
 - Don't rename existing keys without grepping for every consumer first.

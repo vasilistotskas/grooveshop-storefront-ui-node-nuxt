@@ -1,7 +1,7 @@
 # Theming
 
 How the storefront's colours, tokens and component styles are set. The rules in
-`.claude/rules/ui-and-pages.md` win over this page.
+`.claude/rules/styling.md` win over this page.
 
 ## Where the theme lives
 
@@ -45,7 +45,7 @@ takes its own `--ui-on-*` text, not `--ui-text-inverted`.
 
 A part of the page can be forced into the other colour scheme with Nuxt UI's
 `.light` / `.dark` class. Every scheme block is written for that
-(`ui-and-pages.md`), so new tokens go in both blocks and read the per-element
+(`.claude/rules/styling.md`), so new tokens go in both blocks and read the per-element
 scales (`var(--ui-color-neutral-950)`).
 
 ## Component themes
@@ -59,11 +59,8 @@ The library's resolved theme for a component is `.nuxt/ui/<kebab-name>.ts`
 (written by `pnpm prepare` or `pnpm dev`): read it for the slot names before
 overriding. It does not include this repo's overrides.
 
-The repo's global overrides in `app/app.config.ts` are for `container`, `main`,
-`formField`, `input`, `selectMenu`, `textarea`, `button`, `alert`, `badge`,
-`chip`, `skeleton`, `breadcrumb`, `switch`, `avatar`, `pagination`, `tabs`,
-`accordion` and `toaster`; a new one goes there with a comment saying what it
-fixes. Do not copy a rule into a component's `ui` prop when it should hold
+Read `app/app.config.ts` for what is overridden already. A new global override goes there, with a comment
+saying what it fixes. Do not copy a rule into a component's `ui` prop when it should hold
 everywhere.
 
 ```ts

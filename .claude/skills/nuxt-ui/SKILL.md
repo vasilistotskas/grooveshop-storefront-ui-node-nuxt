@@ -8,8 +8,8 @@ description: Write storefront UI with Nuxt UI v4 (the `U*` components, `useToast
 Nuxt UI is the storefront's component library: Vue components built on
 [Reka UI](https://reka-ui.com/), styled with Tailwind CSS through
 [Tailwind Variants](https://www.tailwind-variants.org/). This skill covers how
-this repo uses it. The repo rules win over anything here:
-`.claude/rules/ui-and-pages.md` (styling, images, pages, designs) and `AGENTS.md`.
+this repo uses it. The repo rules win over anything here: `AGENTS.md`, and in `.claude/rules/`
+`ui-and-pages.md` (pages, designs, images), `styling.md` and `errors-and-forms.md`.
 
 ## Where the truth is
 
@@ -30,12 +30,11 @@ this repo uses it. The repo rules win over anything here:
 
 Nuxt UI is installed and configured; do not re-run an installation guide.
 
-- `nuxt.config.ts`: `@nuxt/ui` in `modules`, and
-  `ui: { content: true, experimental: { componentDetection: true } }`. `content`
-  registers the content components without `@nuxt/content` (the blog post's
-  `UContentToc`). `componentDetection` generates a theme only for the components
-  the source names; a component reached only dynamically must be added to that
-  option as an array (`componentDetection: ['Modal']`).
+- `nuxt.config.ts`: `@nuxt/ui` in `modules`, and `ui.content: true`, which registers the content
+  components without `@nuxt/content` (the blog post's `UContentToc`).
+- `ui.experimental.componentDetection` generates a theme only for the components the source names. A
+  component loaded only by name must be in that array. The page builder's Nuxt UI elements are added to it
+  from `shared/builder/nuxt-ui/elements.json`.
 - `app/assets/css/main.css`: `@import "tailwindcss" theme(static);` then
   `@import "@nuxt/ui";`, followed by the repo's tokens and colour-scheme blocks.
 - `app/app.vue`: the app is wrapped in `UApp` (toaster position and duration set
@@ -57,7 +56,7 @@ Nuxt UI is installed and configured; do not re-run an installation guide.
   request, so a named colour ignores the store and the colour scheme.
   [references/theming.md](references/theming.md) lists them with the repo's own rules.
 - **Images** go through `<NuxtImg>` / `ImgWithFallback` and the media-stream
-  provider, never a raw `<img>` with a hand-built URL (`ui-and-pages.md`, Image Handling).
+  provider, never a raw `<img>` with a hand-built URL (`ui-and-pages.md`, "Images").
 - **Click handlers** on `UButton` are typed `(e: MouseEvent) => void | Promise<void>`:
   write `@click="() => { open = true }"`, not `@click="open = true"`, or `pnpm typecheck` fails.
 - **Failed API calls** are reported with `useApiError().notify()` or
@@ -79,10 +78,10 @@ Icons are Iconify names in the form `i-{collection}-{name}`:
   in `icon.serverBundle.collections` in `nuxt.config.ts`, plus the local `brand`
   collection (`app/assets/icons/brand/<file>.svg` is `i-brand-<file>`). A new
   collection needs both the package and the list entry.
-- Icons render in CSS mode, and SSR resolves only what the client bundle holds:
-  `icon.clientBundle.scan` collects names from `app/**` and `shared/**` `.vue`/`.ts`
-  files. Write each name as a full literal string; a name assembled at runtime is not
-  found by the scan and paints blank in the server render.
+- Icons render in CSS mode. The server puts every icon it draws in the HTML. The client bundle holds the
+  names `icon.clientBundle.scan` finds in the `.vue` and `.ts` files of `app/**` and `shared/**`.
+- Write each name as a full literal string. The scan does not find a name assembled at runtime, and an icon
+  outside the bundle that is first drawn in the browser paints late.
 - `test/unit/source-rules/icon-names-exist.spec.ts` fails on a name its collection
   does not hold. Browse names at [icones.js.org](https://icones.js.org).
 
@@ -152,7 +151,7 @@ en:
 The repo keeps a form's schema, state and submit in a composable
 (`app/composables/useLoginCodeRequest.ts`), and puts server-side field errors under
 their inputs with `useApiFormErrors(form, …).reportFailure(…)`
-(`ui-and-pages.md`, Failed calls).
+(`errors-and-forms.md`).
 
 ## Overlays
 
@@ -192,7 +191,7 @@ Load the reference for the surface you work on:
 
 | Surface | Reference |
 |---|---|
-| Store pages and page-builder sections (`UPageHero`, `UPageSection`, `UPageGrid`, `UPageCard`, `UContentToc`) | [layouts/page.md](references/layouts/page.md) |
+| Store pages and page-builder sections (`UPageSection`, `UPageGrid`, `UPageCard`, `UContentToc`) | [layouts/page.md](references/layouts/page.md) |
 | The page editor's three-pane frame (`UDashboardGroup`, `UDashboardSidebar`, `UDashboardPanel`) | [layouts/dashboard.md](references/layouts/dashboard.md) |
 | The shopping assistant (`UChatPalette`, `UChatMessages`, `UChatPrompt`) | [layouts/chat.md](references/layouts/chat.md) |
 | The page editor's rich text field (`UEditor`, `UEditorToolbar`) | [layouts/editor.md](references/layouts/editor.md) |
