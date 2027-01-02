@@ -1,3 +1,9 @@
+## [3.456.3](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.456.2...v3.456.3) (2027-01-02)
+
+### Bug Fixes
+
+* **chrome:** the footer keeps the year that the server wrote ([#1032](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/1032)) ([4d2df31](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/commit/4d2df31fc8cf334df08e4ee4ad3545b403cd9b29)), closes [#1031](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/issues/1031)
+
 ## [3.456.2](https://github.com/vasilistotskas/grooveshop-storefront-ui-node-nuxt/compare/v3.456.1...v3.456.2) (2026-12-31)
 
 ### Bug Fixes
