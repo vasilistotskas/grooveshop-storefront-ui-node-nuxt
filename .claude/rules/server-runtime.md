@@ -1,68 +1,206 @@
 ---
 paths:
   - "server/**"
-  - "app/plugins/error-reporting.client.ts"
-  - "app/plugins/web-vitals.client.ts"
-  - "app/utils/clientErrors.ts"
-  - "app/utils/inpReport.ts"
 ---
 
-# Nitro runtime
+# Server runtime: middleware and plugins
 
-Server middleware, plugins and logging. The Django proxy contract is in
-`.claude/rules/server-routes.md`.
+Loads when you touch `server/**`. It lists what runs around every request and the contracts those files share.
+Logging is in `.claude/rules/logging.md`, calls to Django in `.claude/rules/server-routes.md`, and tenant
+resolution in `.claude/rules/multi-tenant.md`.
 
-## Server Middleware
+## Middleware, in run order
 
-Numeric prefixes order execution. Request logging is via evlog (there is no `log.ts`).
+Nitro runs `server/middleware/` in file-name order, so the numeric prefix sets the order.
 
-- `0.anonymous-session.ts` — answers nuxt-auth-utils' `GET /api/_auth/session` with `{}` for a visitor without a session, which the module's own handler would mint; answers its `DELETE` (the app's `clear()`) through `endUserSession`; and notes when the request began (`requestBeganAt`), which tells a late answer from the shopper's next act (see `.claude/rules/auth.md`)
-- `0.markdown-negotiation.ts` — serves the `.md` variant of a route when an AI/agent client negotiates for it (`@nuxtjs/seo`'s AI Ready)
-- `0.redirects.ts` — 301 redirect from `www.` to non-www
-- `0.request-id.ts` — `x-request-id` on `/api` responses (see Structured Logging)
-- `0.tenant.ts` — resolves `event.context.tenant` from the request host (before every middleware that reads it; see Multi-Tenant Architecture)
-- `1.ai-ready-gate.ts` — gates the on-demand `.md`/llms routes
-- `1.device-class.ts` — stamps the User-Agent's device class (`mobile`/`tablet`/`desktop`, `shared/utils/deviceClass.ts`) as the `x-device-class` request header, overwriting any client value, which the cached page rules vary on
-- `1.tenant-epoch.ts` — stamps the store's tenant-config epoch as `x-tenant-epoch`, which the cached page rules vary on (see Multi-Tenant Architecture)
-- `1.locale.ts` — `event.context.locale` = the page's locale: the path prefix of a page request, or the `X-Language` the app's fetchers state on an `/api` request, clamped by `servedLocale` (`shared/i18n/tenantLocales.ts`). No cookie, `Accept-Language` or `?locale=` source. It is sent to Django as `X-Language` and is part of every `tenantCacheKey`
-- `2.evlog-auth.ts` — attaches the auth session user id to the wide event (`event.context.log`)
-- `2.evlog-client.ts` — sets `client` on the wide event (see Structured Logging); nothing for a request without a User-Agent
-- `2.evlog-ingest-rate-limit.ts` — rate limit, per client IP and store, on evlog's browser-log ingest, `POST /api/_evlog/ingest`
-- `3.csp.ts` — per-tenant Content-Security-Policy (extends src lists with the tenant's `allowedCspSources`)
-- `4.private-preview-address.ts` — sends an encoded spelling of a private page's preview address to the plain one (`.claude/rules/ui-and-pages.md`, "The private pages")
-- `5.tenant-canonical.ts` — canonical host enforcement for the tenant's primary domain
-- `6.indexnow-key.ts` — serves the store's IndexNow key file, `/<key>.txt`, while `TenantConfig.indexnowKey` is set
-- `6.tenant-favicon.ts` — serves the tenant's favicon
-- `7.referral.ts` — on a store that rewards an invited friend (`referralTerms`), moves a page's `?ref=<code>` into the `referral-code` cookie by a redirect (a first invitation is never replaced, a signed-in shopper's is not kept). The proxies of every request that can create an account or prove its address send it as `X-Referral-Code` (`referralHeaders`), and a sign-in drops it (`processAllAuthSession`). A refusal of marketing email kept through a provider's sign-up travels the same way (`marketingOptOutHeaders`), on the requests that can create an account only. It runs before the page cache, and `ref` is in `TRACKING_PARAMS`, so no cached render holds a code
+| File | What it does |
+|---|---|
+| `0.anonymous-session.ts` | Answers nuxt-auth-utils' `/api/_auth/session`: `GET` without a session is `{}` with no cookie, `DELETE` ends the session. Notes when the request began (`.claude/rules/auth.md`) |
+| `0.markdown-negotiation.ts` | Serves a page's `.md` variant to a client that sends `Accept: text/markdown` |
+| `0.redirects.ts` | 301 from `www.` to the bare host |
+| `0.request-id.ts` | Sets `x-request-id` on `/api` responses (`.claude/rules/logging.md`) |
+| `0.tenant.ts` | Resolves `event.context.tenant` (`.claude/rules/multi-tenant.md`) |
+| `1.ai-ready-gate.ts` | 404 for `/llms.txt` and `.md` pages on every store but the platform's |
+| `1.customer-accounts.ts` | On a store with accounts off: 404 for account paths, and ends a session on the next page load |
+| `1.device-class.ts` | Sets the `x-device-class` request header (`mobile`, `tablet`, `desktop`) from the User-Agent |
+| `1.locale.ts` | Sets `event.context.locale` |
+| `1.tenant-epoch.ts` | Sets the `x-tenant-epoch` request header |
+| `2.evlog-auth.ts` | Adds the signed-in user's id to the request's log event |
+| `2.evlog-client.ts` | Adds `client` facts to the log event, nothing without a User-Agent |
+| `2.evlog-ingest-rate-limit.ts` | Rate limits browser logs (`POST /api/_evlog/ingest`) per client IP and store |
+| `3.csp.ts` | Content-Security-Policy per store, and who may frame a page |
+| `4.private-preview-address.ts` | Redirects an encoded spelling of a private page's preview address to the plain one (`.claude/rules/ui-and-pages.md`, "The private pages") |
+| `5.tenant-canonical.ts` | 301 to the store's primary domain |
+| `6.indexnow-key.ts` | Serves `/<key>.txt` while `TenantConfig.indexnowKey` is set |
+| `6.tenant-favicon.ts` | Serves the store's favicon |
+| `7.referral.ts` | Moves `?ref=<code>` into the `referral-code` cookie |
 
-## Server Plugins
+- The headers `x-device-class` and `x-tenant-epoch` are what the cached page rules vary on. Both middleware
+  overwrite any value the client sent, so it cannot poison the cache.
+- `event.context.locale` is the path prefix of a page request, or the `X-Language` of an `/api` request,
+  clamped by `servedLocale` (`shared/i18n/tenantLocales.ts`). It never comes from a cookie, `Accept-Language`
+  or `?locale=`. It goes to Django as `X-Language` and into every `tenantCacheKey`.
+- Referral: only on a store that rewards an invited friend (`referralTerms`). The first invitation wins, a
+  signed-in shopper's is not kept, and a sign-in drops it (`processAllAuthSession`).
+- It runs before the page cache and `ref` is in `TRACKING_PARAMS`, so no cached page holds a code.
+- Requests that can create an account or prove its address send the code as `X-Referral-Code`
+  (`referralHeaders`).
+- A refusal of marketing email made during a provider sign-up travels the same way
+  (`marketingOptOutHeaders`), on account-creating requests only.
 
-One file per concern in `server/plugins/` (each documents itself); those with cross-cutting contracts:
+## Plugins
 
-- `store-redirects.ts` — a store's own redirects (Django's `redirects` app), answered only where the answer would be 404, for a GET or HEAD that is not the app's own path (`/api/`, `/_nuxt/`, `/_ipx/`). A page's 404 is rendered inline by Nuxt and returned like any page, so it is caught in `beforeResponse`; a thrown one (a route, a file) in `onError`, wrapped like `redirect-errors.ts` does. The rules and the per-store map are `server/utils/redirects.ts`: the map is the cached function `redirectMap`, which Django's `redirects` surface purges by name, and `test/fixtures/redirects/redirect-cases.json` holds the address and language cases Django runs too. The answer is `Cache-Control: private, max-age=3600`, which replaces the year a file-like address carries from its route rule, without the 404 page's `etag` and `last-modified`. The address and its query are read from the raw URL in the `request` hook: h3 decodes `event.path`, and a cached route drops the ad tags from it. A path the tenant middleware lets through (a `.md` address, an old favicon) has its store looked up here; a tenant-free one never. The map's key holds the store's redirect epoch, which `/api/admin/cache/purge` moves when a purge names `redirectMap`, so a read begun before an edit cannot store the old map after it. Only a page that is gone may answer 404: one that could not be read answers 503, or the store's redirect would answer it. `test/e2e/redirects.ts` holds every kind of 404 on a real server. On a client-side navigation that ends in a 404 (a link inside the store, never on a server-rendered 404 that already passed here), `app/error.vue` asks the server once with a `HEAD` (`redirect: 'manual'`) and lets the browser follow the address when the server redirects, keeping the store's 404 otherwise (`test/browser/goneLinks.spec.ts`)
-- `http-agent.ts` — Undici Agent for connection pooling (`CONNECTION_POOL` in `server/utils/djangoAgent.ts`: 100 connections, no pipelining (`pipelining: 1`), keep-alive 30s), with 15 s to the first byte, for the calls to another host. Django's have agents of their own (`server/utils/djangoAgent.ts`): `pageReadAgent` for the reads of `backendFetchFor` within `READ_LIMIT_MS` and `djangoAgent` for its other calls, so that writes that hang hold no connection a page needs, both without a response time-out because the fetcher bounds each call itself (`.claude/rules/server-routes.md`), and `uploadAgent` for an upload piped there
-- `cache-failures.ts` — a cache that fails is never the request's outcome. Nitro reports every failure with `captureError(…, { tags: ['cache'] })`, and evlog ends a request's event at the first captured error whatever its tag, so every page of a Redis outage was logged as a 500 (#1026). The two kinds are told apart by where they arise. The STORAGE failing (a read, write or removal of an entry of Nitro's cache, `/cache:<group>:<name>:…`, of any group: Nitro's own `nitro/*` and a module's `nuxt` or `ai-ready`) is answered at the storage as a miss or an entry not kept or removed, so Nitro never hears of it, and is a warning (`tag: 'cache'`, with the cache's name and the store) once a minute for each store and fault; every other key still throws to its caller. What still reaches `captureError` is not the storage, above all a stale entry whose refresh threw: each is an `error` line of its own with the stack (a 4xx a `warn`, `errorLevel`), kept off the request's event; it names the cache for a cached route only, since a cached function hands Nitro no request. `test/browser/cacheFailure.spec.ts` holds both on the built server. A line that an outage would repeat goes through `warnRepeating` or `errorRepeating` (`server/utils/repeatedLog.ts`), once a minute for each kind of line and each fault (Redis's refusal by its first word, a connection's by `error.code`, else the class): this one, the builder epoch's, the tenant epoch's, the store redirects', the Redis client's connection errors, and the session notes' errors (`server/utils/userSession.ts`)
-- `render-budget.ts` — gives every page `RENDER_BUDGET_MS` for all it reads, counted from the arrival of its request (`server/utils/renderBudget.ts`, an `AsyncLocalStorage` that the page's in-process `/api` calls and the cached functions share). Then an in-process read (`isRead`: a GET, or the checkout's quote, which is a POST) is answered with 504 (one the cache holds still gets `CACHED_ANSWER_MS`), and the page starts no further read of Django. The page stops waiting; the read goes on, since visitors share a cached function's call in flight. Only a render has a budget: a sitemap reads for as long as it has pages, and a write is never given up on. Not on the dev server, which compiles a page as it first renders it: `test/browser/hangingDjango.spec.ts` holds it on the production build. The lookup of a store runs outside it (`outsideRenderBudget`), since everyone shares it. A server-side read a page awaits WITHOUT going through `/api` (`requestStoreTheme`) wraps itself in `withinRenderBudget`
-- `edge-cache.ts` — lets Cloudflare cache ONLY the pages Nitro served from its page cache: `Cloudflare-CDN-Cache-Control` (never `s-maxage`, which disables the edge's stale-while-revalidate), `Cache-Control: no-cache` for browsers, and `Cache-Tag: storefront-html,storefront-html-<schema>` — tag names are a contract with Django's `src/core/cache/edge.py`, which purges them after an edit and after a deploy. Every other page (an HTML document or `_payload.json`: personal pages, and errors, which Nitro stamps with `s-maxage` although it never caches them) gets `Cache-Control: private, no-store`, and so does every error on any route (Nitro's error handler stamps a 404 `no-cache` over the route's own header, JSON included) and every `/api` GET that states no caching of its own and every `/api` error (`isPrivateApiResponse`: without a `Cache-Control` a browser may keep a 404 or 410 and replay it); redirects keep theirs. `/news-sitemap.xml` is kept by Nitro alone (`isNewsSitemapResponse`: `no-cache` for readers, `no-store` for Cloudflare). No cookie rule is needed at the edge: what it stores is what Nitro already replays to every visitor, signed in or not. Set as the response ENDS, because h3's 304 revalidation is sent from inside Nitro's cached handler. Rules in `server/utils/edgeCache.ts`. A response that fell back to defaults (`event.context.degradedRender`, set by `markDegradedRender` when the store's texts or theme, the page's own sections or the data they show could not be loaded, or when any `/api` call of the render failed with a 5xx: `onFailedCall`, `app/utils/api.ts`) is marked `private, no-store`. A successful render the page cache runs also answers with status 503 while it is inside it (`vetoDegradedRender`, on `render:response`), which stores nothing from 400 up and keeps the entry it already holds, with the real status in `DEGRADED_STATUS_HEADER`; this plugin takes the header off and puts the status back as the response ends, on the requests that shared the render too (Nitro hands them all one answer, and only the first one's event holds the mark). An error page keeps its own status: nothing writes a status while the page renders, because Nuxt reads it back to choose an error page's (`shared/constants/degradedRender.ts`)
-- `builder-render-epoch.ts` — a render the page cache runs (`event.context.cache`) reads its store's builder epoch at `render:before` and again at `render:response`, and answers `Cache-Control: no-store` when a builder purge may have landed in between (`watchBuilderEpoch`, `server/utils/builderDocumentPurge.ts`): the epoch moved (`moveBuilderEpoch`), or it could be read at only one of the two moments. While the storage cannot be read at all the answer is left as it is, since nothing can store it and a `no-store` one would be rendered again for each request that shared it. A vetoed render may have read the records the purge dropped, and Nitro's cached handler stores no `no-store` response
-- `tenant-theme.ts` and `tenant-fonts.ts` — the store's `<style id="tenant-theme">` and the font faces it keeps, both from the theme document of the store's current release (`requestStoreTheme`, `server/utils/storeTheme.ts`): `themeCss(settings, design)` (`shared/theme/compile.ts`, the compiler the editor's preview draws with) writes every token, Nuxt UI's `--ui-primary` and the three colour scales included, over `#nuxt-ui-colors` (which keeps the app config's platform palettes on server and client alike, so nothing flashes or mismatches). The read is `GET builder/published`'s `theme`, validated against `zThemeSettings`, cached as the function `builderTheme` (5 min, `swr: false` so a superseded entry expires; key = store, language, epoch) and read once per request. A store with no published theme gets `themeDefaultsFor(design)`. A read that fails does too, and the render is marked degraded (`markDegradedRender`: kept out of Nitro's page cache, the edge and the browser, so the wrong colours outlive nothing). `render:html` runs on a page-cache miss only, and its hooks may await. A release moves the store's epoch (the `builder` surface's `invalidates_tenant_config`), so `builderTheme` needs no purge of its own name; not on the page editor (`isBuilderEditorPath`). The same plugin writes the page's `theme-color` (`themeColorOf`: the light scheme's accent; `PLATFORM_THEME_COLOR` where there is no theme to draw with, the editor and a page with no store), and `/manifest.webmanifest` names that colour as `theme_color` through the same `requestStoreTheme`. `test/fixtures/builder/theme-published.json` holds the production themes and `theme-rendered.json` what those stores painted before they had one (`compile.spec.ts`)
-- `storage.ts` — Configurable cache backend: serves from a bounded, expiring memory driver (`createMemoryDriver`, `NUXT_CACHE_MEMORY_MAX_MB`) until a Redis probe answers, and probes again, at most a minute apart, until one does. The Redis mount namespaces keys by build id, sweeps superseded builds, and stores values over 1 KiB brotli-compressed behind a `br:` marker (`withCompressedValues`), transparent to every cached route, handler and function; shorter values (rate-limit counters, tenant epochs) are stored plain. A Redis that goes silent (its node switched off, so nothing is closed) is let go of after `REDIS_SILENCE_LIMIT_MS`, by every client here: the command in flight fails then, later ones fail at once until the client has reconnected by itself (no offline queue, no retries), so pages render uncached and an idle connection is left alone (`patches/ioredis`, `storage-silent-redis.spec.ts`). What must not be lost to such a reconnect, a purge and the notes of a session's end or change, is sent again for a bounded time (`throughReconnect`, `server/utils/cacheStorage.ts`)
-- `tenant-site-config.ts` — the store's own `@nuxtjs/seo` site config (url, name, per-locale description) through nuxt-site-config's `site-config:init` hook, which runs whenever a request's site config is first built, before any route middleware. A route middleware was too late: nuxt-ai-ready builds its `Link` header ahead of every middleware and serves `/llms.txt` and the `.md` mirrors on paths `0.tenant.ts` bypasses, so they named the platform's URL. On a store that does not serve those surfaces (`servesAiSurfaces`, `server/utils/aiSurfaces.ts`) the `Link` header loses its links to them as the response ends
-- `server/early-plugins/runtime-config.ts` — NOT in `server/plugins/`: registered via `nitro.plugins` in `nuxt.config.ts` so it runs before every module's plugin. Seeds each request's `useRuntimeConfig(event)` from the boot-resolved config, skipping Nitro 2's per-request env re-walk (63% of a trivial request's CPU, ~19% of a page render). The request gets its own copy only of the path request code writes, `public.i18n` (the `tenant` app plugin sets `baseUrl` to the store's origin); every other branch is the shared, deep-frozen boot config, so a new per-request write elsewhere throws instead of leaking into the next request: copy its path here first. A whole-config deep copy was 6.6% of the server's CPU (#613). Keep it first; a copy built by an earlier `request` hook makes it a no-op.
-- `server/early-plugins/client-abort-status.ts` — also in `nitro.plugins`: a request its client closed mid-body (`isClientAbort`, Node's `Error('aborted')`) answers 499 on every route, the status `rejectError` gives it where a route returns `handleError`. Its `error` hook sets the status on the error Nitro passes along before evlog's hook reads it (scanned plugins would run after), so the response, the wide event's status and its `warn` level agree
-- `startup-validation.ts` — Validates required env vars (`NUXT_APP_SECRET` >= 32 chars, the backend URLs) at startup; fails hard on misconfiguration
+Each file in `server/plugins/` documents itself. These carry contracts that other code relies on.
 
-## Structured Logging (evlog)
+### Store redirects (`store-redirects.ts`)
 
-Uses `evlog/nuxt` module for structured logging. `log` is auto-imported on both client and server (Nitro).
+A store's redirects (Django's `redirects` app) apply only where the answer would be 404.
 
-- **Simple logging**: `log.info('tag', 'message')` (2 args max — evlog silently drops a third context arg), or the wide-event object form for context: `log.info({ tag: 'tag', message: 'message', ...context })`, `log.error({ action: 'name', error })`
-- **Wide events** (server only): `event.context.log?.set({ key: value })` in routes and middleware (evlog's `useLogger(event)` is typed on h3's event, so `nuxt/server` code reads the logger from the context, where evlog puts it) — one rich event per request, auto-emitted at request end
-- **What reaches the log line**: only fields set on the request logger BEFORE it emits — `server/middleware/0.tenant.ts` (`tenantSchema`, `tenantName`), `server/middleware/2.evlog-auth.ts` (user id), `server/middleware/2.evlog-client.ts` (`client`: browser + major version, OS name, render `deviceClass`, `bot`, `country`). evlog prints the stdout line (what Vector ships to VictoriaLogs) at emit; `evlog:enrich` hooks run after that and feed drains only, and there is no drain, so never add an `evlog:enrich` hook expecting it in a SERVER event's line. Browser events (`/api/_evlog/ingest`) are the exception: evlog redacts, samples and enriches them BEFORE it prints, so `server/plugins/evlog-client-context.ts` names their store and their `client` (the same `clientFacts` as server events: browser + major version, OS name, `bot`, `country`) in an `evlog:enrich` hook. Those events are sampled by the same `sampling.rates` as server ones. `silent` + an `evlog:drain` hook is not the way out either: only request events reach that hook, so every other `log.*` line (errors included) would vanish. Never log the raw User-Agent or an OS version (browsers freeze it).
-- **Every request is logged** except the assets a page pulls (`evlog.exclude` in `nuxt.config.ts`): page renders and `_payload.json` included. In VictoriaLogs a storefront event's path is its `_msg` (the `VL-Msg-Field` fallback), not a `log.path` field.
-- **Sampling**: Production-only via `$production.evlog.sampling` in `nuxt.config.ts`
-- **Client-error log level**: evlog logs every *errored* request at `error` level (`level = manualLevel ?? hasError ? 'error' : …`), with no 4xx/5xx distinction — so benign client errors (unknown-route 404s, allauth 401 "not authenticated, here are your flows") drown out real 5xx faults. `server/plugins/evlog-client-error-level.ts` downgrades 4xx → `warn` via a Nitro `error` hook + `useLogger(event).setLevel('warn')` (`errorLevel` in `server/utils/httpStatus.ts`); 5xx stays `error`. 4xx remain visible via the `evlog.sampling.keep: [{ status: 400 }]` rule. Mirrors evlog's own Datadog severity mapping.
-- **Browser error reports** (`app/plugins/error-reporting.client.ts`, `app/utils/clientErrors.ts`): every hook (`vue:error`, `app:error`, `app:chunkError`, `window` error, `unhandledrejection`) goes through `createClientErrorReporter`, which sends PLAIN DATA `{ action: 'client:<source>', error: { name, message, stack (first frames), status?, statusText? }, info? }`. evlog's client logger serialises an `Error` only when it is the top-level argument (`log.error(err)`, which would drop our `action`); an `Error` nested in an event reaches the ingest as `{}`. URL query strings and fragments are dropped from message and stack. A chunk the visitor's browser could not download (`isChunkLoadError`: Chrome "Failed to fetch dynamically imported module", Firefox "error loading dynamically imported module", Safari "Importing a module script failed.", Vite "Unable to preload CSS") goes out at `warn` (through `app:chunkError`; Vue's runtime-13 async-loader error it causes stops at `useChunkFailureBoundary`, mounted in `app.vue`, and never reaches `vue:error` or Nuxt's error page, so the part keeps the markup the server rendered, storefront#688), and so does a `fetch` that got no response at all (`isNoResponseError`: Chrome "Failed to fetch", Firefox "NetworkError when attempting to fetch resource.", Safari "Load failed" / "A network error occurred.", whole message only), so `GrooveShopLoggedErrors` counts only what we must fix; everything else stays `error`. Both patterns live in `shared/utils/connectionFailure.ts`, and the ingest applies the same rule to every OTHER browser event: a store or component site's own `log.error({ action, error })` whose error or `cause` is one of them, with no status, is printed at `warn` (`warnOnConnectionFailure` in `server/utils/clientEventLevel.ts`, called by `server/plugins/evlog-client-context.ts` before redaction), so no call site has to classify it. An error reported while the app starts, or after a start that failed, follows from the first one (`createStartupGuard().startupError`): it carries that one as `startupError`, and the start's own errors (`app-error`) go out at `warn` when that one is the visitor's connection (a chunk that would not download leaves i18n without its context, storefront#680). Browser notices nobody can act on (`isBrowserNoise`: ResizeObserver's loop notice, Android in-app browsers' "Java object is gone") are not reported at all. On a browser that cannot run the page (`browserCannotRunPage`: the page has Nuxt's `#entry` import map and the browser reads none, i.e. Safari before 16.4) every report goes out at `warn` with `unsupportedBrowser: true`: no lazy chunk loads there, so its "#entry" and "$routeBaseName is not a function" errors are one cause. The import map stays on, by the owner's choice (2026-10-16); a build target that lists such a browser would make Nuxt drop it. A store call site's own `log.error({ action, error })` nests the `Error`, which evlog serialises in the browser as `{ name, message, stack, cause, status, statusText, statusCode, data }`: a failed `$api` call carries its status AND the response body (`data`, Django's body), checked on 2026-10-19 against the installed serializer. A field error can echo what the customer typed, so `server/plugins/evlog-client-context.ts` (the one place every browser event passes, before evlog prints it) reduces that body with an ALLOWLIST (`server/utils/clientEventRedaction.ts`): only field names, `code` / `reason` / `type` / `param` holding an identifier, and `status` / `statusCode` / `statusText` survive; every other value, of any type (string, number, boolean, bigint, null, list, object), becomes `<redacted:body>`. Never add a type or a key to a deny list. Its response headers are not part of that, so a site that wants the request id adds `requestId: requestIdOf(error)` (`shared/utils/error.ts`), as `Product/Review.vue` does; `serializeClientError` does it for the global hooks. **The request id**: `server/middleware/0.request-id.ts` returns evlog's `requestId` (the `X-Correlation-ID` Django receives) as `x-request-id` on every `/api` response (the bare `/api` too, as evlog treats it as an API path), errors and the 404/503 of `0.tenant.ts` included, and on nothing else: a rendered page is replayed from Nitro's page cache and Cloudflare's edge to many visitors, and an id belongs to one request. A cached API handler replays its own inner event's headers, so a visitor gets their own id, never the one that filled the cache (`test/e2e/requestId.ts`).
-- **Browser INP reports** (`app/plugins/web-vitals.client.ts`, `app/utils/inpReport.ts`): a page whose INP is not good (over 200 ms) sends ONE `warn` event `{ action: 'client:inp', inp: InpReport }` when it is hidden: web-vitals' attribution (target selector, route NAME never path, the three phases, the longest long-animation-frame script by `/_nuxt/` path or origin + path, never a query; the page's own inline code is `document`). `redactClientInpReport` in `server/utils/clientEventRedaction.ts` rebuilds `inp` from the `InpReport` fields (`shared/types/inpReport.ts`), each checked against its shape; add a field to all three or it is dropped. Query them in VictoriaLogs with `action:client:inp`.
-- **ESLint**: `no-console: 'error'` enforced — use `log.*` instead of `console.*`
-- **Scope limitation**: `log` is NOT auto-imported in `i18n/` directory (outside Nitro/Nuxt auto-import scope)
+- Only `GET` and `HEAD`, and never the app's own paths (`/api/`, `/_nuxt/`, `/_ipx/`).
+- A page's 404 is caught in `beforeResponse` and a thrown one in `onError`.
+- The map is the cached function `redirectMap`, which Django purges by that name. Renaming it stops edits
+  reaching visitors until the TTL runs out.
+- The map's key holds the store's redirect epoch, which the purge moves. A read begun before an edit cannot
+  store the old map after it.
+- A page that could not be read answers 503, never 404, or a redirect would answer for it.
+- The answer is `Cache-Control: private, max-age=3600`, without the 404's `etag` and `last-modified`.
+- The address is read raw in the `request` hook, because h3 decodes `event.path` and a cached route drops the ad
+  tags from it.
+- A `.md` address or an old favicon skips the tenant middleware, so the plugin looks its store up. A
+  tenant-free path is never redirected.
+- A client-side navigation to a 404 asks the server with a `HEAD` (`app/error.vue`) and follows a redirect.
+- Tests: `test/e2e/redirects.ts`, `test/browser/goneLinks.spec.ts`. The cases in
+  `test/fixtures/redirects/redirect-cases.json` also run in Django.
+
+### Outgoing connections (`http-agent.ts`, `server/utils/djangoAgent.ts`)
+
+| Agent | Used for | Time limit |
+|---|---|---|
+| Global (`http-agent.ts`) | Calls to other hosts | 15 s to headers, 30 s for the body |
+| `pageReadAgent` | `backendFetchFor` reads within `READ_LIMIT_MS` | The fetcher's, per call |
+| `djangoAgent` | Its other calls | The fetcher's, per call |
+| `uploadAgent` | An upload piped to Django | `WRITE_LIMIT_MS` |
+
+Each pool allows 100 connections with no pipelining and a 30 s keep-alive (`CONNECTION_POOL`). Page reads have
+their own pool, so writes that hang hold no connection a page needs.
+
+### Cache failures (`cache-failures.ts`)
+
+A failing cache never decides a request's outcome. Without this plugin, evlog ends the request's event at the
+first captured error, so a page that answered 200 during a Redis outage was logged as a 500.
+
+- A storage failure on an entry of any Nitro cache is answered as a miss, or an entry not kept or removed. It
+  is a warning (`tag: 'cache'`, with cache and store) once a minute per store and fault. Every other storage
+  key still throws to its caller.
+- What still reaches `captureError` with the `cache` tag, mostly a stale entry whose refresh threw, is its
+  own log line (4xx `warn`, else `error`), kept off the request's event. It names the cache for a cached route
+  only.
+- Log a line that an outage would repeat with `warnRepeating` or `errorRepeating`
+  (`server/utils/repeatedLog.ts`).
+- Test: `test/browser/cacheFailure.spec.ts`.
+
+### Render budget (`render-budget.ts`)
+
+A page has `RENDER_BUDGET_MS` from the arrival of its request for all it reads. An `AsyncLocalStorage`
+(`server/utils/renderBudget.ts`) carries it to the page's in-process `/api` calls and cached functions.
+
+- After that, an in-process read (`isRead`: a `GET`, or the checkout quote's `POST`) answers 504, and the
+  page starts no new Django read. A cached answer still has `CACHED_ANSWER_MS`.
+- The page stops waiting, but the read goes on, because visitors share a cached function's call.
+- Only a render has a budget. A write is never given up on, and the dev server has no budget.
+- The store lookup runs outside it (`outsideRenderBudget`), because every visitor shares it.
+- A server read a page awaits without going through `/api` (`requestStoreTheme`) must wrap itself in
+  `withinRenderBudget`.
+- Test: `test/browser/hangingDjango.spec.ts`, on the production build.
+
+### Edge caching (`edge-cache.ts`, rules in `server/utils/edgeCache.ts`)
+
+Cloudflare may cache only pages that Nitro served from its page cache.
+
+| Response | Headers |
+|---|---|
+| A page from Nitro's page cache | `Cloudflare-CDN-Cache-Control`, `Cache-Control: no-cache`, `Cache-Tag: storefront-html,storefront-html-<schema>` |
+| Any other HTML or `_payload.json`, any error, the page editor's preview | `private, no-store` |
+| An `/api` `GET` with no caching of its own, any `/api` error | `private, no-store` |
+| `/news-sitemap.xml` | Nitro only: `no-cache` for readers, `no-store` for Cloudflare |
+| Redirects | Their own |
+
+- The edge needs no cookie rule: it stores only what Nitro already replays to every visitor.
+- The edge directive is never `s-maxage`, which turns off Cloudflare's stale-while-revalidate.
+- A response with `Set-Cookie` is not cacheable at the edge.
+- The tag names are a contract with Django (`src/core/cache/edge.py`), which purges them.
+- A private `Cache-Control` on errors matters: without one a browser may keep a 404 or 410 and replay it.
+- The headers are set as the response ends, because h3 sends a 304 from inside Nitro's cached handler.
+
+### Degraded renders
+
+A render that fell back to defaults must not be cached.
+
+- `markDegradedRender` sets `event.context.degradedRender`. The triggers are a failed read of the store's
+  texts, theme, sections or their data, and a 5xx from any `/api` call (`onFailedCall`, `app/utils/api.ts`).
+- The response is `private, no-store`.
+- A successful render in the page cache also answers 503 while inside it (`vetoDegradedRender`), so Nitro
+  keeps the entry it had. The plugin then restores the status (`DEGRADED_STATUS_HEADER`), also for requests
+  that shared the render.
+- An error page keeps its own status (`shared/constants/degradedRender.ts`).
+
+### Builder purges during a render (`builder-render-epoch.ts`)
+
+A page-cache render reads its store's builder epoch at start and at the end. It answers
+`Cache-Control: no-store`, which Nitro does not store, when the epoch moved or could be read only once. A
+purge may have dropped records the render already read. While the storage cannot be read at all, the answer is
+left as it is: nothing can store it, and a `no-store` one would be rendered again for each request sharing it.
+
+### Theme and fonts (`tenant-theme.ts`, `tenant-fonts.ts`)
+
+Both come from the theme of the store's current builder release (`requestStoreTheme`,
+`server/utils/storeTheme.ts`).
+
+- `tenant-theme.ts` writes `<style id="tenant-theme">` from `themeCss` (`shared/theme/compile.ts`), which
+  the editor preview also uses. It writes every token, Nuxt UI's `--ui-primary` and colour scales included,
+  over `#nuxt-ui-colors`, which keeps the same platform palettes on server and client, so nothing flashes.
+- It writes `theme-color` from `themeColorOf`, which the web manifest's `theme_color` also uses.
+- `tenant-fonts.ts` keeps only the font faces of the theme's families.
+- The read is `theme` of `GET builder/published`, validated with `zThemeSettings`. It is cached as
+  `builderTheme` (5 minutes, no stale serving; keyed by store, language and epoch) and read once per request.
+- A release moves the store's epoch, so the cache needs no purge of its own.
+- A store with no theme gets `themeDefaultsFor(design)`. A failed read does too and marks the render degraded.
+- The page editor (`isBuilderEditorPath`) gets neither, and with no store the page gets
+  `PLATFORM_THEME_COLOR`.
+- `render:html` runs on a page-cache miss only, and its hooks may await.
+- `test/fixtures/builder/theme-published.json` holds real themes, and `theme-rendered.json` what those stores
+  painted without one (`compile.spec.ts`).
+
+### Cache storage (`storage.ts`)
+
+- The cache starts on a bounded memory driver (`NUXT_CACHE_MEMORY_MAX_MB`). It moves to Redis when a probe
+  answers, and probes again at most a minute apart until then.
+- Redis keys carry the build id, and superseded builds are swept. A deploy cannot serve the last build's HTML.
+- Values of 1 KiB or more are stored brotli-compressed with a `br:` marker, invisibly to callers. Shorter ones,
+  such as rate-limit counters, are stored plain.
+- A Redis that says nothing for `REDIS_SILENCE_LIMIT_MS` is dropped. Commands then fail at once until the
+  client reconnects, and pages render uncached (`patches/ioredis*`). An idle connection is left alone.
+- Send what must not be lost to a reconnect through `throughReconnect` (`server/utils/cacheStorage.ts`). Only
+  send a command that may run twice.
+- Tests: `test/unit/server/plugins/storage-silent-redis.spec.ts`.
+
+### Site config (`tenant-site-config.ts`)
+
+Sets the store's `@nuxtjs/seo` site config (url, name, description per locale) in the `site-config:init` hook.
+A route middleware would be too late: `nuxt-ai-ready` reads the config before any middleware. On a store that
+does not serve its surfaces (`servesAiSurfaces`), their links are removed from the `Link` header.
+
+## Early plugins (`server/early-plugins/`)
+
+They are listed in `nitro.plugins` in `nuxt.config.ts`, so they run before every module's plugin.
+
+- `runtime-config.ts` seeds each request's runtime config from the copy resolved at boot, which saves a
+  costly per-request rebuild. Keep it first.
+- A request gets its own copy of `public.i18n` only, because the `tenant` app plugin sets `baseUrl`. The rest
+  is shared and deep-frozen. Before you write another config key per request, copy its path there.
+- `client-abort-status.ts` answers 499 on every route for a request the client closed mid-body.
+
+## Startup validation (`startup-validation.ts`)
+
+The server refuses to start without `NUXT_APP_SECRET` (32 characters or more) and absolute http(s) URLs in
+`NUXT_API_BASE_URL`, `NUXT_DJANGO_URL` and `NUXT_AGENT_GATEWAY_URL`.
