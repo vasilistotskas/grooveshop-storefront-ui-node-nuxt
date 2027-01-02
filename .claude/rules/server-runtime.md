@@ -122,7 +122,7 @@ themselves (`edgeCacheHeaders`).
 |---|---|
 | A page from Nitro's page cache | `Cloudflare-CDN-Cache-Control`, `Cache-Control: no-cache`, `Cache-Tag: storefront-html,storefront-html-<schema>` |
 | Any other HTML or `_payload.json`, an error on `GET` or `HEAD`, the page editor's preview | `private, no-store` |
-| An `/api` `GET` with no caching of its own, any `/api` error | `private, no-store` |
+| An `/api` `GET` or `HEAD` that errs or states no caching of its own | `private, no-store` |
 | `/news-sitemap.xml` | Nitro only: `no-cache` for readers, `no-store` for Cloudflare |
 | Redirects | Their own |
 

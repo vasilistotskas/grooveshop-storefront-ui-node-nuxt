@@ -14,7 +14,7 @@ not written here: `ci.yml`, `docker/Dockerfile` and `packageManager` in `package
 | Workflow | Runs | What it does |
 |---|---|---|
 | `ci.yml` | Pull requests and pushes to `main`, dispatch | Scans, tests, builds and releases |
-| `api-contract.yml` | Pull requests | Fails a schema that requires what live Django does not serve (`AGENTS.md`, "Commands") |
+| `api-contract.yml` | Pull requests | Fails a schema that requires what live Django does not serve (`AGENTS.md`, "The API contract check") |
 | `whats-new.yml` | Pull requests and pushes to `main` | Checks What's new entries and the PR's declaration |
 | `docs-claims.yml` | Pull requests | Fails a change that breaks a citation on the docs site |
 | `docker.yml` | Published release, dispatch | Builds and pushes the image |
@@ -71,7 +71,8 @@ releases.
 ### Browser shards
 
 - `browser-shard` runs on seven runners, all on the one `.output` that `build` packs and uploads
-  (`browser-build-<attempt>.tar.zst`, kept a week). The shards take the name from `build`'s output.
+  (`browser-build-<attempt>.tar.zst`, kept a week). The shards take the name from `build`'s output,
+  never a fixed one: `build` run again alone leaves the older artifact beside its own.
 - The repository is public, so anyone signed in to GitHub can download that archive. No secret may enter the build.
 - `browser` ("Browser tests") runs under `always()` and is red unless every shard passed.
 - Files are dealt by the seconds each takes (`test/helpers/browserShards.ts`). A new spec needs its seconds in

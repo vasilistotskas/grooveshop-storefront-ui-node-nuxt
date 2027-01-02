@@ -124,8 +124,8 @@ that answer. So a 401 around a change says nothing about the sign-in.
 - The browser repeats a read (`isReadCall`, reads sent as `POST` too) up to five times when `Retry-After`
   says (`onFailedCall`, `app/utils/api.ts`).
 - A change is never sent twice: the shopper is told it failed.
-- A 425 says nothing about the sign-in, nothing about whether a record exists (`wasRefused`), and that this send
-  did nothing. An earlier unanswered send may have (`openAfter`).
+- A 425 tells the app nothing about the sign-in, and nothing about whether a record exists (`wasRefused`).
+- It does say that this send changed nothing. An earlier unanswered send may have (`openAfter`).
 - Read notes by key. Only the operator's cache purge lists the cache's keys, because `getKeys` walks every
   store's (`test/unit/source-rules/keyspace-is-not-listed.spec.ts`).
 

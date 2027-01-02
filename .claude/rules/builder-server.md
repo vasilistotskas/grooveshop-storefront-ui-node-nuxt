@@ -105,11 +105,14 @@ All of `server/api/builder/**` except `navigation`, `pages`, `catalogue`, `share
 
 Django purges these by name. Renaming one stops an edit reaching visitors until the TTL runs out.
 
-| Name | Purged by Django's |
+A surface is declared in the `cache_surfaces.py` of a Django app.
+
+| Name | Purged by Django's surface |
 |---|---|
-| `builderPageDocument`, `builderChrome`, `builderDataTargets`, `builderDataMedia` | `builder` surface (`src/builder/cache_surfaces.py`) |
-| `builderData<Kind>`, `builderDataSlug` | A record change (`builderRecordDataMatchers`) |
-| `textOverrides` | `texts` surface (`src/texts/cache_surfaces.py`) |
+| `builderPageDocument`, `builderChrome`, `builderDataMedia` | `builder` |
+| `builderDataTargets` | `builder`, `page_config` |
+| `builderDataProduct`, `builderDataCategory`, `builderDataBlogPost`, `builderDataBlogCategory`, `builderDataPromotion`, `builderDataSlug` | `products`, `categories`, `blog`, `promotions`: the ones whose records the read holds. A builder purge drops these too (`builderRecordDataMatchers`) |
+| `textOverrides` | `store_texts` |
 
 ## The purge (`/api/admin/cache/purge`)
 
@@ -124,7 +127,7 @@ For `builderDocuments`, in this order (`patterns` are only purged):
 
 - The order matters: a render after the purge must read Django, and one in flight must not store what it read.
 - Record reads are keyed by the builder epoch too, so a later render never joins an earlier read.
-- It takes more, never less. With a `host` it stays within that store.
+- It takes more, never less, and only within `host`, which `builderDocuments` requires.
 - An operation that meets a reconnecting Redis is repeated. One that still fails answers 503 with `keysLeft` and
   `epochsLeft`, never 200, so Django keeps what it queued.
 

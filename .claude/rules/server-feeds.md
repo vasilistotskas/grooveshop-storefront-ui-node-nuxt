@@ -49,7 +49,8 @@ locale prefix (`withLocalePrefixes`). A `[locale]` route file loses to the `/en/
 ## Sitemap
 
 - URLs are added by the `sitemap:sources` hook inside the `/sitemap.xml` request, not as an HTTP source. A failed
-  read is then known: an HTTP source was lost inside `@nuxtjs/sitemap`, which answered 200.
+  read is then known. With an HTTP source, `@nuxtjs/sitemap` would build the sitemap without its URLs and
+  answer 200.
 - Each record is listed in every language the store serves and the record is written in, with alternates when there
   are two or more. A page in another language names one of these as its canonical.
 - A post is listed where it has a text and a title (`listedPostLocales`, which the news sitemap uses too). One with

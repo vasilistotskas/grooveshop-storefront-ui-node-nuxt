@@ -115,8 +115,8 @@ that.
 Use `defineCachedRoute(handler, options)` (`server/utils/cachedRoute.ts`), Nitro's cache around a `nuxt/server`
 handler.
 
-- `getKey` gets h3's event: read the query with h3's `getQuery`, params with `getRouterParam(s)`, and the store
-  and locale from the context (`tenantCacheKey`).
+- `getKey` gets h3's event: read the query with h3's `getQuery`, params with `nuxt/server`'s
+  `getRouterParam(s)` and `{ decode: true }`, and the store and locale from the context (`tenantCacheKey`).
 - `shouldBypassCache` gets the portable event, like the handler. A bypassed request neither reads nor writes the
   cache (`shipping/options.get.ts` skips it for a request that names a cart).
 - To let ops evict one entry, use `shouldInvalidateCache` (`shipping/lockers/[provider].get.ts`, `?refresh=1`).

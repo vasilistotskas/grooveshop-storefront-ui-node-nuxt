@@ -37,7 +37,8 @@ allauth's headless API (`/_allauth/app/v1`) is a second input. Django commits it
   (logout, login-code request, password change, passkey signup start) has no success branch.
 - Error bodies have generated Zod only for component schemas. `shared/utils/allAuthErrorGuards.ts` classifies them
   with those, and by status for the 404 (TOTP setup) and 429. Composed names are in `shared/types/allAuth.ts`.
-- Fix a gap between the document and a real answer in Django's document, never by loosening the generated schema.
+- Fix a gap between the document and a real answer in Django's document, never by loosening or extending the generated
+  schema here.
 
 ## Commit together
 

@@ -45,7 +45,7 @@ mechanism; read it first. `server/utils/userSession.ts` and `app/middleware/gues
 4. **`return handleError(...)` and `handleAllAuthError` end the catch**. `handleError` returns an upstream 4xx body or throws; `handleAllAuthError` always throws. Code after them in a catch block is dead or a bypass. Flag every such instance, and a `handleError` call that is not returned.
 5. **`createError` is thrown, never returned**. A returned one lands in the route's success type.
 6. **AllAuth namespace uses its own helpers**. Every route that asks allauth is defined with `defineAllAuthHandler`, so no session or access token reaches the browser. Routes under `server/api/_allauth/**` use `forwardAllAuthFlow` or `handleAllAuthError` (which clears session on 410, updates tokens on 401/invalid-session, then throws the mapped error), never `handleError`. Flag mismatched usage.
-7. **Status 410 = session torn down**. The error helper clears the session on 410 Gone. A custom branch that handles 410 without ending the session, or that ends it on a 401, is wrong.
+7. **Status 410 = session torn down**. The error helper clears the session on 410 Gone. A custom branch that handles 410 without ending the session is wrong, and so is a server error branch that ends it on a 401: the browser ends it through `endRejectedSession`.
 
 ### Headers / forwarding
 

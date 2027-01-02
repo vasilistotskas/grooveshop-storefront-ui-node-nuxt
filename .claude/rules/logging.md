@@ -90,10 +90,15 @@ event passes) keeps an allowlist of that body and replaces every other value wit
 - `code`, `reason`, `type`, `param` holding an identifier;
 - `status`, `statusCode`, `statusText`.
 
-Never replace the allowlist with a deny list. The rest of a browser event is not filtered (INP reports have their
-own rebuild), and server events are not redacted at all, so pick safe fields at the call site. Response headers are not part of the event, so a site that
-needs the request id adds `requestId: requestIdOf(error)` (`shared/utils/error.ts`), as
-`Product/Review.vue` does.
+Never replace the allowlist with a deny list.
+
+In production evlog also masks every event, server and browser alike, because `redact` is left unset: e-mail and
+IPv4 addresses, phone numbers, card numbers, IBANs, JWTs, bearer tokens, and values under keys that end in
+`password`, `passwd`, `secret` or `token`. It knows no names, postal addresses or other typed text, so still
+pick safe fields at the call site.
+
+Response headers are not part of the event, so a site that needs the request id adds
+`requestId: requestIdOf(error)` (`shared/utils/error.ts`), as `Product/Review.vue` does.
 
 ## The request id
 
@@ -105,8 +110,8 @@ many visitors. A cached API handler replays its own inner headers, so each visit
 ## Slow interactions (INP)
 
 `app/plugins/web-vitals.client.ts` sends one `warn` event, `{ action: 'client:inp', inp }`, when a page with an
-INP that is not good is hidden. It does not run in the page editor. It holds the target selector, the route
-name (never a path), the phases and the longest script. Query it with `action:client:inp`.
+INP that is not good (over 200 ms) is hidden. It does not run in the page editor. It holds the target selector,
+the route name (never a path), the phases and the longest script. Query it with `action:client:inp`.
 
 `redactClientInpReport` rebuilds `inp` field by field. Add a field to `shared/types/inpReport.ts`,
 `buildInpReport` (`app/utils/inpReport.ts`) and the redactor, or it is dropped.
