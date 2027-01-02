@@ -46,15 +46,14 @@ design with `resolveChrome()` (`ui-and-pages.md`), not `UHeader`.
 
 | Component | Key props |
 |---|---|
-| `UForm` | `schema`, `state`, `@submit` (a `FormSubmitEvent<T>`), `validate-on` |
+| `UForm` | `schema`, `state`, `@submit` (a `FormSubmitEvent<T>`). Set no `validate-on` (`errors-and-forms.md`) |
 | `UFormField` | `name`, `label`, `description`, `hint`, `help`, `error`, `required` |
 | `UInput` | `v-model`, `type`, `placeholder`, `icon`, `loading` |
 | `UTextarea` | `v-model`, `rows`, `autoresize`, `maxrows` |
 | `USelect` | `v-model`, `items` (flat `T[]` or grouped `T[][]`), `placeholder` |
-| `USelectMenu` | `v-model`, `items`, `multiple`, `search-input` (the search field; `false` hides it) |
-| `UInputMenu` | `v-model`, `items`, `multiple`; an autocomplete input |
-| `UInputNumber` | `v-model`, `min`, `max`, `step` |
-| `UInputDate` / `UInputTime` | `v-model`, `range`, `granularity`, `hour-cycle` (date and time formats follow `UApp`'s locale) |
+| `USelectMenu` | `v-model`, `items`, `multiple`, `search-input` (the search field; `false` hides it). For one value of a short list use `FormPicker` |
+| `UInputNumber` | `v-model`, `min`, `max`, `step`. The page editor uses `Builder/NumberInput.vue` instead |
+| `UInputDate` | `v-model`, `range`, `granularity`, `hour-cycle` (formats follow `UApp`'s locale) |
 | `UInputTags` | `v-model`, `max`, `max-length`, `placeholder` |
 | `UInputRating` | `v-model`, `length`, `step`, `readonly` |
 | `UPinInput` | `v-model`, `length`, `type`, `mask`, `otp` |
@@ -93,14 +92,14 @@ needs its `sm:` twin for every horizontal inset it sets
 | `UNavigationMenu` | `items` (flat or grouped), `orientation` |
 | `UBreadcrumb` | `items` |
 | `UTabs` | `items`, `orientation`, `variant` |
-| `UStepper` | `items`, `orientation`, `color` |
+| `UStepper` | Only inside `Steps.vue`. Draw a flow's steps with `Steps` |
 | `UPagination` | `v-model:page`, `total`, `items-per-page` |
 | `ULink` | `to`, `active`, `active-class`, `inactive-class`, `locale` |
 | `UCommandPalette` | `groups` (`{ id, label?, items }[]`), `v-model:search-term`, `placeholder`; rendered inside a `UModal` |
 
 With `@nuxtjs/i18n` installed, `ULink` and `UButton` localize a string `to` that
 does not already start with a locale prefix (`:locale="false"` turns that off).
-Build `to` the way `ui-and-pages.md` says anyway: a route name through
+Build `to` as `ui-and-pages.md`, "Links and addresses", says anyway: a route name through
 `localePath()`, `pathLocation()` for a runtime path, `useLinkTo()` for a link a store wrote.
 
 ## Overlay
@@ -113,7 +112,6 @@ Build `to` the way `ui-and-pages.md` says anyway: a route name through
 | `UPopover` | `mode` (`click`, `hover`), `arrow`, `content: { side, align }`, `open-delay`, `close-delay` |
 | `UTooltip` | `text`, `content: { side }`, `delay-duration` |
 | `UDropdownMenu` | `items` (flat, or grouped `T[][]` with separators between groups; `children` for submenus; `type: 'separator'` for a divider) |
-| `UContextMenu` | `items`; right-click menu |
 | `UToast` | Shown through `useToast()` ([composables.md](composables.md)) |
 
 `UModal`, `USlideover` and `UDrawer` share the slots `#content` (replaces the whole
@@ -127,7 +125,6 @@ Used by the page-builder sections and a few webside pages; where each is used is
 
 | Component | Use |
 |---|---|
-| `UPageHero` | Hero with `title`, `description`, `links`, `orientation`, `reverse` |
 | `UPageSection` | Section with `headline`, `title`, `description`, `features`, `links`, `orientation`, `reverse` |
 | `UPageGrid` | Responsive grid for cards |
 | `UPageCard` | Card with `title`, `description`, `icon`, `to`, `orientation`, `spotlight`, `variant` |
