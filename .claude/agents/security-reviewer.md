@@ -18,12 +18,13 @@ Review code changes for security vulnerabilities specific to this Nuxt 4 SSR e-c
 - **Token handling**: `X-Session-Token` and `Authorization: Bearer` headers must be forwarded correctly via `createHeaders()` in `server/utils/auth.ts`
 - **Session writes**: only through `writeUserSession()` / `endUserSession()` (`server/utils/userSession.ts`), which write nothing once a sign-in or sign-out has ended the session the request began with
 - **OAuth tokens**: Must be stored in encrypted `session.secure`, never in URL params or client-accessible storage
-- **One-time-use endpoints**: OAuth params at `server/api/auth/oauth-params.get.ts` must read-then-clear atomically
+- **One-time-use endpoints**: `server/api/auth/oauth-params.get.ts` reads the OAuth params and clears them in one write
+- **No token in the browser**: every route that asks allauth is defined with `defineAllAuthHandler`
 - **Access token guards**: Protected routes must use `requireAllAuthAccessToken()` which throws 401 if missing
 
 ### Error Handling
 - **`return handleError()` ends the handler**: it returns an upstream 4xx body or throws (never a 5xx body), and `handleAllAuthError()` always throws, so no code after either is reachable. If code follows, it's dead code or a potential bypass
-- **`createError()` must be thrown**: Using `return createError(...)` sends a 200 response with the error as JSON body — always use `throw createError(...)`
+- **`createError()` is thrown**: flag `return createError(...)`
 - **AllAuth error recovery**: `handleAllAuthError()` clears sessions on 410 Gone and updates tokens from error metadata. Verify it always ends by throwing the mapped error
 
 ### Input Validation
@@ -40,13 +41,15 @@ Review code changes for security vulnerabilities specific to this Nuxt 4 SSR e-c
 - **v-html usage**: `vue/no-v-html` is disabled. Audit any `v-html` directives to ensure content is sanitized (use `cleanHtml()` from `app/utils/str.ts` or `sanitizeRichHtml()` from `shared/utils/html.ts`)
 - **User-generated content**: Blog comments, reviews, product descriptions that come from API must be treated as untrusted
 
-### CSRF Protection
-- **State-changing operations**: POST/PUT/DELETE routes should include CSRF protection when accessed from browser
-- **OAuth flows**: Provider redirect uses form submission — verify CSRF token is included
+### Cross-site requests
+- The app has no CSRF token. Its cookies are `SameSite=Lax` (the builder's staff cookie `Strict`). Flag a state change on a `GET`, and a cookie set without `sameSite`.
+
+### Redirects and CSP
+- A destination from the address (`next`) goes through `returnPath()` (`app/utils/auth.ts`), which keeps it on the store.
+- The policy is built in `shared/utils/csp.ts`. Flag a new external origin added anywhere else, or a widened directive.
 
 ### WebSocket Security
 - **Authentication**: WebSocket at `/ws/notifications/` authenticates with a single-use `?ticket=` minted by `/api/websocket/user/ticket`. Flag any Knox/session token in the URL.
-- **Origin verification**: Ensure WebSocket connections validate origin
 
 ### Sensitive Data Exposure
 - **Logging**: verify no token (`sessionToken`, `accessToken`, `oauthParams`) reaches `log.*`, `event.context.log?.set`, or a response header.
