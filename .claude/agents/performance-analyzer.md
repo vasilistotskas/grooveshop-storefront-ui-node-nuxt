@@ -15,7 +15,7 @@ Analyze code changes and codebase patterns for performance regressions and optim
 ## Tooling Context
 
 This project uses one official Nuxt quality module (dev-only):
-- **`@nuxt/a11y`** — axe-core accessibility auditing (WCAG 2.0/2.1/2.2), DevTools violation UI, build-time reports with `failOnViolation`
+- **`@nuxt/a11y`** — axe-core accessibility auditing with a DevTools violation view, loaded in development only
 
 The analyzer complements it by catching issues at code-review time that the runtime tool cannot.
 
@@ -59,7 +59,7 @@ Current route rules define caching for static assets, images, favicons. Verify A
 
 - [ ] **`defineCachedRoute` for read-heavy GETs** — product lists, categories, blog posts, settings should be cached, with SWR for stable lists (a sort-, filter- or cart-sensitive listing may set `swr: false`, with a comment saying why); `getKey` must start with `tenantCacheKey(event, …)` and include every varying query param
 - [ ] **Per-user data NEVER cached** — cart, orders, user account, notifications, session endpoints must NOT use `defineCachedRoute`
-- [ ] **Cache TTL matches data volatility** — products/blog (1h+), categories (24h), settings (24h), search results (5min)
+- [ ] **Cache TTL matches data volatility** — compare with the neighbouring routes: most product and settings reads live for minutes, authors and brands for an hour
 - [ ] **Redis cache backend configured for production** — `NUXT_CACHE_BASE=redis` with `storage.ts` plugin fallback to memory
 
 ### Image Optimization
@@ -75,7 +75,6 @@ Current route rules define caching for static assets, images, favicons. Verify A
 
 - [ ] **Stripe loaded via `@nuxt/scripts` registry** — not a raw `<script>` tag (already configured)
 - [ ] **Google Analytics consent-gated** — not loaded until cookie consent granted
-- [ ] **Third-party scripts have `crossorigin="anonymous"`** — required for error reporting and CORS
 - [ ] **No render-blocking external scripts** — use `async`/`defer` or `@nuxt/scripts` with trigger strategies
 
 ### Network & Resource Hints

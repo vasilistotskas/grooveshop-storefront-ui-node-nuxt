@@ -27,6 +27,8 @@ Production's `/api/v1/schema` is a **subset** of local,
 missing dev-only components the frontend uses — `Country`, `BlogAuthor`,
 `Paginated*List`. Regenerating from prod silently deletes them.
 
+`.claude/rules/openapi.md` explains the two documents and what belongs in `shared/`.
+
 ## Workflow
 
 ### 1. Fetch the schema
@@ -41,13 +43,15 @@ set (when Django is not in `DEBUG` mode)?
 
 ### 2. Generate types and Zod schemas
 
+If Django's allauth document changed, copy it first with `pnpm sync:allauth-schema`.
+
 ```bash
 pnpm openapi-ts
 ```
 
 `@hey-api/openapi-ts` (see `openapi-ts.config.ts`) reads `schema.json` and
-writes `shared/openapi/types.gen.ts` and `shared/openapi/zod.gen.ts`, then
-post-processes with ESLint.
+writes `shared/openapi/types.gen.ts` and `zod.gen.ts`, and the same pair in
+`shared/openapi-allauth/` from `openapi/allauth-schema.yml`. It then runs ESLint on them.
 
 ### 3. Sync the derived YAML — required, not optional
 
@@ -73,7 +77,7 @@ changed.
 ### 5. Report
 
 ```bash
-git diff --stat shared/openapi/ openapi/ schema.yml
+git diff --stat shared/openapi/ shared/openapi-allauth/ openapi/ schema.yml
 ```
 
 ## Field removals are the dangerous direction
@@ -87,8 +91,9 @@ a response, Nuxt stricter than Django is the 422 risk; more lenient is safe.
 
 ## Commit together
 
-`openapi/schema.json`, `openapi/schema.yml`, root `schema.yml`, and
-`shared/openapi/*` are one atomic change.
+`openapi/schema.json`, `openapi/schema.yml`, root `schema.yml`, `shared/openapi/*`,
+and, when allauth's changed, `openapi/allauth-schema.yml` and `shared/openapi-allauth/*`
+are one atomic change.
 
 ## Conventions
 
