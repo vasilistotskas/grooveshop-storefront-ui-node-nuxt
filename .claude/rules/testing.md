@@ -255,7 +255,7 @@ Working with it:
 
 | Spec | Proves | When you add |
 |---|---|---|
-| `failedChunk.spec.ts` | A script that fails to load leaves the server's page, at its address, in every design. A link on that page opens as a document | nothing: scripts come from the build manifest (`chunkOf`) |
+| `failedChunk.spec.ts` | A script that fails to load leaves the server's page, at its address, in every design. A link to a page that lost a script opens it as a document | nothing: scripts come from the build manifest (`chunkOf`) |
 | `typedText.spec.ts` | What a visitor typed stays when a script is lost, and they are told | nothing |
 | `lateAnswers.spec.ts` | A late answer never undoes a sign-in, sign-out or account change | a route that writes the session: add its call to `CHANGES` and its Django path to `HELD` |
 | `signupCounted.spec.ts` | A sign-up sends Meta and TikTok one event each, also after a reload | nothing |

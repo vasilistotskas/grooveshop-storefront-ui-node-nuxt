@@ -81,7 +81,8 @@ same cart was paid, may still be, or could not be closed.
 
 - `server/api/orders/index.post.ts` passes the header on, and `classifyOrderError` gives it its words.
 - `useCheckoutSubmit` holds every submit for that time (`retryWait`, from `retryAfterSeconds`: 5 to 120
-  seconds). `useWaitCountdown` counts to a moment on the clock, at least a second per tick.
+  seconds). `useWaitCountdown` counts to a moment on the clock, at least a second per tick, so a page that
+  slept or a clock set back does not lengthen the wait.
 - `Checkout/SubmitError.vue` counts down on its retry button, below the alert, because an alert is read out
   whole whenever it changes. It tells a screen reader when the wait starts and ends. The order button waits
   as long.
@@ -168,14 +169,16 @@ the quote's `checkoutOffer`, which Django sends only while `CHECKOUT_OFFER_ENABL
   condition, and never a percentage, struck price, countdown or the promotion's name. Its texts are locked.
 - Only the press adds it (Directive 2011/83/EU art. 22).
 - A line added late needs no stock hold of its own. The checkout holds stock only inside a submit, for the
-  whole cart as Django has it, and releases it unless the order was placed.
+  whole cart as Django has it, whatever the pay way, and releases it unless the order was placed. Django finds
+  holds by the cart, a line without one takes free stock under lock or the order is refused, and a cart the
+  shopper was not shown is a 409 `cart_changed`.
 - So an add and a submit never overlap: `addOffer` does nothing while an order is on its way, and
   `onSubmit` nothing while a product is being added.
 - The offer is gone once the order exists, and while an attempt's outcome is unknown (no answer, a 5xx):
   Django may hold that order, and a changed cart gets a new idempotency key, so a retry would place a
   second one. Back from the payment page it shows again.
 - After the add the row leaves with its button, so the line saying it was added takes the focus, unless the
-  shopper moved on. A refusal is Django's sentence in that place, after cart and quote were asked again.
+  shopper moved on. The button is never `disabled` or `loading`, which drop the focus. A refusal is Django's sentence in that place, after cart and quote were asked again.
 
 ## Checkout legal texts (`useCheckoutLegalTexts`)
 
@@ -208,7 +211,8 @@ One reading and one component for every design, on the order page and the confir
   `voucherNo` or `parcelId`, and never a courier's address written here.
 - The shipment of ACS or BOX NOW speaks only of its own parcel, which staff may have replaced. Its state,
   scans and label show while the order follows it (the order's number, or no number and not yet left:
-  `awaitsDispatch`), its station or locker while that courier has the parcel. A canceled voucher has none.
+  `awaitsDispatch`), its station or locker while that courier has the parcel. A canceled voucher has no
+  state, scans or label.
 - The label is the order's own carrier's (`shipmentProviderCode`), given to the signed-in owner alone. The
   account's order page asks for it (`withLabel`). The confirmation, which a guest reads, does not.
 - A courier is named by `tracking.<code>.name` or as staff wrote it. A provider code (`flat_rate`) is never

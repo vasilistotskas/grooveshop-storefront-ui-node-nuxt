@@ -12,7 +12,7 @@ paths:
 # The page editor
 
 Read this before you change the editor. The block definitions are in `nuxt-modules.md`, and the assistant's
-API routes in `server-routes.md`. The editor is a platform tool, not a store design: it has no variant, and
+server side in `builder-server.md`. The editor is a platform tool, not a store design: it has no variant, and
 its texts are in no store's text view.
 
 ## The staff shell

@@ -120,8 +120,8 @@ webside's (`app/components/variants/webside/**`) and ekfyseosfyteias's
 - Optional chrome that only some designs offer resolves through `resolveOptionalChrome`, so the other
   designs never download it. The accessibility toolbar of ekfyseosfyteias is one, opened from
   `Chrome/SkipLink.vue`.
-- Every layout and `ErrorScreen.vue` open with `Chrome/SkipLink.vue`: the link past the header, then the
-  toolbar's button. A new layout starts with it (`test/browser/firstStops.spec.ts`).
+- Every store layout and the default `ErrorScreen.vue` open with `Chrome/SkipLink.vue`: the link past the
+  header, then the toolbar's button. A new store layout starts with it (`test/browser/firstStops.spec.ts`).
 
 ## Layouts and middleware
 

@@ -6,8 +6,6 @@ paths:
   - "app/composables/{usePageHold,useLostPart,setups}.ts"
   - "app/utils/{loadAgain,startupGuard}.ts"
   - "app/components/Product/AssuranceLine.vue"
-  - "server/plugins/sitemap-*.ts"
-  - "server/routes/news-sitemap.xml.ts"
   - "server/middleware/5.tenant-canonical.ts"
 ---
 
@@ -19,9 +17,9 @@ Read this before you change route rules, code splitting, the sitemap, or anythin
 
 - The `@nuxtjs/seo` suite gives the sitemap, Schema.org (minified) and the link checker (not in
   production). OG Image is off.
-- The sitemap leaves out account, cart and checkout. `server/plugins/sitemap-store-urls.ts` adds the
-  store's URLs, an incomplete one is a 503, and it is cached per host by the `/sitemap.xml` route rule and
-  purged by Django. The Google News sitemap is ours (`server/routes/news-sitemap.xml.ts`).
+- The sitemap leaves out account, cart and checkout, is cached per host by the `/sitemap.xml` route rule and
+  is purged by Django. How it, the news sitemap, the feeds and `robots.txt` are built is in
+  `server-feeds.md`.
 - The module's canonical redirect is off. `server/middleware/5.tenant-canonical.ts` enforces each store's
   canonical host.
 
@@ -61,6 +59,9 @@ rolldown's automatic split, which alone makes one file per distinct set of impor
 `app/plugins/chunk-reload.client.ts` reloads at the address the visitor is on when a script is lost or a
 newer build is out.
 
+- After a lost script it waits for the connection. It loads an address again at most once in
+  `LOADED_AGAIN_FOR_MS`, and never in a browser that cannot note that it did (`loadAgainOnce`). Where it does
+  not reload, it says that a part did not load.
 - **A page somebody typed in stays** while it and its form are live, and says what is missing
   (`useLostPartNotice`).
 - **So does a page with something under way.** Call `usePageHold().holdWhile(() => …)` in whatever would be
@@ -70,7 +71,8 @@ newer build is out.
 - Reload with `loadAgainOnce`, never `reloadNuxtApp` with a `ttl`, which loops in a browser that refuses
   `sessionStorage`.
 - The one reload that asks neither is another account taking the tab (`auth.md`). It is forced, cannot
-  repeat and waits for nothing, since work under way would continue under the new session.
+  repeat and waits for nothing, since work under way would continue under the new session (the page editor,
+  with a staff session of its own, loses an upload under way).
 - A link opens its page as a document whenever a script of it, or of its layout or frame, is lost.
 - `test/browser/failedChunk.spec.ts` and `typedText.spec.ts` hold this.
 

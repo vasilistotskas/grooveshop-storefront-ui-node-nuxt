@@ -139,8 +139,8 @@ A static part whose block takes children: at most six of `badge`, `button`, `sep
 
 - A section declares it as a `static` slot (`cta_banner` and `hero_showcase` have `extras`), with its own
   version and a `part` step that makes it empty.
-- The editor needs nothing more: the library offers its children, the outline nests them, and the part is
-  only hidden.
+- The editor needs nothing more: the library offers its children and the outline nests them. The children are
+  moved, copied and removed as usual, while the slot itself can only be hidden.
 - The section draws it with `<PageSectionElementGroup :group="extras" />` in every design that draws the
   section (`editor.designSettings` lists the slot for a design that does), dressed by
   `ELEMENT_GROUP_LOOKS`.
