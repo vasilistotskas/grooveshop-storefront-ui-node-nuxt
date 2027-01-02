@@ -84,7 +84,7 @@ These are the known exceptions:
 - `server/utils/sitemapStoreUrls.ts` — the store's sitemap URLs (added by the `sitemap:sources` hook); it fetches through `createCachedFetcher` (`backendFetchFor` inside a cached function), not the per-request envelope.
 - `server/handlers/rss-feed.ts` — out of scope (not `server/api/`): the RSS feeds, built in `server/utils/rssFeed.ts`'s cached functions with `backendFetchFor` + `parseDataAs`.
 - `server/api/builder/media/index.post.ts` and `server/api/contact/attachment.post.ts` — uploads piped to Django with `proxyRequest`: the body and reply are not parsed here.
-- `server/api/builder/assistant.post.ts` and `assistant/plan.post.ts` — stream the agent gateway's reply; they validate the body, not the stream.
+- `server/api/builder/assistant.post.ts` and `assistant/plan.post.ts` — stream the agent gateway's reply. Only the reply is exempt: the request body and the other rules are still checked.
 
 If new routes match these *exact* paths, skip them with a note in the report. Otherwise treat the rule as binding.
 

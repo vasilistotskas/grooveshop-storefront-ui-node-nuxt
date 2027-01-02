@@ -138,7 +138,8 @@ The server and the editor run one implementation: `parseDocument`, `sectionProps
 
 - `parseDocument` upgrades each node to its block's current version, validates it and rebuilds it, so unknown keys
   never survive. It never throws for one bad node. The server logs each skipped node (`logSkippedNode`).
-- It checks the document kind, the allowed children and the three-level depth cap.
+- It checks the document kind, the allowed children and the depth: eight levels for a document
+  (`BUILDER_MAX_NODE_DEPTH`), and fewer under a block that sets `children.maxDepth`.
 - A block whose store feature is off is skipped.
 - The catalogue serves only the current version of each block. Older nodes are upgraded on read.
 

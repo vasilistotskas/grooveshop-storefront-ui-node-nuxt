@@ -281,8 +281,8 @@ Django runs `ACCOUNT_CHANGE_EMAIL`, so a new address replaces the old one once v
   `meta.access_token`, which `processAllAuthSession` stores before it reads the account.
 - Making another verified address primary (`PATCH account/email`) answers the same way. Its proxy stores the
   token, and `useEmailAddresses` reads the session again.
-- An answer that arrives after a sign-out or account switch writes nothing and navigates nowhere
-  (`useSameShopper`).
+- On the addresses page, an answer that arrives after a sign-out or account switch writes nothing and navigates
+  nowhere (`useSameShopper`). `useVerifyEmail` has no such check yet: it still shows its toast and navigates.
 - A refused resend still opens the code page while a code is pending: a 403 (resends spent), or a 429 (cooldown)
   for the address this tab asked for.
 

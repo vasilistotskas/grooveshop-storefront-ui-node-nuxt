@@ -252,6 +252,8 @@ query, so an answer belongs to the page it was asked for.
   `test/unit/source-rules/dates-are-the-shops.spec.ts` refuses any other way.
 - The page editor is the exception: it writes the staff member's own time and names the zone where they
   pick one.
+- **What the page says of today comes from the server.** A page cached before midnight is opened after it, so
+  the footer's year is `useShopYear`, kept in the payload, never `shopYear()` in a component.
 - A page fits a 320 px phone. `test/browser/farAndNarrow.spec.ts` opens every page type in every design at
   that width. Add a new page to its lists.
 
