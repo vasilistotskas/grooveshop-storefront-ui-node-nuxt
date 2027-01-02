@@ -117,7 +117,7 @@ const COLUMN_UI = {
   `,
 }
 
-const currentYear = shopYear()
+const currentYear = useShopYear()
 const storeName = computed(() => tenantStore.storeName || '')
 </script>
 
