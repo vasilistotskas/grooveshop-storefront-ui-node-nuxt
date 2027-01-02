@@ -29,9 +29,9 @@ Live demo store: <https://demo.grooveshop.space>
   styling) on top of the default design. Webside (tenant #1) has a full
   design of its own under `app/components/variants/webside/`. Every feature
   and fix reaches every design.
-- **Page builder rendering**: home, brand, content and listing pages and the
-  header, mobile and footer menus render from the store's published page
-  builder documents (Django `builder` app). The block catalogue is owned
+- **Page builder rendering**: the store's pages, from the home page to the
+  checkout and account, and the header, mobile and footer menus render from its
+  published page builder documents (Django `builder` app). The block catalogue is owned
   here: one definition per block in `app/blocks/*.block.ts`.
 - **Catalogue**: categories, filters, search (served by Django's Meilisearch
   index), product pages with variants, reviews, stock alerts, offers and
@@ -106,6 +106,7 @@ environment variables.
 | `pnpm typecheck` | `nuxt typecheck`, the type gate (stricter than `vue-tsc`) |
 | `pnpm lint:ci` | ESLint without fixing, as CI runs it |
 | `pnpm lint` | ESLint with `--fix` |
+| `pnpm build && pnpm test:browser` | Browser tests on the production build |
 | `pnpm test` | All Vitest projects; `browser` needs a `pnpm build` and, once per Playwright version, `pnpm exec playwright-core install chromium` |
 | `pnpm test:ci` | Unit and Nuxt projects with coverage (CI splits this run into shards) |
 | `pnpm vitest run test/unit/app/utils/str.spec.ts` | One test file |
@@ -142,10 +143,11 @@ modules, and CI.
 ## Deployment and release
 
 - CI (`.github/workflows/ci.yml`) runs Trivy, typecheck and lint, unit and
-  Nuxt tests, the e2e regression tests, a production build and an OpenAPI
-  schema freshness check on every pull request and on each push to `main`.
-  A push whose tree its pull request already tested runs only Trivy before
-  the release, plus the build when `main` has no fonts cache for that tree.
+  Nuxt tests, the e2e and browser tests, a production build and an OpenAPI
+  schema freshness check on pull requests and pushes to `main`. A change to
+  Markdown, `docs/` or the licence alone starts no run. A push whose tree its
+  pull request already tested runs only Trivy before the release, plus the
+  build when `main` has no fonts cache for that tree.
 - Every pull request is also checked against the documentation site's citations
   of this repository (`docs-claims.yml`).
 - A push to `main` releases with semantic-release from Conventional Commits:
@@ -155,8 +157,9 @@ modules, and CI.
 - Production and staging run on Kubernetes through Argo CD. The image tag is
   pinned in grooveshop-infrastructure (private), which deploys it and runs the post-deploy cache warm-up.
 
-To run the published image locally: `docker compose -f docker/compose.yaml up`
-(reads `.env` from the repository root). To build it:
+To run the published image locally: `docker compose -f docker/compose.yaml up`.
+It reads `.env` from the repository root, so name hosts the container can reach
+there, not `localhost` (the compose file's Redis is `redis`). To build it:
 `docker build -f docker/Dockerfile .`.
 
 ## Documentation
