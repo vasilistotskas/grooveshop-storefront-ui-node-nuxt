@@ -6,13 +6,108 @@ paths:
 
 # CI, Docker and releases
 
-The GitHub Actions workflows, the Docker image and semantic-release. Versions are not written here: `ci.yml`, `docker/Dockerfile` and the `packageManager` field of `package.json` are the source of truth.
+Loads when you touch `.github/` or `docker/`. It describes the workflows, the image and the release. Versions are
+not written here: `ci.yml`, `docker/Dockerfile` and `packageManager` in `package.json` are the source of truth.
 
-- **GitHub Actions CI** (`.github/workflows/ci.yml`): `security-scan` (Trivy) runs beside `tested-in-pr`, which decides first for `quality` (lint, TypeScript check, dependency audit), `test-shard` and `test` (unit and nuxt with coverage, below), `e2e`, `build` (with a Redis service and a `.env` of GitHub variables plus placeholder secrets), `browser-shard` and `browser` (the `browser` project on that build, below) and `schema-freshness`, which then run as parallel jobs. `release` (semantic-release on a `main` push: version, CHANGELOG, GitHub Release; **no npm publishing**) waits for them all through `needs` and runs only when `tested-in-pr` and `security-scan` succeeded and no other gate failed, was cancelled, or was skipped unless `tested-in-pr` said `tested`. All steps use the Node version `ci.yml` pins and the pnpm in the `packageManager` field of `package.json`, with a frozen lockfile. A push to `main` whose tree a green pull_request run already tested skips everything but Trivy and releases at once, except Build when `main` has no fonts cache for the tree (only Build saves the one the image build restores). What the run tested is GitHub's test merge of the PR into `main` (`github.sha`), so a branch behind `main` can skip too; `tested-in-pr`'s first step is named `Test merge <sha>` to record it, and no artifact is read. The full run happens whenever `.github/scripts/tested_in_pr.sh` cannot prove it: among others, the test merge was not into the tip of `main` the push moved, or the two trees differ (something landed on `main` after the test merge was built, a release's version commit included), the push changes `.github/`, the run was re-run or came from a fork, or the newest run of the head did not succeed. The script's header holds the whole rule; `test/unit/scripts/tested-in-pr.spec.ts` stubs `gh` for it. On a push to `main`, the Coverage figures and Coverage badge jobs redraw the README's coverage badge (lines, branches) from the test job's `coverage-figures` artifact, or, when the push skipped its tests, from the PR run `tested_in_pr.sh` names (`run-id`); the drawing and the `badges` branch it writes are the Django repository's reusable `coverage-badge.yml`, nothing third party. The image build (`docker.yml`) uses no BuildKit layer cache: it runs on a release tag, and no tag can read another tag's cache.
-- **Docs claims** (`.github/workflows/docs-claims.yml`, on every pull request into `main`): calls grooveshop-docs' reusable `claims.yml`, which fails a change that breaks a citation in a documentation page (a file or an admin screen moved or renamed). Fix the pages in a grooveshop-docs pull request from a branch of the same name, then run the job again.
-- **Test shards**: `test-shard` runs `pnpm test:ci` on several runners (the matrix, each with its own Redis) with `--shard` and the blob reporter. `test` ("Unit & Nuxt Tests") then merges the blob reports (`--merge-reports`), judges the coverage thresholds once on the merged coverage, uploads `coverage-report` and `coverage-figures`, and fails unless every shard passed and every shard's report arrived. It runs under `always()`, so a failed or cancelled shard never leaves it skipped. The coverage provider is `test/helpers/shardedCoverage.ts` (vitest.config.mts): Vitest's V8 one, except that a shard reports only the files its tests loaded and judges no threshold, and the merge adds the untouched files once. Vitest's own behaviour, every shard adding them, counted files twice (its header has the numbers). The merged figures match an unsharded run to within a few branches: merging joins entries that compiled templates put at one source location.
-- **Browser shards**: `browser-shard` runs `pnpm test:browser` on seven runners, all on the one `.output` that Build packs and uploads (`browser-build-<attempt>.tar.zst`, kept a week; the shards take the name from Build's output, never a fixed one: Build run again alone leaves the older artifact beside its own, and of two under one name the download may take the older; the repository is public, so anyone signed in to GitHub can download it: no secret may enter that build). `browser` ("Browser tests") runs under `always()` and is red unless every shard passed, a shard that had no build included. The files are dealt out by the seconds each takes, not by Vitest's hash of their names (`test/helpers/browserShards.ts`, the `sequence.sequencer` of `vitest.config.mts`): `SECONDS` only balances: a new spec is given the seconds its run took there, which `test/unit/scripts/browser-shards.spec.ts` asks for, as it holds that every spec goes to exactly one shard. No spec can be split between runners, so the longest one sets the least a run takes: give a check that grows past two minutes a file per design, as the accessibility check has. A failed shard is run again alone ("Re-run failed jobs"), on the same build; a merge of a re-run pull request then runs in full on `main` (`tested_in_pr.sh`, rule 3). Seven: dealt out evenly, each draws for about six minutes (363 to 365 seconds of tests on 2026-12-27) after one of setting up. Six would draw for seven (422 to 427), so the seventh saves about a minute of waiting for one more runner; the job's 15 minutes are far from both. More would end sooner alone, but GitHub gives the account 20 runners at a time for all its repositories, and each one more costs that minute again. A build of its own on every runner costs each 1.8 minutes more.
-- **Concurrency**: a run is cancelled by a newer one only for a pull request, grouped by its number (`ci.yml`, `api-contract.yml`, `whats-new.yml`, `docs-claims.yml`; never by branch name, which two forks can share). A push to `main` or a dispatch is a group of its own, so it is never cancelled: a cancel between semantic-release's version commit and its tag would leave a release with no image. Releases run one at a time through the job's `release` group, each waiting its turn (`queue: max`): with GitHub's default queue of one, a newly waiting release replaces the one waiting before it, and an older run's release (whose checkout is behind `main`, so it publishes nothing) could replace a newer one's.
-- **Docker publish** (`.github/workflows/docker.yml`): On GitHub release `published`, builds a multi-stage Docker image (Node Alpine; the version is in `docker/Dockerfile`) and pushes to Docker Hub (`gro0ve/grooveshop-storefront-ui-node-nuxt`) and GHCR. Uses Docker Buildx without a layer cache (see the CI note above). Writes no `.env`: `.dockerignore` keeps every `.env*` file out of the context, so the build reads none. A manual dispatch (a branch build for the staging dry-run) takes an explicit `image_tag` that must be a pre-release tag (`vX.Y.Z-<suffix>`; the first step refuses anything else before a push), and only a release event derives the tag from the ref.
-- **Semantic release**: Conventional commits, auto-versioning, CHANGELOG generation and a GitHub release with no assets: the deployable is the Docker image `docker.yml` builds from the published release. Publishing to npm is disabled (`npmPublish: false`); the `@semantic-release/npm` plugin only bumps `package.json` version. The release job holds no OIDC token (`id-token`): nothing in it exchanges one.
-- **Docker** (`docker/Dockerfile`): Multi-stage build. Build stage installs deps with pnpm cache mount, prepares Nuxt, builds with `NODE_OPTIONS=--max-old-space-size=8192`, then runs `pnpm run check:build` against the image's own context. Production stage copies `.output`, `scripts/warm-cache.mjs` and the few `shared/` and `i18n/` files that script imports (`test/unit/scripts/warm-cache-image.spec.ts` fails when one is missing), and runs as non-root `node` user. `.dockerignore` keeps `test/` out of the context. Tailwind's class scan never reads it either way: Nuxt sets Vite's root to `app/`, and `@tailwindcss/vite` scans from the Vite root, so the image's CSS is the build CI checked.
+## Workflows
+
+| Workflow | Runs | What it does |
+|---|---|---|
+| `ci.yml` | Pull requests and pushes to `main`, dispatch | Scans, tests, builds and releases |
+| `api-contract.yml` | Pull requests | Fails a schema that requires what live Django does not serve (`AGENTS.md`, "Commands") |
+| `whats-new.yml` | Pull requests and pushes to `main` | Checks What's new entries and the PR's declaration |
+| `docs-claims.yml` | Pull requests | Fails a change that breaks a citation on the docs site |
+| `docker.yml` | Published release, dispatch | Builds and pushes the image |
+| `issue-closed-by-pr.yml` | Issue closed | Reopens an issue closed as completed without a merged pull request |
+| `ghcr-prune.yml` | Manual only | Deletes old image versions on GHCR |
+
+- `ci.yml` does not start for a change to `**.md`, `docs/**`, `LICENSE` or `.editorconfig` only.
+- When `docs-claims.yml` fails, fix the pages in a `grooveshop-docs` pull request from a branch of the same name,
+  then run the job again.
+- Before `ghcr-prune.yml` deletes anything, keep every tag at or above what production and staging pin. A deleted
+  pinned tag breaks pod restarts.
+
+## The jobs of `ci.yml`
+
+`security-scan` (Trivy) runs beside `tested-in-pr`, which decides whether the other jobs run.
+
+| Job | Does |
+|---|---|
+| `quality` | Typecheck, lint, dependency signature audit (informational) |
+| `test-shard`, `test` | Unit and Nuxt tests with coverage |
+| `e2e` | `pnpm test:e2e`, a real dev server |
+| `build` | Production build with a `.env` of GitHub variables and placeholder secrets |
+| `browser-shard`, `browser` | The `browser` project on that build |
+| `schema-freshness` | Fails if the generated OpenAPI files differ |
+| `release` | semantic-release on a push to `main` |
+
+All jobs install with a frozen lockfile. `release` runs only when `tested-in-pr` and `security-scan` succeeded, no
+job failed or was cancelled, and none was skipped unless `tested-in-pr` said `tested`.
+
+### Skipping what the pull request already tested
+
+A push to `main` whose tree a green pull-request run already tested skips everything but Trivy, and releases.
+
+- The run tests GitHub's test merge of the head into `main`, so a branch behind `main` can skip too.
+  `tested-in-pr`'s first step is named `Test merge <sha>` to record it. Keep it first, under that name.
+- `build` still runs when `main` has no fonts cache for the tree. Only `build` saves the cache `docker.yml`
+  restores.
+- The full run happens whenever `.github/scripts/tested_in_pr.sh` cannot prove the skip. That includes a test
+  merge that was not into the `main` tip the push moved, different trees, a change to `.github/`, a re-run, a run
+  from a fork, or a newest run of the head that did not succeed.
+- The script's header holds the whole rule. `test/unit/scripts/tested-in-pr.spec.ts` stubs `gh` for it.
+- The coverage badge in the README is drawn on a push to `main` from `test`'s figures, or from the pull-request
+  run's when the tests were skipped. The drawing is Django's reusable `coverage-badge.yml`.
+
+### Test shards
+
+- `test-shard` runs `pnpm test:ci --shard` on several runners, each with its own Redis, with the blob reporter.
+- `test` ("Unit & Nuxt Tests") merges the blobs, judges the coverage thresholds once, and fails unless every shard
+  passed and reported. It runs under `always()`, or a failed shard would leave it skipped and read as passed.
+- The coverage provider is `test/helpers/shardedCoverage.ts`: a shard reports only the files it loaded, and the
+  merge adds the untouched ones once. Without it such files count twice.
+
+### Browser shards
+
+- `browser-shard` runs on seven runners, all on the one `.output` that `build` packs and uploads
+  (`browser-build-<attempt>.tar.zst`, kept a week). The shards take the name from `build`'s output.
+- The repository is public, so anyone signed in to GitHub can download that archive. No secret may enter the build.
+- `browser` ("Browser tests") runs under `always()` and is red unless every shard passed.
+- Files are dealt by the seconds each takes (`test/helpers/browserShards.ts`). A new spec needs its seconds in
+  `SECONDS`, which `test/unit/scripts/browser-shards.spec.ts` asks for.
+- A spec cannot be split between runners, so give a check that grows past two minutes a file per design.
+- Do not add shards lightly: each costs a set-up minute, and the account's repositories share GitHub's runner limit.
+- To run a failed shard again, use "Re-run failed jobs". It uses the same build. The merge of a re-run pull
+  request then runs in full on `main`.
+
+### Concurrency and releases
+
+- A newer run cancels only a pull request's run, grouped by pull-request number (`ci.yml`, `api-contract.yml`,
+  `whats-new.yml`, `docs-claims.yml`). Never group by branch name: two forks can share one.
+- A push to `main` or a dispatch is never cancelled. A cancel between the version commit and its tag would leave a
+  release with no image.
+- Releases run one at a time through the `release` job group with `queue: max`. With GitHub's default queue of
+  one, an older run could replace a newer one and publish nothing.
+- semantic-release reads Conventional Commits and writes the version, `CHANGELOG.md` and a GitHub release with no
+  assets. It publishes nothing to npm (`npmPublish: false` only bumps `package.json`), so the job holds no
+  `id-token`.
+
+## The image
+
+`docker.yml` runs on a published release and pushes to Docker Hub
+(`gro0ve/grooveshop-storefront-ui-node-nuxt`) and GHCR.
+
+- It uses no BuildKit layer cache: it runs on a tag, and no tag can read another tag's cache.
+- It restores the fonts cache `ci.yml` saved, so the build asks Google for nothing.
+- Its Trivy image scan reports and never blocks.
+- A manual dispatch builds a branch for a staging trial and takes an `image_tag` that must be a pre-release
+  (`vX.Y.Z-<suffix>`). Only a release derives the tag from the ref.
+- It writes no `.env`. `.dockerignore` keeps every `.env*` file and `test/` out of the context.
+
+`docker/Dockerfile` is a multi-stage build on Node Alpine:
+
+- The build stage installs with a pnpm cache mount, prepares Nuxt, builds and runs `pnpm run check:build`.
+- The production stage copies `.output`, `scripts/warm-cache.mjs` and the `shared/` and `i18n/` files that script
+  imports, and runs as the `node` user. `test/unit/scripts/warm-cache-image.spec.ts` fails when one is missing.
+- Keep `PNPM_VERSION` in step with `packageManager`, and `NODE_VERSION` the same in `docker.yml` and the
+  Dockerfile.
