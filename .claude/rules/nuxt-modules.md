@@ -15,7 +15,7 @@ In the order of the `modules` array.
 
 | Module | Does | Notes |
 |---|---|---|
-| `evlog/nuxt` | Structured logging, with the `log` auto-import on client and server | `server-runtime.md` |
+| `evlog/nuxt` | Structured logging, with the `log` auto-import on client and server | `logging.md` |
 | `@comark/vue` | Markdown that renders as it streams in, for the chat answers' `<Markdown>` (`Chat/Panel.vue`, `Chrome/AssistantPanel.vue`) | Its Nuxt module is `@comark/vue/nuxt`; `@comark/nuxt` is deprecated. Blog, CMS and builder rich text are sanitised HTML, not Markdown |
 | `@nuxt/image` | Image optimisation, IPX and the `mediaStream` provider | |
 | `@nuxt/ui` | Component library, with experimental component detection | |

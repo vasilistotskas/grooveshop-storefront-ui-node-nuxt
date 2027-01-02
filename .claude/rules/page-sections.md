@@ -11,7 +11,7 @@ paths:
 # Page-builder section components
 
 Read this before you change a section component or add a look to one. The block definitions are in
-`nuxt-modules.md`, templates in `page-templates.md`, and tokens in `styling.md`.
+`builder-blocks.md`, templates in `page-templates.md`, and tokens in `styling.md`.
 
 ## A failing section takes only itself away
 

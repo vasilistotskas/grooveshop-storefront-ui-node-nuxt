@@ -33,6 +33,7 @@ elsewhere.
 | Street and number fields | `addresses.md` |
 | Failed requests and forms | `errors-and-forms.md` |
 | SEO, caching, chunks, reloads | `loading-and-seo.md` |
+| Page-builder blocks, elements and store forms | `builder-blocks.md` |
 | The page editor | `builder-editor.md` |
 | Web push notices | `web-push.md` |
 
