@@ -176,6 +176,8 @@ The `tenant` plugin runs with `enforce: 'pre'`. On the server it copies `event.c
 
 ## Per-store Stripe key and CSP sources
 
-- `useGiftCardPurchase` reads `useTenantStore().stripePublishableKey`, with no platform key fallback.
+- `useGiftCardPurchase` reads `useTenantStore().stripePublishableKey`, with no platform key fallback. Its card
+  form is the one place the key is read. A store without Stripe never reaches the payment UI elsewhere, because
+  the pay-way gating hides it.
 - `server/middleware/3.csp.ts` adds the store's `allowedCspSources` to `script-src`, `img-src`,
   `connect-src` and `frame-src`.
