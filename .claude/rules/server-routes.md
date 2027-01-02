@@ -72,7 +72,7 @@ function. There is no global `$fetch` on the server, and nothing patches one.
 - A call that is not a plain read or write passes its own `timeout`. A new route whose Django view calls a
   provider does too, and gets a row in `test/unit/server/api/django-times.spec.ts`.
 - A timed-out call is logged as `action: 'django:timeout'` and fails with 504. Nothing asks for it again.
-- A 504 says nothing about what Django did, so no text may call it a failure (`.claude/rules/ui-and-pages.md`).
+- A 504 says nothing about what Django did, so no text may call it a failure (`.claude/rules/errors-and-forms.md`).
 - Test: `test/browser/hangingDjango.spec.ts`, on the production build.
 
 ## Request helpers

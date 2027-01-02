@@ -29,7 +29,7 @@ Nitro runs `server/middleware/` in file-name order, so the numeric prefix sets t
 | `2.evlog-client.ts` | Adds `client` facts to the log event, nothing without a User-Agent |
 | `2.evlog-ingest-rate-limit.ts` | Rate limits browser logs (`POST /api/_evlog/ingest`) per client IP and store |
 | `3.csp.ts` | Content-Security-Policy per store, and who may frame a page |
-| `4.private-preview-address.ts` | Redirects an encoded spelling of a private page's preview address to the plain one (`.claude/rules/ui-and-pages.md`, "The private pages") |
+| `4.private-preview-address.ts` | Redirects an encoded spelling of a private page's preview address to the plain one (`.claude/rules/private-pages.md`) |
 | `5.tenant-canonical.ts` | 301 to the store's primary domain |
 | `6.indexnow-key.ts` | Serves `/<key>.txt` while `TenantConfig.indexnowKey` is set |
 | `6.tenant-favicon.ts` | Serves the store's favicon |

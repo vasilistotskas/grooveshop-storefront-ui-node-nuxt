@@ -159,7 +159,7 @@ Every route handler on a resolved path has a validated `TenantConfig` (`shared/o
 - `/` does not render `defaultLocale`. The unprefixed routes render the build-time `DEFAULT_LOCALE` on every
   store, and `server/middleware/1.locale.ts` follows what renders (`servedLocale`).
 - Read `features` with `useStoreFeature` (server: `eventStoreFeature`) and `preferences` with
-  `useStorePreference` (`storePreferenceOn`). See `.claude/rules/ui-and-pages.md`, "Store features".
+  `useStorePreference` (`storePreferenceOn`). See `.claude/rules/ui-and-pages.md`, "Store features and preferences".
   `cart` and `catalogue` are features, not preferences.
 - The plan flags (`loyaltyEnabled`, `blogEnabled` and the like) still arrive, and nothing reads them. Use
   `features`.

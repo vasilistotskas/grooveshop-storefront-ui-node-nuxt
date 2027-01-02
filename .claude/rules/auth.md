@@ -64,7 +64,7 @@ on the server.
 - The socket connects with a single-use ticket from `/api/websocket/user/ticket`. Never put the access token in
   its URL, because every proxy logs it.
 - On a private page's preview (`usePrivatePreview`) the auth, setup and socket plugins do not start. Nobody is
-  signed in there (`.claude/rules/ui-and-pages.md`, "The private pages").
+  signed in there (`.claude/rules/private-pages.md`).
 
 ## Tokens never reach the browser
 
@@ -211,7 +211,7 @@ A tab that missed the logout broadcast gets the other session with its next alla
 
 ### Web push notices
 
-This browser's notices end with the sign-in (`.claude/rules/ui-and-pages.md`, "Notices on a customer's device").
+This browser's notices end with the sign-in (`.claude/rules/web-push.md`).
 
 - `deleteSession` tells Django while the session still counts (`forgetPushDevice`).
 - The plugin calls `dropFormerShopperPush` when a page's session turns out to be a guest's, in
