@@ -10,6 +10,10 @@ paths:
   - "app/components/variants/webside/AccountArea/Product/**"
   - "app/components/PageSection/{ProductsGrid,ProductsSlider,ProductSuggestions,HeroCarousel,HeroShowcase,HeroShowcaseBold}.vue"
   - "app/composables/{useShopperPrice,useB2BPricing,usePromotionOffer,usePublicPromotions,useAnswerExpiry}.ts"
+  - "app/components/Checkout/{Items,Offer}.vue"
+  - "app/components/variants/webside/Checkout/Items.vue"
+  - "app/components/Chrome/AssistantProductCard.vue"
+  - "app/components/variants/webside/Storefront/ProductDetail.vue"
 ---
 
 # Prices, offers and the price per unit
@@ -48,8 +52,8 @@ piece costs with it (`price`), the lowest price of the 30 days before it began (
   | `UNAVAILABLE` | Nothing is claimed |
   | `TERMS` (asks for more, or is no price) | The merchant's own name, percentage and amounts |
 
-  `standing` is what the checkout gives a cart of one piece. In the last three rows a percentage or amount
-  could announce a reduction the law does not allow.
+  `standing` is what the checkout gives a cart of one piece. In the other three rows (`PRICE`, `OUTDONE`,
+  `UNAVAILABLE`) the merchant's name, percentage or amount would announce a reduction the law does not allow.
 - A row leaves the page at its `validUntil`, and the answer is asked for again. That is the first end among
   the promotions its price rests on, one of which may be in the price with no row. `endsAt` is the offer's
   own end, for the text.
@@ -69,7 +73,8 @@ Wherever a product's price is offered, what a kilogram, litre or metre of it cos
 - It belongs to the price this shopper sees: `perUnit` of `useShopperPrice` and `pricingOf`. A cart line
   shows its own `pricePerUnit`. Django works out the amounts, never the app.
 - **It is bold and as large as the price**: the caller gives it the price's own classes. A struck-through
-  price has its own beside it (`prior-amount`, `prior-class`). A place that strikes no price passes none.
+  price has its own beside it (`prior-amount`, `prior-class`): the prior price's, or the retail one above a
+  wholesale price. A place that strikes no price passes none.
 - It may break after the slash and is never cut. A fixed-height box, such as a bar that follows the
   shopper, makes room for it only while there is one.
 - A variant's card shows the one of the pack its price is for, which need not be the lowest per unit.

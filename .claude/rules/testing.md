@@ -81,7 +81,9 @@ mocks return to their first implementation, spies are restored and stubs are und
 - Pin the clock for anything that depends on a date
   (`vi.useFakeTimers({ toFake: ['Date'] })` and `vi.setSystemTime()`), or it fails on some days.
 - Never sleep for real. Use `flushPromises()` for resolved mocks, `vi.waitFor()` for work you cannot
-  await, and fake timers for debounce, polling and timeouts.
+  await, and fake timers for debounce, polling and timeouts
+  (`vi.useFakeTimers({ toFake: [...] })`, `await vi.advanceTimersByTimeAsync(ms)`), with `vi.useRealTimers()`
+  in `afterEach`.
 - In a browser test wait for the event: `waitForRequest`, `locator.waitFor`, or an answer the test holds
   back and releases. For what must NOT happen, look once the page is still: `atRest(page)`
   (`test/browser/atRest.ts`).
@@ -132,7 +134,8 @@ and names the field. Add a factory the same way instead of writing a payload by 
 - Replace a lazy child by mocking its module. Nuxt compiles `<LazyUserNotificationsBell>` into a direct
   async import, so a `global.stubs` key of that name matches nothing:
   `vi.mock('~/components/User/NotificationsBell.vue', () => ({ default: Stub }))`, one per tree.
-  Then `vi.waitFor` the async wrapper. A `.client.vue` stub must render an element, not `null`.
+  Then `vi.waitFor` the async wrapper. A plain `UserNotificationsBell` stub key matches only once the real
+  module has loaded, and a load still in flight at the end of a test fails with `EnvironmentTeardownError`. A `.client.vue` stub must render an element, not `null`.
 
 ### Mounting and data
 
@@ -211,7 +214,7 @@ files are not transformed: they import what they use.
   of `store.ts`: one store per design at `<design>.localhost`, every feature on, one page per builder
   section (`sectionPath`). A visitor with a `cart-id` cookie has a cart, so the checkout opens.
 - A missing answer, a server error, a failed request or a script error fails the run (`faults`). Put it
-  right in the store's answers.
+  right in `ANSWERS` (`store.ts`).
 - The browser reaches this machine only. Do not use `page.route` where a real answer will do, because it
   turns the browser's cache off.
 - `page.evaluate`, `newPage` and `close` have no time limit in Playwright. A test that walks many pages
@@ -249,7 +252,8 @@ Working with it:
 - axe cannot judge a text over a gradient or a picture, and that passes. A snapshot pins how many each
   section has. If the number changes, look at the text before you accept it with `pnpm test:browser -u`.
   A colour that must read on a gradient needs a test of its own.
-- `test/unit/source-rules/controls-are-named.spec.ts` holds the names of controls on every page.
+- A control that shows an icon alone has an `aria-label`, and a name of its own keeps the words the
+  control shows. `test/unit/source-rules/controls-are-named.spec.ts` holds both on every page.
 
 ### Other checks
 
@@ -261,6 +265,8 @@ Working with it:
 | `signupCounted.spec.ts` | A sign-up sends Meta and TikTok one event each, also after a reload | nothing |
 | `failingSection.spec.ts` | A section that throws leaves the rest of the page, is logged and is not cached | nothing |
 
+- `failingSection.spec.ts` makes a section fail without code for it in the app: its server loads
+  `faultySection.mjs` (`startStorefront({ preload })`) in place of the build's section.
 - A test of a lost script holds a second script back until the first has failed. On a fast machine the
   page is live before the loss is reported, and a wrong rule passes.
 

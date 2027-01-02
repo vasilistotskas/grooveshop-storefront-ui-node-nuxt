@@ -31,7 +31,8 @@ elsewhere.
 | The checkout | `checkout.md` |
 | The cart | `cart.md` |
 | Street and number fields | `addresses.md` |
-| Failed requests and forms | `errors-and-forms.md` |
+| Failed requests and forms, typed text | `errors-and-forms.md` |
+| The session and the cart on a cached page, work that holds a page | `cached-pages.md` |
 | SEO, caching, chunks, reloads | `loading-and-seo.md` |
 | Page-builder blocks, elements and store forms | `builder-blocks.md` |
 | The page editor | `builder-editor.md` |
@@ -116,7 +117,7 @@ webside's (`app/components/variants/webside/**`) and ekfyseosfyteias's
 | `checkout_header`, `checkout_frame` | What `layouts/checkout.vue` draws around the checkout |
 | `account_shell` | The signed-in account pages' frame: banner and sidebar |
 | `auth_frame` | Around sign-in pages of a store that keeps the default layout: nothing on the platform, the `AUTH_PANEL` photo beside the page in webside's |
-| `page_frame` | Breadcrumb and sections shell of a builder page |
+| `page_frame` | Breadcrumb and sections shell of a builder page. It also draws the h1 the brand page hands it (`heading`) where no section has one |
 
 - Optional chrome that only some designs offer resolves through `resolveOptionalChrome`, so the other
   designs never download it. The accessibility toolbar of ekfyseosfyteias is one, opened from
@@ -148,7 +149,8 @@ Global middleware:
 
 Named middleware: `guest` takes a signed-in shopper from a sign-in page to their account, and
 `checkout-admission` guards the checkout. The `<feature>-enabled` files are one line each,
-`createFeatureGate(<feature>)` (`app/utils/routeGate.ts`): a hard 404 unless the store has the feature.
+`createFeatureGate(<feature>)` (`app/utils/routeGate.ts`): a hard 404 unless the store has the feature
+(`b2b-enabled` gates `wholesale`).
 They are synchronous, make no request and have no fallback. Every page under `/account`, sign-in
 included, names `customer-accounts-enabled` first. The gift card pages also name `catalogue-enabled`, and
 `/checkout` also names `cart-enabled`.
@@ -216,7 +218,8 @@ typed as a name of `RouteMapI18n` or a location object.
 - Whatever leads out of it, or into it, loads anew. So the draft's menus and texts stay behind, and Django
   is asked for the link each time.
 - The next page is told the store's origin as referrer, never the link's address, which holds its token.
-- In a frame, where an AI app shows a draft, a link to the store does nothing (`keepShareFrame`).
+- In a frame, where an AI app shows a draft, a link to the store does nothing
+  (`keepShareFrame`), because the store's pages refuse to be framed.
 
 ## A page of a list is its own request
 
@@ -270,8 +273,8 @@ The folders of `app/components/` are named by domain. These carry a rule:
   is its whole name: `FormPicker` names the field and the value (WCAG 2.5.3).
 - Draw a flow's steps with `Steps`, never `UStepper`: Reka UI says the open step in English.
 - `Product/Safety` (manufacturer, EU responsible person and warnings, EU 2023/988 art. 19) is one
-  component for every design, below the description and always open, never in a tab or accordion. Its
-  warnings are rich text, so it takes the product's `embeddedVideos`. Its labels are locked texts.
+  component for every design, shown only when the product has `productSafety`: below the description and
+  always open, never in a tab or accordion. Its warnings are rich text, so it takes the product's `embeddedVideos`. Its labels are locked texts.
 - Reviews are `Product/Reviews/*`, `Product/Rating` and `Product/Review.vue`, the write and edit sheet: a
   `UDrawer` below `sm`, a `UModal` above.
 - The statement of where reviews come from (`Product/Reviews/Origin`) stands under the reviews heading once

@@ -8,6 +8,14 @@ paths:
   - "app/composables/{useAddressForm,useUserAddress,useBusinessProfile,useAcsAddressSuggestion,useAcsAddressValidation}.ts"
   - "app/utils/streetNumber.ts"
   - "test/fixtures/streetLines.ts"
+  - "app/components/Address/Card.vue"
+  - "app/components/variants/webside/Address/Card.vue"
+  - "app/components/Checkout/{SavedAddresses,ReviewSummary}.vue"
+  - "app/components/variants/webside/Checkout/SavedAddresses.vue"
+  - "app/components/Storefront/Account/OrderDetail.vue"
+  - "app/components/variants/webside/Storefront/Account/OrderDetail.vue"
+  - "app/components/variants/webside/Order/Card.vue"
+  - "app/composables/useCheckoutForm.ts"
 ---
 
 # Street and number (`FormStreetInput`)
@@ -27,7 +35,8 @@ keeps two values, and so does the form state.
 - Nothing on screen is rewritten while it is typed.
 - Schemas, order bodies and Django's field errors keep both names. An error on the number shows on this
   field (`number-name`).
-- A page prints an address through `joinStreetNumber` or `addressLine`, an order's too. Never print Django's
+- A page prints an address through `joinStreetNumber` or `addressLine`, an order's too. Both leave the
+  stored `NO_STREET_NUMBER` words out, which are for the courier. Never print Django's
   `fullAddress` or join the two by hand.
 
 ## The split

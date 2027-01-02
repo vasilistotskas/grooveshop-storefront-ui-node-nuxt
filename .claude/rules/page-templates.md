@@ -23,6 +23,9 @@ paths:
   - "shared/utils/standardFooter.ts"
   - "shared/utils/pageTrail.ts"
   - "shared/builder/trail.ts"
+  - "app/components/ErrorScreen.vue"
+  - "app/components/variants/*/ErrorScreen.vue"
+  - "app/error.vue"
 ---
 
 # Templates, anchors, header, footer and trail

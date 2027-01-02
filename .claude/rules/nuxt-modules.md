@@ -90,8 +90,8 @@ reference from these roots, into one view per design schema plus `default`.
 
 - The registries in `app/utils/variantRegistry.ts` and `componentRegistry.ts`: `page:<key>@<schema>`,
   `chrome:<slot>@<schema>`, `part:<key>@<schema>` with `partDefaults`, design layouts, `<type>@<schema>`
-  sections and `elementRegistry`, whose elements every design draws. A design's layouts are dropped from
-  the default view of stores with their own.
+  sections and `elementRegistry`, whose elements every design draws. The Volt design layouts (`designLayouts`,
+  today `auth-split`) are left out of the view of a store with its own design. The `default` view keeps them.
 - Every component a plugin under `app/plugins/` imports, since a plugin runs in every store.
 - References are template tags, `resolveComponent`, `.vue` imports and Nuxt's naming from the `components`
   option (so the `Webside` prefix counts).

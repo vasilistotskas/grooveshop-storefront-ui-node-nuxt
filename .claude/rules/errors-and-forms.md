@@ -1,14 +1,9 @@
 ---
 paths:
-  - "app/utils/apiError.ts"
-  - "app/composables/useApiError*"
-  - "app/composables/{useApiFormErrors,useSavedAddressErrors,useCheckoutSubmit,useWithdrawal,useToldAtThePress,useAfterPress}.ts"
-  - "app/components/{ApiErrorAlert,UForm,UAuthForm,ContactForm,FeedbackForm}.vue"
-  - "app/components/{Form,DynamicForm,Account,Withdrawal}/**"
-  - "app/components/variants/webside/{Form,Account}/**"
-  - "app/components/variants/webside/{ContactForm,FeedbackForm}.vue"
-  - "app/components/Checkout/**"
-  - "app/components/variants/webside/Checkout/**"
+  - "app/components/**"
+  - "app/composables/**"
+  - "app/utils/{apiError,error}.ts"
+  - "app/error.vue"
 ---
 
 # Failed requests and forms
@@ -93,3 +88,14 @@ finger, and no press would be sent.
   changes height on leaving and `FormStreetInput`'s question.
 - A new form gets a line in `PLACES` of `test/browser/formPress.spec.ts`. One whose field corrects something
   on leaving goes in `PUT_RIGHT`.
+
+## Typed text survives hydration
+
+Every form the server draws keeps what was typed or filled before it hydrated
+(`useKeepTypedBeforeHydration`).
+
+- A new form with text fields calls it before its first `await`, and a `UAuthForm` calls
+  `useKeepTypedInAuthForm`. Else `test/unit/source-rules/typed-text-survives-hydration.spec.ts` needs a
+  reason.
+- It keeps named text, pin and number fields only. A control it cannot keep, such as a date field, is
+  `readonly` until `onHydrated`.

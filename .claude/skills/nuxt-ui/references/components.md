@@ -92,7 +92,7 @@ needs its `sm:` twin for every horizontal inset it sets
 | `UNavigationMenu` | `items` (flat or grouped), `orientation` |
 | `UBreadcrumb` | `items` |
 | `UTabs` | `items`, `orientation`, `variant` |
-| `UStepper` | Only inside `Steps.vue`. Draw a flow's steps with `Steps` |
+| `UStepper` | Only inside `Steps.vue` and the page builder's stepper element. Draw a flow's steps with `Steps` |
 | `UPagination` | `v-model:page`, `total`, `items-per-page` |
 | `ULink` | `to`, `active`, `active-class`, `inactive-class`, `locale` |
 | `UCommandPalette` | `groups` (`{ id, label?, items }[]`), `v-model:search-term`, `placeholder`; rendered inside a `UModal` |

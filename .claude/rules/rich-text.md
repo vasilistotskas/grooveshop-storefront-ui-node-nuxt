@@ -12,6 +12,16 @@ paths:
   - "app/components/PageSection/Element/Text.vue"
   - "app/components/Product/{DescriptionPanel,Safety}.vue"
   - "app/components/variants/webside/Product/DescriptionPanel.vue"
+  - "app/components/Storefront/{Legal,Info,ProductListing,BlogPost,BlogCategory,BlogAuthor}.vue"
+  - "app/components/variants/*/Storefront/{Legal,Info,ProductListing,BlogPost,BlogCategory,BlogAuthor}.vue"
+  - "app/components/Storefront/Product/**"
+  - "app/components/variants/webside/Storefront/ProductDetail.vue"
+  - "app/components/variants/webside/Storefront/Product/**"
+  - "app/components/Checkout/{StepPayment,PayWayNote}.vue"
+  - "app/components/variants/webside/Checkout/StepPayment.vue"
+  - "app/components/PageSection/{Renderer,OpenSlotElements}.vue"
+  - "app/composables/{useProductsPage,useBlogPostPage,useBlogAuthorPage,useBlogCategoryPage,useLegalPage,useInfoPage,useCheckoutSuccess,useProductDetail}.ts"
+  - "app/composables/useCheckoutForm.ts"
 ---
 
 # Rich text and the videos in it

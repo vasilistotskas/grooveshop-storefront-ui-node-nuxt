@@ -65,14 +65,8 @@ the retry of the failure and stock alerts (`requestSubmit()`).
   reason. No order goes without one.
 - One order, however often the payment form is submitted, is `orderHeld`'s job, not the button's.
 
-**Typed text survives hydration.** The details step keeps what was typed before it hydrated
-(`useKeepTypedBeforeHydration`). So does every form the server draws.
-
-- A new form with text fields calls it before its first `await`, and a `UAuthForm` calls
-  `useKeepTypedInAuthForm`. Else `test/unit/source-rules/typed-text-survives-hydration.spec.ts` needs a
-  reason.
-- It keeps named text, pin and number fields only. A control it cannot keep, such as a date field, is
-  `readonly` until `onHydrated`.
+**Typed text survives hydration** on the details step, as in every form the server draws
+(`errors-and-forms.md`).
 
 ## An order already paid (`payment_in_progress`)
 
@@ -136,7 +130,8 @@ address too) and the email, passkey and provider sign-up forms.
 
 - Ticked means **no** to the marketing email a store may send without asking first (Law 3471/2006
   art. 11(3)). It is neither the newsletter box nor the cart reminder's, which ask for consent. Its label
-  opens with the refusal, says what still arrives, and its texts are locked.
+  opens with the refusal, because the next box asks for the opposite. What still arrives is said under it.
+  Its texts are locked.
 - The checkout keeps it in its form state (`marketingOptOut`) and sends it with the order. A sign-up sends
   `marketing_opt_out` in the sign-up request (`useSignup`, `useSignUpByPasskey`, `useProviderSignup`).
 - The sign-up forms share one choice (`MARKETING_OPT_OUT_STATE`). A sign-out clears it.
@@ -210,8 +205,8 @@ One reading and one component for every design, on the order page and the confir
 - The number and link come from `trackingDetails` alone, where Django names the parcel that travels: never
   `voucherNo` or `parcelId`, and never a courier's address written here.
 - The shipment of ACS or BOX NOW speaks only of its own parcel, which staff may have replaced. Its state,
-  scans and label show while the order follows it (the order's number, or no number and not yet left:
-  `awaitsDispatch`), its station or locker while that courier has the parcel. A canceled voucher has no
+  scans and label show while the order follows it (its number is the order's, or there is no number and
+  the order has not left, `awaitsDispatch`), its station or locker while that courier has the parcel. A canceled voucher has no
   state, scans or label.
 - The label is the order's own carrier's (`shipmentProviderCode`), given to the signed-in owner alone. The
   account's order page asks for it (`withLabel`). The confirmation, which a guest reads, does not.

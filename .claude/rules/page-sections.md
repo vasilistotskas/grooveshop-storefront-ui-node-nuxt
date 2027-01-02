@@ -4,14 +4,14 @@ paths:
   - "app/components/variants/*/PageSection/**"
   - "app/utils/bandGround.ts"
   - "app/utils/componentRegistry.ts"
-  - "app/composables/useSessionAfterHydration.ts"
   - "app/components/ChunkFailureBoundary.vue"
 ---
 
 # Page-builder section components
 
 Read this before you change a section component or add a look to one. The block definitions are in
-`builder-blocks.md`, templates in `page-templates.md`, and tokens in `styling.md`.
+`builder-blocks.md`, templates in `page-templates.md`, and tokens in `styling.md`. A section that is
+hydrated lazily reads the session as `cached-pages.md` says.
 
 ## A failing section takes only itself away
 
@@ -30,21 +30,6 @@ empty error slot. It holds while the server draws too (`ssrErrorBoundary`, on wi
   error. `test/unit/source-rules/error-boundaries-let-lost-scripts-be.spec.ts` holds it.
 - What the server drew of a layout, a page body or a `<Lazy…>` component whose file is lost stays on the
   page (the patch of `@vue/runtime-core` in `patches/`).
-
-## The session on a cached page
-
-Cached routes are rendered anonymously (`shared/constants/prerender.ts`), and the visitor's session arrives
-after the app resolves (`app/plugins/setup.ts`). A component hydrated **lazily** (`hydrate-on-visible`, the
-builder's `lazySection`) hydrates after that.
-
-- It reads the session with `useSessionAfterHydration()` for anything that changes what it renders, never
-  the raw `useUserSession()`. `loggedIn` and `user` stay a guest's until it has mounted.
-- Its `Lazy…` children are async and hydrate after the parent mounted, when the session is already the
-  reader's. So a `Lazy…` element names the session only in its own `v-if` or `v-else-if`, which is false on
-  the first render. A state that follows the session is two such elements, not one whose props do.
-- `test/unit/source-rules/session-after-hydration.spec.ts` holds it.
-- A component not on a lazily hydrated path may read the session directly: the account, checkout and cart
-  pages are not cached, and the chrome hydrates with the page.
 
 ## Grounds and looks
 

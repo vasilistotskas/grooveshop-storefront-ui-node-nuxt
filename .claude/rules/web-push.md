@@ -62,7 +62,7 @@ somebody else, is signed in:
 
 It drops what the page read for the former shopper, closes the worker's notices and unsubscribes.
 
-- A sign-out never waits for it. Nothing else waits longer than `PUSH_DROP_TIMEOUT_MS`, the Django ask
+- A sign-out never waits for that clean-up. Nothing else waits longer than `PUSH_DROP_TIMEOUT_MS`, the Django ask
   (`PUSH_ASK_TIMEOUT_MS`) included.
 - Until a page of the store opens in that browser, only Django can stop sending.
 - A browser without notification permission is not looked at. With it, the worker registration is looked

@@ -424,7 +424,8 @@ types and setting names out of the published page, so **renaming one is a change
 - A send names the typing customer (`customer`, which stops at the route). The route refuses it under
   another session (`FORM_OTHER_CUSTOMER`) and the tab forgets it.
 - Fields rest while a send is under way. The button is off until the page is live (after some seconds a
-  server-drawn line, `data-form-late`, says so and links to contact). Errors are told as in every form.
+  server-drawn line, `data-form-late`, says so and links to contact). Errors are told as in every form
+  (`errors-and-forms.md`).
 - The form is masked from recordings, which stop at the first touch and while anything is filled in. GA4 hears
   `generate_lead` with nothing in it.
 
@@ -458,9 +459,18 @@ next version of its block, with steps that bring stored ones on
    it and as it must be, with a translation where a text moved. `upgradeCases.spec.ts` asks for one per
    upgradable block.
 5. Update `app/builder/labels/el.json` and `en.json`. `labels.spec.ts` names what is missing or left over.
-6. Run `test/unit/app/builder/documentVersions.spec.ts -u` to bring `app/builder/pages`, `app/builder/forms`
-   and the seeds on, move by hand any `notes` on a text that moved (`pageDesigns.spec.ts` names it), then
-   `builderSeeds.spec.ts -u` for the catalogues.
+6. Bring `app/builder/pages`, `app/builder/forms` and the seeds on:
+
+   ```bash
+   pnpm vitest run --project=unit test/unit/app/builder/documentVersions.spec.ts -u
+   ```
+
+   Move by hand any `notes` on a text that moved (`pageDesigns.spec.ts` names it). Then regenerate the
+   catalogues:
+
+   ```bash
+   pnpm vitest run --project=unit test/unit/server/utils/builderSeeds.spec.ts -u
+   ```
 
 To undo an uncommitted run, restore `elements.json` and `upgrades.json` together: the first is what the next
 run compares with.
