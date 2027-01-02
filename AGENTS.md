@@ -37,7 +37,8 @@ counts). Other agents do not load rules at all, so read the rule yourself first.
 | Builder and text server code | `builder-server.md` |
 | Environment variables, `nuxt.config.ts` | `environment.md` |
 | Components, pages, layouts, designs | `ui-and-pages.md`, which links to the rules for cart, checkout, prices, builder editor and the rest |
-| Nuxt modules, `modules/`, `app/blocks/` | `nuxt-modules.md` |
+| Page-builder blocks (`app/blocks/`, `shared/builder/`) | `builder-blocks.md` |
+| Nuxt modules, `modules/` | `nuxt-modules.md` |
 | Tests | `testing.md` |
 | CI, Docker, releases | `ci-and-release.md` |
 
