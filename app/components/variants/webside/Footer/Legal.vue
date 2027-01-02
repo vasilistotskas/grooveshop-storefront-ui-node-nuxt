@@ -24,7 +24,7 @@ const { isModalActive } = useCookieControl()
 const tenantStore = useTenantStore()
 const facts = await useStoreAssuranceFacts()
 
-const currentYear = shopYear()
+const currentYear = useShopYear()
 const ways = computed(() => props.hidePayments ? [] : [...(facts.value?.paymentWays ?? []), ...(facts.value?.carriers ?? [])])
 
 const openCookieModal = () => {

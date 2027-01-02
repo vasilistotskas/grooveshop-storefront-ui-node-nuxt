@@ -160,11 +160,12 @@ describe('Chrome/variants/ekfyseosfyteias/Footer', () => {
   })
 
   it('shows the merchant identity and the framed funding banner', async () => {
+    useShopYear().value = '2026'
     const wrapper = await mountFooter()
 
     expect(wrapper.find('[data-test="identity"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="funding"]').text()).toBe('true')
-    expect(wrapper.text()).toContain(`© ${new Date().getFullYear()} Εκ φύσεως Φυτειάς`)
+    expect(wrapper.text()).toContain('© 2026 Εκ φύσεως Φυτειάς')
   })
 
   it('has no cookie settings for a store with no optional service', async () => {

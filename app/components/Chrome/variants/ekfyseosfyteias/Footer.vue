@@ -64,7 +64,7 @@ const SOCIALS_ORDER = [
 
 const { socials } = useStoreSocials(SOCIALS_ORDER)
 
-const year = shopYear()
+const year = useShopYear()
 
 const phone = computed(() => identity.value?.phone?.trim() ?? '')
 const email = computed(() => identity.value?.email?.trim() ?? '')

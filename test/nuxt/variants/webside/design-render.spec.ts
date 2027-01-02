@@ -314,6 +314,7 @@ describe('webside design render', () => {
     setPersonalizationConsent(true)
     clearNuxtState('recently-viewed:items')
     localStorage.removeItem(RECENTLY_VIEWED_KEY)
+    useShopYear().value = '2026'
     // `app.vue` seeds this on every real render; the harness mounts a
     // component without it, and the blog list reads it in setup.
     useState<CursorState>('cursor-state').value = generateInitialCursorState()
