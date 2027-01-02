@@ -96,7 +96,8 @@ found" captures also diff to nothing.
 
 ## App
 
-- **Pinia stores** (`app/stores/`): `auth`, `cart`, `user`, `userNotification`, `tenant`, `checkoutReminder` and the
+- **Pinia stores** (`app/stores/`): `auth`, `cart`, `user`, `userNotification` (the
+  unseen count is in `useUserNotification`), `tenant`, `checkoutReminder` and the
   page editor's `builder*`. `tenant` holds the store's config (`multi-tenant.md`).
 - **Composables** (`app/composables/`, `use[Feature].ts`). Look there first. Among them: `setups.ts` (page head and
   consent-gated trackers), `useMediaStreamImage` (the store's image host), `useAllAuth*` (auth), `useCheckout*`,
