@@ -42,7 +42,7 @@ Review code changes for security vulnerabilities specific to this Nuxt 4 SSR e-c
 - **User-generated content**: Blog comments, reviews, product descriptions that come from API must be treated as untrusted
 
 ### Cross-site requests
-- The app has no CSRF token. Its cookies are `SameSite=Lax` (the builder's staff cookie `Strict`). Flag a state change on a `GET`, and a cookie set without `sameSite`.
+- The app has no CSRF token. Its cookies are `SameSite=Lax` (the builder's staff cookie `Strict`). Flag a new state change on a `GET` (`/cart/claim`, `/cart/restore/<uuid>` and the Viva return do it by design), and a cookie set without `sameSite`.
 
 ### Redirects and CSP
 - A destination from the address (`next`) goes through `returnPath()` (`app/utils/auth.ts`), which keeps it on the store.

@@ -26,8 +26,9 @@ All of `server/api/builder/**` except `navigation`, `pages`, `catalogue`, `share
 - Never cache a staff route, and answer `private, no-store`.
 - Only `server/api/builder/**` and `server/utils/builderSession.ts` may name the staff session. Cached renders are
   anonymous (`test/unit/source-rules/builder-session-is-private.spec.ts`).
-- Return Django's refusals unchanged, so the editor can act on them. A 5xx body never passes.
-- Django decides by role: STAFF may look but not publish, and only ADMIN and OWNER may delete a page.
+- Return Django's refusals unchanged, so the editor can act on them. A 5xx body passes only where a route
+  documents it (`storefront_unavailable` on a draft save, the assistant's `unavailable`).
+- Django decides by role. For example, STAFF may look but not publish, and only ADMIN and OWNER may delete a page.
 
 | Routes | What they do |
 |---|---|
@@ -66,8 +67,8 @@ All of `server/api/builder/**` except `navigation`, `pages`, `catalogue`, `share
 
 - `preview.post` and share links go through `builderPreviewOf`, the published pipeline, so they draw what
   publishing would serve. The editor's preview keeps nodes that would be left out for lack of data.
-- Only the editor's preview passes the staff credentials to the image read, so a draft can show an unpublished
-  image. That read is never cached.
+- A draft can show an unpublished image. The editor's preview reads it with the staff credentials, and a share
+  link reads the images of its frozen documents with its token. Neither read is cached.
 - A share link is public, and its token is the only credential. It is never cached, and is `noindex, nofollow`.
 
 ### The assistant
@@ -115,13 +116,15 @@ Django purges these by name. Renaming one stops an edit reaching visitors until 
 Django names `patterns` or `builderDocuments` (`template:home`, `page:summer-sale`, `group:header`, `theme`). The
 storefront turns documents into keys, because only it knows its routes (`server/utils/builderDocumentPurge.ts`).
 
+For `builderDocuments`, in this order (`patterns` are only purged):
+
 1. For a page, template or group, drop the store's cached record data first.
 2. Move the store's builder epoch (`moveBuilderEpoch`).
 3. Purge the rendered pages.
 
 - The order matters: a render after the purge must read Django, and one in flight must not store what it read.
 - Record reads are keyed by the builder epoch too, so a later render never joins an earlier read.
-- It takes more, never less, and only within the purged store (`host`).
+- It takes more, never less. With a `host` it stays within that store.
 - An operation that meets a reconnecting Redis is repeated. One that still fails answers 503 with `keysLeft` and
   `epochsLeft`, never 200, so Django keeps what it queued.
 

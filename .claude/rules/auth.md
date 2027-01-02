@@ -63,8 +63,8 @@ on the server.
   (`onNuxtReady`). The cart the server read is read again then.
 - The socket connects with a single-use ticket from `/api/websocket/user/ticket`. Never put the access token in
   its URL, because every proxy logs it.
-- On a private page's preview (`usePrivatePreview`) the auth, setup and socket plugins do not start. Nobody is
-  signed in there (`.claude/rules/private-pages.md`).
+- On a private page's preview (`usePrivatePreview`) the auth and socket plugins do nothing, and `setup.ts` only
+  seats the sample visitor. Nobody is signed in there (`.claude/rules/private-pages.md`).
 
 ## Tokens never reach the browser
 
@@ -114,10 +114,12 @@ The auth plugin is the one place a sign-up is counted (GA4, Meta, TikTok).
 Django refuses the old token before it has answered the change, and the browser gets the new one only with
 that answer. So a 401 around a change says nothing about the sign-in.
 
-- Every allauth route that is not a `GET` notes that a change is under way (`whileSessionMayChange`). One note
+- For a signed-in session, every allauth route that is not a `GET` notes that a change is under way
+  (`whileSessionMayChange`). One note
   per session is rewritten for 10 seconds at the end and never removed, so two changes do not undo each other.
 - While a change is under way, and for 10 seconds after, `handleError` answers a Django 401 with 425
-  (`SESSION_REPLACED`, `sessionJudgedIn`), with `Retry-After`.
+  (`SESSION_REPLACED`, `sessionJudgedIn`), with `Retry-After`. It does the same just after a sign-in or new
+  tokens ended the session the request began with.
 - A sign-in that really ended after a refused change is therefore reported up to 10 seconds late.
 - The browser repeats a read (`isReadCall`, reads sent as `POST` too) up to five times when `Retry-After`
   says (`onFailedCall`, `app/utils/api.ts`).
@@ -170,8 +172,8 @@ false without meaning a guest.
 
 ## When a sign-in ends
 
-- A 401 from a route means Django refuses the token: it ran out, or the password changed elsewhere. It is never
-  an empty answer.
+- A 401 for a signed-in shopper means Django refuses the token: it ran out, or the password changed elsewhere.
+  A route answers it as a 401, never as an empty answer.
 - Take it with `endRejectedSession(error)` (`app/utils/auth.ts`), so the stores clear and the shopper is told.
   The notifications socket and every cart read and change (`whileHeld`, `app/stores/cart.ts`) call it.
 - A 403 is not that: Django knows the shopper and refuses the request.
@@ -186,13 +188,14 @@ false without meaning a guest.
 `handleLoggedOut` ends the session, then drops what the tab keeps: the stores, `ACCOUNT_DATA_KEYS` and the
 shopper's `useState`.
 
-- It drops them even when ending failed. It then does not navigate, and shows a toast that says the shopper is
-  signed out and offers a reload.
+- It drops them even when ending failed, and then does not navigate. A shopper who was signed in sees a toast
+  that says they are signed out and offers a reload.
 - Code that ends a shopper's session tells `auth:change` and never calls `clear()` (account deletion does so as
   the shopper's own act, `useAccountPrivacy`). `usePasskeyLogin` clears a guest's session before it signs in.
 - An answer that arrives later must drop itself. Before writing to a store or `useState`, note the shopper with
   `useSameShopper()` (favourites and likes: the user store's `accountSession()`) and check again after.
-- `clearNuxtData` drops a request of that key still out, so `useAsyncData` needs no guard.
+- `clearNuxtData` drops a request of that key still out, so a request under a key the sign-out clears needs no
+  guard.
 - The assistant's conversation is cleared too (`useShopChatReset`), a streaming turn included. A guest's own 401
   runs `handleLoggedOut` and keeps it, and so does a guest signing in.
 
@@ -224,7 +227,8 @@ This browser's notices end with the sign-in (`.claude/rules/web-push.md`).
 
 ### Re-authentication
 
-A 401 for a signed-in shopper lists the ways to confirm who they are (`flows`).
+An allauth 401 that still says `is_authenticated` asks the shopper to confirm who they are, and lists the ways
+(`flows`).
 `reauthenticationPath(flows)` picks the page: one already under way, else the password (`reauthenticate`), a
 second factor (`mfa_reauthenticate`), then a mailed code (`reauthenticate_by_code`). No way listed sends
 nowhere.
@@ -248,7 +252,7 @@ email verification, sign-in, re-authentication, two-step sign-in, authenticator 
 
 - Only allauth's `incorrect_code` is a wrong code (`isWrongCodeClientError`). Its other 400s
   (`too_many_login_attempts`, `rate_limited`) never read the code, so it stays for the button.
-- A wrong code empties the input. A mailed one is never sent again.
+- A wrong code empties the input, unless it was already corrected. A wrong mailed code is never sent again.
 
 ### A step that has ended
 

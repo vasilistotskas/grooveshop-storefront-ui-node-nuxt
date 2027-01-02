@@ -20,7 +20,7 @@ Nitro runs `server/middleware/` in file-name order, so the numeric prefix sets t
 | `0.redirects.ts` | 301 from `www.` to the bare host |
 | `0.request-id.ts` | Sets `x-request-id` on `/api` responses (`.claude/rules/logging.md`) |
 | `0.tenant.ts` | Resolves `event.context.tenant` (`.claude/rules/multi-tenant.md`) |
-| `1.ai-ready-gate.ts` | 404 for `/llms.txt` and `.md` pages on every store but the platform's |
+| `1.ai-ready-gate.ts` | 404 for a direct `/llms.txt` or `.md` request on every store but the platform's. Markdown negotiation still works everywhere |
 | `1.customer-accounts.ts` | On a store with accounts off: 404 for account paths, and ends a session on the next page load |
 | `1.device-class.ts` | Sets the `x-device-class` request header (`mobile`, `tablet`, `desktop`) from the User-Agent |
 | `1.locale.ts` | Sets `event.context.locale` |
@@ -30,7 +30,7 @@ Nitro runs `server/middleware/` in file-name order, so the numeric prefix sets t
 | `2.evlog-ingest-rate-limit.ts` | Rate limits browser logs (`POST /api/_evlog/ingest`) per client IP and store |
 | `3.csp.ts` | Content-Security-Policy per store, and who may frame a page |
 | `4.private-preview-address.ts` | Redirects an encoded spelling of a private page's preview address to the plain one (`.claude/rules/private-pages.md`) |
-| `5.tenant-canonical.ts` | 301 to the store's primary domain |
+| `5.tenant-canonical.ts` | 301 of a `GET` or `HEAD` on another domain of the store to its primary one, except under `/api/` |
 | `6.indexnow-key.ts` | Serves `/<key>.txt` while `TenantConfig.indexnowKey` is set |
 | `6.tenant-favicon.ts` | Serves the store's favicon |
 | `7.referral.ts` | Moves `?ref=<code>` into the `referral-code` cookie |
@@ -56,7 +56,7 @@ Each file in `server/plugins/` documents itself. These carry contracts that othe
 
 A store's redirects (Django's `redirects` app) apply only where the answer would be 404.
 
-- Only `GET` and `HEAD`, and never the app's own paths (`/api/`, `/_nuxt/`, `/_ipx/`).
+- Only `GET` and `HEAD`, and never the app's own paths (`/api/`, `/_nuxt/`, `/_ipx/`, `/__*`).
 - A page's 404 is caught in `beforeResponse` and a thrown one in `onError`.
 - The map is the cached function `redirectMap`, which Django purges by that name. Renaming it stops edits
   reaching visitors until the TTL runs out.
@@ -115,12 +115,13 @@ A page has `RENDER_BUDGET_MS` from the arrival of its request for all it reads. 
 
 ### Edge caching (`edge-cache.ts`, rules in `server/utils/edgeCache.ts`)
 
-Cloudflare may cache only pages that Nitro served from its page cache.
+Of the pages, Cloudflare may keep only those Nitro served from its page cache. The RSS feeds set the same headers
+themselves (`edgeCacheHeaders`).
 
 | Response | Headers |
 |---|---|
 | A page from Nitro's page cache | `Cloudflare-CDN-Cache-Control`, `Cache-Control: no-cache`, `Cache-Tag: storefront-html,storefront-html-<schema>` |
-| Any other HTML or `_payload.json`, any error, the page editor's preview | `private, no-store` |
+| Any other HTML or `_payload.json`, an error on `GET` or `HEAD`, the page editor's preview | `private, no-store` |
 | An `/api` `GET` with no caching of its own, any `/api` error | `private, no-store` |
 | `/news-sitemap.xml` | Nitro only: `no-cache` for readers, `no-store` for Cloudflare |
 | Redirects | Their own |
@@ -165,16 +166,16 @@ Both come from the theme of the store's current builder release (`requestStoreTh
   `builderTheme` (5 minutes, no stale serving; keyed by store, language and epoch) and read once per request.
 - A release moves the store's epoch, so the cache needs no purge of its own.
 - A store with no theme gets `themeDefaultsFor(design)`. A failed read does too and marks the render degraded.
-- The page editor (`isBuilderEditorPath`) gets neither, and with no store the page gets
-  `PLATFORM_THEME_COLOR`.
-- `render:html` runs on a page-cache miss only, and its hooks may await.
+- The page editor (`isBuilderEditorPath`) gets no theme style and no store fonts. It, and a page with no store,
+  get `PLATFORM_THEME_COLOR`.
+- `render:html` does not run on a page-cache hit, and its hooks may await.
 - `test/fixtures/builder/theme-published.json` holds real themes, and `theme-rendered.json` what those stores
   painted without one (`compile.spec.ts`).
 
 ### Cache storage (`storage.ts`)
 
-- The cache starts on a bounded memory driver (`NUXT_CACHE_MEMORY_MAX_MB`). It moves to Redis when a probe
-  answers, and probes again at most a minute apart until then.
+- The cache starts on a bounded memory driver (`NUXT_CACHE_MEMORY_MAX_MB`). With `NUXT_CACHE_BASE=redis` it
+  moves to Redis when a probe answers, and probes at most a minute apart until then. Otherwise it stays in memory.
 - Redis keys carry the build id, and superseded builds are swept. A deploy cannot serve the last build's HTML.
 - Values of 1 KiB or more are stored brotli-compressed with a `br:` marker, invisibly to callers. Shorter ones,
   such as rate-limit counters, are stored plain.
@@ -196,8 +197,8 @@ They are listed in `nitro.plugins` in `nuxt.config.ts`, so they run before every
 
 - `runtime-config.ts` seeds each request's runtime config from the copy resolved at boot, which saves a
   costly per-request rebuild. Keep it first.
-- A request gets its own copy of `public.i18n` only, because the `tenant` app plugin sets `baseUrl`. The rest
-  is shared and deep-frozen. Before you write another config key per request, copy its path there.
+- A request gets its own copy of `public.i18n` and the objects above it, because the `tenant` app plugin sets
+  `baseUrl`. The rest is shared and deep-frozen. Before you write another config key per request, copy its path there.
 - `client-abort-status.ts` answers 499 on every route for a request the client closed mid-body.
 
 ## Startup validation (`startup-validation.ts`)

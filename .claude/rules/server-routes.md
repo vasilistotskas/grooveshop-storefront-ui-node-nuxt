@@ -32,7 +32,7 @@ editor routes), `openapi.md` (generated types).
 | A 5xx the route documents | `forwardUpstreamDocumentedError(event, error, schema)` returns it |
 
 - Allauth routes use `handleAllAuthError` instead. It always throws, and the allauth client reads its wrapper at
-  `error.data.data`.
+  `error.data.data`. A flow route uses `forwardAllAuthFlow`, which returns an allauth 4xx body in that wrapper.
 - A route that pipes Django's reply with `proxyRequest` uses `refuseUpstreamFault`.
 
 ## Store features
@@ -131,7 +131,8 @@ handler.
 - `server/routes/auth/google.get.ts` and `facebook.get.ts`: OAuth callbacks. Tokens go into the sealed session,
   never into the URL. `server/api/auth/oauth-params.get.ts` reads them once and clears them.
 - `server/routes/checkout/viva-return.get.ts`: turns Viva's `t` / `s` into the order's success page. Only Django's
-  400 or 404 says "no such payment". Any other failure goes to `/checkout/checking`, because the shopper has paid.
+  400 or 404 says "no such payment" (as does a return with neither). Any other failure goes to
+  `/checkout/checking`, because the shopper has paid.
 - `server/routes/cart/claim.get.ts`: the link an agent-built cart hands the shopper.
 - `server/api/meta-capi/view-content.post.ts` and `server/utils/metaCapi.ts`: Meta's Conversions API beside the
   pixel. `adConsentHeaders` goes on the requests that make an account (`auth/email/verify`,

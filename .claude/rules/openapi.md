@@ -49,7 +49,7 @@ answer with a 422, and only on the flow that returns that nested object. See `AG
 
 ## `shared/`
 
-Everything here is auto-imported in the app and the server.
+Its exports are auto-imported in the app and the server, except the generated Zod in the app (below).
 
 | Folder | Holds |
 |---|---|

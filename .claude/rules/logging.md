@@ -15,7 +15,7 @@ log line and what must never be logged. Logs come from the `evlog/nuxt` module; 
 ## Write a log line
 
 `log` is auto-imported on the client and in Nitro, but not in `i18n/`. Use it instead of `console.*`, which
-ESLint refuses (`no-console`).
+ESLint refuses outside `scripts/` (`no-console`).
 
 - Simple: `log.info('tag', 'message')`. A further argument is formatted into the message text, not kept as a
   field.
@@ -24,14 +24,15 @@ ESLint refuses (`no-console`).
 
 ## Request events
 
-Every request gets one event, printed when it ends, page renders and `_payload.json` included. The assets a
-page pulls, the probes and `/__nuxt_error` are excluded (`evlog.exclude`, `nuxt.config.ts`).
+Every request makes one event when it ends, page renders and `_payload.json` included. The assets a page pulls,
+the `/api/_alive` probe and `/__nuxt_error` are excluded (`evlog.exclude`, `nuxt.config.ts`). Production sampling
+decides which events are kept.
 
 - Add fields with `event.context.log?.set({ key: value })` in routes and middleware. `useLogger(event)` is
   typed on h3's event, so `nuxt/server` code reads the context.
-- Only fields set before the event is printed reach the line: `tenantSchema` and `tenantName`
-  (`0.tenant.ts`), the user id (`2.evlog-auth.ts`), `client` (`2.evlog-client.ts`: browser and major version,
-  OS name, `deviceClass`, `bot`, `country`, `cacheWarm`, `edgeDeviceClass`).
+- A field reaches the line only if it is set before the event is printed. Middleware already sets `tenantSchema`
+  and `tenantName` (`0.tenant.ts`), the user id (`2.evlog-auth.ts`) and `client` (`2.evlog-client.ts`: browser
+  and major version, OS name, `deviceClass`, `bot`, `country`, `cacheWarm`, `edgeDeviceClass`).
 - Never add an `evlog:enrich` hook for a server event. It runs after the line is printed and only feeds drains,
   and there is no drain. Do not switch to `silent` plus an `evlog:drain` hook either: only request events reach
   it, so every other `log.*` line, errors included, would vanish.
@@ -83,13 +84,14 @@ its status and response body.
 
 A failed `$api` call carries Django's body in `error.data`, and a field error can echo what the customer
 typed. `server/utils/clientEventRedaction.ts` (called from `evlog-client-context.ts`, which every browser
-event passes) keeps an allowlist and replaces the rest with `<redacted:body>`:
+event passes) keeps an allowlist of that body and replaces every other value with `<redacted:body>`. It keeps:
 
 - field names;
 - `code`, `reason`, `type`, `param` holding an identifier;
 - `status`, `statusCode`, `statusText`.
 
-Never add a type or a key to a deny list instead. Response headers are not part of the event, so a site that
+Never replace the allowlist with a deny list. The rest of a browser event is not filtered (INP reports have their
+own rebuild), and server events are not redacted at all, so pick safe fields at the call site. Response headers are not part of the event, so a site that
 needs the request id adds `requestId: requestIdOf(error)` (`shared/utils/error.ts`), as
 `Product/Review.vue` does.
 

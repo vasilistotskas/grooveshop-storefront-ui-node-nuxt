@@ -59,7 +59,7 @@ Current route rules define caching for static assets, images, favicons. Verify A
 
 - [ ] **`defineCachedRoute` for read-heavy GETs** — product lists, categories, blog posts, settings should be cached, with SWR for stable lists (a sort-, filter- or cart-sensitive listing may set `swr: false`, with a comment saying why); `getKey` must start with `tenantCacheKey(event, …)` and include every varying query param
 - [ ] **Per-user data NEVER cached** — cart, orders, user account, notifications, session endpoints must NOT use `defineCachedRoute`
-- [ ] **Cache TTL matches data volatility** — compare with the neighbouring routes: prices, stock and settings live for minutes at most, authors and brands for an hour
+- [ ] **Cache TTL matches data volatility** — compare with the neighbouring routes: most product and settings reads live for minutes, authors and brands for an hour
 - [ ] **Redis cache backend configured for production** — `NUXT_CACHE_BASE=redis` with `storage.ts` plugin fallback to memory
 
 ### Image Optimization

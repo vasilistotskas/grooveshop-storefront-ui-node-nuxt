@@ -145,7 +145,7 @@ modules, and CI.
 - CI (`.github/workflows/ci.yml`) runs Trivy, typecheck and lint, unit and
   Nuxt tests, the e2e and browser tests, a production build and an OpenAPI
   schema freshness check on pull requests and pushes to `main`. A change to
-  Markdown, `docs/` or the licence alone starts no run. A push whose tree its
+  only Markdown, `docs/`, the licence or `.editorconfig` does not start `ci.yml`. A push whose tree its
   pull request already tested runs only Trivy before the release, plus the
   build when `main` has no fonts cache for that tree.
 - Every pull request is also checked against the documentation site's citations

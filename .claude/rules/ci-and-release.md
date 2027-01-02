@@ -18,7 +18,7 @@ not written here: `ci.yml`, `docker/Dockerfile` and `packageManager` in `package
 | `whats-new.yml` | Pull requests and pushes to `main` | Checks What's new entries and the PR's declaration |
 | `docs-claims.yml` | Pull requests | Fails a change that breaks a citation on the docs site |
 | `docker.yml` | Published release, dispatch | Builds and pushes the image |
-| `issue-closed-by-pr.yml` | Issue closed | Reopens an issue closed as completed without a merged pull request |
+| `issue-closed-by-pr.yml` | Issue closed | Reopens an issue closed as completed without a merged pull request, except an `Epic:` |
 | `ghcr-prune.yml` | Manual only | Deletes old image versions on GHCR |
 
 - `ci.yml` does not start for a change to `**.md`, `docs/**`, `LICENSE` or `.editorconfig` only.
@@ -41,12 +41,13 @@ not written here: `ci.yml`, `docker/Dockerfile` and `packageManager` in `package
 | `schema-freshness` | Fails if the generated OpenAPI files differ |
 | `release` | semantic-release on a push to `main` |
 
-All jobs install with a frozen lockfile. `release` runs only when `tested-in-pr` and `security-scan` succeeded, no
+Jobs that install dependencies use a frozen lockfile. `release` runs only when `tested-in-pr` and `security-scan` succeeded, no
 job failed or was cancelled, and none was skipped unless `tested-in-pr` said `tested`.
 
 ### Skipping what the pull request already tested
 
-A push to `main` whose tree a green pull-request run already tested skips everything but Trivy, and releases.
+A push to `main` whose tree a green pull-request run already tested skips the other gates: it runs Trivy and
+releases.
 
 - The run tests GitHub's test merge of the head into `main`, so a branch behind `main` can skip too.
   `tested-in-pr`'s first step is named `Test merge <sha>` to record it. Keep it first, under that name.
@@ -98,7 +99,7 @@ A push to `main` whose tree a green pull-request run already tested skips everyt
 (`gro0ve/grooveshop-storefront-ui-node-nuxt`) and GHCR.
 
 - It uses no BuildKit layer cache: it runs on a tag, and no tag can read another tag's cache.
-- It restores the fonts cache `ci.yml` saved, so the build asks Google for nothing.
+- It restores the fonts cache `ci.yml` saved, so the build need not fetch those fonts from Google.
 - Its Trivy image scan reports and never blocks.
 - A manual dispatch builds a branch for a staging trial and takes an `image_tag` that must be a pre-release
   (`vX.Y.Z-<suffix>`). Only a release derives the tag from the ref.

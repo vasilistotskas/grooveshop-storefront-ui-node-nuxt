@@ -138,7 +138,7 @@ found" captures also diff to nothing.
   `useAsyncData`, `watch`): it is never disposed, so the next page keeps the old tags and requests. Register before
   the first `await`, or take `const inPageScope = useSetupScope()` before it and register inside
   `inPageScope(() => ...)` (`test/unit/source-rules/registrations-after-await-are-scoped.spec.ts`).
-- **Dialogs:** keep a modal's overlay. The patched dialog no longer blocks taps outside it by itself
+- **Dialogs:** keep a modal's overlay. The patched dialog does not block taps outside it by itself
   (`test/unit/source-rules/modal-overlays-keep-their-overlay.spec.ts`).
 - **Patched packages:** `pnpm-workspace.yaml` (`patchedDependencies`) pins `patches/`. Each patch's header says what
   it fixes, which test checks it and when to drop it. A version bump fails the install until the patch is redone.
@@ -176,7 +176,8 @@ Call the app's own `/api` only through `$api`, `useApi` / `useLazyApi` and `useR
   `translationIn` for the exact one. The Django
   `translations` map stays exact, because it names the languages a page exists in (`translatedLocales`).
 - Both locales have routes on every store. A store serves those in `Tenant.available_locales`, and
-  `app/middleware/locale-available.global.ts` 404s the rest.
+  `app/middleware/locale-available.global.ts` 404s a locale prefix the store does not list. The default locale has
+  no prefix and is always served.
 
 ## What's new entries
 

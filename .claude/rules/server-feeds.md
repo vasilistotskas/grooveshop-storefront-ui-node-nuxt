@@ -55,8 +55,8 @@ locale prefix (`withLocalePrefixes`). A `[locale]` route file loses to the `/en/
 - A post is listed where it has a text and a title (`listedPostLocales`, which the news sitemap uses too). One with
   no title in any language is listed where its text is, and not in the news sitemap.
 - A failed read, the tenant gate failing, or a file past its limit marks the response incomplete
-  (`markSitemapIncomplete`): 503 with `Retry-After`. Nitro then keeps the last good sitemap, and no cache keeps the
-  bad one.
+  (`markSitemapIncomplete`): 503 with `Retry-After`. No cache keeps the bad one. Nitro goes on serving the last
+  good sitemap if it holds one, until the storage TTL, a release or a purge removes it.
 - The limits are 50,000 addresses or 50 MB (a product in two languages counts twice). Past 80% it logs
   `sitemap-near-limit` as a warning, which alerts. Past the limit it logs `sitemap-too-large`. What a larger store needs
   is in `grooveshop-infrastructure/docs/sitemap-size.md`.
